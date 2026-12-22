@@ -41,7 +41,7 @@ export default async function CgvPage() {
   const prix = prixTexte(e.prix_centimes);
   const contact = e.email
     ? <a href={`mailto:${e.email}`} className="text-primary hover:underline">{e.email}</a>
-    : <span>via la plateforme (section « Communauté » → « Contacter Admin »)</span>;
+    : <span>via la plateforme (section « Communauté » → « Contacter l&apos;équipe »)</span>;
 
   return (
     <div className="cap-legal space-y-6">
