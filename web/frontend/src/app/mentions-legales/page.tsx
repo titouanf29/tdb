@@ -107,7 +107,7 @@ export default async function MentionsLegalesPage() {
                 { label: "Éditeur", value: EDITEUR.nomPublic },
                 { label: "Statut", value: "Personne physique, édition à titre non professionnel" },
                 { label: "Pays", value: EDITEUR.pays },
-                { label: "Contact", value: <span>Via la plateforme : section « Communauté » → « Contacter Admin »</span> },
+                { label: "Contact", value: <span>Via la plateforme : section « Communauté » → « Contacter l'équipe »</span> },
               ]} />
               <InfoBox variant="info">
                 <p>

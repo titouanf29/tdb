@@ -74,7 +74,7 @@ export default function PolitiqueConfidentialitePage() {
             { label: "Identité", value: "CaptenQwark (personne physique)" },
             { label: "Qualité", value: "Éditeur du site, projet indépendant non commercial" },
             { label: "Pays", value: "France" },
-            { label: "Contact RGPD", value: <span>Plateforme → section « Communauté » → « Contacter Admin »</span> },
+            { label: "Contact RGPD", value: <span>Plateforme → section « Communauté » → « Contacter l'équipe »</span> },
           ]} />
           <InfoBox variant="info">
             <strong>DPO (Délégué à la Protection des Données) :</strong> La désignation d'un DPO n'est pas obligatoire pour une personne physique traitant des données à des fins non commerciales de faible envergure. Aucun DPO n'est formellement désigné pour CaptenTDB. Le responsable du traitement assume directement les obligations du RGPD.
@@ -314,7 +314,7 @@ export default function PolitiqueConfidentialitePage() {
           <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-2">
             <p className="font-semibold text-foreground text-sm">Comment exercer vos droits ?</p>
             <p className="text-muted-foreground text-xs">
-              Envoyez votre demande via la plateforme : section « Communauté » → « Contacter Admin ». Précisez le droit exercé et joignez tout élément permettant de vérifier votre identité. Nous vous répondrons dans un délai maximum de <strong className="text-foreground">30 jours</strong> (délai extensible à 90 jours pour les demandes complexes, avec notification motivée).
+              Envoyez votre demande via la plateforme : section « Communauté » → « Contacter l'équipe ». Précisez le droit exercé et joignez tout élément permettant de vérifier votre identité. Nous vous répondrons dans un délai maximum de <strong className="text-foreground">30 jours</strong> (délai extensible à 90 jours pour les demandes complexes, avec notification motivée).
             </p>
           </div>
 

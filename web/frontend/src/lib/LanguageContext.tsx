@@ -414,7 +414,7 @@ const translations = {
     community_subtitle:   "Échangez avec d'autres traders",
     community_online:     "en ligne",
     community_tab_chat:   "Chat Général",
-    community_tab_contact:"Contacter Admin",
+    community_tab_contact:"Contacter l'équipe",
     community_tab_tickets:"Mes Tickets",
     community_empty_chat: "Aucun message pour le moment",
     community_be_first:   "Soyez le premier à envoyer un message !",
