@@ -7,7 +7,7 @@ import { MONDES } from './mondes.js';
 const cv = document.createElement('canvas'), rendu = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, preserveDrawingBuffer: true });
 rendu.toneMapping = THREE.ACESFilmicToneMapping; rendu.toneMappingExposure = 1.12; rendu.setPixelRatio(1); rendu.setClearColor(0, 0);
 const scene = new THREE.Scene(), reflet = studio(rendu); scene.environment = reflet; lumieres(scene);
-const cam = new THREE.PerspectiveCamera(22, 1, 0.1, 80); let p = null, sol = null, decors = null;
+const cam = new THREE.PerspectiveCamera(22, 1, 0.1, 80); let p = null, decors = null;
 const viser = (haut, y, n, ny = n) => { rendu.setSize(n, ny, false); cam.aspect = n / ny; cam.position.set(0, y, haut / 0.3888); cam.updateProjectionMatrix(); };
 const neuf = (couleur) => { if (p) scene.remove(p); p = creerPerso({ reflet, foulard: couleur }); p.userData.prochain = 1e9; p.userData.theta = 0.3; scene.add(p); };
 window.pose = (humeur, couleur, { t = 1, ry = 0, sens = 1, n = 1080, haut = 2.72, y = 0.27, ...o } = {}) => { neuf(couleur); viser(haut, y, n); const u = p.userData; u.dire(humeur, 0, sens); p.rotation.y = ry; let k = 0; while (k < t) { u.animer(0.016, k, { cap: 0.3, ...o }); k += 0.016; } rendu.render(scene, cam); return cv.toDataURL('image/png'); };

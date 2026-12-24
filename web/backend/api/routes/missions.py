@@ -365,6 +365,15 @@ class ProgressAction(BaseModel):
     value: int = 1  # toujours ramené à 1 : un geste compte pour un
 
 
+async def _poser_mission(sql: str, params: tuple) -> bool:
+    """Vrai si la ligne a été posée. Deux appareils ouverts au même instant envoient
+    la même visite : la seconde écriture n'a plus rien à faire, et ne rapporte rien.
+    Avant, elle échouait (erreur 500), ou comptait les points deux fois."""
+    from .wallet import transaction
+    async with transaction() as tx:
+        return await tx.ecrire(sql, params) > 0
+
+
 @router.post("/progress/action")
 async def record_action(body: ProgressAction, current_user: dict = Depends(get_current_user)):
     if body.action not in ACTIONS_CLIENT:
@@ -418,18 +427,22 @@ async def record_action(body: ProgressAction, current_user: dict = Depends(get_c
             current_progress = (um["progress"] if um else 0) + body.value
         if current_progress >= m["target"]:
             # Complete the mission
-            xp_gained += m["xp"]
-            completed.append(m["id"])
             if um:
-                await execute_write(
-                    "UPDATE user_missions SET status='completed', progress=?, completed_at=?, xp_earned=? WHERE user_id=? AND mission_id=?",
-                    (m["target"], now, m["xp"], user_id, m["id"]),
+                posee = await _poser_mission(
+                    "UPDATE user_missions SET status='completed', progress=?, completed_at=?, xp_earned=? "
+                    "WHERE user_id=? AND mission_id=? AND COALESCE(completed_at, '') = ?",
+                    (m["target"], now, m["xp"], user_id, m["id"], um.get("completed_at") or ""),
                 )
             else:
-                await execute_write(
-                    "INSERT INTO user_missions (user_id, mission_id, status, progress, completed_at, xp_earned, created_at) VALUES (?,?,?,?,?,?,?)",
+                posee = await _poser_mission(
+                    "INSERT INTO user_missions (user_id, mission_id, status, progress, completed_at, xp_earned, created_at) "
+                    "VALUES (?,?,?,?,?,?,?) ON CONFLICT (user_id, mission_id) DO NOTHING",
                     (user_id, m["id"], "completed", m["target"], now, m["xp"], now),
                 )
+            if not posee:
+                continue
+            xp_gained += m["xp"]
+            completed.append(m["id"])
             if m.get("badge"):
                 badges = progress["badges"]
                 if m["badge"] not in badges:
@@ -444,8 +457,9 @@ async def record_action(body: ProgressAction, current_user: dict = Depends(get_c
                     (current_progress, user_id, m["id"]),
                 )
             else:
-                await execute_write(
-                    "INSERT INTO user_missions (user_id, mission_id, status, progress, created_at) VALUES (?,?,?,?,?)",
+                await _poser_mission(
+                    "INSERT INTO user_missions (user_id, mission_id, status, progress, created_at) "
+                    "VALUES (?,?,?,?,?) ON CONFLICT (user_id, mission_id) DO NOTHING",
                     (user_id, m["id"], "active", current_progress, now),
                 )
 

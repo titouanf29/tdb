@@ -97,7 +97,7 @@ export const connexion = {
   },
 };
 
-const NIVEAUX = [['Je débute', 'On part de zéro, sans jargon.'], ['J’ai les bases', 'On saute l’introduction.'], ['Je trade déjà', 'On va droit au risque et aux règles.']];
+const NIVEAUX = [['Je débute', 'L’essentiel, sans jargon. Nord vous guide.'], ['J’ai les bases', 'Les vrais mots, expliqués quand il faut.'], ['Je trade déjà', 'Des chiffres et des tableaux. Peu de phrases.']];
 const BUTS = [['comprendre', 'Comprendre comment ça marche', 'Votre accueil s’ouvre sur votre parcours.'], ['tester', 'Tester mes idées sans risque', 'Votre accueil s’ouvre sur votre stratégie et vos actifs.'], ['suivre', 'Suivre ce qui m’intéresse', 'Votre accueil s’ouvre sur ce qui bouge.']];
 export { NIVEAUX, BUTS };
 const bonjour = horloge.bonjour;
@@ -112,7 +112,7 @@ const ETAPES = [
     pret: (q) => q.mondes.length > 0, manque: 'Touchez au moins un monde.' },
   { id: 'pseudo', mot: 'Enchanté !\nMoi, c’est Nord.', h: 'Comment vous appelle-t-on ?', d: 'Un prénom ou un pseudo.',
     corps: (q) => champ('i-pseudo', 'Prénom ou pseudo', q.pseudo, 'maxlength="18" enterkeyhint="next"') + `<div class="apercu" aria-hidden="true"><span>${bonjour()}</span><b></b><p>${q.mondes.map((x) => `<i>${icone(x)}</i>`).join('')}<em>10 000 €</em></p></div>`, pret: (q) => nomValable(q.pseudo), manque: MANQUE_NOM },
-  { id: 'niveau', mot: 'On a tous\ncommencé.', h: 'Où en êtes-vous ?', d: 'Vos premières leçons en dépendent.', corps: (q) => NIVEAUX.map(([t, d], i) => rangee('niveau', i, t, d, q.niveau === i)).join(''), pret: () => true },
+  { id: 'niveau', mot: 'On a tous\ncommencé.', h: 'Où en êtes-vous ?', d: 'Tout le site s’adapte : les mots, les écrans, les leçons.', corps: (q) => NIVEAUX.map(([t, d], i) => rangee('niveau', i, t, d, q.niveau === i)).join(''), pret: () => true },
   { id: 'rythme', mot: 'Vite, ou\nlentement ?', h: 'À quel rythme ?', d: seule ? 'Faites glisser le bouton.' : 'Faites glisser le bouton. La courbe est un exemple.', corps: (q) => levier(rythmeDe(q), monde(q.mondes[0] || 'europe').actifs[0], { bref: true, simple: !q.niveau }), pret: () => true },
   { id: 'but', mot: 'Je range tout\nen fonction.', h: 'Qu’est-ce qui vous amène ?', d: 'Votre accueil s’organise autour.', corps: (q) => BUTS.map(([v, t, d]) => rangee('but', v, t, d, q.but === v)).join(''), pret: () => true },
   { id: 'clefs', mot: 'Et maintenant,\nles clés.', h: 'Vos clés', d: 'Pour retrouver votre monde sur tous vos appareils.',

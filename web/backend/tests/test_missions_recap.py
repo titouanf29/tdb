@@ -85,6 +85,23 @@ def test_les_points_ne_se_perdent_pas_entre_deux_gestes():
     assert xp == attendu
 
 
+def test_la_meme_visite_envoyee_par_deux_appareils_a_la_fois():
+    """Téléphone et ordinateur ouverts au même instant : personne ne reçoit d'erreur,
+    et les points ne comptent qu'une fois."""
+    from api.routes import missions
+    uid, _ = _compte()
+
+    async def ensemble():
+        moi = {"id": uid, "sub": str(uid)}
+        return await asyncio.gather(*(missions.record_action(missions.ProgressAction(action="daily_login"), moi)
+                                      for _ in range(4)), return_exceptions=True)
+    rendus = asyncio.run(ensemble())
+    assert not [r for r in rendus if isinstance(r, Exception)], rendus
+    gagnees = asyncio.run(execute_query("SELECT mission_id, xp_earned FROM user_missions WHERE user_id = ? AND status = 'completed'", (uid,)))
+    xp = asyncio.run(execute_query("SELECT xp FROM user_progress WHERE user_id = ?", (uid,)))[0]["xp"]
+    assert xp == sum(g["xp_earned"] for g in gagnees), (xp, gagnees)
+
+
 def test_recapitulatif_apres_une_absence(monkeypatch):
     uid, h = _compte()
 

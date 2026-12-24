@@ -1,6 +1,6 @@
 // Le compte : ce que les écrans lisent et changent. Celui d'exemple, gardé dans ce navigateur seulement, naît ici ; le vrai vient du serveur (donnees/compte.js) et a la même forme.
 import { ACTIFS, MONDES, LECONS, monde, actif, reel } from '../mondes.js';
-import { epure } from './simple.js';
+import { epure, brut } from './simple.js';
 
 export const TAUX = { EUR: 1, USD: 1.1742 }; // pour un euro. Ici, le prix d'exemple de la liste ; chez soi, donnees/cours.js y met les vrais
 export const nb = (v, d = 2) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\s/g, '\u202f');
@@ -17,7 +17,7 @@ const S = (n, un, des = un + 's', d = 0) => `${nb(n, d)}\u00a0${n >= 2 ? des : u
 const COINS = { btc: 'BTC', eth: 'ETH', sol: 'SOL', xrp: 'XRP', bnb: 'BNB' }, TAS = { or: ['once', 'onces'], argent: ['once', 'onces'], petrole: ['baril', 'barils'], gaz: ['lot', 'lots'], ble: ['boisseau', 'boisseaux'], cafe: ['livre', 'livres'] };
 const cent = (v) => Math.round(v * 100) / 100; // au centime : ce que l'on lit est ce qui s'additionne
 // Sans prix, une ligne vaut sa mise. Un ordre avancé (vente à découvert, levier) suit son sens, et ne descend pas sous zéro.
-export const valeur = (p) => { const x = actif(p.id).prix; return x === null ? p.mise : p.simple === false ? cent(Math.max(0, p.mise * (1 + (p.sens === 'SHORT' ? -1 : 1) * (p.levier || 1) * (x / p.px - 1)))) : cent(p.mise * x / p.px); };
+export const valeur = (p, x = actif(p.id).prix) => { return x === null ? p.mise : p.simple === false ? cent(Math.max(0, p.mise * (1 + (p.sens === 'SHORT' ? -1 : 1) * (p.levier || 1) * (x / p.px - 1)))) : cent(p.mise * x / p.px); };
 // ce que l'achat a coûté en plus de la mise compte dès le départ, comme sur le serveur
 export const gain = (p) => cent(valeur(p) - p.mise - (p.frais || 0));
 // un gain nul n'est ni vert, ni rouge
@@ -43,15 +43,17 @@ export function ancien(ici, pseudo = 'Camille') {
 export function nouveau(r) {
   const c = { ...ancien(r.ici, r.pseudo), neuf: true, matin: 10000, mondes: r.mondes, ici: r.ici, niveau: r.niveau, but: r.but, rythme: r.rythme || 'semaines', temps: r.temps, positions: [], especes: 10000, lues: [], suivis: monde(r.ici).actifs.slice(0, 3), alertes: [], missions: [0, 0, 0], serie: 1, notes: [], strategies: [], regleOn: false }; c.blocs = rangement(c); return c;
 }
-// ce que l'accueil met en avant dépend de la raison de venir, et de l'affichage : en simple, trois ou quatre blocs suffisent
+// ce que l'accueil met en avant dépend de la raison de venir, et du profil : pour qui débute, trois ou quatre blocs suffisent ; qui trade déjà ne vient ni pour un parcours, ni pour un mot du jour
 const ORDRES = { comprendre: ['route', 'jeu', 'rythme', 'actifs', 'presse', 'bouge', 'horaires', 'mot', 'semaine', 'missions'], tester: ['regle', 'jeu', 'rythme', 'bouge', 'actifs', 'presse', 'journal', 'route', 'semaine'], suivre: ['bouge', 'presse', 'jeu', 'rythme', 'actifs', 'horaires', 'semaine', 'mot', 'missions', 'route'] };
 const SIMPLES = { comprendre: ['jeu', 'route', 'bouge', 'mot'], tester: ['jeu', 'regle', 'route'], suivre: ['bouge', 'jeu', 'presse', 'route'] };
+const BRUTS = { comprendre: ['veille', 'actifs', 'bouge', 'semaine', 'presse', 'regle', 'horaires'], tester: ['veille', 'regle', 'actifs', 'bouge', 'semaine', 'presse', 'journal'], suivre: ['veille', 'actifs', 'bouge', 'presse', 'semaine', 'horaires'] };
+const ordre = (c) => (brut(c) ? BRUTS : epure(c) ? SIMPLES : ORDRES)[c.but];
 // ce que l'on possède vient en premier dès qu'il y a quelque chose ; les alertes juste après, dès qu'il y en a une
-export const rangement = (c) => { const l = [...(epure(c) ? SIMPLES : ORDRES)[c.but]]; if (c.positions.length && !l.includes('actifs')) l.unshift('actifs'); if (c.alertes.length) l.splice(l.indexOf('actifs') + 1, 0, 'alertes'); return l; };
+export const rangement = (c) => { const l = [...ordre(c)]; if (c.positions.length && !l.includes('actifs')) l.unshift('actifs'); if (c.alertes.length) l.splice(l.indexOf('actifs') + 1, 0, 'alertes'); return l; };
 // est-il encore rangé comme à l'arrivée ? ce qui s'est ajouté tout seul ne compte pas
-const nus = (l) => l.filter((x) => !['jeu', 'actifs', 'alertes', 'journal'].includes(x)).join(), parDefaut = (c) => [ORDRES, SIMPLES].some((o) => Object.values(o).some((l) => nus(l) === nus(c.blocs)));
+const nus = (l) => l.filter((x) => !['jeu', 'actifs', 'alertes', 'journal'].includes(x)).join(), parDefaut = (c) => [ORDRES, SIMPLES, BRUTS].some((o) => Object.values(o).some((l) => nus(l) === nus(c.blocs)));
 // un réglage qui change ce que l'on voit : l'accueil suit, sauf si la personne l'a rangé elle-même
-export function regler(c, o) { const suit = parDefaut(c), avant = epure(c); Object.assign(c, o); if (suit && (epure(c) !== avant || 'but' in o)) c.blocs = rangement(c); return c; }
+export function regler(c, o) { const suit = parDefaut(c), avant = c.niveau; Object.assign(c, o); if (suit && (c.niveau !== avant || 'but' in o)) c.blocs = rangement(c); return c; }
 // une leçon quittée au milieu : où l'on en était
 export const enCours = (c, n) => c.encours?.n === n && c.encours.k > 0;
 export const total = (c) => c.especes + c.positions.reduce((s, p) => s + valeur(p), 0);

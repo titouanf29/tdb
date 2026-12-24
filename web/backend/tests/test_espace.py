@@ -130,16 +130,16 @@ def test_le_premier_appel_en_double_ne_casse_rien():
 
 def test_seul_ce_qui_est_envoye_change():
     h, _ = compte()
-    r = ecrire(h, reglages={"taille": 115, "foulard": "#A1b2C3", "simple": True})
+    r = ecrire(h, reglages={"taille": 115, "foulard": "#A1b2C3", "marche": "usa"})
     assert set(r) == {"reglages", "profil", "prenom", "avis"} and set(r["reglages"]) == set(E.defauts())
-    r = ecrire(h, reglages={"couleur": "or", "simple": None})["reglages"]
-    assert (r["taille"], r["foulard"], r["couleur"], r["simple"]) == (115, "#A1b2C3", "or", None)
+    r = ecrire(h, reglages={"couleur": "or", "marche": None})["reglages"]
+    assert (r["taille"], r["foulard"], r["couleur"], r["marche"]) == (115, "#A1b2C3", "or", None)
     e = lire(h)
     assert e["reglages"] == r and e["regle_le"]
 
 
 @pytest.mark.parametrize("cle, faux", [
-    ("simple", 1), ("taille", 101), ("taille", True), ("vue", "autre"), ("couleur", "rouge"),
+    ("connu", 1), ("taille", 101), ("taille", True), ("vue", "autre"), ("couleur", "rouge"),
     ("foulard", "red;background:url(x)"), ("foulard", "#A1B2C3;"), ("foulard", "#A1B2C3\n"), ("foulard", 5),
     ("blocs", "jeu"), ("larges", []), ("graphe", "Barres"), ("graphe", "a" * 21), ("marche", "actions"),
     ("motJour", -1), ("rappels", {}), ("encours", {"n": 0}), ("encours", {"n": 201}), ("encours", {"n": 3, "k": 21}),
@@ -156,7 +156,7 @@ def test_une_valeur_fausse_vaut_son_defaut(cle, faux):
 
 def test_les_bonnes_valeurs_passent():
     h, _ = compte()
-    bon = {"simple": False, "taille": 130, "vue": "adaptee", "couleur": "ardoise", "foulard": "#112233",
+    bon = {"taille": 130, "vue": "adaptee", "couleur": "ardoise", "foulard": "#112233",
            "blocs": ["mot", "jeu"], "larges": {"mot": True}, "graphe": "bougies", "marche": "suivis", "motJour": 12,
            "rappels": ["le stop"], "encours": {"n": 28, "k": 2, "r": -1}, "vus": {"accueil": True},
            "seances": {"n": 3, "tout": -12.5, "frais": 4},
@@ -216,7 +216,7 @@ def test_un_entier_demesure_vaut_son_defaut():
 
 def test_deux_appareils_n_ecrasent_pas_leurs_reglages():
     h, _ = compte()
-    envois = [{"taille": 115}, {"couleur": "or"}, {"simple": True}, {"connu": True}, {"regleOn": True}, {"graphe": "ligne"}]
+    envois = [{"taille": 115}, {"couleur": "or"}, {"vue": "adaptee"}, {"connu": True}, {"regleOn": True}, {"graphe": "ligne"}]
     with ThreadPoolExecutor(6) as x:
         list(x.map(lambda e: ecrire(h, reglages=e), envois))
     r = lire(h)["reglages"]

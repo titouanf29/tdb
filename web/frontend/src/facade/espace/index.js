@@ -22,7 +22,8 @@ import { moi } from './moi.js';
 import { nordEcran } from './parler.js';
 import { chercher } from './recherche.js';
 import { creerVisite } from './visite.js';
-import { epure } from './simple.js';
+import { epure, brut } from './simple.js';
+import { aSuivre } from './poste.js';
 import { seule, chezSoi, connecte, adresseDe, cheminDe, adresseVitrine, choisirBase } from '../adresses.js';
 import { compte, signaler } from '../donnees/compte.js';
 import { siPerdue } from '../donnees/reseau.js';
@@ -83,7 +84,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     taire() { clearTimeout(ctx.dire.t); bref.hidden = true; }, // ce que Nord vient d'annoncer n'est plus vrai
     dire(texte, action) { bref.hidden = false; bref.innerHTML = `<span class="mini" data-mini aria-hidden="true"></span><span>${esc(typo(texte))}</span>${action ? `<button type="button">${esc(action[0])}</button>` : ''}`; garnir(bref); if (action) $('button', bref).addEventListener('click', () => { bref.hidden = true; action[1](); }); if (!calme.matches) bref.animate([{ transform: 'translate(-50%,-120%)', opacity: 0 }, { transform: 'translate(-50%,0)', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.22,1.2,.36,1)' }); clearTimeout(ctx.dire.t); ctx.dire.t = setTimeout(() => { bref.hidden = true; }, action ? 7000 : 4600); },
     barrer() { if (ecran?.barre) { poser(basse, ecran.barre(c, args[0])); garnir(basse); } }, // la barre du bas, quand ce que l'on possède a changé
-    voir() { racine.dataset.vue = (c && c.vue) || ''; racine.classList.toggle('simple', !!c && epure(c)); document.documentElement.style.fontSize = ouvert && c && c.taille ? c.taille + '%' : ''; serrer(); }, // des couleurs faciles à distinguer, un affichage simple, un texte plus grand, si on les demande
+    voir() { racine.dataset.vue = (c && c.vue) || ''; racine.classList.toggle('simple', !!c && epure(c)); racine.classList.toggle('brut', !!c && brut(c)); document.documentElement.style.fontSize = ouvert && c && c.taille ? c.taille + '%' : ''; serrer(); }, // des couleurs faciles à distinguer, l'allure de son profil, un texte plus grand
     // un état passager de l'écran (ranger ses blocs) : la touche Retour en sort, sans quitter la page
     passer(fin) { passager = fin; if (fin) doubler(); },
     // chez soi : des bougies qui manquent se demandent avant le geste ; quand tout est là, le geste part tout de suite
@@ -135,7 +136,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     if (!z.isConnected || !ouvert || ou !== ici || z.classList.contains('part')) return; const avait = z.contains(document.activeElement), y = scrollY; rendre(z, f); if (!z.isConnected) return; if (avait) $('h1', z)?.focus({ preventScroll: true }); scrollTo({ top: y, behavior: 'instant' }); if (!calme.matches) for (const v of [z, f]) v.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
   }
   // chez soi, les prix affichés se mettent à jour tout seuls : vite sur un actif, tranquillement ailleurs
-  const surveiller = () => { if (c && c.vrai) regarder(racine, { rythme: racine.dataset.ecran === 'actif' ? (c.rythme === 'minutes' ? 6e3 : 15e3) : 6e4, aussi: () => ({ accueil: () => [...c.positions.map((p) => p.id), ...monde(c.ici).actifs, ...(c.regleOn ? siennes(c)[c.active]?.actifs || [] : [])], jouer: () => c.positions.map((p) => p.id), actif: () => [args[0]], seance: () => [args[0]] }[racine.dataset.ecran]?.() || []) }); };
+  const surveiller = () => { if (c && c.vrai) regarder(racine, { rythme: racine.dataset.ecran === 'actif' ? (c.rythme === 'minutes' ? 6e3 : 15e3) : brut(c) && racine.dataset.ecran === 'accueil' ? 2e4 : 6e4, aussi: () => ({ accueil: () => [...c.positions.map((p) => p.id), ...monde(c.ici).actifs, ...(brut(c) ? aSuivre(c) : []), ...(c.regleOn ? siennes(c)[c.active]?.actifs || [] : [])], jouer: () => c.positions.map((p) => p.id), actif: () => [args[0]], seance: () => [args[0]] }[racine.dataset.ecran]?.() || []) }); };
   const poserRuban = (oui) => { if (oui === !ruban.hidden) return; ruban.hidden = !oui; racine.classList.toggle('en-exemple', oui); if (oui) { ruban.innerHTML = RUBAN(); typoDans(ruban); } }, enHaut = () => (ruban.hidden ? 0 : ruban.offsetHeight);
   const rang = (n) => { const p = PARENT[n] ?? n, i = ONGLETS.findIndex((o) => o[0] === p); return n === 'moi' ? 9 : i < 0 ? -1 : i + (p !== n ? .5 : 0); };
   function aller(chemin, o = {}) {
@@ -275,7 +276,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   }
   function image(ms, dt, sourisXY, sourisA) {
     if (document.hidden) return; if (visite) { visite.image(ms, dt); return; } const hr = hote.getBoundingClientRect(), l = hote.clientWidth, h = hote.clientHeight; if (!l || !h) return; let naissance = false;
-    const r = place && place.isConnected ? place.getBoundingClientRect() : null, sous = ecran?.barre && petit.matches && r && r.width > 2 && r.top + r.height * (P.la ? .75 : .5) > basse.getBoundingClientRect().top, parti = sous || (r && r.width > 2 ? r.bottom < (P.la ? 104 : 66) + enHaut() : hr.bottom < 4), veut = petit.matches && parti && !!ecran?.autour && !racine.classList.contains('raconte'); racine.classList.toggle('loin', parti && !veut && !P.la);
+    const r = place && place.isConnected ? place.getBoundingClientRect() : null, sous = ecran?.barre && petit.matches && r && r.width > 2 && r.top + r.height * (P.la ? .75 : .5) > basse.getBoundingClientRect().top, parti = sous || (r && r.width > 2 ? r.bottom < (P.la ? 104 : 66) + enHaut() : hr.bottom < 4), veut = petit.matches && parti && !!ecran?.autour && !brut(c) && !racine.classList.contains('raconte'); racine.classList.toggle('loin', parti && !veut && !P.la);
     if (P.la || veut) {
       if (!P.la) { P.la = true; P.x = null; P.cache = 1; chez = false; sol.append(scene.toile); scene.montrer({ nord: true, socle: false }); scene.ombrer(0); }
       if (veut || (P.cache < .9 && !calme.matches)) { promener(ms, dt, veut); return; } P.la = false; P.dit = ''; parole.classList.remove('la'); onglets.classList.remove('sorti'); // sa place est revenue : il passe derrière la barre, et ressort là-haut

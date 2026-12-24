@@ -47,7 +47,7 @@ const SOMMES = [50, 100, 200], DUREES = [5, 10], EN = { 5: 'cinq ans', 10: 'dix 
 let somme = 100, voulus = 10, ans = 10;
 // un actif plus jeune n'a pas dix ans à raconter : on n'en propose que cinq, ou rien
 const dureesDe = (a) => DUREES.filter((x) => longue(a, x)), caler = (a) => { const l = dureesDe(a); ans = l.includes(voulus) ? voulus : l[l.length - 1]; return l; };
-const lire = (a, r) => { const p = r.fin / r.mis - 1; return `${euros(somme, 0)} chaque mois, pendant ${EN[ans]}. ${r.bas < -1 ? `Au pire moment, il y avait ${nb(-r.bas, 0)} % de moins que ce que vous aviez versé.` : 'Vous n’êtes presque jamais passé sous ce que vous aviez versé.'}${r.sousMois > 5 ? ` Et il a fallu tenir ${r.sousMois > 23 ? `${Math.round(r.sousMois / 12)} ans` : `${r.sousMois} mois`} d’affilée en dessous.` : ''}`; };
+const lire = (a, r) => { return `${euros(somme, 0)} chaque mois, pendant ${EN[ans]}. ${r.bas < -1 ? `Au pire moment, il y avait ${nb(-r.bas, 0)} % de moins que ce que vous aviez versé.` : 'Vous n’êtes presque jamais passé sous ce que vous aviez versé.'}${r.sousMois > 5 ? ` Et il a fallu tenir ${r.sousMois > 23 ? `${Math.round(r.sousMois / 12)} ans` : `${r.sousMois} mois`} d’affilée en dessous.` : ''}`; };
 const chiffres = (r) => `<div><dt>Versé</dt><dd>${euros(r.mis, 0)}</dd></div><div><dt>Au pire moment</dt><dd class="moins">−${nb(-r.bas, 0)} %</dd></div><div><dt>Aujourd’hui</dt><dd class="${r.fin >= r.mis ? 'plus' : 'moins'}">${euros(r.fin, 0)}</dd></div>`;
 const rangee = (nom, l, ici, dit) => `<div class="n-choix" role="group" aria-label="${nom}">${l.map((x) => `<button type="button" data-${nom === 'Somme' ? 'somme' : 'ans'}="${x}" aria-pressed="${x === ici}">${dit(x)}</button>`).join('')}</div>`;
 export function carteMois(a) {

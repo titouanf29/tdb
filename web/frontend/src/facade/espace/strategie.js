@@ -35,7 +35,7 @@ export const DEPART = {
 };
 // aux autres rythmes : l'à-coup en quelques minutes, le rebond dans la journée, la tendance générale sur des années
 export const TYPE = { minutes: 'sommet', jour: 'creux', semaines: 'creux', annees: 'hausse' };
-export const depart = (m, r = 'semaines') => { if (r !== 'semaines' && BOUGIE[r]) return { ...composer({ terrain: m, idee: TYPE[r], rythme: r, risque: 1, gains: CADENCE[BOUGIE[r]].but }), nom: { minutes: 'Départ, quelques minutes', jour: 'Départ, dans la journée', annees: 'Départ, sur des années' }[r] }; const { pourquoi, ...s } = DEPART[m]; return neuve(m, s); };
+export const depart = (m, r = 'semaines') => { if (r !== 'semaines' && BOUGIE[r]) return { ...composer({ terrain: m, idee: TYPE[r], rythme: r, risque: 1, gains: CADENCE[BOUGIE[r]].but }), nom: { minutes: 'Départ, quelques minutes', jour: 'Départ, dans la journée', annees: 'Départ, sur des années' }[r] }; const { pourquoi: _, ...s } = DEPART[m]; return neuve(m, s); };
 // la condition a-t-elle un sens sur ces actifs ? Sans volume publié, on l'enlève
 export const ajuster = (s) => { const sans = s.actifs.filter((id) => !aVolume(actif(id))); if (sans.length) { const l = s.conditions.filter((x) => x.k !== 'volume'); if (l.length) s.conditions = l; } return s; };
 

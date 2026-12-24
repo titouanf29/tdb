@@ -21,11 +21,11 @@ import { invitationDe, nomDe } from './temps.js';
 import { etiquettes, traits, clocheDit, alertee, grand, lieu, enE, etoile, basculerSuivi, ouvrirTicket, ticket, vendreActif, poserAlerte, prixRond, visible } from './marches.js';
 
 const PERIODES = { d: ['2 h', 'Deux heures'], j: ['1 j', 'Aujourd’hui'], s: ['1 sem.', 'Une semaine'], m: ['1 mois', 'Un mois'], t: ['3 mois', 'Trois mois'], a: ['1 an', 'Un an'], c: ['5 ans', 'Cinq ans'], x: ['10 ans', 'Dix ans'] }, LES = { minutes: 'djsm', jour: 'jsmt', semaines: 'jsmtac', annees: 'macx' }, DEPUIS = { d: 'en deux heures', s: 'en une semaine', m: 'en un mois', t: 'en trois mois', a: 'en un an', c: 'en cinq ans', x: 'en dix ans' };
-// en affichage simple : quatre périodes, et le prix toujours en courbe
+// pour qui débute : quatre périodes, et le prix toujours en courbe
 const LES_SIMPLES = { ...LES, semaines: 'jmta' }, enCourbe = (c) => epure(c) || enSimple(c), etroit = matchMedia('(max-width:380px)');
 // sur un petit écran, « en trois mois » s'écrit « en 3 mois » et tient sur la ligne
 const bref = (t) => (etroit.matches ? t.replace('en une ', 'en 1 ').replace('en un ', 'en 1 ').replace('deux', '2').replace('trois', '3').replace('cinq', '5').replace('dix', '10') : t);
-// une personne sans stratégie, en affichage simple, ne lit rien sur une stratégie
+// une personne qui débute, sans stratégie, ne lit rien sur une stratégie
 const sansRegle = (c) => epure(c) && !siennes(c).length;
 const lui = (id) => actif(id) || actif('btc'), maj = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 let marche = null, periode = 'j', clair = null, vu = '', allure = ''; // la période reste d'un actif à l'autre ; le repère allumé, lui, appartient à son marché

@@ -41,7 +41,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
 
 export function creerGraphe(svg) {
-  const W = 342, H = 560, cadre = { x0: 0, x1: 300, y0: 16, y1: 544 };
+  const W = 342, cadre = { x0: 0, x1: 300, y0: 16, y1: 544 };
   let m = null, bas = 0, haut = 1, chemin, futur, bille, halo, ligne, zone, uA = 0, uB = 0;
   const X = (i) => cadre.x0 + (cadre.x1 - cadre.x0) * i / (N + S - 2) * 1.0;
   const Y = (v) => cadre.y1 - (v - bas) / (haut - bas) * (cadre.y1 - cadre.y0);

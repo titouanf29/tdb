@@ -86,7 +86,7 @@ def _maintenant() -> str:
 # ── Les réglages de l'espace ─────────────────────────────────────────────────
 
 REGLAGES_MAX = 48 * 1024  # au-delà, le dernier envoi d'une page qui se ferme ne part plus (64 Ko)
-_BLOCS = ("jeu", "route", "actifs", "horaires", "semaine", "mot", "missions", "presse", "bouge",
+_BLOCS = ("veille", "jeu", "route", "actifs", "horaires", "semaine", "mot", "missions", "presse", "bouge",
           "rythme", "regle", "journal", "alertes")
 _MONDES = ("crypto", "europe", "usa", "or", "devises")
 _MOT = re.compile(r"[a-z]{1,20}")
@@ -95,7 +95,7 @@ _HEX = re.compile(r"#[0-9A-Fa-f]{6}")
 
 def defauts() -> dict:
     return {
-        "v": 1, "simple": None, "taille": 100, "vue": "", "couleur": None, "foulard": None, "blocs": None,
+        "v": 1, "taille": 100, "vue": "", "couleur": None, "foulard": None, "blocs": None,
         "larges": {}, "graphe": None, "marche": None, "motJour": None, "rappels": [], "encours": None, "vus": {},
         "seances": {"n": 0, "tout": 0, "frais": 0}, "jeu": {"n": 0, "l": [], "cours": None},
         "atelier": {"brouillon": None, "reponses": None, "phrase": None},
@@ -189,7 +189,6 @@ def _blocs(v):
 # relit elle-même une partie ou un brouillon avant de s'en servir.
 _REGLES = {
     "v": lambda v: 1,
-    "simple": _parmi(True, False),
     "taille": _parmi(100, 115, 130),
     "vue": _parmi("", "adaptee"),
     "couleur": _parmi(*_MONDES, "prune", "ardoise"),

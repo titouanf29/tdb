@@ -14,7 +14,7 @@ const JOUR = 864e5, borne = (v, a, b) => Math.min(b, Math.max(a, v));
 // Chez soi, rien n'est inventé. Une série qui n'est pas encore là se demande : on lève SansCours, l'écran attend, la page va la chercher et recommence.
 export class SansCours extends Error { constructor(id, b, absent) { super(`pas de cours : ${id}, ${b}`); this.name = 'SansCours'; this.id = id; this.b = b; this.absent = !!absent; } }
 /* Par actif : j (dix ans de jours), a (un an de jours, pour passer tout un marché en revue), f (cinq minutes, les cinq derniers jours), w (une heure, un mois : la semaine d'une crypto), q (quinze minutes, deux mois), m (cinq minutes, un mois). null : la source n'a rien. */
-const vraies = new Map(), VRAI_ICI = (id) => reel.oui && id[0] !== '~' && !id.includes('@');
+const vraies = new Map(); export const VRAI_ICI = (id) => reel.oui && id[0] !== '~' && !id.includes('@');
 export const alimenter = (id, b, S) => { if (!vraies.has(id)) vraies.set(id, {}); vraies.get(id)[b] = S; carnets.delete(id); };
 export const recue = (id, b) => vraies.get(id)?.[b];
 // le prix vient de changer : ses calculs sont à refaire

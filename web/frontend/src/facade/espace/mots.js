@@ -1,5 +1,5 @@
 // Les mots du trading, en une phrase chacun. Écrits pour quelqu'un qui n'y connaît rien. Le nombre, à la fin, est celui de la leçon qui en parle.
-// SIMPLES : ceux que l'on croise en premier, les seuls que l'affichage simple propose.
+// SIMPLES : ceux que l'on croise en premier, les seuls que l'on propose à qui débute.
 const SIMPLES = ['Stop', 'Objectif', 'Volatilité', 'Bougie', 'Position', 'Indice', 'Support', 'Résistance', 'Moyenne mobile', 'Effet de levier'];
 export const motsPour = (simple) => (simple ? MOTS.filter((x) => SIMPLES.includes(x[0])) : MOTS);
 export const MOTS = [
