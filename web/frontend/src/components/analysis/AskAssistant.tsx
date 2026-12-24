@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUp } from "lucide-react";
 import { aiAPI, type Analysis } from "@/lib/api";
+import { fraicheur } from "@/lib/seances";
 import {
   Button, DUR, EASE, Panel, Markdown, Nimbo, Text } from "@/components/design-system";
 
@@ -30,6 +31,7 @@ function contextOf(a: Analysis, assetPrice: (v: number) => string): string {
   const lines = [
     `Actif : ${a.company?.name ?? a.symbol} (${a.symbol}), unité ${a.timeframe}`,
     `Prix : ${assetPrice(a.price.current)} (${a.price.change >= 0 ? "+" : ""}${a.price.change.toFixed(2)} % sur la séance)`,
+    `Fraîcheur du cours : ${fraicheur(a.symbol)}`,
     `Score du profil : ${Math.round(a.profile_score?.total ?? a.score.total)}/100, tendance lue : ${a.trend}`,
     `Niveaux : support ${assetPrice(a.levels.support)}, résistance ${assetPrice(a.levels.resistance)}`,
     a.risk?.suggested_sl != null

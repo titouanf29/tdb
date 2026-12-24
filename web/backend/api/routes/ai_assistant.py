@@ -318,7 +318,7 @@ async def analysis_chat(
             # cette consigne il rendait sa fiche entière — titres, trois
             # tableaux, séparateurs — dans un encart de quelques centimètres.
             {"role": "system", "content":
-                f"=== DONNÉES D'ANALYSE EN TEMPS RÉEL ===\n{body.analysis_context}\n"
+                f"=== DONNÉES DE L'ANALYSE ===\n{body.analysis_context}\n"
                 "=== FIN DES DONNÉES ===\n"
                 "L'utilisateur lit déjà l'analyse complète de cet actif à l'écran. "
                 "Il te pose UNE question précise dessus : réponds à celle-là, pas à tout.\n"

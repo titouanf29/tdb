@@ -6,57 +6,189 @@ affichait « 0 / 423 », un vendredi soir où aucune action américaine ne
 cote. Quand la séance d'un actif est fermée, sa dernière clôture EST son
 cours : la lecture en direct ne change rien, elle coûte seulement l'attente.
 
-Les horaires sont ceux des places, dans leur fuseau ; les cryptos cotent
-toujours, les matières premières et devises du dimanche soir au vendredi
-soir (heure de Paris), comme le dit l'écran des marchés.
+UNE SEULE TABLE D'HEURES. Le serveur en avait trois, recopiées l'une sur
+l'autre : ici, pour « quand revenir » (_revoir.py) et pour l'assistant
+(services/market_hours.py). Toutes fermaient l'or et les devises une heure
+trop tôt le vendredi, et aucune ne connaissait la pause du soir. L'écran a la
+même dans lib/seances.ts ; un essai compare les deux, ligne à ligne.
+
+CHAQUE HEURE EST CELLE DE LA PLACE, jamais celle de Paris. L'or s'arrête à
+17 h à New York : 23 h à Paris presque toute l'année, 22 h les quelques
+semaines où les deux villes n'ont pas encore changé d'heure ensemble.
+
+Vérifié sur les bougies de dix mois de cours, de février à décembre 2026.
+
+SIMPLIFICATIONS ASSUMÉES. Les jours fériés ne sont pas dans la table : ces
+jours-là, un marché fermé est dit ouvert. Le sucre, le café et le cacao ouvrent
+à l'heure de Londres et ferment à celle de New York : les quelques semaines où
+les deux villes n'ont pas changé d'heure ensemble, ils ouvrent une heure plus
+tard que ce que dit la table (avis d'ICE Futures U.S. du 25 septembre 2026).
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from ._universe import classify
 
-# place → (fuseau, ouverture en minutes, fermeture en minutes)
-PLACES = {
-    "NEWYORK":   ("America/New_York", 9 * 60 + 30, 16 * 60),
-    "PARIS":     ("Europe/Paris", 9 * 60, 17 * 60 + 30),
-    "FRANCFORT": ("Europe/Paris", 9 * 60, 17 * 60 + 30),
-    "AMSTERDAM": ("Europe/Paris", 9 * 60, 17 * 60 + 30),
-    "MADRID":    ("Europe/Paris", 9 * 60, 17 * 60 + 30),
-    "ZURICH":    ("Europe/Paris", 9 * 60, 17 * 60 + 30),
-    "EUROPE":    ("Europe/Paris", 9 * 60, 17 * 60 + 30),
-    "LONDRES":   ("Europe/London", 8 * 60, 16 * 60 + 30),
-    "TOKYO":     ("Asia/Tokyo", 9 * 60, 15 * 60),
-    "HONGKONG":  ("Asia/Hong_Kong", 9 * 60 + 30, 16 * 60),
-    "SEOUL":     ("Asia/Seoul", 9 * 60, 15 * 60 + 30),
+
+def h(heures: int, minutes: int = 0) -> int:
+    """Une heure du jour de Bourse, en minutes depuis minuit."""
+    return heures * 60 + minutes
+
+
+def veille(heures: int, minutes: int = 0) -> int:
+    """La même, la veille au soir : la séance de lundi de l'or s'ouvre dimanche à 18 h."""
+    return h(heures, minutes) - 24 * 60
+
+
+@dataclass(frozen=True)
+class Horaire:
+    """Les heures d'une place, dans son fuseau, pour chaque jour de Bourse du lundi au vendredi."""
+
+    fuseau: str
+    seances: tuple[tuple[int, int], ...]
+    # Le retard des cours, en minutes : celui que Yahoo annonce pour la place,
+    # donc un maximum (l'or annoncé à 30 est souvent servi avec 10). Source :
+    # help.yahoo.com/kb/finance-app-for-ios/exchanges-data-delays-sln2310.html
+    retard: int = 0
+
+
+_JOURNEE = ((h(9), h(17, 30)),)
+
+HORAIRES: dict[str, Horaire] = {
+    "NEWYORK": Horaire("America/New_York", ((h(9, 30), h(16)),), 0),
+    "PARIS": Horaire("Europe/Paris", _JOURNEE, 15),
+    "FRANCFORT": Horaire("Europe/Berlin", _JOURNEE, 15),
+    "AMSTERDAM": Horaire("Europe/Amsterdam", _JOURNEE, 15),
+    "BRUXELLES": Horaire("Europe/Brussels", _JOURNEE, 15),
+    "MILAN": Horaire("Europe/Rome", _JOURNEE, 20),
+    "MADRID": Horaire("Europe/Madrid", _JOURNEE, 15),
+    "ZURICH": Horaire("Europe/Zurich", _JOURNEE, 30),
+    "VIENNE": Horaire("Europe/Vienna", _JOURNEE, 15),
+    "STOCKHOLM": Horaire("Europe/Stockholm", _JOURNEE, 0),
+    "COPENHAGUE": Horaire("Europe/Copenhagen", ((h(9), h(17)),), 0),
+    "OSLO": Horaire("Europe/Oslo", ((h(9), h(16, 20)),), 15),
+    "HELSINKI": Horaire("Europe/Helsinki", ((h(10), h(18, 30)),), 0),
+    "LISBONNE": Horaire("Europe/Lisbon", ((h(8), h(16, 30)),), 15),
+    "LONDRES": Horaire("Europe/London", ((h(8), h(16, 30)),), 20),
+    "DUBLIN": Horaire("Europe/Dublin", ((h(8), h(16, 30)),), 15),
+    # Un indice pan-européen suit la séance de Paris et de Francfort.
+    "EUROPE": Horaire("Europe/Paris", _JOURNEE, 15),
+    # Tokyo, Hong Kong et Shanghai s'arrêtent pour déjeuner.
+    "TOKYO": Horaire("Asia/Tokyo", ((h(9), h(11, 30)), (h(12, 30), h(15, 30))), 20),
+    "HONGKONG": Horaire("Asia/Hong_Kong", ((h(9, 30), h(12)), (h(13), h(16))), 15),
+    "SEOUL": Horaire("Asia/Seoul", ((h(9), h(15, 30)),), 20),
+    "SHANGHAI": Horaire("Asia/Shanghai", ((h(9, 30), h(11, 30)), (h(13), h(15))), 30),
+    "MUMBAI": Horaire("Asia/Kolkata", ((h(9, 15), h(15, 30)),), 15),
+    "TAIPEI": Horaire("Asia/Taipei", ((h(9), h(13, 30)),), 20),
+    "SINGAPOUR": Horaire("Asia/Singapore", ((h(9), h(17)),), 20),
+    "SYDNEY": Horaire("Australia/Sydney", ((h(10), h(16)),), 20),
+    # Les devises s'échangent sans pause, du dimanche au vendredi.
+    "DEVISES": Horaire("America/New_York", ((veille(17), h(17)),), 0),
+    # Or, argent, cuivre, pétrole, gaz : une heure de pause chaque soir.
+    "METAUX_ENERGIE": Horaire("America/New_York", ((veille(18), h(17)),), 30),
+    "CEREALES": Horaire("America/New_York", ((veille(20), h(8, 45)), (h(9, 30), h(14, 20))), 10),
+    "BETAIL": Horaire("America/New_York", ((h(9, 30), h(14, 5)),), 10),
+    "CAFE": Horaire("America/New_York", ((h(4, 15), h(13, 30)),), 30),
+    "CACAO": Horaire("America/New_York", ((h(4, 45), h(13, 30)),), 30),
+    "SUCRE": Horaire("America/New_York", ((h(3, 30), h(13)),), 30),
+    "COTON": Horaire("America/New_York", ((veille(21), h(14, 20)),), 30),
+    "JUS_ORANGE": Horaire("America/New_York", ((h(8), h(14)),), 30),
 }
-PARIS = ZoneInfo("Europe/Paris")
+
+# Les contrats à terme qui ne suivent pas les heures de l'or et du pétrole.
+CONTRATS: dict[str, str] = {
+    "ZC=F": "CEREALES", "ZW=F": "CEREALES", "ZS=F": "CEREALES",
+    "LE=F": "BETAIL", "GF=F": "BETAIL", "HE=F": "BETAIL",
+    "KC=F": "CAFE", "CC=F": "CACAO", "SB=F": "SUCRE", "CT=F": "COTON", "OJ=F": "JUS_ORANGE",
+}
+
+# Les places que la recherche accepte et que le scanner ne propose pas.
+SUFFIXES: dict[str, str] = {
+    ".VI": "VIENNE", ".ST": "STOCKHOLM", ".CO": "COPENHAGUE", ".OL": "OSLO", ".HE": "HELSINKI",
+    ".IR": "DUBLIN", ".TW": "TAIPEI", ".SI": "SINGAPOUR", ".AX": "SYDNEY",
+}
+
+# Des indices servis avec plus de retard que les actions de leur place.
+RETARDS_A_PART: dict[str, int] = {"^VIX": 15, "^RUT": 15, "^NYA": 15, "^N225": 30}
+
+
+def horaire_de(symbol: str) -> Horaire | None:
+    """Les heures d'un actif. None : il cote toujours (crypto)."""
+    s = (symbol or "").upper()
+    if s.endswith("=X"):
+        return HORAIRES["DEVISES"]
+    if s.endswith("=F"):
+        return HORAIRES[CONTRATS.get(s, "METAUX_ENERGIE")]
+    if s.endswith("-EUR"):
+        return None
+    classe, place = classify(s)
+    if classe == "CRYPTO":
+        return None
+    if not s.startswith("^"):
+        place = SUFFIXES.get(s[s.rfind("."):], place) if "." in s else place
+    return HORAIRES.get(place, HORAIRES["NEWYORK"])
+
+
+def retard_annonce(symbol: str) -> int:
+    """Le retard des cours de cet actif, en minutes, au plus."""
+    s = (symbol or "").upper()
+    if s in RETARDS_A_PART:
+        return RETARDS_A_PART[s]
+    horaire = horaire_de(s)
+    return horaire.retard if horaire else 0
+
+
+def _jours_de_bourse(horaire: Horaire, t: datetime, avant: int, apres: int):
+    """Les séances autour d'un instant : (ouverture, fermeture), dans l'ordre."""
+    fuseau = ZoneInfo(horaire.fuseau)
+    minuit = t.astimezone(fuseau).replace(hour=0, minute=0, second=0, microsecond=0)
+    for ecart in range(-avant, apres + 1):
+        jour = minuit + timedelta(days=ecart)
+        if jour.weekday() < 5:
+            yield [(jour + timedelta(minutes=o), jour + timedelta(minutes=f)) for o, f in horaire.seances]
+
+
+def ouvert(horaire: Horaire | None, t: datetime) -> bool:
+    if horaire is None:
+        return True
+    # Demain aussi : la séance de lundi de l'or a commencé dimanche soir.
+    return any(o <= t < f for seances in _jours_de_bourse(horaire, t, 0, 1) for o, f in seances)
+
+
+def prochaine_ouverture(horaire: Horaire, t: datetime) -> datetime:
+    return next(o for seances in _jours_de_bourse(horaire, t, 0, 8) for o, _ in seances if o > t)
+
+
+def fermeture(horaire: Horaire, t: datetime) -> datetime | None:
+    """L'instant où la cotation en cours s'arrête vraiment. None si elle est déjà arrêtée.
+
+    Les devises enchaînent un jour sur l'autre : leur semaine s'arrête le vendredi.
+    """
+    fin = None
+    for seances in _jours_de_bourse(horaire, t, 0, 8):
+        for o, f in seances:
+            if fin is None:
+                fin = f if o <= t < f else None
+            elif o <= fin:
+                fin = f
+            else:
+                return fin
+    return fin
+
+
+def fin_du_jour(horaire: Horaire | None, t: datetime) -> datetime:
+    """La fin du jour de Bourse en cours, ou du prochain : l'instant où sa bougie se ferme."""
+    if horaire is None:  # crypto : la bougie du jour se ferme à minuit UTC
+        return (t.astimezone(timezone.utc) + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    return next(seances[-1][1] for seances in _jours_de_bourse(horaire, t, 0, 8) if seances[-1][1] > t)
 
 
 def seance_ouverte(symbol: str, maintenant: datetime | None = None) -> bool:
     """La séance de cet actif est-elle en cours ?"""
-    now = maintenant or datetime.now(timezone.utc)
-    classe, place = classify(symbol)
-    if classe == "CRYPTO":
-        return True
-    if place == "MONDE" or classe in ("MATIERE", "DEVISE", "FOREX"):
-        # Du dimanche 23 h au vendredi 22 h, heure de Paris.
-        p = now.astimezone(PARIS)
-        j, h = p.weekday(), p.hour
-        if j == 5:
-            return False
-        if j == 6:
-            return h >= 23
-        if j == 4:
-            return h < 22
-        return True
-    fuseau, ouvre, ferme = PLACES.get(place, PLACES["NEWYORK"])
-    loc = now.astimezone(ZoneInfo(fuseau))
-    if loc.weekday() >= 5:
-        return False
-    minute = loc.hour * 60 + loc.minute
-    return ouvre <= minute < ferme
+    return ouvert(horaire_de(symbol), maintenant or datetime.now(timezone.utc))
 
 
 def cours_en_direct_utiles(symbols, maintenant: datetime | None = None) -> bool:

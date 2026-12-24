@@ -2879,7 +2879,7 @@ async def scan_market(
             # le cours ; on le dit, et on passe à l'analyse.
             if cours_en_direct_utiles(assets):
                 yield _json.dumps({"type": "phase", "phase": "prices",
-                                   "label": "Lecture des cours en direct"}) + "\n"
+                                   "label": "Lecture des derniers cours"}) + "\n"
                 try:
                     live_px.update(await fetch_prices(assets) or {})
                 except Exception:

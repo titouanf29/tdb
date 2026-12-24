@@ -17,47 +17,41 @@
  * qu'il est.
  */
 
-import { isMarketOpen, getTimeUntilChange } from "@/lib/marketStatus";
+import { PLACES_DU_MARCHE } from "@/lib/marketStatus";
+import { estOuvert, HORAIRES, prochainChangement, type Place } from "@/lib/seances";
 
-/** Les clés de zone du serveur -> les fuseaux de marketStatus. */
-const ZONE_MARCHE: Record<string, string> = {
-  EUROPE: "EUROPE",
-  USA: "USA",
-  ASIE: "ASIA",
-  CRYPTO: "CRYPTO",
-  MATIERES: "COMMODITIES",
+/** Les clés de zone du serveur -> les places dont elles suivent les heures. */
+const ZONE_PLACES: Record<string, Place[]> = {
+  EUROPE: PLACES_DU_MARCHE.EUROPE,
+  USA: PLACES_DU_MARCHE.USA,
+  ASIE: PLACES_DU_MARCHE.ASIA,
+  CRYPTO: PLACES_DU_MARCHE.CRYPTO,
+  MATIERES: PLACES_DU_MARCHE.COMMODITIES,
   // INDICES est absent volontairement : la zone réunit des indices de toutes
   // les régions, donc elle n'a pas UN horaire. Lui en inventer un afficherait
   // « fermé » sur un ensemble dont une partie cote.
 };
 
-/** Les places du mode fin -> les mêmes fuseaux. */
-const PLACE_MARCHE: Record<string, string> = {
-  PARIS: "EUROPE", FRANCFORT: "EUROPE", LONDRES: "EUROPE", AMSTERDAM: "EUROPE",
-  BRUXELLES: "EUROPE", MILAN: "EUROPE", MADRID: "EUROPE", ZURICH: "EUROPE",
-  LISBONNE: "EUROPE", EUROPE: "EUROPE",
-  NEWYORK: "USA",
-  TOKYO: "ASIA", HONGKONG: "ASIA", SEOUL: "ASIA", SHANGHAI: "ASIA", MUMBAI: "ASIA",
-};
-
 export interface EtatZone {
   /** null quand la zone n'a pas d'horaire propre — on ne dit alors rien. */
   ouvert: boolean | null;
-  /** « Ouvre demain à 09:00 », « Ferme dans 2h30 », ou vide. */
+  /** « Ouvre demain à 9 h 00 », « Ferme dans 2 h 30 », ou vide. */
   quand: string;
 }
 
-function etat(marche: string | undefined): EtatZone {
-  if (!marche) return { ouvert: null, quand: "" };
-  return { ouvert: isMarketOpen(marche), quand: getTimeUntilChange(marche) };
+function etat(places: Place[] | undefined): EtatZone {
+  if (!places) return { ouvert: null, quand: "" };
+  return { ouvert: estOuvert(places), quand: prochainChangement(places) };
 }
 
 export function etatZone(key: string): EtatZone {
-  return etat(ZONE_MARCHE[key.toUpperCase()]);
+  return etat(ZONE_PLACES[key.toUpperCase()]);
 }
 
+/** Une place du mode fin. Sans horaire propre (« Mondial » : crypto et matières), on ne dit rien. */
 export function etatPlace(key: string): EtatZone {
-  return etat(PLACE_MARCHE[key.toUpperCase()]);
+  const place = key.toUpperCase();
+  return etat(place in HORAIRES ? [place as Place] : undefined);
 }
 
 /* Les zones, telles qu'elles se disent dans une phrase.
@@ -109,7 +103,7 @@ export function avertissementSeance(
   // horaires dans une phrase ne se retiennent pas, et les pastilles portent
   // déjà le détail, zone par zone, dans leur infobulle.
   const quand = fermees.length === 1 ? etatZone(fermees[0].key).quand : "";
-  const reprise = quand ? `, ${quand.toLowerCase()}` : "";
+  const reprise = quand ? `, réouverture ${quand.replace(/^Ouvre /, "")}` : "";
 
   const toutFerme = fermees.length === zones.length;
   const phrase = toutFerme

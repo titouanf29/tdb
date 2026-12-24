@@ -15,7 +15,7 @@ ce plan avant longtemps. La réponse dépend de la raison :
     insuffisants : ce n'est pas une question d'heure, et on le dit.
 
 Aucune heure n'est inventée : elles viennent des horaires réels des places
-(config.MARKETS) et de l'unité de temps de l'analyse.
+(_seances.py, la table de tout le serveur) et de l'unité de temps de l'analyse.
 """
 
 from __future__ import annotations
@@ -24,89 +24,17 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 from zoneinfo import ZoneInfo
 
-from config import MARKETS
-
-from ._actifs_ajoutes import marche_de
+from ._fr import JOURS, heure_fr, jour_fr
+from ._seances import Horaire, fin_du_jour, horaire_de, ouvert, prochaine_ouverture
 
 PARIS = ZoneInfo("Europe/Paris")
-_JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 _PAS_MIN = {"5m": 5, "15m": 15, "30m": 30, "1h": 60, "4h": 240}
 _UNITE = {"5m": "de 5 minutes", "15m": "de 15 minutes", "30m": "de 30 minutes", "1h": "d'une heure",
           "4h": "de 4 heures", "1d": "du jour", "3d": "de 3 jours", "1w": "de la semaine", "1mo": "du mois"}
 
 
-# Les horaires des places, repris de lib/marketStatus.ts côté écran : c'est
-# la table corrigée et vérifiée (les contrats à terme et le forex rouvrent le
-# dimanche à 23 h, pas le lundi matin). config.MARKETS, partagé avec le bot,
-# ne la reflète pas, et la page Marchés et Nimbo doivent annoncer la même heure.
-_HORAIRES = {
-    "EUROPE": {"tz": "Europe/Paris", "ouvre": (9, 0), "ferme": (17, 30)},
-    "USA": {"tz": "America/New_York", "ouvre": (9, 30), "ferme": (16, 0)},
-    "ASIA": {"tz": "Asia/Tokyo", "ouvre": (9, 0), "ferme": (15, 0)},
-    # Séance continue du dimanche 23 h au vendredi 22 h (Paris).
-    "COMMODITIES": {"tz": "Europe/Paris", "ouvre": (23, 0), "ferme": (22, 0), "semaine": True},
-    "FOREX": {"tz": "Europe/Paris", "ouvre": (23, 0), "ferme": (22, 0), "semaine": True},
-}
-
-
-def _place(symbol: str) -> Optional[str]:
-    if symbol.upper().endswith("=X"):
-        return "FOREX"
-    return marche_de(symbol)
-
-
-def _seance(cle: Optional[str]) -> Optional[dict]:
-    h = _HORAIRES.get(cle or "")
-    if not h:
-        return None  # crypto, ou inconnu : toujours ouvert
-    return {**h, "tz": ZoneInfo(h["tz"])}
-
-
-def _ouvert(s: Optional[dict], t: datetime) -> bool:
-    if s is None:
-        return True
-    loc = t.astimezone(s["tz"])
-    if s.get("semaine"):
-        if loc.weekday() == 5:
-            return False
-        if loc.weekday() == 6:
-            return loc.hour >= 23
-        if loc.weekday() == 4 and loc.hour >= 22:
-            return False
-        return True
-    if loc.weekday() >= 5:
-        return False
-    cur = loc.hour * 60 + loc.minute
-    o, f = s["ouvre"][0] * 60 + s["ouvre"][1], s["ferme"][0] * 60 + s["ferme"][1]
-    return o <= cur < f
-
-
-def _prochaine_ouverture(s: dict, t: datetime) -> datetime:
-    loc = t.astimezone(s["tz"])
-    if s.get("semaine"):
-        jours = (6 - loc.weekday()) % 7
-        d = (loc + timedelta(days=jours)).replace(hour=23, minute=0, second=0, microsecond=0)
-        return d if d > loc else d + timedelta(days=7)
-    for j in range(0, 8):
-        d = (loc + timedelta(days=j)).replace(hour=s["ouvre"][0], minute=s["ouvre"][1], second=0, microsecond=0)
-        if d.weekday() < 5 and d > loc:
-            return d
-    return loc + timedelta(days=1)
-
-
-def _prochaine_cloture(s: Optional[dict], t: datetime) -> datetime:
-    """La fin de la séance en cours, ou de la prochaine si le marché est fermé."""
-    if s is None:  # crypto : la bougie du jour se ferme à minuit UTC
-        return (t.astimezone(timezone.utc) + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
-    loc = t.astimezone(s["tz"])
-    debut = loc if _ouvert(s, t) else _prochaine_ouverture(s, t)
-    c = debut.replace(hour=s["ferme"][0], minute=s["ferme"][1], second=0, microsecond=0)
-    # Une séance qui s'ouvre le soir (contrats à terme) se ferme le lendemain.
-    return c if c > debut else c + timedelta(days=1)
-
-
 def _dire(cible: datetime, t: datetime) -> str:
-    """« dans 25 min », « dans 3 h », « demain vers 15 h 30 », « lundi vers 9 h »."""
+    """« dans 25 min », « dans 3 h », « demain vers 15 h 30 », « lundi vers 9 h », « le jeudi 31 décembre vers 17 h 30 »."""
     minutes = max(1, round((cible - t).total_seconds() / 60))
     if minutes < 60:
         return f"dans {minutes} min"
@@ -114,27 +42,41 @@ def _dire(cible: datetime, t: datetime) -> str:
         h = round(minutes / 60)
         return f"dans {h} h"
     loc, maintenant = cible.astimezone(PARIS), t.astimezone(PARIS)
-    heure = f"{loc.hour} h" + (f" {loc.minute:02d}" if loc.minute else "")
+    heure = heure_fr(loc)
+    if (loc.hour, loc.minute) == (0, 0):
+        # Minuit appartient à la soirée qui finit, comme à l'écran (lib/seances.ts) :
+        # « demain vers 0 h » ferait revenir une journée trop tard.
+        loc, heure = loc - timedelta(minutes=1), "minuit"
     ecart = (loc.date() - maintenant.date()).days
-    jour = "aujourd'hui" if ecart == 0 else "demain" if ecart == 1 else _JOURS[loc.weekday()]
+    if ecart > 6:
+        # « Revenez jeudi » pour la fin du mois ramenait la personne trois semaines trop tôt.
+        return f"le {jour_fr(loc)} vers {heure}"
+    jour = {0: "ce soir" if loc.hour >= 18 else "aujourd'hui", 1: "demain"}.get(ecart, JOURS[loc.weekday()])
     return f"{jour} vers {heure}"
 
 
-def _prochaine_bougie(timeframe: str, s: Optional[dict], t: datetime) -> datetime:
+def _fin_de_periode(horaire: Optional[Horaire], t: datetime, mois: bool) -> datetime:
+    """La dernière séance de la semaine, ou du mois : c'est elle qui ferme la bougie."""
+    def periode(fin: datetime):
+        # Une seconde avant : la crypto ferme à minuit pile, déjà le lendemain.
+        d = fin - timedelta(seconds=1)
+        return (d.year, d.month) if mois else tuple(d.isocalendar())[:2]
+    fin = fin_du_jour(horaire, t)
+    while periode(suivante := fin_du_jour(horaire, fin + timedelta(minutes=1))) == periode(fin):
+        fin = suivante
+    return fin
+
+
+def _prochaine_bougie(timeframe: str, horaire: Optional[Horaire], t: datetime) -> datetime:
+    """La clôture de la bougie en cours, marché ouvert."""
     pas = _PAS_MIN.get(timeframe)
     if pas:
-        if s is not None and not _ouvert(s, t):
-            return _prochaine_ouverture(s, t) + timedelta(minutes=pas)
         u = t.astimezone(timezone.utc)
         ecoule = (u.hour * 60 + u.minute) % pas
         return u.replace(second=0, microsecond=0) + timedelta(minutes=pas - ecoule)
-    if timeframe in ("1w", "3d", "1mo"):
-        # La bougie se ferme avec la dernière séance de la semaine.
-        c = _prochaine_cloture(s, t)
-        while c.weekday() != 4 and s is not None:
-            c = _prochaine_cloture(s, c + timedelta(hours=1))
-        return c
-    return _prochaine_cloture(s, t)
+    if timeframe in ("1w", "1mo"):
+        return _fin_de_periode(horaire, t, mois=timeframe == "1mo")
+    return fin_du_jour(horaire, t)
 
 
 def quand_revenir(blocage: Optional[str], timeframe: str, symbol: str,
@@ -143,7 +85,7 @@ def quand_revenir(blocage: Optional[str], timeframe: str, symbol: str,
     if not blocage:
         return None
     t = maintenant or datetime.now(timezone.utc)
-    s = _seance(_place(symbol))
+    s = horaire_de(symbol)
     b = blocage
 
     if b.startswith("Intraday"):
@@ -155,18 +97,27 @@ def quand_revenir(blocage: Optional[str], timeframe: str, symbol: str,
         return {"texte": "Ce n'est pas une question d'heure : la raison tient à l'actif lui-même, "
                          "pas au moment. Mieux vaut chercher ailleurs.", "a": None}
 
-    if b.startswith("Données de marché périmées") or (s is not None and not _ouvert(s, t)):
-        if s is not None:
-            o = _prochaine_ouverture(s, t)
-            return {"texte": f"Le marché est fermé : il rouvre {_dire(o, t)}. Revenez après l'ouverture, "
-                             "avec un cours frais.", "a": o.astimezone(timezone.utc).isoformat()}
+    if not ouvert(s, t):
+        o = prochaine_ouverture(s, t)
+        return {"texte": f"Le marché est fermé : il rouvre {_dire(o, t)}. Revenez après l'ouverture, "
+                         "avec un cours frais.", "a": o.astimezone(timezone.utc).isoformat()}
 
-    c = _prochaine_bougie(timeframe, s, t)
-    quand = _dire(c, t)
+    if b.startswith("Données de marché périmées"):
+        # Le marché devrait coter et rien n'arrive : les premières minutes d'une
+        # séance différée, ou un jour férié. On disait « il est fermé », à tort.
+        return {"texte": "Aucun cours récent n'est arrivé : la séance vient d'ouvrir et ses cours ont du "
+                         "retard, ou c'est un jour férié. Revenez un peu plus tard.", "a": None}
+
     unite = _UNITE.get(timeframe, "")
+    if timeframe == "3d":
+        # Ces bougies comptent 72 heures depuis 1970 (resample_ohlcv) : leur fin
+        # tombe un jour qui dépend de l'actif et de la saison. On n'en promet pas.
+        quand, a = "dans deux ou trois jours", None
+    else:
+        c = _prochaine_bougie(timeframe, s, t)
+        quand, a = _dire(c, t), c.astimezone(timezone.utc).isoformat()
     if b.startswith("Score bas"):
         return {"texte": "Nimbo ne vend pas à découvert sur ce signal : mesurées, ces ventes ont perdu. "
-                         f"Le score se relit à chaque bougie {unite} : revenez {quand}.",
-                "a": c.astimezone(timezone.utc).isoformat()}
-    return {"texte": f"La configuration se relit à chaque nouvelle bougie {unite} : revenez {quand}, "
-                     "à sa clôture.", "a": c.astimezone(timezone.utc).isoformat()}
+                         f"Le score se relit à chaque bougie {unite} : revenez {quand}.", "a": a}
+    return {"texte": f"La configuration se relit à chaque nouvelle bougie {unite} : revenez {quand}"
+                     f"{', à sa clôture' if a else ''}.", "a": a}

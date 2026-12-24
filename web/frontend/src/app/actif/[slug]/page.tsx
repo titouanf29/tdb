@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { AnalysisVisual } from "@/components/landing/AnalysisVisual";
 import { AppelActif } from "@/components/actif/AppelActif";
 import { analyseActif, dateAnalyse, listeActifs, pourcent, type AnalysePublique } from "@/lib/actifs-serveur";
+import { placesDe, retardAnnonce } from "@/lib/seances";
 
 /*
  * « L'ANALYSE DU JOUR » D'UN ACTIF, PUBLIQUE ET RENDUE PAR LE SERVEUR.
@@ -89,6 +90,7 @@ export default async function Page({ params }: Props) {
 
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   const quand = dateAnalyse(a.analyse_a);
+  const retard = retardAnnonce(a.ticker);
   const autres = liste.filter((x) => x.id !== slug);
   const memes = autres.filter((x) => x.categorie === a.categorie).slice(0, 6);
   const ailleurs = autres.filter((x) => x.categorie !== a.categorie).slice(0, 6 - Math.min(memes.length, 3));
@@ -217,8 +219,8 @@ export default async function Page({ params }: Props) {
           <div className="cap-qr-item">
             <dt>À quelle fréquence la page est-elle mise à jour ?</dt>
             <dd>
-              Toutes les dix minutes environ, sur les cours du marché ({a.ticker}). Les cours peuvent avoir quelques minutes
-              de retard. Hors séance, la page montre la dernière clôture.
+              Toutes les dix minutes environ, sur les cours du marché ({a.ticker}){retard > 0 && `, qui nous arrivent avec jusqu'à ${retard} minutes de retard`}.
+              {placesDe(a.ticker).length > 0 && " Hors séance, la page montre la dernière clôture."}
             </dd>
           </div>
           <div className="cap-qr-item">

@@ -20,6 +20,14 @@ def test_la_prochaine_seance_saute_le_week_end():
     assert D.libelle(datetime(2026, 11, 9).date()) == "lundi 9 novembre"
 
 
+def test_les_heures_sont_celles_de_ce_jour_la():
+    ete, decale = D.seances(datetime(2026, 7, 1).date()), D.seances(datetime(2026, 10, 27).date())
+    assert ete == [{"place": "Paris", "ouvre": "9 h", "ferme": "17 h 30"},
+                   {"place": "New York", "ouvre": "15 h 30", "ferme": "22 h"}]
+    # Paris est passé à l'heure d'hiver le 25 octobre, New York le 1er novembre.
+    assert decale[1] == {"place": "New York", "ouvre": "14 h 30", "ferme": "21 h"}
+
+
 def test_l_ecran_de_demain():
     n = int(time.time() * 1000)
     ip = {"X-Forwarded-For": f"10.66.{n % 250}.{(n // 250) % 250}"}

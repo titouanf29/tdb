@@ -22,6 +22,8 @@ from slowapi import Limiter
 from ..database import execute_query
 from ..limite import cle_client
 from ..temps import PARIS
+from ._fr import heure_fr
+from ._seances import HORAIRES, fermeture, prochaine_ouverture
 from .auth import get_current_user
 
 logger = logging.getLogger(__name__)
@@ -31,10 +33,7 @@ limiter = Limiter(key_func=cle_client)
 JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
         "septembre", "octobre", "novembre", "décembre"]
-SEANCES = [
-    {"place": "Paris", "ouvre": "9 h 00", "ferme": "17 h 30"},
-    {"place": "New York", "ouvre": "15 h 30", "ferme": "22 h 00"},
-]
+PLACES = (("Paris", "PARIS"), ("New York", "NEWYORK"))
 
 
 def prochaine_seance(maintenant: datetime | None = None) -> date:
@@ -43,6 +42,22 @@ def prochaine_seance(maintenant: datetime | None = None) -> date:
     while j.weekday() > 4:
         j += timedelta(days=1)
     return j
+
+
+def seances(j: date) -> list[dict]:
+    """Les deux grandes séances de ce jour-là, à l'heure de Paris.
+
+    Elles étaient écrites en dur. Or New York ouvre à 14 h 30 de Paris, et non
+    à 15 h 30, les quelques semaines où les deux villes n'ont pas changé
+    d'heure ensemble.
+    """
+    minuit = datetime(j.year, j.month, j.day, tzinfo=PARIS)
+    out = []
+    for nom, place in PLACES:
+        ouvre = prochaine_ouverture(HORAIRES[place], minuit)
+        ferme = fermeture(HORAIRES[place], ouvre)
+        out.append({"place": nom, "ouvre": heure_fr(ouvre.astimezone(PARIS)), "ferme": heure_fr(ferme.astimezone(PARIS))})
+    return out
 
 
 def libelle(j: date) -> str:
@@ -118,7 +133,7 @@ async def demain(request: Request, current_user: dict = Depends(get_current_user
     uid = int(current_user["id"])
     return {
         "jour": {"date": j.isoformat(), "libelle": libelle(j), "est_demain": (j - aujourdhui).days == 1},
-        "seances": SEANCES,
+        "seances": seances(j),
         "agenda": await _agenda(current_user, j),
         "plans": await _plans(uid, SYMBOL_NAMES),
         "sans_stop": await _sans_stop(uid),

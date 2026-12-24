@@ -18,3 +18,18 @@ def nombre_fr(x: float, decimales: int = 1, signe: bool = False) -> str:
     if v < 0 and texte.strip("0, "):
         return "−" + texte
     return ("+" if signe and v > 0 else "") + texte
+
+
+JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
+_MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
+         "septembre", "octobre", "novembre", "décembre")
+
+
+def jour_fr(d) -> str:
+    """« jeudi 31 décembre », « vendredi 1er janvier »."""
+    return f"{JOURS[d.weekday()]} {'1er' if d.day == 1 else d.day} {_MOIS[d.month - 1]}"
+
+
+def heure_fr(d) -> str:
+    """« 9 h », « 17 h 30 » : l'heure d'un instant déjà mis dans le bon fuseau."""
+    return f"{d.hour} h" + (f" {d.minute:02d}" if d.minute else "")

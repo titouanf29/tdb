@@ -9,7 +9,7 @@ import { useProfile } from "@/lib/useProfile";
 import { MARKET_KEY } from "@/lib/profileQuestions";
 import { getAssetInfo } from "@/lib/assetInfo";
 import { authHeaders } from "@/lib/auth";
-import { isMarketOpen, getMarketHoursDisplay, getTimeUntilChange } from "@/lib/marketStatus";
+import { fraicheurDuMarche, isMarketOpen, getMarketHoursDisplay, getTimeUntilChange } from "@/lib/marketStatus";
 import { fr, useFormatPrice, useSettings } from "@/lib/SettingsContext";
 import { usePremium } from "@/lib/PremiumContext";
 import { useUserLevel } from "@/hooks/useUserLevel";
@@ -603,9 +603,9 @@ export default function MarketsPage() {
           hint={
             searchMode
               ? "Tous marchés confondus. Ouvrez-en un pour voir son analyse."
-              : depth === "discover"
-                ? "Cliquez sur une ligne pour ouvrir l'analyse complète de l'actif."
-                : `${assets.length} sur ${total} chargés · cours Yahoo Finance, ~1 min de différé.`
+              : `${depth === "discover"
+                  ? "Cliquez sur une ligne pour ouvrir l'analyse complète de l'actif."
+                  : `${assets.length} sur ${total} chargés.`} Cours Yahoo Finance, ${fraicheurDuMarche(selected)}.`
           }
           aside={
             !searchMode && depth === "advanced" ? (

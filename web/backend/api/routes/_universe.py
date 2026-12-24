@@ -167,7 +167,8 @@ def classify(symbol: str) -> tuple[str, str]:
         if "STOXX" in s or "BFX" in s:                  return cls, "EUROPE"
         if "N225" in s:                                 return cls, "TOKYO"
         if "HSI" in s:                                  return cls, "HONGKONG"
-        if "KS11" in s:                                 return cls, "SEOUL"
+        if "KS11" in s or "KOSPI" in s:                 return cls, "SEOUL"
+        if "BSESN" in s or "NSEI" in s:                 return cls, "MUMBAI"
         return cls, "NEWYORK"
     return cls, "NEWYORK"
 
