@@ -11,7 +11,7 @@ import {
 import { TRADING_STYLES, TRADING_STYLE_IDS, type TradingStyleId } from "@/lib/tradingStyle";
 import { TAUX_MOYEN, TAUX_MOYEN_SERRE, coutMoyenApplique } from "@/lib/frais";
 import { accountAPI, alertsAPI, type PriceAlert } from "@/lib/api";
-import type { TradingLevel } from "@/lib/auth";
+import { logout as fermerLaSession, setToken, type TradingLevel } from "@/lib/auth";
 import {
   Button, CloudCurtain, EmptyState, Field, FormError, Heading, Modal, Num,
   Panel, SegmentedControl, Text, TextInput, WeatherBackdrop, useAnimationsEnabled,
@@ -158,7 +158,10 @@ function ProfileSection() {
     setPwdError("");
     setSavingPwd(true);
     try {
-      await accountAPI.changePassword(current, next);
+      // Le changement ferme toutes les sessions, celle-ci comprise : sans le
+      // nouveau jeton, le clic suivant renvoyait à la connexion.
+      const { access_token } = await accountAPI.changePassword(current, next);
+      setToken(access_token);
       setCurrent("");
       setNext("");
       setPwdDone(true);
@@ -302,7 +305,6 @@ function ProfileSection() {
 }
 
 function DeleteAccountModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
@@ -319,7 +321,12 @@ function DeleteAccountModal({ open, onClose }: { open: boolean; onClose: () => v
     setBusy(true);
     try {
       await accountAPI.deleteAccount(password, confirm);
-      router.push("/");
+      // Le compte n'existe plus : la session et ce que ce navigateur en
+      // gardait partent avec lui. On vide le navigateur sans prévenir l'écran
+      // en cours (le logout() du contexte), qui enverrait vers la connexion
+      // avant que l'accueil ne s'ouvre.
+      await fermerLaSession();
+      window.location.replace("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Suppression impossible.");
       setBusy(false);

@@ -1,13 +1,16 @@
-"""Nimbo et les questions sur le site : l'IA est cadrée, et la page a un repli."""
+"""Nord et les questions sur le site : l'IA est cadrée, et la page a un repli."""
 
 import json
+import re
 import time
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
 from main import app
 from api.routes import aide
 from api.routes._llm import LLMUnavailable
+from api.services.guide_site import DESTINATIONS, GUIDE, LECONS
 
 client = TestClient(app)
 
@@ -34,9 +37,11 @@ def test_reponse_cadree(monkeypatch):
         "historique": [{"role": "moi", "texte": "Bonjour"}, {"role": "nimbo", "texte": "Bonjour."}]}).json()
     assert r["source"] == "ia"
     assert r["reponse"] == "Allez dans Mon espace, puis Wallet : « Recommencer »."
-    assert [d["libelle"] for d in r["destinations"]] == ["Mon wallet", "Écrire à l'équipe", "Ouvrir l'analyse"]
+    assert [d["libelle"] for d in r["destinations"]] == ["Mon compte en détail", "Écrire à l'équipe",
+                                                             "Ouvrir l'analyse complète"]
     systeme = vu["messages"][0]["content"]
     assert "Guide du site" in systeme and "le wallet de simulation" in systeme
+    assert "Tu es Nord" in systeme and "Nimbo" not in systeme
     assert [m["role"] for m in vu["messages"]] == ["system", "user", "assistant", "user"]
 
 
@@ -59,3 +64,59 @@ def test_reponse_illisible(monkeypatch):
 def test_question_trop_longue_refusee():
     r = client.post("/api/aide/question", headers=_compte(), json={"question": "x" * 400})
     assert r.status_code == 422
+
+
+def test_nord_a_remplace_nimbo_dans_ce_que_lisent_les_gens():
+    lu = GUIDE + aide.CONSIGNES + " ".join(l for l, _ in DESTINATIONS.values()) + " ".join(aide.PAGES.values())
+    assert "Nimbo" not in lu and "nuage" not in lu and "—" not in lu
+    for onglet in ("Accueil", "Marchés", "Nord", "Apprendre", "S'entraîner", "Mon espace"):
+        assert onglet in GUIDE
+
+
+def test_chaque_destination_mene_a_un_ecran_qui_existe():
+    front = Path(__file__).resolve().parents[2] / "frontend" / "src"
+    ecrans = re.search(r"const ECRANS = \{(.*?)\}", (front / "facade/espace/index.js").read_text(), re.S).group(1)
+    for libelle, cible in DESTINATIONS.values():
+        if "visite" in cible:
+            assert f'{cible["visite"]}: {{' in (front / "lib/visite.ts").read_text()
+            continue
+        chemin = cible["lien"].split("?")[0]
+        if chemin.startswith("/espace"):
+            nom = (chemin.split("/") + ["accueil"])[2]
+            assert re.search(rf"\b{nom}\b", ecrans), chemin
+        else:
+            assert (front / "app" / chemin.strip("/") / "page.tsx").exists(), chemin
+
+
+def test_les_titres_des_lecons_sont_ceux_de_la_facade():
+    source = (Path(__file__).resolve().parents[2] / "frontend/src/facade/mondes.js").read_text().replace("’", "'")
+    assert list(LECONS) == list(range(1, 38))
+    for titre in LECONS.values():
+        assert titre in source, titre
+
+
+def test_la_page_ou_l_on_est():
+    assert aide._page("/espace/marches/suivis") == "les marchés" and aide._page("/espace") == "l'accueil"
+    assert aide._page("/analysis?symbol=AAPL") == "l'analyse complète d'un actif"
+    assert aide._page("/espace/inconnu") == "une page du site" == aide._page("/")
+
+
+def test_une_detresse_a_sa_reponse_ecrite_ici_aussi(monkeypatch):
+    vu = []
+
+    async def ia(messages, **k):
+        vu.append(messages)
+        return json.dumps({"reponse": "Bonjour.", "destinations": []})
+    monkeypatch.setattr(aide, "llm_chat", ia)
+    h = _compte()
+    monkeypatch.setattr(aide, "QUESTIONS_PAR_JOUR", 0)  # même quand la limite est atteinte
+    for question, numero in (("Je veux mourir", "3114"), ("Je suis accro au trading", "09 74 75 13 13"),
+                             ("On m'a arnaqué", "01 53 45 62 00")):
+        r = client.post("/api/aide/question", headers=h, json={"question": question}).json()
+        assert numero in r["reponse"] and r["source"] == "ia" and r["destinations"] == []
+    assert vu == []
+    # Ni avec la question suivante, que la page envoie avec les échanges d'avant.
+    monkeypatch.setattr(aide, "QUESTIONS_PAR_JOUR", 80)
+    client.post("/api/aide/question", headers=h, json={"question": "Où sont les leçons ?", "historique": [
+        {"role": "moi", "texte": "Je veux mourir"}, {"role": "nimbo", "texte": "Appelez le 3114."}]})
+    assert [m["content"] for m in vu[0][1:]] == ["Où sont les leçons ?"]

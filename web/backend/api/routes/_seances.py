@@ -27,7 +27,7 @@ tard que ce que dit la table (avis d'ICE Futures U.S. du 25 septembre 2026).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from ._universe import classify
@@ -139,6 +139,39 @@ def retard_annonce(symbol: str) -> int:
         return RETARDS_A_PART[s]
     horaire = horaire_de(s)
     return horaire.retard if horaire else 0
+
+
+def cadran_du_jour(symbol: str) -> tuple[str, int]:
+    """Comment Yahoo date la bougie du jour : un fuseau, et des minutes d'avance.
+
+    Mesuré sur ses cours du 18 au 24 décembre 2026, en refaisant chaque bougie
+    du jour avec celles de cinq minutes. L'or qui s'échange dimanche à 18 h à New
+    York compte dans la bougie de lundi : même plus haut, même plus bas, au
+    dixième près ; coupée à minuit, elle ne retrouve ni l'un ni l'autre. Les
+    devises changent de jour à minuit à Londres, la crypto à minuit UTC."""
+    s = (symbol or "").upper()
+    horaire = horaire_de(s)
+    if horaire is None:
+        return "UTC", 0
+    if s.endswith("=X"):
+        return "Europe/London", 0
+    return horaire.fuseau, max(0, -horaire.seances[0][0])
+
+
+def jour_de_seance(symbol: str, t: datetime) -> date:
+    """La date de la dernière séance commencée à cet instant : celle de la bougie en cours.
+
+    Le samedi, ou le matin avant l'ouverture, c'est encore la séance d'avant."""
+    fuseau, avance = cadran_du_jour(symbol)
+    horaire = horaire_de(symbol)
+    la = t.astimezone(ZoneInfo(fuseau)).replace(tzinfo=None) + timedelta(minutes=avance)
+    if horaire is None:
+        return la.date()
+    if not symbol.upper().endswith("=X") and la.hour * 60 + la.minute < horaire.seances[0][0] + avance:
+        la -= timedelta(days=1)
+    while la.weekday() > 4:
+        la -= timedelta(days=1)
+    return la.date()
 
 
 def _jours_de_bourse(horaire: Horaire, t: datetime, avant: int, apres: int):

@@ -59,6 +59,7 @@ export const removeToken = (): void => {
     "tdb_dashboard_config_v2",
     "tdb_recent_analyses",
     "tdb_last_login_date",
+    "tdb_profile_prefs",
   ].forEach((k) => {
     try { localStorage.removeItem(k); } catch { /* private mode / quota */ }
   });
@@ -91,12 +92,46 @@ function lireErreur(d: unknown): string {
   return "";
 }
 
+/** Un refus du serveur. `code` dit lequel, sans dépendre de la phrase :
+ *  email_pris, pseudo_pris, mdp_faible, email_invalide, prenom_invalide,
+ *  ferme, identifiants, suspendu (et accord, pseudo_invalide). */
+export class RefusCompte extends Error {
+  constructor(message: string, readonly status: number, readonly code: string | null) {
+    super(message);
+    this.name = "RefusCompte";
+  }
+}
+
+async function refusDe(response: Response, defaut: string): Promise<RefusCompte> {
+  if (response.status === 429) {
+    return new RefusCompte("Trop de tentatives depuis cette connexion. Attendez une minute, puis réessayez.", 429, null);
+  }
+  let detail = defaut;
+  try {
+    const error = await response.json();
+    detail = lireErreur(error.detail) || detail;
+  } catch {
+    // Non-JSON response (e.g. 502 proxy error)
+  }
+  return new RefusCompte(detail, response.status, response.headers.get("X-Code"));
+}
+
+/** Ce que le formulaire d'inscription envoie en plus. L'accord (`majeur` et
+ *  `cguVersion`) se donne en entier ou pas du tout. */
+export interface OptionsInscription {
+  majeur?: boolean;
+  cguVersion?: string;
+  rememberMe?: boolean;
+}
+
 // API calls
+/** Sans `username`, le serveur en fabrique un à partir du prénom. */
 export async function register(
   email: string,
   password: string,
-  username: string,
-  firstName?: string
+  username?: string,
+  firstName?: string,
+  options: OptionsInscription = {}
 ): Promise<RegisterResponse> {
   const response = await fetch(`${API_URL}/api/auth/register`, {
     method: "POST",
@@ -106,22 +141,13 @@ export async function register(
       password,
       username,
       first_name: firstName || username,
+      majeur: options.majeur,
+      cgu_version: options.cguVersion,
+      remember_me: options.rememberMe,
     }),
   });
 
-  if (response.status === 429) {
-    throw new Error("Trop de tentatives depuis cette connexion. Attendez une minute, puis réessayez.");
-  }
-  if (!response.ok) {
-    let detail = "L'inscription n'a pas abouti. Réessayez dans un instant.";
-    try {
-      const error = await response.json();
-      detail = lireErreur(error.detail) || detail;
-    } catch {
-      // Non-JSON response (e.g. 502 proxy error)
-    }
-    throw new Error(detail);
-  }
+  if (!response.ok) throw await refusDe(response, "L'inscription n'a pas abouti. Réessayez dans un instant.");
 
   const data: RegisterResponse = await response.json();
   setToken(data.access_token);
@@ -140,19 +166,7 @@ export async function login(
     body: JSON.stringify({ email, password, remember_me: rememberMe }),
   });
 
-  if (response.status === 429) {
-    throw new Error("Trop de tentatives depuis cette connexion. Attendez une minute, puis réessayez.");
-  }
-  if (!response.ok) {
-    let detail = "La connexion n'a pas abouti. Réessayez dans un instant.";
-    try {
-      const error = await response.json();
-      detail = lireErreur(error.detail) || detail;
-    } catch {
-      // Non-JSON response (e.g. 502 proxy error)
-    }
-    throw new Error(detail);
-  }
+  if (!response.ok) throw await refusDe(response, "La connexion n'a pas abouti. Réessayez dans un instant.");
 
   const data: AuthResponse = await response.json();
   setToken(data.access_token);

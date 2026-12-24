@@ -2,13 +2,14 @@
 
 import asyncio
 import time
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
 
 from main import app
-from api.database import execute_query
-from api.services.retention import calculer
+from api.database import execute_query, execute_write
+from api.services import evenements
+from api.services.retention import calculer, chemin, par_semaine_d_inscription
 
 client = TestClient(app)
 
@@ -80,3 +81,97 @@ def test_l_entonnoir_par_etape_et_par_semaine():
     assert (e["j7"]["oui"], e["j7"]["total"]) == (1, 3)      # 4 pas encore éligible
     semaines = {s["debut"]: s["inscrits"] for s in r["entonnoir_semaines"]}
     assert semaines == {"2026-03-02": 3, "2026-03-30": 1}
+
+
+def test_par_semaine_d_inscription_pas_encore_et_petits_nombres():
+    auj = date(2026, 4, 15)      # un mercredi
+    inscrits = [
+        {"id": 1, "created_at": "2026-03-02T09:00:00+00:00"},   # semaine du 2 mars
+        {"id": 2, "created_at": "2026-03-03T09:00:00+00:00"},
+        # 23 h 30 à Londres le dimanche 5 avril : à Paris, déjà lundi 6.
+        {"id": 3, "created_at": "2026-04-05T22:30:00+00:00"},
+        {"id": 4, "created_at": "2026-04-15T08:00:00+00:00"},   # aujourd'hui
+        {"id": 5, "created_at": "2026-01-05T08:00:00+00:00"},   # avant la mesure : ignoré
+    ]
+    venues = {1: {date(2026, 3, 2), date(2026, 3, 3), date(2026, 3, 9), date(2026, 4, 1)},
+              2: {date(2026, 3, 3)}, 3: {date(2026, 4, 6), date(2026, 4, 7)}, 4: {auj}}
+    r = {s["debut"]: s for s in par_semaine_d_inscription(inscrits, venues, "2026-02-01T00:00:00+00:00", auj)}
+    mars, avril, ici = r["2026-03-02"], r["2026-04-06"], r["2026-04-13"]
+    assert mars["inscrits"] == 2 and mars["lendemain"] == {"oui": 1, "total": 2, "taux": 50.0, "etat": "ok", "petit": True}
+    assert (mars["jours_7"]["oui"], mars["jours_30"]["oui"], mars["jours_30"]["total"]) == (1, 1, 2)
+    assert avril["inscrits"] == 1 and avril["lendemain"]["oui"] == 1
+    assert avril["jours_30"]["etat"] == "pas_encore" and avril["jours_30"]["taux"] is None
+    assert ici["lendemain"]["etat"] == "pas_encore"
+    assert r["2026-03-09"]["lendemain"]["etat"] == "vide"
+    assert sum(s["inscrits"] for s in r.values()) == 4 and len(r) == 12
+    # Sans mesure, aucun chiffre plutôt qu'un faux zéro.
+    assert par_semaine_d_inscription(inscrits, venues, None, auj) == []
+
+
+def test_le_chemin_d_arrivee():
+    inscrits = [{"id": i, "created_at": f"2026-03-0{i}T09:00:00+00:00"} for i in (1, 2, 3)]
+    venues = {1: {date(2026, 3, 1), date(2026, 3, 20)}, 2: {date(2026, 3, 2)}}
+    c = chemin(inscrits, venues, ont_lu={1, 2, 99}, ont_achete={1}, debut="2026-02-01T00:00:00+00:00")
+    assert [(e["cle"], e["oui"], e["total"]) for e in c["etapes"]] == [
+        ("inscrit", 3, 3), ("lecon", 2, 3), ("achat", 1, 3), ("retour", 1, 3)]
+    assert chemin([], {}, set(), set(), None)["etapes"][0]["etat"] == "vide"
+
+
+def _inscrire(prefixe):
+    n = int(time.time() * 1000)
+    ip = {"X-Forwarded-For": f"10.67.{n % 250}.{(n // 250) % 250}"}
+    r = client.post("/api/auth/register", headers=ip, json={
+        "email": f"{prefixe}.{n}@example.com", "password": "Bonjour2026", "username": f"{prefixe}{n % 10**7}"})
+    d = r.json()
+    return d["user"]["id"], {"Authorization": f"Bearer {d['access_token']}", **ip}
+
+
+def test_la_facade_signale_ses_gestes():
+    uid, h = _inscrire("geste")
+    assert client.post("/api/evenements", json={"type": "jeu"}).status_code == 401
+    for faux in ({"type": "visite"}, {"type": "inscription"}, {"type": ""}, {}):
+        assert client.post("/api/evenements", headers=h, json=faux).status_code == 422
+
+    def compteur():
+        return asyncio.run(execute_query("SELECT nb FROM evenements WHERE user_id = ? AND type = 'jeu'", (uid,)))
+
+    for _ in range(2):
+        assert client.post("/api/evenements", headers=h, json={"type": "jeu"}).status_code == 200
+    assert compteur() == [{"nb": 1}]
+
+    # Onze minutes plus tard, dix envois en même temps : un seul de plus.
+    asyncio.run(execute_write("UPDATE evenements SET dernier_le = ? WHERE user_id = ? AND type = 'jeu'",
+                              ((datetime.now(timezone.utc) - timedelta(minutes=11)).isoformat(), uid)))
+
+    async def ensemble():
+        await asyncio.gather(*(evenements.noter(uid, "jeu") for _ in range(10)))
+    asyncio.run(ensemble())
+    assert compteur() == [{"nb": 2}]
+
+
+def test_la_route_de_retention_garde_ses_chiffres_et_ajoute_les_semaines():
+    uid, h = _inscrire("chefr")
+    asyncio.run(execute_write("UPDATE web_users SET is_admin = 1 WHERE id = ?", (uid,)))
+    _inscrire("nouvelle")
+    r = client.get("/api/admin/retention", headers=h)
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert {"j1", "j7", "j30", "entonnoir", "semaines"} <= set(d)
+    cette_semaine = d["inscriptions"][0]
+    assert cette_semaine["inscrits"] >= 1 and cette_semaine["jours_30"]["etat"] == "pas_encore"
+    assert [e["cle"] for e in d["chemin"]["etapes"]] == ["inscrit", "lecon", "achat", "retour"]
+    assert d["chemin"]["etapes"][0]["oui"] == d["chemin"]["inscrits"]
+
+
+def test_le_dernier_jour_doit_etre_fini():
+    """Inscrit hier, on a encore ce soir pour revenir : ce n'est pas « 0 sur 1 », c'est « pas encore »."""
+    inscrits = [{"id": 1, "created_at": "2026-04-14T09:00:00+00:00"}, {"id": 2, "created_at": "2026-04-07T09:00:00+00:00"}]
+    venues = {1: {date(2026, 4, 14)}, 2: {date(2026, 4, 7)}}
+
+    def le(jour):
+        return {s["debut"]: s for s in par_semaine_d_inscription(inscrits, venues, "2026-03-01T00:00:00+00:00", jour)}
+    r = le(date(2026, 4, 15))   # le lendemain de 1, et le 8e jour de 2
+    assert r["2026-04-13"]["lendemain"]["etat"] == "pas_encore" and r["2026-04-06"]["jours_7"]["etat"] == "pas_encore"
+    r = le(date(2026, 4, 16))
+    assert (r["2026-04-13"]["lendemain"]["oui"], r["2026-04-13"]["lendemain"]["total"]) == (0, 1)
+    assert r["2026-04-06"]["jours_7"]["total"] == 1

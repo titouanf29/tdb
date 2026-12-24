@@ -24,7 +24,7 @@ router = APIRouter()
 limiter = Limiter(key_func=cle_client)
 
 MAX_ACTIVE_ALERTS = 30
-_SYMBOL_RE = re.compile(r"^[A-Z0-9.\-=^]{1,15}$")
+_SYMBOL_RE = re.compile(r"^[A-Z0-9.\-=^]{1,15}\Z")
 
 
 async def _ensure_table() -> None:

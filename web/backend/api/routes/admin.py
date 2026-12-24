@@ -5,16 +5,20 @@ Only whitelisted admin emails can access these routes
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel
-from typing import Optional, List
-from datetime import datetime, timedelta, timezone
+from pydantic import BaseModel, Field
+from typing import Literal, Optional, List
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+import json
 import logging
+import math
 import os
 
-from ..database import execute_query, execute_write, create_admin_notification, create_user_notification
-from .auth import get_current_user
-from ._fr import nombre_fr
+from ..database import execute_query, execute_write, create_user_notification
+from ..services import messages_equipe, usages
+from ..temps import PARIS
+from .auth import get_current_user, suspension_de
+from ._fr import jour_fr, nombre_fr
 
 router = APIRouter()
 
@@ -107,6 +111,17 @@ class UserAction(BaseModel):
     user_id: int
     action: str  # ban, unban, reset_wallet, delete
     reason: Optional[str] = None
+
+class Suspension(BaseModel):
+    motif: str = Field(..., max_length=2000)
+    duree: Literal["7j", "30j", "sans_fin"]
+
+class MessageAPersonne(BaseModel):
+    # La longueur est vérifiée par le service, avec une phrase lisible.
+    user_id: int = Field(..., ge=1, le=2**31 - 1)
+    texte: str = Field(..., max_length=20_000)
+    sujet: Optional[str] = Field(default=None, max_length=1000)
+    id: Optional[int] = Field(default=None, ge=1, le=2**31 - 1)
 
 class SystemSetting(BaseModel):
     key: str
@@ -253,16 +268,76 @@ async def get_retention(admin: dict = Depends(get_admin_user)):
     (services/retention.py pour les définitions)."""
     from ..services import evenements, retention
     debut = await evenements.debut_mesure()
+    il_y_a_120j = datetime.now(PARIS).date() - timedelta(days=120)
     depuis = (datetime.now(timezone.utc) - timedelta(days=120)).isoformat()
-    inscrits = await execute_query("SELECT id, created_at, email_verified FROM web_users WHERE created_at >= ?", (depuis,)) or []
-    gestes = await evenements.lignes(depuis)
+    # L'équipe vient tous les jours : comptée, elle embellirait tout.
+    inscrits = await execute_query(
+        "SELECT id, created_at, last_login, last_active, email_verified FROM web_users "
+        "WHERE created_at >= ? AND COALESCE(is_admin, 0) = 0", (depuis,)) or []
+    equipe = {int(r["id"]) for r in (await execute_query("SELECT id FROM web_users WHERE is_admin = 1") or [])}
+    gestes = [g for g in await evenements.lignes(depuis) if int(g["user_id"]) not in equipe]
     try:
         from ..services import push
         await push.init()
         abonnes = {int(r["user_id"]) for r in (await execute_query("SELECT DISTINCT user_id FROM push_abonnements") or [])}
     except Exception:
         abonnes = set()
-    return retention.calculer(inscrits, gestes, abonnes, debut)
+    venues = await usages.jours_de_venue(il_y_a_120j, inscrits)
+    faits = await usages.premiers_pas(il_y_a_120j)
+    return {
+        **retention.calculer(inscrits, gestes, abonnes, debut),
+        "inscriptions": retention.par_semaine_d_inscription(inscrits, venues, debut),
+        "chemin": retention.chemin(inscrits, venues, faits["lecon"], faits["achat"], debut),
+        "petit_nombre": retention.PETIT_NOMBRE,
+    }
+
+
+@router.get("/aujourdhui")
+async def get_aujourdhui(admin: dict = Depends(get_admin_user)):
+    """Le premier écran : qui est venu, les nouveaux comptes, ce qui attend une
+    réponse, et l'état du site. Chaque nombre avec celui d'avant."""
+    from ..services import surveillance
+    from .community import init_communaute
+    await messages_equipe.init()
+    await init_communaute()
+    maintenant = datetime.now(timezone.utc)
+    il_y_a_7j, il_y_a_14j = ((maintenant - timedelta(days=n)).isoformat() for n in (7, 14))
+
+    async def combien(requete: str, params: tuple = ()) -> int:
+        r = await execute_query(requete, params)
+        return int(r[0]["n"] or 0) if r else 0
+
+    async def recus(table: str, colonne: str, condition: str = "1 = 1") -> dict:
+        base = f"SELECT COUNT(*) AS n FROM {table} WHERE {condition} AND {colonne} > ?"
+        return {"recus_7j": await combien(base, (il_y_a_7j,)),
+                "recus_7j_avant": await combien(f"{base} AND {colonne} <= ?", (il_y_a_14j, il_y_a_7j))}
+
+    reglages = {r["key"]: r["value"] for r in (await execute_query(
+        "SELECT key, value FROM admin_settings WHERE key IN ('maintenance_mode', 'registration_enabled')") or [])}
+    erreurs = surveillance.dernieres()
+    hier = (maintenant - timedelta(days=1)).isoformat()
+    return {
+        **await usages.frequentation(),
+        "messages": {"sans_reponse": await messages_equipe.sans_reponse(),
+                     **await recus("admin_ticket_messages", "created_at", "is_admin = 0")},
+        "signalements": {"a_traiter": await combien(
+                             "SELECT COUNT(DISTINCT message_id) AS n FROM community_signalements WHERE traite = 0"),
+                         **await recus("community_signalements", "cree_le")},
+        "actifs_demandes": await combien("SELECT COUNT(*) AS n FROM asset_requests WHERE status = 'pending'"),
+        "site": {
+            "maintenance": reglages.get("maintenance_mode") == "true",
+            "inscriptions_ouvertes": reglages.get("registration_enabled") != "false",
+            "erreurs_24h": sum(1 for e in erreurs if e["a"] >= hier[:19]),
+            "derniere_erreur": erreurs[0]["a"] if erreurs else None,
+        },
+    }
+
+
+@router.get("/usages")
+async def get_usages(admin: dict = Depends(get_admin_user)):
+    """Ce que font les gens, en gros : par usage, combien de personnes et
+    combien de fois, sur 7 et 30 jours. Jamais le contenu."""
+    return {"usages": await usages.usages()}
 
 
 # ============== DASHBOARD ==============
@@ -322,7 +397,7 @@ async def get_admin_dashboard(admin: dict = Depends(get_admin_user)):
     awaiting_response = await execute_query("""
         SELECT COUNT(*) as count FROM admin_tickets t
         WHERE t.status = 'open'
-        AND (SELECT is_admin FROM admin_ticket_messages WHERE ticket_id = t.id ORDER BY created_at DESC LIMIT 1) = 0
+        AND (SELECT is_admin FROM admin_ticket_messages WHERE ticket_id = t.id ORDER BY id DESC LIMIT 1) = 0
     """)
 
     # Recent activity
@@ -330,14 +405,6 @@ async def get_admin_dashboard(admin: dict = Depends(get_admin_user)):
         SELECT id, email, username, created_at, last_login, is_active
         FROM web_users
         ORDER BY created_at DESC
-        LIMIT 10
-    """)
-
-    recent_trades = await execute_query("""
-        SELECT p.*, w.balance as user_balance
-        FROM positions p
-        LEFT JOIN wallet w ON p.user_id = w.user_id
-        ORDER BY p.created_at DESC
         LIMIT 10
     """)
 
@@ -370,7 +437,6 @@ async def get_admin_dashboard(admin: dict = Depends(get_admin_user)):
             }
         },
         "recent_users": recent_users or [],
-        "recent_trades": recent_trades or [],
         "admin_email": admin.get("email"),
     }
 
@@ -379,144 +445,218 @@ async def get_admin_dashboard(admin: dict = Depends(get_admin_user)):
 
 # Ce qu'aucune réponse de l'administration ne doit contenir : la liste des
 # comptes renvoyait `SELECT u.*`, donc chaque empreinte de mot de passe.
-_COLONNES_SECRETES = ("password_hash", "verification_token", "reset_token", "remember_token")
+_COLONNES_SECRETES = ("password_hash", "verification_token", "reset_token", "remember_token",
+                      "password_changed_at", "stripe_customer_id", "stripe_subscription_id")
 
 
 def _sans_secrets(ligne: dict) -> dict:
     return {k: v for k, v in dict(ligne).items() if k not in _COLONNES_SECRETES}
 
 
+def _compte(ligne: dict) -> dict:
+    """Un compte prêt pour l'écran : sa dernière venue, et sa suspension si
+    elle court encore (auth.suspension_de, la règle qui ferme la porte)."""
+    suspension = suspension_de(ligne)
+    return {
+        **_sans_secrets(ligne),
+        "vu_le": max((v for v in (ligne.get("last_active"), ligne.get("last_login")) if v), default=None),
+        "suspendu": suspension is not None,
+        "suspension": {**suspension, "depuis": ligne.get("suspendu_le")} if suspension else None,
+    }
+
+
 @router.get("/users")
 async def get_all_users(
     page: int = 1,
     limit: int = 50,
-    search: str = "",
+    search: str = Query(default="", max_length=120),
+    tri: Literal["inscription", "venue"] = "inscription",
+    suspendus: bool = False,
     admin: dict = Depends(get_admin_user)
 ):
-    """Get all users with pagination"""
+    """Les comptes, page par page : recherche par prénom, pseudo ou e-mail, et
+    tri par date d'inscription ou par dernière venue."""
     limit = max(1, min(limit, 200))
-    page = max(1, page)
-    offset = (page - 1) * limit
+    page = max(1, min(page, 100_000))
 
-    if search:
-        users = await execute_query("""
-            SELECT u.*, w.balance,
-                   (SELECT COUNT(*) FROM positions WHERE user_id = 'web_' || u.id AND status = 'open') as open_positions,
-                   (SELECT COUNT(*) FROM web_favorites WHERE user_id = u.id) as favorites_count
-            FROM web_users u
-            LEFT JOIN wallet w ON w.user_id = 'web_' || u.id
-            WHERE u.email LIKE ? OR u.username LIKE ?
-            ORDER BY u.created_at DESC
-            LIMIT ? OFFSET ?
-        """, (f"%{search}%", f"%{search}%", limit, offset))
+    conditions, params = [], []
+    mot = search.replace("\x00", "").strip()
+    if mot:
+        # PostgreSQL distingue les majuscules dans LIKE, SQLite non : on
+        # compare en minuscules des deux côtés, sans prendre « % » et « _ »
+        # pour des jokers.
+        motif = "%" + mot.lower().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
+        conditions.append("(LOWER(u.email) LIKE ? ESCAPE '!' OR LOWER(u.username) LIKE ? ESCAPE '!' "
+                          "OR LOWER(COALESCE(u.first_name, '')) LIKE ? ESCAPE '!')")
+        params += [motif] * 3
+    if suspendus:
+        # Une suspension arrivée à son terme n'en est plus une, même si la
+        # personne n'est pas encore revenue la lever (auth.suspension_de).
+        conditions.append("(u.is_active = 0 OR u.suspendu_le IS NOT NULL) "
+                          "AND (u.suspendu_jusqu_au IS NULL OR u.suspendu_jusqu_au > ?)")
+        params.append(datetime.now(timezone.utc).isoformat())
+    ou = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    vu = "COALESCE(u.last_active, u.last_login, u.created_at)"
+    ordre = f"{vu} DESC, u.id DESC" if tri == "venue" else "u.created_at DESC, u.id DESC"
 
-        total = await execute_query("""
-            SELECT COUNT(*) as count FROM web_users
-            WHERE email LIKE ? OR username LIKE ?
-        """, (f"%{search}%", f"%{search}%"))
-    else:
-        users = await execute_query("""
-            SELECT u.*, w.balance,
-                   (SELECT COUNT(*) FROM positions WHERE user_id = 'web_' || u.id AND status = 'open') as open_positions,
-                   (SELECT COUNT(*) FROM web_favorites WHERE user_id = u.id) as favorites_count
-            FROM web_users u
-            LEFT JOIN wallet w ON w.user_id = 'web_' || u.id
-            ORDER BY u.created_at DESC
-            LIMIT ? OFFSET ?
-        """, (limit, offset))
-
-        total = await execute_query("SELECT COUNT(*) as count FROM web_users")
+    users = await execute_query(f"""
+        SELECT u.*, w.balance,
+               (SELECT COUNT(*) FROM positions WHERE user_id = 'web_' || u.id AND status = 'open') as open_positions,
+               (SELECT COUNT(*) FROM web_favorites WHERE user_id = u.id) as favorites_count
+        FROM web_users u
+        LEFT JOIN wallet w ON w.user_id = 'web_' || u.id
+        {ou}
+        ORDER BY {ordre}
+        LIMIT ? OFFSET ?
+    """, (*params, limit, (page - 1) * limit))
+    r = await execute_query(f"SELECT COUNT(*) as count FROM web_users u {ou}", tuple(params))
+    total = r[0]["count"] if r else 0
 
     return {
-        "users": [_sans_secrets(u) for u in (users or [])],
-        "total": total[0]["count"] if total else 0,
+        "users": [_compte(u) for u in (users or [])],
+        "total": total,
         "page": page,
         "limit": limit,
-        "pages": ((total[0]["count"] if total else 0) + limit - 1) // limit
+        "pages": (total + limit - 1) // limit
     }
+
+
+async def _compte_ou_404(user_id: int) -> dict:
+    rows = await execute_query("SELECT * FROM web_users WHERE id = ?", (user_id,)) if 0 < user_id < 2**31 else []
+    if not rows:
+        raise HTTPException(status_code=404, detail="Ce compte n'existe pas.")
+    return rows[0]
 
 
 @router.get("/users/{user_id}")
 async def get_user_details(user_id: int, admin: dict = Depends(get_admin_user)):
-    """Get detailed user information"""
+    """La fiche d'un compte : qui il est, et des totaux.
 
-    user = await execute_query("""
-        SELECT * FROM web_users WHERE id = ?
-    """, (user_id,))
-
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+    Ni ses ordres un par un, ni ses conversations avec l'IA : les deux étaient
+    renvoyés ici. Pour aider quelqu'un, savoir combien suffit ; ce qu'il a
+    demandé et ce qu'il a acheté ne regardent que lui.
+    """
+    user = await _compte_ou_404(user_id)
 
     # LE WALLET ET LES POSITIONS SONT RANGÉS SOUS « web_{id} » (wallet.get_user_id).
     # Cherchés sous l'identifiant brut, ils ne remontaient jamais : la fiche
     # montrait un solde vide et aucune position pour tous les comptes du site.
     wuid = _wuid(user_id)
-    wallet = await execute_query("SELECT * FROM wallet WHERE user_id = ?", (wuid,))
-
-    positions = await execute_query("""
-        SELECT * FROM positions WHERE user_id = ? ORDER BY created_at DESC LIMIT 50
+    wallet = await execute_query("SELECT balance, currency, created_at FROM wallet WHERE user_id = ?", (wuid,))
+    ordres = await execute_query("""
+        SELECT COUNT(*) AS total,
+               SUM(CASE WHEN status = 'open' THEN 1 ELSE 0 END) AS ouvertes,
+               SUM(CASE WHEN status = 'closed' THEN 1 ELSE 0 END) AS fermees,
+               SUM(CASE WHEN status = 'closed' AND realized_pnl > 0 THEN 1 ELSE 0 END) AS gagnantes,
+               SUM(CASE WHEN status = 'closed' THEN realized_pnl ELSE 0 END) AS resultat
+        FROM positions WHERE user_id = ?
     """, (wuid,))
+    o = ordres[0] if ordres else {}
 
-    favorites = await execute_query("""
-        SELECT * FROM web_favorites WHERE user_id = ?
-    """, (user_id,))
+    async def combien(requete: str, *params) -> int:
+        try:
+            r = await execute_query(requete, params)
+            return int(r[0]["n"] or 0) if r else 0
+        except Exception:
+            return 0  # la table n'existe pas encore
 
-    chat_history = await execute_query("""
-        SELECT * FROM web_ai_chat WHERE user_id = ? ORDER BY created_at DESC LIMIT 50
-    """, (user_id,))
-
-    settings = await execute_query("""
-        SELECT * FROM web_user_settings WHERE user_id = ?
-    """, (user_id,))
-
-    # Calculate trading stats
-    closed_positions = await execute_query("""
-        SELECT
-            COUNT(*) as total_trades,
-            SUM(CASE WHEN realized_pnl > 0 THEN 1 ELSE 0 END) as winning_trades,
-            SUM(CASE WHEN realized_pnl < 0 THEN 1 ELSE 0 END) as losing_trades,
-            SUM(realized_pnl) as total_pnl,
-            MAX(realized_pnl) as best_trade,
-            MIN(realized_pnl) as worst_trade
-        FROM positions
-        WHERE user_id = ? AND status = 'closed'
-    """, (wuid,))
-
+    reglages = await execute_query(
+        "SELECT trading_style FROM web_user_settings WHERE user_id = ?", (user_id,))
+    profil = await execute_query("SELECT goal, markets FROM user_profile WHERE user_id = ?", (user_id,))
+    try:
+        marches = json.loads(profil[0]["markets"] or "[]") if profil else []
+    except (TypeError, ValueError):
+        marches = []
     return {
-        "user": _sans_secrets(user[0]),
+        "user": _compte(user),
         "wallet": wallet[0] if wallet else None,
-        "positions": positions or [],
-        "favorites": favorites or [],
-        "chat_history": chat_history or [],
-        "settings": settings[0] if settings else None,
-        "trading_stats": closed_positions[0] if closed_positions else None,
+        "totaux": {
+            "achats": int(o.get("total") or 0),
+            "positions_ouvertes": int(o.get("ouvertes") or 0),
+            "positions_fermees": int(o.get("fermees") or 0),
+            "gagnantes": int(o.get("gagnantes") or 0),
+            "resultat": round(float(o.get("resultat") or 0), 2),
+            "favoris": await combien("SELECT COUNT(*) AS n FROM web_favorites WHERE user_id = ?", user_id),
+            "questions": await combien(
+                "SELECT COUNT(*) AS n FROM web_ai_chat WHERE user_id = ? AND role = 'user'", user_id),
+        },
+        # Ce que la personne a choisi à l'arrivée. Vide : elle n'a pas répondu.
+        "profil": {
+            "niveau": user.get("trading_level"),
+            "rythme": reglages[0]["trading_style"] if reglages else None,
+            "but": profil[0]["goal"] if profil else None,
+            "marches": marches if isinstance(marches, list) else [],
+        },
     }
+
+
+# ============== SUSPENDRE, ROUVRIR ==============
+
+_DUREES = {"7j": 7, "30j": 30, "sans_fin": None}
+MOTIF_MAX = 300
+
+
+async def _suspendre(cible: dict, motif: str, duree: str, admin: dict) -> dict:
+    """Ferme un compte. L'effet est immédiat, sur tous ses appareils :
+    auth.get_current_user relit ces colonnes à chaque requête."""
+    motif = " ".join((motif or "").replace("\x00", "").split())
+    if len(motif) < 3:
+        raise HTTPException(status_code=400, detail="Écrivez le motif : la personne le lira.")
+    if len(motif) > MOTIF_MAX:
+        raise HTTPException(status_code=400, detail=f"Le motif est trop long : {MOTIF_MAX} caractères au plus.")
+    if cible["id"] == admin["id"]:
+        raise HTTPException(status_code=400, detail="Vous ne pouvez pas suspendre votre propre compte.")
+    if cible.get("is_admin"):
+        raise HTTPException(status_code=400, detail="Ce compte est administrateur : il ne peut pas être suspendu.")
+    maintenant = datetime.now(timezone.utc)
+    jours = _DUREES[duree]
+    fin = maintenant + timedelta(days=jours) if jours else None
+    # La condition est répétée en base : nommé administrateur à l'instant, il
+    # n'est pas suspendu pour autant.
+    await execute_write(
+        "UPDATE web_users SET is_active = 0, suspendu_le = ?, suspendu_motif = ?, suspendu_jusqu_au = ? "
+        "WHERE id = ? AND COALESCE(is_admin, 0) = 0",
+        (maintenant.isoformat(), motif, fin.isoformat() if fin else None, cible["id"]))
+    apres = await _compte_ou_404(cible["id"])
+    if apres.get("suspendu_le") is None:
+        raise HTTPException(status_code=409, detail="Ce compte vient de changer. Rouvrez sa fiche.")
+    jusque = f"jusqu'au {jour_fr(fin.astimezone(PARIS))}" if fin else "sans date de fin"
+    await log_admin_action(admin["id"], "ban_user", f"Compte {cible['id']} suspendu {jusque}. Motif : {motif}")
+    return _compte(apres)
+
+
+async def _rouvrir(cible: dict, admin: dict) -> dict:
+    await execute_write(
+        "UPDATE web_users SET is_active = 1, suspendu_le = NULL, suspendu_motif = NULL, suspendu_jusqu_au = NULL "
+        "WHERE id = ?", (cible["id"],))
+    await log_admin_action(admin["id"], "unban_user", f"Compte {cible['id']} rouvert")
+    return _compte(await _compte_ou_404(cible["id"]))
+
+
+@router.post("/users/{user_id}/suspendre")
+async def suspendre_compte(user_id: int, data: Suspension, admin: dict = Depends(get_admin_user)):
+    """Suspendre : un motif, montré à la personne, et une durée."""
+    return {"ok": True, "user": await _suspendre(await _compte_ou_404(user_id), data.motif, data.duree, admin)}
+
+
+@router.post("/users/{user_id}/rouvrir")
+async def rouvrir_compte(user_id: int, admin: dict = Depends(get_admin_user)):
+    return {"ok": True, "user": await _rouvrir(await _compte_ou_404(user_id), admin)}
 
 
 @router.post("/users/action")
 async def perform_user_action(action: UserAction, admin: dict = Depends(get_admin_user)):
-    """Perform action on a user (ban, unban, reset_wallet, delete)"""
-
-    user = await execute_query("SELECT * FROM web_users WHERE id = ?", (action.user_id,))
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+    """Les autres gestes sur un compte (reset_wallet, delete), et les anciens
+    noms de la suspension (ban, unban)."""
+    cible = await _compte_ou_404(action.user_id)
 
     if action.action == "ban":
-        await execute_write(
-            "UPDATE web_users SET is_active = 0 WHERE id = ?",
-            (action.user_id,)
-        )
-        # Log action
-        await log_admin_action(admin["id"], "ban_user", f"Banned user {action.user_id}: {action.reason}")
-        return {"success": True, "message": f"User {action.user_id} has been banned"}
+        await _suspendre(cible, action.reason or "", "sans_fin", admin)
+        return {"success": True, "message": "Le compte est suspendu."}
 
     elif action.action == "unban":
-        await execute_write(
-            "UPDATE web_users SET is_active = 1 WHERE id = ?",
-            (action.user_id,)
-        )
-        await log_admin_action(admin["id"], "unban_user", f"Unbanned user {action.user_id}")
-        return {"success": True, "message": f"User {action.user_id} has been unbanned"}
+        await _rouvrir(cible, admin)
+        return {"success": True, "message": "Le compte est rouvert."}
 
     elif action.action == "reset_wallet":
         await execute_write(
@@ -528,8 +668,9 @@ async def perform_user_action(action: UserAction, admin: dict = Depends(get_admi
             "UPDATE positions SET status = 'closed', realized_pnl = 0, closed_at = ? WHERE user_id = ? AND status = 'open'",
             (datetime.now(timezone.utc).isoformat(), _wuid(action.user_id))
         )
-        await log_admin_action(admin["id"], "reset_wallet", f"Reset wallet for user {action.user_id}: {action.reason}")
-        return {"success": True, "message": f"Wallet reset for user {action.user_id}"}
+        await log_admin_action(admin["id"], "reset_wallet",
+                               f"Argent fictif du compte {action.user_id} remis à 10 000 €")
+        return {"success": True, "message": "L'argent fictif est revenu à 10 000 €."}
 
     elif action.action == "delete":
         # La suppression complète, la même que celle de l'utilisateur
@@ -539,44 +680,27 @@ async def perform_user_action(action: UserAction, admin: dict = Depends(get_admi
         if action.user_id == admin["id"]:
             raise HTTPException(status_code=400,
                                 detail="Pour supprimer votre propre compte, passez par vos réglages.")
+        # Sinon, supprimer ferait ce que suspendre refuse.
+        if cible.get("is_admin"):
+            raise HTTPException(status_code=400, detail="Ce compte est administrateur. Retirez-lui d'abord ce rôle.")
         from .users import effacer_compte
-        cible = user[0]
         await effacer_compte(action.user_id)
-        await log_admin_action(admin["id"], "delete_user",
-                               f"Compte {action.user_id} ({cible.get('email')}) supprimé : {action.reason or 'sans motif'}")
+        # Sans l'adresse e-mail : le journal garderait sinon ce qu'on vient
+        # d'effacer.
+        await log_admin_action(admin["id"], "delete_user", f"Compte {action.user_id} supprimé")
         return {"success": True, "message": "Le compte et ses données ont été supprimés."}
 
     else:
-        raise HTTPException(status_code=400, detail="Invalid action")
-
-
-_GESTES = {
-    "inscription": "S'est inscrit", "visite": "Est venu sur le site", "analyse": "A analysé un actif",
-    "position": "A ouvert une position", "lecon": "A terminé une leçon", "scan": "A lancé un scan",
-    "assistant": "A posé une question à l'assistant", "alerte": "A posé une alerte de prix",
-}
+        raise HTTPException(status_code=400, detail="Geste inconnu.")
 
 
 @router.get("/users/{user_id}/activite")
 async def get_user_activity(user_id: int, admin: dict = Depends(get_admin_user)):
-    """Ce que fait ce compte : ses habitudes, sa progression, et un fil des
-    derniers événements (gestes, positions, alertes, demandes au support)."""
-    from ..services import evenements
-    await evenements.init()
-    u = await execute_query("SELECT id, created_at, last_login, last_active, trading_level FROM web_users WHERE id = ?",
-                            (user_id,))
-    if not u:
-        raise HTTPException(status_code=404, detail="Compte introuvable.")
-    wuid = _wuid(user_id)
-    maintenant = datetime.now(timezone.utc)
-    il_y_a_30j = (maintenant - timedelta(days=30)).date().isoformat()
-
-    gestes = await execute_query("SELECT type, jour, cree_le FROM evenements WHERE user_id = ? ORDER BY cree_le DESC",
-                                 (user_id,)) or []
-    par_type: dict[str, int] = {}
-    for g in gestes:
-        par_type[g["type"]] = par_type.get(g["type"], 0) + 1
-    jours = {g["jour"] for g in gestes}
+    """Ce que fait ce compte, en gros : les jours où il est venu, à quoi lui
+    sert le site, sa progression. Ni actif, ni montant, ni texte."""
+    u = await _compte_ou_404(user_id)
+    aujourdhui = datetime.now(PARIS).date()
+    jours = (await usages.jours_de_venue(date(2000, 1, 2), [u], user_id)).get(user_id, set())
 
     async def un(q, params):
         try:
@@ -590,74 +714,115 @@ async def get_user_activity(user_id: int, admin: dict = Depends(get_admin_user))
     lecons = await un("SELECT COUNT(*) AS n FROM user_lessons WHERE user_id = ?", (user_id,))
     alertes = await un("SELECT COUNT(*) AS n FROM price_alerts WHERE user_id = ? AND status = 'active'", (str(user_id),))
     appareils = await un("SELECT COUNT(*) AS n FROM push_abonnements WHERE user_id = ?", (user_id,))
-    trades = await un("SELECT COUNT(*) AS n, COALESCE(SUM(realized_pnl), 0) AS pnl, "
-                      "SUM(CASE WHEN realized_pnl > 0 THEN 1 ELSE 0 END) AS gagnants "
-                      "FROM positions WHERE user_id = ? AND status = 'closed'", (wuid,))
-
-    # Le fil : les gestes notés, les positions, les alertes, le support.
-    fil = [{"quand": g["cree_le"], "genre": g["type"], "texte": _GESTES.get(g["type"], g["type"])} for g in gestes[:60]]
-    for p in (await execute_query("SELECT symbol, direction, amount, leverage, status, realized_pnl, created_at, closed_at "
-                                  "FROM positions WHERE user_id = ? ORDER BY created_at DESC LIMIT 30", (wuid,)) or []):
-        sens = "Achat" if (p["direction"] or "LONG") == "LONG" else "Vente"
-        levier = f" ×{p['leverage']}" if (p.get("leverage") or 1) > 1 else ""
-        fil.append({"quand": p["created_at"], "genre": "position",
-                    "texte": f"{sens}{levier} sur {p['symbol']}, {nombre_fr(p['amount'] or 0, 2)} € engagés"})
-        if p["status"] == "closed" and p.get("closed_at"):
-            fil.append({"quand": p["closed_at"], "genre": "cloture",
-                        "texte": f"Position {p['symbol']} fermée, {nombre_fr(p['realized_pnl'] or 0, 2, signe=True)} €"})
-    try:
-        for t in (await execute_query("SELECT subject, created_at FROM admin_tickets WHERE user_id = ? "
-                                      "ORDER BY created_at DESC LIMIT 10", (user_id,)) or []):
-            fil.append({"quand": t["created_at"], "genre": "support", "texte": f"Demande au support : {t['subject']}"})
-    except Exception:
-        pass
-    # Les gestes « position » font doublon avec les positions elles-mêmes, plus parlantes.
-    fil = [f for f in fil if not (f["genre"] == "position" and f["texte"] == _GESTES["position"])]
-    fil.sort(key=lambda f: str(f["quand"]), reverse=True)
 
     return {
-        "derniere_activite": u[0].get("last_active") or u[0].get("last_login"),
+        "derniere_activite": _compte(u)["vu_le"],
         "jours_venus": len(jours),
-        "jours_venus_30j": len({j for j in jours if j >= il_y_a_30j}),
-        "gestes": par_type,
+        "jours_venus_30j": sum(1 for j in jours if (aujourdhui - j).days < 30),
+        "usages": await usages.usages_de(user_id),
         "niveau": int(progres.get("level") or 1), "xp": int(progres.get("xp") or 0),
         "serie": int(progres.get("streak_days") or 0),
         "missions": int(missions.get("n") or 0), "lecons": int(lecons.get("n") or 0),
         "alertes_actives": int(alertes.get("n") or 0), "appareils": int(appareils.get("n") or 0),
-        "trades": {"fermes": int(trades.get("n") or 0), "gagnants": int(trades.get("gagnants") or 0),
-                   "resultat": round(float(trades.get("pnl") or 0), 2)},
-        "fil": fil[:40],
     }
+
+
+# ============== LES MESSAGES ==============
+#
+# La boîte de l'équipe : une ligne par personne, celles qui attendent une
+# réponse d'abord. Les règles sont dans services/messages_equipe.py ; les
+# routes « /tickets » plus bas restent pour l'existant.
+
+async def _ou_refus(attente):
+    try:
+        return await attente
+    except messages_equipe.Refus as e:
+        raise HTTPException(status_code=e.code, detail=e.phrase)
+
+
+def _vu_de_l_equipe(fil: dict) -> dict:
+    """Le service écrit « moi » du point de vue de la personne : ici, c'est elle."""
+    return {**fil, "messages": [{**m, "de": "personne" if m["de"] == "moi" else "equipe"} for m in fil["messages"]]}
+
+
+@router.get("/messages")
+async def boite_de_messages(
+    filtre: Literal["toutes", "sans_reponse"] = "toutes",
+    q: str = Query(default="", max_length=120),
+    admin: dict = Depends(get_admin_user)
+):
+    lignes = await messages_equipe.boite(q.replace("\x00", ""), filtre)
+    return {
+        "conversations": [{**{k: v for k, v in c.items() if k != "_u"}, "suspendu": suspension_de(c["_u"]) is not None}
+                          for c in lignes[:200]],
+        "total": len(lignes),
+        "sans_reponse": await messages_equipe.sans_reponse(),
+    }
+
+
+@router.post("/messages")
+async def ecrire_a_une_personne(m: MessageAPersonne, admin: dict = Depends(get_admin_user)):
+    """Écrire à quelqu'un, ou lui répondre : dans la conversation `id`, sinon
+    dans celle qui est ouverte, sinon dans une nouvelle."""
+    fil = await _ou_refus(messages_equipe.ecrire_a(admin["id"], m.user_id, m.texte, m.sujet, m.id))
+    # Que le geste, jamais le texte : le journal n'est pas une boîte aux lettres.
+    await log_admin_action(admin["id"], "message", f"Message envoyé au compte {m.user_id}")
+    return {"ok": True, "id": fil["id"], "conversation": _vu_de_l_equipe(fil)}
+
+
+@router.get("/messages/{user_id}")
+async def fil_d_une_personne(user_id: int, admin: dict = Depends(get_admin_user)):
+    """Tout ce qu'une personne et l'équipe se sont écrit. Vide si rien encore :
+    c'est de là qu'on lui écrit pour la première fois."""
+    u = _compte(await _compte_ou_404(user_id))
+    fils = await messages_equipe.conversations(user_id)
+    return {
+        "personne": {"id": user_id, "prenom": u.get("first_name") or u.get("username"), "pseudo": u.get("username"),
+                     "email": u.get("email"), "vu_le": u["vu_le"], "suspendu": u["suspendu"]},
+        "conversations": [_vu_de_l_equipe(f) for f in fils],
+    }
+
+
+@router.post("/messages/{user_id}/regler")
+async def regler_une_conversation(user_id: int, admin: dict = Depends(get_admin_user)):
+    """« C'est réglé » : plus rien n'attend. Un nouveau message rouvre."""
+    await _compte_ou_404(user_id)
+    await messages_equipe.regler(user_id)
+    await log_admin_action(admin["id"], "ticket_close", f"Conversation avec le compte {user_id} marquée comme réglée")
+    return {"ok": True}
 
 
 @router.post("/users/{user_id}/adjust-wallet")
 async def adjust_user_wallet(user_id: int, adjustment: WalletAdjustment, admin: dict = Depends(get_admin_user)):
     """Adjust user wallet balance"""
 
-    wallet = await execute_query("SELECT * FROM wallet WHERE user_id = ?", (_wuid(user_id),))
+    if not math.isfinite(adjustment.amount) or abs(adjustment.amount) > 10_000_000:
+        raise HTTPException(status_code=400, detail="Ce montant n'est pas possible.")
+    lire = ("SELECT balance FROM wallet WHERE user_id = ?", (_wuid(user_id),))
+    wallet = await execute_query(*lire)
     if not wallet:
-        raise HTTPException(status_code=404, detail="Ce compte n'a pas encore de wallet.")
-
-    new_balance = wallet[0]["balance"] + adjustment.amount
-    if new_balance < 0:
+        raise HTTPException(status_code=404, detail="Ce compte n'a pas encore d'argent fictif.")
+    if wallet[0]["balance"] + adjustment.amount < 0:
         raise HTTPException(status_code=400, detail="Le solde ne peut pas devenir négatif.")
 
+    # Ajouté en base, pas recopié : un achat fait au même moment n'est pas perdu.
     await execute_write(
-        "UPDATE wallet SET balance = ? WHERE user_id = ?",
-        (new_balance, _wuid(user_id))
+        "UPDATE wallet SET balance = balance + ? WHERE user_id = ? AND balance + ? >= 0",
+        (adjustment.amount, _wuid(user_id), adjustment.amount)
     )
+    apres = (await execute_query(*lire))[0]["balance"]
 
     await log_admin_action(
         admin["id"],
         "adjust_wallet",
-        f"Adjusted wallet for user {user_id} by {adjustment.amount}: {adjustment.reason}"
+        f"Argent fictif du compte {user_id} : {nombre_fr(adjustment.amount, 2, signe=True)} €. {adjustment.reason[:200]}"
     )
 
     return {
         "success": True,
         "previous_balance": wallet[0]["balance"],
         "adjustment": adjustment.amount,
-        "new_balance": new_balance
+        "new_balance": apres
     }
 
 
@@ -1025,28 +1190,20 @@ async def get_all_positions(
     limit: int = 50,
     admin: dict = Depends(get_admin_user)
 ):
-    """Get all positions with filters"""
-    offset = (page - 1) * limit
+    """Les achats fictifs, pour en débloquer un resté coincé.
 
-    if status == "all":
-        positions = await execute_query("""
-            SELECT p.*, u.email, u.username
-            FROM positions p
-            LEFT JOIN web_users u ON p.user_id = 'web_' || u.id
-            ORDER BY p.created_at DESC
-            LIMIT ? OFFSET ?
-        """, (limit, offset))
-        total = await execute_query("SELECT COUNT(*) as count FROM positions")
-    else:
-        positions = await execute_query("""
-            SELECT p.*, u.email, u.username
-            FROM positions p
-            LEFT JOIN web_users u ON p.user_id = 'web_' || u.id
-            WHERE p.status = ?
-            ORDER BY p.created_at DESC
-            LIMIT ? OFFSET ?
-        """, (status, limit, offset))
-        total = await execute_query("SELECT COUNT(*) as count FROM positions WHERE status = ?", (status,))
+    Sans dire à qui ils sont : la liste montrait le nom, l'adresse et chaque
+    ordre de chacun, ce que la fiche d'un compte ne montre plus. L'actif, le
+    montant et la date suffisent pour retrouver celui dont on nous parle."""
+    page, limit = max(1, min(page, 100_000)), max(1, min(limit, 200))
+    ou, params = ("", ()) if status == "all" else ("WHERE status = ?", (status,))
+    positions = await execute_query(f"""
+        SELECT id, symbol, direction, entry_price, quantity, amount, leverage, status, realized_pnl, created_at, closed_at
+        FROM positions {ou}
+        ORDER BY created_at DESC, id DESC
+        LIMIT ? OFFSET ?
+    """, (*params, limit, (page - 1) * limit))
+    total = await execute_query(f"SELECT COUNT(*) as count FROM positions {ou}", params)
 
     return {
         "positions": positions or [],
@@ -1070,11 +1227,17 @@ async def force_close_position(position_id: int, admin: dict = Depends(get_admin
     # Close with 0 PnL (admin force close). Un résultat nul, donc des frais
     # rendus eux aussi : sinon le trade affiche 0 € et le solde a baissé.
     rendu = float(position[0]["amount"]) + float(position[0].get("frais_payes") or 0)
+    # Deux clics, ou un stop au même instant : seul celui qui a vraiment fermé
+    # la position (son heure est inscrite) rend l'argent.
+    heure = datetime.now(timezone.utc).isoformat()
     await execute_write("""
         UPDATE positions
         SET status = 'closed', realized_pnl = 0, frais_payes = 0, closed_at = ?
-        WHERE id = ?
-    """, (datetime.now(timezone.utc).isoformat(), position_id))
+        WHERE id = ? AND status = 'open'
+    """, (heure, position_id))
+    apres = await execute_query("SELECT closed_at FROM positions WHERE id = ?", (position_id,))
+    if not apres or apres[0]["closed_at"] != heure:
+        raise HTTPException(status_code=400, detail="Cette position est déjà fermée.")
 
     # Return amount to user wallet
     await execute_write("""
@@ -1105,22 +1268,25 @@ class PromoteAdmin(BaseModel):
 
 @router.post("/promote")
 async def promote_user_to_admin(data: PromoteAdmin, admin: dict = Depends(get_admin_user)):
-    """Promote or demote a user to/from admin"""
-    user = await execute_query("SELECT * FROM web_users WHERE id = ?", (data.user_id,))
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+    """Donner ou retirer le rôle d'administrateur"""
+    cible = await _compte_ou_404(data.user_id)
+    if not data.promote and data.user_id == admin["id"]:
+        # Le dernier administrateur qui se retire son rôle ferme la porte à clé
+        # de l'intérieur.
+        raise HTTPException(status_code=400, detail="Vous ne pouvez pas vous retirer ce rôle vous-même.")
+    if data.promote and suspension_de(cible):
+        raise HTTPException(status_code=400, detail="Ce compte est suspendu : rouvrez-le d'abord.")
 
     await execute_write(
         "UPDATE web_users SET is_admin = ? WHERE id = ?",
         (1 if data.promote else 0, data.user_id)
     )
-
-    action = "promote_admin" if data.promote else "demote_admin"
-    await log_admin_action(admin["id"], action, f"User {data.user_id} {'promoted to' if data.promote else 'demoted from'} admin")
-
+    await log_admin_action(admin["id"], "promote_admin" if data.promote else "demote_admin",
+                           f"Rôle d'administrateur {'donné au' if data.promote else 'retiré au'} compte {data.user_id}")
     return {
         "success": True,
-        "message": f"User {data.user_id} has been {'promoted to admin' if data.promote else 'demoted from admin'}"
+        "message": "Ce compte est maintenant administrateur." if data.promote
+        else "Ce compte n'est plus administrateur."
     }
 
 
@@ -1417,7 +1583,7 @@ async def get_ticket_stats(admin: dict = Depends(get_admin_user)):
     awaiting_response = await execute_query("""
         SELECT COUNT(*) as count FROM admin_tickets t
         WHERE t.status = 'open'
-        AND (SELECT is_admin FROM admin_ticket_messages WHERE ticket_id = t.id ORDER BY created_at DESC LIMIT 1) = 0
+        AND (SELECT is_admin FROM admin_ticket_messages WHERE ticket_id = t.id ORDER BY id DESC LIMIT 1) = 0
     """)
 
     return {
@@ -1465,31 +1631,8 @@ async def admin_reply_ticket(ticket_id: int, data: TicketReplyRequest, admin: di
     if not ticket:
         raise HTTPException(status_code=404, detail="Ticket not found")
 
-    _now = datetime.now(timezone.utc).isoformat()
-    await execute_write("""
-        INSERT INTO admin_ticket_messages (ticket_id, user_id, message, is_admin, created_at)
-        VALUES (?, ?, ?, 1, ?)
-    """, (ticket_id, admin["id"], data.message, _now))
-
-    await execute_write(
-        "UPDATE admin_tickets SET updated_at = ? WHERE id = ?",
-        (_now, ticket_id)
-    )
-
-    await log_admin_action(admin["id"], "ticket_reply", f"Replied to ticket {ticket_id}")
-
-    # La personne doit savoir qu'on lui a répondu, et pouvoir lire la
-    # réponse : la notification mène à sa conversation.
-    try:
-        await create_user_notification(
-            user_id=ticket[0]["user_id"], type="ticket_reply",
-            title="Réponse à votre demande",
-            message=f"L'équipe a répondu à : {ticket[0].get('subject') or 'votre demande'}",
-            link=f"/support?ticket={ticket_id}",
-        )
-    except Exception:
-        pass
-
+    await _ou_refus(messages_equipe.ecrire_a(admin["id"], ticket[0]["user_id"], data.message, ticket_id=ticket_id))
+    await log_admin_action(admin["id"], "ticket_reply", f"Réponse dans la conversation {ticket_id}")
     return {"success": True}
 
 

@@ -41,7 +41,7 @@ export function OuverturePremium() {
       }
       aside={
         <button type="button" onClick={lire} disabled={charge}
-          className="flex items-center gap-1.5 rounded-[9px] px-2.5 py-1.5 hover:bg-[color:var(--cap-surface-2)] disabled:opacity-60">
+          className="flex min-h-[44px] items-center gap-1.5 rounded-[9px] px-2.5 hover:bg-[color:var(--cap-surface-2)] disabled:opacity-60">
           <RefreshCw className={`h-3.5 w-3.5 ${charge ? "animate-spin" : ""}`} style={{ color: "var(--cap-ink-3)" }} />
           <Text size="caption" as="span">Relire</Text>
         </button>
@@ -86,7 +86,7 @@ export function OuverturePremium() {
               <code className="min-w-0 flex-1 truncate text-[0.82rem]" style={{ color: "var(--cap-ink)" }}>{etat.webhook_url}</code>
               <button type="button" aria-label="Copier l'adresse du webhook"
                 onClick={() => { navigator.clipboard?.writeText(etat.webhook_url); setCopie(true); setTimeout(() => setCopie(false), 1500); }}
-                className="flex h-9 w-9 items-center justify-center rounded-[8px] hover:bg-[color:var(--cap-surface-2)]">
+                className="flex h-11 w-11 items-center justify-center rounded-[8px] hover:bg-[color:var(--cap-surface-2)]">
                 {copie ? <Check className="h-4 w-4" style={{ color: "var(--cap-up)" }} /> : <Copy className="h-4 w-4" style={{ color: "var(--cap-ink-3)" }} />}
               </button>
             </div>

@@ -1891,6 +1891,49 @@ export interface Retention {
   semaines: { debut: string; inscriptions: number; actifs: number }[];
   entonnoir: Entonnoir;
   entonnoir_semaines: (Entonnoir & { debut: string })[];
+  /** Par semaine d'inscription, la plus récente d'abord. */
+  inscriptions: SemaineInscription[];
+  chemin: { inscrits: number; etapes: (CaseRetour & { cle: string; libelle: string })[] };
+  petit_nombre: number;
+}
+/** « pas_encore » : le délai n'est écoulé pour personne. « petit » : dire « 3 sur 7 », pas un pourcentage. */
+export interface CaseRetour extends TauxRetention { etat: "ok" | "pas_encore" | "vide"; petit: boolean }
+export interface SemaineInscription {
+  debut: string; inscrits: number;
+  lendemain: CaseRetour; jours_7: CaseRetour; jours_30: CaseRetour;
+}
+/** `avant` : la période précédente, null si elle date d'avant la mesure. */
+export interface AvecAvant { n: number; avant: number | null }
+export interface TroisPeriodes { aujourdhui: AvecAvant; jours_7: AvecAvant; jours_30: AvecAvant }
+export interface Aujourdhui {
+  venus: TroisPeriodes;
+  nouveaux: TroisPeriodes;
+  comptes: number;
+  courbe: { jour: string; venus: number; nouveaux: number }[];
+  mesure_depuis: string | null;
+  messages: { sans_reponse: number; recus_7j: number; recus_7j_avant: number };
+  signalements: { a_traiter: number; recus_7j: number; recus_7j_avant: number };
+  actifs_demandes: number;
+  site: { maintenance: boolean; inscriptions_ouvertes: boolean; erreurs_24h: number; derniere_erreur: string | null };
+}
+export interface UsageDuSite {
+  cle: string; libelle: string;
+  jours_7: { personnes: number; fois: number };
+  jours_30: { personnes: number; fois: number };
+}
+export interface UnMessage<De extends string> { id: number; de: De; texte: string; le: string }
+export interface FilEquipe<De extends string = "moi" | "equipe"> {
+  id: number; sujet: string; etat: "ouverte" | "fermee"; non_lus: number; maj: string;
+  messages: UnMessage<De>[];
+}
+export interface LigneBoite {
+  user_id: number; prenom: string | null; pseudo: string | null; email: string | null; vu_le: string | null;
+  attend: boolean; etat: "ouverte" | "fermee"; id: number; sujet: string; suspendu: boolean;
+  dernier: { de: "personne" | "equipe"; texte: string; le: string };
+}
+export interface FilPersonne {
+  personne: { id: number; prenom: string | null; pseudo: string | null; email: string | null; vu_le: string | null; suspendu: boolean };
+  conversations: FilEquipe<"personne" | "equipe">[];
 }
 export interface EtapeEntonnoir extends TauxRetention { cle: string; libelle: string }
 export interface Entonnoir { inscrits: number; etapes: EtapeEntonnoir[] }
@@ -1915,12 +1958,35 @@ export const adminAPI = {
   retention: () => fetchAPI<Retention>("/api/admin/retention"),
 
   // Users
-  getUsers: (page = 1, limit = 50, search = "") =>
-    fetchAPI<AdminUsersResponse>(`/api/admin/users?page=${page}&limit=${limit}&search=${search}`),
+  getUsers: (page = 1, limit = 50, search = "", tri: "venue" | "inscription" = "inscription", suspendus = false) =>
+    fetchAPI<AdminUsersResponse>(
+      `/api/admin/users?page=${page}&limit=${limit}&search=${encodeURIComponent(search)}&tri=${tri}&suspendus=${suspendus}`),
+
+  /** Le premier écran : qui est venu, les nouveaux, ce qui attend, le site. */
+  aujourdhui: () => fetchAPI<Aujourdhui>("/api/admin/aujourdhui"),
+  /** Ce que font les gens, en gros. Jamais le contenu. */
+  usages: () => fetchAPI<{ usages: UsageDuSite[] }>("/api/admin/usages"),
+
+  suspendre: (userId: number, motif: string, duree: "7j" | "30j" | "sans_fin") =>
+    fetchAPI<{ ok: boolean; user: AdminUser }>(`/api/admin/users/${userId}/suspendre`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ motif, duree }),
+    }),
+  rouvrir: (userId: number) =>
+    fetchAPI<{ ok: boolean; user: AdminUser }>(`/api/admin/users/${userId}/rouvrir`, { method: "POST" }),
+
+  boite: (filtre: "toutes" | "sans_reponse" = "toutes", q = "") =>
+    fetchAPI<{ conversations: LigneBoite[]; total: number; sans_reponse: number }>(
+      `/api/admin/messages?filtre=${filtre}&q=${encodeURIComponent(q)}`),
+  messagesDe: (userId: number) => fetchAPI<FilPersonne>(`/api/admin/messages/${userId}`),
+  ecrireA: (userId: number, texte: string, sujet?: string) =>
+    fetchAPI<{ ok: boolean; id: number }>("/api/admin/messages", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user_id: userId, texte, sujet }),
+    }),
+  regler: (userId: number) => fetchAPI<{ ok: boolean }>(`/api/admin/messages/${userId}/regler`, { method: "POST" }),
 
   getUserDetails: (userId: number) =>
     fetchAPI<AdminUserDetails>(`/api/admin/users/${userId}`),
-  /** Ce que fait ce compte : habitudes, progression, fil des événements. */
+  /** Ce que fait ce compte, en gros : jours venus, usages, progression. */
   getUserActivity: (userId: number) =>
     fetchAPI<ActiviteCompte>(`/api/admin/users/${userId}/activite`),
 
@@ -1982,33 +2048,6 @@ export const adminAPI = {
 
   forceClosePosition: (positionId: number) =>
     fetchAPI<{ success: boolean; message: string }>(`/api/admin/positions/${positionId}/close`, {
-      method: "POST",
-    }),
-
-  // Support Tickets
-  getTickets: (status = "all", page = 1, limit = 20) =>
-    fetchAPI<AdminTicketsResponse>(`/api/admin/tickets?status=${status}&page=${page}&limit=${limit}`),
-
-  getTicketStats: () =>
-    fetchAPI<AdminTicketStats>("/api/admin/tickets/stats"),
-
-  getTicketDetail: (ticketId: number) =>
-    fetchAPI<AdminTicketDetail>(`/api/admin/tickets/${ticketId}`),
-
-  replyToTicket: (ticketId: number, message: string) =>
-    fetchAPI<{ success: boolean }>(`/api/admin/tickets/${ticketId}/reply`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message }),
-    }),
-
-  closeTicket: (ticketId: number) =>
-    fetchAPI<{ success: boolean }>(`/api/admin/tickets/${ticketId}/close`, {
-      method: "POST",
-    }),
-
-  reopenTicket: (ticketId: number) =>
-    fetchAPI<{ success: boolean }>(`/api/admin/tickets/${ticketId}/reopen`, {
       method: "POST",
     }),
 
@@ -2080,11 +2119,11 @@ export const adminAPI = {
   deleteBroadcast: (id: number) =>
     fetchAPI<{ success: boolean }>(`/api/admin/broadcast/${id}`, { method: "DELETE" }),
 
-  promote: (email: string) =>
+  promote: (userId: number, promote = true) =>
     fetchAPI<{ success: boolean; message?: string }>("/api/admin/promote", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ user_id: userId, promote }),
     }),
 
   /** D'où viennent les cours depuis le démarrage du serveur (backend _qualite.py). */
@@ -2303,7 +2342,6 @@ export interface AdminDashboard {
     };
   };
   recent_users: AdminUser[];
-  recent_trades: AdminPosition[];
   admin_email: string;
 }
 
@@ -2322,13 +2360,18 @@ export interface AdminUser {
   balance?: number;
   open_positions?: number;
   favorites_count?: number;
+  is_admin?: number;
+  /** La dernière venue : la dernière requête, sinon la dernière connexion. */
+  vu_le?: string | null;
+  suspendu?: boolean;
+  suspension?: { motif: string; jusqu_au: string | null; depuis: string | null } | null;
 }
 
 export interface ActiviteCompte {
   derniere_activite: string | null;
   jours_venus: number;
   jours_venus_30j: number;
-  gestes: Record<string, number>;
+  usages: { cle: string; libelle: string; fois: number; fois_30j: number }[];
   niveau: number;
   xp: number;
   serie: number;
@@ -2336,30 +2379,21 @@ export interface ActiviteCompte {
   lecons: number;
   alertes_actives: number;
   appareils: number;
-  trades: { fermes: number; gagnants: number; resultat: number };
-  fil: { quand: string; genre: string; texte: string }[];
 }
 
 export interface AdminUserDetails {
   user: AdminUser;
-  wallet: { user_id: string; balance: number; currency: string; created_at: string } | null;
-  positions: AdminPosition[];
-  favorites: { id: number; user_id: number; symbol: string; added_at: string }[];
-  chat_history: { id: number; user_id: number; role: string; content: string; created_at: string }[];
-  settings: any;
-  trading_stats: {
-    total_trades: number;
-    winning_trades: number;
-    losing_trades: number;
-    total_pnl: number;
-    best_trade: number;
-    worst_trade: number;
-  } | null;
+  wallet: { balance: number; currency: string; created_at: string } | null;
+  totaux: {
+    achats: number; positions_ouvertes: number; positions_fermees: number;
+    gagnantes: number; resultat: number; favoris: number; questions: number;
+  };
+  /** Ce que la personne a choisi à l'arrivée. */
+  profil: { niveau: string | null; rythme: string | null; but: string | null; marches: string[] };
 }
 
 export interface AdminPosition {
   id: number;
-  user_id: number;
   symbol: string;
   direction: string;
   entry_price: number;
@@ -2370,8 +2404,6 @@ export interface AdminPosition {
   realized_pnl?: number;
   created_at: string;
   closed_at?: string;
-  email?: string;
-  username?: string;
 }
 
 export interface AdminUsersResponse {
@@ -2445,47 +2477,6 @@ export interface AdminPositionsResponse {
   total: number;
   page: number;
   limit: number;
-}
-
-// Admin Tickets Types
-export interface AdminTicket {
-  id: number;
-  user_id: number;
-  subject: string;
-  status: string;
-  created_at: string;
-  updated_at: string;
-  email?: string;
-  username?: string;
-  message_count?: number;
-  last_message?: string;
-  last_from_admin?: boolean;
-}
-
-export interface AdminTicketsResponse {
-  tickets: AdminTicket[];
-  total: number;
-  page: number;
-  limit: number;
-}
-
-export interface AdminTicketStats {
-  open: number;
-  total: number;
-  awaiting_response: number;
-}
-
-export interface AdminTicketDetail {
-  ticket: AdminTicket;
-  messages: {
-    id: number;
-    ticket_id: number;
-    user_id: number;
-    username: string;
-    message: string;
-    is_admin: boolean;
-    created_at: string;
-  }[];
 }
 
 // Trading Tools API
@@ -2977,6 +2968,17 @@ export const communityAPI = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ subject, message }),
+    }),
+
+  /** Mes conversations avec l'équipe (backend services/messages_equipe.py). */
+  messagesEquipe: () => fetchAPI<{ conversations: FilEquipe[] }>("/api/community/messages-equipe"),
+  ecrireEquipe: (m: { texte: string; sujet?: string; id?: number }) =>
+    fetchAPI<{ ok: boolean; id: number; conversation: FilEquipe }>("/api/community/messages-equipe", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(m),
+    }),
+  messagesEquipeLus: (id: number, jusquA?: number) =>
+    fetchAPI<{ ok: boolean; non_lus: number }>(`/api/community/messages-equipe/${id}/lu`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jusqu_a: jusquA }),
     }),
 
   // Get my tickets

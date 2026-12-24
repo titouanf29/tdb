@@ -36,7 +36,10 @@ sys.path.insert(0, str(Path(__file__).parent))
 from dotenv import load_dotenv
 load_dotenv(Path(__file__).parent.parent.parent / ".env")
 
-from api.routes import auth, market, wallet, analysis, users, ai_assistant, favorites, admin, tools, premium, community, portfolio, journal, weekly_prep, insights, content_factory, content_factory_visuals, missions, ipo_watch, daily_intent, welcome_back, price_alerts, intel, semaine, macro, nimbo_suivi, push, notifications, aide, editeur, moi, strategies, pont_tiktok, demo, demain
+from api.routes import auth, market, wallet, analysis, users, ai_assistant, favorites, admin, tools, premium, community, portfolio, journal, weekly_prep, insights, content_factory, content_factory_visuals, missions, ipo_watch, daily_intent, welcome_back, price_alerts, intel, semaine, macro, nimbo_suivi, push, notifications, aide, editeur, moi, strategies, pont_tiktok, demo, demain, evenements
+from api.routes import espace
+from api.routes import temps
+from api.routes import nord, presse
 from api.websocket import websocket_router
 from api.database import init_web_tables, execute_query, execute_write
 
@@ -260,6 +263,10 @@ app = FastAPI(
 
 # Attach rate limiter to app
 app.state.limiter = limiter
+
+
+# Un refus de compte porte son code à côté de sa phrase, d'où qu'il vienne.
+app.add_exception_handler(auth.Refus, auth._rendre_refus)
 
 
 @app.exception_handler(RateLimitExceeded)
@@ -527,12 +534,16 @@ auth.limiter = limiter
 # Include routers
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
 app.include_router(market.router, prefix="/api/market", tags=["Market Data"])
+app.include_router(temps.router, prefix="/api/temps", tags=["Remonter le temps"])
 app.include_router(wallet.router, prefix="/api/wallet", tags=["Wallet"])
+app.include_router(espace.router, prefix="/api/espace", tags=["Espace"])
 app.include_router(analysis.router, prefix="/api/analysis", tags=["Analysis"])
 app.include_router(nimbo_suivi.router, prefix="/api/nimbo/suivi", tags=["Suivi de Nimbo"])
 app.include_router(push.router, prefix="/api/push", tags=["Notifications push"])
 app.include_router(notifications.router, prefix="/api/notifications", tags=["Notifications"])
 app.include_router(aide.router, prefix="/api/aide", tags=["Aide du site"])
+app.include_router(nord.router, prefix="/api/nord", tags=["Nord"])
+app.include_router(presse.router, prefix="/api/presse", tags=["Presse du matin"])
 app.include_router(demo.router, prefix="/api/demo", tags=["Démo de l'accueil"])
 app.include_router(demain.router, prefix="/api/demain", tags=["Demain"])
 app.include_router(editeur.router, prefix="/api/legal", tags=["Éditeur et ouverture du Premium"])
@@ -550,6 +561,7 @@ app.include_router(insights.router, prefix="/api/admin/insights", tags=["Admin I
 app.include_router(tools.router, prefix="/api/tools", tags=["Trading Tools"])
 app.include_router(premium.router, prefix="/api/premium", tags=["Premium"])
 app.include_router(community.router, prefix="/api/community", tags=["Community"])
+app.include_router(evenements.router, prefix="/api/evenements", tags=["Gestes de la façade"])
 app.include_router(portfolio.router, prefix="/api/portfolio", tags=["Real Portfolio"])
 app.include_router(journal.router, prefix="/api/journal", tags=["Trading Journal"])
 app.include_router(weekly_prep.router, prefix="/api/weekly-prep", tags=["Weekly Market Prep"])

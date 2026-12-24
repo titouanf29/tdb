@@ -8,8 +8,11 @@ Priority chain per symbol type (most → least accurate):
 """
 import asyncio
 import os
+import re
+from datetime import datetime, timezone
 
 import httpx
+import numpy as np
 
 # ── Exchange-suffix → Twelve Data exchange code ───────────────────────────────
 EXCHANGE_MAP = {
@@ -185,8 +188,15 @@ def _yf_one(sym: str) -> tuple[str, dict] | None:
     try:
         fi    = yf.Ticker(sym).fast_info
         price = float(fi.last_price or 0)
-        prev  = float(fi.previous_close or 0)
-        if price <= 0:
+        # La clôture officielle de la veille. `previous_close` prend le dernier
+        # échange, hors séance compris : l'or était dit à +0,1 % un jour où il
+        # montait de 1,2 %. Seules les devises le gardent, car leur clôture du
+        # jour est fausse à la source (voir _cloture_des_devises).
+        prev = 0.0 if sym.upper().endswith("=X") else float(fi.regular_market_previous_close or 0)
+        if not (np.isfinite(prev) and prev > 0):
+            prev = float(fi.previous_close or 0)
+            prev = prev if np.isfinite(prev) else 0.0
+        if not (np.isfinite(price) and price > 0):
             return None
         change = ((price - prev) / prev * 100) if prev else 0.0
         return sym.upper(), {
@@ -285,7 +295,9 @@ def _quote_cache_put(quotes: dict[str, dict]) -> None:
 
 async def fetch_prices(symbols: list[str]) -> dict[str, dict]:
     """
-    Returns {symbol: {price, change, volume}} for each symbol.
+    Returns {symbol: {price, change, volume, heure}} for each symbol.
+    `heure` : l'instant où ce cours a été lu (iso, UTC). Un cours gardé en
+    mémoire garde la sienne, il ne se fait pas passer pour neuf.
     Uses the most accurate real-time source available per symbol type.
     """
     if not symbols:
@@ -367,6 +379,9 @@ async def fetch_prices(symbols: list[str]) -> dict[str, dict]:
         yf_res = await loop.run_in_executor(None, _yf_fast_info, needed)
         result.update(yf_res)
 
+    lu = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    for q in result.values():
+        q["heure"] = lu
     _quote_cache_put(result)
     return {**cached, **result}
 
@@ -398,8 +413,13 @@ def _ohlcv_ttl(interval: str) -> float:
 
 
 def _cache_put(symbol: str, period: str, interval: str, df) -> None:
-    """Store one frame, evicting the oldest when full."""
+    """Store one frame, evicting the oldest when full.
+
+    La série porte l'heure de sa lecture (`attrs["lu"]`) : c'est ce qui permet
+    de reconnaître plus tard qu'une réponse déjà écrite est encore la bonne.
+    """
     import time as _time
+    df.attrs["lu"] = _time.time()
     if len(_OHLCV_CACHE) >= _OHLCV_CACHE_MAX:
         oldest = min(_OHLCV_CACHE, key=lambda k: _OHLCV_CACHE[k][0])
         _OHLCV_CACHE.pop(oldest, None)
@@ -505,7 +525,140 @@ async def _download_ohlcv_batch(symbols: list[str], period: str, interval: str) 
     return await loop.run_in_executor(None, _download_ohlcv_batch_sync, symbols, period, interval)
 
 
-async def prewarm_ohlcv(symbols: list[str], period: str = "1mo", interval: str = "1d") -> dict:
+# ── Des bougies justes ───────────────────────────────────────────────────────
+
+# Depuis septembre 2010, la bougie du jour d'une devise arrive avec une clôture
+# égale à son ouverture : le prix de minuit, à Londres, au DÉBUT du jour.
+_DEVISES_SANS_CLOTURE = datetime(2010, 9, 1)
+
+
+def _cloture_des_devises(df, symbol: str, interval: str):
+    """La vraie clôture d'un jour de devises : le premier prix du jour d'après.
+
+    Mesuré le 24 décembre 2026 sur huit paires et deux ans, contre les bougies
+    d'une heure de la même source : la clôture reçue est à côté d'une moitié de
+    la bougie, l'ouverture du lendemain de 4 %. Avant un week-end ou un férié,
+    le premier prix d'après porte aussi ce qui s'est passé entre-temps : on
+    s'arrête alors au haut et au bas du jour. La dernière bougie porte le cours
+    du moment et ne change pas.
+    """
+    if interval != "1d" or not symbol.upper().endswith("=X") or df is None or len(df) < 2:
+        return df
+    import pandas as pd
+    prix = df[["Open", "High", "Low", "Close"]].to_numpy(dtype=float).copy()
+    bon = np.flatnonzero(np.isfinite(prix).all(axis=1))
+    if len(bon) < 2:
+        return df
+    jour = pd.DatetimeIndex(df.index[bon])
+    jour = (jour.tz_localize(None) if jour.tz is not None else jour).normalize()
+    ici, apres = bon[:-1], prix[bon[1:], 0]
+    haut, bas = prix[ici, 1], prix[ici, 2]
+    lendemain = np.asarray(jour[1:] - jour[:-1] <= pd.Timedelta(days=1))
+    vraie = np.where(lendemain, apres, np.clip(apres, bas, haut))
+    touche = np.asarray(jour[:-1] >= _DEVISES_SANS_CLOTURE)
+    prix[ici, 3] = np.where(touche, vraie, prix[ici, 3])
+    # Un prix du jour que le haut ou le bas ne contenait pas : ils le contiennent.
+    prix[ici, 1] = np.where(touche, np.maximum(haut, vraie), haut)
+    prix[ici, 2] = np.where(touche, np.minimum(bas, vraie), bas)
+    return df.assign(High=prix[:, 1], Low=prix[:, 2], Close=prix[:, 3])
+
+
+def _arrondi(x: np.ndarray, mini: int = 0) -> np.ndarray:
+    """Six chiffres significatifs, et jamais moins de `mini` décimales."""
+    with np.errstate(divide="ignore"):
+        avant = np.where(x == 0, 0, np.floor(np.log10(np.abs(np.where(x == 0, 1, x)))))
+    decimales = np.clip(5 - avant, mini, 15).astype(int)
+    out = np.empty_like(x)
+    for d in np.unique(decimales):
+        ici = decimales == d
+        out[ici] = np.round(x[ici], d)
+    return out
+
+
+def bougies_nettes(df, symbol: str, mini: int = 0):
+    """(lignes gardées, ouvertures, hauts, bas, clôtures, volumes), prêts à servir.
+
+    Une bougie à laquelle il manque un prix est un trou, pas un prix : elle est
+    écartée. Le haut et le bas contiennent toujours l'ouverture et la clôture ;
+    la clôture du café, fixée à part, tombe parfois à côté. Le navigateur
+    et la surveillance des stratégies passent tous deux par ici : ils lisent
+    les mêmes nombres, donc ils voient les mêmes signaux.
+    """
+    prix = df[["Open", "High", "Low", "Close"]].to_numpy(dtype=float)
+    bon = np.isfinite(prix).all(axis=1) & (prix != 0).all(axis=1)
+    prix = prix[bon]
+    volume = (df["Volume"].to_numpy(dtype=float)[bon] if "Volume" in df else np.zeros(len(prix)))
+    volume = np.round(np.nan_to_num(volume, nan=0.0, posinf=0.0, neginf=0.0))
+    if symbol.upper().endswith("=X"):
+        mini = max(mini, 4)
+    if not len(prix):
+        return bon, *(np.empty(0) for _ in range(5))
+    return (bon, _arrondi(prix[:, 0], mini), _arrondi(prix.max(axis=1), mini), _arrondi(prix.min(axis=1), mini),
+            _arrondi(prix[:, 3], mini), volume)
+
+
+# ── Un seul téléchargement à la fois pour une même série ─────────────────────
+#
+# Deux visiteurs qui ouvrent la même liste dans la même seconde trouvaient tous
+# les deux le cache vide, et la téléchargeaient tous les deux. Chaque
+# téléchargement en cours est donc inscrit ici, série par série : le second
+# attend le premier. C'est une tâche à part, qu'un visiteur qui s'en va
+# n'interrompt pas pour les autres.
+#
+# Le booléen dit si la tâche a tout essayé (source de secours, dernière copie).
+# Un téléchargement groupé, non : ce qu'il n'a pas trouvé se redemande seul.
+_EN_VOL: dict[tuple, tuple[asyncio.Task, bool]] = {}
+
+
+def _vol(cle: tuple) -> tuple[asyncio.Task, bool] | None:
+    vol = _EN_VOL.get(cle)
+    # Une tâche née dans une autre boucle (les tests en ouvrent plusieurs) ne s'attend pas ici.
+    if vol and not vol[0].done() and vol[0].get_loop() is asyncio.get_running_loop():
+        return vol
+    return None
+
+
+def _poser(cles: list[tuple], travail, tout_essaye: bool) -> asyncio.Task:
+    tache = asyncio.get_running_loop().create_task(travail)
+    for cle in cles:
+        _EN_VOL[cle] = (tache, tout_essaye)
+
+    def fini(t):
+        for cle in cles:
+            if _EN_VOL.get(cle, (None,))[0] is t:
+                del _EN_VOL[cle]
+        # L'erreur est rendue à ceux qui attendent. S'il n'y a plus personne,
+        # la lire ici évite un avertissement sans intérêt au journal.
+        if not t.cancelled():
+            t.exception()
+    tache.add_done_callback(fini)
+    return tache
+
+
+def _en_cache(symbol: str, period: str, interval: str, meme_expiree: bool = False):
+    """La série gardée, si elle est encore fraîche (ou même expirée, sur demande)."""
+    import time as _time
+    hit = _OHLCV_CACHE.get((symbol.upper(), period, interval))
+    if hit is None or not (meme_expiree or _time.monotonic() - hit[0] < _ohlcv_ttl(interval)):
+        return None
+    return hit[1].copy()
+
+
+async def _charger_lot(symbols: list[str], period: str, interval: str) -> dict:
+    """Un téléchargement groupé, rangé dans le cache."""
+    out: dict = {}
+    for sym, df in (await _download_ohlcv_batch(symbols, period, interval) or {}).items():
+        if df is None or df.empty:
+            continue
+        df = _cloture_des_devises(df, sym, interval)
+        df.attrs["source"] = "yahoo"
+        _cache_put(sym, period, interval, df)
+        out[sym] = df
+    return out
+
+
+async def prewarm_ohlcv(symbols: list[str], period: str = "1mo", interval: str = "1d",
+                        lot: int | None = None) -> dict:
     """Fetch many symbols in batched requests and RETURN their frames.
 
     The caller gets the data directly rather than trusting it to still be in
@@ -515,34 +668,32 @@ async def prewarm_ohlcv(symbols: list[str], period: str = "1mo", interval: str =
     instead of 17. Anything the batch does not return is simply absent, and
     the caller falls back to the per-symbol path for it.
     """
-    import time as _time
-
-    ttl = _ohlcv_ttl(interval)
-    now = _time.monotonic()
+    taille = lot or _OHLCV_BATCH_SIZE
     have: dict = {}
     todo: list[str] = []
-    for sym in symbols:
-        u = sym.upper()
-        hit = _OHLCV_CACHE.get((u, period, interval))
-        if hit is not None and now - hit[0] < ttl:
-            have[u] = hit[1].copy()
+    attendus: list[tuple[list[str], asyncio.Task]] = []
+    for u in dict.fromkeys(s.upper() for s in symbols):
+        df = _en_cache(u, period, interval)
+        if df is not None:
+            have[u] = df
+        elif vol := _vol((u, period, interval)):
+            attendus.append(([u], vol[0]))
         else:
             todo.append(u)
 
-    if todo:
-        chunks = [todo[i:i + _OHLCV_BATCH_SIZE] for i in range(0, len(todo), _OHLCV_BATCH_SIZE)]
-        results = await asyncio.gather(
-            *[_download_ohlcv_batch(c, period, interval) for c in chunks],
-            return_exceptions=True,
-        )
-        for res in results:
-            if isinstance(res, Exception) or not res:
-                continue
-            for sym, df in res.items():
-                if df is None or df.empty:
-                    continue
-                have[sym] = df
-                _cache_put(sym, period, interval, df)
+    for i in range(0, len(todo), taille):
+        c = todo[i:i + taille]
+        attendus.append((c, _poser([(u, period, interval) for u in c],
+                                   _charger_lot(c, period, interval), tout_essaye=False)))
+
+    results = await asyncio.gather(*[asyncio.shield(t) for _, t in attendus], return_exceptions=True)
+    for (voulus, _), res in zip(attendus, results):
+        if isinstance(res, BaseException) or not res:
+            continue
+        for u in voulus:
+            df = res.get(u)
+            if df is not None and not df.empty:
+                have[u] = df.copy()  # la même série sert à tous ceux qui l'attendaient
     return have
 
 
@@ -552,33 +703,129 @@ async def fetch_ohlcv(symbol: str, period: str = "1mo", interval: str = "1d"):
     period:   1d|5d|1mo|3mo|6mo|1y|2y|5y|10y|max
     interval: 1m|5m|15m|30m|1h|1d|1wk|1mo
     """
-    import time as _time
+    u = symbol.upper()
+    cle = (u, period, interval)
+    while True:
+        df = _en_cache(u, period, interval)
+        if df is not None:
+            return df
+        vol = _vol(cle) or (_poser([cle], _charger_un(symbol, period, interval), True), True)
+        try:
+            df = (await asyncio.shield(vol[0])).get(u)
+        except Exception:
+            if vol[1]:
+                raise
+            df = None
+        if vol[1] or (df is not None and not df.empty):
+            return df.copy() if df is not None else df
+        # Le groupe que l'on attendait n'a rien rendu pour cet actif : on le redemande seul.
 
-    key = (symbol.upper(), period, interval)
-    hit = _OHLCV_CACHE.get(key)
-    if hit is not None and _time.monotonic() - hit[0] < _ohlcv_ttl(interval):
-        return hit[1].copy()
 
+async def _charger_un(symbol: str, period: str, interval: str) -> dict:
     from . import _qualite
+    u = symbol.upper()
     df = await _download_ohlcv(symbol, period, interval)
     if df is not None and not df.empty:
         _qualite.noter("yahoo")
-        _cache_put(symbol.upper(), period, interval, df)
+        df = _cloture_des_devises(df, u, interval)
         df.attrs["source"] = "yahoo"
-        return df
+        _cache_put(u, period, interval, df)
+        return {u: df}
 
     # Yahoo s'est tu : la source de secours, puis la dernière série valide,
     # même expirée, marquée comme telle (voir _qualite.py).
     df = await _qualite.twelvedata_ohlcv(symbol, period, interval)
     if df is not None and not df.empty:
         _qualite.noter("twelvedata", symbol, f"{period}/{interval}")
-        _cache_put(symbol.upper(), period, interval, df)
         df.attrs["source"] = "twelvedata"
-        return df
-    if hit is not None:
+        _cache_put(u, period, interval, df)
+        return {u: df}
+    old = _en_cache(u, period, interval, meme_expiree=True)
+    if old is not None:
         _qualite.noter("cache_expire", symbol, f"{period}/{interval}")
-        old = hit[1].copy()
         old.attrs["source"] = "cache_expire"
-        return old
+        return {u: old}
     _qualite.noter("echec", symbol, f"{period}/{interval}")
-    return df
+    return {u: df}
+
+
+# ── Les bougies d'une liste entière ──────────────────────────────────────────
+
+# Un actif qui vient de ne rien rendre n'est pas redemandé avant deux minutes :
+# un seul symbole mort dans une liste relançait un téléchargement à chaque
+# affichage, et la liste en cache mettait une seconde au lieu d'un instant.
+_MUETS: dict[tuple, float] = {}
+_MUET_SECONDES = 120.0
+# Au-delà, ce n'est plus un actif qui manque, c'est la source qui se tait : on
+# ne redemande pas soixante séries une à une. Huit : ce que la source de
+# secours accepte par minute.
+_REPRISES_MAX = 8
+_ATTENTE_SERIES = 20.0
+_LOT_SERIES = 10
+
+
+async def series_ohlcv(symbols: list[str], period: str, interval: str) -> dict:
+    """{symbole: bougies}, pour tout ce qui existe. Un actif sans données est absent.
+
+    La source de chaque série est dans `attrs["source"]` : yahoo, twelvedata,
+    ou cache_expire quand personne ne répond et qu'on rend la dernière reçue.
+    """
+    import time as _time
+    voulus = list(dict.fromkeys(s.upper() for s in symbols))
+    t0 = _time.monotonic()
+    for cle in [c for c, quand in _MUETS.items() if t0 - quand > _MUET_SECONDES]:
+        del _MUETS[cle]
+
+    a_lire = [u for u in voulus if (u, period, interval) not in _MUETS
+              or _en_cache(u, period, interval) is not None]
+
+    async def lire() -> dict:
+        trouves = await prewarm_ohlcv(a_lire, period, interval, lot=_LOT_SERIES)
+        reste = [u for u in a_lire if u not in trouves]
+        if 0 < len(reste) <= _REPRISES_MAX:
+            res = await asyncio.gather(*[fetch_ohlcv(u, period, interval) for u in reste],
+                                       return_exceptions=True)
+            for u, df in zip(reste, res):
+                if not isinstance(df, BaseException) and df is not None and not df.empty:
+                    trouves[u] = df
+        for u in reste:
+            if u not in trouves or trouves[u].attrs.get("source") == "cache_expire":
+                _MUETS[(u, period, interval)] = _time.monotonic()
+        return trouves
+
+    try:
+        have = await asyncio.wait_for(lire(), _ATTENTE_SERIES)
+    except asyncio.TimeoutError:
+        # Trop long : on rend ce qui est arrivé. Le reste continue sans nous et
+        # sera dans le cache au prochain appel.
+        have = {}
+    for u in voulus:
+        if u not in have:
+            df = _en_cache(u, period, interval)
+            if df is None:
+                df = _en_cache(u, period, interval, meme_expiree=True)
+                if df is not None:
+                    df.attrs["source"] = "cache_expire"
+            if df is not None:
+                have[u] = df
+    return have
+
+
+# ── Les taux de la Banque centrale européenne ────────────────────────────────
+
+_BCE_JOUR = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
+
+
+async def taux_bce() -> tuple[str, dict[str, float]] | None:
+    """(date, {devise: unités pour un euro}), ou None. Le secours des taux du moment."""
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            r = await client.get(_BCE_JOUR)
+        jour = re.search(r"time=['\"](\d{4}-\d\d-\d\d)['\"]", r.text)
+        paires = re.findall(r"currency=['\"]([A-Z]{3})['\"]\s+rate=['\"]([\d.]+)['\"]", r.text)
+        if r.status_code != 200 or not jour or not paires:
+            return None
+        return jour.group(1), {d: float(v) for d, v in paires if float(v) > 0}
+    except Exception as e:
+        print(f"[taux/bce] {type(e).__name__}")
+        return None

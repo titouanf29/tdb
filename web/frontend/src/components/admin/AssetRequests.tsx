@@ -88,7 +88,7 @@ function Ligne({ r, onFait }: { r: AdminAssetRequest; onFait: () => Promise<void
             <span className="cap-num text-[0.85rem]" style={{ color: "var(--cap-ink-2)" }}>
               {r.symbole_final && r.symbole_final !== r.symbol ? `${r.symbol} → ${r.symbole_final}` : r.symbol}
             </span>
-            <span className="inline-flex items-center gap-1.5 text-[0.8rem]" style={{ color: "var(--cap-ink-2)" }}>
+            <span className="inline-flex items-center gap-1.5 text-[0.82rem]" style={{ color: "var(--cap-ink-2)" }}>
               <span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: etat.couleur }} />
               {etat.mot}
             </span>
@@ -112,17 +112,17 @@ function Ligne({ r, onFait }: { r: AdminAssetRequest; onFait: () => Promise<void
 
         {ouvert && (
           <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1">
-            <Button variant="secondary" size="sm" onClick={() => setMode(mode === "question" ? null : "question")}>
+            <Button variant="secondary" size="md" onClick={() => setMode(mode === "question" ? null : "question")}>
               Demander une précision
             </Button>
             {r.status !== "accepted" && (
-              <Button variant="secondary" size="sm" disabled={occupe}
+              <Button variant="secondary" size="md" disabled={occupe}
                 onClick={() => faire(() => adminAPI.assetRequestAction(r.id, "approve"))}>
                 Accepter
               </Button>
             )}
-            <Button size="sm" onClick={() => setMode(mode === "ajout" ? null : "ajout")}>Ajouté</Button>
-            <Button variant="quiet" size="sm" onClick={() => setMode(mode === "refus" ? null : "refus")}>Refuser</Button>
+            <Button size="md" onClick={() => setMode(mode === "ajout" ? null : "ajout")}>Ajouté</Button>
+            <Button variant="quiet" size="md" onClick={() => setMode(mode === "refus" ? null : "refus")}>Refuser</Button>
           </div>
         )}
       </div>

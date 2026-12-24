@@ -5,12 +5,22 @@ No API key required.
 Reuters feeds are deprecated (404). Replaced with BBC, CNBC, MarketWatch, NYT, FXStreet, Le Monde.
 """
 import asyncio
+import hashlib
+import html
 import logging
+import re
+import unicodedata
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any, Dict, List
+from urllib.parse import urlsplit
 
 import httpx
 
 logger = logging.getLogger(__name__)
+
+# Un nom de lecteur neutre : une rédaction n'a pas à savoir quel site la lit.
+ENTETES = {"User-Agent": "Mozilla/5.0 (compatible; lecteur-rss/1.0)"}
 
 # ─── RSS feeds ────────────────────────────────────────────────────────────────
 # Prioritise coverage: business/macro + world/geopolitics in EN and FR
@@ -94,6 +104,46 @@ RSS_FEEDS = [
         "language": "fr",
         "category": "geopolitics",
     },
+]
+
+# ─── La presse du matin : des flux français, et eux seuls ─────────────────────
+#
+# Une liste à part. L'ajouter à RSS_FEEDS changerait le nombre de rédactions
+# indépendantes que compte le moteur de croisement (intel), donc ses seuils.
+#
+# On n'affiche que le titre, la rédaction, l'heure et le lien vers l'article,
+# jamais le résumé. `conditions` est l'adresse de leurs règles, relevée le
+# 24 décembre 2026. Aucune de ces maisons de presse n'autorise noir sur blanc
+# la reprise de ses titres par un autre site ; Le Monde la soumet à un accord
+# (syndication@lemonde.fr). Seul l'Insee publie sous licence ouverte.
+#
+# Écartés, bien que leur flux réponde : Le Figaro et Cointribune (conditions
+# qui interdisent d'utiliser leur RSS hors usage privé), La Tribune (interdit
+# de recopier ses titres sur un autre site), 20 Minutes (refuse la lecture
+# automatique), RFI (conditions illisibles d'ici). Les Échos, Zonebourse et
+# Boursier.com refusent les serveurs (403). Le Monde International n'y est pas :
+# trop loin des marchés, il prenait le tiers des quarante places.
+FLUX_MATIN = [
+    {"name": "Le Monde", "url": "https://www.lemonde.fr/economie/rss_full.xml",
+     "conditions": "https://www.lemonde.fr/economie/rss_full.xml (balise copyright)"},
+    {"name": "franceinfo", "url": "https://www.franceinfo.fr/economie.rss",
+     "conditions": "https://www.franceinfo.fr/cgu.html"},
+    {"name": "BFM Business", "url": "https://www.bfmtv.com/rss/economie/",
+     "conditions": "https://www.bfmtv.com/cgu/"},
+    {"name": "BFM Bourse", "url": "https://www.tradingsat.com/rssbourse.xml",
+     "conditions": "https://www.bfmtv.com/cgu/"},
+    {"name": "Investing.com", "url": "https://fr.investing.com/rss/news_14.rss",  # économie
+     "conditions": "https://fr.investing.com/about-us/terms-and-conditions"},
+    {"name": "Investing.com", "url": "https://fr.investing.com/rss/news_25.rss",  # actions
+     "conditions": "https://fr.investing.com/about-us/terms-and-conditions"},
+    {"name": "Investing.com", "url": "https://fr.investing.com/rss/news_11.rss",  # matières premières
+     "conditions": "https://fr.investing.com/about-us/terms-and-conditions"},
+    {"name": "Investing.com", "url": "https://fr.investing.com/rss/news_1.rss",  # devises
+     "conditions": "https://fr.investing.com/about-us/terms-and-conditions"},
+    {"name": "Investing.com", "url": "https://fr.investing.com/rss/news_301.rss",  # crypto
+     "conditions": "https://fr.investing.com/about-us/terms-and-conditions"},
+    {"name": "Insee", "url": "https://www.insee.fr/fr/flux/1",
+     "conditions": "https://www.insee.fr/fr/information/2008466"},
 ]
 
 # ─── Impact keywords ──────────────────────────────────────────────────────────
@@ -257,7 +307,7 @@ async def collect_all() -> List[Dict[str, Any]]:
     charge ensuite, en gardant trace de qui a publié quoi.
     """
     async with httpx.AsyncClient(
-        headers={"User-Agent": "Mozilla/5.0 CaptentDB/2.0"},
+        headers=ENTETES,
         timeout=12,
     ) as session:
         results = await asyncio.gather(
@@ -280,7 +330,7 @@ async def get_macro_news(max_items: int = 10) -> List[Dict[str, Any]]:
     Returns up to max_items articles sorted by impact (high first).
     """
     async with httpx.AsyncClient(
-        headers={"User-Agent": "Mozilla/5.0 CaptentDB/2.0"},
+        headers=ENTETES,
         timeout=12,
     ) as session:
         results = await asyncio.gather(
@@ -310,3 +360,142 @@ async def get_macro_news(max_items: int = 10) -> List[Dict[str, Any]]:
                 sum(1 for a in all_articles if a["impact"] == "high"))
 
     return all_articles[:max_items]
+
+
+# ─── Les titres du matin ──────────────────────────────────────────────────────
+
+TITRES_MAX = 40
+AGE_MAX = timedelta(hours=36)
+# Une horloge en avance est tolérée un peu ; au-delà, la date ne veut rien dire.
+AVANCE_MAX = timedelta(minutes=30)
+TAILLE_MAX = 3_000_000
+_ESPACES_DE_NOMS = ("", "{http://www.w3.org/2005/Atom}", "{http://purl.org/rss/1.0/}",
+                    "{http://purl.org/dc/elements/1.1/}")
+
+
+def lire_date(brut: str) -> datetime | None:
+    """La date d'un flux, en temps universel : la forme du courrier (RSS) ou ISO (Atom).
+    Sans fuseau, elle est déjà en temps universel (Investing.com, vérifié). Illisible : None."""
+    brut = (brut or "").strip()
+    if not brut:
+        return None
+    d = None
+    try:
+        d = parsedate_to_datetime(brut)
+    except (TypeError, ValueError, IndexError):
+        try:
+            d = datetime.fromisoformat(brut.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    try:
+        return (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+    except (OverflowError, ValueError):
+        return None
+
+
+def _balise(entree, *noms: str) -> str:
+    for nom in noms:
+        for ns in _ESPACES_DE_NOMS:
+            for el in entree.findall(ns + nom):
+                # Atom donne plusieurs liens : seul celui de l'article compte.
+                if el.get("rel") not in (None, "alternate"):
+                    continue
+                t = "".join(el.itertext()).strip() or (el.get("href") or "").strip()
+                if t:
+                    return t
+    return ""
+
+
+def _texte_simple(brut: str) -> str:
+    """Un titre sans balise ni entité, sur une ligne. Deux passes : certains flux échappent deux fois."""
+    t = html.unescape(html.unescape(brut or ""))
+    t = re.sub(r"\s+", " ", re.sub(r"</?[a-zA-Z][^<>]*(?:>|$)", " ", t))
+    # Les caractères invisibles : certains retournent le sens de lecture du titre à l'écran.
+    return "".join(c for c in t if unicodedata.category(c) not in ("Cc", "Cf", "Co", "Cs")).strip()
+
+
+def _maison(adresse: str) -> str:
+    """Le domaine d'une rédaction : « www.lemonde.fr » et « abonnes.lemonde.fr » sont chez « lemonde.fr »."""
+    return ".".join((urlsplit(adresse).hostname or "").split(".")[-2:])
+
+
+def _lien_sur(brut: str, maison: str = "") -> str:
+    """Le lien s'il est en https, complet et sans piège ; sinon rien. `maison` : le domaine de la rédaction, le seul où
+    un titre signé d'elle peut mener."""
+    lien = (brut or "").strip()
+    if len(lien) > 800 or re.search(r"[\s\"'<>\\\x00-\x1f]", lien) or any(unicodedata.category(c) == "Cf" for c in lien):
+        return ""
+    try:
+        u = urlsplit(lien)
+        if u.scheme.lower() != "https" or not u.hostname or u.username or u.password or u.port not in (None, 443):
+            return ""
+        if maison and u.hostname != maison and not u.hostname.endswith("." + maison):
+            return ""
+    except ValueError:
+        return ""
+    return u._replace(fragment="").geturl()
+
+
+def lire_flux(contenu: bytes, source: str, maison: str = "") -> List[Dict[str, Any]]:
+    """Les titres datés d'un flux. Sans date lisible, sans titre ou sans lien https : écarté."""
+    import xml.etree.ElementTree as ET
+    # Un flux de presse ne déclare jamais d'entités à lui ; un fichier piégé, si.
+    if len(contenu) > TAILLE_MAX or b"<!ENTITY" in contenu:
+        raise ValueError("flux refusé")
+    racine = ET.fromstring(contenu.strip())
+    sortie = []
+    for ns in _ESPACES_DE_NOMS[:3]:
+        for e in racine.iter(ns + ("entry" if "Atom" in ns else "item")):
+            titre = _texte_simple(_balise(e, "title"))
+            quand = lire_date(_balise(e, "pubDate", "date", "published", "updated"))
+            lien = _lien_sur(_balise(e, "link"), maison)
+            if not titre or not quand or not lien:
+                continue
+            if len(titre) > 240:
+                titre = titre[:240].rsplit(" ", 1)[0] + "…"
+            sortie.append({"id": hashlib.sha256(lien.encode()).hexdigest()[:16], "titre": titre,
+                           "source": source, "langue": "fr", "heure": quand.isoformat(), "lien": lien})
+    return sortie
+
+
+def _cle_titre(titre: str) -> str:
+    return re.sub(r"[\W_]+", " ", titre.lower()).strip()
+
+
+def trier_titres(titres: List[Dict[str, Any]], maintenant: datetime | None = None) -> List[Dict[str, Any]]:
+    """Moins de 36 heures, les plus récents d'abord, sans doublon (même lien ou même titre), 40 au plus."""
+    maintenant = maintenant or datetime.now(timezone.utc)
+    liens, noms, sortie = set(), set(), []
+    for t in sorted(titres, key=lambda x: (x["heure"], x["id"]), reverse=True):
+        age = maintenant - datetime.fromisoformat(t["heure"])
+        cle = _cle_titre(t["titre"])
+        if age >= AGE_MAX or age < -AVANCE_MAX or t["lien"] in liens or cle in noms:
+            continue
+        liens.add(t["lien"])
+        noms.add(cle)
+        sortie.append(t)
+        if len(sortie) == TITRES_MAX:
+            break
+    return sortie
+
+
+async def _telecharger(session: httpx.AsyncClient, url: str) -> bytes:
+    r = await session.get(url, timeout=8, follow_redirects=True)
+    r.raise_for_status()
+    return r.content
+
+
+async def titres_du_matin() -> List[Dict[str, Any]] | None:
+    """Tous les titres français datés, non triés. None si aucun flux n'a répondu."""
+    async def un(session, flux):
+        try:
+            return lire_flux(await _telecharger(session, flux["url"]), flux["name"], _maison(flux["url"]))
+        except Exception as e:
+            logger.warning("Presse du matin, %s muet : %s", flux["url"], type(e).__name__)
+            return None
+
+    async with httpx.AsyncClient(headers=ENTETES) as session:
+        lots = await asyncio.gather(*[un(session, f) for f in FLUX_MATIN])
+    if all(lot is None for lot in lots):
+        return None
+    return [t for lot in lots if lot for t in lot]

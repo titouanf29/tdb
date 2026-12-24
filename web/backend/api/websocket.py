@@ -55,8 +55,8 @@ def _b64url_decode(s: str) -> bytes:
     return base64.urlsafe_b64decode(s)
 
 
-def _get_user_id_from_token(token: Optional[str]) -> Optional[int]:
-    """Verify HS256 JWT and return user_id, or None if invalid/tampered/expired."""
+def _lire_jeton(token: Optional[str]) -> Optional[dict]:
+    """Le contenu d'un jeton signé et encore valable, sinon None."""
     if not token:
         return None
     try:
@@ -77,10 +77,30 @@ def _get_user_id_from_token(token: Optional[str]) -> Optional[int]:
         exp = payload.get("exp")
         if exp is None or time.time() > exp:
             return None
-        sub = payload.get("sub")
-        return int(sub) if sub is not None else None
+        payload["sub"] = int(payload["sub"])
+        return payload
     except Exception:
         return None
+
+
+async def _compte_ouvert(token: Optional[str]) -> Optional[int]:
+    """Le compte derrière ce jeton, s'il a encore le droit d'écouter.
+
+    Les mêmes règles que `get_current_user` : un jeton d'avant un changement de
+    mot de passe ne vaut plus rien, un compte suspendu n'entend plus rien."""
+    jeton = _lire_jeton(token)
+    if not jeton:
+        return None
+    from .database import execute_query
+    from .routes.auth import suspension_de
+    lignes = await execute_query("SELECT * FROM web_users WHERE id = ?", (jeton["sub"],))
+    if not lignes:
+        return None
+    compte = dict(lignes[0])
+    change = compte.get("password_changed_at")
+    if (change and jeton.get("pwc") != change) or suspension_de(compte):
+        return None
+    return compte["id"]
 
 
 websocket_router = APIRouter()
@@ -92,8 +112,7 @@ async def websocket_prices(websocket: WebSocket, symbols: str, token: Optional[s
     Real-time price updates for symbols — requires valid JWT.
     symbols: comma-separated list (e.g., "AAPL,MSFT,GOOGL")
     """
-    user_id = _get_user_id_from_token(token)
-    if user_id is None:
+    if await _compte_ouvert(token) is None:
         await websocket.close(code=4401)
         return
 
@@ -105,6 +124,10 @@ async def websocket_prices(websocket: WebSocket, symbols: str, token: Optional[s
         from .routes._prices import fetch_prices
 
         while True:
+            # suspendu ou déconnecté pendant qu'il écoutait : on raccroche
+            if await _compte_ouvert(token) is None:
+                await websocket.close(code=4401)
+                raise WebSocketDisconnect(4401)
             price_data = await fetch_prices(symbol_list[:10])
             prices = {}
             for symbol in symbol_list[:10]:
@@ -130,7 +153,7 @@ async def websocket_portfolio(websocket: WebSocket, user_id: int, token: Optiona
     """
     Real-time portfolio updates for a user — requires valid JWT matching user_id.
     """
-    authenticated_id = _get_user_id_from_token(token)
+    authenticated_id = await _compte_ouvert(token)
     if authenticated_id is None or authenticated_id != user_id:
         await websocket.close(code=4401)
         return
@@ -142,11 +165,14 @@ async def websocket_portfolio(websocket: WebSocket, user_id: int, token: Optiona
         from .routes._prices import fetch_prices
 
         while True:
+            if await _compte_ouvert(token) is None:
+                await websocket.close(code=4401)
+                raise WebSocketDisconnect(4401)
             # Get open positions
             positions = await execute_query(
                 "SELECT * FROM positions WHERE user_id = ? AND status = 'open' "
                 "AND (archived IS NULL OR archived = 0)",
-                (user_id,)
+                (str(user_id),)  # cette colonne est un texte : PostgreSQL refuse un nombre
             )
 
             total_value = 0
@@ -200,7 +226,7 @@ async def websocket_alerts(websocket: WebSocket, user_id: int, token: Optional[s
     """
     Real-time alerts for a user — requires valid JWT matching user_id.
     """
-    authenticated_id = _get_user_id_from_token(token)
+    authenticated_id = await _compte_ouvert(token)
     if authenticated_id is None or authenticated_id != user_id:
         await websocket.close(code=4401)
         return
@@ -236,7 +262,7 @@ async def websocket_admin_notifications(websocket: WebSocket, token: Optional[st
     Real-time admin notifications stream — admin only.
     Sends current notifications on connect, then pushes new ones via broadcast.
     """
-    user_id = _get_user_id_from_token(token)
+    user_id = await _compte_ouvert(token)
     if user_id is None:
         await websocket.close(code=4401)
         return

@@ -1,17 +1,16 @@
 """
 User routes — settings, profile, password, RGPD export & account deletion.
 """
+import logging
 import re
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 import json
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials
-import jwt
-from jwt import PyJWTError as JWTError
 from pydantic import BaseModel, Field
 from slowapi import Limiter
 from ..limite import cle_client  # voir limite.py
@@ -19,19 +18,20 @@ from slowapi.util import get_remote_address
 
 from ..database import execute_query, execute_write
 from .auth import (
+    Refus,
+    SESSION_COOKIE,
     regle_mot_de_passe,
-    ACCESS_TOKEN_EXPIRE_HOURS,
-    ALGORITHM,
-    REMEMBER_ME_EXPIRE_DAYS,
-    SECRET_KEY,
-    create_access_token,
     get_current_user,
     hash_password,
+    ouvrir_session,
+    prenom_net,
+    reste_connecte,
     security,
     verify_password,
 )
 from ._frais import FRAIS_MAXI
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 # app.state.limiter and the RateLimitExceeded handler are registered in main.py,
@@ -108,13 +108,6 @@ async def _safe_query(sql: str, params: tuple = ()) -> list:
         return await execute_query(sql, params) or []
     except Exception:
         return []
-
-
-async def _safe_write(sql: str, params: tuple = ()) -> None:
-    try:
-        await execute_write(sql, params)
-    except Exception:
-        pass
 
 
 async def _read_settings(user_id: int) -> dict:
@@ -286,9 +279,9 @@ async def update_profile(
     current_user: dict = Depends(get_current_user),
 ):
     """Update the free-text display name (web_users.first_name). username stays immutable."""
-    name = data.display_name.strip()
-    if len(name) < 2 or len(name) > 40 or any(c in name for c in "<>\n\r\t"):
-        raise HTTPException(status_code=400, detail="Nom d'affichage invalide")
+    name = prenom_net(data.display_name)  # la même règle qu'à l'inscription
+    if not name:
+        raise Refus(400, "Nom d'affichage invalide", "prenom_invalide")
 
     await execute_write(
         "UPDATE web_users SET first_name = ? WHERE id = ?", (name, current_user["id"])
@@ -309,6 +302,7 @@ class ChangePasswordRequest(BaseModel):
 @limiter.limit("5/minute")
 async def change_password(
     request: Request,
+    response: Response,
     data: ChangePasswordRequest,
     credentials: HTTPAuthorizationCredentials = Depends(security),
     current_user: dict = Depends(get_current_user),
@@ -318,7 +312,7 @@ async def change_password(
     # La même règle que la réinitialisation, écrite une seule fois (auth.py).
     erreur = regle_mot_de_passe(new)
     if erreur:
-        raise HTTPException(status_code=400, detail=erreur)
+        raise Refus(400, erreur, "mdp_faible")
     if new == data.current_password:
         raise HTTPException(
             status_code=400,
@@ -327,7 +321,7 @@ async def change_password(
 
     # Never trust the bearer token alone.
     if not verify_password(data.current_password, current_user["password_hash"]):
-        raise HTTPException(status_code=401, detail="Mot de passe actuel incorrect")
+        raise Refus(401, "Mot de passe actuel incorrect", "identifiants")
 
     uid = current_user["id"]
     changed_at = datetime.now(timezone.utc).isoformat()
@@ -338,23 +332,30 @@ async def change_password(
 
     # Mint a replacement token so the caller isn't left holding one that
     # get_current_user will now reject.
-    try:
-        rm = bool(
-            jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM]).get("rm", False)
-        )
-    except JWTError:
-        rm = False
-    expires = (
-        timedelta(days=REMEMBER_ME_EXPIRE_DAYS) if rm
-        else timedelta(hours=ACCESS_TOKEN_EXPIRE_HOURS)
-    )
-    token = create_access_token(
-        {"sub": str(uid), "rm": rm, "pwc": changed_at}, expires_delta=expires
-    )
+    token = ouvrir_session(response, {**current_user, "password_changed_at": changed_at},
+                           reste_connecte(credentials.credentials))
     return {"success": True, "access_token": token, "token_type": "bearer"}
 
 
 # === RGPD =====================================================================
+
+async def _des_lignes(table: str, uid: int, *en_json: str) -> list:
+    """Les lignes d'un compte dans une table. `en_json` : les colonnes qui
+    portent du JSON en texte, rendues lisibles plutôt qu'échappées."""
+    lignes = await _safe_query(f"SELECT * FROM {table} WHERE user_id = ?", (uid,))
+    for ligne in lignes:
+        for col in en_json:
+            try:
+                ligne[col] = json.loads(ligne[col])
+            except (KeyError, TypeError, ValueError):
+                pass  # colonne absente, vide ou illisible : rendue telle quelle
+    return lignes
+
+
+async def _une_ligne(table: str, uid: int, *en_json: str) -> Optional[dict]:
+    lignes = await _des_lignes(table, uid, *en_json)
+    return lignes[0] if lignes else None
+
 
 @router.get("/export")
 @limiter.limit("3/minute")
@@ -408,6 +409,23 @@ async def export_user_data(
             "SELECT * FROM web_ai_chat WHERE user_id = ?", (uid,)),
         "notifications": await _safe_query(
             "SELECT * FROM user_notifications WHERE user_id = ?", (uid,)),
+        "profile": await _une_ligne("user_profile", uid, "markets", "connait"),
+        "strategies": await _des_lignes("strategies", uid, "regles", "origine"),
+        "lessons": await _des_lignes("user_lessons", uid),
+        "progress": await _une_ligne("user_progress", uid, "badges"),
+        "notification_preferences": await _une_ligne("notif_preferences", uid, "reglages"),
+        "espace_reglages": await _une_ligne("espace_reglages", uid, "reglages"),
+        "espace_notes": await _des_lignes("espace_notes", uid),
+        # Ce que la personne a écrit aux autres. Colonnes choisies une à une : le
+        # numéro de compte de qui lui a répondu n'est pas à elle.
+        "community_messages": await _safe_query(
+            "SELECT id, content, created_at FROM community_messages WHERE user_id = ? ORDER BY id", (uid,)),
+        "team_messages": await _safe_query(
+            "SELECT t.subject, m.message, m.is_admin, m.created_at FROM admin_ticket_messages m "
+            "JOIN admin_tickets t ON t.id = m.ticket_id WHERE t.user_id = ? ORDER BY m.id", (uid,)),
+        # Les preuves de l'accord donné à l'inscription (vides pour un compte
+        # créé avant qu'elles soient gardées).
+        "accords": {k: current_user.get(k) for k in ("cgu_acceptees_le", "cgu_version", "majeur_declare_le")},
     }
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d")
@@ -434,7 +452,42 @@ _TABLES_ENTIER = ("web_favorites", "web_ai_chat", "user_notifications", "user_ch
                   "admin_tickets", "daily_intents", "email_verification_tokens",
                   "password_reset_tokens", "push_abonnements", "user_profile", "asset_requests",
                   "premium_requests", "macro_notifie", "weekend_synthese", "strategies",
-                  "web_user_settings")
+                  "web_user_settings", "notif_preferences", "evenements", "analyses_lues",
+                  "defi_participants", "community_signalements", "espace_reglages",
+                  "espace_notes", "espace_ordres", "nord_questions")
+
+# Ce qui parle du compte sans porter son numéro : à effacer AVANT les tables
+# ci-dessus, dont ces requêtes se servent encore pour s'y retrouver.
+_LIES_AU_COMPTE = (
+    # Ses demandes Premium et ses échanges avec l'équipe, réponses comprises.
+    "DELETE FROM premium_request_messages WHERE sender_id = ?",
+    "DELETE FROM premium_request_messages WHERE request_id IN (SELECT id FROM premium_requests WHERE user_id = ?)",
+    "DELETE FROM admin_ticket_messages WHERE ticket_id IN (SELECT id FROM admin_tickets WHERE user_id = ?)",
+    # Ce que d'autres ont posé sur ses messages de la Communauté.
+    "DELETE FROM community_message_likes WHERE message_id IN (SELECT id FROM community_messages WHERE user_id = ?)",
+    "DELETE FROM community_signalements WHERE message_id IN (SELECT id FROM community_messages WHERE user_id = ?)",
+    # Ce qu'il y a écrit, cité dans la cloche des autres.
+    *(f"DELETE FROM user_notifications WHERE cle IN (SELECT {c} FROM community_messages WHERE user_id = ?)"
+      for c in ("'reponse:' || id", "'signalement:' || id || ':premier'", "'signalement:' || id || ':masque'")),
+)
+
+
+async def _effacer(sql: str, params: tuple) -> None:
+    """Une table créée à la première visite peut ne pas exister encore : rien à
+    y effacer. Toute autre panne remonte : passée sous silence, elle laissait
+    des données derrière un compte annoncé comme supprimé. Le compte étant
+    effacé en dernier, la personne peut recommencer."""
+    try:
+        await execute_write(sql, params)
+    except Exception as e:
+        absente = type(e).__name__ in ("UndefinedTableError", "UndefinedColumnError") \
+            or "no such table" in str(e) or "no such column" in str(e)
+        if not absente:
+            raise
+
+
+def _pour_like(texte: str) -> str:
+    return re.sub(r"([!%_])", r"!\1", texte or "")
 
 
 async def effacer_compte(uid: int) -> None:
@@ -445,7 +498,7 @@ async def effacer_compte(uid: int) -> None:
     d'abord, le compte disparaissait et la carte continuait d'être débitée
     chaque mois, sans plus aucun moyen de le voir ni de l'arrêter depuis le
     site. Si Stripe refuse, rien n'est supprimé et l'erreur est rendue."""
-    rows = await execute_query("SELECT stripe_subscription_id FROM web_users WHERE id = ?", (uid,))
+    rows = await execute_query("SELECT email, username, stripe_subscription_id FROM web_users WHERE id = ?", (uid,))
     if not rows:
         raise HTTPException(status_code=404, detail="Compte introuvable.")
     sid = rows[0].get("stripe_subscription_id")
@@ -459,18 +512,44 @@ async def effacer_compte(uid: int) -> None:
                 raise HTTPException(status_code=502,
                                     detail=f"L'abonnement Stripe n'a pas pu être annulé, rien n'a été supprimé : {e}")
 
-    tuid = (str(uid), f"web_{uid}")  # les deux conventions des user_id texte
-    for tbl in _TABLES_TEXTE:
-        await _safe_write(f"DELETE FROM {tbl} WHERE user_id IN (?, ?)", tuid)
-    for tbl in _TABLES_ENTIER:
-        await _safe_write(f"DELETE FROM {tbl} WHERE user_id = ?", (uid,))
+    email, pseudo = rows[0]["email"], rows[0]["username"]
+    await _effacer_traces(uid, email, pseudo)
     await execute_write("DELETE FROM web_users WHERE id = ?", (uid,))
+    # Une seconde fois : une page restée ouverte (un achat, une lecture) a pu
+    # écrire derrière la première. Plus rien n'entre maintenant : ce numéro de
+    # compte ne passe plus aucune porte.
+    try:
+        await _effacer_traces(uid, email, pseudo)
+    except Exception as e:
+        logger.warning("compte %s supprimé, second passage incomplet (%s)", uid, type(e).__name__)
+
+
+async def _effacer_traces(uid: int, email: str, pseudo: str) -> None:
+    """Tout ce qui parle d'un compte, sauf la ligne du compte lui-même."""
+    tuid = (str(uid), f"web_{uid}")  # les deux conventions des user_id texte
+    for sql in _LIES_AU_COMPTE:
+        await _effacer(sql, (uid,))
+    for tbl in _TABLES_TEXTE:
+        await _effacer(f"DELETE FROM {tbl} WHERE user_id IN (?, ?)", tuid)
+    for tbl in _TABLES_ENTIER:
+        await _effacer(f"DELETE FROM {tbl} WHERE user_id = ?", (uid,))
+    # Les annonces reçues par l'équipe : elles portent son adresse, son prénom, le
+    # sujet de ses messages. Leur lien finit par son numéro.
+    for tbl in ("admin_notifications", "user_notifications"):
+        await _effacer(f"DELETE FROM {tbl} WHERE link LIKE '/admin?%' AND link LIKE ?", (f"%&compte={uid}",))
+    await _effacer("DELETE FROM admin_notifications WHERE type = 'new_user' AND message LIKE ? ESCAPE '!'",
+                   (f"%({_pour_like(email)})%",))
+    # Celles du Premium n'ont que le pseudo, en tête de phrase (premium.py).
+    await _effacer("DELETE FROM admin_notifications WHERE (type = 'premium_request' AND message = ?) "
+                   "OR (type = 'premium_message' AND message LIKE ? ESCAPE '!')",
+                   (f"{pseudo} souhaite passer Premium", f"{_pour_like(pseudo)} a repondu a sa demande Premium #%"))
 
 
 @router.delete("/me")
 @limiter.limit("3/minute")
 async def delete_account(
     request: Request,
+    response: Response,
     data: DeleteAccountRequest,
     current_user: dict = Depends(get_current_user),
 ):
@@ -481,9 +560,10 @@ async def delete_account(
             detail="Confirmation invalide. Tapez SUPPRIMER pour confirmer.",
         )
     if not verify_password(data.password, current_user["password_hash"]):
-        raise HTTPException(status_code=401, detail="Mot de passe incorrect")
+        raise Refus(401, "Mot de passe incorrect", "identifiants")
 
     await effacer_compte(current_user["id"])
+    response.delete_cookie(SESSION_COOKIE, path="/")
     return {"success": True}
 
 

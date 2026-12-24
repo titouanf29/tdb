@@ -6,9 +6,11 @@ import { fr } from "@/lib/SettingsContext";
 import {
   Button, EmptyState, FormError, Modal, Num, Panel, SegmentedControl, Text,
 } from "@/components/design-system";
+import { leJour } from "./outils";
 
 /**
- * Les positions de tous les utilisateurs.
+ * Les achats fictifs, sans dire à qui ils sont : l'actif, le montant et la
+ * date suffisent pour retrouver celui dont quelqu'un nous parle.
  *
  * Le composant existait, la route aussi — et rien ne les reliait : l'écran
  * d'administration définissait ce bloc, le compilait, et ne l'affichait
@@ -56,7 +58,7 @@ export function Positions({ money }: { money: (v: number) => string }) {
       setAFermer(null);
       await charger();
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : "Clôture impossible.");
+      setErreur(e instanceof Error ? e.message : "La position n'a pas pu être fermée.");
     } finally {
       setOccupe(false);
     }
@@ -65,16 +67,17 @@ export function Positions({ money }: { money: (v: number) => string }) {
   return (
     <>
       <Panel
-        title="Positions"
-        hint="Toutes les positions du site, tous comptes confondus."
-        aside={
-          <div className="flex items-center gap-3">
+        title="Achats fictifs en cours"
+        hint="Pour débloquer un achat fictif resté coincé."
+        repliable="admin_positions"
+      >
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <Text size="caption" as="span">{fr(total, 0)} au total</Text>
             <SegmentedControl
-              size="sm"
+              size="md"
               options={[
                 { value: "open", label: "Ouvertes" },
-                { value: "closed", label: "Clôturées" },
+                { value: "closed", label: "Fermées" },
                 { value: "all", label: "Toutes" },
               ]}
               value={statut}
@@ -82,8 +85,6 @@ export function Positions({ money }: { money: (v: number) => string }) {
               aria-label="Statut"
             />
           </div>
-        }
-      >
         {charge ? (
           <Text size="caption">Chargement…</Text>
         ) : rows.length === 0 ? (
@@ -104,21 +105,21 @@ export function Positions({ money }: { money: (v: number) => string }) {
                       <span className="text-[0.95rem] font-medium" style={{ color: "var(--cap-ink)" }}>
                         {p.symbol}
                       </span>
-                      <span className="rounded-[6px] px-1.5 py-0.5 text-[0.7rem]"
+                      <span className="rounded-[6px] px-1.5 py-0.5 text-[0.82rem]"
                             style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-3)" }}>
                         {p.direction === "LONG" ? "Achat" : "Vente"}
                       </span>
                       {/* Le levier n'est signalé que lorsqu'il est extrême :
                           l'afficher sur chaque ligne le rendrait invisible. */}
                       {levierFort && (
-                        <span className="rounded-[6px] px-1.5 py-0.5 text-[0.7rem]"
+                        <span className="rounded-[6px] px-1.5 py-0.5 text-[0.82rem]"
                               style={{ backgroundColor: "var(--cap-down-soft)", color: "var(--cap-ink)" }}>
                           levier ×{p.leverage}
                         </span>
                       )}
                     </div>
                     <Text size="caption" className="mt-1">
-                      {p.username || p.email || `compte #${p.user_id}`} · {money(p.amount)} engagés
+                      {leJour(p.created_at)} · {money(p.amount)} engagés
                       {!levierFort && (p.leverage ?? 1) > 1 ? ` · levier ×${p.leverage}` : ""}
                       {" · entrée "}{fr(p.entry_price, p.entry_price >= 100 ? 2 : 5)}
                     </Text>
@@ -129,11 +130,11 @@ export function Positions({ money }: { money: (v: number) => string }) {
                       <Num tone={(p.realized_pnl ?? 0) >= 0 ? "up" : "down"} className="text-[0.9rem]">
                         {p.realized_pnl != null
                           ? `${p.realized_pnl >= 0 ? "+" : ""}${money(p.realized_pnl)}`
-                          : "—"}
+                          : ""}
                       </Num>
                     ) : (
-                      <Button variant="quiet" size="sm" onClick={() => { setAFermer(p); setErreur(""); }}>
-                        Forcer la clôture
+                      <Button variant="quiet" size="md" onClick={() => { setAFermer(p); setErreur(""); }}>
+                        Fermer
                       </Button>
                     )}
                   </div>
@@ -144,16 +145,14 @@ export function Positions({ money }: { money: (v: number) => string }) {
         )}
       </Panel>
 
-      <Modal open={!!aFermer} onClose={() => setAFermer(null)} title="Forcer la clôture">
+      <Modal open={!!aFermer} onClose={() => setAFermer(null)} title="Fermer">
         {aFermer && (
           <>
-            {/* La confirmation nomme ce qui va se passer et sur quel compte.
+            {/* La confirmation nomme ce qui va se passer et sur quelle position.
                 « Êtes-vous sûr ? » ne fait que demander de recliquer. */}
             <Text size="small" tone="ink">
-              La position {aFermer.symbol} de{" "}
-              {aFermer.username || aFermer.email || `#${aFermer.user_id}`} sera fermée
-              au cours actuel, et le résultat crédité à son compte. L&apos;utilisateur
-              n&apos;en sera pas averti.
+              La position {aFermer.symbol} ouverte le {leJour(aFermer.created_at)} sera fermée sans gain ni
+              perte, et l&apos;argent engagé rendu. La personne n&apos;en sera pas avertie.
             </Text>
             <Text size="caption" className="mt-2">
               {money(aFermer.amount)} engagés
@@ -162,7 +161,7 @@ export function Positions({ money }: { money: (v: number) => string }) {
             {erreur && <div className="mt-3"><FormError>{erreur}</FormError></div>}
             <div className="mt-5 flex flex-wrap gap-2.5">
               <Button size="md" onClick={fermer} disabled={occupe}>
-                {occupe ? "Clôture…" : "Clôturer cette position"}
+                {occupe ? "Un instant…" : "Fermer cette position"}
               </Button>
               <Button variant="quiet" size="md" onClick={() => setAFermer(null)} disabled={occupe}>
                 Annuler

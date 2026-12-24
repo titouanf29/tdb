@@ -7,21 +7,27 @@ n'était pas compté. Impossible de savoir où les gens décrochent, ni de
 vérifier qu'une amélioration marche.
 
 Ici, une ligne par personne, par sorte de geste et par jour : inscription,
-visite, analyse, position, leçon, scan, question à l'assistant, alerte. Une
-seule par jour suffit à mesurer les retours, et garde la table petite. Les
-gestes viennent des signaux que le site envoie déjà (les missions), pas d'un
-traceur ajouté dans les pages, et rien ne part chez un tiers.
+visite, analyse, position, leçon, scan, question à l'assistant, alerte, jeu,
+presse, stratégie, question à Nord. Une seule par jour suffit à mesurer les
+retours, et garde la table petite ; un compteur (`nb`) dit combien de fois, à
+dix minutes d'écart au moins, pour que cent touches d'affilée restent un
+usage. Jamais le contenu : ni l'actif regardé, ni la question posée. Les
+gestes viennent des signaux que le site envoie déjà (les missions, et
+`POST /api/evenements`), pas d'un traceur, et rien ne part chez un tiers.
 """
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from ..database import USE_POSTGRES, execute_query, execute_write
 from ..temps import aujourdhui_paris
 
 logger = logging.getLogger(__name__)
-TYPES = {"inscription", "visite", "analyse", "position", "lecon", "scan", "assistant", "alerte"}
+TYPES = {"inscription", "visite", "analyse", "position", "lecon", "scan", "assistant", "alerte",
+         "nord", "jeu", "presse", "strategie"}
+# Deux gestes du même type à moins de dix minutes n'en font qu'un.
+ECART = timedelta(minutes=10)
 
 # Les signaux des missions, traduits en gestes.
 PAR_ACTION = {
@@ -47,9 +53,18 @@ async def init() -> None:
             user_id INTEGER NOT NULL,
             type TEXT NOT NULL,
             jour TEXT NOT NULL,
-            cree_le TEXT NOT NULL
+            cree_le TEXT NOT NULL,
+            nb INTEGER DEFAULT 1,
+            dernier_le TEXT
         )
     """)
+    # Les bases d'avant le compteur : la table existe déjà, sans ces colonnes.
+    for col, typ in (("nb", "INTEGER DEFAULT 1"), ("dernier_le", "TEXT")):
+        try:
+            si = "IF NOT EXISTS " if USE_POSTGRES else ""
+            await execute_write(f"ALTER TABLE evenements ADD COLUMN {si}{col} {typ}")
+        except Exception:
+            pass  # la colonne existe déjà
     try:
         await execute_write("CREATE UNIQUE INDEX IF NOT EXISTS idx_evenements_jour ON evenements (user_id, type, jour)")
     except Exception:
@@ -58,7 +73,9 @@ async def init() -> None:
 
 
 async def noter(user_id, type_: str) -> None:
-    """Un geste, une fois par jour au plus. Ne lève jamais."""
+    """Un geste : une ligne par jour, et son compteur, au plus une fois toutes
+    les dix minutes. Tout tient dans une seule requête : deux envois en même
+    temps ne comptent pas double. Ne lève jamais."""
     if type_ not in TYPES:
         return
     try:
@@ -66,9 +83,12 @@ async def noter(user_id, type_: str) -> None:
         await init()
         maintenant = datetime.now(timezone.utc)
         await execute_write(
-            "INSERT INTO evenements (user_id, type, jour, cree_le) VALUES (?, ?, ?, ?) "
-            "ON CONFLICT (user_id, type, jour) DO NOTHING",
-            (uid, type_, aujourdhui_paris().isoformat(), maintenant.isoformat()))
+            "INSERT INTO evenements (user_id, type, jour, cree_le, nb, dernier_le) VALUES (?, ?, ?, ?, 1, ?) "
+            "ON CONFLICT (user_id, type, jour) DO UPDATE SET "
+            "nb = COALESCE(evenements.nb, 1) + 1, dernier_le = EXCLUDED.dernier_le "
+            "WHERE COALESCE(evenements.dernier_le, evenements.cree_le) <= ?",
+            (uid, type_, aujourdhui_paris().isoformat(), maintenant.isoformat(), maintenant.isoformat(),
+             (maintenant - ECART).isoformat()))
     except Exception as e:
         logger.info("geste %s non noté pour %s : %s", type_, user_id, e)
 
@@ -76,7 +96,7 @@ async def noter(user_id, type_: str) -> None:
 async def lignes(depuis: str) -> list[dict]:
     await init()
     return await execute_query(
-        "SELECT user_id, type, jour, cree_le FROM evenements WHERE cree_le >= ?", (depuis,)) or []
+        "SELECT user_id, type, jour, cree_le, COALESCE(nb, 1) AS nb FROM evenements WHERE cree_le >= ?", (depuis,)) or []
 
 
 async def debut_mesure() -> str | None:

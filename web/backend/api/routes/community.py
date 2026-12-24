@@ -4,10 +4,14 @@ Community routes - Chat and Admin Contact
 import json
 from datetime import datetime, timezone
 from typing import Optional, List
-from fastapi import APIRouter, HTTPException, Depends, Query
+from fastapi import APIRouter, HTTPException, Depends, Path, Query, Request
 from pydantic import BaseModel, Field
+from slowapi import Limiter
 
-from ..database import USE_POSTGRES, execute_query, execute_write, create_admin_notification, create_user_notification
+from ..database import USE_POSTGRES, execute_query, execute_write
+from ..limite import cle_client  # voir limite.py
+from ..services import messages_equipe
+from . import auth
 from .auth import get_current_user
 from .admin import get_admin_user, check_if_admin
 
@@ -43,6 +47,10 @@ def _contains_profanity(text: str) -> bool:
     return False
 
 router = APIRouter()
+limiter = Limiter(key_func=cle_client)
+# Le plus grand identifiant que PostgreSQL accepte : au-delà, la requête
+# échouait en erreur 500 au lieu de répondre « introuvable ».
+ID_MAX = 2**31 - 1
 
 
 # ============== LE FIL : sortes de publications, signalements, défi ==============
@@ -443,71 +451,103 @@ async def get_online_count(current_user: dict = Depends(get_current_user)):
     return {"online_count": max(1, online)}
 
 
-# ============== CONTACT ADMIN ==============
+# ============== LES MESSAGES AVEC L'ÉQUIPE ==============
+#
+# Tout passe par services/messages_equipe.py. Ces adresses sont les seules
+# qu'un compte suspendu peut encore atteindre (auth.py, _OUVERT_AUX_SUSPENDUS) :
+# ne rien ajouter sous « /messages-equipe » qui ne soit pas écrire ou lire.
+
+class MessageEquipe(BaseModel):
+    # La longueur est vérifiée par le service, avec une phrase lisible.
+    texte: str = Field(..., max_length=20_000)
+    sujet: Optional[str] = Field(default=None, max_length=1000)
+    id: Optional[int] = Field(default=None, ge=1, le=ID_MAX)
+
+
+class Lecture(BaseModel):
+    jusqu_a: Optional[int] = Field(default=None, ge=0, le=ID_MAX)
+
+
+class AccesSuspendu(BaseModel):
+    email: str = Field(..., max_length=254)
+    password: str = Field(..., max_length=128)
+
+
+async def _ou_refus(attente):
+    """Attend le service, et rend son refus en français avec le bon code."""
+    try:
+        return await attente
+    except messages_equipe.Refus as e:
+        raise HTTPException(status_code=e.code, detail=e.phrase)
+
+
+@router.get("/messages-equipe")
+async def lire_messages_equipe(current_user: dict = Depends(get_current_user)):
+    """Mes conversations avec l'équipe, la plus récente d'abord."""
+    return {"conversations": await messages_equipe.conversations(current_user["id"])}
+
+
+@router.post("/messages-equipe")
+@limiter.limit("10/minute")
+async def ecrire_messages_equipe(request: Request, m: MessageEquipe, current_user: dict = Depends(get_current_user)):
+    """Écrire à l'équipe : dans la conversation `id`, sinon dans celle qui est
+    ouverte, sinon dans une nouvelle. Un `sujet` différent en ouvre une autre."""
+    fil = await _ou_refus(messages_equipe.ecrire_a_l_equipe(current_user, m.texte, m.sujet, m.id))
+    return {"ok": True, "id": fil["id"], "conversation": fil}
+
+
+@router.post("/messages-equipe/acces")
+@limiter.limit("5/minute")
+async def acces_suspendu(request: Request, a: AccesSuspendu):
+    """La porte d'un compte suspendu qui n'est plus connecté.
+
+    La connexion lui est refusée : sans cette adresse, il ne pourrait écrire à
+    l'équipe que tant qu'une ancienne session dure. Le jeton rendu, d'une
+    heure, est un jeton ordinaire : tant que le compte est suspendu, il
+    n'ouvre que les messages avec l'équipe."""
+    rows = await execute_query("SELECT * FROM web_users WHERE email = ?", (a.email.strip().lower().replace("\x00", ""),))
+    # Le même calcul que le compte existe ou non (voir auth.login).
+    juste = auth.verify_password(a.password, rows[0]["password_hash"] if rows else auth._EMPREINTE_FACTICE)
+    if not rows or not juste:
+        raise HTTPException(status_code=401, detail="Adresse e-mail ou mot de passe incorrect.")
+    suspension = auth.suspension_de(rows[0])
+    if not suspension:
+        raise HTTPException(status_code=409, detail="Ce compte n'est pas suspendu. Connectez-vous normalement.")
+    return {"access_token": auth.create_access_token(auth.token_payload(rows[0])), "token_type": "bearer", **suspension}
+
+
+@router.post("/messages-equipe/{ticket_id}/lu")
+async def marquer_messages_equipe_lus(ticket_id: int = Path(..., ge=1, le=ID_MAX), lecture: Optional[Lecture] = None,
+                                      current_user: dict = Depends(get_current_user)):
+    """J'ai lu cette conversation (jusqu'au message `jusqu_a`, s'il est donné)."""
+    uid = current_user["id"]
+    await _ou_refus(messages_equipe.marquer_lu(uid, ticket_id, lecture.jusqu_a if lecture else None))
+    return {"ok": True, "non_lus": await messages_equipe.non_lus(uid)}
+
+
+# ============== CONTACT ADMIN (les anciennes adresses) ==============
 
 @router.post("/contact-admin")
+@limiter.limit("10/minute")
 async def contact_admin(
-    request: ContactAdminRequest,
+    request: Request,
+    demande: ContactAdminRequest,
     current_user: dict = Depends(get_current_user)
 ):
-    """Send a message to admin"""
-    user_id = current_user.get("id")
-
-    if not request.subject.strip() or not request.message.strip():
-        raise HTTPException(status_code=400, detail="Subject and message are required")
-
-    # Check for existing open ticket
-    existing = await execute_query("""
-        SELECT * FROM admin_tickets
-        WHERE user_id = ? AND status = 'open'
-        ORDER BY created_at DESC LIMIT 1
-    """, (user_id,))
-
-    if existing:
-        # Add to existing ticket
-        await execute_write("""
-            INSERT INTO admin_ticket_messages (ticket_id, user_id, message, is_admin, created_at)
-            VALUES (?, ?, ?, 0, ?)
-        """, (existing[0]["id"], user_id, f"[{request.subject}]\n\n{request.message}", datetime.now(timezone.utc).isoformat()))
-
-        return {
-            "success": True,
-            "ticket_id": existing[0]["id"],
-            "message": "Message ajoute a votre ticket existant"
-        }
-
-    # Create new ticket
-    _now = datetime.now(timezone.utc).isoformat()
-    await execute_write("""
-        INSERT INTO admin_tickets (user_id, subject, status, created_at, updated_at)
-        VALUES (?, ?, 'open', ?, ?)
-    """, (user_id, request.subject, _now, _now))
-
-    # Get ticket ID
-    ticket = await execute_query(
-        "SELECT id FROM admin_tickets WHERE user_id = ? ORDER BY id DESC LIMIT 1",
-        (user_id,)
-    )
-
-    if ticket:
-        await execute_write("""
-            INSERT INTO admin_ticket_messages (ticket_id, user_id, message, is_admin, created_at)
-            VALUES (?, ?, ?, 0, ?)
-        """, (ticket[0]["id"], user_id, request.message, datetime.now(timezone.utc).isoformat()))
-
-        username = current_user.get("username") or current_user.get("email", "Utilisateur")
-        await create_admin_notification(
-            type="new_ticket",
-            title="Nouveau ticket support",
-            message=f"{username} : {request.subject}",
-            link=f"/admin?tab=tickets"
-        )
-
-    return {
-        "success": True,
-        "ticket_id": ticket[0]["id"] if ticket else None,
-        "message": "Votre message a ete envoye. Un admin vous repondra bientot."
-    }
+    """Écrire à l'équipe depuis l'ancien formulaire : dans la conversation
+    ouverte s'il y en a une (le sujet passe alors en tête du message)."""
+    sujet, texte = demande.subject.strip(), demande.message.strip()
+    if not sujet or not texte:
+        raise HTTPException(status_code=400, detail="Le sujet et le message sont requis.")
+    ouverte = await execute_query(
+        "SELECT id FROM admin_tickets WHERE user_id = ? AND status = 'open' ORDER BY created_at DESC LIMIT 1",
+        (current_user["id"],))
+    if ouverte:
+        fil = await _ou_refus(messages_equipe.ecrire_a_l_equipe(
+            current_user, f"[{sujet}]\n\n{texte}"[:messages_equipe.TEXTE_MAX], ticket_id=ouverte[0]["id"]))
+        return {"success": True, "ticket_id": fil["id"], "message": "Message ajouté à votre conversation en cours."}
+    fil = await _ou_refus(messages_equipe.ecrire_a_l_equipe(current_user, texte, sujet))
+    return {"success": True, "ticket_id": fil["id"], "message": "Votre message est envoyé. L'équipe vous répondra ici."}
 
 
 @router.get("/my-tickets")
@@ -585,30 +625,12 @@ async def reply_to_ticket(
     if ticket[0]["user_id"] != user_id and not is_admin:
         raise HTTPException(status_code=403, detail="Access denied")
 
-    _now = datetime.now(timezone.utc).isoformat()
-    await execute_write("""
-        INSERT INTO admin_ticket_messages (ticket_id, user_id, message, is_admin, created_at)
-        VALUES (?, ?, ?, ?, ?)
-    """, (ticket_id, user_id, request.content, 1 if is_admin else 0, _now))
-
-    # Update ticket
-    await execute_write(
-        "UPDATE admin_tickets SET updated_at = ? WHERE id = ?",
-        (_now, ticket_id)
-    )
-
-    # Notify the ticket owner when admin replies
-    if is_admin:
-        ticket_owner_id = ticket[0]["user_id"]
-        subject = ticket[0].get("subject", "votre ticket")
-        await create_user_notification(
-            user_id=ticket_owner_id,
-            type="ticket_reply",
-            title="Réponse à votre ticket",
-            message=f"L'équipe a répondu à : {subject}",
-            link=f"/support?ticket={ticket_id}",
-        )
-
+    # L'équipe répond, sauf dans sa propre conversation : là, c'est une
+    # personne comme une autre qui écrit.
+    if is_admin and ticket[0]["user_id"] != user_id:
+        await _ou_refus(messages_equipe.ecrire_a(user_id, ticket[0]["user_id"], request.content, ticket_id=ticket_id))
+    else:
+        await _ou_refus(messages_equipe.ecrire_a_l_equipe(current_user, request.content, ticket_id=ticket_id))
     return {"success": True}
 
 

@@ -45,7 +45,7 @@ function Interrupteur({
             {titre}
           </span>
           <span
-            className="rounded-[6px] px-1.5 py-0.5 text-[0.7rem]"
+            className="rounded-[6px] px-1.5 py-0.5 text-[0.82rem]"
             style={{
               backgroundColor: actif
                 ? dangereux ? "var(--cap-down-soft)" : "var(--cap-up-soft)"
@@ -73,7 +73,12 @@ function Interrupteur({
 export function Operations({
   reglages,
   onReglage,
+  children,
+  techniques,
 }: {
+  children?: React.ReactNode;
+  /** Rangés avec les réglages techniques. */
+  techniques?: React.ReactNode;
   reglages: Record<string, string>;
   onReglage: (cle: string, valeur: string) => Promise<void>;
 }) {
@@ -103,7 +108,7 @@ export function Operations({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <Panel
         title="Interrupteurs"
         hint="Deux réglages seulement, parce que ce sont les deux qui changent ce que voient les utilisateurs."
@@ -127,6 +132,46 @@ export function Operations({
         </div>
       </Panel>
 
+      {children}
+
+      {/* Qui a fait quoi, écrit par le serveur à chaque geste. */}
+      <Panel
+        title="Journal des actions"
+        hint="Ce que les administrateurs ont fait, du plus récent au plus ancien."
+      >
+        {audit.length === 0 ? (
+          <Text size="caption">Aucune action enregistrée.</Text>
+        ) : (
+          <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+            {audit.map((l) => (
+              <li key={l.id} className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 py-2.5 first:pt-0 last:pb-0">
+                <div className="min-w-0">
+                  <span className="text-[0.88rem]" style={{ color: "var(--cap-ink)" }}>
+                    {GESTES[l.action] ?? l.action.replace(/_/g, " ")}
+                  </span>
+                  {l.details && (
+                    <span className="ml-2 text-[0.82rem]" style={{ color: "var(--cap-ink-2)" }}>
+                      {l.details}
+                    </span>
+                  )}
+                </div>
+                <Text size="caption" as="span">
+                  {l.admin_email ?? `#${l.admin_id}`} · {quand(l.created_at)}
+                </Text>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
+      {/* Ce qu'on règle une fois, avec des noms de clés : replié, pour ne pas
+          noyer les deux interrupteurs. */}
+      <details>
+        <summary className="flex min-h-[44px] cursor-pointer items-center text-[1.05rem] font-semibold underline decoration-[color:var(--cap-ambre)] decoration-2 underline-offset-[6px]"
+          style={{ color: "var(--cap-ink)" }}>
+          Réglages techniques : Premium, e-mails, assistant, cours
+        </summary>
+        <div className="mt-4 space-y-6">
       <OuverturePremium />
 
       <EmailPanel />
@@ -142,7 +187,7 @@ export function Operations({
             type="button"
             onClick={sonder}
             disabled={sonde}
-            className="flex items-center gap-1.5 rounded-[9px] px-2.5 py-1.5 transition-colors hover:bg-[color:var(--cap-surface-2)] disabled:opacity-60"
+            className="flex min-h-[44px] items-center gap-1.5 rounded-[9px] px-2.5 transition-colors hover:bg-[color:var(--cap-surface-2)] disabled:opacity-60"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${sonde ? "animate-spin" : ""}`}
                        style={{ color: "var(--cap-ink-3)" }} />
@@ -169,7 +214,7 @@ export function Operations({
                         {p.provider}
                       </span>
                       {p.provider === ia.serving && (
-                        <span className="rounded-[6px] px-1.5 py-0.5 text-[0.7rem]"
+                        <span className="rounded-[6px] px-1.5 py-0.5 text-[0.82rem]"
                               style={{ backgroundColor: "var(--cap-up-soft)", color: "var(--cap-ink)" }}>
                           en service
                         </span>
@@ -178,7 +223,7 @@ export function Operations({
                     <Text size="caption" className="mt-1">{p.detail}</Text>
                   </div>
                   {p.model && (
-                    <span className="cap-num text-[0.8rem]" style={{ color: "var(--cap-ink-3)" }}>
+                    <span className="cap-num text-[0.82rem]" style={{ color: "var(--cap-ink-3)" }}>
                       {p.model}
                     </span>
                   )}
@@ -197,38 +242,23 @@ export function Operations({
 
       {donnees && <SourcesDeCours d={donnees} />}
 
-      {/* Le journal d'audit : écrit, et jamais affiché jusqu'ici. */}
-      <Panel
-        title="Journal des actions"
-        hint="Ce que les administrateurs ont fait, du plus récent au plus ancien."
-      >
-        {audit.length === 0 ? (
-          <Text size="caption">Aucune action enregistrée.</Text>
-        ) : (
-          <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
-            {audit.map((l) => (
-              <li key={l.id} className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 py-2.5 first:pt-0 last:pb-0">
-                <div className="min-w-0">
-                  <span className="text-[0.88rem]" style={{ color: "var(--cap-ink)" }}>
-                    {l.action}
-                  </span>
-                  {l.details && (
-                    <span className="ml-2 text-[0.82rem]" style={{ color: "var(--cap-ink-2)" }}>
-                      {l.details}
-                    </span>
-                  )}
-                </div>
-                <Text size="caption" as="span">
-                  {l.admin_email ?? `#${l.admin_id}`} · {quand(l.created_at)}
-                </Text>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
+          {techniques}
+        </div>
+      </details>
     </div>
   );
 }
+
+/** Le journal garde des codes ; l'écran les dit en français. */
+const GESTES: Record<string, string> = {
+  ban_user: "Compte suspendu", unban_user: "Compte rouvert", delete_user: "Compte supprimé",
+  adjust_wallet: "Argent fictif changé", reset_wallet: "Argent fictif remis à zéro",
+  promote_admin: "Ajout à l'équipe", demote_admin: "Retrait de l'équipe", force_close_position: "Position fermée",
+  message: "Message envoyé", ticket_reply: "Réponse envoyée", ticket_close: "Conversation réglée", ticket_reopen: "Conversation rouverte",
+  broadcast: "Annonce envoyée", delete_broadcast: "Annonce supprimée", create_changelog: "Nouveauté publiée",
+  delete_changelog: "Nouveauté supprimée", email_test: "E-mail d'essai", asset_added: "Actif ajouté",
+  asset_request_added: "Actif demandé ajouté", asset_request_question: "Question sur un actif demandé",
+};
 
 const NOM_SOURCE: Record<string, string> = {
   yahoo: "Yahoo (source principale)",

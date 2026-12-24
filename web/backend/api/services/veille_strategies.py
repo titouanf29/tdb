@@ -7,15 +7,15 @@ fort qu'un utilisateur fait sur le site.
 
 Toutes les deux heures, le serveur relit chaque stratégie active sur ses
 propres actifs et sur les favoris de son auteur, avec exactement le calcul de
-la page d'analyse (_strategie.signal_du_jour). Il prévient quand toutes les
-conditions se RÉUNISSENT sur la dernière bougie, pas tous les jours tant
-qu'elles le restent : si elles l'étaient déjà sur la bougie d'avant, rien ne
-part. Une notification au plus par stratégie, par actif et par bougie.
+la page d'analyse (_strategie.signal_du_jour). Il prévient quand les
+conditions se RÉUNISSENT (toutes, ou une seule quand la stratégie le dit
+ainsi) sur la dernière bougie, pas tous les jours tant qu'elles le restent :
+si elles l'étaient déjà sur la bougie d'avant, rien ne part. Une notification
+au plus par stratégie, par actif et par bougie.
 """
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 
 from ..database import execute_query
@@ -23,7 +23,6 @@ from ..database import execute_query
 logger = logging.getLogger(__name__)
 
 ACTIFS_MAX = 12          # par stratégie : ses actifs, puis les favoris
-_PERIODE = {"1d": ("2y", "1d"), "1wk": ("10y", "1wk")}
 
 
 def _prix(v: float) -> str:
@@ -59,12 +58,14 @@ async def verifier_une(st: dict) -> int:
     from ..routes import _strategie as S
     from ..routes._prices import fetch_ohlcv
     from ..routes.market import SYMBOL_NAMES
+    from ..routes.strategies import periode_du_signal, regles_de
     from .notifications import notifier
-    try:
-        regles = S.normaliser(json.loads(st.get("regles") or "{}"))
-    except (TypeError, ValueError):
+    regles = regles_de(st)
+    # Un rythme de quelques minutes : un passage toutes les deux heures
+    # préviendrait trop tard, ou à côté.
+    if not S.surveillable(regles)[0]:
         return 0
-    periode, intervalle = _PERIODE.get(regles["unite"], _PERIODE["1d"])
+    periode, intervalle = periode_du_signal(regles)
     envoyes = 0
     for sym in await _actifs(st, regles):
         try:
@@ -73,18 +74,26 @@ async def verifier_une(st: dict) -> int:
             hist = None
         if hist is None or len(hist) < 61:
             continue
+        # Une bougie de plus que le minimum : il faut aussi pouvoir lire celle
+        # d'avant, sinon un signal ancien passerait pour nouveau.
+        hist = S.preparer(hist, regles, sym)
+        if len(hist) < 61:
+            continue
         sig = await asyncio.get_running_loop().run_in_executor(None, nouveau_declenchement, hist, regles)
         if not sig:
             continue
         bougie = str(hist.index[-1])[:10]
         nom = SYMBOL_NAMES.get(sym, sym)
         plan = sig.get("plan")
+        but = f", objectif {_prix(plan['objectif'])}" if plan and plan["objectif"] is not None else ""
         detail = (f"{'Achat' if plan['direction'] == 'LONG' else 'Vente'} vers {_prix(plan['entree'])}, "
-                  f"stop {_prix(plan['stop'])}, objectif {_prix(plan['objectif'])}. " if plan else "")
+                  f"stop {_prix(plan['stop'])}{but}. " if plan else "")
+        dit = ("Une de vos conditions est vraie" if regles["lien"] == "une" and len(regles["conditions"]) > 1
+               else "Toutes vos conditions sont réunies")
         ok = await notifier(
             st["user_id"], "strategie",
             f"« {regles['nom']} » se déclenche sur {nom}",
-            f"Toutes vos conditions sont réunies sur la dernière bougie. {detail}Argent virtuel, à vous de décider.",
+            f"{dit} sur la dernière bougie. {detail}Argent virtuel, à vous de décider.",
             f"/analysis?symbol={sym}",
             cle=f"strategie:{st['id']}:{sym}:{bougie}",
         )

@@ -54,7 +54,7 @@ export function EmailPanel() {
         ? <Check className="h-3.5 w-3.5" style={{ color: "var(--cap-up)" }} />
         : <X className="h-3.5 w-3.5" style={{ color: "var(--cap-ink-4)" }} />}
       <span className="cap-num" style={{ color: "var(--cap-ink)" }}>{nom}</span>
-      {note && <span style={{ color: "var(--cap-ink-3)" }}>— {note}</span>}
+      {note && <span style={{ color: "var(--cap-ink-3)" }}>: {note}</span>}
     </li>
   );
 
@@ -63,7 +63,7 @@ export function EmailPanel() {
       title="Envoi d'e-mails"
       hint="Mot de passe oublié, vérification d'adresse. Le test envoie pour de vrai et affiche la cause d'un échec."
       aside={
-        <Button size="sm" variant="secondary" onClick={tester} disabled={envoi || !etat}>
+        <Button size="md" variant="secondary" onClick={tester} disabled={envoi || !etat}>
           {envoi ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
           {envoi ? "Envoi…" : "Envoyer un e-mail de test"}
         </Button>

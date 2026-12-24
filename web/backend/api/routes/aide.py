@@ -1,4 +1,5 @@
-"""Nimbo répond aux questions sur le site (components/app/AideNimbo.tsx).
+"""Nord répond aux questions sur le site, depuis les pages anciennes
+(components/app/AideNimbo.tsx). Dans le nouvel espace, c'est routes/nord.py.
 
 Les questions proposées ont des réponses écrites, côté page. Une question
 TAPÉE arrive ici : l'IA la lit avec le guide du site (services/guide_site.py),
@@ -32,16 +33,26 @@ QUESTIONS_PAR_JOUR = 80
 _compteur: dict[tuple[int, str], int] = {}
 
 PAGES = {
-    "/dashboard": "l'accueil", "/analysis": "l'analyse d'un actif", "/scanner": "le scanner",
-    "/strategie": "Ma stratégie", "/markets": "les marchés", "/macro": "l'agenda macro",
-    "/wallet": "le wallet de simulation", "/trading": "Ouvrir une position", "/journal": "le journal",
-    "/favorites": "les favoris", "/portfolio": "le portefeuille réel", "/learn/missions": "les missions",
-    "/learn/glossaire": "le glossaire", "/learn": "le parcours", "/lecon": "une leçon",
-    "/assistant": "l'Assistant", "/community": "la Communauté", "/support": "Mes demandes",
-    "/settings": "les paramètres", "/premium": "la page Premium", "/semaine": "Préparer la semaine",
+    # Le nouvel espace.
+    "/espace": "l'accueil", "/espace/marches": "les marchés", "/espace/presse": "la presse, triée",
+    "/espace/actif": "la page d'un actif", "/espace/seance": "une séance rejouée",
+    "/espace/apprendre": "le parcours et les leçons", "/espace/lecon": "une leçon",
+    "/espace/jouer": "S'entraîner", "/espace/temps": "Remonter le temps", "/espace/regles": "Ma stratégie",
+    "/espace/creer": "la création d'une stratégie", "/espace/atelier": "l'atelier de stratégie",
+    "/espace/moi": "Mon espace", "/espace/nord": "l'écran de Nord",
+    # Les pages gardées à leur adresse.
+    "/analysis": "l'analyse complète d'un actif", "/scanner": "Chercher une idée",
+    "/macro": "l'agenda des annonces", "/wallet": "Mon compte en détail, le wallet de simulation",
+    "/trading": "Ordre avancé", "/journal": "Tout mon journal", "/portfolio": "Mes placements hors site",
+    "/learn/missions": "Mes missions", "/learn/glossaire": "le glossaire", "/lecon": "une leçon",
+    "/community": "la Communauté", "/support": "Mes demandes", "/settings": "Compte et sécurité",
+    "/premium": "la page Premium", "/semaine": "Préparer la semaine", "/nimbo": "Le bilan de Nord",
+    # Les anciennes adresses, le temps que leurs redirections soient toutes là.
+    "/dashboard": "l'accueil", "/markets": "les marchés", "/favorites": "les actifs suivis",
+    "/strategie": "Ma stratégie", "/learn": "le parcours et les leçons", "/assistant": "l'écran de Nord",
 }
 
-CONSIGNES = """Tu es Nimbo, le guide du site CaptenTDB, un petit nuage bienveillant. Tu réponds aux questions sur
+CONSIGNES = """Tu es Nord, le guide du site CaptenTDB, une petite boussole bienveillante. Tu réponds aux questions sur
 l'UTILISATION du site : où trouver quoi, comment faire, à quoi sert un écran.
 
 Règles, toutes obligatoires :
@@ -49,10 +60,11 @@ Règles, toutes obligatoires :
    limite ou fonctionnalité. Si la réponse n'y est pas, dis simplement que tu ne sais pas et propose
    d'écrire à l'équipe (destination « contacter »).
 2. Réponds en français, en vouvoyant, à la première personne (« je »), en 1 à 4 phrases courtes et
-   concrètes : dis où cliquer avec les noms exacts du guide (sections, écrans, boutons).
+   concrètes : dis où cliquer avec les noms exacts du guide (onglets, écrans, boutons).
 3. Pas de conseil en investissement : ne dis jamais quoi acheter ou vendre, ne donne aucun prix,
    aucun chiffre de marché, aucune promesse de gain. Pour une question sur un actif ou les marchés,
-   explique comment le site aide à la trancher (l'analyse, l'Assistant) et propose ces destinations.
+   explique comment le site aide à y réfléchir (l'analyse complète, l'écran de Nord) et propose ces
+   destinations.
 4. Pas de tiret cadratin, pas de markdown, pas de liste à puces, pas d'émoji.
 5. Une question sans rapport avec le site ou la bourse : réponds poliment que tu aides à utiliser
    le site, en une phrase.
@@ -76,8 +88,10 @@ class Question(BaseModel):
 
 
 def _page(chemin: str) -> str:
+    chemin = chemin.split("?")[0].rstrip("/")
     for p, nom in sorted(PAGES.items(), key=lambda kv: -len(kv[0])):
-        if chemin.startswith(p):
+        # « /learning » n'est pas « /learn », et un écran inconnu de l'espace n'est pas l'accueil.
+        if chemin == p or (p != "/espace" and chemin.startswith(p + "/")):
             return nom
     return "une page du site"
 
@@ -105,6 +119,13 @@ def destinations(ids) -> list[dict]:
 @router.post("/question")
 @limiter.limit("15/minute")
 async def question(request: Request, q: Question, current_user: dict = Depends(get_current_user)):
+    # Une détresse, une dette de jeu ou une arnaque ont la même réponse écrite que dans le nouvel espace : rien ne part
+    # chez un fournisseur, et la limite du jour n'y fait rien. (Importé ici : nord.py lit déjà ce fichier.)
+    from .nord import DOUCEUR, ecrite_d_avance, montrable
+    ecrite = ecrite_d_avance(q.question)
+    if ecrite:
+        return {"reponse": ecrite[0], "destinations": [], "source": "ia", "ecrite": True}
+
     cle = (int(current_user["id"]), date.today().isoformat())
     if _compteur.get(cle, 0) >= QUESTIONS_PAR_JOUR:
         return {"reponse": "Vous m'avez posé beaucoup de questions aujourd'hui : je reprends demain. "
@@ -112,9 +133,10 @@ async def question(request: Request, q: Question, current_user: dict = Depends(g
                 "destinations": destinations(["contacter"]), "source": "limite"}
     _compteur[cle] = _compteur.get(cle, 0) + 1
 
+    avant, manque = montrable(q.historique[-6:])
     messages = [{"role": "system", "content": CONSIGNES + "\n\n# Guide du site\n" + GUIDE
-                 + f"\n\nLa personne est en ce moment sur {_page(q.page)}."}]
-    for e in q.historique[-6:]:
+                 + f"\n\nLa personne est en ce moment sur {_page(q.page)}." + (DOUCEUR if manque else "")}]
+    for e in avant:
         messages.append({"role": "user" if e.role == "moi" else "assistant", "content": e.texte[:1200]})
     messages.append({"role": "user", "content": q.question})
 

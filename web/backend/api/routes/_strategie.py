@@ -14,6 +14,13 @@ supposé touché en premier quand une bougie touche les deux ; écart
 d'ouverture exécuté au cours d'ouverture ; 10 points de base de frais par
 côté ; une seule position à la fois par actif.
 
+Une stratégie composée dans l'atelier de la façade porte `calcul: "atelier"` :
+elle est alors calculée exactement comme dans le navigateur
+(facade/espace/moteur.js), pour que ce que la page montre soit ce que le
+serveur surveille. Ce qui change : le premier point de chaque indicateur, les
+frais de chaque marché, le premier jour rejoué. Les autres stratégies gardent
+le calcul d'avant, au chiffre près.
+
 Fonctions pures : aucune requête réseau ni base ici, pour qu'on puisse les
 vérifier sur des cours inventés.
 """
@@ -21,19 +28,23 @@ vérifier sur des cours inventés.
 from __future__ import annotations
 
 import math
-import re
+import unicodedata
 from typing import Any, Optional
 
 import numpy as np
 import pandas as pd
 
+from ..services import actifs_facade as A
+from ..services.actifs_facade import SYMBOLE
 from ._indicators import atr_wilder, rsi_wilder
 from ._backtest import _walk_barriers
 
 FRAIS_BPS = 10.0
 UNITES = {"1d": "séance", "1wk": "semaine"}
+# Les deux rythmes rapides de l'atelier : gardés, jamais rejoués ni surveillés
+# ici. Le serveur passe toutes les deux heures, et n'a pas ces bougies.
+RAPIDES = {"15m": "bougie", "5m": "bougie"}
 ACTIFS_MAX = 5
-SYMBOLE = re.compile(r"\^?[A-Z0-9][A-Z0-9.\-=]{0,19}")
 SCORE_PAS = {"1d": 5, "1wk": 2}
 CONDITIONS_MAX = 5
 
@@ -49,70 +60,205 @@ TYPES = {
     "cassure":      "Cassure d'un plus haut ou d'un plus bas",
     "macd":         "MACD",
     "volume":       "Volume",
-    "score_nimbo":  "Score de Nimbo",
+    "score_nimbo":  "Score de Nord",
 }
+
+
+# Les réglages de chaque condition. `moyenne` dit comment la moyenne est
+# faite : « simple » (chaque jour compte autant, comme dans l'atelier) ou
+# « exponentielle » (les derniers jours pèsent plus). Absente : exponentielle.
+_CHAMPS = {
+    "tendance_ma": {"periode", "position", "moyenne"},
+    "croisement_ma": {"rapide", "lente", "sens", "moyenne"},
+    "rsi": {"seuil", "mode"},
+    "cassure": {"periode", "sens"},
+    "macd": {"mode"},
+    "volume": {"multiple"},
+    "score_nimbo": {"min"},
+}
+_CHAMPS_REGLES = {"nom", "sens", "unite", "conditions", "lien", "stop_atr", "suit", "objectif_r", "sans_objectif",
+                  "sortie", "duree_max", "risque_pct", "actifs", "calcul"}
 
 
 def _f(v, mini, maxi, defaut):
     try:
         x = float(v)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return defaut
     if not math.isfinite(x):
         return defaut
     return min(max(x, mini), maxi)
 
 
+def _fr(x) -> str:
+    return f"{x:g}".replace(".", ",")
+
+
+def propre(v, longueur: int) -> str:
+    """Un texte court sans caractère invisible : il part en base et dans une
+    notification, où un octet nul ferait échouer l'écriture."""
+    t = str(v).encode("utf-8", "ignore").decode("utf-8")
+    t = "".join(c if unicodedata.category(c)[0] != "C" else " " for c in t)
+    return " ".join(t.split())[:longueur].strip()
+
+
+class _Lecture:
+    """Lire un objet reçu en notant tout ce qui n'est pas gardé tel quel."""
+
+    def __init__(self) -> None:
+        self.ignores: list[dict] = []
+
+    def note(self, champ, raison: str) -> None:
+        if len(self.ignores) < 40:
+            self.ignores.append({"champ": propre(champ, 60), "raison": raison})
+
+    def nombre(self, d: dict, cle: str, mini, maxi, defaut, arrondi, ici: str = ""):
+        v = d.get(cle)
+        if v is None:
+            return defaut
+        x = None if isinstance(v, bool) else _f(v, mini, maxi, None)
+        if x is None:
+            self.note(ici + cle, f"valeur illisible, remplacée par {_fr(defaut)}")
+            return defaut
+        r = arrondi(x)
+        if not mini <= float(v) <= maxi:
+            self.note(ici + cle, f"hors des limites, ramené à {_fr(r)}")
+        elif abs(r - float(v)) > 1e-9:
+            self.note(ici + cle, f"arrondi à {_fr(r)}")
+        return r
+
+    def choix(self, d: dict, cle: str, valeurs, defaut, ici: str = ""):
+        v = d.get(cle)
+        if v is None:
+            return defaut
+        if any(v is x if isinstance(x, bool) else v == x for x in valeurs):
+            return v
+        dit = {True: "oui", False: "non"}.get(defaut, defaut) if isinstance(defaut, bool) else defaut
+        self.note(ici + cle, f"valeur inconnue, remplacée par « {dit} »")
+        return defaut
+
+    def inconnus(self, d: dict, connus, ici: str = "") -> None:
+        for k in d:
+            if k not in connus:
+                self.note(f"{ici}{k}", "réglage inconnu, non gardé")
+
+
+def _condition(c, L: _Lecture, ici: str, fin) -> Optional[dict]:
+    if not isinstance(c, dict) or not isinstance(c.get("type"), str) or c["type"] not in TYPES:
+        L.note(ici, "condition inconnue, non gardée")
+        return None
+    t = c["type"]
+    ici += "."
+    L.inconnus(c, _CHAMPS[t] | {"type"}, ici)
+    if t == "tendance_ma":
+        r = {"type": t, "periode": L.nombre(c, "periode", 10, 250, 200, int, ici),
+             "position": L.choix(c, "position", ("dessus", "dessous"), "dessus", ici)}
+    elif t == "croisement_ma":
+        r = {"type": t, "rapide": L.nombre(c, "rapide", 5, 100, 20, int, ici),
+             "lente": L.nombre(c, "lente", 10, 250, 50, int, ici),
+             "sens": L.choix(c, "sens", ("haussier", "baissier"), "haussier", ici)}
+    elif t == "rsi":
+        r = {"type": t, "seuil": L.nombre(c, "seuil", 1, 99, 30, round, ici),
+             "mode": L.choix(c, "mode", ("sous", "dessus", "repasse_dessus", "repasse_dessous"), "sous", ici)}
+    elif t == "cassure":
+        r = {"type": t, "periode": L.nombre(c, "periode", 5, 120, 20, int, ici),
+             "sens": L.choix(c, "sens", ("haut", "bas"), "haut", ici)}
+    elif t == "macd":
+        r = {"type": t, "mode": L.choix(c, "mode", ("croise_dessus", "croise_dessous", "dessus", "dessous"),
+                                        "croise_dessus", ici)}
+    elif t == "volume":
+        r = {"type": t, "multiple": L.nombre(c, "multiple", 1.0, 5.0, 1.5, fin, ici)}
+    else:
+        r = {"type": t, "min": L.nombre(c, "min", 40, 90, 60, round, ici)}
+    if "moyenne" in _CHAMPS[t] and c.get("moyenne") is not None:
+        r["moyenne"] = L.choix(c, "moyenne", ("simple", "exponentielle"), "exponentielle", ici)
+    return r
+
+
+def _liste_de(s: dict, cle: str, L: _Lecture) -> list:
+    v = s.get(cle)
+    if v is None or isinstance(v, list):
+        return v or []
+    L.note(cle, "liste illisible, non gardée")
+    return []
+
+
 def normaliser(brut: dict) -> dict:
-    """La stratégie nettoyée : types connus, réglages bornés, valeurs par défaut."""
-    s = dict(brut or {})
-    conds = []
-    for c in (s.get("conditions") or [])[:CONDITIONS_MAX + 3]:
-        t = (c or {}).get("type")
-        if t not in TYPES:
-            continue
-        if t == "tendance_ma":
-            conds.append({"type": t, "periode": int(_f(c.get("periode"), 10, 250, 200)),
-                          "position": "dessous" if c.get("position") == "dessous" else "dessus"})
-        elif t == "croisement_ma":
-            r, l = int(_f(c.get("rapide"), 5, 100, 20)), int(_f(c.get("lente"), 10, 250, 50))
-            conds.append({"type": t, "rapide": r, "lente": l,
-                          "sens": "baissier" if c.get("sens") == "baissier" else "haussier"})
-        elif t == "rsi":
-            mode = c.get("mode") if c.get("mode") in ("sous", "dessus", "repasse_dessus", "repasse_dessous") else "sous"
-            conds.append({"type": t, "seuil": round(_f(c.get("seuil"), 1, 99, 30)), "mode": mode})
-        elif t == "cassure":
-            conds.append({"type": t, "periode": int(_f(c.get("periode"), 5, 120, 20)),
-                          "sens": "bas" if c.get("sens") == "bas" else "haut"})
-        elif t == "macd":
-            mode = c.get("mode") if c.get("mode") in ("croise_dessus", "croise_dessous", "dessus", "dessous") else "croise_dessus"
-            conds.append({"type": t, "mode": mode})
-        elif t == "volume":
-            conds.append({"type": t, "multiple": round(_f(c.get("multiple"), 1.0, 5.0, 1.5), 2)})
-        elif t == "score_nimbo":
-            conds.append({"type": t, "min": round(_f(c.get("min"), 40, 90, 60))})
+    """La stratégie nettoyée : types connus, réglages bornés, valeurs par défaut.
+
+    Rien n'est jeté en silence : ce qui n'a pas été gardé tel quel est dans
+    `ignores`, avec le champ et la raison en français. Sans cela, un réglage
+    que le serveur ne connaît pas donnait une réponse 200, une autre règle,
+    et une surveillance qui prévient à côté."""
+    L = _Lecture()
+    if brut and not isinstance(brut, dict):
+        L.note("regles", "règles illisibles, non gardées")
+    s = dict(brut) if isinstance(brut, dict) else {}
+    # `_test` est lu à part ; `ignores` revient d'une lecture d'avant.
+    L.inconnus(s, _CHAMPS_REGLES | {"_test", "ignores"})
+    calcul = L.choix(s, "calcul", ("moteur", "atelier"), "moteur")
+    # Les bornes de l'atelier sont un peu plus larges, et ses nombres exacts.
+    atelier = calcul == "atelier"
+    plancher, plafond = (0.25, 20.0) if atelier else (0.3, 10.0)
+
+    def fin(x: float) -> float:
+        return round(x, 4 if atelier else 2)
+
+    recues = _liste_de(s, "conditions", L)
+    conds = [r for i, c in enumerate(recues[:CONDITIONS_MAX + 3])
+             if (r := _condition(c, L, f"conditions[{i}]", fin)) is not None]
+    if len(recues) > CONDITIONS_MAX + 3:
+        L.note("conditions", f"trop de conditions : les {CONDITIONS_MAX + 3} premières sont gardées")
     actifs = []
-    for a in (s.get("actifs") or []):
-        a = str(a or "").strip().upper()
-        # Un symbole de cotation, rien d'autre : il part ensuite dans une
-        # requête vers le fournisseur de cours.
-        if a and a not in actifs and SYMBOLE.fullmatch(a):
+    for i, brute in enumerate(_liste_de(s, "actifs", L)):
+        a = str(brute or "").strip().upper()
+        if a in actifs:
+            continue
+        if not SYMBOLE.fullmatch(a):
+            L.note(f"actifs[{i}]", "symbole invalide, non gardé")
+        elif len(actifs) == ACTIFS_MAX:
+            L.note(f"actifs[{i}]", f"{ACTIFS_MAX} actifs au maximum, non gardé")
+        else:
             actifs.append(a)
+    sortie = None
+    if s.get("sortie") is not None:
+        if isinstance(s["sortie"], dict) and s["sortie"].get("type") == "score_nimbo":
+            L.note("sortie", "le score ne sert qu'à entrer, non gardé")
+        else:
+            sortie = _condition(s["sortie"], L, "sortie", fin)
+    nom = propre(s.get("nom") or "", 1000)
+    if len(nom) > 60:
+        L.note("nom", "nom coupé à 60 caractères")
     return {
-        "nom": str(s.get("nom") or "Ma stratégie").strip()[:60] or "Ma stratégie",
-        "sens": "vente" if s.get("sens") == "vente" else "achat",
-        "unite": s.get("unite") if s.get("unite") in UNITES else "1d",
+        "nom": nom[:60].strip() or "Ma stratégie",
+        "sens": L.choix(s, "sens", ("achat", "vente"), "achat"),
+        "unite": L.choix(s, "unite", (*UNITES, *RAPIDES), "1d"),
         "conditions": conds,
-        "stop_atr": round(_f(s.get("stop_atr"), 0.3, 8.0, 2.0), 2),
-        "objectif_r": round(_f(s.get("objectif_r"), 0.3, 10.0, 2.0), 2),
-        "duree_max": int(_f(s.get("duree_max"), 2, 200, 20)),
-        "risque_pct": round(_f(s.get("risque_pct"), 0.1, 20.0, 1.0), 2),
-        "actifs": actifs[:ACTIFS_MAX],
+        "lien": L.choix(s, "lien", ("toutes", "une"), "toutes"),
+        "stop_atr": L.nombre(s, "stop_atr", plancher, 8.0, 2.0, fin),
+        "suit": L.choix(s, "suit", (True, False), False),
+        "objectif_r": L.nombre(s, "objectif_r", plancher, plafond, 2.0, fin),
+        "sans_objectif": L.choix(s, "sans_objectif", (True, False), False),
+        "sortie": sortie,
+        "duree_max": L.nombre(s, "duree_max", 2, 260, 20, int),
+        "risque_pct": L.nombre(s, "risque_pct", 0.1, 20.0, 1.0, fin),
+        "actifs": actifs,
+        "calcul": calcul,
+        "ignores": L.ignores,
     }
 
 
+def surveillable(s: dict) -> tuple[bool, Optional[str]]:
+    """Le serveur peut-il prévenir quand elle se déclenche ? Sinon, pourquoi."""
+    if s["unite"] in RAPIDES:
+        minutes = 15 if s["unite"] == "15m" else 5
+        return False, (f"À ce rythme, tout se joue en bougies de {minutes} minutes : le site ne regarde les cours que "
+                       "toutes les deux heures, il préviendrait trop tard. Elle se rejoue, elle ne se surveille pas.")
+    return True, None
+
+
 def decrire_condition(c: dict) -> str:
-    """La condition en français, telle que Nimbo la relit à l'utilisateur."""
+    """La condition en français, telle que Nord la relit à la personne."""
     t = c["type"]
     if t == "tendance_ma":
         return f"le prix est {'au-dessus' if c['position'] == 'dessus' else 'en dessous'} de sa moyenne {c['periode']}"
@@ -134,7 +280,7 @@ def decrire_condition(c: dict) -> str:
     if t == "volume":
         return f"le volume dépasse {str(c['multiple']).replace('.', ',')} fois sa moyenne"
     if t == "score_nimbo":
-        return f"le score de Nimbo atteint au moins {c['min']}"
+        return f"le score de Nord atteint au moins {c['min']}"
     return t
 
 
@@ -152,7 +298,9 @@ def verifier(s: dict) -> list[dict]:
     Chaque phrase dit le problème et sa conséquence, sans jargon."""
     avis: list[dict] = []
     conds = s["conditions"]
-    unite = UNITES[s["unite"]]
+    unite = UNITES.get(s["unite"]) or RAPIDES[s["unite"]]
+    # Quand une seule condition suffit, rien ne s'exclut et rien ne se raréfie.
+    ensemble = s["lien"] == "toutes"
 
     if not conds:
         avis.append(_avis("erreur", "aucune_condition",
@@ -162,7 +310,7 @@ def verifier(s: dict) -> list[dict]:
         avis.append(_avis("erreur", "trop_conditions",
                           f"Plus de {CONDITIONS_MAX} conditions à réunir en même temps : elles ne se "
                           "rencontreront presque jamais. Gardez les plus importantes."))
-    elif len(conds) >= 4:
+    elif len(conds) >= 4 and ensemble:
         avis.append(_avis("attention", "beaucoup_conditions",
                           "Quatre conditions ou plus à réunir le même jour, c'est rare : attendez-vous à peu "
                           "de trades, donc à un test difficile à interpréter."))
@@ -174,7 +322,7 @@ def verifier(s: dict) -> list[dict]:
         par_type.setdefault(c["type"], []).append(c)
 
     # Des conditions qui s'excluent : elles ne peuvent pas être vraies ensemble.
-    tma = par_type.get("tendance_ma", [])
+    tma = par_type.get("tendance_ma", []) if ensemble else []
     for i, c1 in enumerate(tma):
         for c2 in tma[i + 1:]:
             if c1["periode"] == c2["periode"] and c1["position"] != c2["position"]:
@@ -184,20 +332,24 @@ def verifier(s: dict) -> list[dict]:
     rsis = par_type.get("rsi", [])
     hauts = [c["seuil"] for c in rsis if c["mode"] in ("dessus", "repasse_dessus")]
     bas = [c["seuil"] for c in rsis if c["mode"] in ("sous", "repasse_dessous")]
-    if hauts and bas and max(hauts) >= min(bas):
+    if ensemble and hauts and bas and max(hauts) >= min(bas):
         avis.append(_avis("erreur", "rsi_contradictoire",
                           f"Le RSI ne peut pas être à la fois au-dessus de {max(hauts)} et sous {min(bas)} : "
                           "ces conditions s'excluent."))
     cass = par_type.get("cassure", [])
-    if any(c["sens"] == "haut" for c in cass) and any(c["sens"] == "bas" for c in cass):
+    if ensemble and any(c["sens"] == "haut" for c in cass) and any(c["sens"] == "bas" for c in cass):
         avis.append(_avis("erreur", "cassure_contradictoire",
                           "Une cassure par le haut et une cassure par le bas le même jour, c'est impossible."))
     macds = par_type.get("macd", [])
-    if (any(c["mode"] in ("croise_dessus", "dessus") for c in macds)
+    if (ensemble and any(c["mode"] in ("croise_dessus", "dessus") for c in macds)
             and any(c["mode"] in ("croise_dessous", "dessous") for c in macds)):
         avis.append(_avis("erreur", "macd_contradictoire",
                           "Le MACD ne peut pas être au-dessus et en dessous de sa ligne de signal en même temps."))
-    for c in par_type.get("croisement_ma", []):
+    sortie = s["sortie"]
+    croisements = par_type.get("croisement_ma", [])
+    if sortie and sortie["type"] == "croisement_ma":
+        croisements = croisements + [sortie]
+    for c in croisements:
         if c["rapide"] >= c["lente"]:
             avis.append(_avis("erreur", "croisement_inverse",
                               f"La moyenne « rapide » ({c['rapide']}) doit être plus courte que la « lente » "
@@ -205,7 +357,7 @@ def verifier(s: dict) -> list[dict]:
 
     # Des conditions qui se contredisent sans s'exclure : presque jamais ensemble.
     survendu = any(c["mode"] == "sous" and c["seuil"] <= 40 for c in rsis)
-    if survendu and any(c["sens"] == "haut" for c in cass):
+    if ensemble and survendu and any(c["sens"] == "haut" for c in cass):
         avis.append(_avis("attention", "rebond_et_cassure",
                           "Un RSI bas veut dire que le prix vient de baisser ; une cassure du plus haut veut dire "
                           "qu'il est au sommet. Les deux arrivent presque jamais le même jour : choisissez votre "
@@ -219,7 +371,12 @@ def verifier(s: dict) -> list[dict]:
     # Le plan de sortie.
     R = s["objectif_r"]
     seuil_gain = 1 / (1 + R) * 100
-    if R < 1:
+    if s["sans_objectif"]:
+        if not sortie and not s["suit"]:
+            avis.append(_avis("attention", "sans_sortie_gagnante",
+                              "Sans objectif, il faut une autre façon de sortir avec un gain : un stop qui suit le "
+                              "prix, ou une condition de sortie."))
+    elif R < 1:
         avis.append(_avis("attention", "objectif_court",
                           f"Votre objectif ({str(R).replace('.', ',')} fois le risque) est plus proche que votre "
                           f"stop : pour gagner de l'argent, il faudra avoir raison plus de {seuil_gain:.0f} fois "
@@ -238,11 +395,19 @@ def verifier(s: dict) -> list[dict]:
                           "risque, et laisse les pertes durer longtemps."))
     distance = s["stop_atr"] * R  # en ATR, jusqu'à l'objectif
     besoin = distance ** 2         # ordre de grandeur, en bougies, pour parcourir cette distance
-    if s["duree_max"] < besoin * 0.5:
+    if not s["sans_objectif"] and s["duree_max"] < besoin * 0.5:
         avis.append(_avis("attention", "duree_courte",
                           f"Votre objectif est à environ {str(round(distance, 1)).replace('.', ',')} volatilités du prix ; en "
                           f"{s['duree_max']} {unite}s, le prix a rarement le temps d'y aller. Beaucoup de trades "
                           "sortiront à la durée maximale, ni gagnés ni perdus."))
+
+    # Une condition de volume là où il n'y en a pas : jamais vraie.
+    if s["calcul"] == "atelier" and par_type.get("volume"):
+        muets = [a for a in s["actifs"] if not A.a_volume(a)]
+        if muets:
+            avis.append(_avis("attention", "sans_volume",
+                              "Un indice ou une paire de devises n'a pas de volume publié : votre condition de volume "
+                              f"n'y sera jamais vraie ({', '.join(muets)})."))
 
     # Le risque.
     rp = s["risque_pct"]
@@ -258,7 +423,7 @@ def verifier(s: dict) -> list[dict]:
 
     if s["sens"] == "vente":
         avis.append(_avis("attention", "vente",
-                          "Vendre à découvert : sur 40 actifs et 5 ans, les ventes du moteur de Nimbo ont perdu "
+                          "Vendre à découvert : sur 40 actifs et 5 ans, les ventes du moteur de Nord ont perdu "
                           "en moyenne. Les marchés montent plus souvent qu'ils ne baissent sur la durée. "
                           "Le test vous dira si votre idée fait mieux."))
     # Le sens des conditions comparé au sens du trade.
@@ -282,8 +447,134 @@ def _ema(x: pd.Series, n: int) -> pd.Series:
     return x.ewm(span=n, adjust=False).mean()
 
 
-def masques(hist: pd.DataFrame, conds: list[dict]) -> dict[str, pd.Series]:
-    """Pour chaque condition (hors score de Nimbo), un vrai/faux par bougie,
+# Les calculs de l'atelier, écrits comme dans facade/espace/moteur.js : mêmes
+# opérations dans le même ordre, donc les mêmes nombres jusqu'à l'arrondi. Une
+# bougie sans valeur vaut NaN, et toute comparaison avec elle est fausse.
+
+def _moy_atelier(p, n: int) -> np.ndarray:
+    """La moyenne simple des n dernières bougies, celle du jour comprise."""
+    p = np.asarray(p, dtype=float)
+    r = np.full(len(p), np.nan)
+    somme = 0.0
+    for i, x in enumerate(p.tolist()):
+        somme += x
+        if i >= n:
+            somme -= float(p[i - n])
+        if i >= n - 1:
+            r[i] = somme / n
+    return r
+
+
+def _expo_atelier(p, n: int) -> np.ndarray:
+    """La moyenne exponentielle, qui part de la moyenne des n premières valeurs."""
+    r = np.full(len(p), np.nan)
+    k, e, somme, vus = 2 / (n + 1), 0.0, 0.0, 0
+    for i, x in enumerate(np.asarray(p, dtype=float).tolist()):
+        if x != x:
+            continue
+        vus += 1
+        if vus < n:
+            somme += x
+        elif vus == n:
+            e = r[i] = (somme + x) / n
+        else:
+            e = r[i] = x * k + e * (1 - k)
+    return r
+
+
+def _rsi_atelier(c, n: int = 14) -> np.ndarray:
+    c = np.asarray(c, dtype=float).tolist()
+    r = np.full(len(c), np.nan)
+    h = b = 0.0
+    for i in range(1, len(c)):
+        d = c[i] - c[i - 1]
+        u, v = max(0.0, d), max(0.0, -d)
+        if i <= n:
+            h += u / n
+            b += v / n
+        else:
+            h = (h * (n - 1) + u) / n
+            b = (b * (n - 1) + v) / n
+        if i >= n:
+            r[i] = 100 - 100 / (1 + h / b) if b else 100.0
+    return r
+
+
+def _atr_atelier(h, l, c, n: int = 14) -> np.ndarray:
+    h, l, c = (np.asarray(x, dtype=float).tolist() for x in (h, l, c))
+    r = np.full(len(c), np.nan)
+    s = 0.0
+    for i in range(1, len(c)):
+        d = max(h[i], c[i - 1]) - min(l[i], c[i - 1])
+        s = s + d / n if i <= n else (s * (n - 1) + d) / n
+        if i >= n:
+            r[i] = s
+    return r
+
+
+def _moyenne(c: pd.Series, n: int, cd: dict) -> pd.Series:
+    """La moyenne que cette condition demande (voir _CHAMPS)."""
+    return pd.Series(_moy_atelier(c, n), index=c.index) if cd.get("moyenne") == "simple" else _ema(c, n)
+
+
+def _rsi(c: pd.Series, atelier: bool) -> pd.Series:
+    return pd.Series(_rsi_atelier(c), index=c.index) if atelier else rsi_wilder(c)
+
+
+def _macd(c: pd.Series, atelier: bool) -> tuple[pd.Series, pd.Series]:
+    """Le MACD et sa ligne de signal."""
+    if not atelier:
+        m = _ema(c, 12) - _ema(c, 26)
+        return m, _ema(m, 9)
+    m = _expo_atelier(c, 12) - _expo_atelier(c, 26)
+    return pd.Series(m, index=c.index), pd.Series(_expo_atelier(m, 9), index=c.index)
+
+
+def _volume_moyen(v: pd.Series, atelier: bool) -> pd.Series:
+    """Sur vingt bougies : celle du jour comprise dans l'atelier, sinon les vingt d'avant."""
+    return pd.Series(_moy_atelier(v.fillna(0), 20), index=v.index) if atelier else v.shift(1).rolling(20).mean()
+
+
+def _atr(hist: pd.DataFrame, atelier: bool) -> np.ndarray:
+    h, l, c = (hist[k].astype(float) for k in ("High", "Low", "Close"))
+    return _atr_atelier(h, l, c) if atelier else atr_wilder(h, l, c).to_numpy(float)
+
+
+def semaines(hist: pd.DataFrame) -> pd.DataFrame:
+    """Les bougies d'une semaine, faites avec celles du jour, comme `semaines`
+    dans facade/espace/moteur.js. Celles de la source ne sont pas les mêmes :
+    sur les devises, presque toutes les clôtures diffèrent. Des semaines déjà
+    faites ressortent telles quelles."""
+    lundi = pd.DatetimeIndex(hist.index)
+    lundi = (lundi.tz_localize(None) if lundi.tz is not None else lundi).normalize()
+    lundi = lundi - pd.to_timedelta(lundi.weekday, unit="D")
+    g = hist.groupby(lundi)
+    s = g.agg({"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"})
+    s.index = pd.DatetimeIndex(hist.index.to_series().groupby(lundi).first().values)
+    return s
+
+
+def preparer(hist: pd.DataFrame, s: dict, symbol: str = "") -> pd.DataFrame:
+    """Les bougies que la stratégie peut lire.
+
+    Pour l'atelier, ce sont exactement celles que le navigateur reçoit
+    (`bougies_nettes`, _prices.py) : les prix bruts de la source donnaient
+    parfois un autre jour de signal. Et il ne compte pas le volume d'un indice
+    ou d'une devise, même quand la source en donne un."""
+    if s["calcul"] != "atelier":
+        return hist.dropna(subset=["High", "Low", "Close"])
+    if not {"Open", "High", "Low", "Close"} <= set(hist.columns):
+        return hist.iloc[:0]
+    from ._prices import bougies_nettes
+    bon, o, h, l, c, v = bougies_nettes(hist, symbol)
+    if symbol and not A.a_volume(symbol):
+        v = np.zeros(len(c))
+    propre_ = pd.DataFrame({"Open": o, "High": h, "Low": l, "Close": c, "Volume": v}, index=hist.index[bon])
+    return semaines(propre_) if s["unite"] == "1wk" and len(propre_) else propre_
+
+
+def masques(hist: pd.DataFrame, conds: list[dict], atelier: bool = False) -> dict[str, pd.Series]:
+    """Pour chaque condition (hors score du moteur), un vrai/faux par bougie,
     calculé avec les seules données connues à la clôture de cette bougie."""
     h, l, c = hist["High"].astype(float), hist["Low"].astype(float), hist["Close"].astype(float)
     v = hist["Volume"].astype(float) if "Volume" in hist else pd.Series(np.nan, index=hist.index)
@@ -292,16 +583,21 @@ def masques(hist: pd.DataFrame, conds: list[dict]) -> dict[str, pd.Series]:
     macd = sig = None
     for i, cd in enumerate(conds):
         t = cd["type"]; cle = f"{i}:{t}"
+        # Une moyenne exponentielle a une valeur dès la première bougie : on
+        # attend qu'elle en ait vu assez. Une moyenne simple attend d'elle-même.
+        simple = cd.get("moyenne") == "simple"
         if t == "tendance_ma":
-            ma = _ema(c, cd["periode"])
+            ma = _moyenne(c, cd["periode"], cd)
             m = c > ma if cd["position"] == "dessus" else c < ma
-            m &= np.arange(len(c)) >= cd["periode"]
+            if not simple:
+                m &= np.arange(len(c)) >= cd["periode"]
         elif t == "croisement_ma":
-            r, lt = _ema(c, cd["rapide"]), _ema(c, cd["lente"])
+            r, lt = _moyenne(c, cd["rapide"], cd), _moyenne(c, cd["lente"], cd)
             m = r > lt if cd["sens"] == "haussier" else r < lt
-            m &= np.arange(len(c)) >= cd["lente"]
+            if not simple:
+                m &= np.arange(len(c)) >= cd["lente"]
         elif t == "rsi":
-            rsi = rsi if rsi is not None else rsi_wilder(c)
+            rsi = rsi if rsi is not None else _rsi(c, atelier)
             s = cd["seuil"]
             if cd["mode"] == "sous":
                 m = rsi < s
@@ -319,8 +615,7 @@ def masques(hist: pd.DataFrame, conds: list[dict]) -> dict[str, pd.Series]:
                 m = c < l.shift(1).rolling(n).min()
         elif t == "macd":
             if macd is None:
-                macd = _ema(c, 12) - _ema(c, 26)
-                sig = _ema(macd, 9)
+                macd, sig = _macd(c, atelier)
             if cd["mode"] == "croise_dessus":
                 m = (macd > sig) & (macd.shift(1) <= sig.shift(1))
             elif cd["mode"] == "croise_dessous":
@@ -329,10 +624,10 @@ def masques(hist: pd.DataFrame, conds: list[dict]) -> dict[str, pd.Series]:
                 m = macd > sig
             else:
                 m = macd < sig
-            m &= np.arange(len(c)) >= 35
+            if not atelier:
+                m &= np.arange(len(c)) >= 35
         elif t == "volume":
-            moy = v.shift(1).rolling(20).mean()
-            m = v > cd["multiple"] * moy
+            m = v > cd["multiple"] * _volume_moyen(v, atelier)
         else:
             continue
         out[cle] = pd.Series(np.asarray(m, dtype=bool), index=hist.index).fillna(False)
@@ -352,19 +647,51 @@ def _score_nimbo_a(hist: pd.DataFrame, t: int) -> Optional[float]:
 
 # ── Le backtest ────────────────────────────────────────────────────────────
 
+def _marcher(op, hi, lo, cl, i: int, d: float, s: dict, sortir) -> tuple[int, float, str, float]:
+    """Un essai entré à la clôture de la bougie i, suivi jusqu'à sa sortie :
+    le stop (qui peut suivre le prix), l'objectif, une condition, la durée.
+    Rend la bougie de sortie, le prix, la raison, et le dernier stop. L'ordre
+    des questions est celui de `essai` dans facade/espace/moteur.js."""
+    v = 1 if s["sens"] == "achat" else -1
+    px = cl[i]
+    but = px + v * d * s["objectif_r"] if not s["sans_objectif"] else v * math.inf
+    stop = px - v * d
+    for k in range(i + 1, len(cl)):
+        pire, mieux = (lo[k], hi[k]) if v > 0 else (hi[k], lo[k])
+        # L'ouverture d'abord : c'est le premier prix de la bougie. Si elle a déjà
+        # dépassé l'objectif, on est sorti là, quoi que fasse le prix ensuite.
+        if v * (op[k] - stop) <= 0:
+            return k, op[k], "stop", stop
+        if v * (op[k] - but) >= 0:
+            return k, op[k], "objectif", stop
+        if v * (pire - stop) <= 0:
+            return k, stop, "suivi" if s["suit"] and v * (stop - px) > 0 else "stop", stop
+        if v * (mieux - but) >= 0:
+            return k, but, "objectif", stop
+        if sortir is not None and sortir[k]:
+            return k, cl[k], "signal", stop
+        if k - i >= s["duree_max"]:
+            return k, cl[k], "durée", stop
+        if s["suit"]:
+            stop = max(stop, cl[k] - d) if v > 0 else min(stop, cl[k] + d)
+    return len(cl) - 1, cl[-1], "en cours", stop
+
+
 def rejouer(hist: pd.DataFrame, s: dict, symbol: str = "") -> dict:
     """Rejoue la stratégie sur un actif. Une position à la fois."""
-    hist = hist.dropna(subset=["High", "Low", "Close"])
+    hist = preparer(hist, s, symbol)
     n = len(hist)
     if n < 80:
         return {"symbol": symbol, "trades": [], "erreur": "Historique trop court pour tester."}
+    atelier = s["calcul"] == "atelier"
     hi, lo, cl = (hist[k].to_numpy(float) for k in ("High", "Low", "Close"))
     op = hist["Open"].to_numpy(float) if "Open" in hist else None
-    atr = atr_wilder(hist["High"].astype(float), hist["Low"].astype(float), hist["Close"].astype(float)).to_numpy(float)
-    M = masques(hist, s["conditions"])
-    tous = np.ones(n, dtype=bool)
+    atr = _atr(hist, atelier)
+    M = masques(hist, s["conditions"], atelier)
+    une = s["lien"] == "une"
+    tous = np.zeros(n, dtype=bool) if une else np.ones(n, dtype=bool)
     for m in M.values():
-        tous &= m.to_numpy()
+        tous = tous | m.to_numpy() if une else tous & m.to_numpy()
     score_min = next((c["min"] for c in s["conditions"] if c["type"] == "score_nimbo"), None)
     # Le score coûte une dizaine de millisecondes ; le recalculer à chaque
     # jour candidat demandait près de mille calculs par actif (une minute et
@@ -373,43 +700,78 @@ def rejouer(hist: pd.DataFrame, s: dict, symbol: str = "") -> dict:
     # sans regarder le futur, au prix de quelques jours de retard au plus.
     pas_score = SCORE_PAS.get(s["unite"], 1)
     scores: dict[int, Optional[float]] = {}
+
+    def score_au(t: int) -> Optional[float]:
+        b = ((t - 1) // pas_score) * pas_score + 1  # la dernière date de calcul, au plus t
+        if b not in scores:
+            scores[b] = _score_nimbo_a(hist, b)
+        return scores[b]
+
     achat = s["sens"] == "achat"
-    debut = 60
+    sortir = None
+    if s["sortie"]:
+        sortir = next(iter(masques(hist, [s["sortie"]], atelier).values())).to_numpy()
+    # Les sorties d'avant gardent leur calcul d'avant ; les nouvelles, et
+    # l'atelier, passent par `_marcher`.
+    neuf = atelier or s["suit"] or s["sans_objectif"] or sortir is not None
+    if atelier:
+        # Cinq ans (dix en semaines) quand l'historique est plus long : ce qui
+        # précède sert à chauffer les moyennes. Sinon, dès la deuxième bougie.
+        bougies = 520 if s["unite"] == "1wk" else 5 * (365 if A.monde(symbol) == "crypto" else 252)
+        debut = max(1, n - bougies)
+        cout, a_l_achat = A.frais(symbol), A.taxe(symbol) if achat else 0.0
+    else:
+        debut = 60
+    ouvertures = op if op is not None else np.full(n, np.nan)
     trades = []
     refus = []  # tout était réuni, sauf le score de Nimbo
-    t = debut
-    while t < n - 1:
+    t = debut + 1 if atelier else debut
+    while t < (n if atelier else n - 1):
         # La bougie t-1 vient de clôturer : on regarde si tout y est réuni.
-        if not tous[t - 1] or not np.isfinite(atr[t - 1]) or atr[t - 1] <= 0:
+        ok = bool(tous[t - 1])
+        if not np.isfinite(atr[t - 1]) or atr[t - 1] <= 0:
             t += 1
             continue
-        if score_min is not None:
-            b = ((t - 1) // pas_score) * pas_score + 1  # la dernière date de calcul, au plus t
-            if b not in scores:
-                scores[b] = _score_nimbo_a(hist, b)
-            sc = scores[b]
-            if sc is None or sc < score_min:
+        if score_min is not None and ok != une:
+            # Il manque la réponse du score : exigé avec les autres, ou seul espoir.
+            sc = score_au(t)
+            ok = sc is not None and sc >= score_min
+            if not ok and not une:
                 refus.append({"i": t - 1, "score": round(sc) if sc is not None else None})
-                t += 1
-                continue
+        if not ok:
+            t += 1
+            continue
         entree = cl[t - 1]
         risque = s["stop_atr"] * atr[t - 1]
         stop = entree - risque if achat else entree + risque
         cible = entree + s["objectif_r"] * risque if achat else entree - s["objectif_r"] * risque
-        issue, sortie, duree = _walk_barriers(hi, lo, cl, t, s["duree_max"], entree, stop, cible, achat, op)
+        if neuf:
+            i1, sortie, issue, dernier = _marcher(ouvertures, hi, lo, cl, t - 1, risque, s, sortir)
+            duree = i1 - (t - 1)
+        else:
+            issue, sortie, duree = _walk_barriers(hi, lo, cl, t, s["duree_max"], entree, stop, cible, achat, op)
+            issue, dernier = {"target": "objectif", "stop": "stop", "timeout": "durée"}[issue], stop
         brut = (sortie - entree) if achat else (entree - sortie)
-        r = brut / risque - 2 * (FRAIS_BPS / 10_000) * entree / risque
+        if atelier:
+            r = (brut - entree * (cout + a_l_achat) - sortie * cout) / risque
+        else:
+            r = brut / risque - 2 * (FRAIS_BPS / 10_000) * entree / risque
         trades.append({
             "symbol": symbol,
             "entree_le": str(hist.index[t - 1])[:10],
             "sortie_le": str(hist.index[min(t - 1 + duree, n - 1)])[:10],
             "entree": round(float(entree), 6), "sortie": round(float(sortie), 6),
-            "issue": {"target": "objectif", "stop": "stop", "timeout": "durée"}[issue],
+            "issue": issue,
             "r": round(float(r), 3), "bougies": int(duree),
-            "stop": round(float(stop), 6), "objectif": round(float(cible), 6),
+            "stop": round(float(stop), 6),
+            "objectif": None if s["sans_objectif"] else round(float(cible), 6),
             "i_e": int(t - 1), "i_s": int(min(t - 1 + duree, n - 1)),
         })
-        t = t + duree  # la position suivante ne commence qu'une fois celle-ci fermée
+        if s["suit"]:
+            trades[-1]["stop_final"] = round(float(dernier), 6)
+        # La position suivante ne commence qu'une fois celle-ci fermée ; dans
+        # l'atelier, pas le jour même de la sortie.
+        t = t + duree + (1 if atelier else 0)
     # Combien de fois chaque condition était vraie : ce qui rend la stratégie rare.
     frequences = {k: round(float(m.iloc[debut:].mean()) * 100, 1) for k, m in M.items()}
     return {
@@ -433,7 +795,8 @@ def film(hist: pd.DataFrame, s: dict, symbol: str = "") -> dict:
     vraie ou fausse à chaque clôture, et les trades avec leur stop et leur
     objectif. Les valeurs d'une bougie ne dépendent que du passé : le rejeu
     peut s'arrêter n'importe où sans dévoiler la suite."""
-    hist = hist.dropna(subset=["High", "Low", "Close"])
+    hist = preparer(hist, s, symbol)
+    atelier = s["calcul"] == "atelier"
     r = rejouer(hist, s, symbol)
     if r.get("erreur"):
         return {"symbol": symbol, "erreur": r["erreur"]}
@@ -447,15 +810,17 @@ def film(hist: pd.DataFrame, s: dict, symbol: str = "") -> dict:
     for i, cd in enumerate(s["conditions"]):
         t = cd["type"]
         cle_valeur = None
+        sorte = "sma" if cd.get("moyenne") == "simple" else "ema"
         if t == "tendance_ma":
-            k = f"ema{cd['periode']}"
-            superpositions.setdefault(k, {"cle": k, "label": f"Moyenne {cd['periode']}", "valeurs": _liste(_ema(c, cd["periode"]))})
+            k = f"{sorte}{cd['periode']}"
+            superpositions.setdefault(k, {"cle": k, "label": f"Moyenne {cd['periode']}",
+                                          "valeurs": _liste(_moyenne(c, cd["periode"], cd))})
             cle_valeur = k
         elif t == "croisement_ma":
             for p in (cd["rapide"], cd["lente"]):
-                k = f"ema{p}"
-                superpositions.setdefault(k, {"cle": k, "label": f"Moyenne {p}", "valeurs": _liste(_ema(c, p))})
-            cle_valeur = f"ema{cd['rapide']}"
+                k = f"{sorte}{p}"
+                superpositions.setdefault(k, {"cle": k, "label": f"Moyenne {p}", "valeurs": _liste(_moyenne(c, p, cd))})
+            cle_valeur = f"{sorte}{cd['rapide']}"
         elif t == "cassure":
             n = cd["periode"]
             k = f"{'haut' if cd['sens'] == 'haut' else 'bas'}{n}"
@@ -465,15 +830,15 @@ def film(hist: pd.DataFrame, s: dict, symbol: str = "") -> dict:
             cle_valeur = k
         elif t == "rsi":
             p = panneaux.setdefault("rsi", {"type": "rsi", "label": "RSI (14)", "seuils": [],
-                                            "series": [{"cle": "rsi", "label": "RSI", "valeurs": _liste(rsi_wilder(c))}]})
+                                            "series": [{"cle": "rsi", "label": "RSI", "valeurs": _liste(_rsi(c, atelier))}]})
             if cd["seuil"] not in p["seuils"]:
                 p["seuils"].append(cd["seuil"])
             cle_valeur = "rsi"
         elif t == "macd":
-            m = _ema(c, 12) - _ema(c, 26)
+            m, signal = _macd(c, atelier)
             panneaux.setdefault("macd", {"type": "macd", "label": "MACD (12, 26, 9)", "seuils": [0], "series": [
                 {"cle": "macd", "label": "MACD", "valeurs": _liste(m)},
-                {"cle": "signal", "label": "Signal", "valeurs": _liste(_ema(m, 9))}]})
+                {"cle": "signal", "label": "Signal", "valeurs": _liste(signal)}]})
             cle_valeur = "macd"
         elif t == "volume":
             p = panneaux.setdefault("volume", {"type": "volume", "label": "Volume", "seuils": [], "series": [
@@ -481,7 +846,7 @@ def film(hist: pd.DataFrame, s: dict, symbol: str = "") -> dict:
             k = f"vol{cd['multiple']}"
             if not any(x["cle"] == k for x in p["series"]):
                 p["series"].append({"cle": k, "label": f"{str(cd['multiple']).replace('.', ',')} fois la moyenne",
-                                    "valeurs": _liste(cd["multiple"] * v.shift(1).rolling(20).mean())})
+                                    "valeurs": _liste(cd["multiple"] * _volume_moyen(v, atelier))})
             cle_valeur = "volume"
         m = r["masques"].get(f"{i}:{t}")
         conditions.append({
@@ -492,9 +857,11 @@ def film(hist: pd.DataFrame, s: dict, symbol: str = "") -> dict:
         })
 
     return {
-        "symbol": symbol, "unite": UNITES[s["unite"]], "debut": r["i_debut"],
+        "symbol": symbol, "unite": UNITES.get(s["unite"]) or RAPIDES[s["unite"]], "debut": r["i_debut"],
         "sens": s["sens"], "risque_pct": s["risque_pct"], "stop_atr": s["stop_atr"],
         "objectif_r": s["objectif_r"], "duree_max": s["duree_max"],
+        "lien": s["lien"], "suit": s["suit"], "sans_objectif": s["sans_objectif"],
+        "sortie": decrire_condition(s["sortie"]) if s["sortie"] else None,
         "dates": [str(d)[:10] for d in hist.index],
         "o": _liste(o), "h": _liste(h), "l": _liste(l), "c": _liste(c),
         "superpositions": list(superpositions.values()), "panneaux": list(panneaux.values()),
@@ -515,6 +882,9 @@ def _drawdown_r(rs: list[float]) -> float:
 def synthese(resultats: list[dict], s: dict) -> dict:
     """Les chiffres de tous les actifs réunis, et la lecture qu'en fait Nimbo."""
     trades = sorted([t for r in resultats for t in r.get("trades", [])], key=lambda t: t["sortie_le"])
+    tous = trades
+    # Un essai encore ouvert au dernier jour n'a pas de résultat.
+    trades = [t for t in trades if t["issue"] != "en cours"]
     rs = [t["r"] for t in trades]
     n = len(rs)
     stats: dict[str, Any] = {"trades": n}
@@ -535,6 +905,8 @@ def synthese(resultats: list[dict], s: dict) -> dict:
             pic = max(pic, c)
             dd_pct = min(dd_pct, c / pic - 1)
         issues = {k: sum(1 for t in trades if t["issue"] == k) for k in ("objectif", "stop", "durée")}
+        # Les sorties que seules les nouvelles stratégies connaissent.
+        issues.update({k: v for k in ("suivi", "signal") if (v := sum(1 for t in trades if t["issue"] == k))})
         moitie = n // 2
         stats.update({
             "taux_gagnants": round(len(gagnants) / n * 100, 1),
@@ -616,7 +988,7 @@ def synthese(resultats: list[dict], s: dict) -> dict:
                                     f"{str(round(sum(vals) / len(vals), 1)).replace('.', ',')} % du temps)." if cd else "")))
         else:
             lecture.append(_avis("attention", "aucun_trade", "Aucun trade sur la période testée."))
-    return {"stats": stats, "lecture": lecture, "trades": trades[-60:]}
+    return {"stats": stats, "lecture": lecture, "trades": tous[-60:]}
 
 
 # ── Le signal du jour ──────────────────────────────────────────────────────
@@ -624,9 +996,13 @@ def synthese(resultats: list[dict], s: dict) -> dict:
 def signal_du_jour(hist: pd.DataFrame, s: dict, prix: Optional[float] = None) -> dict:
     """La stratégie se déclenche-t-elle sur la dernière bougie close, et avec quel plan ?"""
     hist = hist.dropna(subset=["High", "Low", "Close"])
+    ok, raison = surveillable(s)
+    if not ok:
+        return {"possible": False, "raison": raison}
     if len(hist) < 60:
         return {"possible": False, "raison": "Historique trop court."}
-    M = masques(hist, s["conditions"])
+    atelier = s["calcul"] == "atelier"
+    M = masques(hist, s["conditions"], atelier)
     etat = []
     for i, cd in enumerate(s["conditions"]):
         if cd["type"] == "score_nimbo":
@@ -637,17 +1013,226 @@ def signal_du_jour(hist: pd.DataFrame, s: dict, prix: Optional[float] = None) ->
         else:
             m = M.get(f"{i}:{cd['type']}")
             etat.append({"texte": decrire_condition(cd), "ok": bool(m.iloc[-1]) if m is not None else False})
-    reunies = all(e["ok"] for e in etat) and bool(etat)
-    atr = float(atr_wilder(hist["High"].astype(float), hist["Low"].astype(float), hist["Close"].astype(float)).iloc[-1])
+    vraies = sum(1 for e in etat if e["ok"])
+    une = s["lien"] == "une"
+    reunies = vraies > 0 if une else bool(etat) and vraies == len(etat)
+    atr = float(_atr(hist, atelier)[-1])
     c = float(prix or hist["Close"].iloc[-1])
     achat = s["sens"] == "achat"
     risque = s["stop_atr"] * atr
+    libre = s["sans_objectif"]
     plan = {
         "direction": "LONG" if achat else "SHORT",
         "entree": c,
         "stop": c - risque if achat else c + risque,
-        "objectif": c + s["objectif_r"] * risque if achat else c - s["objectif_r"] * risque,
-        "rr": s["objectif_r"],
+        "objectif": None if libre else c + s["objectif_r"] * risque if achat else c - s["objectif_r"] * risque,
+        "rr": None if libre else s["objectif_r"],
     } if atr > 0 else None
-    return {"possible": True, "reunies": reunies, "conditions": etat, "plan": plan,
-            "manquantes": sum(1 for e in etat if not e["ok"])}
+    return {"possible": True, "reunies": reunies, "conditions": etat, "plan": plan, "lien": s["lien"],
+            "manquantes": (0 if reunies else 1) if une else len(etat) - vraies}
+
+
+# ── La façade et le serveur : la même stratégie, dite de deux façons ───────
+#
+# L'atelier de la façade garde ses stratégies dans son propre objet (voir
+# facade/espace/strategie.js). Le serveur le garde tel quel sous le nom
+# d'`origine`, et en tire ses `regles`. Les anciennes stratégies n'ont que des
+# règles : leur origine est fabriquée à la lecture.
+
+BOUGIES = {"j": "1d", "s": "1wk", "q": "15m", "m": "5m"}
+SANS_OBJECTIF = 20   # dans l'atelier, un objectif à 20 fois le risque veut dire « aucun »
+ORIGINE_MAX = 6 * 1024
+
+# k : (type du serveur, champ du sens, {sens: sens du serveur},
+#      {nombre: (nombre du serveur, plus petit, plus grand, entier)})
+_PIECES = {
+    "tendance": ("tendance_ma", "position", {"sur": "dessus", "sous": "dessous"}, {"n": ("periode", 10, 250, True)}),
+    "croisement": ("croisement_ma", "sens", {"sur": "haussier", "sous": "baissier"},
+                   {"a": ("rapide", 5, 100, True), "b": ("lente", 10, 250, True)}),
+    "rsi": ("rsi", "mode", {"sous": "sous", "sur": "dessus", "remonte": "repasse_dessus",
+                            "retombe": "repasse_dessous"}, {"v": ("seuil", 1, 99, True)}),
+    "cassure": ("cassure", "sens", {"haut": "haut", "bas": "bas"}, {"n": ("periode", 5, 120, True)}),
+    "macd": ("macd", "mode", {"monte": "croise_dessus", "baisse": "croise_dessous", "sur": "dessus",
+                              "sous": "dessous"}, {}),
+    "volume": ("volume", None, {}, {"x": ("multiple", 1, 5, False)}),
+}
+_PIECE_DE = {p[0]: k for k, p in _PIECES.items()}
+
+
+class OrigineInvalide(ValueError):
+    """L'objet reçu ne dit pas une stratégie : la phrase est montrée telle quelle."""
+
+
+def _net(x) -> int | float:
+    """2.0 redevient 2 : l'objet rendu est celui que la façade a envoyé."""
+    x = float(x)
+    return int(x) if x == int(x) else round(x, 4)
+
+
+def _nombre_exact(d: dict, cle: str, mini, maxi, entier: bool, quoi: str, defaut=None,
+                  L: Optional[_Lecture] = None, ici: str = ""):
+    v = d.get(cle, defaut)
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not mini <= v <= maxi or (entier and v != int(v)):
+        raise OrigineInvalide(f"{quoi} doit être un nombre{' entier' if entier else ''} entre {_fr(mini)} et {_fr(maxi)}.")
+    r = _net(v)
+    if L is not None and r != v:
+        L.note(ici + cle, f"arrondi à {str(r).replace('.', ',')}")
+    return r
+
+
+def _choix_exact(d: dict, cle: str, valeurs, defaut, quoi: str):
+    v = d.get(cle, defaut)
+    if not isinstance(v, str) or v not in valeurs:
+        raise OrigineInvalide(f"{quoi} n'est pas reconnu.")
+    return v
+
+
+def _piece(x, L: _Lecture, ici: str, quoi: str) -> dict:
+    if not isinstance(x, dict) or not isinstance(x.get("k"), str) or x["k"] not in _PIECES:
+        raise OrigineInvalide(f"{quoi} n'est pas reconnue.")
+    _, champ, sens, nombres = _PIECES[x["k"]]
+    L.inconnus(x, {"k", *nombres, *(["sens"] if champ else [])}, ici + ".")
+    r = {"k": x["k"]}
+    if champ:
+        r["sens"] = _choix_exact(x, "sens", sens, None, f"Le sens de {quoi[0].lower() + quoi[1:]}")
+    for cle, (_, mini, maxi, entier) in nombres.items():
+        r[cle] = _nombre_exact(x, cle, mini, maxi, entier, f"Un réglage de {quoi[0].lower() + quoi[1:]}",
+                               None, L, ici + ".")
+    if x["k"] == "croisement" and r["a"] >= r["b"]:
+        raise OrigineInvalide("La moyenne courte doit être plus courte que la longue.")
+    return r
+
+
+def lire_origine(brut) -> tuple[dict, list[dict]]:
+    """L'objet de l'atelier vérifié champ par champ, et ce qui n'a pas été gardé.
+
+    Ce qui décide d'un achat ou d'une vente doit être exact : une valeur
+    fausse est refusée (OrigineInvalide), jamais remplacée. Un nom, un compte
+    de versions ou un champ que l'on ne connaît pas n'empêche rien : il est
+    corrigé ou laissé, et noté."""
+    if not isinstance(brut, dict):
+        raise OrigineInvalide("Cette stratégie est illisible.")
+    L = _Lecture()
+    L.inconnus(brut, {"nom", "sens", "lien", "bougie", "stop", "suit", "but", "duree", "sortie", "risque", "versions",
+                      "monde", "actifs", "conditions", "veille"})
+    pieces = brut.get("conditions")
+    if not isinstance(pieces, list) or not pieces:
+        raise OrigineInvalide("Il manque ce qui vous fait acheter : une condition suffit pour commencer.")
+    if len(pieces) > CONDITIONS_MAX:
+        raise OrigineInvalide(f"{CONDITIONS_MAX} conditions au maximum.")
+    noms = brut.get("actifs")
+    if not isinstance(noms, list) or not noms:
+        raise OrigineInvalide("Choisissez au moins un actif.")
+    if len(noms) > ACTIFS_MAX:
+        raise OrigineInvalide(f"{ACTIFS_MAX} actifs au maximum par stratégie.")
+    actifs = []
+    for i, a in enumerate(noms):
+        symbole = A.symbole(a)
+        if symbole is None:
+            raise OrigineInvalide(f"L'actif « {propre(a, 24)} » n'est pas reconnu.")
+        a = A.identifiant(symbole)
+        if a in actifs:
+            L.note(f"actifs[{i}]", "actif en double, gardé une seule fois")
+        else:
+            actifs.append(a)
+    suit = brut.get("suit", False)
+    if not isinstance(suit, bool):
+        raise OrigineInvalide("Le stop qui suit le prix se règle par oui ou par non.")
+    but = brut.get("but", 2)
+    if isinstance(but, (int, float)) and not isinstance(but, bool) and SANS_OBJECTIF < but < math.inf:
+        but = SANS_OBJECTIF
+    sortie = brut.get("sortie")
+    nom = brut.get("nom")
+    if nom is not None and not isinstance(nom, str):
+        L.note("nom", "nom illisible, remplacé")
+        nom = None
+    nom = propre(nom or "", 1000)
+    if len(nom) > 60:
+        L.note("nom", "nom coupé à 60 caractères")
+    versions = brut.get("versions", 1)
+    if isinstance(versions, bool) or not isinstance(versions, int) or not 1 <= versions <= 100_000:
+        L.note("versions", "valeur illisible, remplacée par 1")
+        versions = 1
+    monde = brut.get("monde")
+    if not isinstance(monde, str) or monde not in A.MONDES:
+        if monde is not None:
+            L.note("monde", "marché inconnu, remplacé par celui du premier actif")
+        monde = A.monde(A.symbole(actifs[0]))
+    veille = brut.get("veille", False)
+    if not isinstance(veille, bool):
+        L.note("veille", "valeur inconnue, remplacée par « non »")
+        veille = False
+    return {
+        "sens": _choix_exact(brut, "sens", ("achat", "vente"), "achat", "Le sens de la stratégie"),
+        "lien": _choix_exact(brut, "lien", ("toutes", "une"), "toutes", "Le lien entre les conditions"),
+        "bougie": _choix_exact(brut, "bougie", BOUGIES, "j", "Le rythme"),
+        "stop": _nombre_exact(brut, "stop", 0.25, 8, False, "Le stop", 2, L),
+        "suit": suit,
+        "but": _nombre_exact({"but": but}, "but", 0.25, SANS_OBJECTIF, False, "L'objectif", None, L),
+        "duree": _nombre_exact(brut, "duree", 2, 260, True, "Le temps laissé", 40),
+        "sortie": _piece(sortie, L, "sortie", "La condition de sortie") if sortie is not None else None,
+        "risque": _nombre_exact(brut, "risque", 0.1, 20, False, "Le risque", 1, L),
+        "versions": versions,
+        "monde": monde,
+        "actifs": actifs,
+        "nom": nom[:60].strip() or "Ma stratégie",
+        "conditions": [_piece(x, L, f"conditions[{i}]", f"La condition {i + 1}") for i, x in enumerate(pieces)],
+        "veille": veille,
+    }, L.ignores
+
+
+def _vers_condition(x: dict) -> dict:
+    type_, champ, sens, nombres = _PIECES[x["k"]]
+    r = {"type": type_, **({champ: sens[x["sens"]]} if champ else {}),
+         **{n[0]: x[cle] for cle, n in nombres.items()}}
+    # L'atelier compte chaque jour autant que les autres.
+    if "moyenne" in _CHAMPS[type_]:
+        r["moyenne"] = "simple"
+    return r
+
+
+def _vers_piece(c: dict) -> dict:
+    k = _PIECE_DE[c["type"]]
+    _, champ, sens, nombres = _PIECES[k]
+    return {"k": k, **({"sens": next(a for a, b in sens.items() if b == c[champ])} if champ else {}),
+            **{cle: _net(c[n[0]]) for cle, n in nombres.items()}}
+
+
+def vers_regles(origine: dict) -> dict:
+    """Les règles du serveur, tirées d'une origine déjà lue par `lire_origine`."""
+    return normaliser({
+        "nom": origine["nom"], "sens": origine["sens"], "unite": BOUGIES[origine["bougie"]],
+        "conditions": [_vers_condition(x) for x in origine["conditions"]], "lien": origine["lien"],
+        "stop_atr": origine["stop"], "suit": origine["suit"], "objectif_r": origine["but"],
+        "sans_objectif": origine["but"] >= SANS_OBJECTIF,
+        "sortie": _vers_condition(origine["sortie"]) if origine["sortie"] else None,
+        "duree_max": origine["duree"], "risque_pct": origine["risque"],
+        "actifs": [A.symbole(a) for a in origine["actifs"]], "calcul": "atelier",
+    })
+
+
+def vers_origine(regles: dict) -> tuple[Optional[dict], list[str]]:
+    """L'objet de l'atelier fabriqué depuis des règles, et ce qui y changera.
+
+    None quand une condition n'existe pas dans l'atelier (le score du moteur) :
+    la stratégie se lit alors, elle ne s'y modifie pas."""
+    toutes = regles["conditions"] + ([regles["sortie"]] if regles["sortie"] else [])
+    if any(c["type"] not in _PIECE_DE for c in toutes):
+        return None, ["Elle s'appuie sur le score du moteur d'analyse, que l'atelier ne connaît pas."]
+    ecarts = []
+    if any("moyenne" in _CHAMPS[c["type"]] and c.get("moyenne") != "simple" for c in toutes):
+        ecarts.append("Ses moyennes donnaient plus de poids aux derniers jours ; l'atelier compte chaque jour autant.")
+    if regles["calcul"] != "atelier":
+        ecarts.append("Les frais et les premiers jours de l'historique y sont comptés un peu autrement.")
+    actifs = regles["actifs"]
+    return {
+        "sens": regles["sens"], "lien": regles["lien"],
+        "bougie": next(b for b, u in BOUGIES.items() if u == regles["unite"]),
+        "stop": _net(regles["stop_atr"]), "suit": regles["suit"],
+        "but": SANS_OBJECTIF if regles["sans_objectif"] else _net(regles["objectif_r"]),
+        "duree": regles["duree_max"], "sortie": _vers_piece(regles["sortie"]) if regles["sortie"] else None,
+        "risque": _net(regles["risque_pct"]), "versions": 1,
+        "monde": A.monde(actifs[0]) if actifs else "europe",
+        "actifs": [A.identifiant(a) for a in actifs], "nom": regles["nom"],
+        "conditions": [_vers_piece(c) for c in regles["conditions"]], "veille": False,
+    }, ecarts

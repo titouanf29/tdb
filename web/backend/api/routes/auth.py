@@ -3,16 +3,21 @@ Authentication routes - Email/Password with email verification
 """
 import asyncio
 import hashlib
+import json
 import logging
 import os
 import re
 import secrets
+import unicodedata
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Depends, Query, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from pydantic import BaseModel, field_validator, EmailStr, Field
+from pydantic import BaseModel, field_validator, EmailStr, Field, StrictBool
 import jwt
 from jwt import PyJWTError as JWTError
 import bcrypt
@@ -22,8 +27,64 @@ from slowapi.util import get_remote_address
 
 from ..database import execute_query, execute_write, create_admin_notification
 from ..email_service import send_verification_email, send_password_reset_email, EMAIL_ENABLED
+from ..temps import PARIS
+from ._fr import jour_fr
 
-router = APIRouter()
+
+# === Les refus, avec leur code ================================================
+#
+# `detail` est une phrase, faite pour être lue. Une page qui doit réagir (revenir
+# au champ de l'e-mail, proposer la connexion) ne peut pas s'y fier : un mot
+# corrigé la casserait. Chaque refus porte donc aussi un code court, dans
+# l'en-tête `X-Code` et dans le corps, à côté de `detail`.
+
+class Refus(HTTPException):
+    """Un refus avec son code. `infos` : des champs de plus dans le corps."""
+
+    def __init__(self, status_code: int, detail: str, code: str, **infos):
+        super().__init__(status_code=status_code, detail=detail, headers={"X-Code": code})
+        self.code = code
+        self.infos = infos
+
+
+async def _rendre_refus(request: Request, exc: Refus) -> JSONResponse:
+    """Le code dans le corps, à côté de la phrase. Branché dans main.py : un
+    compte suspendu est refusé depuis n'importe quelle route."""
+    return JSONResponse(status_code=exc.status_code, headers=exc.headers,
+                        content={"detail": exc.detail, "code": exc.code, **exc.infos})
+
+
+# Le champ mal formé, et le code qui le désigne.
+_CODES_CHAMPS = {"email": "email_invalide", "password": "mdp_faible", "first_name": "prenom_invalide",
+                 "username": "pseudo_invalide", "majeur": "accord", "cgu_version": "accord"}
+
+
+class _RouteCompte(APIRoute):
+    """Les routes de ce fichier : un formulaire mal rempli (422) reçoit, lui
+    aussi, son code. Sa liste de messages reste celle de l'application."""
+
+    def get_route_handler(self):
+        suite = super().get_route_handler()
+
+        async def traiter(request: Request) -> Response:
+            try:
+                return await suite(request)
+            except RequestValidationError as exc:
+                rendre = request.app.exception_handlers.get(RequestValidationError)
+                champs = [str(e.get("loc", ("",))[-1]) for e in exc.errors()]
+                code = next((_CODES_CHAMPS[c] for c in champs if c in _CODES_CHAMPS), None)
+                if code == "mdp_faible" and request.scope["path"].endswith("/login"):
+                    code = "identifiants"  # à la connexion, un mot de passe absent n'est pas « faible »
+                if not rendre or not code:
+                    raise
+                reponse = await rendre(request, exc)
+                return JSONResponse(status_code=reponse.status_code, headers={"X-Code": code},
+                                    content={**json.loads(reponse.body), "code": code})
+
+        return traiter
+
+
+router = APIRouter(route_class=_RouteCompte)
 security = HTTPBearer(auto_error=False)
 limiter = Limiter(key_func=cle_client)
 
@@ -47,8 +108,15 @@ class RegisterRequest(BaseModel):
     # les e-mails du site, il ne doit pas pouvoir y injecter du HTML.
     # Les espaces sont permis à l'intérieur (« Jean Dupont ») : ils ne peuvent
     # rien injecter. Ceux du début et de la fin sont retirés.
-    username: str = Field(min_length=3, max_length=30, pattern=r"^[A-Za-zÀ-ÿ0-9_.\- ]+$")
+    # Absent, il est fabriqué à partir du prénom (voir pseudo_fabrique).
+    username: Optional[str] = Field(default=None, min_length=3, max_length=30, pattern=r"^[A-Za-zÀ-ÿ0-9_.\- ]+$")
     first_name: Optional[str] = Field(default=None, max_length=100)
+    # L'accord donné : la majorité déclarée et la version des conditions lue.
+    # Absents tous les deux, c'est l'ancien formulaire (une seule case, vérifiée
+    # dans la page) ; dès que l'un est envoyé, les deux sont exigés.
+    majeur: Optional[StrictBool] = None
+    cgu_version: Optional[str] = Field(default=None, max_length=40, pattern=r"^[A-Za-z0-9_.\- ]*$")
+    remember_me: bool = False
 
     @field_validator("username", mode="before")
     @classmethod
@@ -117,6 +185,21 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
+def duree_session(remember_me: bool) -> timedelta:
+    return (timedelta(days=REMEMBER_ME_EXPIRE_DAYS) if remember_me
+            else timedelta(hours=ACCESS_TOKEN_EXPIRE_HOURS))
+
+
+def reste_connecte(jeton: Optional[str], user_id: Optional[int] = None) -> bool:
+    """« Rester connecté » était-il coché pour ce jeton ? Non, s'il est
+    illisible, périmé, ou s'il appartient à un autre compte que `user_id`."""
+    try:
+        p = jwt.decode(jeton or "", SECRET_KEY, algorithms=[ALGORITHM])
+    except JWTError:
+        return False
+    return bool(p.get("rm", False)) and (user_id is None or p.get("sub") == str(user_id))
+
+
 def token_payload(user: dict, remember_me: bool = False) -> dict:
     """Build the JWT payload for a user.
 
@@ -147,7 +230,99 @@ async def _create_verification_token(user_id: int) -> str:
     return token
 
 
-async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+# === La suspension ============================================================
+
+# Ce qu'un compte suspendu peut encore atteindre : écrire à l'équipe et lire sa
+# réponse. Une adresse ouvre aussi ce qui est dessous (« …/12/lu »). Rien
+# d'autre ne doit entrer ici.
+_OUVERT_AUX_SUSPENDUS = ("/api/community/messages-equipe",)
+
+
+def _ouvert_aux_suspendus(request: Request) -> bool:
+    # `scope["path"]`, l'adresse qui a servi à choisir la route : `request.url`
+    # se reconstruit avec l'en-tête Host, que le visiteur écrit lui-même.
+    chemin = request.scope.get("path", "")
+    return any(chemin == a or chemin.startswith(a + "/") for a in _OUVERT_AUX_SUSPENDUS)
+
+
+def _instant(texte) -> Optional[datetime]:
+    """Un instant ISO, ou None. Sans fuseau, il est lu en UTC."""
+    try:
+        d = datetime.fromisoformat(str(texte))
+    except ValueError:
+        return None
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def suspension_de(user: dict) -> Optional[dict]:
+    """La suspension en cours d'un compte, `{"motif", "jusqu_au"}`, ou None.
+
+    `suspendu_jusqu_au` dépassé : le compte est rouvert, même si `is_active`
+    vaut encore 0. Une date illisible ne rouvre rien. `is_active = 0` sans
+    `suspendu_le` est l'ancienne suspension, sans motif ni fin."""
+    if user.get("suspendu_le"):
+        brut = user.get("suspendu_jusqu_au")
+        fin = _instant(brut) if brut else None
+        if fin and fin <= datetime.now(timezone.utc):
+            return None
+        return {"motif": (user.get("suspendu_motif") or "").strip() or None,
+                "jusqu_au": fin.isoformat() if fin else None}
+    if user.get("is_active") in (0, False):
+        return {"motif": None, "jusqu_au": None}
+    return None
+
+
+async def _rouvrir_si_echue(user: dict) -> None:
+    """La suspension a pris fin : on l'efface, pour que le reste du site (le
+    bilan, l'administration), qui lit les colonnes, voie un compte ouvert.
+    La date est dans la condition : une suspension posée au même instant par
+    l'administration n'est pas levée."""
+    if not user.get("suspendu_le") or suspension_de(user):
+        return
+    await execute_write(
+        "UPDATE web_users SET is_active = 1, suspendu_le = NULL, suspendu_motif = NULL, suspendu_jusqu_au = NULL "
+        "WHERE id = ? AND suspendu_le = ? AND suspendu_jusqu_au = ?",
+        (user["id"], user["suspendu_le"], user["suspendu_jusqu_au"]))
+    user.update(is_active=1, suspendu_le=None, suspendu_motif=None, suspendu_jusqu_au=None)
+
+
+async def refuser_si_suspendu(user: dict) -> None:
+    s = suspension_de(user)
+    if not s:
+        await _rouvrir_si_echue(user)
+        return
+    # Le motif est aussi dans la phrase : les écrans qui n'affichent que
+    # `detail` doivent le montrer.
+    phrase = "Ce compte est suspendu."
+    if s["motif"]:
+        phrase += f" Motif : {s['motif']}" + ("" if s["motif"][-1] in ".!?…" else ".")
+    if s["jusqu_au"]:
+        fin = _instant(s["jusqu_au"]).astimezone(PARIS)
+        phrase += f" Il rouvrira le {jour_fr(fin)} {fin.year}."
+    raise Refus(403, phrase, "suspendu", motif=s["motif"], jusqu_au=s["jusqu_au"])
+
+
+# Une page qui s'ouvre fait dix appels d'un coup : noter la venue à chacun
+# écrivait dix fois la même chose en base. Cinq minutes suffisent.
+ACTIVITE_MINUTES = 5
+
+
+async def _noter_activite(user: dict) -> None:
+    maintenant = datetime.now(timezone.utc)
+    limite = (maintenant - timedelta(minutes=ACTIVITE_MINUTES)).isoformat()
+    if user.get("last_active") and str(user["last_active"]) > limite:
+        return
+    # La même condition en base : de dix appels simultanés, un seul écrit.
+    await execute_write(
+        "UPDATE web_users SET last_active = ? WHERE id = ? AND (last_active IS NULL OR last_active <= ?)",
+        (maintenant.isoformat(), user["id"], limite))
+    # `last_active` s'écrase à la visite suivante : le jour, lui, reste noté.
+    # C'est lui qui dit, plus tard, qui est revenu.
+    from ..services import evenements
+    await evenements.noter(user["id"], "visite")
+
+
+async def get_current_user(request: Request, credentials: HTTPAuthorizationCredentials = Depends(security)):
     """Get current authenticated user from JWT"""
     if not credentials:
         raise HTTPException(status_code=401, detail="Not authenticated")
@@ -162,40 +337,114 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
     users = await execute_query("SELECT * FROM web_users WHERE id = ?", (int(user_id),))
     if not users:
         raise HTTPException(status_code=404, detail="User not found")
-    # Un compte suspendu par l'administration ne passe plus, même avec un
-    # jeton encore valide : le bannissement ne bloquait rien.
-    if users[0].get("is_active") in (0, False):
-        raise HTTPException(status_code=403, detail="Ce compte est suspendu.")
+    user = dict(users[0])
 
     # Tokens minted before the last password change are rejected.
-    changed = users[0].get("password_changed_at")
+    changed = user.get("password_changed_at")
     if changed and payload.get("pwc") != changed:
         raise HTTPException(status_code=401, detail="Session expirée, reconnectez-vous")
 
-    await execute_write(
-        "UPDATE web_users SET last_active = ? WHERE id = ?",
-        (datetime.now(timezone.utc).isoformat(), int(user_id))
-    )
+    # Un compte suspendu ne passe plus, même avec un jeton encore valide, et à
+    # chaque requête : l'administration n'a aucune session à fermer.
+    if not _ouvert_aux_suspendus(request):
+        await refuser_si_suspendu(user)
 
-    user = dict(users[0])
+    await _noter_activite(user)
     user["user_type"] = "email"
     return user
 
 
-async def get_current_user_optional(credentials: HTTPAuthorizationCredentials = Depends(security)):
+async def get_current_user_optional(request: Request, credentials: HTTPAuthorizationCredentials = Depends(security)):
     if not credentials:
         return None
     try:
-        return await get_current_user(credentials)
+        return await get_current_user(request, credentials)
     except HTTPException:
         return None
 
 
 # === Routes ===
 
+EMAIL_PRIS = ("Cette adresse e-mail a déjà un compte. Connectez-vous, ou utilisez « Mot de passe oublié » "
+              "si vous ne vous en souvenez plus.")
+PSEUDO_PRIS = "Ce pseudo est déjà pris : choisissez-en un autre."
+IDENTIFIANTS = ("Adresse e-mail ou mot de passe incorrect. Vous l'avez oublié ? "
+                "« Mot de passe oublié » vous envoie un lien.")
+
+
+def prenom_net(brut: Optional[str]) -> Optional[str]:
+    """Le prénom tel qu'on le garde, ou None s'il ne convient pas : 2 à 40
+    caractères, sans chevron, retour à la ligne ni caractère invisible de
+    commande. « Jo », « L'ami » et « Zoé » passent."""
+    brut = (brut or "").strip()
+    if not 2 <= len(brut) <= 40 or any(
+            c in "<>" or unicodedata.category(c) in ("Cc", "Cs", "Zl", "Zp") for c in brut):
+        return None
+    return brut
+
+
+# Ces lettres ne se décomposent pas en « lettre + accent ».
+_LIGATURES = str.maketrans({"œ": "oe", "æ": "ae", "ß": "ss", "ø": "o", "ł": "l", "đ": "d"})
+
+
+def pseudo_fabrique(prenom: str, chiffres: int = 4) -> str:
+    """« Zoé » donne « zoe4821 » : le prénom sans accent ni signe, sinon
+    « membre », et des chiffres tirés au hasard."""
+    plat = unicodedata.normalize("NFKD", prenom.lower().translate(_LIGATURES))
+    base = re.sub(r"[^a-z]", "", plat)[:20] or "membre"
+    return base + "".join(secrets.choice("0123456789") for _ in range(chiffres))
+
+
+async def _pris(email: str, pseudo: str) -> Optional[Refus]:
+    """Ce qui est déjà pris, l'adresse d'abord, ou None."""
+    # En une seule lecture : l'autre envoi d'un double appui peut s'écrire entre
+    # deux, et l'on répondait « pseudo déjà pris » à qui venait de s'inscrire.
+    pris = await execute_query("SELECT email FROM web_users WHERE email = ? OR username = ?", (email, pseudo))
+    if any(p["email"] == email for p in pris):
+        return Refus(400, EMAIL_PRIS, "email_pris")
+    return Refus(400, PSEUDO_PRIS, "pseudo_pris") if pris else None
+
+
+async def _creer_compte(data: RegisterRequest, prenom: str) -> None:
+    """Écrit le compte, ou refuse. Entre « cette adresse est-elle libre ? » et
+    l'écriture, une autre inscription peut passer (deux appuis sur le bouton) :
+    c'est l'unicité en base qui tranche, et son erreur devient un refus."""
+    email = data.email.lower()
+    fabrique = data.username is None
+    if not fabrique:
+        refus = await _pris(email, data.username.lower())
+        if refus:
+            raise refus
+    elif await execute_query("SELECT id FROM web_users WHERE email = ?", (email,)):
+        raise Refus(400, EMAIL_PRIS, "email_pris")
+
+    empreinte = hash_password(data.password)
+    maintenant = datetime.now(timezone.utc).isoformat()
+    accord = maintenant if data.majeur else None
+    # Quatre chiffres d'abord ; six si le hasard tombe toujours sur un pseudo pris.
+    essais = (4, 4, 4, 4, 4, 6, 6) if fabrique else (0,)
+    for i, chiffres in enumerate(essais):
+        pseudo = pseudo_fabrique(prenom, chiffres) if fabrique else data.username.lower()
+        try:
+            await execute_write(
+                """INSERT INTO web_users (email, username, password_hash, first_name, created_at, email_verified,
+                                          cgu_acceptees_le, cgu_version, majeur_declare_le)
+                   VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)""",
+                (email, pseudo, empreinte, prenom, maintenant,
+                 accord, data.cgu_version if accord else None, accord))
+            return
+        except Exception:
+            refus = await _pris(email, pseudo)
+            if refus is None:
+                raise  # une vraie panne, pas un doublon
+            if refus.code == "pseudo_pris" and i + 1 < len(essais):
+                continue
+            raise refus from None
+
+
 @router.post("/register", status_code=201)
 @limiter.limit("5/minute")
-async def register(request: Request, data: RegisterRequest):
+async def register(request: Request, response: Response, data: RegisterRequest):
     """Register a new user and send verification email."""
     # Check if registrations are open
     reg_rows = await execute_query(
@@ -208,33 +457,27 @@ async def register(request: Request, data: RegisterRequest):
         )
         msg = (msg_rows[0]["value"] if msg_rows else None) or \
               "Les inscriptions sont temporairement fermées."
-        raise HTTPException(status_code=403, detail=msg)
+        raise Refus(403, msg, "ferme")
+
+    # L'accord d'abord : sans lui, on ne regarde pas le reste.
+    if {"majeur", "cgu_version"} & data.model_fields_set and not (
+            data.majeur and (data.cgu_version or "").strip()):
+        raise Refus(400, "Pour créer un compte, confirmez que vous avez 18 ans et que vous acceptez "
+                         "les conditions d'utilisation.", "accord")
+
+    # L'ancien formulaire n'envoie parfois que le pseudo : il tient lieu de prénom.
+    prenom = prenom_net(data.first_name if (data.first_name or "").strip() else data.username)
+    if not prenom:
+        raise Refus(400, "Le prénom doit contenir entre 2 et 40 caractères, sans les signes < et >.",
+                    "prenom_invalide")
 
     # La même règle que le changement et la réinitialisation du mot de passe :
     # l'inscription acceptait « 123456 ».
     erreur_mdp = regle_mot_de_passe(data.password)
     if erreur_mdp:
-        raise HTTPException(status_code=400, detail=erreur_mdp)
+        raise Refus(400, erreur_mdp, "mdp_faible")
 
-    existing = await execute_query(
-        "SELECT id FROM web_users WHERE email = ?", (data.email.lower(),)
-    )
-    if existing:
-        raise HTTPException(status_code=400, detail="Cette adresse e-mail a déjà un compte. Connectez-vous, ou utilisez « Mot de passe oublié » si vous ne vous en souvenez plus.")
-
-    existing_username = await execute_query(
-        "SELECT id FROM web_users WHERE username = ?", (data.username.lower(),)
-    )
-    if existing_username:
-        raise HTTPException(status_code=400, detail="Ce pseudo est déjà pris : choisissez-en un autre.")
-
-    password_hash = hash_password(data.password)
-    await execute_write(
-        """INSERT INTO web_users (email, username, password_hash, first_name, created_at, email_verified)
-           VALUES (?, ?, ?, ?, ?, 0)""",
-        (data.email.lower(), data.username.lower(), password_hash,
-         data.first_name or data.username, datetime.now(timezone.utc).isoformat())
-    )
+    await _creer_compte(data, prenom)
 
     users = await execute_query(
         "SELECT * FROM web_users WHERE email = ?", (data.email.lower(),)
@@ -273,7 +516,7 @@ async def register(request: Request, data: RegisterRequest):
     await create_admin_notification(
         type="new_user",
         title="Nouvel utilisateur",
-        message=f"{data.username} vient de s'inscrire ({data.email.lower()})",
+        message=f"{user['username']} vient de s'inscrire ({user['email']})",
         link="/admin?tab=users"
     )
 
@@ -292,7 +535,7 @@ async def register(request: Request, data: RegisterRequest):
     from ..services import evenements
     await evenements.noter(user["id"], "inscription")
     await _prevenir_les_admins(user)
-    access_token = create_access_token(token_payload(user))
+    access_token = ouvrir_session(response, user, data.remember_me)
     return TokenResponse(
         access_token=access_token,
         user={
@@ -363,6 +606,16 @@ def _set_session_cookie(response: Response, token: str, max_age: int) -> None:
     )
 
 
+def ouvrir_session(response: Response, user: dict, remember_me: bool = False) -> str:
+    """Le jeton d'une session et son cookie, de même durée. Toutes les portes
+    d'entrée passent ici : posé par la seule connexion, le cookie manquait
+    après une inscription et expirait pendant qu'on renouvelait le jeton."""
+    duree = duree_session(remember_me)
+    jeton = create_access_token(token_payload(user, remember_me), expires_delta=duree)
+    _set_session_cookie(response, jeton, int(duree.total_seconds()))
+    return jeton
+
+
 # Une empreinte bcrypt quelconque, calculée une fois, pour les tentatives sur
 # une adresse inconnue (voir login).
 _EMPREINTE_FACTICE = bcrypt.hashpw(b"empreinte-factice", bcrypt.gensalt()).decode()
@@ -371,7 +624,7 @@ _EMPREINTE_FACTICE = bcrypt.hashpw(b"empreinte-factice", bcrypt.gensalt()).decod
 @router.post("/login", response_model=TokenResponse)
 @limiter.limit("10/minute")
 async def login(request: Request, response: Response, data: LoginRequest):
-    """Login with email/password. Requires verified email."""
+    """Login with email/password. Une adresse non confirmée n'empêche pas d'entrer."""
     users = await execute_query(
         "SELECT * FROM web_users WHERE email = ?", (data.email.lower(),)
     )
@@ -379,30 +632,20 @@ async def login(request: Request, response: Response, data: LoginRequest):
         # Le même calcul bcrypt qu'avec un vrai compte : sans lui, la réponse
         # arrivait plus vite et trahissait qu'aucun compte n'existe.
         verify_password(data.password, _EMPREINTE_FACTICE)
-        raise HTTPException(status_code=401, detail="Adresse e-mail ou mot de passe incorrect. Vous l'avez oublié ? « Mot de passe oublié » vous envoie un lien.")
+        raise Refus(401, IDENTIFIANTS, "identifiants")
 
     user = users[0]
 
     if not verify_password(data.password, user["password_hash"]):
-        raise HTTPException(status_code=401, detail="Adresse e-mail ou mot de passe incorrect. Vous l'avez oublié ? « Mot de passe oublié » vous envoie un lien.")
-    if user.get("is_active") in (0, False):
-        raise HTTPException(status_code=403, detail="Ce compte est suspendu.")
+        raise Refus(401, IDENTIFIANTS, "identifiants")
+    await refuser_si_suspendu(user)
 
     await execute_write(
         "UPDATE web_users SET last_login = ? WHERE id = ?",
         (datetime.now(timezone.utc).isoformat(), user["id"])
     )
 
-    expires = (
-        timedelta(days=REMEMBER_ME_EXPIRE_DAYS)
-        if data.remember_me
-        else timedelta(hours=ACCESS_TOKEN_EXPIRE_HOURS)
-    )
-    access_token = create_access_token(
-        token_payload(user, data.remember_me),
-        expires_delta=expires,
-    )
-    _set_session_cookie(response, access_token, int(expires.total_seconds()))
+    access_token = ouvrir_session(response, user, data.remember_me)
     return TokenResponse(
         access_token=access_token,
         user={
@@ -417,7 +660,7 @@ async def login(request: Request, response: Response, data: LoginRequest):
 
 @router.get("/verify-email")
 @limiter.limit("10/minute")
-async def verify_email(request: Request, token: str):
+async def verify_email(request: Request, response: Response, token: str):
     """Verify email address from token link."""
     rows = await execute_query(
         "SELECT * FROM email_verification_tokens WHERE token = ?", (token,)
@@ -437,8 +680,13 @@ async def verify_email(request: Request, token: str):
     await execute_write("DELETE FROM email_verification_tokens WHERE user_id = ?", (user_id,))
 
     users = await execute_query("SELECT * FROM web_users WHERE id = ?", (user_id,))
+    if not users:
+        raise HTTPException(status_code=400, detail="Ce lien n'est plus valable : ce compte n'existe plus.")
     user = users[0]
-    access_token = create_access_token(token_payload(user))
+    await refuser_si_suspendu(user)
+    # Le lien s'ouvre d'ordinaire là où l'on vient de s'inscrire : qui avait
+    # choisi de rester connecté ne retombe pas à une session d'une heure.
+    access_token = ouvrir_session(response, user, reste_connecte(request.cookies.get(SESSION_COOKIE), user["id"]))
 
     return TokenResponse(
         access_token=access_token,
@@ -489,25 +737,12 @@ async def get_me(current_user: dict = Depends(get_current_user)):
 
 @router.post("/refresh")
 async def refresh_token(
+    response: Response,
     credentials: HTTPAuthorizationCredentials = Depends(security),
     current_user: dict = Depends(get_current_user),
 ):
     """Issue a fresh token, en conservant le flag remember_me du token précédent."""
-    try:
-        payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
-        remember_me = bool(payload.get("rm", False))
-    except JWTError:
-        remember_me = False
-
-    expires = (
-        timedelta(days=REMEMBER_ME_EXPIRE_DAYS)
-        if remember_me
-        else timedelta(hours=ACCESS_TOKEN_EXPIRE_HOURS)
-    )
-    new_token = create_access_token(
-        data=token_payload(current_user, remember_me),
-        expires_delta=expires,
-    )
+    new_token = ouvrir_session(response, current_user, reste_connecte(credentials.credentials))
     return {"access_token": new_token, "token_type": "bearer"}
 
 
@@ -616,10 +851,11 @@ async def forgot_password(request: Request, data: ForgotPasswordRequest):
     """Envoie un lien de réinitialisation. Répond pareil dans tous les cas."""
     email = data.email.strip().lower()
     users = await execute_query(
-        "SELECT id, username, email, is_active FROM web_users WHERE email = ?", (email,)
+        "SELECT id, username, email, is_active, suspendu_le, suspendu_motif, suspendu_jusqu_au "
+        "FROM web_users WHERE email = ?", (email,)
     )
     # Compte inexistant ou suspendu : même réponse, aucun e-mail.
-    if not users or users[0].get("is_active") in (0, False):
+    if not users or suspension_de(users[0]):
         return REPONSE_NEUTRE
     u = users[0]
     maintenant = datetime.now(timezone.utc)
@@ -670,7 +906,7 @@ async def reset_password(request: Request, data: ResetPasswordRequest):
         raise HTTPException(status_code=400, detail=LIEN_INVALIDE)
     erreur = regle_mot_de_passe(data.password)
     if erreur:
-        raise HTTPException(status_code=400, detail=erreur)
+        raise Refus(400, erreur, "mdp_faible")
 
     maintenant = datetime.now(timezone.utc).isoformat()
     # Le lien est consommé AVANT d'écrire le mot de passe, et on vérifie qu'on

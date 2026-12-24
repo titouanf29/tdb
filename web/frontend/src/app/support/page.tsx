@@ -2,20 +2,15 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  communityAPI, marketAPI, type AssetRequest, type SupportTicket, type TicketMessage,
-} from "@/lib/api";
+import { communityAPI, marketAPI, type AssetRequest, type FilEquipe } from "@/lib/api";
 import {
   Button, EmptyState, Field, FormError, Heading, Panel, Text, TextInput,
 } from "@/components/design-system";
 
 /**
- * Mes demandes : les échanges avec l'équipe.
- *
- * Le formulaire « Contacter l'équipe » envoyait bien le message, et l'équipe
- * répondait, mais aucun écran ne montrait la réponse : la notification menait
- * à /support, qui n'existait pas. La conversation est ici, dans l'ordre, avec
- * de quoi répondre et de quoi ouvrir une nouvelle demande.
+ * Écrire à l'équipe : les échanges entre une personne et l'équipe, dans
+ * l'ordre, avec de quoi répondre. `/support?ticket=ID`, l'adresse des
+ * notifications, ouvre la bonne conversation.
  */
 
 function quand(iso: string): string {
@@ -100,9 +95,9 @@ function ActifsDemandes({ initial }: { initial: string }) {
                   </span>
                 </div>
                 {ajoute ? (
-                  <Button href={`/analysis?symbol=${encodeURIComponent(sym)}`} variant="secondary" size="sm">Analyser {sym}</Button>
+                  <Button href={`/analysis?symbol=${encodeURIComponent(sym)}`} variant="secondary" size="md">Analyser {sym}</Button>
                 ) : r.ticket_id ? (
-                  <Button href={`/support?ticket=${r.ticket_id}`} variant="secondary" size="sm">Répondre à l&apos;équipe</Button>
+                  <Button href={`/support?ticket=${r.ticket_id}`} variant="secondary" size="md">Répondre à l&apos;équipe</Button>
                 ) : null}
               </li>
             );
@@ -119,8 +114,7 @@ function Support() {
   const choisi = Number(params.get("ticket")) || null;
   const actifDemande = params.get("actif") || "";
 
-  const [tickets, setTickets] = useState<SupportTicket[] | null>(null);
-  const [fil, setFil] = useState<{ ticket: SupportTicket; messages: TicketMessage[] } | null>(null);
+  const [fils, setFils] = useState<FilEquipe[] | null>(null);
   const [reponse, setReponse] = useState("");
   // `?nouveau=1` ouvre directement le formulaire : c'est là que la visite
   // « Contacter le support » et l'avis de l'accueil mènent.
@@ -129,181 +123,152 @@ function Support() {
   const [corps, setCorps] = useState("");
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState("");
-  const fin = useRef<HTMLDivElement | null>(null);
+  const boite = useRef<HTMLDivElement | null>(null);
 
-  const chargerListe = useCallback(async () => {
-    try { setTickets((await communityAPI.getMyTickets()).tickets || []); }
-    catch { setTickets([]); }
+  const charger = useCallback(async () => {
+    try { setFils((await communityAPI.messagesEquipe()).conversations); }
+    catch (e) { setErreur(e instanceof Error ? e.message : "Vos messages n'ont pas pu être chargés."); setFils((l) => l ?? []); }
   }, []);
-
-  const chargerFil = useCallback(async (id: number) => {
-    try { setFil(await communityAPI.getTicketMessages(id)); }
-    catch (e) { setFil(null); setErreur(e instanceof Error ? e.message : "Conversation introuvable."); }
-  }, []);
-
-  useEffect(() => { chargerListe(); }, [chargerListe]);
-
-  // Sans ticket dans l'adresse, la demande la plus récente s'ouvre.
-  useEffect(() => {
-    if (choisi) { setNouveau(false); chargerFil(choisi); }
-    else if (tickets && tickets.length > 0 && !actifDemande) router.replace(`/support?ticket=${tickets[0].id}`);
-  }, [choisi, tickets, chargerFil, router, actifDemande]);
 
   // Les réponses de l'équipe arrivent sans recharger la page.
   useEffect(() => {
-    if (!choisi) return;
-    const t = setInterval(() => { chargerFil(choisi); chargerListe(); }, 20_000);
+    charger();
+    const t = setInterval(charger, 20_000);
     return () => clearInterval(t);
-  }, [choisi, chargerFil, chargerListe]);
+  }, [charger]);
 
-  useEffect(() => { fin.current?.scrollIntoView({ block: "nearest" }); }, [fil?.messages.length]);
+  // Une adresse qui change (une notification touchée ici même) quitte le formulaire.
+  useEffect(() => { if (choisi) setNouveau(false); }, [choisi]);
 
+  // Sans numéro dans l'adresse, la conversation la plus récente s'ouvre.
+  const fil = fils?.find((f) => f.id === choisi) ?? (choisi ? null : fils?.[0] ?? null);
+  const formulaire = nouveau || (fils !== null && fils.length === 0);
+  const dernier = fil?.messages[fil.messages.length - 1]?.id;
+
+  useEffect(() => { if (boite.current) boite.current.scrollTop = boite.current.scrollHeight; }, [dernier, formulaire]);
+
+  // Lu jusqu'au dernier message AFFICHÉ : une réponse arrivée entre-temps
+  // reste nouvelle.
+  const aLire = !formulaire && fil && fil.non_lus > 0 ? fil.id : null;
+  useEffect(() => {
+    if (aLire) communityAPI.messagesEquipeLus(aLire, dernier).then(charger).catch(() => {});
+  }, [aLire, dernier, charger]);
+
+  const envoyer = async (m: { texte: string; sujet?: string; id?: number }) => {
+    setOccupe(true); setErreur("");
+    try {
+      const r = await communityAPI.ecrireEquipe(m);
+      await charger();
+      setNouveau(false);
+      router.replace(`/support?ticket=${r.id}`, { scroll: false });
+      return true;
+    } catch (err) {
+      setErreur(err instanceof Error ? err.message : "Le message n'est pas parti. Réessayez.");
+      return false;
+    } finally { setOccupe(false); }
+  };
   const repondre = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!choisi || !reponse.trim()) return;
-    setOccupe(true); setErreur("");
-    try {
-      await communityAPI.replyToTicket(choisi, reponse.trim());
-      setReponse("");
-      await Promise.all([chargerFil(choisi), chargerListe()]);
-    } catch (err) {
-      setErreur(err instanceof Error ? err.message : "Envoi impossible.");
-    } finally { setOccupe(false); }
+    if (fil && reponse.trim() && !occupe && (await envoyer({ texte: reponse.trim(), id: fil.id }))) setReponse("");
   };
-
   const creer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sujet.trim() || !corps.trim()) return setErreur("Sujet et message sont requis.");
-    setOccupe(true); setErreur("");
-    try {
-      const r = await communityAPI.contactAdmin(sujet.trim(), corps.trim());
-      setSujet(""); setCorps(""); setNouveau(false);
-      await chargerListe();
-      if (r.ticket_id) router.replace(`/support?ticket=${r.ticket_id}`);
-    } catch (err) {
-      setErreur(err instanceof Error ? err.message : "Envoi impossible.");
-    } finally { setOccupe(false); }
+    if (corps.trim() && !occupe && (await envoyer({ texte: corps.trim(), sujet: sujet.trim() || undefined }))) { setSujet(""); setCorps(""); }
   };
-
-  const ferme = fil?.ticket.status === "closed";
 
   return (
     <div className="relative flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4 pt-2">
         <div>
-          <Heading level={1}>Mes demandes</Heading>
+          <Heading level={1}>Écrire à l&apos;équipe</Heading>
           <Text className="mt-2.5 max-w-[36rem]">
-            Vos échanges avec l&apos;équipe. Une réponse vous est signalée par une notification, et
-            elle s&apos;affiche ici.
+            Une question, un problème, une idée : l&apos;équipe lit chaque message et vous répond ici.
           </Text>
         </div>
-        <Button size="md" onClick={() => { setNouveau(true); setErreur(""); }}>Nouvelle demande</Button>
+        {!formulaire && fils && <Button size="md" onClick={() => { setNouveau(true); setErreur(""); }}>Nouveau message</Button>}
       </header>
 
       {erreur && <FormError>{erreur}</FormError>}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.6fr)]">
-        <Panel title="Vos demandes">
-          {tickets == null ? (
-            <Text size="caption">Chargement…</Text>
-          ) : tickets.length === 0 ? (
-            <Text size="small">Aucune demande pour l&apos;instant.</Text>
-          ) : (
+      <div className={fils && fils.length > 1 ? "grid gap-5 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.6fr)] lg:items-start" : ""}>
+        {fils && fils.length > 1 && (
+          <Panel title="Vos conversations">
             <ul className="-mx-2 flex flex-col">
-              {tickets.map((t) => {
-                const actif = t.id === choisi && !nouveau;
-                const attente = Boolean(t.last_from_admin) && t.status === "open";
+              {fils.map((f) => {
+                const actif = f.id === fil?.id && !formulaire;
                 return (
-                  <li key={t.id}>
-                    <button
-                      type="button"
-                      onClick={() => router.replace(`/support?ticket=${t.id}`)}
-                      className="w-full rounded-[10px] px-2 py-3 text-left transition-colors hover:bg-[color:var(--cap-surface-2)]"
-                      style={{ backgroundColor: actif ? "var(--cap-surface-2)" : undefined }}
-                    >
-                      <span className="flex items-center gap-2">
-                        {attente && <span aria-label="Nouvelle réponse" className="h-2 w-2 flex-none rounded-full" style={{ backgroundColor: "var(--cap-ambre)" }} />}
-                        <span className="truncate text-[0.95rem] font-semibold" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>
-                          {t.subject}
-                        </span>
-                      </span>
-                      <span className="mt-1 block truncate text-[0.8rem]" style={{ color: "var(--cap-ink-3)" }}>
-                        {t.status === "closed" ? "Fermée" : attente ? "L'équipe a répondu" : "En attente de réponse"}
-                        {", "}{quand(t.updated_at)}
+                  <li key={f.id}>
+                    <button type="button" onClick={() => { setNouveau(false); router.replace(`/support?ticket=${f.id}`, { scroll: false }); }}
+                      aria-current={actif ? "true" : undefined}
+                      className="min-h-[44px] w-full rounded-[10px] px-2 py-3 text-left transition-colors hover:bg-[color:var(--cap-surface-2)]"
+                      style={{ backgroundColor: actif ? "var(--cap-surface-2)" : undefined }}>
+                      <span className="block truncate text-[1rem] font-semibold" style={{ color: "var(--cap-ink)" }}>{f.sujet}</span>
+                      <span className="mt-0.5 flex items-center gap-2 text-[0.88rem]" style={{ color: f.non_lus ? "var(--cap-amber-ink)" : "var(--cap-ink-2)" }}>
+                        {f.non_lus > 0 && <span aria-hidden className="h-2 w-2 flex-none rounded-full" style={{ backgroundColor: "var(--cap-ambre)" }} />}
+                        {f.non_lus ? "Nouvelle réponse" : f.etat === "fermee" ? "Réglée" : quand(f.maj)}
                       </span>
                     </button>
                   </li>
                 );
               })}
             </ul>
-          )}
-        </Panel>
-
-        {nouveau || (tickets && tickets.length === 0) ? (
-          <div data-visite="support-nouvelle">
-          <Panel title="Nouvelle demande" hint="Un bug, une question, une idée : l'équipe lit chaque message et vous répond ici.">
-            <form onSubmit={creer} className="space-y-4" noValidate>
-              <Field label="Sujet" htmlFor="s-sujet">
-                <TextInput id="s-sujet" value={sujet} onChange={setSujet} placeholder="Un bug, une question…" required />
-              </Field>
-              <Field label="Message" htmlFor="s-corps">
-                <textarea id="s-corps" value={corps} onChange={(e) => setCorps(e.target.value)} rows={6}
-                  className="w-full resize-y rounded-[12px] px-3.5 py-3 text-[0.95rem] outline-none placeholder:text-[color:var(--cap-ink-3)]"
-                  style={zone} placeholder="Décrivez ce qui se passe…" required />
-              </Field>
-              <div className="flex flex-wrap items-center gap-3">
-                <Button type="submit" size="md" disabled={occupe}>{occupe ? "Envoi…" : "Envoyer"}</Button>
-                {tickets && tickets.length > 0 && (
-                  <Button variant="secondary" size="md" onClick={() => setNouveau(false)}>Annuler</Button>
-                )}
-              </div>
-            </form>
           </Panel>
+        )}
+
+        {!fils ? <Panel><Text size="small">Chargement…</Text></Panel> : formulaire ? (
+          <div data-visite="support-nouvelle">
+            <Panel title="Votre message">
+              <form onSubmit={creer} className="space-y-4" noValidate>
+                <Field label="Sujet (facultatif)" htmlFor="s-sujet">
+                  <TextInput id="s-sujet" value={sujet} onChange={setSujet} placeholder="Une question sur une leçon" />
+                </Field>
+                <Field label="Message" htmlFor="s-corps">
+                  <textarea id="s-corps" value={corps} onChange={(e) => setCorps(e.target.value)} rows={6} maxLength={5000}
+                    className="w-full resize-y rounded-[12px] px-3.5 py-3 text-[1rem] placeholder:text-[color:var(--cap-ink-2)]"
+                    style={zone} placeholder="Dites ce qui se passe, avec vos mots." required />
+                </Field>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button type="submit" size="md" disabled={occupe || !corps.trim()}>{occupe ? "Envoi…" : "Envoyer"}</Button>
+                  {fils.length > 0 && <Button variant="secondary" size="md" onClick={() => setNouveau(false)}>Annuler</Button>}
+                </div>
+              </form>
+            </Panel>
           </div>
         ) : !fil ? (
-          <Panel><EmptyState title="Choisissez une demande" description="La conversation s'affichera ici." /></Panel>
+          <Panel>
+            <EmptyState title="Conversation introuvable" description="Elle n'est pas dans vos messages."
+              action={{ label: "Voir mes messages", onClick: () => router.replace("/support") }} />
+          </Panel>
         ) : (
-          <Panel title={fil.ticket.subject} hint={`Ouverte le ${quand(fil.ticket.created_at)}${ferme ? ", fermée par l'équipe" : ""}.`}>
-            <ol className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto pr-1">
-              {fil.messages.map((m) => {
-                const equipe = Boolean(m.is_admin);
-                return (
-                  <li key={m.id} className={equipe ? "self-start" : "self-end"} style={{ maxWidth: "min(36rem, 92%)" }}>
-                    <p className={`text-[0.8rem] ${equipe ? "" : "text-right"}`} style={{ color: "var(--cap-ink-3)" }}>
-                      <span style={{ fontFamily: "var(--cap-font-display)", fontStyle: "italic", color: equipe ? "var(--cap-amber-ink)" : "var(--cap-ink-2)" }}>
-                        {equipe ? "L'équipe CaptenTDB" : "Vous"}
-                      </span>
-                      {", "}{quand(m.created_at)}
-                    </p>
-                    <div
-                      className="mt-1 whitespace-pre-wrap rounded-[14px] px-4 py-3 text-[0.95rem] leading-[1.6]"
-                      style={equipe
-                        ? { backgroundColor: "var(--cap-surface)", color: "var(--cap-ink)", boxShadow: "inset 3px 0 0 var(--cap-ambre), inset 0 0 0 1px var(--cap-line)" }
-                        : { backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink)" }}
-                    >
-                      {m.message}
-                    </div>
-                  </li>
-                );
-              })}
-              <div ref={fin} />
-            </ol>
-
-            {ferme ? (
-              <Text size="small" className="mt-6">
-                Cette demande est fermée. Pour donner suite, ouvrez une nouvelle demande.
-              </Text>
-            ) : (
-              <form onSubmit={repondre} className="mt-6 space-y-3" noValidate>
-                <label htmlFor="s-reponse" className="sr-only">Votre réponse</label>
-                <textarea id="s-reponse" value={reponse} onChange={(e) => setReponse(e.target.value)} rows={3}
-                  className="w-full resize-y rounded-[12px] px-3.5 py-3 text-[0.95rem] outline-none placeholder:text-[color:var(--cap-ink-3)]"
-                  style={zone} placeholder="Votre réponse…" />
-                <Button type="submit" size="md" disabled={occupe || !reponse.trim()}>
-                  {occupe ? "Envoi…" : "Répondre"}
-                </Button>
-              </form>
-            )}
+          <Panel title={fil.sujet} hint={fil.etat === "fermee" ? "Réglée. Répondez pour la rouvrir." : undefined}>
+            <div ref={boite} role="region" aria-label="Messages" tabIndex={0} className="max-h-[60vh] overflow-y-auto pr-1">
+              <ol className="flex flex-col gap-4">
+                {fil.messages.map((m) => {
+                  const equipe = m.de === "equipe";
+                  return (
+                    <li key={m.id} className={equipe ? "self-start" : "self-end"} style={{ maxWidth: "min(36rem, 92%)" }}>
+                      <p className={`text-[0.85rem] ${equipe ? "" : "text-right"}`} style={{ color: "var(--cap-ink-2)" }}>
+                        <span className="font-semibold" style={{ color: equipe ? "var(--cap-amber-ink)" : "var(--cap-ink-2)" }}>{equipe ? "L'équipe" : "Vous"}</span>
+                        {", "}{quand(m.le)}
+                      </p>
+                      <div className="mt-1 whitespace-pre-wrap break-words rounded-[14px] px-4 py-3 text-[1rem] leading-[1.6]"
+                        style={equipe
+                          ? { backgroundColor: "var(--cap-surface)", color: "var(--cap-ink)", boxShadow: "inset 3px 0 0 var(--cap-ambre), inset 0 0 0 1px var(--cap-line-strong)" }
+                          : { backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink)" }}>
+                        {m.texte}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+            <form onSubmit={repondre} className="mt-6 space-y-3" noValidate>
+              <Field label="Votre réponse" htmlFor="s-reponse">
+                <textarea id="s-reponse" value={reponse} onChange={(e) => setReponse(e.target.value)} rows={3} maxLength={5000}
+                  className="w-full resize-y rounded-[12px] px-3.5 py-3 text-[1rem]" style={zone} />
+              </Field>
+              <Button type="submit" size="md" disabled={occupe || !reponse.trim()}>{occupe ? "Envoi…" : "Envoyer"}</Button>
+            </form>
           </Panel>
         )}
       </div>

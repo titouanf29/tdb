@@ -159,6 +159,16 @@ async def _init_postgres():
             ("trading_level", "TEXT"),
             ("last_active", "TEXT"),
             ("password_changed_at", "TEXT"),
+            # Les preuves de l'accord donné à l'inscription : les conditions
+            # (date et version lue) et la majorité déclarée.
+            ("cgu_acceptees_le", "TEXT"),
+            ("cgu_version", "TEXT"),
+            ("majeur_declare_le", "TEXT"),
+            # La suspension : écrite par l'administration, lue à chaque
+            # requête (routes/auth.py, suspension_de).
+            ("suspendu_le", "TEXT"),
+            ("suspendu_motif", "TEXT"),
+            ("suspendu_jusqu_au", "TEXT"),
         ]:
             try:
                 await conn.execute(f"ALTER TABLE web_users ADD COLUMN {col} {col_type}")
@@ -655,7 +665,10 @@ async def _init_sqlite():
         """)
         for col in ["stripe_customer_id", "stripe_subscription_id", "trading_level",
                     "is_admin", "is_premium", "premium_since", "premium_expires", "email_verified",
-                    "last_active", "password_changed_at"]:
+                    "last_active", "password_changed_at",
+                    # Preuves d'accord et suspension : voir la liste jumelle plus haut.
+                    "cgu_acceptees_le", "cgu_version", "majeur_declare_le",
+                    "suspendu_le", "suspendu_motif", "suspendu_jusqu_au"]:
             col_type = "INTEGER DEFAULT 0" if col in ("is_admin", "is_premium", "email_verified") else "TEXT"
             try:
                 await db.execute(f"ALTER TABLE web_users ADD COLUMN {col} {col_type}")

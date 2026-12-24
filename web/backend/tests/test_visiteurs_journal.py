@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from main import app
 from api.database import execute_write
+from api.routes import _prices
 from api.routes._trade_review import build_advice, review
 
 client = TestClient(app)
@@ -37,7 +38,11 @@ def test_le_dossier_dit_comment_la_position_s_est_fermee():
     assert "Clôture automatique sur le stop." in r2["pre_trade_notes"]
 
 
-def test_une_cloture_manuelle_ecrit_sa_ligne_au_journal():
+def test_une_cloture_manuelle_ecrit_sa_ligne_au_journal(monkeypatch):
+    # Sans cours, une clôture est refusée : il est fixé ici, l'essai n'a pas besoin du réseau.
+    async def cours(symbols, *a, **k):
+        return {s: {"price": 101.0, "change": 0.0, "volume": 1} for s in symbols}
+    monkeypatch.setattr(_prices, "fetch_prices", cours)
     n = int(time.time() * 1000)
     ip = {"X-Forwarded-For": f"10.77.{n % 250}.{(n // 250) % 250}"}
     d = client.post("/api/auth/register", headers=ip, json={

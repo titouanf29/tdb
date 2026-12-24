@@ -1,13 +1,15 @@
 """
 Wallet routes - Synchronized with Telegram bot
 """
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, ConfigDict
 
-from ..database import execute_query, execute_write
-from .auth import get_current_user
+from .. import database
+from ..database import USE_POSTGRES, execute_query, execute_write
+from .auth import Refus, get_current_user
 from .premium import get_user_limits
 from .market import SYMBOL_NAMES
 from ._trade_review import review as review_trade, _fmt as fmt_price, _eur as fmt_eur
@@ -22,6 +24,148 @@ def get_user_id(user: dict) -> str:
     if user.get("user_type") == "email":
         return f"web_{user['id']}"
     return str(user.get("telegram_id", user.get("id")))
+
+
+# ── L'argent ne bouge que d'un bloc ───────────────────────────────────────────
+#
+# Un ordre lisait le solde, calculait, puis réécrivait le solde : deux achats
+# partis ensemble lisaient le même montant, et le second effaçait le débit du
+# premier. Une clôture envoyée deux fois créditait deux fois. `execute_write` ne
+# rend rien, sur aucune des deux bases : impossible de savoir si une écriture
+# conditionnelle a porté. D'où cette transaction, qui compte les lignes touchées.
+#
+# LA RÈGLE : verrouiller le portefeuille EN PREMIER, partout. Les ordres d'un même
+# compte passent alors l'un après l'autre, et ne se bloquent jamais entre eux. Et
+# jamais d'appel réseau à l'intérieur : le cours est lu avant.
+
+class _Transaction:
+    """Les mêmes gestes sur les deux bases, dans une seule transaction."""
+
+    def __init__(self, conn):
+        self._conn = conn
+
+    async def lire(self, sql: str, params: tuple = ()) -> list[dict]:
+        if USE_POSTGRES:
+            return [dict(r) for r in await self._conn.fetch(database._to_pg(sql), *params)]
+        async with self._conn.execute(sql, params) as c:
+            return [dict(r) for r in await c.fetchall()]
+
+    async def ecrire(self, sql: str, params: tuple = ()) -> int:
+        """Le nombre de lignes touchées."""
+        if USE_POSTGRES:
+            # asyncpg rend « UPDATE 1 », « INSERT 0 1 ».
+            fin = (await self._conn.execute(database._to_pg(sql), *params)).split()[-1]
+            return int(fin) if fin.isdigit() else 0
+        async with self._conn.execute(sql, params) as c:
+            return max(0, c.rowcount)
+
+    async def inserer(self, sql: str, params: tuple = ()) -> int:
+        """L'identifiant de la ligne créée."""
+        if USE_POSTGRES:
+            return int(await self._conn.fetchval(database._to_pg(sql) + " RETURNING id", *params))
+        async with self._conn.execute(sql, params) as c:
+            return int(c.lastrowid)
+
+    async def verrouiller(self, user_id: str) -> float | None:
+        """Le solde, réservé jusqu'à la fin de la transaction. None : pas de portefeuille."""
+        r = await self.lire("SELECT balance FROM wallet WHERE user_id = ?"
+                            + (" FOR UPDATE" if USE_POSTGRES else ""), (user_id,))
+        return float(r[0]["balance"] or 0) if r else None
+
+
+@asynccontextmanager
+async def transaction():
+    """Tout passe, ou rien : une exception annule."""
+    await database.init_web_tables()
+    if USE_POSTGRES:
+        pool = await database._get_pool()
+        async with pool.acquire() as conn:
+            async with conn.transaction():
+                yield _Transaction(conn)
+        return
+    import aiosqlite
+    async with aiosqlite.connect(database.DATABASE_PATH, timeout=15, isolation_level=None) as conn:
+        conn.row_factory = aiosqlite.Row
+        # IMMEDIATE : le verrou d'écriture est pris dès la première lecture.
+        await conn.execute("BEGIN IMMEDIATE")
+        try:
+            yield _Transaction(conn)
+        except BaseException:
+            await conn.rollback()
+            raise
+        await conn.commit()
+
+
+OUVERTES = "status = 'open' AND (archived IS NULL OR archived = 0)"
+
+
+async def creer_portefeuille(user_id: str) -> None:
+    """Le portefeuille d'un compte qui n'en a pas. Deux appels ensemble n'en font qu'un.
+
+    Le compte doit exister encore : une page restée ouverte pendant la suppression
+    redonnait un portefeuille à un compte effacé."""
+    await execute_write(
+        "INSERT INTO wallet (user_id, balance, currency, created_at) "
+        "SELECT CAST(? AS TEXT), CAST(? AS FLOAT), 'USD', CAST(? AS TEXT) FROM web_users WHERE id = ? "
+        "ON CONFLICT DO NOTHING",
+        (user_id, await capital_de_depart(), datetime.now(timezone.utc).isoformat(), int(user_id.removeprefix("web_"))))
+
+
+def refus_limite(maxi: int) -> Refus:
+    return Refus(403, f"Limite de positions atteinte ({maxi}). Passez Premium pour en ouvrir plus.", "limite")
+
+
+def refus_solde(total: float, frais: float, solde: float) -> Refus:
+    return Refus(400, f"Solde insuffisant : il faut {fmt_eur(total)}"
+                 + (f" (dont {fmt_eur(frais)} de frais)" if frais else "")
+                 + f", le solde est de {fmt_eur(solde)}.", "solde")
+
+
+async def inscrire_position(tx: _Transaction, user_id: str, pos: dict, maxi: int) -> tuple[int, float]:
+    """Débite le solde et crée la position, d'un bloc. Rend son identifiant et le nouveau solde.
+
+    Le solde et le nombre de positions sont relus ICI, portefeuille verrouillé : ce
+    que la route a vérifié avant de demander le cours a pu changer entre-temps."""
+    frais = pos["frais"]
+    total = round(pos["amount"] + frais, 2)
+    solde = await tx.verrouiller(user_id)
+    n = await tx.lire(f"SELECT COUNT(*) AS n FROM positions WHERE user_id = ? AND {OUVERTES}", (user_id,))
+    if int(n[0]["n"]) >= maxi:
+        raise refus_limite(maxi)
+    # Au centime, comme à l'écran : 9 999,999999 € paient 10 000 €.
+    touche = await tx.ecrire(
+        "UPDATE wallet SET balance = CASE WHEN balance > ? THEN balance - ? ELSE 0 END "
+        "WHERE user_id = ? AND balance >= ?", (total, total, user_id, total - 0.005))
+    if touche != 1:
+        raise refus_solde(total, frais, solde or 0.0)
+    pid = await tx.inserer(
+        """INSERT INTO positions
+           (user_id, symbol, direction, entry_price, quantity, amount, leverage,
+            take_profit, stop_loss, status, created_at,
+            instrument, unites, prix_unitaire, parite, barriere, frais_ordre, frais_payes)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (user_id, pos["symbol"], pos["direction"], pos["entry_price"], pos["quantity"], pos["amount"],
+         pos["leverage"], pos["take_profit"], pos["stop_loss"], pos["created_at"], pos["instrument"],
+         pos.get("unites"), pos.get("prix_unitaire"), pos.get("parite"), pos.get("barriere"), frais, frais))
+    return pid, float((await tx.lire("SELECT balance FROM wallet WHERE user_id = ?", (user_id,)))[0]["balance"])
+
+
+async def inscrire_cloture(tx: _Transaction, user_id: str, pid: int, sortie_a: float, realise: float,
+                           frais: float, credit: float, quand: str) -> bool:
+    """Ferme la position et crédite le solde, d'un bloc.
+
+    False : quelqu'un d'autre l'a déjà fermée, et rien n'est crédité. Une position
+    archivée (« Recommencer ») ne rend plus d'argent non plus."""
+    touche = await tx.ecrire(
+        f"""UPDATE positions
+           SET status = 'closed', exit_price = ?, realized_pnl = ?, closed_at = ?,
+               frais_payes = COALESCE(frais_payes, 0) + ?
+           WHERE id = ? AND user_id = ? AND {OUVERTES}""",
+        (sortie_a, realise, quand, frais, pid, user_id))
+    if touche != 1:
+        return False
+    await tx.ecrire("UPDATE wallet SET balance = balance + ? WHERE user_id = ?", (credit, user_id))
+    return True
 
 
 class OpenPositionRequest(BaseModel):
@@ -230,38 +374,26 @@ async def _execute_levels(user_id, positions: list, numeric_id=None) -> list:
         # laisserait un solde négatif que rien ne permet de rattraper.
         credit = max(0.0, amount + brut - sortie)
 
-        await execute_write(
-            """UPDATE positions
-               SET status = 'closed', exit_price = ?, realized_pnl = ?,
-                   closed_at = ?, frais_payes = COALESCE(frais_payes, 0) + ?
-               WHERE id = ? AND status = 'open'""",
-            (_px(level), round(realized, 4), now, sortie, pos["id"]),
-        )
-
         # ── QUI A REELLEMENT FERME LA POSITION ? ─────────────────────────
         #
         # L'écran appelle /balance ET /positions en parallèle, et les deux
-        # exécutent les niveaux. Le « AND status = 'open' » garantit qu'un
-        # seul UPDATE porte, mais RIEN ne vérifiait lequel : les deux appels
-        # créditaient le solde, envoyaient une notification et écrivaient au
-        # journal. Constaté à l'écran : deux notifications identiques « Stop
-        # touché sur TRX-USD », à la même seconde, pour une seule position.
-        #
-        # L'horodatage sert de jeton : deux appels concurrents écrivent des
-        # instants différents à la microseconde près, donc un seul se
-        # reconnaît dans la valeur finalement enregistrée. Le perdant n'a rien
-        # à faire — la position est fermée, et bien fermée.
-        verif = await execute_query(
-            "SELECT closed_at FROM positions WHERE id = ?", (pos["id"],)
-        )
-        if not verif or str(verif[0].get("closed_at")) != now:
+        # exécutent les niveaux ; la veille du serveur aussi. On a vu deux
+        # notifications identiques, à la même seconde, pour une position. Seul
+        # celui dont la clôture a porté crédite, prévient et écrit au journal.
+        async with transaction() as tx:
+            await tx.verrouiller(user_id)
+            # Le stop a pu être déplacé pendant qu'on lisait les cours : on ne
+            # ferme pas sur un niveau que la personne vient de changer.
+            encore = await tx.lire("SELECT stop_loss, take_profit FROM positions WHERE id = ?", (pos["id"],))
+            if not encore or (encore[0]["stop_loss"], encore[0]["take_profit"]) != (sl, tp):
+                continue
+            ferme = await inscrire_cloture(tx, user_id, pos["id"], _px(level), round(realized, 4),
+                                           sortie, round(credit, 4), now)
+        if not ferme:
+            # Le perdant n'a rien à faire : la position est fermée, et bien fermée.
             pos["status"] = "closed"
             continue
 
-        await execute_write(
-            "UPDATE wallet SET balance = balance + ? WHERE user_id = ?",
-            (round(credit, 4), user_id),
-        )
         pos["status"] = "closed"
         pos["closed_by"] = hit
 
@@ -313,6 +445,8 @@ async def _execute_levels(user_id, positions: list, numeric_id=None) -> list:
             "id": pos["id"],
             "symbol": pos["symbol"],
             "reason": hit,
+            "credit": round(credit, 4),
+            "frais_sortie": sortie,
             "exit_price": _px(level),
             "realized_pnl": round(realized, 4),
             "review": rev,
@@ -421,7 +555,7 @@ def _decrire_turbo(pos: dict, cours: float) -> None:
     pos["distance_barriere_pct"] = round(ecart / cours * 100, 2) if cours else None
 
 
-async def _price_positions(positions: list) -> list:
+async def _price_positions(positions: list, prices: dict | None = None) -> list:
     """Attach live price, P&L and availability to open positions.
 
     Shared by /balance and /positions on purpose. The two used to compute this
@@ -434,9 +568,10 @@ async def _price_positions(positions: list) -> list:
     if not positions:
         return positions
 
-    from ._prices import fetch_prices as fetch_prices_safe
-    symbols = list({pos["symbol"] for pos in positions})
-    prices = await fetch_prices_safe(symbols)
+    if prices is None:
+        from ._prices import fetch_prices as fetch_prices_safe
+        symbols = list({pos["symbol"] for pos in positions})
+        prices = await fetch_prices_safe(symbols)
 
     for pos in positions:
         p = prices.get(pos["symbol"])
@@ -500,13 +635,9 @@ async def get_wallet_balance(current_user: dict = Depends(get_current_user)):
 
     if not wallets:
         # Create default wallet
-        await execute_write(
-            """INSERT INTO wallet (user_id, balance, currency, created_at)
-               VALUES (?, 10000.0, 'USD', ?)""",
-            (user_id, datetime.now(timezone.utc).isoformat())
-        )
+        await creer_portefeuille(user_id)
         return {
-            "balance": 10000.0,
+            "balance": await capital_de_depart(),
             "currency": "USD",
             "total_pnl": 0.0,
             "positions_value": 0.0
@@ -670,10 +801,7 @@ async def open_position(
     count = open_positions[0]["count"] if open_positions else 0
 
     if count >= max_positions:
-        raise HTTPException(
-            status_code=403,
-            detail=f"Limite de positions atteinte ({max_positions}). Passez Premium pour en ouvrir plus."
-        )
+        raise refus_limite(max_positions)
 
     # Get current price (robust: Polygon/Twelve Data fallback)
     symbol = request.symbol.upper()
@@ -737,38 +865,19 @@ async def open_position(
     frais = cout.par_ordre(montant * levier)
     total = round(montant + frais, 2)
     if round(solde, 2) < total:
-        raise HTTPException(
-            status_code=400,
-            detail=(f"Solde insuffisant : il faut {fmt_eur(total)}"
-                    + (f" (dont {fmt_eur(frais)} de frais)" if frais else "")
-                    + f", le solde est de {fmt_eur(solde)}."),
-        )
+        raise refus_solde(total, frais, solde)
 
-    # Create position
     cree_le = datetime.now(timezone.utc).isoformat()
-    await execute_write(
-        """INSERT INTO positions
-           (user_id, symbol, direction, entry_price, quantity, amount, leverage,
-            take_profit, stop_loss, status, created_at,
-            instrument, unites, prix_unitaire, parite, barriere, frais_ordre, frais_payes)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (user_id, symbol, direction,
-         current_price, quantity, montant, levier,
-         request.take_profit, request.stop_loss, cree_le,
-         instrument,
-         turbo["unites"] if turbo else None,
-         turbo["prix_titre"] if turbo else None,
-         turbo["parite"] if turbo else None,
-         turbo["barriere"] if turbo else None,
-         frais, frais)
-    )
-
-    # Deduct from balance
-    new_balance = max(0.0, solde - total)
-    await execute_write(
-        "UPDATE wallet SET balance = ? WHERE user_id = ?",
-        (new_balance, user_id)
-    )
+    async with transaction() as tx:
+        _, new_balance = await inscrire_position(tx, user_id, {
+            "symbol": symbol, "direction": direction, "entry_price": current_price, "quantity": quantity,
+            "amount": montant, "leverage": levier, "take_profit": request.take_profit,
+            "stop_loss": request.stop_loss, "created_at": cree_le, "instrument": instrument,
+            "unites": turbo["unites"] if turbo else None,
+            "prix_unitaire": turbo["prix_titre"] if turbo else None,
+            "parite": turbo["parite"] if turbo else None,
+            "barriere": turbo["barriere"] if turbo else None,
+            "frais": frais}, max_positions)
 
     await _journal_ouverture(user_id, symbol, direction, current_price, quantity, montant, levier,
                              request.stop_loss, request.take_profit, cree_le, instrument)
@@ -798,7 +907,7 @@ async def close_position(
 
     # Get position
     positions = await execute_query(
-        "SELECT * FROM positions WHERE id = ? AND user_id = ? AND status = 'open'",
+        f"SELECT * FROM positions WHERE id = ? AND user_id = ? AND {OUVERTES}",
         (request.position_id, user_id)
     )
 
@@ -810,7 +919,13 @@ async def close_position(
     # Get current price
     prices = await fetch_prices([position["symbol"]])
     p = prices.get(position["symbol"], {})
-    exit_price = p.get("price") or position["entry_price"]
+    exit_price = p.get("price")
+    if not exit_price:
+        # Elle se fermait au prix d'ENTRÉE : une perte de 20 % disparaissait dès
+        # que la source de cours se taisait. Un prix inventé n'est pas un prix.
+        nom = SYMBOL_NAMES.get(position["symbol"], position["symbol"])
+        raise Refus(409, f"Le cours de {nom} n'arrive pas pour l'instant. La position reste ouverte : "
+                         "réessayez dans quelques minutes.", "prix")
 
     # Calculate P&L
     entry_price = position["entry_price"]
@@ -845,26 +960,14 @@ async def close_position(
     frais_entree = float(position.get("frais_payes") or 0)
     pnl = brut - frais_entree - sortie
 
-    # Update position
-    await execute_write(
-        """UPDATE positions
-           SET status = 'closed', exit_price = ?, realized_pnl = ?, closed_at = ?,
-               frais_payes = COALESCE(frais_payes, 0) + ?
-           WHERE id = ?""",
-        (exit_price, pnl, datetime.now(timezone.utc).isoformat(), sortie, request.position_id)
-    )
-
-    # Update balance
-    wallets = await execute_query(
-        "SELECT * FROM wallet WHERE user_id = ?",
-        (user_id,)
-    )
-
-    new_balance = wallets[0]["balance"] + max(0.0, amount + brut - sortie)
-    await execute_write(
-        "UPDATE wallet SET balance = ? WHERE user_id = ?",
-        (new_balance, user_id)
-    )
+    async with transaction() as tx:
+        await tx.verrouiller(user_id)
+        if not await inscrire_cloture(tx, user_id, position["id"], exit_price, pnl, sortie,
+                                      max(0.0, amount + brut - sortie), datetime.now(timezone.utc).isoformat()):
+            # Un double toucher, ou un stop arrivé en même temps : déjà vendue.
+            raise HTTPException(status_code=404, detail="Position not found")
+        r = await tx.lire("SELECT balance FROM wallet WHERE user_id = ?", (user_id,))
+        new_balance = float(r[0]["balance"]) if r else 0.0
 
     # Le même jugement que sur une clôture automatique, produit au même
     # endroit. L'écrire une seconde fois côté interface aurait garanti qu'au
@@ -1062,6 +1165,9 @@ def _validate_levels(direction: str, reference_price: float,
 
 
 class UpdatePositionRequest(BaseModel):
+    # NaN et l'infini refusés (voir OpenPositionRequest) : gardé sur une ligne, un
+    # stop NaN faisait répondre 500 au portefeuille et à l'espace entiers.
+    model_config = ConfigDict(allow_inf_nan=False)
     take_profit: Optional[float] = None
     stop_loss: Optional[float] = None
 
@@ -1076,17 +1182,21 @@ async def update_position(
     user_id = get_user_id(current_user)
 
     positions = await execute_query(
-        "SELECT * FROM positions WHERE id = ? AND user_id = ? AND status = 'open'",
+        f"SELECT * FROM positions WHERE id = ? AND user_id = ? AND {OUVERTES}",
         (position_id, user_id)
     )
     if not positions:
         raise HTTPException(status_code=404, detail="Position not found")
 
+    # Un niveau inchangé n'est pas rejugé : l'espace permet de remonter un stop
+    # au-dessus du prix d'achat pour protéger un gain, et changer seulement
+    # l'objectif d'une telle position était refusé ici.
     _validate_levels(positions[0]["direction"], float(positions[0]["entry_price"]),
-                     request.stop_loss, request.take_profit)
+                     None if request.stop_loss == positions[0]["stop_loss"] else request.stop_loss,
+                     None if request.take_profit == positions[0]["take_profit"] else request.take_profit)
 
     await execute_write(
-        "UPDATE positions SET take_profit = ?, stop_loss = ? WHERE id = ?",
+        "UPDATE positions SET take_profit = ?, stop_loss = ? WHERE id = ? AND status = 'open'",
         (request.take_profit, request.stop_loss, position_id)
     )
 
@@ -1134,30 +1244,18 @@ async def add_funds_to_wallet(
 
     user_id = get_user_id(current_user)
 
-    # Get or create wallet
-    wallets = await execute_query(
-        "SELECT * FROM wallet WHERE user_id = ?",
-        (user_id,)
-    )
-
-    ancien = wallets[0]["balance"] if wallets else 0.0
-    new_balance = ancien + request.amount
-
-    if new_balance < 0:
-        dispo = f"{ancien:,.2f}".replace(",", "\u202f").replace(".", ",")
-        raise HTTPException(status_code=400, detail=f"Il n'y a que {dispo} $ sur le compte.")
-
-    if not wallets:
-        await execute_write(
-            """INSERT INTO wallet (user_id, balance, currency, created_at)
-               VALUES (?, ?, 'USD', ?)""",
-            (user_id, new_balance, datetime.now(timezone.utc).isoformat())
-        )
-    else:
-        await execute_write(
-            "UPDATE wallet SET balance = ? WHERE user_id = ?",
-            (new_balance, user_id)
-        )
+    async with transaction() as tx:
+        solde = await tx.verrouiller(user_id)
+        ancien = solde or 0.0
+        new_balance = ancien + request.amount
+        if new_balance < 0:
+            dispo = f"{ancien:,.2f}".replace(",", "\u202f").replace(".", ",")
+            raise HTTPException(status_code=400, detail=f"Il n'y a que {dispo} $ sur le compte.")
+        if solde is None:
+            await tx.ecrire("INSERT INTO wallet (user_id, balance, currency, created_at) VALUES (?, ?, 'USD', ?)",
+                            (user_id, new_balance, datetime.now(timezone.utc).isoformat()))
+        else:
+            await tx.ecrire("UPDATE wallet SET balance = balance + ? WHERE user_id = ?", (request.amount, user_id))
 
     verbe = "retirés du" if request.amount < 0 else "ajoutés au"
     somme = f"{abs(request.amount):,.2f}".replace(",", "\u202f").replace(".", ",")
@@ -1258,27 +1356,19 @@ async def reset_wallet(current_user: dict = Depends(get_current_user)):
 
     depart = await capital_de_depart()
 
-    archivees = await execute_query(
-        "SELECT COUNT(*) as n FROM positions WHERE user_id = ? "
-        "AND (archived IS NULL OR archived = 0)",
-        (user_id,),
-    )
-    n = archivees[0]["n"] if archivees else 0
-
-    await execute_write(
-        "UPDATE positions SET archived = 1 WHERE user_id = ?", (user_id,)
-    )
-
-    wallets = await execute_query("SELECT * FROM wallet WHERE user_id = ?", (user_id,))
-    if wallets:
-        await execute_write(
-            "UPDATE wallet SET balance = ? WHERE user_id = ?", (depart, user_id)
-        )
-    else:
-        await execute_write(
-            "INSERT INTO wallet (user_id, balance, currency, created_at) VALUES (?, ?, 'USD', ?)",
-            (user_id, depart, datetime.now(timezone.utc).isoformat()),
-        )
+    # D'un bloc : un stop exécuté entre l'archivage et le solde laissait un
+    # compte neuf avec l'argent d'un ancien trade en plus.
+    async with transaction() as tx:
+        solde = await tx.verrouiller(user_id)
+        archivees = await tx.lire("SELECT COUNT(*) AS n FROM positions WHERE user_id = ? "
+                                  "AND (archived IS NULL OR archived = 0)", (user_id,))
+        n = archivees[0]["n"] if archivees else 0
+        await tx.ecrire("UPDATE positions SET archived = 1 WHERE user_id = ?", (user_id,))
+        if solde is None:
+            await tx.ecrire("INSERT INTO wallet (user_id, balance, currency, created_at) VALUES (?, ?, 'USD', ?)",
+                            (user_id, depart, datetime.now(timezone.utc).isoformat()))
+        else:
+            await tx.ecrire("UPDATE wallet SET balance = ? WHERE user_id = ?", (depart, user_id))
 
     return {"success": True, "balance": depart, "archived": n}
 

@@ -38,7 +38,9 @@ l'utilisateur a vue échouer.
 """
 
 import asyncio
+import json
 import os
+import re
 import time
 
 import httpx
@@ -168,6 +170,19 @@ def forget_model(provider: str) -> None:
     _state[provider].update(model=None, at=0.0, ttl=_TTL_FAIL)
 
 
+def code_d_erreur(body: str) -> str:
+    """Le code court d'un refus (« rate_limit_exceeded »), pour les journaux.
+    Jamais le reste : un fournisseur peut y recopier ce qu'il allait dire à la
+    personne, et une conversation n'a rien à faire dans un journal."""
+    try:
+        e = json.loads(body).get("error") or {}
+        code = e.get("code") or e.get("type") or ""
+    except (ValueError, AttributeError):
+        return ""
+    code = str(code)
+    return code if re.fullmatch(r"[A-Za-z0-9_.\-]{1,40}", code) else ""
+
+
 def is_model_error(status_code: int, body: str) -> bool:
     """Ce 404 est-il « ce modèle n'existe plus » plutôt qu'une route inconnue ?"""
     if status_code not in (400, 404, 422):
@@ -197,13 +212,13 @@ async def _call(provider: str, messages: list, temperature: float, max_tokens: i
         resp = await client.post(url, headers=headers,
                                  json={**base, "model": await resolve_model(provider)})
         if is_model_error(resp.status_code, resp.text):
-            print(f"[llm] {provider} refuse le modèle ({resp.text[:160]}) — re-résolution")
+            print(f"[llm] {provider} refuse le modèle ({code_d_erreur(resp.text) or resp.status_code}) — re-résolution")
             forget_model(provider)
             resp = await client.post(url, headers=headers,
                                      json={**base, "model": await resolve_model(provider)})
 
     if resp.status_code != 200:
-        raise LLMUnavailable(f"{provider} a répondu {resp.status_code}: {resp.text[:200]}")
+        raise LLMUnavailable(f"{provider} a répondu {resp.status_code} {code_d_erreur(resp.text)}".strip())
 
     try:
         return resp.json()["choices"][0]["message"]["content"]

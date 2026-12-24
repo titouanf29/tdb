@@ -53,6 +53,73 @@ def _taux(oui: int, total: int) -> dict:
     return {"oui": oui, "total": total, "taux": round(oui / total * 100, 1) if total else None}
 
 
+# En dessous, un pourcentage tromperait : on écrit « 3 sur 7 ».
+PETIT_NOMBRE = 20
+SEMAINES_MONTREES = 12
+# Les trois retours : (clé, premier jour, dernier jour) après l'inscription.
+RETOURS = (("lendemain", 1, 1), ("jours_7", 6, 8), ("jours_30", 28, 32))
+
+
+def _case(oui: int, total: int, inscrits: int) -> dict:
+    """Une case du tableau. « pas_encore » : des gens se sont inscrits, mais le
+    délai n'est écoulé pour aucun d'eux."""
+    etat = "vide" if not inscrits else "pas_encore" if not total else "ok"
+    return {**_taux(oui, total), "etat": etat, "petit": 0 < total < PETIT_NOMBRE}
+
+
+def par_semaine_d_inscription(inscrits: list[dict], venues: dict[int, set[date]], debut: str | None,
+                              aujourdhui: date | None = None) -> list[dict]:
+    """Par semaine d'inscription (du lundi au dimanche, à Paris), la part des
+    gens revenus le lendemain, à 7 jours et à 30 jours. `venues` : les jours où
+    chacun est venu (services/usages.py). La plus récente d'abord."""
+    aujourdhui = aujourdhui or aujourdhui_paris()
+    debut_j = _jour(debut) if debut else None
+    if not debut_j:
+        return []
+    lundi = aujourdhui - timedelta(days=aujourdhui.weekday())
+    groupes: dict[date, list[tuple[int, date]]] = defaultdict(list)
+    for u in inscrits:
+        j = _jour(u["created_at"])
+        if j and j >= debut_j:
+            groupes[j - timedelta(days=j.weekday())].append((int(u["id"]), j))
+    semaines = []
+    for k in range(SEMAINES_MONTREES):
+        d0 = lundi - timedelta(weeks=k)
+        gens = groupes.get(d0, [])
+        if not gens and d0 + timedelta(days=6) < debut_j:
+            break
+        ligne = {"debut": d0.isoformat(), "inscrits": len(gens)}
+        for cle, de, a in RETOURS:
+            # Le dernier jour doit être fini : inscrit hier, on a encore la soirée pour revenir « le lendemain ».
+            attendus = [(uid, j) for uid, j in gens if j + timedelta(days=a) < aujourdhui]
+            revenus = sum(1 for uid, j in attendus
+                          if any(j + timedelta(days=n) in venues.get(uid, ()) for n in range(de, a + 1)))
+            ligne[cle] = _case(revenus, len(attendus), len(gens))
+        semaines.append(ligne)
+    return semaines
+
+
+def chemin(inscrits: list[dict], venues: dict[int, set[date]], ont_lu: set[int], ont_achete: set[int],
+           debut: str | None) -> dict:
+    """Le chemin d'arrivée : inscrit, première leçon, premier achat fictif,
+    revenu un autre jour. Chaque étape compte toute personne qui l'a franchie,
+    même dans le désordre."""
+    debut_j = _jour(debut) if debut else None
+    gens = {int(u["id"]): j for u in inscrits if (j := _jour(u["created_at"])) and debut_j and j >= debut_j}
+    n = len(gens)
+
+    def etape(cle: str, libelle: str, combien: int) -> dict:
+        return {"cle": cle, "libelle": libelle, **_case(combien, n, n)}
+
+    return {"inscrits": n, "etapes": [
+        etape("inscrit", "Se sont inscrits", n),
+        etape("lecon", "Ont suivi une leçon", len(ont_lu & gens.keys())),
+        etape("achat", "Ont fait un achat fictif", len(ont_achete & gens.keys())),
+        etape("retour", "Sont revenus un autre jour",
+              sum(1 for uid, j in gens.items() if any(v > j for v in venues.get(uid, ())))),
+    ]}
+
+
 def calculer(inscrits: list[dict], gestes: list[dict], abonnes: set[int], debut: str | None,
              aujourdhui: date | None = None) -> dict:
     """`inscrits` : {id, created_at} ; `gestes` : {user_id, type, jour, cree_le} ;

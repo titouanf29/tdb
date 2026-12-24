@@ -96,7 +96,7 @@ export function Comms() {
           : "Une note qui s'ajoute à l'historique des versions. Pour le permanent : ce qui a changé."}
         aside={
           <SegmentedControl
-            size="sm"
+            size="md"
             options={[
               { value: "annonce", label: "Annonce" },
               { value: "version", label: "Note de version" },
@@ -118,7 +118,7 @@ export function Comms() {
             <div>
               <Text size="caption" className="mb-2">Ton</Text>
               <SegmentedControl
-                size="sm"
+                size="md"
                 options={[
                   { value: "info", label: "Information" },
                   { value: "warning", label: "Avertissement" },

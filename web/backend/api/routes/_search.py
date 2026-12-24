@@ -46,18 +46,22 @@ from difflib import SequenceMatcher
 _NON_ALNUM = re.compile(r"[^a-z0-9]+")
 
 
+def _sans_accent(t: str) -> str:
+    # « œ » n'est pas une lettre accentuée : sans ces deux remplacements il
+    # disparaissait, et « bœuf » devenait « buf ».
+    t = (t or "").lower().replace("œ", "oe").replace("æ", "ae")
+    t = unicodedata.normalize("NFD", t)
+    return "".join(c for c in t if unicodedata.category(c) != "Mn")
+
+
 def normaliser(t: str) -> str:
     """La forme comparable d'un texte : sans accent, sans ponctuation, sans espace."""
-    t = unicodedata.normalize("NFD", (t or "").lower())
-    t = "".join(c for c in t if unicodedata.category(c) != "Mn")
-    return _NON_ALNUM.sub("", t)
+    return _NON_ALNUM.sub("", _sans_accent(t))
 
 
 def mots(t: str) -> list[str]:
     """Les mots d'un texte, normalisés un par un — pour « air liquide »."""
-    t = unicodedata.normalize("NFD", (t or "").lower())
-    t = "".join(c for c in t if unicodedata.category(c) != "Mn")
-    return [m for m in _NON_ALNUM.split(t) if m]
+    return [m for m in _NON_ALNUM.split(_sans_accent(t)) if m]
 
 
 # ── Les noms d'usage ────────────────────────────────────────────────────────
@@ -101,6 +105,13 @@ ALIAS: dict[str, str] = {
     # Cryptos par leur ticker parlé
     "bitcoin": "BTC-USD", "btc": "BTC-USD",
     "ethereum": "ETH-USD", "eth": "ETH-USD", "ether": "ETH-USD",
+    "polygon": "POL28321-USD", "matic": "POL28321-USD", "fantom": "S32684-USD",
+    # Les devises, par leur nom seul : la paire que l'on regarde d'abord
+    "euro": "EURUSD=X", "eurodollar": "EURUSD=X", "dollar": "EURUSD=X",
+    "livresterling": "GBPUSD=X", "sterling": "GBPUSD=X",
+    "yen": "USDJPY=X", "francsuisse": "USDCHF=X",
+    # Les anciens symboles, pour qui les connaît encore
+    "kospi": "^KS11", "ftsemib": "FTSEMIB.MI", "square": "XYZ", "sq": "XYZ",
 }
 
 # Une faute doit rester une faute : en dessous, on ne devine pas.

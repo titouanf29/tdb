@@ -53,7 +53,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 limiter = Limiter(key_func=cle_client)
 
-_SYMBOL_RE = re.compile(r'^[\^A-Z0-9.\-=]{1,30}$')
+_SYMBOL_RE = re.compile(r'^[\^A-Z0-9.\-=]{1,30}\Z')
 
 
 def _safe(value, default=None, ndigits=None):

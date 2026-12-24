@@ -1,13 +1,20 @@
 """
 Market data routes
 """
+import asyncio
+import json
 import logging
 import re
 import sys
+import time
 import httpx
+from datetime import datetime, time as heure_du_jour, timezone
 from pathlib import Path
 from typing import Optional
-from fastapi import APIRouter, HTTPException, Query, Depends, Request
+from zoneinfo import ZoneInfo
+
+import numpy as np
+from fastapi import APIRouter, HTTPException, Query, Depends, Request, Response
 from pydantic import BaseModel
 from slowapi import Limiter
 from ..limite import cle_client  # voir limite.py
@@ -20,6 +27,8 @@ from config import MARKETS
 
 from ..database import execute_query, execute_write
 from ._search import chercher, preparer
+from ._seances import cadran_du_jour, horaire_de, jour_de_seance
+from ._universe import EXTRA_CRYPTO, PLACES, STABLECOINS, classify, extend_market
 from ._figures import (detecter as detecter_figures, verdict as verdict_figure,
                        BASE_HAUSSE_20, ECHANTILLON_MINI, MESURE as MESURE_FIGURES,
                        STATISTIQUES as STATS_FIGURES)
@@ -43,7 +52,9 @@ from .auth import get_current_user
 
 router = APIRouter()
 limiter = Limiter(key_func=cle_client)
-_SYMBOL_RE = re.compile(r'^[\^A-Z0-9.\-=]{1,30}$')
+# Un symbole de cotation, rien d'autre : il part dans l'adresse d'une requête.
+# `\Z` et non `$`, qui laisse passer un retour à la ligne final.
+_SYMBOL_RE = re.compile(r'^\^?[A-Z0-9][A-Z0-9.\-=]{0,29}\Z')
 
 # Human-readable names — covers ALL registered MARKETS assets (~800 symbols)
 SYMBOL_NAMES: dict = {
@@ -51,7 +62,7 @@ SYMBOL_NAMES: dict = {
     "^FCHI": "CAC 40", "^SBF120": "SBF 120", "^GDAXI": "DAX 40", "^FTSE": "FTSE 100",
     "^AEX": "AEX Amsterdam", "^BFX": "BEL 20", "^IBEX": "IBEX 35", "^FTSEMIB": "FTSE MIB",
     "^SSMI": "SMI Suisse", "^STOXX50E": "Euro Stoxx 50", "^GSPC": "S&P 500", "^DJI": "Dow Jones",
-    "^IXIC": "NASDAQ Composite", "^RUT": "Russell 2000", "^VIX": "VIX Volatilite",
+    "^IXIC": "NASDAQ Composite", "^RUT": "Russell 2000", "^VIX": "VIX, la volatilité",
     "^N225": "Nikkei 225", "^HSI": "Hang Seng", "000001.SS": "Shanghai Composite",
     "^KOSPI": "KOSPI Corée du Sud", "^BSESN": "BSE Sensex Inde",
     # ---- ETFs USA ----
@@ -70,20 +81,20 @@ SYMBOL_NAMES: dict = {
     "AI.PA": "Air Liquide", "AIR.PA": "Airbus", "ALO.PA": "Alstom", "MT.AS": "ArcelorMittal",
     "CS.PA": "AXA", "BNP.PA": "BNP Paribas", "EN.PA": "Bouygues", "CAP.PA": "Capgemini",
     "CA.PA": "Carrefour", "SGO.PA": "Saint-Gobain", "ACA.PA": "Crédit Agricole", "BN.PA": "Danone",
-    "DSY.PA": "Dassault Systemes", "EDEN.PA": "Edenred", "ENGI.PA": "Engie",
-    "EL.PA": "EssilorLuxottica", "ERF.PA": "Eurofins Scientific", "RMS.PA": "Hermes International",
-    "KER.PA": "Kering", "LR.PA": "Legrand", "OR.PA": "L'Oreal", "MC.PA": "LVMH",
+    "DSY.PA": "Dassault Systèmes", "EDEN.PA": "Edenred", "ENGI.PA": "Engie",
+    "EL.PA": "EssilorLuxottica", "ERF.PA": "Eurofins Scientific", "RMS.PA": "Hermès",
+    "KER.PA": "Kering", "LR.PA": "Legrand", "OR.PA": "L'Oréal", "MC.PA": "LVMH",
     "ML.PA": "Michelin", "ORA.PA": "Orange", "RI.PA": "Pernod Ricard", "PUB.PA": "Publicis Groupe",
     "RNO.PA": "Renault", "SAF.PA": "Safran", "SAN.PA": "Sanofi", "SU.PA": "Schneider Electric",
     "GLE.PA": "Société Générale", "STLA": "Stellantis", "STM.PA": "STMicroelectronics",
     "HO.PA": "Thales", "TTE.PA": "TotalEnergies", "URW.PA": "Unibail-Rodamco-Westfield",
     "VIE.PA": "Veolia", "DG.PA": "Vinci", "VIV.PA": "Vivendi", "SW.PA": "Sodexo",
     # ---- France SBF 120 ----
-    "AF.PA": "Air France-KLM", "AM.PA": "Dassault Aviation", "BIM.PA": "BioMerieux",
+    "AF.PA": "Air France-KLM", "AM.PA": "Dassault Aviation", "BIM.PA": "bioMérieux",
     "BVI.PA": "Bureau Veritas", "CNP.PA": "CNP Assurances", "DEC.PA": "JCDecaux",
-    "FDJ.PA": "Francaise des Jeux", "GTT.PA": "GTT", "ILD.PA": "Iliad", "NK.PA": "Imerys",
+    "FDJ.PA": "Française des Jeux", "GTT.PA": "GTT", "ILD.PA": "Iliad", "NK.PA": "Imerys",
     "NEX.PA": "Nexans", "RUI.PA": "Rubis", "SEB.PA": "SEB", "TFI.PA": "TF1",
-    "TKO.PA": "Technip Énergies", "UBI.PA": "Ubisoft", "ATOS.PA": "Atos", "COFA.PA": "Coface",
+    "TKO.PA": "Tikehau Capital", "TE.PA": "Technip Énergies", "UBI.PA": "Ubisoft", "ATOS.PA": "Atos", "COFA.PA": "Coface",
     # ---- Netherlands AEX ----
     "ASML.AS": "ASML Holding", "ADYEN.AS": "Adyen", "HEIA.AS": "Heineken", "SHEL.AS": "Shell",
     "INGA.AS": "ING Groep", "WKL.AS": "Wolters Kluwer", "NN.AS": "NN Group", "AGN.AS": "Aegon",
@@ -98,15 +109,15 @@ SYMBOL_NAMES: dict = {
     "PROX.BR": "Proximus", "SOF.BR": "Sofina", "UMI.BR": "Umicore", "WDP.BR": "Warehouses De Pauw",
     "SOLB.BR": "Solvay", "MELE.BR": "Melexis",
     # ---- Portugal PSI ----
-    "EDP.LS": "EDP", "GALP.LS": "Galp Energia", "JMT.LS": "Jeronimo Martins",
-    "NOS.LS": "NOS", "SON.LS": "Sonae", "BCP.LS": "Banco Comercial Portugues",
-    "EDPR.LS": "EDP Renovaveis",
+    "EDP.LS": "EDP", "GALP.LS": "Galp Energia", "JMT.LS": "Jerónimo Martins",
+    "NOS.LS": "NOS", "SON.LS": "Sonae", "BCP.LS": "Banco Comercial Português",
+    "EDPR.LS": "EDP Renováveis",
     # ---- Germany DAX 40 ----
     "ADS.DE": "Adidas", "ALV.DE": "Allianz", "BAS.DE": "BASF", "BAYN.DE": "Bayer",
     "BEI.DE": "Beiersdorf", "BMW.DE": "BMW", "BNR.DE": "Brenntag", "CON.DE": "Continental",
-    "DTG.DE": "Daimler Truck", "DBK.DE": "Deutsche Bank", "DB1.DE": "Deutsche Borse",
+    "DTG.DE": "Daimler Truck", "DBK.DE": "Deutsche Bank", "DB1.DE": "Deutsche Börse",
     "DHL.DE": "DHL Group", "DTE.DE": "Deutsche Telekom", "EOAN.DE": "E.ON", "FRE.DE": "Fresenius",
-    "HNR1.DE": "Hannover Ruck", "HEIDELG.DE": "HeidelbergMaterials", "HEN3.DE": "Henkel",
+    "HNR1.DE": "Hannover Rück", "HEIDELG.DE": "Heidelberg Materials", "HEN3.DE": "Henkel",
     "IFX.DE": "Infineon Technologies", "MBG.DE": "Mercedes-Benz", "MRK.DE": "Merck KGaA",
     "MTX.DE": "MTU Aero Engines", "MUV2.DE": "Munich Re", "P911.DE": "Porsche AG",
     "PAH3.DE": "Porsche SE", "QIA.DE": "Qiagen", "RHM.DE": "Rheinmetall", "RWE.DE": "RWE",
@@ -134,7 +145,7 @@ SYMBOL_NAMES: dict = {
     "ITX.MC": "Inditex Zara", "IBE.MC": "Iberdrola", "SAN.MC": "Banco Santander",
     "BBVA.MC": "BBVA", "CLNX.MC": "Cellnex Telecom", "CABK.MC": "CaixaBank",
     "FER.MC": "Ferrovial", "ACS.MC": "ACS", "REP.MC": "Repsol", "ELE.MC": "Endesa",
-    "REE.MC": "Red Electrica", "AMS.MC": "Amadeus IT", "MAP.MC": "MAPFRE",
+    "REE.MC": "Red Eléctrica", "AMS.MC": "Amadeus IT", "MAP.MC": "MAPFRE",
     "NTGY.MC": "Naturgy", "SAB.MC": "Banco Sabadell", "GRF.MC": "Grifols",
     "IAG.MC": "IAG", "ANA.MC": "Acciona", "IDR.MC": "Indra Sistemas",
     # ---- Italy FTSE MIB ----
@@ -145,11 +156,11 @@ SYMBOL_NAMES: dict = {
     "NEXI.MI": "Nexi", "CPR.MI": "Campari", "SRG.MI": "Snam", "TRN.MI": "Terna",
     "BAMI.MI": "Banco BPM", "STLAM.MI": "Stellantis",
     # ---- Switzerland SMI ----
-    "NESN.SW": "Nestle", "NOVN.SW": "Novartis", "ROG.SW": "Roche", "UBSG.SW": "UBS Group",
+    "NESN.SW": "Nestlé", "NOVN.SW": "Novartis", "ROG.SW": "Roche", "UBSG.SW": "UBS Group",
     "ZURN.SW": "Zurich Insurance", "ABBN.SW": "ABB", "CFR.SW": "Richemont",
     "LONN.SW": "Lonza Group", "SIKA.SW": "Sika", "PGHN.SW": "Partners Group",
-    "KNIN.SW": "Kuhne+Nagel", "GIVN.SW": "Givaudan", "SREN.SW": "Swiss Re",
-    "HOLN.SW": "Holcim", "GEBN.SW": "Geberit", "SOON.SW": "Sonova", "LISN.SW": "Lindt & Sprungli",
+    "KNIN.SW": "Kühne+Nagel", "GIVN.SW": "Givaudan", "SREN.SW": "Swiss Re",
+    "HOLN.SW": "Holcim", "GEBN.SW": "Geberit", "SOON.SW": "Sonova", "LISN.SW": "Lindt & Sprüngli",
     # ---- USA Tech / Mega Cap ----
     "AAPL": "Apple", "MSFT": "Microsoft", "NVDA": "Nvidia", "GOOGL": "Alphabet A",
     "GOOG": "Alphabet C", "AMZN": "Amazon", "META": "Meta Platforms", "TSLA": "Tesla",
@@ -183,7 +194,7 @@ SYMBOL_NAMES: dict = {
     # ---- USA Telecom / Media ----
     "T": "AT&T", "VZ": "Verizon", "TMUS": "T-Mobile US", "CMCSA": "Comcast",
     "DIS": "Walt Disney", "CHTR": "Charter Communications", "WBD": "Warner Bros Discovery",
-    "PARA": "Paramount Global", "FOX": "Fox Corp B", "FOXA": "Fox Corp A",
+    "PARA": "Parabolic Technologies", "FOX": "Fox Corp B", "FOXA": "Fox Corp A",
     # ---- USA Finance / Banques ----
     "JPM": "JPMorgan Chase", "BAC": "Bank of America", "WFC": "Wells Fargo",
     "GS": "Goldman Sachs", "MS": "Morgan Stanley", "C": "Citigroup",
@@ -223,7 +234,7 @@ SYMBOL_NAMES: dict = {
     "MKC": "McCormick", "SJM": "J.M. Smucker", "HRL": "Hormel Foods",
     "TSN": "Tyson Foods", "CL": "Colgate-Palmolive", "KMB": "Kimberly-Clark",
     "CHD": "Church & Dwight", "CLX": "Clorox", "MNST": "Monster Beverage",
-    "PM": "Philip Morris", "MO": "Altria Group", "EL": "Estee Lauder",
+    "PM": "Philip Morris", "MO": "Altria Group", "EL": "Estée Lauder",
     "WMT": "Walmart", "COST": "Costco", "TGT": "Target", "HD": "Home Depot",
     "LOW": "Lowe's", "EBAY": "eBay", "ETSY": "Etsy", "W": "Wayfair",
     "ULTA": "Ulta Beauty", "TJX": "TJX Companies", "ROST": "Ross Stores",
@@ -321,9 +332,9 @@ SYMBOL_NAMES: dict = {
     # ---- Crypto ----
     "BTC-USD": "Bitcoin", "ETH-USD": "Ethereum", "BNB-USD": "BNB Binance Coin",
     "XRP-USD": "XRP Ripple", "SOL-USD": "Solana", "ADA-USD": "Cardano",
-    "DOGE-USD": "Dogecoin", "TRX-USD": "TRON", "TON-USD": "Toncoin", "AVAX-USD": "Avalanche",
+    "DOGE-USD": "Dogecoin", "TRX-USD": "TRON", "TON-USD": "TON Token", "AVAX-USD": "Avalanche",
     "DOT-USD": "Polkadot", "MATIC-USD": "Polygon MATIC", "ATOM-USD": "Cosmos",
-    "NEAR-USD": "NEAR Protocol", "APT-USD": "Aptos", "ARB-USD": "Arbitrum",
+    "NEAR-USD": "NEAR Protocol", "APT-USD": "Aptos", "ARB-USD": "ARbit",
     "OP-USD": "Optimism", "SUI-USD": "Sui", "SEI-USD": "Sei", "INJ-USD": "Injective",
     "UNI-USD": "Uniswap", "LINK-USD": "Chainlink", "AAVE-USD": "Aave",
     "MKR-USD": "Maker", "CRV-USD": "Curve DAO", "COMP-USD": "Compound",
@@ -340,12 +351,33 @@ SYMBOL_NAMES: dict = {
     "CL=F": "Pétrole brut WTI", "NG=F": "Gaz naturel", "BZ=F": "Pétrole Brent",
     "RB=F": "Essence RBOB", "HO=F": "Fioul domestique", "GC=F": "Or",
     "SI=F": "Argent", "PL=F": "Platine", "PA=F": "Palladium",
-    "HG=F": "Cuivre", "ALI=F": "Aluminium", "ZN=F": "Zinc",
-    "PB=F": "Plomb", "NI=F": "Nickel", "ZC=F": "Mais", "ZW=F": "Blé",
+    "HG=F": "Cuivre", "ALI=F": "Aluminium", "ZN=F": "Obligation américaine à 10 ans",
+    "PB=F": "Plomb", "NI=F": "Nickel", "ZC=F": "Maïs", "ZW=F": "Blé",
     "ZS=F": "Soja", "KC=F": "Café", "SB=F": "Sucre", "CT=F": "Coton",
-    "CC=F": "Cacao", "OJ=F": "Jus d'orange", "LBS=F": "Bois d'oeuvre",
-    "LE=F": "Boeuf vif", "GF=F": "Boeuf engraissement", "HE=F": "Porc maigre",
+    "CC=F": "Cacao", "OJ=F": "Jus d'orange", "LBS=F": "Bois d'œuvre",
+    "LE=F": "Bœuf vif", "GF=F": "Bœuf à l'engrais", "HE=F": "Porc maigre",
+    "LBR=F": "Bois d'œuvre",
+    # ---- Devises : la première contre la seconde ----
+    "EURUSD=X": "Euro/dollar", "GBPUSD=X": "Livre/dollar", "USDJPY=X": "Dollar/yen",
+    "USDCHF=X": "Dollar/franc suisse", "AUDUSD=X": "Dollar australien/dollar",
+    "USDCAD=X": "Dollar/dollar canadien", "NZDUSD=X": "Dollar néo-zélandais/dollar",
+    "EURGBP=X": "Euro/livre",
+    # ---- Les symboles d'aujourd'hui d'actifs qui en ont changé (voir REMPLACES) ----
+    "^KS11": "KOSPI Corée du Sud", "FTSEMIB.MI": "FTSE MIB", "STMPA.PA": "STMicroelectronics",
+    "FDJU.PA": "FDJ United", "SK.PA": "SEB", "ATO.PA": "Atos", "SHELL.AS": "Shell", "APAM.AS": "Aperam",
+    "HEI.DE": "Heidelberg Materials", "FLUT": "Flutter Entertainment", "RED.MC": "Redeia",
+    "STMMI.MI": "STMicroelectronics", "ROP.SW": "Roche", "XYZ": "Block", "MRSH": "Marsh McLennan",
+    "FISV": "Fiserv", "P": "Everpure", "EXE": "Expand Energy", "IEX": "IDEX Corp",
+    "XIFR": "XPLR Infrastructure", "TMPV.NS": "Tata Motors Voitures", "TMCV.NS": "Tata Motors Utilitaires",
+    "ZM": "Zoom",
+    "POL28321-USD": "Polygon", "APT21794-USD": "Aptos", "ARB11841-USD": "Arbitrum",
+    "SUI20947-USD": "Sui", "UNI7083-USD": "Uniswap", "COMP5692-USD": "Compound",
+    "GRT6719-USD": "The Graph", "RENDER-USD": "Render", "S32684-USD": "Sonic (ex-Fantom)",
 }
+# Les cryptos ajoutées par le site (voir _universe.py) ont leur nom là-bas : sans
+# cette ligne, dix-sept d'entre elles s'affichaient sous leur symbole.
+for _s, _n in EXTRA_CRYPTO.items():
+    SYMBOL_NAMES.setdefault(_s, _n)
 
 
 class AssetRequestCreate(BaseModel):
@@ -459,8 +491,6 @@ async def get_markets():
     is a minute of scanning — the user should see that before spending their
     one daily scan on it rather than after.
     """
-    from ._universe import extend_market
-
     out, union = [], set()
     for key, market in MARKETS.items():
         assets = extend_market(key, list(market["assets"]))
@@ -475,28 +505,138 @@ async def get_markets():
     return {"markets": out, "all_asset_count": len(union)}
 
 
-# ── L'index de recherche ─────────────────────────────────────────────────────
+# ── Le catalogue ─────────────────────────────────────────────────────────────
 #
-# Construit une fois au premier appel : le catalogue ne change pas entre deux
-# requêtes, et normaliser huit cents noms à chaque frappe coûtait plus cher
-# que la recherche elle-même.
+# Tous les actifs que le site montre, avec leur nom, leur place et leur devise.
+# La liste de départ (MARKETS) est écrite dans config.py ; les symboles, eux,
+# changent : une entreprise est rachetée, une cotation déménage, et l'écran
+# affichait une ligne sans prix. Tous les symboles ont été demandés à Yahoo le
+# 24 décembre 2026, et le nom rendu comparé au nôtre.
+
+# L'actif existe toujours, sous un autre symbole.
+REMPLACES: dict[str, str] = {
+    "^KOSPI": "^KS11", "^FTSEMIB": "FTSEMIB.MI", "MATIC-USD": "POL28321-USD", "LBS=F": "LBR=F",
+    "STM.PA": "STMPA.PA", "FDJ.PA": "FDJU.PA", "SEB.PA": "SK.PA", "ATOS.PA": "ATO.PA",
+    "SHEL.AS": "SHELL.AS", "APAM.BR": "APAM.AS", "HEIDELG.DE": "HEI.DE", "FLTR.L": "FLUT",
+    "REE.MC": "RED.MC", "STM.MI": "STMMI.MI", "ROG.SW": "ROP.SW", "TATAMOTORS.NS": "TMPV.NS",
+    "SQ": "XYZ", "MMC": "MRSH", "FI": "FISV", "PSTG": "P", "CHK": "EXE", "IDEX": "IEX", "NEP": "XIFR",
+    # Le symbole court répond, mais pour une autre crypto : ARB-USD est « ARbit »,
+    # à 0,0006 dollar, et non Arbitrum.
+    "ARB-USD": "ARB11841-USD", "APT-USD": "APT21794-USD", "SUI-USD": "SUI20947-USD",
+    "UNI-USD": "UNI7083-USD", "COMP-USD": "COMP5692-USD", "GRT-USD": "GRT6719-USD",
+    "RNDR-USD": "RENDER-USD", "FTM-USD": "S32684-USD",
+}
+
+MASQUES: frozenset[str] = frozenset({
+    # Rachetés, fusionnés ou retirés de la cote : plus aucun cours, ou un dernier cours figé.
+    "CNP.PA", "ILD.PA", "TKWY.AS", "GLPG.AS", "HL.L", "1COV.DE", "CFLT", "CYBR", "TWTR", "EA", "ATVI",
+    "IAC", "JNPR", "DFS", "K", "SKX", "HBI", "HES", "CTRA", "SEE", "X", "EQR", "AVB", "WBD", "AES",
+    # Le symbole désigne désormais autre chose : Parabolic Technologies, une
+    # obligation d'État (et non le zinc), un autre jeton que Toncoin.
+    "PARA", "ZN=F", "TON-USD",
+    # Plus de contrat suivi chez Yahoo.
+    "PB=F", "NI=F",
+    # Un prix, mais aucun historique : la fiche n'aurait pas de courbe.
+    "^SBF120", "CC=F", "GALA-USD",
+})
+
+# Rangés dans aucune liste de départ, et pourtant attendus.
+_AJOUTS: dict[str, tuple[str, ...]] = {"EUROPE": ("TE.PA",), "ASIA": ("TMCV.NS",)}
+
+# Deux indices dont le symbole ressemble à celui d'une action.
+_INDICES_SANS_ACCENT = frozenset({"FTSEMIB.MI", "000001.SS"})
+
+_CLASSES = {"ACTION": "action", "INDICE": "indice", "CRYPTO": "crypto", "MATIERE": "matiere"}
+_MONDE_DE_PLACE = {"NEWYORK": "usa", "TOKYO": "asie", "HONGKONG": "asie", "SEOUL": "asie",
+                   "SHANGHAI": "asie", "MUMBAI": "asie"}
+_DEVISE_DE_PLACE = {"NEWYORK": "USD", "LONDRES": "GBP", "ZURICH": "CHF", "TOKYO": "JPY", "HONGKONG": "HKD",
+                    "SEOUL": "KRW", "SHANGHAI": "CNY", "MUMBAI": "INR"}
+# Les places que le scanner ne connaît pas, mais qu'une demande d'actif peut ajouter.
+_AUTRES_PLACES = {
+    ".ST": ("Stockholm", "europe", "SEK"), ".CO": ("Copenhague", "europe", "DKK"), ".OL": ("Oslo", "europe", "NOK"),
+    ".HE": ("Helsinki", "europe", "EUR"), ".VI": ("Vienne", "europe", "EUR"), ".IR": ("Dublin", "europe", "EUR"),
+    ".TW": ("Taipei", "asie", "TWD"), ".SI": ("Singapour", "asie", "SGD"), ".AX": ("Sydney", "asie", "AUD"),
+}
+# Cotés en centièmes : cents de dollar le boisseau ou la livre, pence à Londres.
+_EN_CENTS = frozenset({"ZC=F", "ZW=F", "ZS=F", "KC=F", "SB=F", "CT=F", "OJ=F", "LE=F", "GF=F", "HE=F"})
+# Un fonds dont le nom ne le dit pas.
+_FONDS = frozenset({"QQQ"})
+# À Londres, mais cotée en dollars entiers.
+_LONDRES_EN_DOLLARS = frozenset({"CPG.L"})
+
+
+def fiche_catalogue(symbol: str) -> dict:
+    """La ligne d'un actif. `echelle` (100) n'y est que si le cours est en centièmes de sa devise."""
+    s = symbol.upper()
+    nom = SYMBOL_NAMES.get(s)
+    if not nom or nom == s:  # un actif accepté par l'administration sans nom
+        nom = re.sub(r"(-USD|=[FX]|\.[A-Z]+)$", "", s).lstrip("^")
+    if s.endswith("=X"):
+        return {"symbol": s, "nom": nom, "classe": "devise", "place": "Devises", "monde": "devises",
+                "devise": s[3:6] if len(s) == 8 else "USD"}
+    classe, place = classify(s)
+    if classe == "CRYPTO" or s.endswith("-EUR"):
+        return {"symbol": s, "nom": nom, "classe": "crypto", "place": "Crypto", "monde": "crypto",
+                "devise": s[-3:]}
+    if classe == "MATIERE":
+        return {"symbol": s, "nom": nom, "classe": "matiere", "place": "Matières premières", "monde": "or",
+                "devise": "USD", **({"echelle": 100} if s in _EN_CENTS else {})}
+    if s in _INDICES_SANS_ACCENT:
+        classe = "INDICE"
+    ailleurs = _AUTRES_PLACES.get(s[s.rfind("."):]) if "." in s else None
+    ou, monde, devise = ailleurs or ("Europe" if place == "EUROPE" else PLACES[place]["label"],
+                                     _MONDE_DE_PLACE.get(place, "europe"), _DEVISE_DE_PLACE.get(place, "EUR"))
+    if s in _LONDRES_EN_DOLLARS:
+        devise = "USD"
+    out = {"symbol": s, "nom": nom, "classe": _CLASSES[classe], "place": ou, "monde": monde, "devise": devise}
+    if classe == "ACTION" and (s in _FONDS or re.search(r"\bETF\b", nom)):
+        out["classe"] = "fonds"
+    # Un indice se dit en points, jamais en pence.
+    if classe == "ACTION" and place == "LONDRES" and not ailleurs and devise == "GBP":
+        out["echelle"] = 100
+    return out
+
+
+# Construit une fois au premier appel : la liste ne change pas entre deux
+# requêtes, et normaliser huit cents noms à chaque frappe coûtait plus cher que
+# la recherche elle-même. Accepter un actif dans l'administration vide `_INDEX`
+# (_actifs_ajoutes.py), et tout se reconstruit à la demande suivante.
 _INDEX: list = []
 _PLACE: dict = {}
+_CATALOGUE: list[dict] = []
 
 
 def _index_recherche():
-    global _INDEX
+    global _INDEX, _CATALOGUE
     if not _INDEX:
-        catalogue, vus = [], set()
+        place: dict[str, str] = {}
         for market_key, market in MARKETS.items():
-            for sym in market["assets"]:
-                if sym in vus:
-                    continue
-                vus.add(sym)
-                _PLACE[sym] = market_key
-                catalogue.append((sym, SYMBOL_NAMES.get(sym, sym)))
-        _INDEX = preparer(catalogue)
+            for sym in [*extend_market(market_key, list(market["assets"])), *_AJOUTS.get(market_key, ())]:
+                sym = REMPLACES.get(sym.upper(), sym.upper())
+                if sym not in MASQUES and sym not in STABLECOINS:
+                    place.setdefault(sym, market_key)
+        for sym in SYMBOL_NAMES:
+            if sym.endswith("=X"):
+                place.setdefault(sym, "FOREX")
+        _PLACE.clear()
+        _PLACE.update(place)
+        _CATALOGUE = [fiche_catalogue(sym) for sym in place]
+        _INDEX = preparer([(a["symbol"], a["nom"]) for a in _CATALOGUE])
     return _INDEX
+
+
+def catalogue_actifs() -> list[dict]:
+    """Les actifs que le site montre, à lire sans les modifier."""
+    _index_recherche()
+    return _CATALOGUE
+
+
+@router.get("/catalogue")
+@limiter.limit("30/minute")
+async def get_catalogue(request: Request):
+    """Tous les actifs, sans leur prix : de quoi remplir les listes et la recherche."""
+    return Response(json.dumps({"actifs": catalogue_actifs()}, ensure_ascii=False, separators=(",", ":")),
+                    media_type="application/json", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @router.get("/search")
@@ -547,12 +687,194 @@ async def get_prices(symbols: str = Query(..., description="Comma-separated symb
     """Return live prices for any symbol type (US, crypto, indices, commodities, international)."""
     from ._prices import fetch_prices
 
-    raw = [s.strip() for s in symbols.split(",") if s.strip()][:50]
+    raw = [s.strip() for s in symbols.split(",")]
+    raw = [s for s in raw if _SYMBOL_RE.match(s.upper())][:50]
     if not raw:
         return {"prices": {}}
 
     prices = await fetch_prices(raw)
-    return {"prices": prices}
+    maintenant = datetime.now(timezone.utc)
+    lu = maintenant.isoformat(timespec="seconds")
+    # `jour` : la bougie du jour à laquelle ce cours appartient, écrite comme son
+    # `t` dans /series. La page ne le pose que sur celle-là, jamais sur la veille.
+    return {"prices": {s: {**p, "heure": p.get("heure") or lu,
+                           "jour": int(datetime.combine(jour_de_seance(s, maintenant), heure_du_jour.min,
+                                                        timezone.utc).timestamp() * 1000)}
+                       for s, p in prices.items()}}
+
+
+# ── Les bougies d'une liste ──────────────────────────────────────────────────
+
+_FIN = ("5m", "15m", "1h")
+MAX_SERIES, MAX_SERIES_FIN = 60, 6
+
+
+def _periode_possible(period: str, interval: str) -> str:
+    """La plus longue période que la source garde pour ce découpage.
+
+    Soixante jours en 5 et 15 minutes, deux ans à l'heure. Au-delà elle ne rend
+    rien du tout : mieux vaut les bougies qui existent, et la série dit
+    elle-même quand elle commence.
+    """
+    if interval in ("5m", "15m") and period not in ("1d", "5d", "1mo"):
+        return "60d"
+    if interval == "1h" and period in ("5y", "10y", "max"):
+        return "2y"
+    return period
+
+
+def bougies(df, symbol: str, interval: str, mini: int = 0) -> dict | None:
+    """Un tableau de cours en listes : t (ms), o, h, l, c, v, seances, jours. None : rien à dessiner.
+
+    `seances` : le rang de la première bougie de chaque séance. `jours` : sa date,
+    écrite comme le `t` d'une bougie du jour. Une séance, c'est une bougie du jour.
+
+    Ce qui est gardé et comment c'est arrondi : `bougies_nettes` (_prices.py).
+    """
+    import pandas as pd
+    from ._prices import bougies_nettes
+    if df is None or df.empty:
+        return None
+    horaire = horaire_de(symbol)
+    s = symbol.upper()
+    par_jour = interval in ("1d", "5d", "1wk", "1mo", "3mo")
+
+    quand = pd.DatetimeIndex(df.index)
+    if par_jour:
+        # Le jour que porte la bougie est celui de sa place. Yahoo la date de
+        # minuit là-bas : douze heures plus tard, on est au milieu du bon jour
+        # partout (même règle que `dateDeBougie`, lib/seances.ts).
+        if quand.tz is not None:
+            quand = (quand.tz_convert(horaire.fuseau if horaire else "UTC")
+                     + pd.Timedelta(hours=12)).tz_localize(None)
+        quand = quand.normalize()
+    else:
+        if quand.tz is None:
+            # La source de secours écrit l'heure de la place, sans le dire.
+            fuseau = horaire.fuseau if horaire and not s.endswith("=X") else "UTC"
+            quand = quand.tz_localize(fuseau, ambiguous="NaT", nonexistent="shift_forward")
+        quand = quand.tz_convert("UTC").tz_localize(None)
+
+    bon, *listes = bougies_nettes(df, s, mini)
+    quand = quand[bon]
+    date = ~np.asarray(quand.isna())
+    if not date.any():
+        return None
+    t = quand[date].as_unit("ms").asi8
+    # Dans l'ordre, et une seule bougie par instant : la dernière reçue.
+    ordre = np.argsort(t, kind="stable")
+    t = t[ordre]
+    garde = np.append(t[1:] != t[:-1], True)
+    t = t[garde]
+    o, h, l, c, volume = (x[date][ordre][garde] for x in listes)
+
+    seances = jours = None
+    if not par_jour:
+        fuseau, avance = cadran_du_jour(s)
+        jour = pd.DatetimeIndex(pd.to_datetime(t, unit="ms", utc=True)).tz_convert(fuseau).tz_localize(None)
+        jour = (jour + pd.Timedelta(minutes=avance)).normalize().as_unit("ms").asi8
+        seances = [0, *(np.flatnonzero(jour[1:] != jour[:-1]) + 1).tolist()]
+        jours = jour[seances].tolist()
+    return {"t": t.tolist(), "o": o.tolist(), "h": h.tolist(), "l": l.tolist(), "c": c.tolist(),
+            "v": volume.astype("int64").tolist() if (volume > 0).any() else None,
+            "seances": seances, "jours": jours}
+
+
+# Chaque série, déjà écrite en JSON. L'écrire coûte plus que la lire en cache :
+# une liste rouverte ne fait que recoller des morceaux. La clé porte l'heure de
+# lecture des bougies, donc un morceau périmé ne ressort jamais.
+_MORCEAUX: dict[tuple, tuple[tuple, bytes | None]] = {}
+_MORCEAUX_MAX = 300
+
+
+def _ecrire_series(frames: dict, period: str, interval: str, en_trait: bool = False) -> dict[str, bytes]:
+    out: dict[str, bytes] = {}
+    for sym, df in frames.items():
+        cle = (sym, period, "trait" if en_trait else interval)
+        source = df.attrs.get("source") or "yahoo"
+        empreinte = (df.attrs.get("lu"), source)
+        garde = _MORCEAUX.get(cle)
+        if garde and garde[0] == empreinte and empreinte[0] is not None:
+            morceau = garde[1]
+        else:
+            b = bougies(df, sym, interval)
+            dit = trait(b) if b and en_trait else {**b, "source": source} if b else None
+            morceau = json.dumps(dit, separators=(",", ":"), allow_nan=False).encode() if dit else None
+            while len(_MORCEAUX) >= _MORCEAUX_MAX:
+                # Deux fils peuvent vider le même en même temps : `None` évite l'erreur.
+                _MORCEAUX.pop(next(iter(list(_MORCEAUX))), None)
+            _MORCEAUX[cle] = (empreinte, morceau)
+        if morceau:
+            out[sym] = morceau
+    return out
+
+
+@router.get("/series")
+@limiter.limit("60/minute")
+async def get_series(
+    request: Request,
+    symbols: str = Query(..., max_length=2000),
+    period: str = Query(default="1y", pattern="^(5d|1mo|3mo|6mo|1y|2y|5y|10y|max)$"),
+    interval: str = Query(default="1d", pattern="^(5m|15m|1h|1d|1wk)$"),
+    current_user: dict = Depends(get_current_user),
+):
+    """Les bougies de plusieurs actifs en un appel.
+
+    Un actif sans données n'est pas une erreur : il est dans `manquants`, et les
+    autres arrivent.
+    """
+    from ._prices import series_ohlcv
+
+    voulus = list(dict.fromkeys(s.strip().upper() for s in symbols.split(",") if s.strip()))
+    maxi = MAX_SERIES_FIN if interval in _FIN else MAX_SERIES
+    if len(voulus) > maxi:
+        raise HTTPException(status_code=400, detail=f"{maxi} actifs au plus à la fois.")
+    valides = [s for s in voulus if _SYMBOL_RE.match(s)]
+    periode = _periode_possible(period, interval)
+    frames = await series_ohlcv(valides, periode, interval) if valides else {}
+    # L'écriture est un calcul : dans un fil, pour ne pas arrêter le reste du site.
+    ecrites = await asyncio.get_running_loop().run_in_executor(None, _ecrire_series, frames, periode, interval)
+    corps = b",".join(json.dumps(s).encode() + b":" + ecrites[s] for s in voulus if s in ecrites)
+    manquants = json.dumps([s for s in voulus if s not in ecrites]).encode()
+    return Response(b'{"series":{' + corps + b'},"manquants":' + manquants + b"}",
+                    media_type="application/json")
+
+
+# ── Les petites courbes des listes ───────────────────────────────────────────
+
+_POINTS_TRAIT = 28
+
+
+def trait(b: dict, points: int = _POINTS_TRAIT) -> list[float]:
+    """La dernière séance en quelques prix, le dernier compris.
+
+    À peine ouverte, elle garde la fin de la précédente : deux points ne font
+    pas une courbe."""
+    c = b["c"][min(b["seances"][-1], max(0, len(b["c"]) - 8)):]
+    if len(c) <= points:
+        return c
+    pas = (len(c) - 1) / (points - 1)
+    return [c[round(i * pas)] for i in range(points)]
+
+
+@router.get("/traits")
+@limiter.limit("60/minute")
+async def get_traits(request: Request, symbols: str = Query(..., max_length=2000),
+                     current_user: dict = Depends(get_current_user)):
+    """La journée de chaque actif d'une liste, juste de quoi la dessiner en petit.
+
+    Une liste de trente noms tient en cinq kilo-octets, contre plus de deux cents
+    pour les bougies. Un actif sans données est absent : pas de courbe."""
+    from ._prices import series_ohlcv
+
+    voulus = list(dict.fromkeys(s.strip().upper() for s in symbols.split(",") if s.strip()))
+    if len(voulus) > MAX_SERIES:
+        raise HTTPException(status_code=400, detail=f"{MAX_SERIES} actifs au plus à la fois.")
+    valides = [s for s in voulus if _SYMBOL_RE.match(s)]
+    frames = await series_ohlcv(valides, "5d", "15m") if valides else {}
+    ecrits = await asyncio.get_running_loop().run_in_executor(None, _ecrire_series, frames, "5d", "15m", True)
+    return Response(b'{"traits":{' + b",".join(json.dumps(s).encode() + b":" + ecrits[s] for s in voulus if s in ecrits)
+                    + b"}}", media_type="application/json")
 
 
 # ── FX ───────────────────────────────────────────────────────────────────────
@@ -600,6 +922,74 @@ async def get_fx_rates():
         _FX_CACHE.update({"rate": rate, "ts": now, "source": source})
 
     return {"EURUSD": rate, "source": source, "cached": False}
+
+
+# ── Les taux de change ───────────────────────────────────────────────────────
+
+_TAUX: dict = {"taux": {}, "source": None, "maj": None, "lu": None}
+_TAUX_TTL = 900.0
+_TAUX_ESSAI = 60.0  # quand la source s'est tue, ou n'a rendu qu'une partie des paires
+
+
+def devises_du_catalogue() -> list[str]:
+    """Les devises dans lesquelles un actif du site peut être coté, sauf l'euro."""
+    # Les trois couronnes n'y sont que si l'administration ajoute un actif de
+    # Stockholm, Copenhague ou Oslo : le taux est prêt avant l'actif.
+    d = {a["devise"] for a in catalogue_actifs()} | {"SEK", "DKK", "NOK"}
+    return sorted(x for x in d if x != "EUR" and re.fullmatch(r"[A-Z]{3}", x))
+
+
+async def _lire_taux() -> None:
+    from ._prices import fetch_prices, taux_bce
+
+    voulues, lus = devises_du_catalogue(), {}
+    try:
+        cours = await asyncio.wait_for(fetch_prices([f"EUR{d}=X" for d in voulues]), 15)
+        for d in voulues:
+            px = float((cours.get(f"EUR{d}=X") or {}).get("price") or 0)
+            if px > 0 and np.isfinite(px):
+                lus[d] = px
+        # L'euro n'est jamais sorti de cette bande : au-delà, la lecture est fausse.
+        if "USD" in lus and not 0.7 < lus["USD"] < 1.7:
+            del lus["USD"]
+    except Exception as exc:
+        logger.warning("taux de change non lus : %s", type(exc).__name__)
+
+    maintenant = time.monotonic()
+    if lus:
+        _TAUX.update(taux=lus, source="live", maj=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                     lu=maintenant if len(lus) == len(voulues) else maintenant - _TAUX_TTL + _TAUX_ESSAI)
+        return
+    # Personne ne répond : le taux du jour de la Banque centrale européenne,
+    # puis la dernière lecture. Jamais un nombre écrit d'avance.
+    if (bce := await taux_bce()):
+        jour, tous = bce
+        fixe = datetime.fromisoformat(f"{jour}T14:15:00").replace(tzinfo=ZoneInfo("Europe/Berlin"))
+        if not _TAUX["maj"] or datetime.fromisoformat(_TAUX["maj"]) < fixe:
+            _TAUX.update(taux={d: tous[d] for d in voulues if d in tous}, maj=fixe.isoformat())
+    _TAUX.update(source="secours", lu=maintenant - _TAUX_TTL + _TAUX_ESSAI)
+
+
+@router.get("/taux")
+@limiter.limit("60/minute")
+async def get_taux(request: Request):
+    """Combien vaut un euro dans chaque devise de cotation du site.
+
+    `source` : « live » (lu à l'instant), « cache » (lu il y a moins d'un quart
+    d'heure), « secours » (la source se tait : le taux de la Banque centrale
+    européenne, ou la dernière lecture, dont `maj` dit l'heure). Une paire
+    inconnue est absente.
+    """
+    from ._prices import _poser, _vol
+
+    source = "cache"
+    if _TAUX["lu"] is None or time.monotonic() - _TAUX["lu"] >= _TAUX_TTL:
+        vol = _vol(("taux",)) or (_poser([("taux",)], _lire_taux(), True), True)
+        await asyncio.shield(vol[0])
+        source = _TAUX["source"]
+    elif _TAUX["source"] == "secours":
+        source = "secours"
+    return {"base": "EUR", "taux": _TAUX["taux"], "source": source, "maj": _TAUX["maj"]}
 
 
 @router.get("/figures-mesure")
@@ -683,7 +1073,7 @@ async def get_quote(request: Request, symbol: str):
 async def get_chart_figures(
     request: Request,
     symbol: str,
-    period: str = Query(default="1mo", pattern="^(1d|5d|1mo|3mo|6mo|1y|2y|5y|max)$"),
+    period: str = Query(default="1mo", pattern="^(1d|5d|1mo|3mo|6mo|1y|2y|5y|10y|max)$"),
     interval: str = Query(default="1d", pattern="^(1m|5m|15m|1h|1d|1wk|1mo)$"),
     limite: int = Query(default=2, ge=1, le=4),
 ):
@@ -792,7 +1182,7 @@ async def get_chart_figures(
 async def get_chart_data(
     request: Request,
     symbol: str,
-    period: str = Query(default="1mo", pattern="^(1d|5d|1mo|3mo|6mo|1y|2y|5y|max)$"),
+    period: str = Query(default="1mo", pattern="^(1d|5d|1mo|3mo|6mo|1y|2y|5y|10y|max)$"),
     interval: str = Query(default="1d", pattern="^(1m|5m|15m|1h|1d|1wk|1mo)$")
 ):
     """Get OHLCV chart data for a symbol"""
@@ -811,120 +1201,21 @@ async def donnees_graphique(symbol: str, period: str, interval: str) -> dict:
     if not _SYMBOL_RE.match(symbol.upper()):
         raise HTTPException(status_code=400, detail="Symbole invalide")
     symbol = symbol.upper()
-    from datetime import date, timedelta
-    from config import POLYGON_API_KEY, TWELVEDATA_API_KEY
-    from ._prices import _yf_to_td
+    from ._prices import fetch_ohlcv
 
-    # Convert period to date range
-    period_days = {"1d": 1, "5d": 5, "1mo": 30, "3mo": 90, "6mo": 180, "1y": 365, "2y": 730, "5y": 1825, "max": 1825}
-    days = period_days.get(period, 30)
-    date_from = (date.today() - timedelta(days=days)).isoformat()
-    date_to = date.today().isoformat()
-
-    # Polygon interval mapping
-    interval_map = {"1m": ("minute", 1), "5m": ("minute", 5), "15m": ("minute", 15),
-                    "1h": ("hour", 1), "1d": ("day", 1), "1wk": ("week", 1), "1mo": ("month", 1)}
-    timespan, multiplier = interval_map.get(interval, ("day", 1))
-
-    try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            # International via Twelve Data
-            base, exchange = _yf_to_td(symbol)
-            if base and exchange and TWELVEDATA_API_KEY:
-                td_interval_map = {"1m": "1min", "5m": "5min", "15m": "15min",
-                                   "1h": "1h", "1d": "1day", "1wk": "1week", "1mo": "1month"}
-                td_interval = td_interval_map.get(interval, "1day")
-                r = await client.get(
-                    "https://api.twelvedata.com/time_series",
-                    params={
-                        "symbol": f"{base}:{exchange}",
-                        "interval": td_interval,
-                        "start_date": date_from,
-                        "end_date": date_to,
-                        "outputsize": 500,
-                        "apikey": TWELVEDATA_API_KEY,
-                    }
-                )
-                if r.status_code == 200:
-                    d = r.json()
-                    values = d.get("values", [])
-                    if values:
-                        from datetime import datetime as dt
-                        return {
-                            "symbol": symbol, "period": period, "interval": interval,
-                            "data": [{
-                                "timestamp": int(dt.fromisoformat(v["datetime"]).timestamp() * 1000),
-                                "open": float(v.get("open", 0)),
-                                "high": float(v.get("high", 0)),
-                                "low": float(v.get("low", 0)),
-                                "close": float(v.get("close", 0)),
-                                "volume": int(float(v.get("volume", 0)))
-                            } for v in reversed(values)]
-                        }
-
-            # US stock via Polygon.io
-            if POLYGON_API_KEY:
-                r = await client.get(
-                    f"https://api.polygon.io/v2/aggs/ticker/{symbol}/range/{multiplier}/{timespan}/{date_from}/{date_to}",
-                    params={"adjusted": "true", "sort": "asc", "limit": 500, "apiKey": POLYGON_API_KEY}
-                )
-                if r.status_code == 200:
-                    results = r.json().get("results", [])
-                    if results:
-                        return {
-                            "symbol": symbol, "period": period, "interval": interval,
-                            "data": [{
-                                "timestamp": int(bar.get("t", 0)),
-                                "open": round(float(bar.get("o", 0)), 4),
-                                "high": round(float(bar.get("h", 0)), 4),
-                                "low": round(float(bar.get("l", 0)), 4),
-                                "close": round(float(bar.get("c", 0)), 4),
-                                "volume": int(bar.get("v", 0))
-                            } for bar in results]
-                        }
-
-        # Fall back to yfinance.
-        #
-        # Without this the endpoint answered 404 whenever neither paid key was
-        # configured — which is every local checkout, and any deployment that
-        # has not bought both. The analysis endpoint has always used yfinance
-        # through _prices, so the page could compute a full verdict on data the
-        # chart then claimed did not exist.
-        #
-        # Same cache and same executor as the rest of the engine, so a chart
-        # request costs nothing when the analysis has just fetched the same
-        # series.
-        from ._prices import _download_ohlcv
-
-        df = await _download_ohlcv(symbol, period, interval)
-        if df is not None and not df.empty:
-            rows = []
-            for ts, row in df.iterrows():
-                try:
-                    close = float(row["Close"])
-                except (TypeError, ValueError):
-                    continue
-                if close != close:          # NaN: a gap, not a price
-                    continue
-                rows.append({
-                    "timestamp": int(ts.timestamp() * 1000),
-                    "open":   round(float(row["Open"]), 4),
-                    "high":   round(float(row["High"]), 4),
-                    "low":    round(float(row["Low"]), 4),
-                    "close":  round(close, 4),
-                    "volume": int(row["Volume"]) if row["Volume"] == row["Volume"] else 0,
-                })
-            if rows:
-                return {
-                    "symbol": symbol, "period": period,
-                    "interval": interval, "data": rows,
-                }
-
-        raise HTTPException(status_code=404, detail="No data found")
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    # Le même chemin que l'analyse : le cache, puis Yahoo, puis la source de
+    # secours. Les deux lectures directes d'avant s'arrêtaient à 500 bougies,
+    # et sur cinq ans l'une gardait les plus anciennes.
+    df = await fetch_ohlcv(symbol, _periode_possible(period, interval), interval)
+    b = await asyncio.get_running_loop().run_in_executor(None, bougies, df, symbol, interval, 4)
+    if not b:
+        raise HTTPException(status_code=404, detail="Pas de cours pour cet actif sur cette période.")
+    volumes = b["v"] or [0] * len(b["t"])
+    return {
+        "symbol": symbol, "period": period, "interval": interval,
+        "data": [{"timestamp": t, "open": o, "high": h, "low": l, "close": c, "volume": v}
+                 for t, o, h, l, c, v in zip(b["t"], b["o"], b["h"], b["l"], b["c"], volumes)],
+    }
 
 
 # ============== ASSET REQUESTS ==============

@@ -1,279 +1,142 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
-import { AlertTriangle, ArrowRight, Check, Loader2 } from "lucide-react";
-import {
-  adminAPI,
-  type AdminAIHealth, type AdminAssetRequest, type AdminDashboard,
-} from "@/lib/api";
-import { fr } from "@/lib/SettingsContext";
-import { DUR, EASE, Metric, Num, Panel, Text } from "@/components/design-system";
+import { useEffect, useState } from "react";
+import { AlertTriangle, ArrowRight, Check } from "lucide-react";
+import { adminAPI, type AdminAIHealth, type Aujourdhui, type AvecAvant, type TroisPeriodes } from "@/lib/api";
+import { Num, Panel, Text } from "@/components/design-system";
+import { Courbe } from "./Courbe";
+import { leJour, pluriel, quand } from "./outils";
 
 /**
- * La vue d'ensemble : ce qui demande une action, puis ce qui va bien.
+ * Aujourd'hui : ce qui demande une action, puis qui est venu.
  *
- * L'ancien tableau de bord alignait huit compteurs — utilisateurs, trades,
- * volume, messages IA, favoris… Des chiffres qu'on regarde une fois et qui ne
- * disent jamais quoi faire. Un administrateur n'ouvre pas son écran pour
- * savoir combien de favoris existent ; il l'ouvre pour savoir S'IL Y A
- * QUELQUE CHOSE À FAIRE.
- *
- * D'où l'inversion : les alertes d'abord, et elles ne s'affichent QUE
- * lorsqu'elles sont vraies. Une liste d'alertes toujours visible, dont la
- * plupart sont vertes, se parcourt en diagonale au bout de trois jours — et
- * ce jour-là on rate la seule qui comptait.
- *
- * Chaque alerte est tirée d'une donnée réelle, jamais d'un seuil décoratif :
- * un ticket sans réponse est un ticket sans réponse, le mode maintenance est
- * lu dans les réglages, et l'état de l'IA vient d'un appel qui interroge
- * vraiment les fournisseurs.
+ * On ouvre cet écran pour savoir s'il y a quelque chose à faire. Les points à
+ * traiter viennent donc d'abord, et seulement quand ils sont vrais : une liste
+ * d'alertes toujours vertes se lit en diagonale au bout de trois jours.
  */
 
-export interface Alerte {
-  cle: string;
-  gravite: "urgent" | "attention";
-  titre: string;
-  detail: string;
-  vers?: string;
-}
+interface Alerte { cle: string; urgent?: boolean; titre: string; detail: string; vers: string }
 
-function construireAlertes(
-  d: AdminDashboard | null,
-  reglages: Record<string, string>,
-  demandes: AdminAssetRequest[],
-  ia: AdminAIHealth | null
-): Alerte[] {
+function construireAlertes(d: Aujourdhui, ia: AdminAIHealth | null): Alerte[] {
   const out: Alerte[] = [];
-
-  // Le mode maintenance, en premier : c'est le seul réglage qui coupe le site
-  // pour tout le monde, et le seul qu'on oublie d'avoir activé.
-  if (reglages["maintenance_mode"] === "true") {
-    out.push({
-      cle: "maintenance",
-      gravite: "urgent",
-      titre: "Le site est en maintenance",
-      detail: "Les utilisateurs non administrateurs sont bloqués. Rien ne le rappelle ailleurs qu'ici.",
-      vers: "operations",
-    });
-  }
-
-  if (ia && !ia.ok) {
-    const sansCle = ia.providers.every((p) => !p.key);
-    out.push({
-      cle: "ia",
-      gravite: "urgent",
-      titre: sansCle ? "Aucun fournisseur d'IA n'est configuré" : "L'IA ne répond plus",
-      detail: sansCle
-        ? "L'assistant, l'analyse commentée et la préparation hebdomadaire sont hors service."
-        : ia.providers.map((p) => `${p.provider} : ${p.detail}`).join(" · "),
-      vers: "operations",
-    });
-  }
-
-  const sansReponse = d?.stats.tickets?.awaiting_response ?? 0;
-  if (sansReponse > 0) {
-    out.push({
-      cle: "tickets",
-      gravite: sansReponse > 3 ? "urgent" : "attention",
-      titre: `${sansReponse} ticket${sansReponse > 1 ? "s" : ""} attend${sansReponse > 1 ? "ent" : ""} une réponse`,
-      detail: "Un utilisateur a écrit et personne n'a encore répondu.",
-      vers: "support",
-    });
-  }
-
-  const enAttente = demandes.filter((r) => r.status === "pending").length;
-  if (enAttente > 0) {
-    out.push({
-      cle: "actifs",
-      gravite: "attention",
-      titre: `${enAttente} demande${enAttente > 1 ? "s" : ""} d'actif en attente`,
-      detail: "Des utilisateurs réclament un actif absent de l'univers.",
-      vers: "support",
-    });
-  }
-
-  if (reglages["registration_enabled"] === "false") {
-    out.push({
-      cle: "inscriptions",
-      gravite: "attention",
-      titre: "Les inscriptions sont fermées",
-      detail: "Aucun nouveau compte ne peut être créé.",
-      vers: "operations",
-    });
-  }
-
+  // La maintenance en premier : elle coupe le site pour tout le monde, et
+  // c'est le réglage qu'on oublie d'avoir activé.
+  if (d.site.maintenance) out.push({ cle: "maintenance", urgent: true, titre: "Le site est en maintenance", detail: "Personne d'autre que vous ne peut entrer.", vers: "operations" });
+  const m = d.messages.sans_reponse;
+  if (m > 0) out.push({ cle: "messages", titre: `${pluriel(m, "personne attend", "personnes attendent")} votre réponse`, detail: "Elles vous ont écrit.", vers: "support" });
+  const s = d.signalements.a_traiter;
+  if (s > 0) out.push({ cle: "signalements", titre: `${pluriel(s, "message signalé", "messages signalés")} dans la communauté`, detail: "À garder, à masquer ou à supprimer.", vers: "support" });
+  if (d.actifs_demandes > 0) out.push({ cle: "actifs", titre: pluriel(d.actifs_demandes, "actif demandé", "actifs demandés"), detail: "Des gens cherchent un actif absent du site.", vers: "support" });
+  if (d.site.erreurs_24h > 0) out.push({ cle: "erreurs", titre: `${pluriel(d.site.erreurs_24h, "erreur")} du site en 24 heures`, detail: `La dernière : ${quand(d.site.derniere_erreur)}.`, vers: "operations" });
+  if (ia && !ia.ok) out.push({ cle: "ia", titre: "L'assistant ne répond pas", detail: "À voir dans « Le site », puis « Réglages techniques ».", vers: "operations" });
+  if (!d.site.inscriptions_ouvertes) out.push({ cle: "inscriptions", titre: "Les inscriptions sont fermées", detail: "Aucun nouveau compte ne peut être créé.", vers: "operations" });
   return out;
 }
 
-export function Overview({
-  dashboard,
-  reglages,
-  onGo,
-}: {
-  dashboard: AdminDashboard | null;
-  reglages: Record<string, string>;
-  onGo: (section: string) => void;
-}) {
-  const [demandes, setDemandes] = useState<AdminAssetRequest[]>([]);
-  const [ia, setIa] = useState<AdminAIHealth | null>(null);
-  const [sondeIA, setSondeIA] = useState(true);
+/** L'évolution, dite en mots : « 3 de plus que… ». Sans mesure avant, on le dit. */
+function evolution(v: AvecAvant, avant: string): { texte: string; ton: "up" | "down" | "ink" } {
+  if (v.avant == null) return { texte: "Pas encore de comparaison", ton: "ink" };
+  const e = v.n - v.avant;
+  if (!e) return { texte: `Autant que ${avant}`, ton: "ink" };
+  return { texte: `${Math.abs(e).toLocaleString("fr-FR")} de ${e > 0 ? "plus" : "moins"} que ${avant}`, ton: e > 0 ? "up" : "down" };
+}
 
-  useEffect(() => {
-    adminAPI.getAssetRequests()
-      .then((d) => setDemandes(d.requests || []))
-      .catch(() => setDemandes([]));
-    // L'état de l'IA coûte un appel réel à chaque fournisseur : on le fait une
-    // fois au chargement, pas en boucle.
-    adminAPI.getAIHealth()
-      .then(setIa)
-      .catch(() => setIa(null))
-      .finally(() => setSondeIA(false));
-  }, []);
-
-  const alertes = useMemo(
-    () => construireAlertes(dashboard, reglages, demandes, ia),
-    [dashboard, reglages, demandes, ia]
+function Nombre({ titre, valeur, note, ton = "ink" }: Readonly<{ titre: string; valeur: number; note: string; ton?: "up" | "down" | "ink" }>) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-t py-3 first:border-t-0 sm:block sm:border-t-0 sm:py-0" style={{ borderColor: "var(--cap-line)" }}>
+      <div className="text-[0.95rem]" style={{ color: "var(--cap-ink)" }}>{titre}</div>
+      <Num className="row-span-2 text-[1.9rem] font-semibold leading-none sm:my-2 sm:block sm:text-[2.2rem]">{valeur.toLocaleString("fr-FR")}</Num>
+      <div className="text-[0.88rem]" style={{ color: ton === "ink" ? "var(--cap-ink-2)" : `var(--cap-${ton})` }}>{note}</div>
+    </div>
   );
+}
 
-  const s = dashboard?.stats;
+function Periodes({ d }: Readonly<{ d: TroisPeriodes }>) {
+  return (
+    <div className="sm:grid sm:grid-cols-3 sm:gap-6">
+      {/* La journée n'est pas finie : la comparer à hier en vert ou en rouge
+          annoncerait chaque matin une mauvaise nouvelle. */}
+      <Nombre titre="Aujourd'hui" valeur={d.aujourdhui.n}
+        note={d.aujourdhui.avant == null ? "Pas encore de comparaison" : `${d.aujourdhui.avant.toLocaleString("fr-FR")} hier, sur toute la journée`} />
+      {([["7 derniers jours", d.jours_7, "les 7 jours d'avant"], ["30 derniers jours", d.jours_30, "les 30 jours d'avant"]] as const).map(([t, v, a]) => {
+        const e = evolution(v, a);
+        return <Nombre key={t} titre={t} valeur={v.n} note={e.texte} ton={e.ton} />;
+      })}
+    </div>
+  );
+}
+
+export function Overview({ d, onGo }: Readonly<{ d: Aujourdhui | null; onGo: (section: string) => void }>) {
+  const [ia, setIa] = useState<AdminAIHealth | null>(null);
+  // Un vrai appel à chaque fournisseur : une fois à l'ouverture, pas en boucle.
+  useEffect(() => { adminAPI.getAIHealth().then(setIa).catch(() => setIa(null)); }, []);
+
+  if (!d) return <Panel><Text size="small">Chargement…</Text></Panel>;
+  const alertes = construireAlertes(d, ia);
+  const recus = (v: { recus_7j: number; recus_7j_avant: number }) =>
+    `${v.recus_7j.toLocaleString("fr-FR")} en 7 jours, ${v.recus_7j_avant.toLocaleString("fr-FR")} les 7 jours d'avant`;
 
   return (
-    <div className="space-y-8">
-      {/* Ce qui demande une action. Absent quand il n'y a rien : un panneau
-          vide qui dit « tout va bien » prend la place de ce qui compte. */}
+    <div className="space-y-6">
       {alertes.length > 0 ? (
-        <Panel
-          title="À traiter"
-          hint={`${alertes.length} point${alertes.length > 1 ? "s" : ""} demande${alertes.length > 1 ? "nt" : ""} votre attention.`}
-        >
-          <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
-            {alertes.map((a, i) => (
-              <motion.li
-                key={a.cle}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: DUR.base, ease: EASE, delay: i * 0.05 }}
-                className="py-3.5 first:pt-0 last:pb-0"
-              >
-                <button
-                  type="button"
-                  onClick={() => a.vers && onGo(a.vers)}
-                  className="flex w-full items-start gap-3 text-left"
-                >
-                  <AlertTriangle
-                    className="mt-0.5 h-4 w-4 shrink-0"
-                    style={{ color: a.gravite === "urgent" ? "var(--cap-down)" : "var(--cap-amber)" }}
-                  />
+        <Panel title="À faire">
+          <ul className="-my-2 [&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+            {alertes.map((a) => (
+              <li key={a.cle}>
+                <button type="button" onClick={() => onGo(a.vers)} className="flex min-h-[44px] w-full items-start gap-3 py-3.5 text-left">
+                  <AlertTriangle aria-hidden className="mt-0.5 h-5 w-5 shrink-0" style={{ color: a.urgent ? "var(--cap-down)" : "var(--cap-amber-ink)" }} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[0.92rem] font-medium" style={{ color: "var(--cap-ink)" }}>
-                      {a.titre}
-                    </span>
-                    <span className="mt-0.5 block text-[0.84rem] leading-[1.5]" style={{ color: "var(--cap-ink-2)" }}>
-                      {a.detail}
-                    </span>
+                    <span className="block text-[1rem] font-semibold" style={{ color: "var(--cap-ink)" }}>{a.titre}</span>
+                    <span className="mt-0.5 block text-[0.9rem] leading-[1.5]" style={{ color: "var(--cap-ink-2)" }}>{a.detail}</span>
                   </span>
-                  {a.vers && (
-                    <ArrowRight className="mt-1 h-4 w-4 shrink-0" style={{ color: "var(--cap-ink-3)" }} />
-                  )}
+                  <ArrowRight aria-hidden className="mt-1 h-4 w-4 shrink-0" style={{ color: "var(--cap-ink-3)" }} />
                 </button>
-              </motion.li>
+              </li>
             ))}
           </ul>
         </Panel>
       ) : (
         <Panel>
-          <div className="flex items-center gap-2.5">
-            {sondeIA ? (
-              <Loader2 className="h-4 w-4 animate-spin" style={{ color: "var(--cap-ink-3)" }} />
-            ) : (
-              <Check className="h-4 w-4" style={{ color: "var(--cap-up)" }} />
-            )}
-            <Text size="small" tone="ink" as="span">
-              {sondeIA
-                ? "Vérification de l'état du service…"
-                : "Rien à traiter : aucun ticket en attente, aucune demande, tous les services répondent."}
-            </Text>
-          </div>
+          <p className="flex items-center gap-2.5 text-[1rem]" style={{ color: "var(--cap-ink)" }}>
+            <Check aria-hidden className="h-5 w-5 shrink-0" style={{ color: "var(--cap-up)" }} />
+            Rien à faire : personne n&apos;attend de réponse, et le site est ouvert.
+          </p>
         </Panel>
       )}
 
-      <Panel title="Le site aujourd'hui">
-        <div className="flex flex-wrap gap-x-12 gap-y-7">
-          <Metric
-            value={fr(s?.users.active_24h ?? 0, 0)}
-            label={`actifs sur 24 h · ${fr(s?.users.total ?? 0, 0)} comptes`}
-            size="lg"
-          />
-          <Metric
-            value={fr(s?.trading.trades_24h ?? 0, 0)}
-            label={`trades sur 24 h · ${fr(s?.trading.open_positions ?? 0, 0)} positions ouvertes`}
-          />
-          <Metric
-            value={fr(s?.ai.messages_24h ?? 0, 0)}
-            label="questions à l'IA sur 24 h"
-          />
-          <Metric
-            value={`+${fr(s?.users.new_7d ?? 0, 0)}`}
-            label="nouveaux comptes cette semaine"
-            tone={(s?.users.new_7d ?? 0) > 0 ? "up" : "ink"}
-          />
+      <Panel title="Qui est venu" hint={d.mesure_depuis ? `Les personnes ayant un compte, sans l'équipe. Compté depuis le ${leJour(d.mesure_depuis)}.` : "Les personnes ayant un compte, sans l'équipe."}>
+        <Periodes d={d.venus} />
+      </Panel>
+      <Panel title="Nouveaux comptes" hint={`${pluriel(d.comptes, "compte")} en tout.`}>
+        <Periodes d={d.nouveaux} />
+      </Panel>
+
+      <Courbe courbe={d.courbe} />
+
+      <Panel title="Ce que les gens vous envoient">
+        <div className="sm:grid sm:grid-cols-2 sm:gap-6">
+          <Nombre titre="Attendent une réponse" valeur={d.messages.sans_reponse} note={`Messages reçus : ${recus(d.messages)}`} />
+          <Nombre titre="Messages signalés à traiter" valeur={d.signalements.a_traiter} note={`Signalements reçus : ${recus(d.signalements)}`} />
         </div>
       </Panel>
 
-      <div className="grid gap-8 lg:grid-cols-2">
-        <Panel title="Derniers inscrits" hint="Les cinq comptes les plus récents.">
-          {(dashboard?.recent_users ?? []).length === 0 ? (
-            <Text size="caption">Aucun compte récent.</Text>
-          ) : (
-            <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
-              {(dashboard?.recent_users ?? []).slice(0, 5).map((u) => (
-                <li key={u.id} className="flex items-baseline justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
-                  <span className="truncate text-[0.88rem]" style={{ color: "var(--cap-ink)" }}>
-                    {u.username || u.email}
-                  </span>
-                  <Text size="caption" as="span">{depuis(u.created_at)}</Text>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-
-        <Panel title="Derniers trades" hint="Ce que font les utilisateurs, en direct.">
-          {(dashboard?.recent_trades ?? []).length === 0 ? (
-            <Text size="caption">Aucun trade récent.</Text>
-          ) : (
-            <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
-              {(dashboard?.recent_trades ?? []).slice(0, 5).map((t, i) => (
-                <li key={i} className="flex items-baseline justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
-                  <span className="truncate text-[0.88rem]" style={{ color: "var(--cap-ink)" }}>
-                    {t.symbol}
-                    <span className="ml-2 text-[0.78rem]" style={{ color: "var(--cap-ink-3)" }}>
-                      {t.direction === "LONG" ? "achat" : "vente"}
-                    </span>
-                  </span>
-                  <Num tone={(t.realized_pnl ?? 0) >= 0 ? "up" : "down"} className="text-[0.85rem]">
-                    {t.realized_pnl != null
-                      ? `${t.realized_pnl >= 0 ? "+" : ""}${fr(t.realized_pnl, 2)} €`
-                      : "en cours"}
-                  </Num>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-      </div>
+      <Panel title="État du site">
+        <ul className="space-y-2.5">
+          {([
+            [!d.site.maintenance, "Le site est ouvert", "Le site est en maintenance"],
+            [d.site.inscriptions_ouvertes, "Les inscriptions sont ouvertes", "Les inscriptions sont fermées"],
+            [!d.site.erreurs_24h, "Aucune erreur depuis 24 heures", `${pluriel(d.site.erreurs_24h, "erreur")} depuis 24 heures`],
+          ] as const).map(([bien, oui, non]) => {
+            const Icone = bien ? Check : AlertTriangle;
+            return (
+              <li key={oui} className="flex items-center gap-2.5 text-[0.95rem]" style={{ color: "var(--cap-ink)" }}>
+                <Icone aria-hidden className="h-4 w-4 shrink-0" style={{ color: bien ? "var(--cap-up)" : "var(--cap-amber-ink)" }} />
+                {bien ? oui : non}
+              </li>
+            );
+          })}
+        </ul>
+      </Panel>
     </div>
   );
-}
-
-function depuis(iso?: string): string {
-  if (!iso) return "";
-  const ms = Date.now() - new Date(iso).getTime();
-  if (!Number.isFinite(ms) || ms < 0) return "";
-  const min = ms / 60000;
-  if (min < 60) return `il y a ${Math.round(min)} min`;
-  const h = min / 60;
-  if (h < 48) return `il y a ${Math.round(h)} h`;
-  return `il y a ${Math.round(h / 24)} j`;
 }
