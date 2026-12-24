@@ -12,6 +12,7 @@ from .premium import get_user_limits
 from .market import SYMBOL_NAMES
 from ._trade_review import review as review_trade, _fmt as fmt_price, _eur as fmt_eur
 from . import _turbo
+from ._frais import frais_de
 
 router = APIRouter()
 
@@ -276,7 +277,8 @@ async def _execute_levels(user_id, positions: list, numeric_id=None) -> list:
             try:
                 style = await _trading_style(numeric_id)
                 rev = review_trade(pos, float(level), float(realized),
-                                   style=style, closed_by=hit)
+                                   style=style, closed_by=hit,
+                                   frais=float(pos.get("frais_payes") or 0) + sortie)
                 gagnant = realized >= 0
                 titre = (f"Objectif atteint sur {pos['symbol']}" if hit == "take_profit"
                          else f"Turbo désactivé sur {pos['symbol']}"
@@ -573,27 +575,22 @@ async def get_positions(
     return {"positions": positions, "triggered": triggered}
 
 
-async def _reglages_ordre(current_user: dict) -> tuple[str, float]:
-    """Le produit et les frais du courtier réel de l'utilisateur, tels qu'il
-    les a enregistrés dans ses réglages. Par défaut : CFD, sans frais."""
-    mode, frais = "cfd", 0.0
-    if current_user.get("user_type") != "email":
-        return mode, frais
-    try:
-        rows = await execute_query(
-            "SELECT order_mode, order_fee FROM web_user_settings WHERE user_id = ?",
-            (current_user["id"],),
-        )
-    except Exception:
-        rows = []
-    if rows:
-        if rows[0].get("order_mode") in ("cfd", "turbo"):
-            mode = rows[0]["order_mode"]
+async def _reglages_ordre(current_user: dict) -> tuple[str, str, str]:
+    """Le produit, le courtier et son tarif, tels que la personne les a
+    enregistrés. Par défaut : CFD, sans courtier, donc le coût moyen d'un ordre
+    (voir _frais.py)."""
+    rows = []
+    if current_user.get("user_type") == "email":
         try:
-            frais = max(0.0, min(50.0, float(str(rows[0].get("order_fee") or 0).replace(",", "."))))
-        except ValueError:
-            frais = 0.0
-    return mode, frais
+            rows = await execute_query(
+                "SELECT order_mode, broker, order_fee FROM web_user_settings WHERE user_id = ?",
+                (current_user["id"],),
+            )
+        except Exception:
+            rows = []
+    r = rows[0] if rows else {}
+    mode = r["order_mode"] if r.get("order_mode") in ("cfd", "turbo") else "cfd"
+    return mode, r.get("broker") or "none", r.get("order_fee") or "0"
 
 
 def _devis_turbo(cours: float, direction: str, levier: float,
@@ -637,9 +634,10 @@ async def devis_turbo(
     cours = quote.get("price") if quote else None
     if not cours:
         raise HTTPException(status_code=400, detail=f"Cours de {symbol.upper()} indisponible.")
-    _, frais = await _reglages_ordre(current_user)
+    _, courtier, tarif = await _reglages_ordre(current_user)
     return _devis_turbo(float(cours), direction.upper(), levier,
-                        montant=max(0.0, montant), unites=unites, frais=frais)
+                        montant=max(0.0, montant), unites=unites,
+                        frais=frais_de(courtier, tarif, symbol, turbo=True).fixe)
 
 
 @router.post("/positions/open")
@@ -655,10 +653,11 @@ async def open_position(
     if direction not in ("LONG", "SHORT"):
         raise HTTPException(status_code=400, detail="Sens invalide : LONG ou SHORT.")
 
-    mode_defaut, frais = await _reglages_ordre(current_user)
+    mode_defaut, courtier, tarif = await _reglages_ordre(current_user)
     instrument = (request.instrument or mode_defaut).lower()
     if instrument not in ("cfd", "turbo"):
         raise HTTPException(status_code=400, detail="Produit invalide : cfd ou turbo.")
+    cout = frais_de(courtier, tarif, request.symbol, turbo=instrument == "turbo")
 
     # Check positions limit
     limits = await get_user_limits(current_user)
@@ -707,7 +706,7 @@ async def open_position(
             raise HTTPException(status_code=400, detail="Nombre de titres invalide.")
         turbo = _devis_turbo(float(current_price), direction, request.leverage,
                              montant=max(0.0, request.amount or 0),
-                             unites=request.unites, frais=frais)
+                             unites=request.unites, frais=cout.fixe)
         if turbo["unites"] < 1:
             raise HTTPException(
                 status_code=400,
@@ -735,8 +734,9 @@ async def open_position(
             raise HTTPException(status_code=400, detail="Levier invalide (1 à 100).")
         quantity = (montant * levier) / current_price
 
-    total = montant + frais
-    if solde < total:
+    frais = cout.par_ordre(montant * levier)
+    total = round(montant + frais, 2)
+    if round(solde, 2) < total:
         raise HTTPException(
             status_code=400,
             detail=(f"Solde insuffisant : il faut {fmt_eur(total)}"
@@ -764,7 +764,7 @@ async def open_position(
     )
 
     # Deduct from balance
-    new_balance = solde - total
+    new_balance = max(0.0, solde - total)
     await execute_write(
         "UPDATE wallet SET balance = ? WHERE user_id = ?",
         (new_balance, user_id)
@@ -875,7 +875,8 @@ async def close_position(
     try:
         style = await _trading_style(current_user.get("id"))
         rev = review_trade(position, float(exit_price), float(pnl), style=style,
-                           closed_by="liquidation" if liquidee else None)
+                           closed_by="liquidation" if liquidee else None,
+                           frais=frais_entree + sortie)
         # La ligne du journal, écrite tout de suite : la note viendra la
         # compléter, ou pas, mais le trade est tracé.
         journal_id = await _journal_trace(user_id, rev)
@@ -931,7 +932,7 @@ async def get_history_by_symbol(current_user: dict = Depends(get_current_user)):
     """
     user_id = get_user_id(current_user)
     rows = await execute_query(
-        """SELECT symbol, direction, leverage, amount, realized_pnl,
+        """SELECT symbol, direction, leverage, amount, frais_ordre, realized_pnl,
                   created_at, closed_at
            FROM positions
            WHERE user_id = ? AND status = 'closed'
@@ -943,7 +944,8 @@ async def get_history_by_symbol(current_user: dict = Depends(get_current_user)):
     for r in rows or []:
         sym = r["symbol"]
         pnl = float(r.get("realized_pnl") or 0)
-        amount = float(r.get("amount") or 0)
+        # Ce que l'ouverture a coûté : une position liquidée perd 100 %, pas 110 %.
+        engage = float(r.get("amount") or 0) + float(r.get("frais_ordre") or 0)
         a = par_actif.setdefault(sym, {
             "symbol": sym, "trades": 0, "wins": 0, "losses": 0, "breakeven": 0,
             "pnl": 0.0, "engaged": 0.0, "best": None, "worst": None,
@@ -952,7 +954,7 @@ async def get_history_by_symbol(current_user: dict = Depends(get_current_user)):
         })
         a["trades"] += 1
         a["pnl"] += pnl
-        a["engaged"] += amount
+        a["engaged"] += engage
         if pnl > 0:
             a["wins"] += 1
         elif pnl < 0:

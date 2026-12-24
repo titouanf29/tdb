@@ -70,10 +70,33 @@ def _held_minutes(created_at, closed_at: datetime) -> float:
     return max(0.0, (closed_at - opened).total_seconds() / 60.0)
 
 
+def _les_frais_ont_mange(brut: float, frais: float, turbo: bool) -> str:
+    """Le cours n'a rien pris, ou moins que les frais, et le trade perd.
+
+    Un turbo s'achète un peu plus cher qu'il ne se revend : cet écart est dans
+    `brut`, même quand le cours n'a pas bougé."""
+    if brut <= -0.01:
+        coupable = "Le cours et l'écart du turbo ne vous ont" if turbo else "Le cours ne vous a"
+        return (f"{coupable} pris que {_eur(-brut)}. Le reste de la perte, {_eur(frais)}, ce sont "
+                "les frais pour entrer et sortir. Plus un trade est court, plus ce coût pèse.")
+    if brut < 0.01:
+        return (f"Le cours n'a pas bougé : ce que vous perdez, ce sont les frais, {_eur(frais)} "
+                "pour entrer et sortir. Chaque trade commence avec ce retard.")
+    return (f"Le cours est allé dans votre sens, pas assez pour payer les frais : {_eur(brut)} gagnés "
+            f"sur le cours, {_eur(frais)} de frais. Plus un trade est court, plus ce coût pèse.")
+
+
 def build_advice(pos: dict, exit_price: float, pnl: float,
-                 style: str, minutes: float, closed_by: str | None) -> list[str]:
-    """Les remarques que ce trade justifie, de la plus coûteuse à la moindre."""
+                 style: str, minutes: float, closed_by: str | None,
+                 frais: float = 0.0) -> list[str]:
+    """Les remarques que ce trade justifie, de la plus coûteuse à la moindre.
+
+    `pnl` est net de frais. Ce qui juge la lecture du marché regarde `brut`, ce
+    que le cours a rapporté ou pris : une perte de 1 € qui ne vient que des
+    frais n'est ni un stop mal tenu, ni un levier qui se retourne.
+    """
     out: list[str] = []
+    brut = round(pnl + frais, 2)
     long = (pos.get("direction") or "LONG").upper() == "LONG"
     entry = float(pos.get("entry_price") or 0)
     sl = pos.get("stop_loss")
@@ -128,6 +151,9 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
             if closed_by == "liquidation" else
             "Aucun stop n'était posé. Cette perte n'avait pas de plancher : elle s'est "
             "arrêtée parce que vous avez clôturé, pas parce qu'une limite l'a arrêtée."
+            if brut < 0 else
+            "Aucun stop n'était posé. Si le cours était parti contre vous, rien n'aurait "
+            "arrêté la perte."
             if pnl < 0 else
             "Aucun stop n'était posé. Ça s'est bien terminé cette fois, mais le résultat "
             "ne doit rien au plan — il doit tout au marché."
@@ -160,11 +186,17 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
             )
 
     # 5. Le levier, seulement quand il a réellement pesé.
-    if leverage > 1 and pnl < 0:
+    surtout_des_frais = pnl < 0 and -brut < frais
+    if leverage > 1 and brut < 0 and not surtout_des_frais:
         out.append(
-            f"Le levier ×{leverage} a transformé {_eur(pnl / leverage)} de variation en "
-            f"{_eur(pnl)}. Sans levier, la même erreur de lecture coûtait ce premier montant."
+            f"Le levier ×{leverage} a transformé {_eur(brut / leverage)} de variation en "
+            f"{_eur(brut)}. Sans levier, la même erreur de lecture coûtait ce premier montant."
         )
+
+    # 5 bis. Une perte que le cours n'a pas causée, ou à peine. Sans frais
+    #    comptés, ces essais rapides passaient pour des trades nuls ou gagnants.
+    if surtout_des_frais:
+        out.append(_les_frais_ont_mange(brut, frais, pos.get("instrument") == "turbo"))
 
     # 6. La durée, confrontée à l'horizon déclaré. C'est là que le style de
     #    trading cesse d'être une étiquette.
@@ -180,7 +212,7 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
     #    a suivi le plan » à quelqu'un qui venait de couper sa position sept
     #    minutes après l'entrée, bien avant le stop : c'est précisément
     #    l'erreur qu'il venait corriger ici, et le site l'en félicitait.
-    if closed_by is None and pnl < 0 and sl is not None:
+    if closed_by is None and brut < 0 and sl is not None:
         past = exit_price < sl if long else exit_price > sl
         if not past:
             out.append(
@@ -203,7 +235,7 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
 
 
 def review(pos: dict, exit_price: float, pnl: float, *,
-           style: str = "day", closed_by: str | None = None) -> dict:
+           style: str = "day", closed_by: str | None = None, frais: float = 0.0) -> dict:
     """Le dossier complet du trade : faits rédigés, conseil, champs du journal."""
     closed_at = datetime.now(timezone.utc)
     minutes = _held_minutes(pos.get("created_at"), closed_at)
@@ -217,7 +249,7 @@ def review(pos: dict, exit_price: float, pnl: float, *,
     reward = abs(tp - entry) if tp is not None else None
     rr = round(reward / risk, 2) if risk and reward and risk > 0 else None
 
-    advice = build_advice(pos, exit_price, pnl, style, minutes, closed_by)
+    advice = build_advice(pos, exit_price, pnl, style, minutes, closed_by, frais)
 
     # Les faits, écrits pour être relus dans six mois : ce sont ceux que la
     # mémoire déforme en premier.
@@ -234,7 +266,7 @@ def review(pos: dict, exit_price: float, pnl: float, *,
          + (f", rapport 1 : {rr}".replace(".", ",") if rr else "") + ".")
         if (sl is not None or tp is not None) else "Aucun niveau n'était posé au départ.",
         f"Résultat : {'+' if pnl >= 0 else ''}{_eur(pnl)} sur {_eur(amount)} engagés"
-        + (f", frais de courtage compris ({_eur(pos.get('frais_ordre'))} par ordre)."
+        + (f", frais compris ({_eur(pos.get('frais_ordre'))} par ordre)."
            if float(pos.get("frais_ordre") or 0) > 0 else "."),
     ]
     if closed_by:

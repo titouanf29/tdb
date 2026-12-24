@@ -30,6 +30,7 @@ from .auth import (
     security,
     verify_password,
 )
+from ._frais import FRAIS_MAXI
 
 router = APIRouter()
 
@@ -83,7 +84,6 @@ SETTINGS_DEFAULTS = {
 # Le courtier réel, pour que le simulateur passe les ordres comme lui.
 VALID_BROKERS = {"none", "trade_republic", "boursorama", "degiro", "cfd", "other"}
 VALID_ORDER_MODES = {"cfd", "turbo"}
-FRAIS_MAXI = 50.0
 
 
 def _frais(value) -> str:

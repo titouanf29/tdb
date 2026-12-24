@@ -10,7 +10,7 @@ import {
   type Analysis, type ChartData, type Favorite, type Figure,
   type Position,
 } from "@/lib/api";
-import { fr, useFormatAssetPrice, useFormatSomme, useSettings } from "@/lib/SettingsContext";
+import { fr, frResultat, useFormatAssetPrice, useFormatSomme, useSettings } from "@/lib/SettingsContext";
 import { getAssetName } from "@/lib/assetInfo";
 import {
   TRADING_STYLES, TRADING_STYLE_IDS, type TradingStyleId,
@@ -34,12 +34,14 @@ import { type Level } from "@/components/analysis/PriceChart";
 import { AnnotatedChart, type PlanDessine } from "@/components/analysis/AnnotatedChart";
 import { TradingViewChart } from "@/components/analysis/TradingViewChart";
 import { estAuComptant, hasTradingView } from "@/lib/tradingViewSymbol";
-import { quoteState } from "@/lib/marketOf";
+import { quoteState } from "@/lib/quoteState";
+import { fraicheur } from "@/lib/seances";
 import { FactorBars, LevelScale } from "@/components/analysis/Gauges";
 import { AskAssistant } from "@/components/analysis/AskAssistant";
 import { RoueRisque } from "@/components/analysis/RoueRisque";
 import { StructureMouvement } from "@/components/analysis/StructureMouvement";
 import { RISQUE, niveauRisque, tailleSelonRisque } from "@/lib/risque";
+import { ORDRE_MINIMUM, fraisDe } from "@/lib/frais";
 import { noterGeste } from "@/lib/parcours";
 import { PressContext } from "@/components/analysis/PressContext";
 import { ClimatMarche } from "@/components/analysis/ClimatMarche";
@@ -1035,6 +1037,9 @@ function Verdict({
               onRefresh={ticker.refreshNow}
               hint={tickerHint}
             />
+            {/* Relu toutes les cinq secondes, un cours de Paris a quand même
+                quinze minutes : le compteur seul laissait croire au direct. */}
+            <Text size="caption" as="span" className="first-letter:uppercase">{fraicheur(a.symbol)}</Text>
           </div>
 
           <div className="mt-4">
@@ -1243,7 +1248,8 @@ function PropositionNimbo({
   }, [a.symbol]);
   const somme = useFormatSomme();
   const pct = RISQUE[niveau].pct;
-  const taille = capital != null && plan ? tailleSelonRisque(capital, pct, cours, plan.suggested_sl) : null;
+  const frais = fraisDe(settings.broker, settings.orderFee, a.symbol, false);
+  const taille = capital != null && plan ? tailleSelonRisque(capital, pct, cours, plan.suggested_sl, frais) : null;
   const perte = taille ? taille.perte : capital != null ? (capital * pct) / 100 : null;
   // C'est le MOTEUR qui décide : pour un profil agressif en journalier, il
   // propose l'achat dès 55 (voir _risque.py côté serveur) et le dit ici.
@@ -1302,7 +1308,7 @@ function PropositionNimbo({
           {dejaOuverte && (
             <Text size="small" tone="ink" className="mt-1.5">
               Vous avez déjà une position {dejaOuverte.direction === "LONG" ? "à l'achat" : "à la vente"} sur {nom}
-              {dejaOuverte.pnl_percent != null ? ` (${dejaOuverte.pnl_percent >= 0 ? "+" : ""}${fr(dejaOuverte.pnl_percent, 1)} % depuis l'entrée)` : ""}
+              {dejaOuverte.pnl_percent != null ? ` (${frResultat(dejaOuverte.pnl_percent)} depuis l'entrée)` : ""}
               {dejaOuverte.stop_loss != null ? `, stop à ${assetPrice(dejaOuverte.stop_loss)}` : ", sans stop"}
               {stopRelatif}.{" "}
               <Link href="/wallet" className="underline underline-offset-2">La revoir dans le wallet</Link>.
@@ -1336,6 +1342,11 @@ function PropositionNimbo({
                   {taille?.position != null && (
                     <> Avec votre risque {RISQUE[niveau].label.toLowerCase()}, la position fait environ {somme(taille.position)}
                       {taille.plafonnee ? ", tout votre capital, le plafond" : ""}.</>
+                  )}
+                  {taille?.tropPetit && (
+                    <> Votre solde est trop petit pour un risque de {pct.toLocaleString("fr-FR")} %
+                      {frais.fixe > 0 ? ` avec des frais de ${somme(frais.fixe)} par ordre` : ""} : la position ferait
+                      moins de {ORDRE_MINIMUM} €, le minimum d&apos;un ordre.</>
                   )}
                 </>
               : intraday

@@ -37,7 +37,7 @@ export type OrderMode = typeof ORDER_MODES[number];
 /** Ce que fait chaque courtier quand on prend du levier, et ce que coûte un
  *  ordre chez lui. Les frais sont des ordres de grandeur publics, modifiables. */
 export const BROKER_PRESETS: Record<Broker, { label: string; mode: OrderMode; fee: string; note: string }> = {
-  none:           { label: "Aucun en particulier", mode: "cfd",   fee: "0",    note: "Au comptant ou avec levier, sans frais." },
+  none:           { label: "Aucun en particulier", mode: "cfd",   fee: "0",    note: "Au comptant ou avec levier." },
   // LE COURTIER NE CHOISIT PLUS LE PRODUIT. Déclarer Boursorama ouvrait
   // chaque ordre sur un turbo ×5 : quelqu'un qui achète des actions au
   // comptant s'est retrouvé avec un levier qu'il n'avait pas choisi. Le
@@ -45,7 +45,7 @@ export const BROKER_PRESETS: Record<Broker, { label: string; mode: OrderMode; fe
   trade_republic: { label: "Trade Republic",       mode: "cfd",   fee: "1",    note: "1 € par ordre. Turbos disponibles, à choisir sur l'ordre." },
   boursorama:     { label: "Boursorama",           mode: "cfd",   fee: "1.99", note: "Frais selon la formule. Turbos disponibles, à choisir sur l'ordre." },
   degiro:         { label: "DEGIRO",               mode: "cfd",   fee: "2",    note: "Frais selon la bourse. Turbos disponibles, à choisir sur l'ordre." },
-  cfd:            { label: "Courtier CFD (IG, eToro…)", mode: "cfd", fee: "0", note: "Montant × levier, coût dans l'écart." },
+  cfd:            { label: "Courtier CFD (IG, eToro…)", mode: "cfd", fee: "0", note: "Montant × levier. Le coût est dans l'écart entre l'achat et la vente." },
   other:          { label: "Autre",                mode: "cfd",   fee: "0",    note: "Réglez le produit et les frais vous-même." },
 };
 
@@ -483,4 +483,10 @@ export function fr(value: number, decimals = 2): string {
 export function frSigned(value: number, decimals = 2): string {
   if (!Number.isFinite(value)) return "—";
   return `${value >= 0 ? "+" : ""}${fr(value, decimals)}`;
+}
+
+/** Le résultat d'une position, en pour cent : une décimale, ou deux sous 0,1 %.
+ *  Des frais de 0,20 € sur 1 000 € sont petits, pas nuls : « -0,0 % » ne dit rien. */
+export function frResultat(pct: number): string {
+  return `${frSigned(pct, pct !== 0 && Math.abs(pct) < 0.1 ? 2 : 1)} %`;
 }

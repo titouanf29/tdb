@@ -1067,17 +1067,19 @@ async def force_close_position(position_id: int, admin: dict = Depends(get_admin
     if position[0]["status"] == "closed":
         raise HTTPException(status_code=400, detail="Position already closed")
 
-    # Close with 0 PnL (admin force close)
+    # Close with 0 PnL (admin force close). Un résultat nul, donc des frais
+    # rendus eux aussi : sinon le trade affiche 0 € et le solde a baissé.
+    rendu = float(position[0]["amount"]) + float(position[0].get("frais_payes") or 0)
     await execute_write("""
         UPDATE positions
-        SET status = 'closed', realized_pnl = 0, closed_at = ?
+        SET status = 'closed', realized_pnl = 0, frais_payes = 0, closed_at = ?
         WHERE id = ?
     """, (datetime.now(timezone.utc).isoformat(), position_id))
 
     # Return amount to user wallet
     await execute_write("""
         UPDATE wallet SET balance = balance + ? WHERE user_id = ?
-    """, (position[0]["amount"], position[0]["user_id"]))
+    """, (rendu, position[0]["user_id"]))
 
     await log_admin_action(admin["id"], "force_close_position", f"Force closed position {position_id}")
 

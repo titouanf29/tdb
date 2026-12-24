@@ -9,6 +9,7 @@ import {
   type Broker, type Currency, type OrderMode, type RecapFrequency,
 } from "@/lib/SettingsContext";
 import { TRADING_STYLES, TRADING_STYLE_IDS, type TradingStyleId } from "@/lib/tradingStyle";
+import { TAUX_MOYEN, TAUX_MOYEN_SERRE, coutMoyenApplique } from "@/lib/frais";
 import { accountAPI, alertsAPI, type PriceAlert } from "@/lib/api";
 import type { TradingLevel } from "@/lib/auth";
 import {
@@ -768,6 +769,16 @@ function CourtierPanel() {
               Payés à l&apos;achat et à la vente. Un turbo désactivé ne se vend pas : pas de frais de sortie.
             </Text>
           </div>
+          {!(Number(settings.orderFee) > 0) && (
+            <Text size="caption" className="mt-2.5 max-w-[36rem]">
+              {coutMoyenApplique(settings.broker, settings.orderFee)
+                ? <>À 0, le simulateur compte un coût moyen à la place : {fr(TAUX_MOYEN * 100)} % de l&apos;exposition
+                    pour une action ou une crypto, {fr(TAUX_MOYEN_SERRE * 100)} % pour une devise, un indice, l&apos;or
+                    ou le pétrole. Votre courtier peut prendre plus, surtout en crypto. Les frais de nuit d&apos;un CFD
+                    ne sont pas comptés.</>
+                : <>À 0, vos ordres ne coûtent rien : les essais rapides paraîtront meilleurs qu&apos;en vrai.</>}
+            </Text>
+          )}
         </div>
       </div>
     </Panel>

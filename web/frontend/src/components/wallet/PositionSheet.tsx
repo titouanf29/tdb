@@ -7,7 +7,9 @@ import { ArrowRight } from "lucide-react";
 import type { Position } from "@/lib/api";
 import { Button, Drawer, Heading, LiveNum, Num, Text } from "@/components/design-system";
 import { PlanBar } from "@/components/analysis/PlanBar";
-import { weekendOuvert } from "@/lib/semaine";
+import { estOuvert, placesDe } from "@/lib/seances";
+import { frResultat } from "@/lib/SettingsContext";
+import { valeurRendue } from "@/lib/frais";
 
 /**
  * La fiche d'une position — tout ce qui la concerne, en un endroit.
@@ -99,6 +101,9 @@ export function PositionSheet({
   const price = p.current_price ?? null;
   const pnl = p.unrealized_pnl ?? null;
   const pct = p.pnl_percent ?? null;
+  // Le chemin du cours depuis l'entrée. Le résultat, lui, est net de frais :
+  // un cours immobile s'affichait en rouge dès l'ouverture.
+  const chemin = price != null ? (price - p.entry_price) * (long ? 1 : -1) : 0;
 
   // Distance aux niveaux, en pourcentage du cours : « le stop est à 1,2 % »
   // se compare d'un actif à l'autre, « le stop est à 4 € » non.
@@ -115,12 +120,12 @@ export function PositionSheet({
 
   return (
     <Drawer open onClose={onClose} title={`Position ${p.name || getAssetName(p.symbol)}`}>
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-4 pr-10">
         <div className="min-w-0">
           <Heading level={3}>{p.name || getAssetName(p.symbol)}{(p.name || getAssetName(p.symbol)) !== p.symbol ? <span className="ml-2 text-[0.85rem] font-normal" style={{ color: "var(--cap-ink-3)" }}>{p.symbol}</span> : null}</Heading>
           <Text size="caption" className="mt-1">
             {long ? "Achat" : "Vente à découvert"}
-            {p.leverage > 1 ? ` · levier ×${p.leverage}` : ""} · ouverte {since(p.created_at)}
+            {p.leverage > 1 ? ` · levier ×${p.leverage.toLocaleString("fr-FR")}` : ""} · ouverte {since(p.created_at)}
           </Text>
         </div>
         {pnl != null && (
@@ -138,9 +143,7 @@ export function PositionSheet({
             {pct != null && (
               <LiveNum
                 value={pct}
-                format={(v) =>
-                  `${v >= 0 ? "+" : ""}${v.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
-                }
+                format={frResultat}
                 tone={pnl >= 0 ? "up" : "down"}
                 className="block text-[0.85rem]"
               />
@@ -162,17 +165,24 @@ export function PositionSheet({
             <LiveNum
               value={price}
               format={priceFmt}
-              tone={price != null && pnl != null ? (pnl >= 0 ? "up" : "down") : "ink"}
+              tone={chemin > 0 ? "up" : chemin < 0 ? "down" : "ink"}
               className="text-[0.95rem]"
             />
           }
           hint={price == null ? "Cours indisponible pour cet actif" : undefined}
         />
+        {!!p.frais_payes && (
+          <Line
+            label="Frais d'ouverture"
+            value={money(p.frais_payes)}
+            hint="Déjà comptés dans le résultat. La clôture en coûtera autant."
+          />
+        )}
         <Line
           label="Valeur de la position"
           value={
             <LiveNum
-              value={pnl != null ? p.amount + pnl : null}
+              value={valeurRendue(p)}
               format={money}
               className="text-[0.95rem]"
             />
@@ -300,9 +310,14 @@ function phraseObjectif(p: Position, dTarget: number | null): string | null {
   return `L'objectif est à ${Math.abs(dTarget).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %.`;
 }
 
+/** Ce qu'il y a à faire maintenant, à l'heure du marché de CET actif : le bitcoin cote le samedi. */
+function phraseAFaire(p: Position, dStop: number | null, dTarget: number | null): string | null {
+  if (p.stop_loss == null && p.instrument !== "turbo") return null; // poser un stop, et c'est déjà dit
+  if (!estOuvert(placesDe(p.symbol))) return "Son marché est fermé : rien à faire avant la réouverture.";
+  const loin = dStop != null && Math.abs(dStop) >= 2 && (dTarget == null || Math.abs(dTarget) >= 2);
+  return loin ? "Rien d'urgent : laissez le plan travailler." : null;
+}
+
 function ouEnEst(p: Position, dStop: number | null, dTarget: number | null): string {
-  const parts = [phraseStop(p, dStop), phraseObjectif(p, dTarget)];
-  if (weekendOuvert()) parts.push("Les marchés sont fermés : rien à faire avant la réouverture.");
-  else if (dStop != null && Math.abs(dStop) >= 2 && (dTarget == null || Math.abs(dTarget) >= 2)) parts.push("Rien d'urgent : laissez le plan travailler.");
-  return parts.filter(Boolean).join(" ");
+  return [phraseStop(p, dStop), phraseObjectif(p, dTarget), phraseAFaire(p, dStop, dTarget)].filter(Boolean).join(" ");
 }

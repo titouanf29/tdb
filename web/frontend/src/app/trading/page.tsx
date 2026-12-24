@@ -13,6 +13,10 @@ import { symboleCotation } from "@/lib/devise";
 import { useAuth } from "@/lib/AuthContext";
 import { getAssetName } from "@/lib/assetInfo";
 import { RISQUE, niveauRisque } from "@/lib/risque";
+import { fraicheur } from "@/lib/seances";
+import {
+  ORDRE_MINIMUM, enCentimes, fraisDe, fraisParOrdre, montantMaxi, montantPourRisque, resultatNet,
+} from "@/lib/frais";
 // `fr` : la virgule décimale. « 0.4 % » et « 6.6689 » dans un écran français
 // sont la faute qui revient le plus souvent dès qu'un nombre est affiché.
 import { fr, useSettings, convertCurrency, useFormatAssetPrice, BROKER_PRESETS } from "@/lib/SettingsContext";
@@ -99,7 +103,11 @@ export default function TradingPage() {
   const [devis, setDevis] = useState<DevisTurbo | null>(null);
   const [devisError, setDevisError] = useState("");
   const turbo = produit === "turbo";
-  const fraisOrdre = Number(settings.orderFee) || 0;
+  // Le tarif de l'ordre : celui du courtier choisi, sinon un coût moyen.
+  const tarif = useMemo(
+    () => fraisDe(settings.broker, settings.orderFee, symbol, turbo),
+    [settings.broker, settings.orderFee, symbol, turbo]
+  );
   // Le levier d'un turbo vient de sa barrière : sous ×1,5 il n'y a pas de
   // produit, et le levier ×1 d'un achat comptant n'a pas d'équivalent.
   const levierTurbo = Math.min(TURBO_LEVIER_MAXI, Math.max(TURBO_LEVIER_MINI, leverage));
@@ -182,14 +190,21 @@ export default function TradingPage() {
 
   // Size = risk budget ÷ distance to the stop, capped by the balance and by
   // what the leverage allows. Reported below, so the arithmetic is visible
-  // rather than hidden behind a number.
+  // rather than hidden behind a number. Fees count on both sides: « 1 % »
+  // accepted has to read « 1 % » in the summary, not 1,2 %.
   const stopDistance = stopLoss != null && price > 0
     ? Math.abs(price - stopLoss) / price
     : null;
   const riskBudget = balance ? (balance.balance * riskPct) / 100 : 0;
-  const suggested = stopDistance && stopDistance > 0.0005 && balance
-    ? Math.max(10, Math.min(balance.balance, Math.round(riskBudget / (stopDistance * levierEffectif))))
+  const calculee = stopDistance && stopDistance > 0.0005 && balance
+    ? Math.min(
+        Math.floor(montantMaxi(balance.balance, levierEffectif, tarif)),
+        Math.round(montantPourRisque(riskBudget, stopDistance, levierEffectif, tarif)),
+      )
     : null;
+  // Sous le minimum, l'ordre risque plus que ce qui a été choisi : on le dit.
+  const tropPetite = calculee != null && calculee < ORDRE_MINIMUM;
+  const suggested = calculee != null ? Math.max(ORDRE_MINIMUM, calculee) : null;
 
   useEffect(() => {
     if (sizingOn && !amountTouched.current && suggested) setAmount(suggested);
@@ -220,12 +235,18 @@ export default function TradingPage() {
 
   const coutTitres = Math.round(unites * prixTitre * 100) / 100;
   const exposition = turbo ? unites * (devis?.parite ?? 0) * price : amount * leverage;
+  const fraisOrdre = fraisParOrdre(tarif, exposition);
   const totalDebite = (turbo ? coutTitres : amount) + fraisOrdre;
   const quantity = turbo
     ? unites * (devis?.parite ?? 0)
     : price > 0 ? (amount * leverage) / price : 0;
-  const risqueStop = stopDistance != null && price > 0
-    ? quantity * price * stopDistance + fraisOrdre * 2 + (turbo ? unites * (devis?.ecart_titre ?? 0) : 0)
+  // Un stop plus loin que la liquidation ne sera pas touché : la perte s'arrête à la mise.
+  const risqueStop = useSL && stopDistance != null && price > 0
+    ? -resultatNet(
+        -(quantity * price * stopDistance + (turbo ? unites * (devis?.ecart_titre ?? 0) : 0)),
+        turbo ? coutTitres : amount,
+        fraisOrdre,
+      )
     : null;
   const risqueStopPct = risqueStop != null && balance?.balance ? (risqueStop / balance.balance) * 100 : null;
   const stopSousBarriere = turbo && devis && useSL && stopLoss != null && (
@@ -287,12 +308,12 @@ export default function TradingPage() {
     if (!quote || price <= 0) return setError(quoteError || "Choisissez un actif valide.");
     if (erreurStop) return setError(erreurStop);
     if (erreurObjectif) return setError(erreurObjectif);
-    if (totalDebite > (balance?.balance ?? 0)) return setError("Solde insuffisant.");
+    if (enCentimes(totalDebite) > enCentimes(balance?.balance ?? 0)) return setError(`Solde insuffisant : avec les frais, il faut ${money(totalDebite)}.`);
     if (turbo) {
       if (!devis) return setError(devisError || "Le turbo n'est pas encore calculé.");
       if (unites < 1) return setError(`Il faut au moins un titre (${moneyTitre(prixTitre)} l'unité).`);
       if (stopSousBarriere) return setError("Ce stop est au-delà de la barrière : le turbo serait désactivé avant.");
-    } else if (amount < 10) return setError("Le montant minimum est de 10 €.");
+    } else if (amount < ORDRE_MINIMUM) return setError(`Le montant minimum est de ${ORDRE_MINIMUM} €.`);
 
     setError("");
     setSuccess("");
@@ -310,7 +331,7 @@ export default function TradingPage() {
       });
       const fait = turbo && r.turbo
         ? `${r.turbo.unites} titres achetés à ${moneyTitre(r.turbo.prix_titre)}${r.frais ? `, plus ${money(r.frais)} de frais` : ""}.`
-        : `Position ouverte à ${assetPrice(r.entry_price || price)}.`;
+        : `Position ouverte à ${assetPrice(r.entry_price || price)}${r.frais ? `, avec ${money(r.frais)} de frais` : ""}.`;
       setSuccess(fait);
       setOuverte(ouvertureDe({
         symbole: symbol, sens: direction, prix: r.entry_price || price, turbo, coutTitres, montant: amount,
@@ -402,7 +423,7 @@ export default function TradingPage() {
                   error={quoteError || undefined}
                   hint={
                     !quoteError && quote
-                      ? `Dernier prix : ${assetPrice(price)}`
+                      ? `Dernier prix : ${assetPrice(price)}, ${fraicheur(symbol)}`
                       : "AAPL, BTC-USD, MC.PA…"
                   }
                 >
@@ -539,7 +560,7 @@ export default function TradingPage() {
                     {!turbo && leverage <= 1 && "Un achat au comptant : la somme engagée achète des titres, sans levier. Montez le levier pour un CFD."}
                     {!turbo && leverage > 1 && "Une somme multipliée par le levier, comme un CFD. Levier ×1 pour un achat au comptant."}
                     {settings.broker !== "none" && <> · {BROKER_PRESETS[settings.broker].label}</>}
-                    {fraisOrdre > 0 && <>, {money(fraisOrdre)} par ordre</>}
+                    {tarif.fixe > 0 && <> · {money(tarif.fixe)} par ordre</>}
                     {" · "}
                     <Link href="/settings?section=trading" className="underline underline-offset-2">Mon courtier</Link>
                   </Text>
@@ -567,14 +588,16 @@ export default function TradingPage() {
                               : { color: "var(--cap-ink-2)", boxShadow: "inset 0 0 0 1px var(--cap-line)" }
                           }
                         >
-                          {r} %
+                          {r.toLocaleString("fr-FR")} %
                         </button>
                       ))}
                     </div>
                     {balance && (
                       <Text size="caption" className="mt-2.5">
-                        {riskPct} % de {money(balance.balance)} = {money(riskBudget)}
-                        {suggested != null && <> → taille suggérée {money(suggested)}</>}
+                        {riskPct.toLocaleString("fr-FR")} % de {money(balance.balance)} = {money(riskBudget)}
+                        {suggested != null && !tropPetite && <> → taille suggérée {money(suggested)}</>}
+                        {tropPetite && <>. C&apos;est trop peu pour un ordre, frais compris : le minimum est de{" "}
+                          {ORDRE_MINIMUM} €, et le risque sera plus grand que celui choisi.</>}
                       </Text>
                     )}
                   </div>
@@ -653,7 +676,7 @@ export default function TradingPage() {
                 ) : (
                   <Line label="Quantité" value={price > 0 ? fr(quantity, 4) : "—"} />
                 )}
-                {fraisOrdre > 0 && <Line label="Frais d'achat" value={money(fraisOrdre)} />}
+                {fraisOrdre > 0 && <Line label="Frais, puis autant à la clôture" value={money(fraisOrdre)} />}
                 {(turbo || fraisOrdre > 0) && <Line label="Total débité" value={money(totalDebite)} />}
                 <Line label="Exposition" value={money(exposition)} />
                 <Line
@@ -661,7 +684,7 @@ export default function TradingPage() {
                   value={
                     risqueStop != null && !stopSousBarriere
                       ? `${money(risqueStop)}${risqueStopPct != null ? ` · ${fr(risqueStopPct, 1)} %` : ""}`
-                      : stopSousBarriere ? "stop au-delà de la barrière" : "non défini"
+                      : stopSousBarriere ? "stop au-delà de la barrière" : useSL ? "non défini" : "aucun stop"
                   }
                   tone={stopSousBarriere ? "down" : riskTone}
                 />
@@ -678,6 +701,21 @@ export default function TradingPage() {
                 )}
                 {balance && <Line label="Solde disponible" value={money(balance.balance)} />}
               </dl>
+
+              {tarif.taux > 0 && (
+                <div className="mt-4">
+                  <Text size="caption">
+                    Un ordre n&apos;est jamais gratuit.{" "}
+                    {settings.broker === "none"
+                      ? "Sans votre courtier, le simulateur compte un coût moyen"
+                      : "Chez un courtier CFD, il se paie dans l'écart entre l'achat et la vente. Le simulateur en compte un moyen"}
+                    {" "}: {fr(tarif.taux * 100, 2)} % de l&apos;exposition.{" "}
+                    <Link href="/settings?section=trading" className="cap-lien">
+                      {settings.broker === "none" ? "Choisir mon courtier" : "Mon courtier"}
+                    </Link>
+                  </Text>
+                </div>
+              )}
 
               {turbo && liquidation != null && (
                 <div className="mt-4">

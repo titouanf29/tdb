@@ -88,7 +88,7 @@ export function JournalPrompt({
 
   return (
     <Drawer open onClose={onClose} title="Position clôturée">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-4 pr-10">
         <div className="min-w-0">
           <Heading level={3}>{draft.symbol}</Heading>
           <Text size="caption" className="mt-1">

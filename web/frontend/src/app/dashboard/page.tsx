@@ -9,9 +9,11 @@ import { Intention } from "@/components/dashboard/Intention";
 import { ProchaineLecon } from "@/components/dashboard/ProchaineLecon";
 import { RechercheActif } from "@/components/dashboard/RechercheActif";
 import { ActionsRapides, Anneau, TuilesCompte } from "@/components/dashboard/Tuiles";
+import { estOuvert, placesDe } from "@/lib/seances";
 import { lundiAPreparer, weekendOuvert } from "@/lib/semaine";
 import { useAuth } from "@/lib/AuthContext";
 import { fr, useSettings, convertCurrency } from "@/lib/SettingsContext";
+import { coutEntree, valeurRendue } from "@/lib/frais";
 import { useTradingStyle } from "@/lib/tradingStyle";
 import {
   dailyIntentAPI, favoritesAPI, walletAPI,
@@ -304,7 +306,7 @@ export default function DashboardPage() {
                         ].filter(Boolean).join(" · ")}
                         change={
                           p.unrealized_pnl != null && p.amount
-                            ? (p.unrealized_pnl / p.amount) * 100
+                            ? (p.unrealized_pnl / coutEntree(p)) * 100
                             : null
                         }
                       />
@@ -532,8 +534,7 @@ function WeatherToggle({
  */
 function etatPosition(p: Position, money: (v: number) => string): string {
   const nom = p.name || p.symbol;
-  const pnl = p.unrealized_pnl;
-  const valeur = pnl != null ? money(p.amount + pnl) : money(p.amount);
+  const valeur = money(valeurRendue(p) ?? p.amount);
   const pct = p.pnl_percent != null ? ` (${p.pnl_percent >= 0 ? "+" : ""}${fr(p.pnl_percent, 1)} %)` : "";
   let niveau = "";
   if (p.stop_loss != null && p.current_price) {
@@ -561,7 +562,7 @@ function NextStep({
 }) {
   const partEngagee = equity > 0 ? Math.min(100, Math.round((positions.reduce((a, p) => a + p.amount, 0) / equity) * 100)) : 0;
   const suggestion = useMemo(() => {
-    const picked = (intent as unknown as { assets?: { symbol: string }[] })?.assets?.[0];
+    const picked = intent?.assets?.[0];
 
     /* Le nom, jamais le code. « Analysez CL=F » demandait au lecteur de
        savoir que CL=F est le brut WTI, c'est-à-dire de connaître la
@@ -579,16 +580,18 @@ function NextStep({
       /* UNE SEULE POSITION : ON LA DÉCRIT. « Vous gardez 1 position ce
          week-end » obligeait à descendre trois écrans pour savoir si elle
          allait bien. Son nom, sa valeur, sa distance au stop, et le fait
-         qu'il n'y a rien à faire tant que les marchés sont fermés. */
+         qu'il n'y a rien à faire tant que SON marché est fermé : le bitcoin
+         cote le samedi, les devises dès le dimanche soir. */
       const seule = positions.length === 1 ? etatPosition(positions[0], money) : null;
+      const cote = positions.length === 1 && estOuvert(placesDe(positions[0].symbol));
       const suite = "Votre semaine, l'agenda macro et l'actualité de vos actifs, au même endroit.";
       let corps: string;
       if (sansStop > 0 && seule) {
-        corps = `${seule} Elle n'a pas de stop : c'est ce qu'il faut poser avant lundi. Puis votre semaine, l'agenda macro et l'actualité de vos actifs.`;
+        corps = `${seule} Elle n'a pas de stop : c'est ce qu'il faut poser ${cote ? "maintenant, son marché est ouvert" : "avant la réouverture"}. Puis votre semaine, l'agenda macro et l'actualité de vos actifs.`;
       } else if (sansStop > 0) {
         corps = `${sansStop} de vos positions ${sansStop > 1 ? "restent" : "reste"} sans stop pendant le week-end. On commence par là, puis votre semaine, l'agenda macro et l'actualité de vos actifs.`;
       } else if (seule) {
-        corps = `${seule} Rien à faire tant que les marchés sont fermés. ${suite}`;
+        corps = `${seule} ${cote ? "Son marché est ouvert en ce moment." : "Rien à faire tant que son marché est fermé."} ${suite}`;
       } else if (positions.length > 0) {
         const enCrypto = crypto ? `, dont ${crypto} en crypto qui continue${crypto > 1 ? "nt" : ""} de coter` : "";
         corps = `Vous gardez ${positions.length} position${positions.length > 1 ? "s" : ""} ce week-end${enCrypto}. ${suite}`;
@@ -666,8 +669,8 @@ function NextStep({
     if (picked?.symbol) {
       return {
         eyebrow: "Votre prochaine étape",
-        title: `Analysez ${picked.symbol}.`,
-        body: "C'est l'actif que le moteur retient aujourd'hui pour votre profil. Regardez comment il construit son scénario avant de décider quoi que ce soit.",
+        title: `Analysez ${nommer(picked)}.`,
+        body: "Il vient de votre intention du jour. Regardez comment le moteur construit son scénario avant de décider quoi que ce soit.",
         cta: "Voir l'analyse",
         href: `/analysis?symbol=${encodeURIComponent(picked.symbol)}`,
       };

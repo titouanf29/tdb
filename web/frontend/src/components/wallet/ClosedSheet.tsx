@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Check, Lightbulb } from "lucide-react";
 import { journalAPI, type JournalEntry, type Position } from "@/lib/api";
-import { fr } from "@/lib/SettingsContext";
+import { fr, frResultat } from "@/lib/SettingsContext";
+import { coutEntree } from "@/lib/frais";
 import { Button, Drawer, Heading, Num, Text } from "@/components/design-system";
 
 /**
@@ -109,7 +110,7 @@ export function ClosedSheet({
   const long = p.direction === "LONG";
   const pnl = p.realized_pnl ?? null;
   const gain = (pnl ?? 0) > 0;
-  const pct = pnl != null && p.amount ? (pnl / p.amount) * 100 : null;
+  const pct = pnl != null && p.amount ? (pnl / coutEntree(p)) * 100 : null;
 
   const risk = p.stop_loss != null ? Math.abs(p.entry_price - p.stop_loss) : null;
   const reward = p.take_profit != null ? Math.abs(p.take_profit - p.entry_price) : null;
@@ -125,7 +126,7 @@ export function ClosedSheet({
 
   return (
     <Drawer open onClose={onClose} title={`Trade ${p.name || getAssetName(p.symbol)}`}>
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-4 pr-10">
         <div className="min-w-0">
           <Heading level={3}>{p.name || getAssetName(p.symbol)}{(p.name || getAssetName(p.symbol)) !== p.symbol ? <span className="ml-2 text-[0.85rem] font-normal" style={{ color: "var(--cap-ink-3)" }}>{p.symbol}</span> : null}</Heading>
           <Text size="caption" className="mt-1">
@@ -140,7 +141,7 @@ export function ClosedSheet({
             </Num>
             {pct != null && (
               <Num tone={gain ? "up" : pnl < 0 ? "down" : "ink"} className="block text-[0.85rem]">
-                {pct >= 0 ? "+" : ""}{fr(pct, 1)} %
+                {frResultat(pct)}
               </Num>
             )}
           </div>
@@ -172,6 +173,9 @@ export function ClosedSheet({
           value={p.exit_price != null ? price(p.exit_price) : "—"}
           hint={`Position tenue ${duree(p.created_at, p.closed_at)}`}
         />
+        {!!p.frais_payes && (
+          <Line label="Frais" value={money(p.frais_payes)} hint="Ouverture et clôture, déjà comptés dans le résultat" />
+        )}
       </div>
 
       <div className="mt-6">

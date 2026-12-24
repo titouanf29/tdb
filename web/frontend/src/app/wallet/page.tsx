@@ -9,7 +9,7 @@ import {
   walletAPI,
   type CourbeWallet, type Position, type SymbolSummary, type TradingStats, type WalletBalance,
 } from "@/lib/api";
-import { fr, useSettings, convertCurrency, useFormatAssetPrice } from "@/lib/SettingsContext";
+import { fr, frResultat, useSettings, convertCurrency, useFormatAssetPrice } from "@/lib/SettingsContext";
 import {
   Button, CloudCurtain, EmptyState, Field, FormError, Heading, LiveNum, Modal, Num,
   Panel, SegmentedControl, Text, TextInput, WeatherBackdrop,
@@ -24,6 +24,8 @@ import { ClosedSheet } from "@/components/wallet/ClosedSheet";
 import { draftFromPosition, type JournalDraft } from "@/lib/journalDraft";
 import { RefreshTimer, useAutoRefresh } from "@/components/app/RefreshTimer";
 import { useTradingStyle } from "@/lib/tradingStyle";
+import { retardAnnonce } from "@/lib/seances";
+import { coutEntree, resultatAuCours } from "@/lib/frais";
 
 /**
  * The paper-trading account.
@@ -158,6 +160,16 @@ export default function WalletPage() {
      à côté d'un résultat non nul : les deux nombres différaient à la
      quatrième décimale. */
   const assetPrice = useFormatAssetPrice();
+
+  /* Le plus grand retard parmi les positions : une ligne en crypto est en
+     direct, une ligne sur l'or non, et la phrase vaut pour toute la liste. */
+  const retard = Math.max(0, ...open.map((p) => retardAnnonce(p.symbol)));
+
+  /* Fermer coûte aussi : le résultat annoncé avant la clôture est celui qui
+     sera écrit après, pas celui de la liste, où la sortie n'est pas payée. Et
+     l'on ne facture jamais plus que ce que la vente rend. */
+  const fraisDeSortie = Math.min(closing?.frais_ordre ?? 0, closing?.current_value ?? Infinity);
+  const resultatEstime = closing?.unrealized_pnl != null ? closing.unrealized_pnl - fraisDeSortie : null;
 
   /* La clôture enchaîne sur la proposition de journal.
      C'est le seul moment où l'utilisateur sait encore POURQUOI il était
@@ -294,7 +306,7 @@ export default function WalletPage() {
   const avgChange = useMemo(() => {
     if (open.length === 0) return null;
     return open.reduce(
-      (a, p) => a + (p.unrealized_pnl != null && p.amount ? (p.unrealized_pnl / p.amount) * 100 : 0),
+      (a, p) => a + (p.unrealized_pnl != null && p.amount ? (p.unrealized_pnl / coutEntree(p)) * 100 : 0),
       0
     ) / open.length;
   }, [open]);
@@ -419,7 +431,7 @@ export default function WalletPage() {
           title="Vos positions"
           hint={list.length === 0 ? undefined
             : tab === "open"
-              ? "Cliquez sur un actif pour la fiche complète de la position."
+              ? `Cliquez sur un actif pour la fiche complète de la position.${retard ? ` Les cours ont jusqu'à ${retard} min de retard.` : ""}`
               : "Cliquez sur un trade pour son récap et sa note de journal."}
           aside={
             <div className="flex items-center gap-2">
@@ -530,7 +542,7 @@ export default function WalletPage() {
                               >
                                 {p.realized_pnl >= 0 ? "+" : ""}{money(p.realized_pnl)}
                                 {p.amount
-                                  ? ` · ${p.realized_pnl >= 0 ? "+" : ""}${fr((p.realized_pnl / p.amount) * 100, 1)} %`
+                                  ? ` · ${frResultat((p.realized_pnl / coutEntree(p)) * 100)}`
                                   : ""}
                               </Num>
                             ) : (
@@ -586,12 +598,10 @@ export default function WalletPage() {
                                      Virgule décimale : toFixed rend « 50.0 »,
                                      qui n'est pas du français. */
                                   format={(v) => {
-                                    const pct = p.amount ? (v / p.amount) * 100 : null;
+                                    const pct = p.amount ? (v / coutEntree(p)) * 100 : null;
                                     return (
                                       `${v >= 0 ? "+" : ""}${money(v)}` +
-                                      (pct != null
-                                        ? ` · ${pct >= 0 ? "+" : ""}${pct.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
-                                        : "")
+                                      (pct != null ? ` · ${frResultat(pct)}` : "")
                                     );
                                   }}
                                   tone={p.unrealized_pnl >= 0 ? "up" : "down"}
@@ -670,15 +680,17 @@ export default function WalletPage() {
           La position sera fermée au prix du marché et le résultat crédité sur
           votre solde.
         </Text>
-        {closing?.unrealized_pnl != null && (
+        {resultatEstime != null && (
           <div className="mt-4">
             <Num
-              tone={closing.unrealized_pnl >= 0 ? "up" : "down"}
+              tone={resultatEstime >= 0 ? "up" : "down"}
               className="text-[1.4rem] font-medium"
             >
-              {closing.unrealized_pnl >= 0 ? "+" : ""}{money(closing.unrealized_pnl)}
+              {resultatEstime >= 0 ? "+" : ""}{money(resultatEstime)}
             </Num>
-            <Text size="caption" className="mt-1">Résultat estimé</Text>
+            <Text size="caption" className="mt-1">
+              Résultat estimé{fraisDeSortie > 0 && <>, après {money(fraisDeSortie)} de frais de clôture</>}
+            </Text>
           </div>
         )}
         {error && <div className="mt-4"><FormError>{error}</FormError></div>}
@@ -808,8 +820,8 @@ export default function WalletPage() {
 
 /**
  * Ce que ferait un niveau, pendant qu'on le tape : la distance au cours en
- * pourcentage, et le résultat en euros, levier compris. « −4,6 %, soit −93 € »
- * se décide ; « 178 » se devine.
+ * pourcentage, et le résultat en euros, levier et frais compris : celui qui
+ * sera écrit au compte. « −4,6 %, soit −93 € » se décide ; « 178 » se devine.
  */
 function effetNiveau(p: Position, saisie: string, quoi: "stop" | "objectif", money: (v: number) => string): string | undefined {
   const niveau = Number(String(saisie).replace(",", "."));
@@ -817,15 +829,16 @@ function effetNiveau(p: Position, saisie: string, quoi: "stop" | "objectif", mon
   if (!saisie.trim() || !Number.isFinite(niveau) || niveau <= 0 || !cours) return undefined;
   const long = p.direction === "LONG";
   const distance = ((niveau - cours) / cours) * 100;
-  const gain = (long ? niveau - p.entry_price : p.entry_price - niveau) * p.quantity;
+  const gain = resultatAuCours(p, niveau);
   const sens = distance >= 0 ? "au-dessus" : "en dessous";
   const d = `${Math.abs(distance).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} % ${sens} du cours`;
-  const euros = `${gain >= 0 ? "+" : ""}${money(gain)} si ce niveau est touché`;
   // Un stop se place du côté de la perte, un objectif du côté du gain.
   const cotePerte = long ? niveau >= cours : niveau <= cours;
   const mauvaisCote = quoi === "stop" ? cotePerte : !cotePerte && niveau !== cours;
   const rappel = quoi === "stop" ? "un stop se place du côté de la perte" : "un objectif se place du côté du gain";
   if (mauvaisCote || niveau === cours) return `${d} : ${rappel}, il se déclencherait tout de suite.`;
-  const levier = p.leverage > 1 ? ` (levier ×${p.leverage} compris)` : "";
-  return `${d}, ${euros}${levier}.`;
+  // Plus loin que la liquidation, ou que la barrière d'un turbo.
+  if (gain <= -coutEntree(p)) return `${d} : la position serait fermée d'office avant, avec toute la mise perdue (${money(gain)}).`;
+  const compris = [p.leverage > 1 && `levier ×${p.leverage.toLocaleString("fr-FR")}`, p.frais_ordre && "frais"].filter(Boolean).join(" et ");
+  return `${d}, ${gain >= 0 ? "+" : ""}${money(gain)} si ce niveau est touché${compris ? ` (${compris} compris)` : ""}.`;
 }
