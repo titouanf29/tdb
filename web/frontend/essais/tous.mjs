@@ -1,0 +1,21 @@
+// node essais/tous.mjs [mot] [combien] : lance tous les essais (ou ceux dont le nom contient ce mot), trois à la fois, et ne montre que ce qui rate.
+import { spawn } from 'child_process'; import { mkdirSync, writeFileSync } from 'fs'; import { dirname, join } from 'path'; import { fileURLToPath } from 'url';
+const ICI = dirname(fileURLToPath(import.meta.url)), [mot = '', combien = '3'] = process.argv.slice(2), VUES = join(ICI, 'vues'), JOURNAL = join(VUES, 'journal'); mkdirSync(JOURNAL, { recursive: true });
+const P = { L: '390', H: '844' }, O = { L: '1280', H: '800' }, T = [];
+const jeux = (f, noms, ...formats) => { for (const env of formats) for (const j of noms.split(' ')) T.push([f, [j], env]); };
+T.push(['questions.js', ['tout'], {}], ['questions.js', ['tout', 'ancien'], {}], ['questions.js', ['tout', 'complet'], {}]);
+jeux('essais.js', 'jeu telephone question nav calme sans3d perte pertefin largeurs', {});
+jeux('essais-espace.js', 'entree inscription argent alertes ranger recherche portes mots atelier mesregles lecon gestes vivant moi nord retour liens fiches1 panneaux reprise etapes nordsait clavier', O, P);
+jeux('essais-temps.js', 'clavier doigt paysage calme coupe mystere vite elle entrees', {});
+jeux('partie.js', 'premiere suite bilan an vente semaine', {}); jeux('partie-gardee.js', 'reprise strategie nouvelles gestes phrases', {});
+jeux('details.js', 'blocs journal strategie reglages presse seance', {}); jeux('retouches.js', 'annee mystere garde nouvelles retour bulle note bilan presse', {});
+T.push(['visite-essais.js', ['390', '844'], {}], ['visite-essais.js', ['1280', '800'], {}]);
+for (const m of ['simple', 'complet']) for (const f of ['acces.js']) T.push([f, ['390', '844', m], {}], [f, ['1280', '800', m], {}]);
+for (const m of ['simple', 'complet']) T.push(['textes.js', ['390', '844', '130', m], {}], ['serres.js', ['390', '844', '130', m], {}]);
+const MAL = /ERREUR|ARR[ÊE]T|RAT[ÉE]\b|^\s*(NON|non|✗|KO)\b|\b[1-9]\d* (non|rat|ko|manqu|à côté)/, file = T.filter((t) => t.flat().join(' ').includes(mot)); let bons = 0; const rates = [];
+const un = ([f, a, env]) => new Promise((fin) => {
+  const nom = `${f.replace(/\.js$/, '')} ${a.join(' ')}${env.L ? ' ' + env.L : ''}`, t = Date.now(); let s = '';
+  const p = spawn('node', [join(ICI, f), ...a], { env: { ...process.env, ...env }, cwd: ICI }), trop = setTimeout(() => { s += '\nARRÊT trop long'; p.kill('SIGKILL'); }, 300000); p.stdout.on('data', (d) => { s += d; }); p.stderr.on('data', (d) => { s += d; });
+  p.on('close', (code) => { clearTimeout(trop); writeFileSync(join(JOURNAL, nom.replace(/\W+/g, '-') + '.txt'), s); const l = s.split('\n').filter((x) => MAL.test(x)); if (code || l.length) { rates.push(nom); console.log(`RATÉ  ${nom} (${Math.round((Date.now() - t) / 1000)} s)\n   ${(l.length ? l : s.trim().split('\n').slice(-3)).slice(0, 6).map((x) => x.trim().slice(0, 260)).join('\n   ')}`); } else bons++; fin(); });
+});
+const t0 = Date.now(); await Promise.all(Array.from({ length: +combien }, async () => { while (file.length) await un(file.shift()); })); console.log(`${bons} bons, ${rates.length} ratés, ${Math.round((Date.now() - t0) / 1000)} s${rates.length ? '\n' + rates.join('\n') : ''}`); process.exit(rates.length ? 1 : 0);

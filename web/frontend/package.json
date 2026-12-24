@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "facade": "node scripts/facade.mjs",
+    "predev": "node scripts/facade.mjs --silence",
     "dev": "next dev",
+    "prebuild": "node scripts/facade.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"
@@ -30,6 +33,7 @@
     "remark-gfm": "^4.0.0",
     "swr": "^2.2.4",
     "tailwind-merge": "^2.6.1",
+    "three": "0.170.0",
     "zustand": "^4.5.0"
   },
   "devDependencies": {
@@ -37,6 +41,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.17",
+    "esbuild": "0.24.2",
     "eslint": "^8.56.0",
     "eslint-config-next": "^15.5.28",
     "postcss": "^8.4.33",

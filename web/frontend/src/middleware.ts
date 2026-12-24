@@ -239,5 +239,5 @@ export async function middleware(request: NextRequest) {
 export const config = {
   // Everything except Next's own assets and static files. The gate is
   // worthless if the page it guards can be reached by another path.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|svg|ico|webp|woff|woff2|ttf|txt|xml|webmanifest)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|facade/|favicon.ico|.*\\.(?:png|jpg|jpeg|gif|svg|ico|webp|woff|woff2|ttf|txt|xml|webmanifest)$).*)"],
 };

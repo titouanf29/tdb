@@ -1,0 +1,4 @@
+// Ce que scripts/facade.mjs fabrique dans _page.js : la page, son style, et le nom de ses fichiers.
+export const STYLE: string;
+export const CORPS: string;
+export const FICHIERS: { app: string; avant: string[]; espace: string; avantEspace: string[]; trois: string; titre: string; texte: string };

@@ -1,7 +1,0 @@
-node_modules/
-dist/
-vues/
-src/espace/_style.js
-# les vrais prix du jeu : prix.py les télécharge, on ne les enregistre pas
-src/prix/
-package-lock.json

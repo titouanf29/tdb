@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+// facade.mjs : fabrique la façade du site, c'est-à-dire la page de présentation et l'espace.
+//
+//   node scripts/facade.mjs                 pour le site : public/facade/ et src/facade/_page.js (lancé tout seul avant « next build » et « next dev »)
+//   node scripts/facade.mjs --veille        la même chose, refaite à chaque changement
+//   node scripts/facade.mjs --seule <dossier>  la page seule, sans serveur, avec le compte d'exemple : pour la montrer, et pour les essais
+//
+// Les sources sont dans src/facade. Rien de ce qui est fabriqué ici ne s'enregistre dans le dépôt.
+import { build, transform } from 'esbuild';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, watch, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+
+const ICI = join(dirname(fileURLToPath(import.meta.url)), '..'), SRC = join(ICI, 'src/facade'), SORTIE = join(ICI, 'public/facade'), ADRESSE = '/facade/';
+// la page prend le symbole du logo dans src/marque/logo.js : un seul dessin pour tout
+const LOGO = await import('data:text/javascript;base64,' + readFileSync(join(ICI, 'src/marque/logo.js')).toString('base64'));
+const MARQUE = `<symbol id="marque" viewBox="${LOGO.CADRE.join(' ')}">${LOGO.nord(LOGO.VERSIONS.souple)}</symbol>`;
+const lire = (f) => { const t = readFileSync(join(SRC, f), 'utf8'); return f === 'page.html' ? t.replace('<!--marque-->', MARQUE) : t; };
+
+/* ---------- le style ---------- */
+// Les tailles suivent le réglage du lecteur : 16px s'écrit 1rem. Au réglage normal, rien ne change d'un pixel.
+// Les petits textes grandissent en plein, les grands titres un peu moins, les chiffres d'un graphique encore moins : tout tient à l'écran.
+// Là où la place est comptée, « 14px/*part .2*/ » ne prend qu'un cinquième de la hausse. Le téléphone dessiné de la présentation, lui, garde ses tailles.
+const DESSINE = /\.(ecran|vue|[ehmljsf]-[a-z]+|cadran-fond|montant|geant|zero-geant|ticket|pile|cotes|phrases|bulle|coches|defi|definition|manches)\b/;
+const n = (v) => v.toFixed(5).replace(/0+$/, '').replace(/\.$/, '');
+function mesure(t, part) {
+  const s = [...t.matchAll(/([\d.]+)px/g)].map((m) => +m[1]), haut = Math.min(s[s.length - 1], 20);
+  if (t.startsWith('clamp')) return `calc(${t} - ${n(haut * part)}px + ${n(haut * part / 16)}rem)`;
+  if (part === 1 && s[0] <= 20) return n(s[0] / 16) + 'rem';
+  return `calc(${n(s[0] - haut * part)}px + ${n(haut * part / 16)}rem)`;
+}
+const souple = (css, sauf) => css.replace(/([^{}]+)\{([^{}]*)\}/g, (tout, qui, corps) => {
+  const ou = qui.trim(); if (sauf && sauf.test(ou)) return tout;
+  const part = /\btext$/.test(ou) ? .45 : /\.jeton(\.\w+)?$/.test(ou) ? .2 : 1;
+  return qui + '{' + corps.replace(/(font-size:|font:(?:\d{3} )?)(clamp\((?:[^()]|\([^()]*\))*px\)|[\d.]+px)(?:\/\*part ([\d.]+)\*\/)?/g, (_, debut, taille, p) => debut + mesure(taille, p ? +p : part)) + '}';
+});
+// Un survol n'existe qu'avec une souris. Au doigt, il resterait allumé sur le bouton qu'on vient de toucher : on le réserve à qui peut survoler.
+function morceaux(s) { const l = []; let p = 0, k = 0; for (let i = 0; i < s.length; i++) { const c = s[i]; if ('(['.includes(c)) p++; else if (')]'.includes(c)) p--; else if (c === ',' && !p) { l.push(s.slice(k, i)); k = i + 1; } } return [...l, s.slice(k)]; }
+const survol = (css) => css.replace(/([^{};]+)\{([^{}]*)\}/g, (tout, ou, corps) => {
+  if (!ou.includes(':hover') || ou[0] === '@') return tout;
+  const l = morceaux(ou), sans = l.filter((x) => !x.includes(':hover')), avec = l.filter((x) => x.includes(':hover'));
+  return (sans.length ? sans.join(',') + '{' + corps + '}' : '') + '@media (hover:hover){' + avec.join(',') + '{' + corps + '}}';
+});
+const feuille = async (fichiers, sauf) => survol((await transform(souple(fichiers.map(lire).join(''), sauf), { loader: 'css', minify: true })).code.trim());
+const ESPACE = ['espace.css', 'espace-petit.css', 'espace-strategie.css', 'espace-rythme.css', 'espace-seance.css', 'espace-presse.css', 'espace-visite.css', 'espace-temps.css', 'espace-simple.css', 'espace-serre.css'];
+
+/* ---------- la page ---------- */
+const FN = '\u202f', NB = '\u00a0'; // une espace fine, une espace qui ne coupe pas
+const texte = (t) => t.replace(/(?<=[\p{L}\p{N}_»)’'%€]) ?([?!;:%])(?=[\s<]|$)/gu, (_, s) => FN + s).replace(/«\s*/g, '«' + NB).replace(/\s*»/g, NB + '»')
+  .replace(/(?<=\d) (?=\d{3}(?!\d))/g, FN).replace(/(?<=\d)\s?€/g, NB + '€').replace(/\b(\d{1,2}) h (\d{2})\b/g, `$1${NB}h${NB}$2`).replace(/(?<=\p{L})'(?=\p{L})/gu, '’');
+const ponctuer = (html) => html.split(/(<style[^]*?<\/style>|<script[^]*?<\/script>|<svg[^]*?<\/svg>)/).map((b, i) => (i % 2 ? b : b.split(/(<[^>]*>)/).map((x, j) => (j % 2 ? x : texte(x))).join(''))).join('');
+// « #/lecon/1 » dans les sources ; sur le site, de vraies adresses, que Google suit et qui marchent sans JavaScript
+const PORTES = { connexion: '/login', inscription: '/register', accueil: '/visite' }, adresses = (html) => html.replace(/href="#\/([^"]*)"/g, (_, c) => `href="${PORTES[c] || '/visite/' + c}" data-chemin="${c}"`).replace(/(?:target="_blank" rel="noopener" )?href="https:\/\/captentdb\.fr\//g, 'href="/');
+const POLICES = [['Red Hat Display', 900, 'titre'], ['Red Hat Text', 700, 'texte']], police = ([nom, gras], url) => `@font-face{font-family:"${nom}";font-style:normal;font-weight:300 ${gras};font-display:swap;src:url(${url}) format("woff2")}`;
+
+/* ---------- les modules ---------- */
+const modules = (styleEspace, plus) => build({
+  absWorkingDir: ICI, bundle: true, splitting: true, format: 'esm', minify: true, target: 'es2020', legalComments: 'none', metafile: true, logLevel: 'error',
+  plugins: [{ name: 'style-espace', setup(b) { b.onResolve({ filter: /\/_style\.js$/ }, () => ({ path: 'style-espace', namespace: 'style' })); b.onLoad({ filter: /.*/, namespace: 'style' }, () => ({ contents: styleEspace, loader: 'text' })); } }], ...plus,
+});
+const poids = (f) => { const t = readFileSync(f); return `${String(t.length).padStart(8)} ${String(gzipSync(t).length).padStart(8)}`; };
+
+/* ---------- pour le site ---------- */
+export async function pourLeSite({ silence = false } = {}) {
+  // Les nouveaux fichiers d'abord, le ménage ensuite : une page ouverte pendant ce temps ne perd rien.
+  mkdirSync(SORTIE, { recursive: true }); const faits = new Set();
+  const marquer = (nom, contenu) => { const e = createHash('sha256').update(contenu).digest('hex').slice(0, 10), i = nom.lastIndexOf('.'), f = `${nom.slice(0, i)}-${e}${nom.slice(i)}`; writeFileSync(join(SORTIE, f), contenu); faits.add(f); return ADRESSE + f; };
+  const images = Object.fromEntries(readdirSync(join(SRC, 'img')).map((f) => [f, marquer(f, readFileSync(join(SRC, 'img', f)))]));
+  const urls = Object.fromEntries(POLICES.map(([, , f]) => [f, marquer(`police-${f}.woff2`, readFileSync(join(SRC, 'polices', f + '.woff2')))]));
+  const styleEspace = await feuille(ESPACE), stylePage = await feuille(['style.css'], DESSINE);
+  const r = await modules(styleEspace, { entryPoints: ['src/facade/app.js'], outdir: 'public/facade', entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]', define: { SEULE: 'false', IMAGES: JSON.stringify(images) } });
+  const sorties = Object.entries(r.metafile.outputs), de = (f) => '/' + f.replace(/^public\//, ''), celui = (f) => sorties.find(([, o]) => o.entryPoint === 'src/facade/' + f), suivis = (o) => o.imports.filter((x) => x.kind === 'import-statement').map((x) => de(x.path));
+  for (const [f] of sorties) faits.add(f.replace(/^public\/facade\//, ''));
+  const [app, espace, trois] = ['app.js', 'espace.js', 'trois.js'].map(celui), fichiers = { app: de(app[0]), avant: suivis(app[1]), espace: de(espace[0]), avantEspace: suivis(espace[1]), trois: de(trois[0]), titre: urls.titre, texte: urls.texte };
+  writeFileSync(join(SRC, '_page.js'), `// fait par scripts/facade.mjs\nexport const STYLE = ${JSON.stringify(POLICES.map((p) => police(p, urls[p[2]])).join('') + stylePage)};\nexport const CORPS = ${JSON.stringify(adresses(ponctuer(lire('page.html'))).trim())};\nexport const FICHIERS = ${JSON.stringify(fichiers)};\n`);
+  for (const f of readdirSync(SORTIE)) if (!faits.has(f)) rmSync(join(SORTIE, f), { force: true });
+  if (!silence) for (const [f] of sorties.sort((a, b) => b[1].bytes - a[1].bytes)) console.log(f.replace(/^public\/facade\//, '').padEnd(28), poids(join(ICI, f)));
+  return fichiers;
+}
+
+/* ---------- la page seule ---------- */
+const BASE = ':root{color-scheme:light}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}';
+export const MOMENT = "(function(){var d=new Date(),h=d.getHours()+d.getMinutes()/60;document.documentElement.dataset.moment=h>=22||h<5.5?'nuit':h<11?'matin':h<18?'jour':'soir'})()";
+const PRIX = ['or', 'btc', 'cac', 'aapl', 'eurusd'];
+export async function pageSeule(ou) {
+  const manque = PRIX.filter((p) => !existsSync(join(SRC, 'prix', p + '.js'))); if (manque.length) throw new Error('Les prix du jeu manquent (' + manque.join(', ') + '). Lancez d’abord : python3 scripts/prix.py');
+  mkdirSync(ou, { recursive: true }); for (const f of readdirSync(ou)) if (/\.(js|html|webp)$/.test(f)) rmSync(join(ou, f));
+  const imgs = readdirSync(join(SRC, 'img')); for (const f of imgs) copyFileSync(join(SRC, 'img', f), join(ou, f));
+  const styleEspace = await feuille(ESPACE), stylePage = await feuille(['style.css'], DESSINE);
+  await modules(styleEspace, { entryPoints: ['src/facade/app.js', 'src/facade/espace.js', 'src/facade/trois.js', ...PRIX.map((p) => ({ in: `src/facade/prix/${p}.js`, out: 'prix-' + p }))].map((e) => (typeof e === 'string' ? { in: e, out: e.replace(/^.*\/|\.js$/g, '') } : e)), outdir: ou, entryNames: '[name]', chunkNames: 'commun-[hash]', define: { SEULE: 'true', IMAGES: JSON.stringify(Object.fromEntries(imgs.map((f) => [f, f]))) } });
+  // les polices ferment la page : sur une petite connexion, le texte s'affiche sans les attendre
+  const polices = POLICES.map((p) => police(p, 'data:font/woff2;base64,' + readFileSync(join(SRC, 'polices', p[2] + '.woff2')).toString('base64'))).join('');
+  const page = `${lire('seule.html').trim()}\n<script>${MOMENT}</script>\n<link rel="modulepreload" href="app.js">\n<style id="style-page">${stylePage}</style>\n\n${ponctuer(lire('page.html')).trim()}\n\n<style>${polices}</style>\n<script type="module" src="app.js"></script>\n`;
+  writeFileSync(join(ou, 'index.html'), page);
+  writeFileSync(join(ou, 'test.html'), `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>${BASE}</style></head><body>${page}</body></html>`);
+  for (const f of readdirSync(ou).filter((x) => /\.(js|html)$/.test(x))) console.log(f.padEnd(28), poids(join(ou, f)));
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const [, , mode, ou] = process.argv;
+  if (mode === '--seule') await pageSeule(resolve(ou && !ou.startsWith('--') ? ou : 'seule'));
+  else {
+    await pourLeSite({ silence: mode === '--silence' || mode === '--veille' });
+    if (mode === '--veille') { // le dossier entier est regardé ; plusieurs changements d'affilée ne font qu'une fabrication
+      let t = 0; console.log('La façade se refait à chaque changement.');
+      watch(SRC, { recursive: true }, (_, f) => { if (/^_page\.js$/.test(f || '')) return; clearTimeout(t); t = setTimeout(() => pourLeSite({ silence: true }).then(() => console.log('façade refaite'), (e) => console.error(e.message)), 160); });
+    }
+  }
+}

@@ -1,0 +1,4 @@
+// node demander.js [ancien|complet] "question" … : ce que Nord répond, sans navigateur
+const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'); const Q = process.argv.slice(2).filter((x) => !/^(ancien|complet)$/.test(x)), mode = process.argv.slice(2).filter((x) => /^(ancien|complet)$/.test(x));
+const d = __dirname, tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'dem-')); fs.copyFileSync(path.join(d, 'questions.js'), path.join(tmp, 'q.js')); fs.writeFileSync(path.join(tmp, 'questions.json'), JSON.stringify(Q.map((q) => [q, '.'])));
+try { console.log(execFileSync('node', [path.join(tmp, 'q.js'), 'tout', ...mode], { env: { ...process.env, SRC: process.env.SRC || path.join(__dirname, '../src/facade') } }).toString()); } catch (e) { console.log(String(e.stdout || e)); } fs.rmSync(tmp, { recursive: true, force: true });

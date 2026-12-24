@@ -1,20 +1,15 @@
-"use client";
-
 import { cn } from "@/lib/utils";
+import { CADRE, VERSIONS, nord, petit } from "@/marque/logo";
 
 /**
- * The CaptenTDB mark: a bearing taken.
+ * Le logo de CaptenTDB : Nord, son foulard et l'aiguille d'une vraie boussole.
  *
- * A compass ring, a heading drawn inside it, and the point being steered
- * toward. It says navigation without depicting a single nautical object, which
- * is the whole rule of this identity — an anchor or a helm would turn a
- * considered product into a themed one.
+ * Le dessin vit dans `src/marque/logo.js`, le même que l'en-tête de la page de
+ * présentation, les icônes et la photo de profil. Ici, on choisit seulement la
+ * taille : sous 32 pixels de haut, la version simplifiée, sans nœud ni sourire.
  *
- * The ring and the heading are `currentColor`, so the mark simply takes the
- * colour of the text around it: navy on the light screens, near-white on the
- * dark ones, and correct inside a button without anyone passing a prop. Only
- * the destination stays fixed, in amber — it is the one thing that should not
- * blend in.
+ * Le foulard prend sa couleur du fond (variables `--l-*` dans capten.css) :
+ * sarcelle sur un écran clair, ivoire sur un écran sombre.
  */
 export function CaptenMark({
   size = 24,
@@ -23,36 +18,23 @@ export function CaptenMark({
   size?: number;
   className?: string;
 }) {
+  const haut = Math.round(size * 1.6);
+  const dessin = haut < 32 ? petit(VERSIONS.souple) : nord(VERSIONS.souple);
   return (
     <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
+      width={Math.round((haut * CADRE[2]) / CADRE[3])}
+      height={haut}
+      viewBox={CADRE.join(" ")}
       aria-hidden
       className={cn("shrink-0", className)}
-    >
-      <circle
-        cx="12" cy="12" r="10.25"
-        stroke="currentColor"
-        strokeWidth="1.3"
-        opacity="0.32"
-      />
-      {/* The heading. Open at the bottom: a course under way, not a closed
-          shape. */}
-      <path
-        d="M6 16 L 12 6.6 L 18 16"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="12" cy="6.6" r="2.1" fill="var(--cap-amber, #E5A83A)" />
-    </svg>
+      // l'aiguille dépasse vers le haut : c'est le corps de Nord qui s'aligne sur le nom
+      style={{ marginTop: -Math.round(haut * 0.14) }}
+      dangerouslySetInnerHTML={{ __html: dessin }}
+    />
   );
 }
 
-/** The mark with the name beside it. */
+/** Le logo avec le nom à côté. */
 export function CaptenLogo({
   size = 22,
   className,
@@ -63,14 +45,14 @@ export function CaptenLogo({
   showName?: boolean;
 }) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
+    <span className={cn("inline-flex items-center gap-2", className)}>
       <CaptenMark size={size} />
       {showName && (
         <span
-          className="font-semibold tracking-[-0.01em]"
+          className="font-extrabold tracking-[-0.02em]"
           style={{
             fontFamily: "var(--cap-font-display)",
-            fontSize: `${size * 0.82}px`,
+            fontSize: `${size * 0.9}px`,
             lineHeight: 1,
           }}
         >

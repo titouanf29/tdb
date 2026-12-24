@@ -12,7 +12,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [{
       userAgent: "*",
       allow: ["/", "/cours", "/lecon/", "/actifs", "/actif/", "/mentions-legales", "/politique-de-confidentialite", "/cgu", "/cgv"],
-      disallow: ["/api/", "/admin", "/dashboard", "/wallet", "/trading", "/journal", "/favorites", "/portfolio",
+      disallow: ["/api/", "/admin", "/espace", "/visite", "/dashboard", "/wallet", "/trading", "/journal", "/favorites", "/portfolio",
                  "/analysis", "/scanner", "/strategie", "/markets", "/macro", "/learn", "/assistant", "/community",
                  "/support", "/settings", "/premium", "/semaine", "/nimbo", "/verify-email", "/reset-password"],
     }],

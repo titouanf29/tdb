@@ -76,3 +76,10 @@ node_modules/
 # graphify : le graphe se régénère avec `graphify update .` après chaque
 # modification ; le commiter ferait un diff de plusieurs Mo à chaque fois.
 graphify-out/
+
+# La façade du site (web/frontend/scripts/facade.mjs) : ce qui est fabriqué, et les prix du jeu, jamais enregistrés ici
+/web/frontend/public/facade/
+/web/frontend/src/facade/_page.js
+/web/frontend/src/facade/prix/
+/web/frontend/seule/
+/web/frontend/essais/vues/

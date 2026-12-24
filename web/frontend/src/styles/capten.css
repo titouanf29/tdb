@@ -710,10 +710,13 @@ body:has(.cap) {
   --n-haut: #FFFFFF;  --n-milieu: #EEF3F9;  --n-bas: #D5E0EC;  --n-contour: #B9C8DA;
   --n-gris-haut: #E9EDF2;  --n-gris-bas: #BCC7D3;
   --n-oeil: #0B1726;  --n-joue: #F4B2A3;  --n-goutte: #6FA6C6;
+  /* le logo (src/marque/logo.js) : foulard sarcelle sur fond clair, ivoire sur fond sombre */
+  --l-f: #12777E;  --l-f2: #0A4A50;  --l-s: #EFE6D2;  --l-s2: #C9BB9B;
 }
 [data-cap-theme="dark"] .cap, [data-cap-theme="dark"] .cap-surface, .cap-dark {
   --n-haut: #F4F7FB;  --n-milieu: #DCE5EF;  --n-bas: #A9BBCF;  --n-contour: #7E93AA;
   --n-gris-haut: #CBD3DD;  --n-gris-bas: #8C9BAC;
+  --l-f: #FAF5EA;  --l-f2: #D3C7AC;  --l-s: #FAF5EA;  --l-s2: #D3C7AC;
 }
 .nimbo { display: block; overflow: visible; }
 .nimbo .n-corps   { transform-box: view-box; transform-origin: 100px 150px; animation: n-flotte 3.6s ease-in-out infinite; }

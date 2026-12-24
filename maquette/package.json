@@ -1,8 +1,0 @@
-{
-  "name": "captentdb-maquette",
-  "version": "1.0.0",
-  "private": true,
-  "description": "La maquette du futur site CaptenTDB : la page de présentation et l'espace.",
-  "scripts": { "construire": "python3 construire.py" },
-  "dependencies": { "esbuild": "^0.24.0", "three": "^0.170.0" }
-}

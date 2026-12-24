@@ -24,8 +24,17 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  // Les anciennes adresses, écrites dans des e-mails, des notifications et des favoris : elles mènent au nouvel espace.
+  async redirects() {
+    const vers = (source, destination, plus = {}) => ({ source, destination, permanent: false, ...plus });
+    return [
+      vers('/dashboard', '/espace'),
+    ];
+  },
   async headers() {
     return [
+      // La façade : le nom de chaque fichier change avec son contenu, le navigateur peut donc le garder un an.
+      { source: '/facade/:f*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
       {
         source: '/(.*)',
         headers: [

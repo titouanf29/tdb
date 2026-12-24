@@ -70,16 +70,16 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   // La barre du navigateur et celle de l'application installée prennent le
-  // bleu nuit du logo.
-  themeColor: "#0B1726",
+  // pétrole de la charte.
+  themeColor: "#06282C",
 };
 
 const DESCRIPTION =
-  "Apprendre le trading sans risquer un euro : analyses expliquées, argent virtuel, et Nimbo qui propose, et dit franchement ce qui arrive en vrai.";
+  "Apprendre le trading sans risquer un euro : analyses expliquées, argent fictif, et Nord qui montre le chemin, sans jamais décider à votre place.";
 
-/* L'IDENTITÉ, partout où le site apparaît hors de lui-même : l'onglet (le
- * nouveau symbole sur fond bleu nuit), l'écran d'accueil d'un téléphone, et
- * l'aperçu d'un lien partagé (image 1200 × 630 avec Nimbo). Sans
+/* L'IDENTITÉ, partout où le site apparaît hors de lui-même : l'onglet (Nord
+ * sur fond sarcelle), l'écran d'accueil d'un téléphone, et
+ * l'aperçu d'un lien partagé (image 1200 × 630 avec Nord). Sans
  * `metadataBase`, les réseaux recevaient une adresse d'image relative qu'ils
  * ne savent pas suivre : le lien partagé arrivait sans image. */
 export const metadata: Metadata = {
@@ -106,13 +106,13 @@ export const metadata: Metadata = {
     siteName: "CaptenTDB",
     title: "CaptenTDB · apprendre le trading, sans risquer un euro",
     description: DESCRIPTION,
-    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "CaptenTDB, avec Nimbo : « Je vous propose de prendre position. »" }],
+    images: [{ url: "/og-image.jpg", width: 1200, height: 630, alt: "CaptenTDB : avant d'investir, entraînez-vous. Nord, une petite boussole, est assis sur un téléphone." }],
   },
   twitter: {
     card: "summary_large_image",
     title: "CaptenTDB · apprendre le trading, sans risquer un euro",
     description: DESCRIPTION,
-    images: ["/og-image.png"],
+    images: ["/og-image.jpg"],
   },
 };
 
