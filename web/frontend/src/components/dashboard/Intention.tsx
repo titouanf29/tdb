@@ -34,9 +34,7 @@ export function Intention() {
       .finally(() => setCharge(false));
   }, []);
 
-  const envoyer = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const intention = texte.trim();
+  const demander = async (intention: string) => {
     if (intention.length < 5 || envoi) return;
     setEnvoi(true);
     setErreur("");
@@ -50,6 +48,11 @@ export function Intention() {
     }
   };
 
+  const envoyer = (e: React.FormEvent) => {
+    e.preventDefault();
+    demander(texte.trim());
+  };
+
   const reprendre = async () => {
     try { setData(await dailyIntentAPI.reset()); } catch { /* on garde l'état */ }
   };
@@ -59,6 +62,9 @@ export function Intention() {
   const reponse = data?.response;
   const actifs = data?.assets ?? [];
   const liens = data?.suggestions ?? [];
+  /* Aucun marché nommé, donc aucun actif : le serveur pose la question au lieu
+     de choisir. Elle était déjà dans sa réponse, et aucun écran ne la montrait. */
+  const question = actifs.length === 0 && data?.remaining !== 0 ? data?.question : null;
 
   return (
     <Panel
@@ -97,9 +103,29 @@ export function Intention() {
                   className="rounded-[9px] px-2.5 py-1.5 text-[0.82rem] transition-colors hover:bg-[color:var(--cap-surface-3)]"
                   style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-2)" }}
                 >
-                  {a.symbol}
+                  {a.name || a.symbol}
                 </Link>
               ))}
+            </div>
+          )}
+
+          {question && (
+            <div className="mt-4">
+              <Text size="small" tone="ink">{question.text}</Text>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {question.options.map((o) => (
+                  <button
+                    key={o}
+                    type="button"
+                    onClick={() => demander(o)}
+                    disabled={envoi}
+                    className="min-h-[2.5rem] rounded-[9px] px-3 text-[0.85rem] transition-colors hover:bg-[color:var(--cap-surface-3)] disabled:opacity-60"
+                    style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-2)" }}
+                  >
+                    {o}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 

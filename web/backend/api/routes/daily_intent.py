@@ -22,6 +22,7 @@ from slowapi.util import get_remote_address
 
 from ..database import USE_POSTGRES, execute_query, execute_write
 from .auth import get_current_user
+from ._intent import ZONE_MOTS, _normalise, contient, metal_argent, nomme
 from ._llm import LLMUnavailable, llm_chat
 from ._scoring import (compute_score, derive_signal, TIMEFRAME_FETCH, derniere_bougie_en_cours,
                        resample_ohlcv, htf_from_primary, htf_trend, apply_htf_gate)
@@ -46,14 +47,19 @@ Règles STRICTES de réponse :
 
 # Deterministic intent → app action mapping. The model text can ramble;
 # these buttons always land somewhere real.
+#
+# Des mots entiers, sans accent (voir _intent.contient) ; une étoile accepte la
+# suite du mot. Cherchés comme de simples morceaux, « eur » se trouvait dans
+# « meilleur », « us » dans « vous » et « or » dans « trésor ».
 ACTION_RULES: list[tuple[tuple[str, ...], dict]] = [
-    (("scan", "setup", "opportunit", "chercher", "trouve"), {"label": "Lancer le Scanner", "href": "/scanner"}),
-    (("day trading", "daytrading", "intraday", "scalp"), {"label": "Lancer le Scanner", "href": "/scanner"}),
-    (("analys", "actif", "btc", "bitcoin", "eth", "action ", "crypto", "or ", "gold", "forex"), {"label": "Analyser un actif", "href": "/analysis"}),
-    (("semaine", "swing", "long terme", "prochain"), {"label": "Préparation de la semaine", "href": "/dashboard"}),
-    (("appren", "comprend", "formation", "cours", "leçon", "debut", "début"), {"label": "Ouvrir la Formation", "href": "/learn"}),
-    (("test", "essayer", "virtuel", "eur", "€", "euro", "position"), {"label": "Trader en virtuel", "href": "/trading"}),
-    (("journal", "debrief", "débrief", "bilan"), {"label": "Ouvrir le Journal", "href": "/journal"}),
+    (("scan*", "setup*", "opportunit*", "cherche*", "trouve*"), {"label": "Lancer le Scanner", "href": "/scanner"}),
+    (("day trading", "daytrading", "intraday", "scalp*"), {"label": "Lancer le Scanner", "href": "/scanner"}),
+    (("analys*", "actif*", "btc", "bitcoin*", "eth", "action", "actions", "crypto*", "or", "gold", "forex"), {"label": "Analyser un actif", "href": "/analysis"}),
+    (("semaine*", "swing", "long terme", "prochain*"), {"label": "Préparation de la semaine", "href": "/dashboard"}),
+    # « Un cours » s'apprend ; « le cours de l'or » se lit sur un graphique.
+    (("appren*", "comprend*", "formation*", "un cours", "des cours", "cours de trading", "lecon*", "debut*"), {"label": "Ouvrir la Formation", "href": "/learn"}),
+    (("test*", "essay*", "virtuel*", "eur", "€", "euro", "euros", "position*"), {"label": "Trader en virtuel", "href": "/trading"}),
+    (("journal", "debrief*", "bilan*"), {"label": "Ouvrir le Journal", "href": "/journal"}),
 ]
 DEFAULT_ACTIONS = [
     {"label": "Analyser un actif", "href": "/analysis"},
@@ -61,11 +67,17 @@ DEFAULT_ACTIONS = [
 ]
 
 
+def _mis_bout_a_bout(messages) -> str:
+    """Un point entre deux messages : « je sais pas » suivi d'un clic sur
+    « Crypto » se lisait « je sais pas Crypto », un refus."""
+    return ". ".join(messages)
+
+
 def suggest_actions(intent: str) -> list[dict]:
-    low = intent.lower()
+    t = _normalise(intent)
     out: list[dict] = []
     for keywords, action in ACTION_RULES:
-        if any(k in low for k in keywords) and action not in out:
+        if contient(t, keywords) and action not in out:
             out.append(action)
         if len(out) >= 3:
             break
@@ -84,47 +96,62 @@ ASSET_CANDIDATES: dict[str, list[tuple[str, str]]] = {
 }
 
 
+# Les mots qui NOMMENT un marché, dans l'ordre où on les cherche. « Action » et
+# « bourse » n'en font pas partie : ils ne disent pas lequel, et répondre par
+# des valeurs américaines à quelqu'un qui pense à LVMH serait deviner.
+MARCHES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("crypto", ("crypto*", "cripto*", "altcoin*")),
+    # L'écriture d'une paire : « usd/cad », « eur-usd ».
+    ("forex", ("forex", "devise", "devises", "paire", "paires", "yen", "livre sterling", "franc suisse",
+               "contre le dollar", "marche des changes", "fx", "gbp*", "usd/*", "eur usd", "eur-usd")),
+    ("commodities", ("matiere premiere", "matieres premieres", "cuivre", "ble")),
+    ("europe", ZONE_MOTS["EUROPE"]),
+    ("usa", ZONE_MOTS["USA"]),
+)
+
+# Les mots qui nomment un ACTIF. Qui écrit « le pétrole » doit voir le pétrole,
+# pas l'or parce que l'or est mieux noté ce jour-là. L'argent n'y est pas :
+# c'est d'abord la monnaie, et _intent.metal_argent() fait la différence.
+ACTIF_MOTS: dict[str, tuple[str, ...]] = {
+    "BTC-USD": ("bitcoin*", "btc*"), "ETH-USD": ("ether*", "etereum", "eth", "ethusd*"),
+    "SOL-USD": ("solana", "sol"), "BNB-USD": ("bnb",),
+    "AAPL": ("apple", "aapl"), "NVDA": ("nvidia", "nvda"), "MSFT": ("microsoft", "msft"),
+    "TSLA": ("tesla", "tsla"), "AMZN": ("amazon", "amzn"),
+    "MC.PA": ("lvmh",), "OR.PA": ("l'oreal", "loreal"), "AIR.PA": ("airbus",),
+    "SAP.DE": ("sap",), "ASML.AS": ("asml",),
+    "EURUSD=X": ("eur/usd", "eurusd", "euro dollar", "euro/dollar", "euro-dollar"),
+    "GBPUSD=X": ("gbp/usd", "gbpusd"), "USDJPY=X": ("usd/jpy", "usdjpy", "dollar yen"),
+    "GC=F": ("or", "gold", "xau*"), "CL=F": ("petrole", "petrol", "wti", "brent"),
+}
+
+
+def _actif_nomme(t: str, symbole: str) -> bool:
+    return metal_argent(t) if symbole == "SI=F" else nomme(t, ACTIF_MOTS.get(symbole, ()))
+
+
 def detect_market_strict(text: str) -> str | None:
-    """Market explicitly named in the text, or None if ambiguous."""
-    low = text.lower()
-    if any(k in low for k in ("crypto", "btc", "bitcoin", "eth", "sol ", "altcoin")):
-        return "crypto"
-    if any(k in low for k in ("forex", "eur/usd", "devise", "paire")):
-        return "forex"
-    if any(k in low for k in ("or ", "gold", "argent", "pétrole", "petrole", "matière", "matiere")):
-        return "commodities"
-    if any(k in low for k in ("europe", "européen", "europeen", "cac", "paris", "français", "francais", "dax")):
-        return "europe"
-    if any(k in low for k in ("action", "bourse", "nasdaq", "sp500", "s&p", "us ", "américain", "americain", "wall street")):
-        return "usa"
+    """Market explicitly named in the text, or None if ambiguous. Un marché
+    nommé pour être écarté (« tout sauf la crypto ») ne compte pas."""
+    t = _normalise(text)
+    for marche, mots in MARCHES:
+        if nomme(t, mots) or any(_actif_nomme(t, s) for s, _ in ASSET_CANDIDATES[marche]):
+            return marche
     return None
 
 
-def detect_market(text: str) -> str:
-    strict = detect_market_strict(text)
-    if strict:
-        return strict
-    low = text.lower()
-    # Day trading / scalping without a market → crypto (open 24/7, always tradable)
-    if any(k in low for k in ("day trading", "daytrading", "scalp", "intraday", "aujourd")):
-        return "crypto"
-    return "usa"
-
-
-STYLE_KEYWORDS = ("day trading", "daytrading", "scalp", "intraday", "swing",
-                  "long terme", "apprendre", "apprentissage", "formation")
+STYLE_KEYWORDS = ("day trading", "daytrading", "scalp*", "intraday", "swing",
+                  "long terme", "appren*", "formation*")
 
 
 def clarifying_question(combined: str) -> dict | None:
     """Server-side follow-up: when the thread is still ambiguous, offer
     clickable options instead of making the user type."""
-    low = combined.lower()
     if detect_market_strict(combined) is None:
         return {
-            "text": "Pour mieux cibler : plutôt quel univers aujourd'hui ?",
-            "options": ["Actions Europe", "Actions US", "Crypto", "Forex"],
+            "text": "Quel marché voulez-vous regarder aujourd'hui ?",
+            "options": ["Actions européennes", "Actions américaines", "Crypto", "Devises", "Or et pétrole"],
         }
-    if not any(k in low for k in STYLE_KEYWORDS):
+    if not contient(_normalise(combined), STYLE_KEYWORDS):
         return {
             "text": "Et plutôt quel style de session ?",
             "options": ["Day trading", "Swing sur plusieurs jours", "Je veux surtout apprendre"],
@@ -133,8 +160,16 @@ def clarifying_question(combined: str) -> dict | None:
 
 
 async def pick_assets(intent: str, max_assets: int = 2) -> list[dict]:
-    """Score the curated candidates with the production engine, keep the best."""
-    market = detect_market(intent)
+    """Score the curated candidates with the production engine, keep the best.
+
+    Aucun marché nommé, aucun actif : la question posée à la suite (voir
+    clarifying_question) vaut mieux qu'un choix fait à la place de la personne.
+    """
+    market = detect_market_strict(intent)
+    if market is None:
+        return []
+    t = _normalise(intent)
+    candidats = [c for c in ASSET_CANDIDATES[market] if _actif_nomme(t, c[0])] or ASSET_CANDIDATES[market]
     scored: list[dict] = []
     # This widget links straight to the analysis page, so it must reach the
     # SAME verdict. It used to call compute_score() raw on a hardcoded 6-month
@@ -144,7 +179,7 @@ async def pick_assets(intent: str, max_assets: int = 2) -> list[dict]:
     # the analysis then showed. Full pipeline now, shared helpers only.
     tf = "1d"
     period, interval, resample = TIMEFRAME_FETCH.get(tf, ("2y", "1d", None))
-    for sym, name in ASSET_CANDIDATES.get(market, [])[:5]:
+    for sym, name in candidats[:5]:
         try:
             hist = await fetch_ohlcv(sym, period=period, interval=interval)
             if resample and hist is not None and not hist.empty:
@@ -266,7 +301,7 @@ def _thread_payload(rows, used: int) -> dict:
         "suggestions": _load(r, "suggestions"),
         "assets": _load(r, "assets"),
     } for r in rows]
-    combined = " ".join(r["intent"] for r in rows)
+    combined = _mis_bout_a_bout(r["intent"] for r in rows)
     return {
         "exchanges": exchanges,
         "question": clarifying_question(combined) if exchanges else None,
@@ -317,7 +352,7 @@ async def set_daily_intent(
     messages.append({"role": "user", "content": body.intent})
 
     # Market/style/assets derive from the WHOLE thread, not just this message
-    combined = " ".join([r["intent"] for r in prev_rows] + [body.intent])
+    combined = _mis_bout_a_bout([r["intent"] for r in prev_rows] + [body.intent])
 
     import asyncio as _asyncio
     response_text = await _generate_response(messages)

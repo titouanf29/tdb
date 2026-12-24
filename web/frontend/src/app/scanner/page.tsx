@@ -61,8 +61,7 @@ const CLE_SELECTION = "tdb_scan_selection";
 const UNITE_FR: Record<string, string> = {
   "5m": "5 minutes", "15m": "15 minutes", "30m": "30 minutes",
   "1h": "1 heure", "4h": "4 heures",
-  "1d": "journalier", "3d": "3 jours", "1w": "hebdomadaire",
-  "1wk": "hebdomadaire", "1mo": "mensuel",
+  "1d": "journalier", "3d": "3 jours", "1w": "hebdomadaire", "1mo": "mensuel",
 };
 const uniteFr = (tf: string) => UNITE_FR[tf] ?? tf;
 

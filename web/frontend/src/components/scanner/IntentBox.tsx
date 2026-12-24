@@ -41,13 +41,22 @@ export function IntentBox({
   onApply: (intent: ScanIntent) => void;
 }) {
   const [texte, setTexte] = useState("");
-  const [lu, setLu] = useState<ScanIntent | null>(null);
+  // La lecture, avec la phrase dont elle vient : le champ peut avoir changé
+  // entre-temps, et appliquer la lecture d'avant poserait d'autres réglages.
+  const [lecture, setLecture] = useState<{ phrase: string; intent: ScanIntent } | null>(null);
   const [applique, setApplique] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const derniere = useRef("");
+  const lu = lecture?.intent ?? null;
 
-  const lire = useCallback((q: string) => {
-    if (!q.trim()) { setLu(null); return; }
-    analysisAPI.readScanIntent(q).then(setLu).catch(() => setLu(null));
+  const lire = useCallback(async (phrase: string): Promise<ScanIntent | null> => {
+    derniere.current = phrase;
+    if (!phrase.trim()) { setLecture(null); return null; }
+    const intent = await analysisAPI.readScanIntent(phrase).catch(() => null);
+    // Une réponse arrivée en retard ne remplace pas celle d'une phrase plus récente.
+    if (derniere.current !== phrase) return null;
+    setLecture(intent ? { phrase, intent } : null);
+    return intent;
   }, []);
 
   useEffect(() => {
@@ -57,9 +66,14 @@ export function IntentBox({
     return () => { if (timer.current) clearTimeout(timer.current); };
   }, [texte, lire]);
 
-  const valider = () => {
-    if (!lu?.recognised) return;
-    onApply(lu);
+  const valider = async () => {
+    let intent = lecture?.phrase === texte ? lecture.intent : null;
+    if (!intent) {
+      if (timer.current) clearTimeout(timer.current);
+      intent = await lire(texte);
+    }
+    if (!intent?.recognised) return;
+    onApply(intent);
     setApplique(true);
   };
 
