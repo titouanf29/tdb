@@ -797,7 +797,7 @@ export interface IntelEvenement {
   age_heures: number;
   changements: string[];
   cible: string;
-  /** +1 favorable à cet actif, -1 défavorable, 0 sans sens. */
+  /** +1 favorable à cet actif, -1 défavorable, 0 sans sens ou contesté. */
   sens: number;
   /** Ce qui rattache cet actif au panier exposé — son métier. */
   pourquoi: string;
@@ -1102,6 +1102,8 @@ export interface Position {
   current_price?: number | null;
   unrealized_pnl?: number | null;
   pnl_percent?: number | null;
+  /** Ce que rendrait la vente maintenant, avant ses frais. */
+  current_value?: number | null;
   /** False = aucun cours disponible. Sans ce drapeau, « pas de variation » et
    *  « pas de données » s'affichaient de façon identique. */
   price_available?: boolean;
@@ -1118,7 +1120,7 @@ export interface Position {
   parite?: number | null;
   barriere?: number | null;
   frais_ordre?: number | null;
-  /** Frais de courtage déjà payés (achat, puis vente une fois clôturée). */
+  /** Frais déjà payés (ouverture, puis clôture une fois fermée). */
   frais_payes?: number | null;
   prix_titre_actuel?: number | null;
   levier_actuel?: number | null;
@@ -3694,7 +3696,7 @@ export interface PreparationSemaine {
     }[];
     vos_actifs: {
       symbole: string; nom: string; resume: string; titre: string; titre_fr: string;
-      effet: string; sens: number; a_surveiller: string;
+      effet: string; sens: number; conteste: boolean; a_surveiller: string;
     }[];
     veille: { articles?: number; redactions?: number; lu_a?: string | null };
   };

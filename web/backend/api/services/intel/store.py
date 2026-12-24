@@ -36,6 +36,10 @@ from ...database import USE_POSTGRES, execute_query, execute_write
 # normal qu'un article du jour 3 rejoigne un dossier ouvert le jour 1.
 FENETRE_JOURS = 5
 
+# Du moins sûr au plus sûr, avec les mots de l'écran (PressContext.tsx).
+NIVEAUX = {"FALSE": "démenti", "DISPUTED": "contesté", "UNCERTAIN": "incertain",
+           "POSSIBLE": "possible", "PROBABLE": "probable", "CONFIRMED": "confirmé"}
+
 _pret = False
 
 
@@ -93,6 +97,25 @@ def empreinte(entites: set[str], titre: str) -> str:
     return hashlib.sha1(base.encode("utf-8")).hexdigest()[:16]
 
 
+def _changements(avant: dict, dossier: dict) -> list[str]:
+    """Ce qui a bougé depuis la dernière lecture, avec les mots de l'écran."""
+    dits: list[str] = []
+    ordre = list(NIVEAUX)
+    ancien, nouveau = avant["niveau"], dossier["niveau"]
+    if ancien != nouveau and ancien in NIVEAUX and nouveau in NIVEAUX:
+        sens = "hausse" if ordre.index(nouveau) > ordre.index(ancien) else "baisse"
+        dits.append(f"certitude en {sens} : {NIVEAUX[ancien]}, maintenant {NIVEAUX[nouveau]}")
+
+    en_plus = dossier["voix"] - (avant["voix"] or 0)
+    if en_plus == 1:
+        dits.append("une rédaction de plus en parle")
+    elif en_plus > 1:
+        dits.append(f"{en_plus} rédactions de plus en parlent")
+    if dossier.get("source_primaire") and not avant["source_primaire"]:
+        dits.append("une source primaire est apparue")
+    return dits
+
+
 async def enregistrer(dossier: dict) -> dict:
     """Range un dossier et rend ce qui a CHANGÉ depuis la dernière lecture.
 
@@ -142,24 +165,6 @@ async def enregistrer(dossier: dict) -> dict:
         premiere = maintenant
     age = max(0.0, (maintenant - premiere).total_seconds() / 3600.0)
 
-    changements: list[str] = []
-    ordre = ("FALSE", "DISPUTED", "UNCERTAIN", "POSSIBLE", "PROBABLE", "CONFIRMED")
-    try:
-        avant_i, apres_i = ordre.index(av["niveau"]), ordre.index(dossier["niveau"])
-        if apres_i > avant_i:
-            changements.append(f"certitude en hausse : {av['niveau']} → {dossier['niveau']}")
-        elif apres_i < avant_i:
-            changements.append(f"certitude en baisse : {av['niveau']} → {dossier['niveau']}")
-    except ValueError:
-        pass
-
-    if dossier["voix"] > (av["voix"] or 0):
-        changements.append(
-            f"{dossier['voix'] - av['voix']} rédaction(s) de plus le couvrent"
-        )
-    if dossier.get("source_primaire") and not av["source_primaire"]:
-        changements.append("une source primaire est apparue")
-
     await execute_write(
         """UPDATE intel_events
            SET titre = ?, niveau = ?, confiance = ?, voix = ?, articles = ?,
@@ -175,7 +180,7 @@ async def enregistrer(dossier: dict) -> dict:
         "age_heures": round(age, 1),
         "nouveaute": nouveaute(age),
         "absorption": absorption(age, av["vues"] + 1),
-        "changements": changements,
+        "changements": _changements(av, dossier),
     }
 
 

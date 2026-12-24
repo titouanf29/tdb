@@ -102,7 +102,7 @@ def comparer(
             )
         if solidite < 0.15:
             lectures.append(
-                "la chaîne de transmission est longue — son absence d'effet "
+                "la chaîne de transmission est longue : son absence d'effet "
                 "visible n'a rien d'anormal"
             )
     else:

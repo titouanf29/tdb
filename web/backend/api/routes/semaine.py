@@ -185,6 +185,14 @@ def _wallet_id(user: dict) -> str:
 # ── 1. La semaine de l'utilisateur ────────────────────────────────────────
 
 
+def _fermee_d_office(p: dict) -> bool:
+    """Liquidation ou barrière : le COURS a pris toute la mise. À fort levier, une
+    sortie choisie peut aussi coûter la mise, mais une fois les frais ajoutés."""
+    mise = float(p.get("amount") or 0)
+    pris_par_le_cours = float(p.get("realized_pnl") or 0) + float(p.get("frais_payes") or 0)
+    return mise > 0 and pris_par_le_cours <= -0.98 * mise
+
+
 async def _ma_semaine(user: dict, debut: datetime, fin: datetime) -> dict:
     wid = _wallet_id(user)
     fermees = await execute_query(
@@ -205,10 +213,7 @@ async def _ma_semaine(user: dict, debut: datetime, fin: datetime) -> dict:
     gagnants = [x for x in pnls if x > 0]
     perdants = [x for x in pnls if x < 0]
     sans_stop = sum(1 for p in fermees if p.get("stop_loss") is None)
-    # Liquidation ou barrière : la perte a pris toute la mise.
-    forcees = sum(1 for p in fermees
-                  if float(p.get("amount") or 0) > 0
-                  and float(p.get("realized_pnl") or 0) <= -0.98 * float(p["amount"]))
+    forcees = sum(1 for p in fermees if _fermee_d_office(p))
 
     meilleur = max(fermees, key=lambda p: float(p.get("realized_pnl") or 0), default=None)
     pire = min(fermees, key=lambda p: float(p.get("realized_pnl") or 0), default=None)
@@ -360,8 +365,21 @@ def _traduire(titres: list[str]) -> list[str]:
     return [_TRADUCTIONS.get(t, t) for t in titres]
 
 
+def _touches(dossier: dict, suivis: list[str]) -> list[str]:
+    """Ceux de vos actifs que ce sujet concerne, lu dans tous ses titres."""
+    from ..services.intel import context, transmission
+
+    entites = dossier.get("entites") or []
+    titres = (dossier.get("details") or {}).get("titres") or [dossier.get("titre") or ""]
+    try:
+        exposes = transmission.analyser(set(entites), titres)["exposes"]
+        return [s for s in suivis if context.concerne(entites, titres, exposes, s)]
+    except Exception:
+        return []
+
+
 async def _actualite(suivis: list[str]) -> dict:
-    from ..services.intel import context, exposure, store, transmission
+    from ..services.intel import context, store
 
     # On relit la presse du moment, ce qui alimente aussi la mémoire des
     # sujets de la semaine.
@@ -377,17 +395,7 @@ async def _actualite(suivis: list[str]) -> dict:
 
     sujets = []
     for r in recents:
-        ents = set(r.get("entites") or [])
-        concerne = []
-        try:
-            t = transmission.analyser(ents, r.get("titre") or "")
-            if not t.get("indetermine"):
-                for cible in t.get("exposes", {}):
-                    for s in suivis:
-                        if s in exposure.actifs_pour(cible) and s not in concerne:
-                            concerne.append(s)
-        except Exception:
-            pass
+        concerne = _touches(r, suivis)
         poids = float(r.get("confiance") or 0) * math.log1p(int(r.get("voix") or 1)) \
             * (1 + 0.5 * math.log1p(int(r.get("vues") or 1)))
         sujets.append({
@@ -419,7 +427,8 @@ async def _actualite(suivis: list[str]) -> dict:
             par_actif.append({
                 "symbole": s, "nom": _nom(s), "resume": c["resume"],
                 "titre": ev.get("titre"), "effet": ev.get("effet"),
-                "sens": ev.get("sens"), "a_surveiller": ev.get("a_surveiller"),
+                "sens": ev.get("sens"), "conteste": ev.get("conteste", False),
+                "a_surveiller": ev.get("a_surveiller"),
             })
     for p, fr in zip(par_actif, _traduire([p["titre"] or "" for p in par_actif])):
         p["titre_fr"] = fr
@@ -483,7 +492,7 @@ def _a_penser(profil: dict, semaine: dict, ouvertes: list, prix: dict, agenda: d
         out.append({
             "niveau": "important",
             "titre": f"{len(sans_stop)} position{'s' if len(sans_stop) > 1 else ''} sans stop : {noms}",
-            "texte": "Le week-end, une nouvelle peut faire ouvrir le cours lundi loin de la clôture de vendredi. "
+            "texte": "Le week-end, une nouvelle peut faire rouvrir le cours loin de la clôture de vendredi. "
                      "Sans stop, rien ne limite ce que cet écart peut coûter. Décidez maintenant où vous sortez.",
             "lien": "/wallet",
         })
@@ -495,9 +504,9 @@ def _a_penser(profil: dict, semaine: dict, ouvertes: list, prix: dict, agenda: d
         out.append({
             "niveau": "conseil",
             "titre": "Le risque d'écart à l'ouverture",
-            "texte": f"Vous gardez {len(actions)} position{'s' if len(actions) > 1 else ''} sur des marchés fermés. "
-                     "Un stop n'est pas une garantie de prix : si lundi ouvre au-delà, l'ordre s'exécute au premier "
-                     "cours disponible, pas à votre niveau.",
+            "texte": f"Vous gardez {len(actions)} position{'s' if len(actions) > 1 else ''} dont le marché ferme le "
+                     "week-end. Un stop n'est pas une garantie de prix : si la réouverture se fait au-delà, l'ordre "
+                     "s'exécute au premier cours disponible, pas à votre niveau.",
             "lien": "/wallet",
         })
 

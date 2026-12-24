@@ -20,14 +20,17 @@ contredire.
 #
 # Un symbole peut apparaître dans plusieurs cibles : un pétrolier est exposé à
 # l'énergie ET au pétrole, et les deux chaînes doivent pouvoir le trouver.
+#
+# Les raffineurs (Valero, Phillips 66, Marathon Petroleum) n'y sont pas : ils
+# ACHÈTENT le brut, et leur marge ne se déduit pas du seul prix du baril.
 EXPOSITION: dict[str, tuple[str, ...]] = {
+    "BARIL": ("CL=F", "BZ=F"),
     "PETROLE": (
-        "CL=F", "BZ=F",
-        "XOM", "CVX", "COP", "OXY", "SLB", "HAL", "PSX", "VLO", "MPC",
+        "XOM", "CVX", "COP", "OXY", "SLB", "HAL",
         "SHEL.L", "BP.L", "TTE.PA", "ENI.MI", "EQNR.OL",
     ),
     "ENERGIE": (
-        "XOM", "CVX", "COP", "OXY", "SLB", "PSX", "VLO", "MPC", "NG=F",
+        "XOM", "CVX", "COP", "OXY", "SLB", "NG=F",
         "SHEL.L", "BP.L", "TTE.PA", "ENGI.PA", "ENI.MI", "RWE.DE", "EOAN.DE",
     ),
     "OR": ("GC=F", "SI=F", "NEM", "GOLD", "AEM"),
@@ -79,18 +82,35 @@ EXPOSITION: dict[str, tuple[str, ...]] = {
 # qu'elles occupent à l'écran, et répéter « cet actif » y donnait « Pourquoi
 # cet actif : cet actif appartient au secteur de l'énergie ».
 POURQUOI: dict[str, str] = {
+    "BARIL": "c'est le baril lui-même",
     "PETROLE": "il tire son revenu du prix du brut",
     "ENERGIE": "il appartient au secteur de l'énergie",
     "OR": "il fait partie des valeurs refuges",
     "TRANSPORT": "il transporte des biens ou des personnes, et le carburant "
                  "est l'un de ses premiers postes de coût",
     "BANQUES": "c'est une banque, dont le métier est de prêter",
-    "TECH": "c'est une valeur de croissance, dont l'essentiel des bénéfices "
-            "est attendu dans plusieurs années",
+    "TECH": "c'est une valeur technologique, dont le prix compte beaucoup sur "
+            "les bénéfices des années à venir",
     "IMMOBILIER": "il vit de l'immobilier, qui se finance à crédit",
 }
 
+# Le même actif n'est pas concerné pour la même raison par toutes les règles :
+# des droits de douane ne touchent pas Apple par ses bénéfices lointains.
+POURQUOI_PAR_REGLE: dict[tuple[str, str], str] = {
+    ("douane", "TECH"): "c'est une valeur technologique, un secteur dont les "
+                        "appareils et les composants passent plusieurs frontières",
+    ("douane", "TRANSPORT"): "il transporte des marchandises d'un pays à l'autre",
+    ("sanctions", "TRANSPORT"): "il transporte des biens ou des personnes d'un "
+                                "pays à l'autre",
+    ("sanctions", "BANQUES"): "c'est une banque, avec des paiements et des crédits "
+                              "dans plusieurs pays",
+    ("croissance", "TRANSPORT"): "il transporte des biens ou des personnes, dont le "
+                                 "nombre suit l'activité",
+}
+
 EFFET: dict[tuple[str, int], str] = {
+    ("BARIL", +1): "le titre va dans le sens d'un baril plus cher",
+    ("BARIL", -1): "le titre va dans le sens d'un baril moins cher",
     ("PETROLE", +1): "un baril plus cher gonfle son chiffre d'affaires sans "
                      "augmenter ses coûts d'extraction : la marge s'élargit",
     ("PETROLE", -1): "un baril moins cher comprime la marge, les coûts "
@@ -103,54 +123,131 @@ EFFET: dict[tuple[str, int], str] = {
                 "est le premier servi",
     ("OR", -1): "quand le risque retombe, l'or perd de son attrait et les "
                 "capitaux repartent vers les actifs rémunérateurs",
-    ("TRANSPORT", +1): "moins de coût de carburant ou plus de volumes à "
-                       "déplacer : les deux jouent en faveur des marges",
+    ("TRANSPORT", +1): "le carburant coûte moins cher et les détours prennent "
+                       "fin : les marges respirent",
     ("TRANSPORT", -1): "le carburant et les détours renchérissent la course, "
                        "et ces coûts se répercutent lentement sur les tarifs",
     ("BANQUES", +1): "une banque gagne sur l'écart entre ce qu'elle prête et "
                      "ce qu'elle rémunère ; cet écart s'élargit",
-    ("BANQUES", -1): "moins de crédit distribué ou des flux coupés, c'est "
-                     "moins de revenus et plus de risque de défaut",
+    ("BANQUES", -1): "une banque gagne sur l'écart entre ce qu'elle prête et "
+                     "ce qu'elle rémunère ; cet écart se resserre",
     ("TECH", +1): "un financement moins cher revalorise des bénéfices attendus "
                   "loin dans le temps",
-    ("TECH", -1): "un financement plus cher — ou des composants qui circulent "
-                  "moins bien — fait baisser la valeur d'aujourd'hui de "
-                  "bénéfices attendus loin dans le temps",
+    ("TECH", -1): "un financement plus cher fait baisser la valeur "
+                  "d'aujourd'hui de bénéfices attendus loin dans le temps",
     ("IMMOBILIER", +1): "un crédit moins cher soutient la demande et les "
                         "valorisations",
     ("IMMOBILIER", -1): "un crédit plus cher réduit le nombre d'acheteurs "
                         "solvables et pèse sur les valorisations",
 }
 
+# LA MÊME CIBLE N'EST PAS TOUCHÉE POUR LA MÊME RAISON PAR TOUTES LES RÈGLES. Un
+# transporteur souffre d'un choc pétrolier par son carburant, et de droits de
+# douane par ses volumes. Tant que le sens était écrit d'avance, la phrase
+# générale passait ; depuis qu'une règle peut se lire à l'envers, elle
+# donnerait la mauvaise raison une fois sur deux.
+EFFET_PAR_REGLE: dict[tuple[str, str, int], str] = {
+    ("choc_petrole", "TRANSPORT", -1): "la facture de carburant s'alourdit, et "
+                                       "elle se répercute lentement sur les tarifs",
+    ("choc_petrole", "TRANSPORT", +1): "la facture de carburant s'allège, et la "
+                                       "marge respire",
+    ("douane", "TRANSPORT", -1): "moins de marchandises passent les frontières, "
+                                 "donc moins de volumes à transporter",
+    ("douane", "TRANSPORT", +1): "les marchandises passent mieux les frontières, "
+                                 "donc plus de volumes à transporter",
+    ("douane", "TECH", -1): "des composants et des appareils taxés à la frontière "
+                            "coûtent plus cher, et la marge se réduit",
+    ("douane", "TECH", +1): "des composants et des appareils moins taxés coûtent "
+                            "moins cher, et la marge respire",
+    ("sanctions", "BANQUES", -1): "des paiements et des crédits avec le pays visé "
+                                  "sont coupés, avec un risque d'impayés",
+    ("sanctions", "BANQUES", +1): "des paiements et des crédits avec ce pays "
+                                  "redeviennent possibles",
+    ("sanctions", "TRANSPORT", -1): "des routes et des clients disparaissent avec "
+                                    "le pays visé",
+    ("sanctions", "TRANSPORT", +1): "des routes et des clients reviennent avec ce "
+                                    "pays",
+    ("croissance", "BANQUES", +1): "une économie qui accélère emprunte plus et "
+                                   "rembourse mieux",
+    ("croissance", "BANQUES", -1): "une économie qui ralentit emprunte moins et "
+                                   "rembourse moins bien",
+    ("croissance", "TRANSPORT", +1): "une économie qui accélère, ce sont plus de "
+                                     "biens et de voyageurs à transporter",
+    ("croissance", "TRANSPORT", -1): "une économie qui ralentit, ce sont moins de "
+                                     "biens et de voyageurs à transporter",
+}
+
+# Ceux que la phrase de leur panier décrirait mal. Une matière première n'a ni
+# marge ni chiffre d'affaires, et un parapétrolier n'extrait rien.
+_PARAPETROLIER = {"pourquoi": "ses clients sont les producteurs de pétrole",
+                  +1: "quand le baril monte, ses clients forent davantage et lui "
+                      "commandent plus de travaux",
+                  -1: "quand le baril baisse, ses clients forent moins et lui "
+                      "commandent moins de travaux"}
+PROPRE_A: dict[str, dict] = {
+    "SLB": _PARAPETROLIER, "HAL": _PARAPETROLIER,
+    "NG=F": {"pourquoi": "le gaz est une énergie, et son prix suit parfois celui "
+                         "du pétrole",
+             +1: "quand une énergie devient plus chère, elle entraîne parfois "
+                 "les autres",
+             -1: "quand une énergie devient moins chère, elle entraîne parfois "
+                 "les autres"},
+}
+
 SURVEILLER: dict[str, str] = {
-    "PETROLE": "le cours du brut : sans mouvement du baril, la chaîne n'a pas "
+    "BARIL": "le cours du baril. Sans mouvement, la chaîne n'a pas démarré",
+    "PETROLE": "le cours du brut. Sans mouvement du baril, la chaîne n'a pas "
                "démarré",
     "ENERGIE": "le cours du brut et du gaz, qui commandent les revenus du "
                "secteur",
     "OR": "le cours de l'or et la volatilité des actions, qui montent ensemble "
           "quand la fuite vers l'abri est réelle",
-    "TRANSPORT": "le prix du carburant, et les surcharges annoncées par les "
-                 "transporteurs — c'est là que le coût devient visible",
-    "BANQUES": "les taux à deux et dix ans : c'est leur écart qui fait la "
+    "TRANSPORT": "le prix du carburant et les volumes annoncés par les "
+                 "transporteurs. C'est là que l'effet devient visible",
+    "BANQUES": "les taux à deux et dix ans. C'est leur écart qui fait la "
                "marge des banques",
-    "TECH": "les taux longs, et le périmètre exact des mesures douanières "
-            "quand il y en a",
+    "TECH": "les taux longs. Quand ils montent, la technologie baisse souvent "
+            "avant les autres",
     "IMMOBILIER": "les taux des crédits immobiliers, qui réagissent avec "
                   "quelques semaines de retard",
 }
 
+_LES_VOLUMES = ("les volumes annoncés par les transporteurs. C'est là que l'effet "
+                "devient visible")
+_LE_CREDIT = ("les impayés et les nouveaux crédits, que les banques publient chaque "
+              "trimestre")
+SURVEILLER_PAR_REGLE: dict[tuple[str, str], str] = {
+    ("douane", "TECH"): "le périmètre exact des mesures, c'est-à-dire quels "
+                        "produits, quels pays, à partir de quelle date",
+    ("douane", "TRANSPORT"): _LES_VOLUMES,
+    ("croissance", "TRANSPORT"): _LES_VOLUMES,
+    ("sanctions", "TRANSPORT"): "les liaisons suspendues ou rouvertes, que les "
+                                "transporteurs annoncent",
+    ("sanctions", "BANQUES"): "la liste des banques et des pays visés",
+    ("croissance", "BANQUES"): _LE_CREDIT,
+    ("emploi", "BANQUES"): _LE_CREDIT,
+}
 
-def expliquer(cible: str, sens: int) -> dict:
+
+def expliquer(cible: str, sens: int, regle: str = "", symbole: str = "") -> dict:
     """Ce que cette exposition veut dire pour l'actif, en clair.
 
-    Rend des chaînes vides plutôt que d'inventer quand la combinaison n'est
-    pas prévue : une phrase approximative sur le métier d'un actif est pire
-    qu'un silence, parce qu'elle a l'air de venir d'un dossier.
+    `regle` est celle de la chaîne affichée : l'effet doit donner la même
+    raison qu'elle. Rend des chaînes vides plutôt que d'inventer quand la
+    combinaison n'est pas prévue : une phrase approximative sur le métier d'un
+    actif est pire qu'un silence, parce qu'elle a l'air de venir d'un dossier.
     """
+    propre = PROPRE_A.get(symbole)
+    if propre:
+        pourquoi, effet = propre["pourquoi"], propre.get(sens, "")
+    else:
+        pourquoi = POURQUOI_PAR_REGLE.get((regle, cible)) or POURQUOI.get(cible, "")
+        effet = (EFFET_PAR_REGLE.get((regle, cible, sens))
+                 or EFFET.get((cible, sens), ""))
     return {
-        "pourquoi": POURQUOI.get(cible, ""),
-        "effet": EFFET.get((cible, sens), ""),
-        "a_surveiller": SURVEILLER.get(cible, ""),
+        "pourquoi": pourquoi,
+        "effet": effet,
+        "a_surveiller": SURVEILLER_PAR_REGLE.get((regle, cible)) or SURVEILLER.get(cible, ""),
     }
 
 

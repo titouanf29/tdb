@@ -55,7 +55,7 @@ ENTITES: dict[str, tuple[str, tuple[str, ...]]] = {
     "CUIVRE":  ("matiere", ("copper", "cuivre")),
 
     # ── Zones et pays ───────────────────────────────────────────────────────
-    "USA":    ("pays", ("united states", "etats-unis", "us ", "u.s.", "america",
+    "USA":    ("pays", ("united states", "etats-unis", "u.s.", "america",
                         "washington", "american")),
     "CHINE":  ("pays", ("china", "chine", "chinese", "chinois", "beijing", "pekin")),
     "RUSSIE": ("pays", ("russia", "russie", "russian", "russe", "moscow", "moscou",
@@ -70,7 +70,9 @@ ENTITES: dict[str, tuple[str, tuple[str, ...]]] = {
 
     # ── Thèmes macro ────────────────────────────────────────────────────────
     "TAUX":      ("macro", ("interest rate", "rate hike", "rate cut", "taux directeur",
-                            "taux d'interet", "rates steady", "rates unchanged",
+                            "taux directeurs", "taux d'interet", "taux d'interets",
+                            "ses taux", "baisse des taux", "hausse des taux",
+                            "rates steady", "rates unchanged",
                             "monetary policy", "politique monetaire", "rates")),
     "INFLATION": ("macro", ("inflation", "cpi", "consumer price", "prix a la consommation",
                             "desinflation", "hausse des prix")),
@@ -119,10 +121,16 @@ _MOTIFS: dict[str, re.Pattern] = {
 }
 
 
+# « US » est un pays, « us » un pronom : la différence disparaît avec les
+# majuscules, il faut donc la voir avant.
+_SIGLE_USA = re.compile(r"\bUS\b")
+
+
 def extraire(texte: str) -> set[str]:
     """Les entités canoniques citées dans un texte."""
     t = _norm(texte)
-    return {cle for cle, motif in _MOTIFS.items() if motif.search(t)}
+    out = {cle for cle, motif in _MOTIFS.items() if motif.search(t)}
+    return out | {"USA"} if _SIGLE_USA.search(texte or "") else out
 
 
 def extraire_article(article: dict) -> tuple[set[str], set[str]]:

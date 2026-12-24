@@ -35,6 +35,13 @@ function dateLongue(iso: string) {
   });
 }
 
+/** Le même mot que sur la page d'analyse, pour le même événement. */
+function sensDit({ sens, conteste }: { sens: number; conteste: boolean }): string {
+  if (conteste) return "effet contesté";
+  if (sens === 0) return "ne penche d'aucun côté";
+  return sens > 0 ? "plutôt favorable" : "plutôt défavorable";
+}
+
 export default function SemainePage() {
   const [animOn] = useAnimationsEnabled();
   const [data, setData] = useState<PreparationSemaine | null>(null);
@@ -107,7 +114,7 @@ function Ferme({ prochaine }: { prochaine: string }) {
       <Eyebrow>Préparation de la semaine</Eyebrow>
       <Heading level={1} className="mt-3">Cet espace ouvre le week-end.</Heading>
       <Text className="mt-3">
-        Il est là quand les marchés sont fermés, du vendredi soir après la clôture de Wall Street
+        Il est là quand les Bourses sont fermées, du vendredi soir après la clôture de Wall Street
         jusqu&apos;au lundi 9 h. En semaine, l&apos;accueil vous dit quoi regarder au jour le jour.
       </Text>
       {prochaine && (
@@ -133,7 +140,7 @@ function Contenu({ d, synthese, syntheseEnCours }: {
         <Eyebrow>Préparation · {d.fenetre.libelle}</Eyebrow>
         <Heading level={1} className="mt-3">Avant lundi 9 h.</Heading>
         <Text className="mt-3">
-          Les marchés sont fermés : c&apos;est le seul moment où l&apos;on peut regarder sa semaine
+          Les Bourses sont fermées : c&apos;est le seul moment où l&apos;on peut regarder sa semaine
           sans avoir de décision à prendre dans la minute. Tout ce qui suit vient de votre compte,
           des cours de clôture et de l&apos;actualité suivie par le moteur.
         </Text>
@@ -238,7 +245,7 @@ function Contenu({ d, synthese, syntheseEnCours }: {
               <div className="mt-4 space-y-1.5">
                 {s.meilleur && <Text size="small">Meilleur trade : {s.meilleur.nom}, <Num tone="up">+{money(s.meilleur.resultat)}</Num></Text>}
                 {s.pire && <Text size="small">Pire trade : {s.pire.nom}, <Num tone="down">{money(s.pire.resultat)}</Num></Text>}
-                {s.frais > 0 && <Text size="small">Frais de courtage payés : {money(s.frais)}</Text>}
+                {s.frais > 0 && <Text size="small">Frais payés : {money(s.frais)}</Text>}
                 <Text size="small">Notes au journal cette semaine : {s.journal}</Text>
               </div>
             </>
@@ -333,7 +340,7 @@ function Contenu({ d, synthese, syntheseEnCours }: {
                 <div className="flex items-baseline justify-between gap-3">
                   <Text size="small" tone="ink" className="font-medium">{a.nom}</Text>
                   <Text size="caption" as="span" tone={a.sens > 0 ? "up" : a.sens < 0 ? "down" : "faint"}>
-                    {a.sens > 0 ? "plutôt favorable" : a.sens < 0 ? "plutôt défavorable" : "sens incertain"}
+                    {sensDit(a)}
                   </Text>
                 </div>
                 <Text size="small" className="mt-1">{a.resume}</Text>

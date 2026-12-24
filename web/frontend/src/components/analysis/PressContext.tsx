@@ -60,6 +60,9 @@ function ageEnMots(heures: number): string {
   return jours <= 1 ? "hier" : `il y a ${jours} jours`;
 }
 
+const minuscule = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
 function luEnMots(iso: string | null): string {
   if (!iso) return "";
   const min = (Date.now() - new Date(iso).getTime()) / 60000;
@@ -152,17 +155,21 @@ export function PressContext({
                   reduit={!!reduit}
                   repetition={data.evenements
                     .slice(0, i)
-                    .some((p) => p.cible === e.cible && p.sens === e.sens)}
+                    .some((p) => !!e.effet && p.effet === e.effet)}
                   dansLeResume={i === 0}
                 />
               ))}
             </div>
           ) : data.surveille.length > 0 ? (
             /* Le moteur n'a rien trouvé, mais il sait sur QUOI il n'a rien
-               trouvé. Le dire transforme une absence en information. */
+               trouvé. Le dire transforme une absence en information. Il ne dit
+               pas « rien dans l'actualité » : des articles en parlent parfois,
+               sans qu'aucun titre ne donne un sens net. */
             <Text size="small" tone="ink">
-              Pour cet actif, le moteur surveille {liste(data.surveille)}. Rien
-              de tel dans l&apos;actualité en ce moment.
+              Pour cet actif, le moteur surveille {liste(data.surveille)}.{" "}
+              {veille?.articles
+                ? "Aucun titre ne donne un sens clair en ce moment."
+                : "Aucun article n'a pu être lu pour le moment."}
             </Text>
           ) : (
             <Text size="small" tone="ink">
@@ -212,7 +219,7 @@ function Evenement({
     ? "effet contesté"
     : e.sens > 0 ? "plutôt favorable"
     : e.sens < 0 ? "plutôt défavorable"
-    : "sans sens tranché";
+    : "ne penche d'aucun côté";
   const sensCouleur = e.conteste || e.sens === 0
     ? "var(--cap-ink-3)"
     : e.sens > 0 ? "var(--cap-up)" : "var(--cap-down)";
@@ -255,12 +262,10 @@ function Evenement({
           <Text size="caption" as="span" className="mt-1 block">
             <span style={{ color: sensCouleur }}>{sensMot}</span>
             {e.effet && !repetition && (
-              <span style={{ color: "var(--cap-ink-2)" }}> : {e.effet.charAt(0).toLowerCase() + e.effet.slice(1)}</span>
+              <span style={{ color: "var(--cap-ink-2)" }}> : {minuscule(e.effet)}</span>
             )}
             {repetition && (
-              <span style={{ color: "var(--cap-ink-3)" }}>
-                {" "}— par le même canal
-              </span>
+              <span style={{ color: "var(--cap-ink-3)" }}>, par le même canal</span>
             )}
           </Text>
           <Text size="caption" tone="faint" as="span" className="mt-0.5 block">
@@ -328,8 +333,8 @@ function Evenement({
               </ol>
 
               <Text size="caption" tone="faint" className="mt-2.5">
-                {e.qualite_mecanisme} · {e.horizon} · atteint cet actif par{" "}
-                {CIBLES[e.cible] ?? e.cible.toLowerCase()}
+                {e.qualite_mecanisme} · {e.horizon}
+                {CIBLES[e.cible] && ` · atteint cet actif par ${CIBLES[e.cible]}`}
               </Text>
 
               {/* De quoi contredire ce qu'on vient de lire. C'est ce qui
@@ -343,7 +348,7 @@ function Evenement({
               )}
 
               {e.reserve && (
-                <Text size="caption" className="mt-2">⚠ {e.reserve}</Text>
+                <Text size="caption" className="mt-2">À garder en tête : {minuscule(e.reserve)}</Text>
               )}
 
               {/* La confrontation au prix : la seule couche du moteur qui se
@@ -355,7 +360,7 @@ function Evenement({
                 >
                   <Text size="caption" tone="ink">{e.marche.phrase}</Text>
                   {e.marche.lectures.map((l, i) => (
-                    <Text key={i} size="caption" className="mt-1">— {l}</Text>
+                    <Text key={i} size="caption" className="mt-1">{majuscule(l)}.</Text>
                   ))}
                 </div>
               )}
