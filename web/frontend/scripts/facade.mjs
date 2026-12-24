@@ -44,7 +44,7 @@ const survol = (css) => css.replace(/([^{};]+)\{([^{}]*)\}/g, (tout, ou, corps) 
   return (sans.length ? sans.join(',') + '{' + corps + '}' : '') + '@media (hover:hover){' + avec.join(',') + '{' + corps + '}}';
 });
 const feuille = async (fichiers, sauf) => survol((await transform(souple(fichiers.map(lire).join(''), sauf), { loader: 'css', minify: true })).code.trim());
-const ESPACE = ['espace.css', 'espace-petit.css', 'espace-strategie.css', 'espace-rythme.css', 'espace-seance.css', 'espace-presse.css', 'espace-visite.css', 'espace-temps.css', 'espace-simple.css', 'espace-brut.css', 'espace-serre.css'];
+const ESPACE = ['espace.css', 'espace-petit.css', 'espace-strategie.css', 'espace-rythme.css', 'espace-seance.css', 'espace-presse.css', 'espace-visite.css', 'espace-temps.css', 'espace-cloche.css', 'espace-marches.css', 'espace-analyse.css', 'espace-lecons.css', 'espace-nord.css', 'espace-simple.css', 'espace-brut.css', 'espace-serre.css'];
 
 /* ---------- la page ---------- */
 const FN = '\u202f', NB = '\u00a0'; // une espace fine, une espace qui ne coupe pas
