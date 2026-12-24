@@ -1,0 +1,78 @@
+/* Un écran étroit pour la taille du texte : « Très grande » sur un téléphone, ou un navigateur réglé en gros caractères.
+   index.js pose .serre dès que l'écran fait moins de vingt fois la taille d'une lettre. On empile et on laisse respirer, on n'abrège pas. */
+.espace.serre .a-bonjour{position:static;display:block;width:auto;height:auto;margin-bottom:12px;font-size:21px}
+.espace.serre .a-bonjour span{font:inherit;letter-spacing:inherit;color:inherit}
+.espace.serre .a-gestes.g2 button{gap:7px;padding:0 6px;font-size:17px/*part .5*/}
+
+.espace.serre .e-accueil .a-nord{grid-template-columns:minmax(0,1fr) 84px}
+.espace.serre .a-nord .place-nord{height:92px}
+.espace.serre .onglets button{letter-spacing:-.03em}
+
+/* une leçon : Nord parle au-dessus du bouton, sur toute la largeur */
+.espace.serre .lecon-zone{--haut:10px}
+.espace.serre .lecon-page h1{font-size:clamp(25px,7.6vw,30px)}
+.espace.serre .lecon-page .grande{margin-top:9px;font-size:17px}
+.espace.serre .main-dit{margin-top:9px;font-size:17px}
+.espace.serre .lecon-bas{flex-wrap:wrap;gap:6px 8px}
+.espace.serre .lecon-bas .debout{flex:1 1 100%;align-items:center;justify-content:flex-start;gap:4px;margin:0 0 0 -6px}
+.espace.serre .lecon-bas .place-nord{width:60px;height:66px}
+.espace.serre .lecon-bas .debout .mot-nord{flex:0 1 auto;min-width:0;margin:0;padding:8px 14px 9px;border-radius:18px 18px 18px 6px}
+.espace.serre .lecon-bas .bouton{flex:1 1 100%}
+.espace.serre .en-prix{height:clamp(130px,100svh - 600px,250px);margin-bottom:54px}
+.espace.serre .en-prix p{font-size:16px/*part .4*/}
+
+/* le nom de la courbe passe au-dessus du dessin : dedans, il toucherait celui de la période */
+.espace.serre .lecon-page .l-k:has(>.k-legende){margin-top:26px}
+.espace.serre .lecon-page .k-legende{top:-25px}
+
+/* le jeu : les mots avant les flèches */
+.espace.serre .tp-ordres:not(.un) .bouton{justify-content:center;padding-inline:6px}
+.espace.serre .tp-ordres:not(.un) .bouton>svg{display:none}
+.espace.serre .tp-ordres:not(.un) .bouton span{justify-items:center;text-align:center}
+.espace.serre :is(.tp-semaine,.tp-fin){padding-inline:6px;font-size:16px/*part .5*/;white-space:nowrap}
+
+/* le bilan : le nom au-dessus de sa barre, la barre laisse sa place au montant, et les boutons l'un sous l'autre */
+.espace.serre :is(.vo-barres,.vo-barres.tp-duel) div{grid-template-columns:minmax(0,1fr);gap:5px}
+.espace.serre .tp-duel dt small{display:inline;margin-left:.45em}
+.espace.serre .vo-barres i{width:calc((100% - 118px)*var(--k))}
+.espace.serre .vo-suite{grid-template-columns:minmax(0,1fr)}
+
+/* les quatre chiffres d'une stratégie : deux par ligne, chacun sur la sienne */
+.espace.serre .r-faits{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+
+/* une fiche : le gain, puis sa période dessous ; le rythme tient sur une ligne */
+.espace.serre .x-etat .a-gain{flex-wrap:wrap;row-gap:0}
+.espace.serre .x-etat .a-gain svg{flex:none}
+.espace.serre .x-etat .a-gain span{white-space:nowrap}
+.espace.serre .x-mode{white-space:nowrap}
+.espace.serre .periodes button{white-space:nowrap}
+@media (max-width:380px){.espace.serre .e-actif .periodes button{padding-inline:3px;font-size:16px/*part .5*/}}
+.espace.serre .x-mode svg:first-child{display:none}
+
+/* la presse : le tampon et le bouton côte à côte, sans se couvrir, et sous le titre */
+.espace.serre .pr-table{min-height:232px}
+.espace.serre .pr-carte .pr-tampon{padding:6px 9px 7px;font-size:18px/*part .15*/}
+.espace.serre .pr-carte .bouton{padding-inline:16px;font-size:16px/*part .6*/}
+@media (max-width:350px){.espace.serre .pr-carte .pr-tampon{left:11px;font-size:16px/*part 0*/}.espace.serre .pr-carte .bouton{padding-inline:13px}}
+
+/* ça bouge : deux cases par ligne, et la dernière sur toute la largeur s'il en reste une. Aucun nom n'est coupé en deux */
+.espace.serre .mosaique button,.espace.serre .mosaique.n5 button:nth-child(n+3){grid-column:span 3}
+.espace.serre .mosaique button:last-child:nth-child(odd){grid-column:1/-1}
+
+/* une fiche, « en clair » : le texte prend toute la largeur, « Voir » passe dessous */
+.espace.serre .x-lit button{flex-wrap:wrap;row-gap:8px}
+.espace.serre .x-lit button>span{flex:1 1 calc(100% - 56px);min-width:0}
+.espace.serre .x-lit em{margin:0 0 0 56px}
+
+/* l'atelier : trois marchés par ligne. Les alertes : un peu d'air entre deux lignes */
+.espace.serre .w-mondes{grid-template-columns:repeat(3,1fr);gap:6px}
+.espace.serre :is(.avis,.mes-mondes) li{padding-block:11px}
+
+/* une stratégie, actif par actif : le nom et la somme en haut, le reste dessous */
+.espace.serre .par-actif .ligne-actif{flex-wrap:wrap;row-gap:1px}
+.espace.serre .par-actif .combien{display:contents}
+.espace.serre .par-actif .combien b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.espace.serre .par-actif .combien small{flex:1 0 100%;padding-left:60px;font-weight:600}
+
+/* acheter : quatre montants sur une ligne */
+.espace.serre .t-puces button{padding-inline:2px;font-size:16px/*part .4*/}

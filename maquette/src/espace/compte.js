@@ -1,0 +1,97 @@
+// Le compte d'exemple : un petit état, gardé dans ce navigateur seulement. Ni e-mail ni mot de passe n'y entrent.
+import { ACTIFS, MONDES, LECONS, monde, actif } from '../mondes.js';
+import { epure } from './simple.js';
+
+export const TAUX = 1.1742; // un euro en dollars : le prix d'exemple de la liste
+export const nb = (v, d = 2) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\s/g, '\u202f');
+const plusMoins = (v, d, zero = '') => { const r = +v.toFixed(d); return r > 0 ? '+' : r < 0 ? '−' : zero; }; // le signe, lu après l'arrondi
+// un montant rond s'écrit sans zéros inutiles : 10 000 €
+export const euros = (v, d = Number.isInteger(+v.toFixed(2)) ? 0 : 2) => `${plusMoins(v, d) === '−' ? '−' : ''}${nb(Math.abs(v), d)}\u00a0€`;
+export const signe = (v, d = 2) => plusMoins(v, d) + euros(Math.abs(v), d);
+export const pct = (v, d = 2) => `${plusMoins(v, d)}${nb(Math.abs(v), d)}\u202f%`;
+// ce que vaut une unité, en euros
+export const enEuros = (a) => (a.monde === 'devises' ? { gbpusd: a.prix / TAUX, usdjpy: 1 / TAUX, usdchf: 1 / TAUX }[a.id] || 1 : /cts/.test(a.unite) ? a.prix / 100 / TAUX : /\$/.test(a.unite) || a.id === 'spx' ? a.prix / TAUX : a.prix);
+
+const S = (n, un, des = un + 's', d = 0) => `${nb(n, d)}\u00a0${n >= 2 ? des : un}`;
+const COINS = { btc: 'BTC', eth: 'ETH', sol: 'SOL', xrp: 'XRP', bnb: 'BNB' }, TAS = { or: ['once', 'onces'], argent: ['once', 'onces'], petrole: ['baril', 'barils'], gaz: ['lot', 'lots'], ble: ['boisseau', 'boisseaux'], cafe: ['livre', 'livres'] };
+const cent = (v) => Math.round(v * 100) / 100; // au centime : ce que l'on lit est ce qui s'additionne
+export const valeur = (p) => cent(p.mise * actif(p.id).prix / p.px), gain = (p) => cent(valeur(p) - p.mise);
+// un gain nul n'est ni vert, ni rouge
+export const teint = (v) => (Math.abs(v) < .005 ? 'nul' : v > 0 ? 'plus' : 'moins'), flecheDe = (v) => ({ plus: 'monte', moins: 'baisse', nul: 'egal' })[teint(v)];
+export function quantite(p) {
+  const a = actif(p.id), q = valeur(p) / enEuros(a);
+  if (a.monde === 'devises') return `${euros(p.mise, 0)} engagés`;
+  if (COINS[a.id]) return `${nb(q, q < .01 ? 5 : q < 1 ? 3 : 2)}\u00a0${COINS[a.id]}`;
+  if (TAS[a.id]) return S(q, ...TAS[a.id], q < 1 ? (q < .1 ? 4 : 2) : q < 10 ? 2 : 0);
+  return a.unite.includes('pts') ? S(q, 'part', 'parts', 2) : S(q, 'titre', 'titres', q >= 1 && Math.abs(q - Math.round(q)) < .005 ? 0 : q < .1 ? 4 : 2);
+}
+
+// Camille a déjà commencé : les mêmes lignes que sur le téléphone de la présentation.
+const DEJA = { al: [1893.6, 157.8], or: [1155.52, 3392], btc: [971.4, 80950], aapl: [1005.36, 236.1], eurusd: [1000, 1.1701] }, PLUS = { usa: 'aapl', devises: 'eurusd' };
+export const TOTAL = 10243.18;
+export function ancien(ici, pseudo = 'Camille') {
+  const mondes = MONDES.map((m) => m.id).filter((id) => id === ici || ['crypto', 'europe', 'or'].includes(id));
+  const positions = ['al', 'or', 'btc', ...(PLUS[ici] ? [PLUS[ici]] : [])].map((id) => ({ id, mise: DEJA[id][0], px: DEJA[id][1], stop: +(DEJA[id][1] * .96).toPrecision(5), but: +(DEJA[id][1] * 1.08).toPrecision(5) }));
+  const matin = cent(TOTAL - positions.reduce((s, p) => s + cent(valeur(p) - valeur(p) / (1 + actif(p.id).v / 100)), 0)); // le compte à l'ouverture : la hausse du jour est celle de ses lignes
+  const c = { v: 1, neuf: false, matin, pseudo, mondes, ici, niveau: 1, but: 'comprendre', rythme: 'semaines', temps: 'court', positions, especes: +(TOTAL - positions.reduce((s, p) => s + valeur(p), 0)).toFixed(2), lues: [1, 2, 3, 5, 12, 13, 14, 16], suivis: ['btc', 'al', 'or', 'nvda', 'eurusd'], alertes: [{ id: 'btc', px: 80000, sens: 'sous' }], missions: [1, 0, 0], serie: 4, notes: [{ q: 'Bitcoin', t: 'J’ai acheté trop vite, sans regarder le stop. La prochaine fois, je le pose d’abord.' }], regleOn: true, active: 0, graphe: null, presse: 1, jeu: 1, larges: {}, couleur: null, foulard: null }; c.blocs = rangement(c); return c;
+}
+export function nouveau(r) {
+  const c = { ...ancien(r.ici, r.pseudo), neuf: true, matin: 10000, mondes: r.mondes, ici: r.ici, niveau: r.niveau, but: r.but, rythme: r.rythme || 'semaines', temps: r.temps, positions: [], especes: 10000, lues: [], suivis: monde(r.ici).actifs.slice(0, 3), alertes: [], missions: [0, 0, 0], serie: 1, notes: [], strategies: [], regleOn: false }; c.blocs = rangement(c); return c;
+}
+// ce que l'accueil met en avant dépend de la raison de venir, et de l'affichage : en simple, trois ou quatre blocs suffisent
+const ORDRES = { comprendre: ['route', 'jeu', 'rythme', 'actifs', 'presse', 'bouge', 'horaires', 'mot', 'semaine', 'missions'], tester: ['regle', 'jeu', 'rythme', 'bouge', 'actifs', 'presse', 'journal', 'route', 'semaine'], suivre: ['bouge', 'presse', 'jeu', 'rythme', 'actifs', 'horaires', 'semaine', 'mot', 'missions', 'route'] };
+const SIMPLES = { comprendre: ['jeu', 'route', 'bouge', 'mot'], tester: ['jeu', 'regle', 'route'], suivre: ['bouge', 'jeu', 'presse', 'route'] };
+// ce que l'on possède vient en premier dès qu'il y a quelque chose ; les alertes juste après, dès qu'il y en a une
+export const rangement = (c) => { const l = [...(epure(c) ? SIMPLES : ORDRES)[c.but]]; if (c.positions.length && !l.includes('actifs')) l.unshift('actifs'); if (c.alertes.length) l.splice(l.indexOf('actifs') + 1, 0, 'alertes'); return l; };
+// est-il encore rangé comme à l'arrivée ? ce qui s'est ajouté tout seul ne compte pas
+const nus = (l) => l.filter((x) => !['jeu', 'actifs', 'alertes', 'journal'].includes(x)).join(), parDefaut = (c) => [ORDRES, SIMPLES].some((o) => Object.values(o).some((l) => nus(l) === nus(c.blocs)));
+// un réglage qui change ce que l'on voit : l'accueil suit, sauf si la personne l'a rangé elle-même
+export function regler(c, o) { const suit = parDefaut(c), avant = epure(c); Object.assign(c, o); if (suit && (epure(c) !== avant || 'but' in o)) c.blocs = rangement(c); return c; }
+// une leçon quittée au milieu : où l'on en était
+export const enCours = (c, n) => c.encours?.n === n && c.encours.k > 0;
+export const total = (c) => c.especes + c.positions.reduce((s, p) => s + valeur(p), 0);
+export const position = (c, id) => c.positions.find((p) => p.id === id);
+export const estLue = (c, n) => c.lues.includes(n);
+// la route d'un monde, selon le niveau
+export function route(c, m = monde(c.ici)) { const r = c.niveau === 2 ? [19, ...m.parcours.slice(-3), 24, 26, 37, 11, 28] : c.niveau === 1 && c.neuf ? [...m.parcours.slice(1), 24, 26] : m.parcours; return r.filter((n, i, t) => t.indexOf(n) === i).slice(0, 7).map((n) => LECONS[n]); }
+export const prochaine = (c, m) => { const r = route(c, m); return r.find((l) => !estLue(c, l.n)) || r[r.length - 1]; };
+// où l'on en est : la route, le rang de l'étape en cours (0 pour la première), et celle d'après
+export const etape = (c) => { const r = route(c), i = r.findIndex((l) => !estLue(c, l.n)); return { r, i: i < 0 ? r.length : i, fini: i < 0, ici: r[i], apres: i < 0 ? null : r.slice(i + 1).find((l) => !estLue(c, l.n)) }; };
+
+export function acheter(c, id, mise, stop, but) {
+  const a = actif(id), p = position(c, id); if (mise > c.especes + .005 || mise <= 0) return false; c.especes = +(c.especes - mise).toFixed(2);
+  if (p) { const v = valeur(p) + mise; p.px = v ? (p.mise + mise) * a.prix / v : a.prix; p.mise += mise; Object.assign(p, { stop, but }); } else c.positions.unshift({ id, mise, px: a.prix, stop, but });
+  if (!c.achats && !c.blocs.includes('actifs')) c.blocs.unshift('actifs'); c.achats = (c.achats || 0) + 1; // au premier achat, ce que l'on possède prend sa place sur l'accueil
+  if (!c.suivis.includes(id)) c.suivis.unshift(id); return true;
+}
+export function vendre(c, id) { const p = position(c, id); if (!p) return 0; const v = valeur(p); c.especes = +(c.especes + v).toFixed(2); c.positions = c.positions.filter((x) => x !== p); return v - p.mise; }
+
+// L'histoire du portefeuille : une suite d'exemple, toujours la même, qui finit sur le total d'aujourd'hui.
+const DEPARTS = { s: 10281.38, m: 10121.73, t: 10000 }, POINTS = { j: 49, s: 57, m: 61, t: 97 }, RELIEF = { j: 8, s: 38, m: 74, t: 118 };
+export const PERIODES = [['j', '1 j', 'aujourd’hui'], ['s', '1 sem.', 'cette semaine'], ['m', '1 mois', 'ce mois-ci'], ['t', 'Tout', 'depuis le début']];
+export function histoire(c, k) {
+  const n = POINTS[k], fin = total(c), de = c.neuf ? 10000 : DEPARTS[k] || c.matin; if (c.neuf) return Array.from({ length: n }, (_, i) => (i === n - 1 ? fin : 10000));
+  let h = 971 + k.charCodeAt(0) * 613; const alea = () => { h = (h * 1664525 + 1013904223) >>> 0; return h / 4294967296; }; const p = [0]; for (let i = 1; i < n; i++) p.push(p[i - 1] + (alea() - .5) * 2 + Math.sin(i / 7 + h % 5) * .16);
+  const r = p.map((v, i) => v - p[n - 1] * i / (n - 1)), e = RELIEF[k] / Math.max(...r.map(Math.abs), .5); return r.map((v, i) => de + (fin - de) * i / (n - 1) + v * e);
+}
+const JOUR = 864e5, fmt = (o) => { const f = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', ...o }); return (d) => f.format(d).replace(/\b0?(\d{1,2}):(\d{2})\b/, '$1\u00a0h\u00a0$2'); }, enHeure = fmt({ hour: '2-digit', minute: '2-digit' }), enJourHeure = fmt({ weekday: 'short', hour: '2-digit', minute: '2-digit' }), enDate = fmt({ day: 'numeric', month: 'long' });
+export function quand(k, i, n) { const recul = (n - 1 - i) / (n - 1), d = new Date(Date.now() - recul * { j: 1, s: 7, m: 30, t: 96 }[k] * JOUR); if (i >= n - 1) return 'maintenant'; return k === 'j' ? `à ${enHeure(d)}` : k === 's' ? enJourHeure(d) : `le ${enDate(d)}`; }
+
+// Les couleurs qu'on peut donner à son espace : celles des mondes, et deux de plus.
+const NOMS = { crypto: 'Bleu', europe: 'Pétrole', usa: 'Grenat', or: 'Ambre', devises: 'Sapin' };
+export const COULEURS = [...MONDES.map((m) => ({ id: m.id, nom: NOMS[m.id], couleur: m.couleur, fonce: m.fonce, clair: m.clair, fond: m.fond, lum: m.lum })), { id: 'prune', nom: 'Prune', couleur: '#7A3E9D', fonce: '#3C1A52', clair: '#F0E2F7', fond: ['#9456B8', '#6E388E', '#4C2466'] }, { id: 'ardoise', nom: 'Ardoise', couleur: '#46607A', fonce: '#1E2D3B', clair: '#DFE8F0', fond: ['#4F6D88', '#425C76', '#2E4256'] }];
+export const FOULARDS = [['#2D46C9', 'Bleu'], ['#0F6A70', 'Pétrole'], ['#A8324A', 'Grenat'], ['#24784F', 'Sapin'], ['#7A3E9D', 'Prune'], ['#F5F2EA', 'Ivoire'], ['#1E2D3B', 'Nuit']];
+export const palette = (c) => COULEURS.find((x) => x.id === (c.couleur || c.ici)) || COULEURS[1];
+
+// Garder les choix d'une visite à l'autre, si le navigateur le permet.
+const CLE = 'captentdb-espace';
+export const garder = (c) => { try { localStorage.setItem(CLE, JSON.stringify(c)); } catch { /* tant pis */ } };
+export const oublier = () => { try { localStorage.removeItem(CLE); } catch { /* tant pis */ } };
+export function relire() {
+  try { const c = JSON.parse(localStorage.getItem(CLE)); if (!c || c.v !== 1 || !Array.isArray(c.mondes) || !c.mondes.length || !c.positions.every((p) => actif(p.id) && p.px > 0 && p.mise >= 0) || !MONDES.some((m) => m.id === c.ici)) return null; if (c.matin === undefined && c.neuf) c.matin = 10000; if (!c.presse && Array.isArray(c.blocs) && !c.blocs.includes('presse')) c.blocs.splice(3, 0, 'presse'); const r = { ...ancien(c.ici), ...c, pseudo: String(c.pseudo).slice(0, 18) }; if (!c.jeu) { r.jeu = 1; if (parDefaut(r)) r.blocs = rangement(r); else if (!r.blocs.includes('jeu')) r.blocs.splice(1, 0, 'jeu'); } return r; } catch { return null; }
+}
+// un actif par son sigle, son nom écrit n'importe comment, ou l'un de ses surnoms
+export const nu = (t) => String(t).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+const AUSSI = { ai: 'al', gold: 'or', xau: 'or', xauusd: 'or', silver: 'argent', wti: 'petrole', oil: 'petrole', mc: 'lvmh', air: 'airbus', loreal: 'oreal', cac: 'cac', sp500: 'spx', sandp: 'spx', forex: 'eurusd', euro: 'eurusd', dollar: 'eurusd' };
+export const trouverActif = (x) => actif(x) || ACTIFS.find((a) => nu(a.n) === nu(x)) || actif(AUSSI[nu(x)]);
+export { ACTIFS, MONDES, LECONS, monde, actif };

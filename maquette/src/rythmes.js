@@ -1,0 +1,8 @@
+// Les quatre rythmes, partagés par la page de présentation et par le site.
+/* bougie : ce que le site lit. vue : la période ouverte d'office sur un actif. */
+export const RYTHMES = [
+  { id: 'minutes', nom: 'Quelques minutes', court: 'Minutes', jargon: 'scalping', icone: 'eclair', bougie: 'm', vue: 'j', une: '5 minutes', regarde: 'sans arrêt', garde: 'deux heures au plus', dit: 'Acheter et revendre dans les deux heures. Les frais reviennent à chaque fois.', vrai: '108 réglages rejoués, frais compris : 108 perdants. Ici, on s’exerce.', humeur: 'guette', mot: 'Je ne cligne plus\ndes yeux.' },
+  { id: 'jour', nom: 'Dans la journée', court: 'Journée', jargon: 'day trading', icone: 'soleil', bougie: 'q', vue: 'j', une: '15 minutes', regarde: 'pendant la séance', garde: 'quelques heures', dit: 'Acheter le matin, revendre avant le soir. Rien ne passe la nuit.', vrai: '108 réglages rejoués, frais compris : 108 perdants. Ici, on s’exerce.', humeur: 'montre', mot: 'Le soir venu,\non a tout vendu.' },
+  { id: 'semaines', nom: 'Quelques semaines', court: 'Semaines', jargon: 'moyen terme', icone: 'calendrier', bougie: 'j', vue: 't', une: 'un jour', regarde: 'le soir', garde: 'des semaines', dit: 'Suivre un mouvement qui dure. On décide le soir, marché fermé.', humeur: 'fier', mot: 'Dix minutes le soir,\net vous vivez.' },
+  { id: 'annees', nom: 'Des années', court: 'Années', jargon: 'long terme', icone: 'arbre', bougie: 's', vue: 'c', une: 'une semaine', regarde: 'une fois par mois', garde: 'des années', dit: 'Choisir ce que l’on garde, et laisser pousser. Le bruit du jour ne compte plus.', humeur: 'doux', mot: 'On plante.\nEt on attend.' },
+];

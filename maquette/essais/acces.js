@@ -1,0 +1,14 @@
+// acces.js largeur hauteur simple|complet [écrans,…] : axe (WCAG 2.1 AA) sur chaque écran, et la taille des cibles au doigt
+const fs = require('fs'), { ouvrir } = require('./vif.js'), [l = '390', h = '844', mode = 'simple', liste = ''] = process.argv.slice(2);
+const TOUT = ['accueil', 'marches', 'presse', 'actif/or', 'apprendre', 'lecon/1', 'lecon/7', 'jouer', 'temps/or', 'creer', 'atelier', 'regles', 'moi', 'nord', 'seance/btc', 'presse/jeu', 'actif/or/ordre'], ecrans = liste ? liste.split(',') : TOUT, axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+(async () => {
+  const o = await ouvrir({ l: +l, h: +h, dist: process.env.DIST || require('path').join(__dirname, '../dist'), calme: true }), p = o.p; await o.compte({ monde: process.env.MONDE || 'or', niveau: mode === 'simple' ? 0 : 1, but: 'comprendre' });
+  for (const e of ecrans) {
+    await o.aller(e); await p.waitForTimeout(e === 'temps/or' ? 1500 : 800); await p.evaluate(async () => { document.querySelectorAll('#espace .ecran-bande:not(.part) details').forEach((d) => d.setAttribute('open', '')); for (let y = 0; y < document.documentElement.scrollHeight; y += 700) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); } scrollTo(0, 0); });
+    if (!(await p.evaluate(() => !!window.axe))) await p.evaluate(axe);
+    const r = await p.evaluate(async () => { const zone = document.querySelector('dialog[open]') || document.querySelector('#espace'), r = await axe.run(zone, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'], resultTypes: ['violations'] }); return r.violations.map((v) => `${v.impact} ${v.id} (${v.nodes.length}) : ${v.nodes.slice(0, 3).map((n) => n.target.join(' ') + ' ' + (n.any[0]?.message || n.all[0]?.message || n.none[0]?.message || '').slice(0, 130)).join(' ; ')}`); });
+    const petits = await p.evaluate(() => { const zone = document.querySelector('dialog[open]') || document.querySelector('#espace'); return [...zone.querySelectorAll('button,a[href],input,summary,select,textarea,[role=button],[role=slider]')].filter((x) => x.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && !x.closest('.part,.invisible')).map((x) => { const c = x.matches('input[type=radio],input[type=checkbox]') ? x.closest('label') || x : x, b = c.getBoundingClientRect(); return [x, b.width, b.height]; }).filter(([, w, h]) => w > 1 && h > 1 && (w < 24 || h < 24 || (innerWidth <= 820 && h < 36))).map(([x, w, h]) => `${(x.textContent.trim() || x.getAttribute('aria-label') || x.className || x.tagName).toString().slice(0, 34)} ${Math.round(w)}×${Math.round(h)}`); });
+    console.log(`${e} : ${r.length ? '\n   ' + r.join('\n   ') : 'rien'}${petits.length ? '\n   petits : ' + [...new Set(petits)].slice(0, 8).join(' | ') : ''}`);
+  }
+  console.log('erreurs', JSON.stringify(o.erreurs)); await o.fermer();
+})().catch((e) => { console.log('ARRET', String(e.stack || e).slice(0, 900)); process.exit(1); });

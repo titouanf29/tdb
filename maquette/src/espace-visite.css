@@ -1,0 +1,34 @@
+/* ============ la visite : Nord fait le tour du site, une fois, quand le compte vient d'être créé ============ */
+html:has(.visite[open]){overflow:auto;scrollbar-gutter:auto;background:none}
+.visite{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:none;color:var(--encre);overflow:hidden;touch-action:none;overscroll-behavior:contain;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;--anneau:var(--encre)}
+.visite::backdrop{background:none}
+.v-lumiere{position:absolute;left:0;top:0;pointer-events:none;box-shadow:0 0 0 300vmax rgba(3,27,32,.6);transition:box-shadow .34s}
+.v-lumiere i{position:absolute;inset:-4px;border-radius:inherit;border:3px solid var(--laiton);opacity:0}
+.visite.part .v-lumiere{box-shadow:0 0 0 300vmax rgba(3,27,32,0)}
+.v-onde{position:absolute;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:4px solid var(--ivoire);pointer-events:none}
+.v-carte{position:absolute;left:0;top:0;padding:19px 20px 12px;border-radius:26px;background:var(--craie);box-shadow:0 30px 60px -22px rgba(3,20,24,.65),0 2px 8px rgba(3,20,24,.16);visibility:hidden;cursor:default}
+.v-carte.la{visibility:visible}
+.v-mot{margin:0}
+.v-mot b{display:block;font:800 25px/1.14 var(--titre);letter-spacing:-.025em;text-wrap:balance}
+.v-mot span{display:block;margin-top:6px;font-size:18px;line-height:1.38;color:var(--gris);text-wrap:pretty}
+.v-bas{display:flex;align-items:center;gap:12px;margin-top:10px}
+.v-passer{min-height:44px;margin-left:-12px;padding:0 12px;border:0;border-radius:999px;background:none;color:var(--gris);font:600 16px/1 var(--texte)}
+.v-passer:hover{color:var(--encre);background:rgba(6,34,38,.07)}
+.v-rang{flex:1;display:flex;justify-content:center;gap:5px}
+.v-rang i{flex:0 1 30px;height:6px;border-radius:99px;background:rgba(6,34,38,.14);overflow:hidden}
+.v-rang i::after{content:"";display:block;height:100%;border-radius:inherit;background:var(--mf);transform:translateX(calc(-100% + var(--p,0)*100%))}
+.v-suite{display:grid;place-items:center;min-width:48px;height:48px;padding:0;border:0;border-radius:999px;background:var(--corail);color:var(--encre);font:700 17px/1 var(--texte);transition:background .25s,transform .35s var(--ressort)}
+.v-suite:hover{background:var(--corail-2);transform:translateX(2px)}
+.v-suite span{padding:0 22px}
+.v-fin .v-passer{visibility:hidden}
+.v-touche{background:var(--ciel);border-radius:16px;transition:background .2s}
+/* sa bulle et ses étiquettes attendent la fin de la visite */
+.en-visite.plein{background:var(--petrole)}
+.en-visite .mot-nord,.en-visite .etiquettes{opacity:0!important;visibility:hidden}
+@media (max-width:820px){
+  .v-carte{padding:16px 16px 9px 18px;border-radius:24px}
+  .v-mot b{font-size:23px}.v-mot span{margin-top:4px;font-size:17px;line-height:1.34}
+  .v-bas{margin-top:6px}
+}
+@media (max-width:350px){.v-mot b{font-size:21px}.v-mot span{font-size:16px}}
+@media (max-height:500px){.v-carte{padding:12px 14px 6px 16px}.v-mot b{font-size:20px}.v-mot span{font-size:16px;margin-top:3px}.v-bas{margin-top:2px}}

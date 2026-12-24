@@ -1,0 +1,30 @@
+// Trois voyants sur l'accueil, comme sur un tableau de bord : le marché, la presse, la stratégie. On touche, Nord dit en une phrase ce qui se passe et ce que l'on peut faire.
+import { icone } from '../cases.js';
+import { actif, monde } from './compte.js';
+import { ordinaire, maintenant, vite } from './moteur.js';
+import { active, surLui } from './strategie.js';
+import { pourMoi, pressee, sujet, bas } from './journal.js';
+
+// chaque voyant : le mot, la couleur, et ce que dit la bulle [phrase, bouton, route, mots forts, phrase courte, mots forts courts]
+const LETTRES = ['Rien', 'Un titre', 'Deux titres', 'Trois titres', 'Quatre titres', 'Cinq titres'], fort = (id) => Math.abs(actif(id).v) / ordinaire(id, 'j');
+function marche(c, ouverture) {
+  const m = monde(c.ici), o = ouverture(m), l = [...m.actifs].sort((x, y) => fort(y) - fort(x)), a = actif(l[0]), voir = ['Voir les marchés', 'marches'], ici = `Côté ${m.cote} :`;
+  if (!o.oui) return ['Fermé', '', [`Côté ${m.cote}, c’est fermé. Rien ne presse.`, ...voir, o.dit.replace(/^Fermé, /, '').replace(/^./, (x) => x.toUpperCase()), ici, 'C’est fermé']];
+  if (l.slice(0, 3).reduce((s, id) => s + fort(id), 0) / 3 > 1.15) return ['Agité', 'voir', [`Côté ${m.cote}, ça bouge plus que d’habitude.`, 'Voir pourquoi', `actif/${a.id}`, `Surtout ${bas(a)}`, 'Ça bouge plus :', sujet(a)]];
+  return ['Calme', 'calme', [`Côté ${m.cote}, les prix bougent comme d’habitude.`, ...voir, 'Tout est calme', ici]];
+}
+function presse(c) {
+  const l = pourMoi(c), n = l.length; if (!n) return ['Rien', 'calme', ['Aucun titre ne vous concerne ce matin.', 'Voir les écartés', 'presse', 'On peut souffler', 'Rien pour vous.']];
+  const id = c.positions.map((p) => p.id).find((x) => pressee(l, x) <= -2); if (id) return ['Prudence', 'prudence', ['Une nouvelle pèse sur ce que vous avez.', 'Comprendre', 'presse', sujet(actif(id)), 'Une nouvelle pèse :']];
+  return [`${n} à lire`, 'voir', [n > 1 ? `${LETTRES[n]} pour vous, dont celui-ci (exemple) :` : 'Un titre pour vous (exemple) :', 'Lire avec Nord', 'presse', l[n - 1].t, 'Titres d’exemple :', `${n} pour vous`]];
+}
+function strategie(c) {
+  const s = active(c); if (!s) return ['À créer', 'voir', ['Pas encore de stratégie. Cinq questions, et elle existe.', 'On y va', 'regles', '', 'Cinq questions, et elle existe.']];
+  if (vite(s.bougie)) return ['S’exercer', 'voir', ['À ce rythme, vos règles servent à s’entraîner.', 'Rejouer une séance', `seance/${s.actifs[0]}`, 'Une séance passée ?', 'Pour s’entraîner :', 'Une séance ?']];
+  if (!c.regleOn) return ['En pause', '', ['Votre stratégie est en pause. Je ne surveille rien.', 'La voir', 'regles', '', 'Votre stratégie est en pause.']];
+  const id = s.actifs.find((x) => maintenant(surLui(s, x), x).ok); if (id) return ['À regarder', 'voir', ['Vos règles sont réunies. C’est un constat, pas une consigne.', 'Regarder', `actif/${id}`, sujet(actif(id)), 'Règles réunies :']];
+  return ['En veille', 'calme', ['Vos règles ne sont pas réunies.', 'La voir', 'regles', 'Rien à faire, on attend', 'Règles pas réunies :', 'On attend']];
+}
+/** [{ id, nom, etat, classe, icone, dit }] */
+export const voyants = (c, ouverture) => [['marche', 'Marché', 'courbe', marche(c, ouverture)], ['presse', 'Presse', 'presse', presse(c)], ['strategie', 'Stratégie', 'regles', strategie(c)]].map(([id, nom, i, [etat, classe, dit]]) => ({ id, nom, etat, classe, icone: i, dit }));
+export const tableau = (l) => l.map((v) => `<button type="button" data-voyant="${v.id}" class="${v.classe ? 'v-' + v.classe : ''}" aria-pressed="false" aria-label="${v.nom} : ${v.etat.toLowerCase()}. Nord explique"><i>${icone(v.icone)}</i><small>${v.nom}</small><b>${v.etat}</b></button>`).join('');

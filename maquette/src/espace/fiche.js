@@ -1,0 +1,186 @@
+// La page d'un actif. En simple : un prix, une courbe, et Nord qui dit l'essentiel. En bougies : les prix à droite, les dates en bas, et les repères de ce marché.
+// Nord sait aussi monter sur la courbe pour la raconter, et y rejouer une stratégie, achat par achat.
+import { $, $$, esc, poser, typo, calme, borne, voler } from './commun.js';
+import { icone } from '../cases.js';
+import { jeton, prixDe, varDe, COURT } from '../mondes.js';
+import { euros, signe, pct, nb, position, valeur, gain, quantite, actif, monde, teint, flecheDe, LECONS } from './compte.js';
+import { bougies, seance, seances, semaines, mois, fil, rejouer, maintenant, suite, vite, frais, ordinaire, VITE } from './moteur.js';
+import { chandelles, quandEst, leJour } from './bougies.js';
+import { promeneur, bas, croix as fermer, faits, DEMAIN } from './recit.js';
+import { INDICS, indicsDe, reperesDe, modeDe, passage, description, visite, raconte, sujet, sur, seanceDite, serree, cadre, ligneDoree } from './reperes.js';
+import { rythmeDe, rapide } from './rythme.js';
+import { ouvrirRythme } from './cadence.js';
+import { carteLong, carteMois, monterMois } from './annees.js';
+import { cartePourquoi, lireTitres, guetter } from './presse.js';
+import { depart, siennes, pour, surLui, poses, direCondition, sansTrou, temps as dureeDite, recul } from './strategie.js';
+import { enSimple, epure, repli } from './simple.js';
+import { invitationDe, nomDe } from './temps.js';
+import { etiquettes, traits, clocheDit, alertee, grand, lieu, enE, etoile, basculerSuivi, ouvrirTicket, ticket, vendreActif, poserAlerte, prixRond, visible } from './marches.js';
+
+const PERIODES = { d: ['2 h', 'Deux heures'], j: ['1 j', 'Aujourd’hui'], s: ['1 sem.', 'Une semaine'], m: ['1 mois', 'Un mois'], t: ['3 mois', 'Trois mois'], a: ['1 an', 'Un an'], c: ['5 ans', 'Cinq ans'], x: ['10 ans', 'Dix ans'] }, LES = { minutes: 'djsm', jour: 'jsmt', semaines: 'jsmtac', annees: 'macx' }, DEPUIS = { d: 'en deux heures', s: 'en une semaine', m: 'en un mois', t: 'en trois mois', a: 'en un an', c: 'en cinq ans', x: 'en dix ans' };
+// en affichage simple : quatre périodes, et le prix toujours en courbe
+const LES_SIMPLES = { ...LES, semaines: 'jmta' }, enCourbe = (c) => epure(c) || enSimple(c), etroit = matchMedia('(max-width:380px)');
+// sur un petit écran, « en trois mois » s'écrit « en 3 mois » et tient sur la ligne
+const bref = (t) => (etroit.matches ? t.replace('en une ', 'en 1 ').replace('en un ', 'en 1 ').replace('deux', '2').replace('trois', '3').replace('cinq', '5').replace('dix', '10') : t);
+// une personne sans stratégie, en affichage simple, ne lit rien sur une stratégie
+const sansRegle = (c) => epure(c) && !siennes(c).length;
+const lui = (id) => actif(id) || actif('btc'), maj = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+let marche = null, periode = 'j', clair = null, vu = '', allure = ''; // la période reste d'un actif à l'autre ; le repère allumé, lui, appartient à son marché
+
+// ce que montre chaque période : quelles bougies, depuis quand, et le prix d'où l'on part
+function fenetre(a, k, trait, precis, r = 'semaines') {
+  const J = bougies(a.id), n = J.n, cr = a.monde === 'crypto', an = cr ? 365 : 252, N = { j: 1, s: cr ? 7 : 5, m: cr ? 30 : 22, t: cr ? 90 : 64, a: an, c: an * 5, x: n - 1 }[k], ref = J.c[n - 1 - N];
+  // les rythmes rapides lisent leurs propres bougies, de cinq ou de quinze minutes
+  if (k === 'd') { const M = suite(a.id, 'm'), S = trait ? fil(a.id, 'm', 24) : M; return { S, b: 'm', de: trait ? 0 : M.n - 24, a: S.n, ref: M.c[M.n - 25], dit: DEPUIS.d }; }
+  if (k === 'j' && !trait && (r === 'minutes' || r === 'jour')) { const b = serree(a, r), S = suite(a.id, b); return { S, b, de: Math.min(S.debuts[S.debuts.length - 1], S.n - 30), a: S.n, ref, dit: seanceDite(a) }; }
+  // les longues périodes, en semaines quand on y pose un repère, en mois sinon
+  if (!trait && r === 'annees' && precis && k !== 'm') { const S = semaines(a.id); return { S, b: 's', de: Math.max(0, S.n - { a: 52, c: 260, x: 520 }[k]), a: S.n, ref, dit: DEPUIS[k] }; }
+  if (!trait && k === 'x') { const S = mois(a.id); return { S, b: 'M', de: Math.max(0, S.n - 120), a: S.n, ref, dit: DEPUIS.x }; } const chaqueJour = precis && r === 'semaines';
+  if (k === 'j') { const S = trait ? fil(a.id, 'h') : seance(a.id); return { S, b: 'h', de: 0, a: S.n, ref, dit: seanceDite(a) }; } if (k === 's') { const S = trait ? fil(a.id, 'H') : seances(a.id); return { S, b: 'H', de: 0, a: S.n, ref, dit: DEPUIS.s }; }
+  if (trait && (k === 'm' || k === 't')) { const S = fil(a.id, 'j', N); return { S, b: 'j', de: 0, a: S.n, ref, dit: DEPUIS[k] }; }
+  if (!trait && !chaqueJour && (k === 'a' || k === 'c')) { const S = k === 'a' ? semaines(a.id) : mois(a.id); return { S, b: k === 'a' ? 's' : 'M', de: S.n - (k === 'a' ? 52 : 60), a: S.n, ref, dit: DEPUIS[k] }; }
+  return { S: J, b: 'j', de: n - N, a: n, ref, dit: DEPUIS[k] };
+}
+const RIEN = { courbes: [], nappe: null, volume: false, moyenneVolume: null, sous: null, zones: [], essais: [], position: null, epingles: [], muet: false, marge: 0, nu: false };
+
+/* ---------- ce qu'il y a sous le graphique ---------- */
+const lignesClair = (a, r) => indicsDe(a, r).map((k) => { const x = INDICS[k], [dit, comment] = x.lire(a, serree(a, r)); return `<li><button type="button" data-indic="${k}"><i>${icone(x.icone)}</i><span><b>${x.nom}</b>${dit}<small>${comment}</small></span><em>Voir</em></button></li>`; }).join('');
+function carteMienne(c, a) {
+  const s = pour(c, a), t = surLui(s, a.id), m = maintenant(t, a.id), siennesL = siennes(c), elle = siennesL.includes(s), n = m.manque;
+  return `<section class="carte x-mienne"><h2>${elle ? 'Votre stratégie, ici' : 'Une stratégie, ici'}</h2><p>${elle ? `« ${esc(s.nom)} »` : `Vous n’en avez pas encore. Voici un réglage de départ pour ce marché, à changer comme vous voulez.`}</p><ul class="x-conditions">${t.conditions.map((x, i) => `<li class="${m.l[i] ? 'oui' : 'non'}"><i>${icone(m.l[i] ? 'coche' : 'croix')}</i><span>${maj(sansTrou(direCondition(x, t.bougie)))}</span></li>`).join('')}</ul><p class="x-bilan"><b>${m.ok ? 'Tout est réuni, au prix de maintenant.' : `Il manque ${n === 1 ? 'une condition' : `${n} conditions`}.`}</b> ${m.ok ? 'C’est un constat, pas une consigne.' : 'Rien à faire, donc. C’est aussi une réponse.'}</p><div class="x-mienne-bas"><button type="button" class="bouton encre petit" data-rejouer>La rejouer ici</button><button type="button" class="lien-simple" data-vers="regles">${elle ? 'La changer' : 'Créer la mienne'}</button></div></section>`;
+}
+/* Les cartes des rythmes rapides : rejouer une séance, et ce que pèsent les frais. */
+const carteSeance = (a, r, sobre) => `<section class="carte x-seance"><div><h2>Rejouer une séance</h2><p>${sobre ? 'Une journée passée, en accéléré.' : r.id === 'minutes' ? 'Cinq minutes par bougie.' : 'Quinze minutes par bougie.'} Vous achetez, vous sortez, Nord compte les frais.</p><button type="button" class="bouton petit" data-vers="seance/${a.id}">Commencer</button></div>${petites(a, r)}</section>`;
+// un bout de séance, dessiné : le plaisir est déjà dans l'image
+function petites(a, r) {
+  const S = suite(a.id, r.bougie), n = 22, de = S.debuts[S.debuts.length - 2] + 4, L = S.l.slice(de, de + n), H = S.h.slice(de, de + n), mi = Math.min(...L), ma = Math.max(...H), y = (v) => (8 + (ma - v) / (ma - mi) * 84).toFixed(1); let m = '', b = '';
+  for (let i = 0; i < n; i++) { const k = de + i, x = 5 + i * 9.1, haut = S.c[k] >= S.o[k], s = `M${x.toFixed(1)} ${y(S.h[k])}V${y(S.l[k])}M${(x - 2.6).toFixed(1)} ${y(Math.max(S.o[k], S.c[k]))}h5.2V${(+y(Math.min(S.o[k], S.c[k])) + .8).toFixed(1)}h-5.2z`; if (haut) m += s; else b += s; }
+  return `<svg class="x-petites" viewBox="0 0 202 100" aria-hidden="true"><path class="monte" d="${m}"/><path class="baisse" d="${b}"/></svg>`;
+}
+function carteFrais(a, r) {
+  const f = frais(a.id) * 200, o = ordinaire(a.id, r.bougie), p = (v) => `${nb(v, v < 1 ? 2 : 1)} %`, M = Math.max(f, o), k = f / o, dit = k > 1.6 ? `Il faut ${nb(Math.ceil(k), 0)} bougies dans le bon sens, juste pour ne rien perdre.` : k > .8 ? 'Une bougie entière dans le bon sens, juste pour ne rien perdre.' : `Les frais prennent ${k > .45 ? 'la moitié' : k > .28 ? 'un tiers' : k > .2 ? 'un quart' : 'une petite part'} d’une bougie dans le bon sens.`;
+  return `<section class="carte x-frais"><h2>Les frais, d’abord</h2><dl><div class="cout"><dt>Acheter, puis vendre</dt><dd><i style="--k:${(f / M).toFixed(3)}"></i><b>${p(f)}</b></dd></div><div><dt>Une bougie de ${VITE[r.bougie].pas} minutes</dt><dd><i style="--k:${(o / M).toFixed(3)}"></i><b>${p(o)}</b></dd></div></dl><p>${dit}</p></section>`;
+}
+// où est le prix entre les deux sorties
+const entre = (a, p) => { const k = borne((a.prix - p.stop) / (p.but - p.stop), .03, .97) * 100; return `<div class="reperes" style="--k:${k.toFixed(1)}%"><i></i><span>Stop<b>${prixDe(a, p.stop)}</b></span><span>Objectif<b>${prixDe(a, p.but)}</b></span></div>`; };
+// les vrais prix d'autrefois, pour les cinq marchés qui en ont : la carte du jeu, en petit
+function carteJeu(a) { const x = invitationDe(a.id); if (!x) return ''; const f = monde(a.monde).fond; return `<section class="x-jeu" style="--j1:${f[0]};--j2:${f[1]};--j3:${f[2]}"><h2>Rejouer ${nomDe(x.id)} depuis ${x.an}</h2><p class="bj-dit"><span>${x.jour}.</span> ${x.dit} <b>${x.prix}</b>. Et après ?</p><p class="bj-vrai">Vrais prix, argent fictif.${x.note ? ` ${x.note}` : ''}</p><button type="button" class="bouton" data-vers="temps/${x.id}/${x.an}/partir">Jouer la suite</button></section>`; }
+
+/* ---------- un achat rejoué, raconté ---------- */
+function direAchat(e, a, s) {
+  const S = suite(a.id, s.bougie), n = e.i1 - e.i0, u = s.bougie === 's' ? 'semaine' : a.monde === 'crypto' ? 'jour' : 'séance', temps = s.bougie === 'j' ? `${n} ${u}${n > 1 ? 's' : ''}` : dureeDite(s.bougie, n), f = (v) => prixDe(a, v), g = `<b class="${e.euros >= 0 ? 'plus' : 'moins'}">${signe(e.euros, 0)}</b>`;
+  const debut = `${s.bougie === 's' ? 'La ' + quandEst(S, e.i0, 's') : 'Le ' + (vite(s.bougie) ? quandEst(S, e.i0, s.bougie) : leJour(S.t[e.i0]))}, tout est réuni : achat à ${f(e.px)}.`, saute = e.issue === 'stop' && (s.sens === 'vente' ? e.sortie > e.stop * 1.0005 : e.sortie < e.stop * .9995);
+  return `${debut} ${{ but: `${maj(temps)} plus tard, l’objectif est touché.`, stop: saute ? `${maj(temps)} plus tard, le prix ouvre plus bas que le stop : sortie à ${f(e.sortie)}, au lieu de ${f(e.stop)}.` : `${maj(temps)} plus tard, le stop est touché.`, suivi: `Le stop a suivi le prix, et l’a rattrapé ${temps} plus tard.`, signal: `${maj(temps)} plus tard, votre condition de sortie est vraie.`, duree: `Au bout de ${temps}, ni stop ni objectif : sortie à ${f(e.sortie)}.`, soir: `La journée se termine : on referme à ${f(e.sortie)}.`, cours: 'Celui-ci est encore ouvert.' }[e.issue]} ${g}`;
+}
+
+export const fiche = {
+  titre: (c, id) => lui(id).n,
+  bande(c, id) {
+    const a = lui(id), sobre = epure(c), s = enCourbe(c), r = rythmeDe(c), P = (sobre ? LES_SIMPLES : LES)[r.id]; if (vu !== a.id) { vu = a.id; clair = null; } if (allure !== r.id) { allure = r.id; clair = null; periode = r.vue; } if (!P.includes(periode)) periode = r.vue;
+    return `<div class="x-tete"><button type="button" class="rond-clair" data-vers="marches" aria-label="Retour aux marchés">${icone('retour')}</button>${jeton(a, 'grand')}<div><h1 tabindex="-1">${a.n}</h1><small>${sobre ? lieu(a) : `<button type="button" class="x-mode" data-rythme aria-haspopup="dialog" aria-label="Mode ${modeDe(a.monde)}, rythme : ${r.nom.toLowerCase()}. Changer de rythme">${icone(r.icone)}<span><span class="long">Mode ${modeDe(a.monde)}, </span>${{ minutes: 'en minutes', jour: 'en journée', semaines: 'en semaines', annees: 'en années' }[r.id]}</span>${icone('bas')}</button>`}</small></div>${etoile(c, a)}<button type="button" class="rond-clair cloche${alertee(c, a) ? ' posee' : ''}" data-alerter aria-label="${esc(clocheDit(c, a))}">${icone('cloche')}</button></div>
+    <div class="x-prix"><span class="x-combien"><b class="chiffres" id="x-prix">${prixDe(a)}</b>${enE(a) ? `<small id="x-euros">${enE(a)}</small>` : ''}</span><span class="x-etat"><span class="a-gain" id="x-var"></span><span class="x-alertes" id="x-alertes">${etiquettes(c, a)}</span></span><button type="button" class="en-bougies" data-bougies${sobre ? ` hidden aria-label="Revenir à la courbe">${icone('courbe')}<span>Courbe</span>` : ` aria-pressed="${!s}">${icone('bougies')}<span>Bougies</span>`}</button></div>
+    <div class="x-courbe" id="x-courbe"></div>
+    <div class="x-indics" role="group" aria-label="Repères ${esc(sur(a))}">${sobre ? '' : `<button type="button" class="x-geste" data-visite>${icone('boussole')}Montrez-moi</button>`}${indicsDe(a, r.id).map((k) => `<button type="button" data-indic="${k}" aria-pressed="false">${INDICS[k].nom}</button>`).join('')}${sobre ? '' : `<button type="button" class="x-geste" data-rejouer>${icone('regles')}Stratégie</button>`}</div>
+    <div class="periodes" role="group" aria-label="Période">${[...P].map((k) => `<button type="button" data-periode="${k}" aria-label="${PERIODES[k][1]}" aria-pressed="${k === periode}">${PERIODES[k][0]}</button>`).join('')}</div>
+    <p class="x-comment">Touchez un repère : Nord vous le montre, et vous dit comment le lire.</p>
+    <section class="x-recit" aria-label="Nord raconte" hidden></section>
+    <div class="x-ordre"><div class="x-dessus"><div class="x-bulle"><p class="mot-nord">${description(a, r.id)}</p>${sobre ? '' : '<span class="x-choix"><button type="button" data-visite>Montrez-moi</button><button type="button" data-rejouer><span class="long">Ma stratégie</span><span class="court">Stratégie</span></button></span>'}</div><i class="place-nord" data-pose="derriere" data-ry="-.12"></i></div><div class="ticket-carte" data-ticket></div></div>`;
+  },
+  feuille(c, id) {
+    const a = lui(id), sobre = epure(c), al = rythmeDe(c), vif = rapide(al), long = al.id === 'annees', p = position(c, a.id), m = monde(a.monde), r = reperesDe(a), l = m.parcours.slice(0, 7).map((n) => LECONS[n]).filter((x) => !c.lues.includes(x.n)).slice(0, 3), s = sujet(a);
+    const savoir = `<section class="carte x-savoir"><h2>${sobre ? 'Ce marché' : 'Bon à savoir'}</h2><dl><div><dt>Quand</dt><dd>${r.quand}${r.fort ? ` ${r.fort}` : ''}</dd></div><div><dt>Ce qui fait bouger le prix</dt><dd>${maj(r.bouge)}.</dd></div>${sobre ? '' : `<div><dt>Le piège</dt><dd>${r.piege}</dd></div>`}</dl></section>`; // sous « en clair », sauf quand la première colonne est déjà longue
+    const jeu = carteJeu(a), lecons = l.length ? `<section class="carte lecons-liees"><h2>Pour aller plus loin</h2>${l.map((x) => `<button type="button" data-vers="lecon/${x.n}"><b>${icone('livre')}</b><span>${x.t}<small>${COURT} min</small></span>${icone('fleche')}</button>`).join('')}</section>` : '', pied = '<p class="pied-e">Prix d’exemple. Rien ici n’est un conseil d’investissement.</p>';
+    const clair = `<section class="carte clair"><h2>${s}, en clair</h2><ul class="x-lit">${lignesClair(a, al.id)}</ul><p class="doux">Rien de tout cela ne dit ce que le prix fera ${vif ? 'dans une heure' : long ? 'l’an prochain' : 'demain'}.</p></section>`;
+    if (sobre) { // le prix, pourquoi il bouge, une chose à savoir, un jeu ; le reste attend sous un bouton
+      const tenue = p ? `<section class="carte tenue"><h2>Vous en avez</h2><div class="tenue-l"><span><b>${euros(valeur(p))}</b><small>${euros(p.mise)} placés</small></span><span class="${teint(gain(p))}"><b>${signe(gain(p))}</b><small>${pct(gain(p) / p.mise * 100)}</small></span></div><p class="tenue-dit">Nord vend pour vous si le prix descend à <b>${prixRond(a, p.stop)}</b>, ou s’il monte à <b>${prixRond(a, p.but)}</b>.</p><button type="button" class="bouton encre petit" data-vendre="${a.id}">Vendre</button></section>` : '';
+      const suite = `<section class="carte x-raconte"><h2>La courbe, racontée</h2><p>Nord monte dessus. Il montre où ça a baissé, où ça a monté, et pourquoi.</p><button type="button" class="bouton encre petit" data-visite>Montrez-moi</button></section>${vif ? carteSeance(a, al, true) + carteFrais(a, al) : ''}${long ? carteLong(a) + carteMois(a) : ''}${clair}`, aside = `${savoir}${siennes(c).length ? carteMienne(c, a) : ''}<section class="carte x-rythme"><h2>Votre rythme</h2><p>${al.nom}. ${al.dit}</p><button type="button" class="lien-simple" data-rythme aria-haspopup="dialog">Changer de rythme</button></section>${lecons}`;
+      return `<div class="deux inverse x-bas x-sobre"><div>${tenue}${cartePourquoi(c, a)}</div><aside><section class="carte x-point"><h2>Bon à savoir</h2><p>${r.piege}</p></section>${jeu}</aside></div>${repli(c, 'Voir l’analyse complète', `<div class="deux inverse x-bas"><div>${suite}</div><aside>${aside}</aside></div>`, 'analyse')}${pied}`;
+    }
+    return `<div class="deux inverse x-bas"><div>${p ? `<section class="carte tenue"><h2>Vous en avez</h2><div class="tenue-l"><span><b>${euros(valeur(p))}</b><small>${quantite(p)}</small></span><span class="${teint(gain(p))}"><b>${signe(gain(p))}</b><small>${pct(gain(p) / p.mise * 100)}</small></span></div>${entre(a, p)}<button type="button" class="bouton encre petit" data-vendre="${a.id}">Vendre</button></section>` : ''}
+      ${al.id === 'minutes' ? '' : cartePourquoi(c, a)}${clair}${al.id === 'minutes' ? cartePourquoi(c, a) : ''}${long ? carteLong(a) : p ? '' : savoir}</div>
+      <aside>${vif ? carteSeance(a, al) + carteFrais(a, al) : long ? carteMois(a) : ''}${carteMienne(c, a)}${p && !long ? savoir : ''}${jeu}${lecons}</aside></div>${pied}`;
+  },
+  // au téléphone, les deux gestes prennent la place du menu, en bas : toujours sous le pouce
+  barre(c, id) { const a = lui(id); return `<button type="button" class="bouton" data-ordre>Acheter</button>${position(c, a.id) ? `<button type="button" class="bouton encre" data-vendre="${a.id}">Vendre</button>` : `<button type="button" class="bouton encre" data-alerter>Alerte</button>`}`; },
+  presser(ctx, e, id) { const a = lui(id), b = e.target.closest('button'); if (!b) return; if ('ordre' in b.dataset) ouvrirTicket(ctx, a); else if (b.dataset.vendre) vendreActif(ctx, b.dataset.vendre); else if ('alerter' in b.dataset) poserAlerte(ctx, a.id); },
+  accueillir: (z, r) => voler(r, $('.jeton', z)),
+  mode: (c, id) => lui(id).monde,
+  autour(c, id) { const p = position(c, lui(id).id), veille = epure(c) ? 'Je veille sur le prix.' : 'Le stop veille.'; return [['.tenue', p ? { plus: `Vous gagnez, pour l’instant.\n${veille}`, nul: `Tout juste acheté.\n${veille}`, moins: `Vous perdez, pour l’instant.\n${epure(c) ? veille : 'Le stop est là pour ça.'}` }[teint(gain(p))] : ''], ['.clair', 'Touchez une ligne,\nje la montre sur le graphique.'], ['.pr-pourquoi', 'J’ai lu la presse pour vous.\nL’aiguille dit le reste.'], ['.x-savoir', 'Lisez le piège.\nTout le monde y passe.'], ['.x-point', 'Une chose à savoir.\nLe reste peut attendre.'], ['.x-jeu', 'De vrais prix, d’autrefois.\nOn rejoue ?'], ['.x-mienne', 'Vos règles, sur cet actif.\nOn la rejoue ici ?'], ['.x-seance', 'On rejoue une séance ?\nJe monte sur les bougies.'], ['.x-frais', 'Les frais se paient\nmême quand on se trompe.'], ['.n-long', 'Sur dix ans,\nc’est ça qui compte.'], ['.n-mois', 'La même somme, chaque mois.\nSans se demander quand.'], ['.lecons-liees', 'Ces leçons parlent\nde ce que vous voyez.']].map(([s, dit]) => [visible(s), dit]); },
+  // toucher Nord, c'est lui demander de raconter
+  touche(ctx) { if (!fiche.raconter || ctx.racine.classList.contains('raconte')) return false; fiche.raconter(); return true; },
+
+  monter(z, ctx, id, geste) {
+    const a = lui(id), c = ctx.c, ry = rythmeDe(c), hote = $('#x-courbe', z), px = $('#x-prix', z), vr = $('#x-var', z), eu = $('#x-euros', z), recit = $('.x-recit', z), dessus = $('.x-dessus .place-nord', z), bulle = $('.x-bulle', z), bougiesB = $('[data-bougies]', z), sobre = epure(c), fmt = (v) => prixDe(a, v);
+    const passe = (marche ?? c.ici) !== a.monde && !geste; marche = a.monde;
+    let etat = enCourbe(c) ? 'simple' : 'bougies', F = null, histoire = null, dit = '', minute = 0; c.missions[1] = 1; ctx.garder(); const plusTard = (f, ms) => { clearTimeout(minute); minute = setTimeout(() => z.isConnected && f(), calme.matches ? 0 : ms); }, conte = () => etat === 'visite' || etat === 'strategie';
+    const options = () => { F = fenetre(a, periode, etat === 'simple', !!clair, ry.id); const p = clair && etat === 'bougies' ? INDICS[clair].pose(a, F.b) : {}, { ref, dit: _, ...v } = F; return { ...RIEN, ...v, trait: etat === 'simple', axes: etat !== 'simple', ...p, lignes: [...(p.lignes || []), ...traits(c, a)] }; };
+    const dire = (i = -1) => { const v = i < 0 ? a.prix : F.S.c[i], d = (v / F.ref - 1) * 100; px.textContent = fmt(v); if (eu) eu.textContent = enE(a, v); vr.className = 'a-gain ' + teint(d); vr.innerHTML = typo(`${icone(flecheDe(d))}${varDe(d)} <span>${i < 0 ? bref(F.dit) : quandEst(F.S, i, F.b)}</span>`); };
+    // le doigt sur une bougie : Nord la lit à voix haute
+    const mot = $('.mot-nord', bulle), lire = (i) => { if (etat !== 'bougies') return; if (i < 0) { if (dit) mot.textContent = dit; dit = ''; return; } if (!dit) dit = mot.textContent; const S = F.S, o = S.o[i], f = S.c[i], q = quandEst(S, i, F.b); mot.classList.remove('change'); mot.textContent = typo(`${q === 'maintenant' ? 'En ce moment' : maj(q)} : ouvre à ${fmt(o)}, ${i === S.n - 1 ? 'en est' : 'finit'} à ${fmt(f)}. ${innerHeight < 600 ? '' : Math.abs(f / o - 1) < .0002 ? 'Presque rien n’a bougé.' : f > o ? 'La bougie est verte : le prix a monté.' : 'La bougie est rouge : le prix a baissé.'}`.trim()); };
+    const dites = (t) => { dit = ''; ctx.mot(t); };
+    z.dataset.etat = etat; const g = chandelles(hote, { ...options(), nom: `Prix, ${a.n}`, fmt, survol: (i) => { if (conte()) return; dire(i); lire(i); } }); dire(); setTimeout(() => g.tracer(900), 80);
+    // un autre marché : Nord prévient, ses repères arrivent un à un, puis il dit l'essentiel
+    if (passe) { mot.textContent = typo(passage(a)); mot.style.whiteSpace = 'pre-line'; let k = 0; if (!calme.matches) for (const b of [$('.x-mode', z), ...$$('.x-indics [data-indic]', z)]) b?.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 520 + 90 * k++, easing: 'cubic-bezier(.22,1.3,.36,1)', fill: 'backwards' }); setTimeout(() => { if (z.isConnected && !conte() && !clair && mot.textContent === typo(passage(a))) { mot.style.whiteSpace = ''; dites(description(a, ry.id)); } }, 3400); }
+    const P = promeneur(ctx, hote, g, (x) => histoire && recit.style.setProperty('--x', x.toFixed(1) + 'px')), croix = fermer('Revenir au prix');
+
+    // d'un état à l'autre : simple, bougies, visite, stratégie
+    const tel = () => !grand(); function passer(neuf, duree = 620) {
+      const avant = etat; etat = neuf; z.dataset.etat = neuf; const c2 = conte(); recit.hidden = !c2; ctx.racine.classList.toggle('raconte', c2); dessus.dataset.pose = tel() && neuf === 'bougies' ? 'debout' : 'derriere'; if (sobre) bougiesB.hidden = neuf !== 'bougies'; else bougiesB.setAttribute('aria-pressed', neuf === 'bougies'); if (!c2) { histoire = null; P.oublier(); ctx.loger(dessus); g.changer(options(), duree); dire(); jetons(); } else if (avant !== neuf) P.cadrer(); }
+    const jetons = () => { if (!clair || etat !== 'bougies') $('.x-comment', z).textContent = 'Touchez un repère : Nord vous le montre, et vous dit comment le lire.'; for (const b of $$('.x-indics [data-indic]', z)) b.setAttribute('aria-pressed', etat === 'bougies' && b.dataset.indic === clair); for (const b of $$('[data-periode]', z)) b.setAttribute('aria-pressed', b.dataset.periode === periode); }; jetons(); dessus.dataset.pose = tel() && etat === 'bougies' ? 'debout' : 'derriere';
+    const garderEtat = (e) => { if (sobre) return; c.graphe = e; ctx.garder(); };
+    const allumer = (k, montrer) => { clair = k; if (k && !INDICS[k].ou.includes(periode)) periode = INDICS[k].vue; if (etat !== 'bougies') { garderEtat('bougies'); passer('bougies'); } else { g.changer(options()); dire(); jetons(); } if (k) { const [d, comment] = INDICS[k].lire(a, F.b); dites(d); poser($('.x-comment', z), comment); ctx.humeur('montre', grand() ? 1 : -1, 2.4); const b = $(`.x-indics [data-indic="${k}"]`, z), r = b.parentNode; if (r.scrollWidth > r.clientWidth + 2) r.scrollTo({ left: b.offsetLeft - r.clientWidth / 2 + b.offsetWidth / 2, behavior: calme.matches ? 'auto' : 'smooth' }); } else dites(description(a, ry.id)); if (montrer) scrollTo({ top: 0, behavior: calme.matches ? 'auto' : 'smooth' }); };
+
+    /* ---------- la visite : là ça descend, là ça monte, pourquoi ---------- */
+    const changerRecit = (html) => { poser(recit, html); if (!calme.matches) recit.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); };
+    function raconter(depuis = 0) { const l = visite(a, ry.id), K = cadre(a, ry.id); clearTimeout(minute); histoire = { sorte: 'visite', l, k: -1, b: K.b }; passer('visite'); F = { ...fenetre(a, { minutes: 'j', jour: 'j', semaines: 't', annees: 'x' }[ry.id], true), S: K.S, b: K.b }; dire(); g.changer({ ...RIEN, S: K.S, b: K.b, de: l[0].de, a: l[0].a, trait: false, axes: true, air: 1, marge: tel() && innerHeight < 501 ? 44 : 58, muet: true, lignes: [] }, 720); P.oublier(); P.aller(l[0].i0 ?? l[0].ici, 1); P.monter(); etapeDe(depuis); }
+    function etapeDe(k) {
+      const { l } = histoire, n = l.length, nue = l[k].fin && !l[k].vif && sansRegle(c), x = nue ? { ...l[k], texte: `${l[k].texte.split(' ? ')[0]} ? Personne ne le sait. Et c’est vrai pour tout le monde.` } : l[k]; histoire.k = k; changerRecit(`${croix}<p class="r-dit" aria-live="polite">${x.texte}</p>${bas(k, n, x.fin ? (nue ? '<button type="button" class="bouton petit" data-fin>Revenir au prix</button>' : x.vif ? `<button type="button" class="bouton petit" data-vers="seance/${a.id}">Rejouer une séance</button>` : `<button type="button" class="bouton petit" data-rejouer>Ma stratégie, ici</button>`) : '')}`);
+      g.changer({ zones: x.i1 !== undefined ? [{ i0: x.i0, i1: x.i1, classe: x.sens }] : [], courbes: x.moyenne || x.fin ? [{ vals: ligneDoree(a, histoire.b), classe: 'deux' }] : [] }, k ? 420 : 720);
+      if (x.i1 !== undefined) { P.aller(x.i0, k ? 620 : 1); plusTard(() => { if (histoire?.k !== k || histoire.sorte !== 'visite') return; ctx.humeur(x.sens === 'baisse' ? 'glisse' : 'grimpe', 1, 1.7); P.aller(x.i1, 1700); plusTard(() => ctx.humeur(x.sens === 'baisse' ? 'surprise' : 'joie', 1), 1800); }, k ? 760 : 820); if (calme.matches) P.aller(x.i1, 1); } else { P.aller(x.ici, 900); ctx.humeur(x.pourquoi ? 'cherche' : x.moyenne ? 'montre' : 'parle', -1, x.pourquoi ? 3.4 : 2.6); }
+      $('[data-avance],[data-rejouer],.bouton', recit)?.focus({ preventScroll: true });
+    }
+
+    /* ---------- la stratégie, rejouée ici ---------- */
+    const lesQuelles = () => { const l = [...siennes(c)], d = depart(a.monde, c.rythme); if (!l.some((x) => x.monde === a.monde && JSON.stringify(x.conditions) === JSON.stringify(d.conditions))) l.push(d); return l; };
+    function strategie(laquelle) {
+      const L2 = lesQuelles(), voulue = laquelle ?? pour(c, a), s0 = L2.find((x) => x === voulue) || L2.find((x) => JSON.stringify(x.conditions) === JSON.stringify(voulue.conditions)) || L2[0], s = surLui(s0, a.id), r = rejouer(s), l = r.essais; clearTimeout(minute); histoire = { sorte: 'strategie', s, s0, r, l, L2, k: -1 }; passer('strategie'); apercu();
+    }
+    const quoi = () => { const { L2, s0 } = histoire; return L2.length > 1 ? `<label class="r-choix"><span class="invisible">Quelle stratégie ?</span><select data-laquelle>${L2.map((x, i) => `<option value="${i}"${x === s0 ? ' selected' : ''}>${esc(x.nom)}</option>`).join('')}</select>${icone('bas')}</label>` : `<b class="r-nom">${esc(s0.nom)}</b>`; };
+    function apercu() {
+      const { s, r, l } = histoire, n = r.t.length, S = suite(a.id, s.bougie), K = (r.finGarde / 10000 - 1) * 100, retire = histoire.s0.conditions.length - s.conditions.length; histoire.k = -1;
+      const ouvert = l.length - r.faits, creux = `avec un creux de −${nb(r.creuxGarde, 0)}\u202f%`;
+      const dont = ouvert ? `${l.length} achats, dont un encore ouvert` : `${l.length} achats`; // le même nombre que dans la case
+      changerRecit(`${croix}<div class="r-tete">${quoi()}<span class="long">sur ${recul(s.bougie)}<span>${vite(s.bougie) ? '' : `, en risquant ${nb(s.risque, s.risque % 1 ? 1 : 0)} % par achat`}</span></span></div>${l.length ? `${faits(r)}<p class="r-dit">${r.faits < 30 ? `${dont} : trop peu pour conclure. ` : ouvert ? `${dont}. ` : ''}Acheter et garder : ${pct(K, 0)}, ${creux}.${retire ? ' Sans la condition de volume, qui n’existe pas ici.' : ''}</p>` : '<p class="r-dit">Ici, vos conditions n’ont jamais été vraies ensemble. Aucun achat. Essayez-en une de moins.</p>'}<p class="r-note"><span class="long">Frais compris.</span><span class="court">${maj(recul(s.bougie))}, frais compris.</span> ${DEMAIN}</p><div class="r-bas">${l.length ? '<button type="button" class="bouton petit" data-achat="0">Voir chaque achat</button>' : ''}<button type="button" class="lien-simple" data-vers="regles">Mes règles</button></div>`);
+      g.changer({ ...RIEN, S, b: s.bougie, de: S.n - n, a: S.n, trait: true, axes: true, air: Math.round(n * .02), marge: 40, muet: true, nu: true, lignes: [], essais: l.map((e) => ({ i0: e.i0, i1: e.i1, px: e.px, sortie: e.sortie, r: e.r })) }, 760); P.oublier(); P.aller(S.n - Math.round(n * .12), 1, { trait: true }); P.monter(); plusTard(() => ctx.humeur(!r.faits ? 'cherche' : r.somme > 0 ? 'fier' : 'doux', 1, 2.2), 700); $('[data-achat],[data-vers]', recit)?.focus({ preventScroll: true });
+    }
+    function achat(k) {
+      const { s, l } = histoire, e = l[k], S = suite(a.id, s.bougie), long = e.i1 - e.i0, de = Math.max(0, e.i0 - Math.max(12, Math.round(long * .7))), fin = Math.min(S.n, e.i1 + Math.max(6, Math.round(long * .35))), p = poses(s, a.id); histoire.k = k; const n = l.length;
+      changerRecit(`${croix}<div class="r-tete"><b class="r-nom">Achat ${k + 1} sur ${n}</b><button type="button" class="lien-simple" data-ensemble>Tout revoir</button></div><p class="r-dit" aria-live="polite">${direAchat(e, a, s)}</p><div class="r-bas"><button type="button" class="rond-clair" data-achat="${k - 1}" aria-label="Achat précédent"${k ? '' : ' disabled'}>${icone('retour')}</button><button type="button" class="bouton petit" data-achat="${k + 1 < n ? k + 1 : 0}">${k + 1 < n ? 'Le suivant' : 'Revenir au premier'}</button></div>`);
+      g.changer({ ...RIEN, S, b: s.bougie, de, a: fin, trait: false, axes: true, air: 1, marge: 46, muet: true, lignes: [], courbes: p.courbes, nappe: p.nappe, sous: innerHeight > 560 ? p.sous : null, position: { i0: e.i0, i1: e.i1, px: e.px, stop: e.stop, but: e.but, sortie: e.sortie, r: e.r } }, 760);
+      P.oublier(); P.aller(e.i0, 1); plusTard(() => { if (histoire?.k !== k) return; P.aller(e.i1, borne(long * 60, 500, 1600)); plusTard(() => ctx.humeur(e.r > 0 ? 'joie' : 'peine', 1), borne(long * 60, 500, 1600) + 80); }, 820); if (calme.matches) P.aller(e.i1, 1); $('[data-achat]:not([disabled]).bouton', recit)?.focus({ preventScroll: true });
+    }
+    function finir(rendre = true) { clearTimeout(minute); ctx.racine.classList.remove('nord-devant'); ctx.humeur('calme'); passer(enCourbe(c) ? 'simple' : 'bougies', 700); if (rendre) ($(sobre ? 'h1' : grand() || etat === 'simple' ? '.x-choix [data-visite]' : '.x-indics [data-visite]', z))?.focus({ preventScroll: true }); }
+    const enHaut = () => { if (scrollY > 24) scrollTo({ top: 0, behavior: calme.matches ? 'auto' : 'smooth' }); };
+    fiche.raconter = () => { enHaut(); raconter(); }; fiche.rejouer = () => { enHaut(); strategie(); }; fiche.voir = (k) => allumer(k, true);
+
+    z.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+      if (d.periode) { periode = d.periode; if (clair && !INDICS[clair].ou.includes(periode)) clair = null; g.changer(options()); dire(); jetons(); dites(raconte(a, periode, F.ref)); }
+      else if ('bougies' in d) { clair = null; const v = etat === 'bougies' ? 'simple' : 'bougies'; garderEtat(v); passer(v); dites(v === 'bougies' ? 'Une bougie, une période. Posez le doigt dessus, je vous la lis.' : description(a, ry.id)); }
+      else if (d.indic) allumer(clair === d.indic ? null : d.indic); else if ('visite' in d) fiche.raconter(); else if ('rejouer' in d) fiche.rejouer(); else if ('fin' in d) finir(); else if ('avance' in d) { enHaut(); etapeDe(histoire.k + 1); } else if ('recule' in d) etapeDe(histoire.k - 1); else if (d.achat !== undefined) { enHaut(); achat(+d.achat); } else if ('ensemble' in d) { enHaut(); apercu(); }
+      else if ('rythme' in d) ouvrirRythme(ctx, a.id);
+      else if (d.suivre) basculerSuivi(ctx, b); else if ('alerter' in d) poserAlerte(ctx, a.id); else if (d.oter) { const l = c.alertes, i = +d.oter, [x] = l.splice(i, 1); ctx.garder(); alertes(); $('.cloche', z).focus({ preventScroll: true }); ctx.humeur('calme'); ctx.dire('Alerte retirée.', ['Annuler', () => { l.splice(i, 0, x); ctx.garder(); if (z.isConnected) alertes(); }]); }
+    });
+    z.addEventListener('change', (e) => { if (e.target.matches('[data-laquelle]')) strategie(histoire.L2[+e.target.value]); });
+    z.addEventListener('keydown', (e) => { if (!conte()) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finir(); } });
+    const alertes = () => { const l = $('#x-alertes', z), n = l.childElementCount, k = $('.cloche', z); poser(l, etiquettes(c, a)); k.classList.toggle('posee', !!l.childElementCount); k.setAttribute('aria-label', typo(clocheDit(c, a))); if (!conte()) g.changer(options()); if (l.childElementCount > n && !calme.matches) l.firstElementChild.animate([{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1.3,.36,1)' }); }; ctx.racine.addEventListener('alertes', alertes);
+    const large = matchMedia('(min-width:1000px)'), change = () => { if (!conte()) dessus.dataset.pose = tel() && etat === 'bougies' ? 'debout' : 'derriere'; P.cadrer(); }; large.addEventListener('change', change); addEventListener('resize', change);
+    let clore = null; if (grand()) { const t = $('[data-ticket]', z); clore = ticket(t, ctx, a); if (geste === 'ordre') setTimeout(() => $('input', t).focus({ preventScroll: true }), 620); } else if (geste === 'ordre') setTimeout(() => ouvrirTicket(ctx, a), calme.matches ? 0 : 520); if (geste === 'strategie') setTimeout(() => z.isConnected && strategie(), calme.matches ? 0 : 700);
+    return () => { clearTimeout(minute); g.fermer(); clore?.(); ctx.racine.removeEventListener('alertes', alertes); large.removeEventListener('change', change); removeEventListener('resize', change); ctx.racine.classList.remove('raconte', 'nord-devant'); fiche.raconter = fiche.rejouer = fiche.voir = null; };
+  },
+  geste(ctx, id, quoi) { if (quoi === 'strategie') { fiche.rejouer?.(); return; } if (quoi !== 'ordre') return; const t = $('.e-actif:not(.part) [data-ticket] input', ctx.racine); if (grand() && t) { scrollTo({ top: 0, behavior: calme.matches ? 'auto' : 'smooth' }); t.focus({ preventScroll: true }); } else ouvrirTicket(ctx, actif(id)); },
+  monterFeuille(f, ctx, id) { let mois = monterMois(f, lui(id), ctx); guetter(f); f.addEventListener('click', lireTitres(ctx));
+    // après un achat, le reste de la page se met à jour : ce que l'on a, et de quoi le vendre
+    const achat = () => { const ouvert = $('.repli', f)?.open; mois?.(); poser(f, fiche.feuille(ctx.c, id)); if (ouvert) $('.repli', f).open = true; ctx.garnir(f); mois = monterMois(f, lui(id), ctx); guetter(f); ctx.barrer(); }; ctx.racine.addEventListener('achat', achat);
+    f.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.indic) fiche.voir?.(b.dataset.indic); else if ('rejouer' in b.dataset) fiche.rejouer?.(); else if ('visite' in b.dataset) fiche.raconter?.(); else if ('rythme' in b.dataset) ouvrirRythme(ctx, lui(id).id); else fiche.presser(ctx, e, id); }); return () => { mois?.(); ctx.racine.removeEventListener('achat', achat); }; },
+};

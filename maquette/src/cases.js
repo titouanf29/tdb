@@ -1,0 +1,68 @@
+// Les dix cases de « Tout est à un clic ». Chaque affirmation est vérifiée dans le code du vrai site.
+import { nordPlat } from './plate.js';
+
+export const icone = (n) => `<svg width="24" height="24" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+
+const COTES = [
+  ['CAC 40', 'M0 14L8 16L16 9L24 12L32 6L40 8L48 3L62 5', '+0,41 %', 1], ['Apple', 'M0 6L8 5L16 10L24 7L32 13L40 10L48 16L62 14', '−0,73 %', 0],
+  ['Or', 'M0 17L8 13L16 15L24 9L32 11L40 5L48 8L62 3', '+0,62 %', 1], ['Bitcoin', 'M0 4L8 9L16 6L24 13L32 10L40 17L48 13L62 18', '−1,12 %', 0],
+  ['Euro/dollar', 'M0 10L8 11L16 8L24 10L32 7L40 9L48 7L62 6', '+0,08 %', 1], ['Pétrole', 'M0 15L8 11L16 12L24 8L32 9L40 12L48 6L62 7', '+0,94 %', 1],
+  ['Nasdaq 100', 'M0 16L8 14L16 15L24 10L32 12L40 7L48 9L62 4', '+0,55 %', 1], ['Ether', 'M0 5L8 7L16 4L24 11L32 9L40 14L48 12L62 17', '−1,86 %', 0],
+  ['Toyota', 'M0 12L8 10L16 13L24 9L32 10L40 6L48 8L62 5', '+0,37 %', 1], ['LVMH', 'M0 8L8 6L16 9L24 12L32 9L40 13L48 11L62 15', '−0,48 %', 0],
+  ['Argent', 'M0 15L8 12L16 13L24 8L32 10L40 6L48 7L62 4', '+0,71 %', 1], ['Nvidia', 'M0 13L8 15L16 9L24 11L32 6L40 9L48 4L62 6', '+1,02 %', 1],
+].map(([n, d, v, h]) => `<div>${n}<svg viewBox="0 0 62 22" class="${h ? 'haus' : 'bais'}"><path d="${d}"/></svg><span class="${h ? 'haus' : 'bais'}">${v}</span></div>`).join('');
+
+export const INSCRIPTION = ['Créer mon compte gratuit', '#/inscription'];
+
+export const CASES = [
+  { id: 'lecons', c: 'sombre l2 h2', geant: '37', nom: 'leçons courtes', dit: 'Du premier graphique au plan de trading', guide: 'Par où commencer ?\nPar là.',
+    img: '<span class="pile"><span style="--k:2">Repérer une arnaque<small>10 min</small></span><span style="--k:1">Gérer son risque<small>14 min</small></span><span style="--k:0">Lire un graphique<small>12 min</small></span></span>',
+    t: 'Des graphiques à manipuler, les mots difficiles expliqués, cinq questions à la fin. Vous les lisez dans l’ordre, ou vous piochez.',
+    p: ['8 chapitres, environ 7 h 30 en tout', 'Toutes lisibles sans compte', 'Avec un compte, la reprise là où vous vous étiez arrêté'],
+    l: ['Voir les leçons', '#/apprendre'], q: 'Par quelle leçon commencer ?' },
+  { id: 'simulateur', c: 'corail l2', nom: 'Le simulateur', dit: 'Achetez et vendez aux vrais prix', guide: 'Pour se tromper\nsans rien perdre.',
+    img: '<span class="montant"><span data-compte="10000" data-unite=" €">10 000 €</span><small>fictifs, dès l’inscription</small></span><span class="ticket"><b>Air Liquide, 12 titres</b><span>Stop<span class="bais">−1,5 %</span></span><span>Objectif<span class="haus">+4,2 %</span></span></span>',
+    t: 'Vous achetez, vous vendez, vous vous trompez. Les prix sont vrais, l’argent ne l’est pas.',
+    p: ['Les vrais prix, avec 15 à 30 minutes de retard', 'Un stop et un objectif posés avec l’ordre', 'Vous repartez de 10 000 € quand vous voulez'],
+    l: INSCRIPTION, deja: '#/connexion', q: 'Comment marche le simulateur ?' },
+  { id: 'marches', c: 'h2', fond: 'petrole', nom: 'Plus de 800 actifs', guide: 'Cherchez un nom\nque vous connaissez.',
+    img: `<span class="cotes">${COTES}</span>`,
+    t: 'Actions d’Europe, des États-Unis et d’Asie, crypto, indices, or, pétrole, devises : tout au même endroit, avec l’essentiel sur chaque actif.',
+    p: ['Une analyse expliquée pour chaque actif', 'Vos favoris à portée de main', 'Un scan qui passe le marché en revue'],
+    l: ['Voir les analyses du jour', '#/marches'], deja: '#/connexion/marches', q: 'C’est quoi la différence entre une action et une crypto ?' },
+  { id: 'strategies', c: 'sable', nom: 'Votre stratégie, sans code', guide: 'Vos décisions,\nprises à froid.',
+    img: '<span class="phrases"><span>J’achète si le <i>RSI</i> remonte à\u00a0<i>30</i></span><span>Je sors à <i>−1,5 %</i></span></span>',
+    t: 'Nord vous guide en quelques questions. Ou bien vous réglez tout à la main, mot par mot. Puis elle est rejouée sur cinq ans de prix.',
+    p: ['Jusqu’à 5 conditions, sur 1 à 5 actifs', 'Le pire creux toujours à côté du résultat', 'Jusqu’à 10 stratégies gardées'],
+    l: INSCRIPTION, deja: '#/connexion/regles', q: 'C’est quoi, une stratégie ?' },
+  { id: 'alertes', c: 'laiton l2', nom: 'Prévenu au bon moment', guide: 'Vivez votre vie,\nje vous préviens.',
+    img: '<span class="bulles"><span class="bulle"><i class="n-rond">' + nordPlat() + '</i><span><b>Vos conditions sont réunies</b>Air Liquide. À vous de décider.</span></span></span>',
+    t: 'Vous n’avez pas à rester devant l’écran. Un prix à surveiller, ou votre stratégie : le site veille, et vous prévient.',
+    p: ['Prix vérifiés toutes les 3 minutes, même site fermé', 'Sur ordinateur et sur téléphone (sur iPhone, une fois le site ajouté à l’écran d’accueil)', 'Rien n’est acheté à votre place'],
+    l: INSCRIPTION, deja: '#/connexion', q: 'Comment créer une alerte ?' },
+  { id: 'test', c: 'ciel', nom: 'Testez sur le passé', guide: 'Avant d’y croire,\nvérifiez.',
+    img: '<svg viewBox="0 0 220 84" preserveAspectRatio="none" style="stroke-width:4"><path d="M4 74 L30 64 L54 69 L80 50 L104 57 L130 34 L150 45 L176 22 L216 8" vector-effect="non-scaling-stroke"/><path d="M130 34 L150 45" stroke="#B4233A" stroke-width="6" vector-effect="non-scaling-stroke"/></svg>',
+    t: 'Avant de vous fier à une idée, vous la rejouez sur les prix des années passées, frais compris. Le pire moment est affiché en clair. Un bon résultat passé ne promet rien pour la suite.',
+    p: ['Le gain, la perte et le pire recul', 'La comparaison avec « acheter et garder »', 'Le rejeu, bougie par bougie'],
+    l: INSCRIPTION, deja: '#/connexion/regles', q: 'À quoi sert un backtest ?' },
+  { id: 'analyses', c: 'petrole', nom: 'Les indicateurs, traduits', guide: 'Un mot vous échappe ?\nIl est expliqué là.',
+    img: '<svg viewBox="0 0 220 74" style="stroke:none"><rect x="0" y="10" width="220" height="16" rx="8" fill="rgba(245,242,234,.2)"/><rect x="66" y="10" width="88" height="16" rx="8" fill="rgba(245,242,234,.36)"/><circle cx="128" cy="18" r="15" fill="#FF6B45"/><text x="0" y="66" font-size="19" font-weight="700" fill="#F5F2EA" font-family="Red Hat Text">RSI 58 : rien d’extrême</text></svg>',
+    t: 'Moyennes mobiles, RSI, MACD, volume : chaque indicateur est calculé, puis expliqué avec des mots simples.',
+    p: ['Une explication par indicateur', 'Les niveaux importants déjà tracés', 'Un glossaire à trois niveaux de lecture'],
+    l: INSCRIPTION, deja: '#/connexion/marches', q: 'C’est quoi le RSI ?' },
+  { id: 'missions', c: 'sable', nom: 'Trois missions par jour', guide: 'Un quart d’heure,\nça suffit.',
+    img: `<span class="coches"><span>${icone('coche')}Terminer une leçon</span><span>${icone('coche')}Analyser un actif</span><span class="reste">${icone('coche')}Lancer un scan</span></span>`,
+    t: 'Une leçon, une analyse, un scan du marché. Trois petites choses, jamais plus : de quoi avancer sans y passer la soirée.',
+    p: ['Renouvelées chaque jour', 'Vos jours d’affilée, comptés pour vous', 'Un niveau qui monte avec ce que vous faites'],
+    l: INSCRIPTION, deja: '#/connexion', q: 'Comment progresser un peu chaque jour ?' },
+  { id: 'journal', c: '', fond: 'laiton', nom: 'Votre journal', guide: 'Relisez-vous :\nc’est parlant.',
+    img: '<span class="definition">« Entré trop tôt. J’attendrai la clôture la prochaine fois. »</span>',
+    t: 'Vous notez pourquoi vous entrez, puis ce qui s’est passé. En relisant, on voit ce que l’on refait sans s’en rendre compte.',
+    p: ['Une note avant d’entrer, une note après', 'Votre résultat cumulé, gagnantes et perdantes', 'Un résumé de la semaine, le vendredi soir'],
+    l: INSCRIPTION, deja: '#/connexion', q: 'À quoi sert un journal de trading ?' },
+  { id: 'communaute', c: 'ciel', nom: 'Un défi chaque lundi', titre: 'La communauté et son défi', guide: 'La discipline,\njamais les gains.',
+    img: '<span class="defi"><span>Tenir ses stops<span>2 sur 3</span></span><i><u></u></i></span>',
+    t: 'Chaque lundi, un défi sur la discipline : tenir ses stops, remplir son journal, apprendre. Et un fil commun, pour partager une analyse ou poser une question.',
+    p: ['Jamais sur l’argent gagné', 'Un classement facultatif, sous pseudo', 'Une note du jour, chaque matin de semaine'],
+    l: INSCRIPTION, deja: '#/connexion', q: 'C’est quoi le défi de la semaine ?' },
+];

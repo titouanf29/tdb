@@ -1,0 +1,34 @@
+// Petits outils partagés par tous les écrans de l'espace.
+import { typo } from '../nord.js';
+export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+export const calme = matchMedia('(prefers-reduced-motion: reduce)'), survol = matchMedia('(hover:hover) and (pointer:fine)');
+export const borne = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const typoDans = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.data = typo(w.currentNode.data); return el; };
+export const poser = (el, html) => { el.innerHTML = html; return typoDans(el); };
+export { typo };
+// dans une rangée qui défile, amener un élément au milieu sans bouger la page
+export const centrer = (l, el, doux) => { if (!l || !el || l.scrollWidth <= l.clientWidth + 1) return; const a = l.getBoundingClientRect(), b = el.getBoundingClientRect(); l.scrollTo({ left: l.scrollLeft + b.left - a.left - (a.width - b.width) / 2, behavior: doux && !calme.matches ? 'smooth' : 'auto' }); };
+
+// un nombre qui glisse d'une valeur à l'autre
+export function compter(el, de, vers, dire, duree = 900) {
+  cancelAnimationFrame(el._compte); if (calme.matches || de === vers) { el.textContent = dire(vers); return; }
+  const t0 = performance.now(); (function pas(n) { const u = borne((n - t0) / duree), e = 1 - Math.pow(1 - u, 4); el.textContent = dire(de + (vers - de) * e); if (u < 1) el._compte = requestAnimationFrame(pas); })(t0);
+}
+// un élément s'envole d'un endroit à un autre, d'un écran au suivant
+export function voler(de, vers, copie) {
+  if (calme.matches || !vers) return; const b = vers.getBoundingClientRect(); if (!de.width || !b.width) return;
+  const x = copie || vers.cloneNode(true); x.removeAttribute('id'); x.setAttribute('aria-hidden', 'true'); Object.assign(x.style, { position: 'fixed', left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', height: b.height + 'px', margin: 0, zIndex: 95, pointerEvents: 'none', transformOrigin: '0 0' }); document.body.append(x); vers.style.visibility = 'hidden';
+  const fin = () => { x.remove(); vers.style.visibility = ''; }; x.animate([{ transform: `translate(${de.left - b.left}px,${de.top - b.top}px) scale(${de.width / b.width},${de.height / b.height})` }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.3,1.12,.4,1)' }).finished.then(fin, fin);
+}
+// Une page en remplace une autre : l'ancienne s'efface d'un coup, la nouvelle arrive en cascade. Jamais deux textes l'un sur l'autre.
+export function relayer(vieux, neufs, sens = 1, fini, dy = 0) {
+  const va = vieux.filter(Boolean).map((v) => v.animate([{ opacity: 1 }, { opacity: 0, transform: `${v.style.transform} translateX(${-sens * 8}px)` }], { duration: 90, easing: 'linear', fill: 'forwards' })), parti = Promise.allSettled(va.map((a) => a.finished)); if (fini) parti.then(fini);
+  for (const n of neufs) { va.push(n.animate([{ transform: `translate(${sens * 24}px,${sens ? dy : dy || 14}px)` }, { transform: 'none' }], { duration: 340, delay: 70, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' })); [...n.children].slice(0, 9).forEach((x, i) => va.push(x.animate([{ opacity: 0 }, {}], { duration: 190, delay: 74 + i * 26, easing: 'ease-out', fill: 'backwards' }))); }
+  return va;
+}
+// tout ce qui a bougé glisse jusqu'à sa nouvelle place
+export function glisser(els, changer, duree = 420) {
+  const avant = new Map(els.map((e) => [e, e.getBoundingClientRect()])); changer(); if (calme.matches) return;
+  for (const [e, a] of avant) { if (!e.isConnected) continue; const b = e.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top; if (!a.width) { e.animate([{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: duree, easing: 'cubic-bezier(.2,.8,.2,1)' }); continue; } if (Math.abs(dx) + Math.abs(dy) > 1) e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: duree, easing: 'cubic-bezier(.2,.9,.25,1)' }); }
+}

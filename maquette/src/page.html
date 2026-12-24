@@ -1,0 +1,285 @@
+<title>Présentation de CaptenTDB</title>
+<meta name="claude:search" content="Page de présentation de CaptenTDB, un site français et gratuit pour apprendre le trading. Nord, un petit personnage en 3D, accompagne chaque écran et répond aux questions grâce à l'IA. « Visiter le site » ouvre la maquette : inscription, visite guidée, tableau de bord simple ou complet, marchés, achat fictif, leçons avec graphiques, presse à trier, stratégie testée sur le passé, et « Remonter le temps », un jeu où l'on achète et vend l'or, le bitcoin ou Apple sur leurs vrais prix passés. Landing page, démo, simulateur de bourse.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<script>(function(){var d=new Date(),h=d.getHours()+d.getMinutes()/60;document.documentElement.dataset.moment=h>=22||h<5.5?'nuit':h<11?'matin':h<18?'jour':'soir'})()</script>
+<link rel="modulepreload" href="app.js"><link rel="modulepreload" href="commun.js">
+<style id="style-page">/*STYLE*/</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-livre" viewBox="0 0 24 24"><path d="M2.5 5.2C5 4 8.6 4 12 6v14c-3.4-2-7-2-9.5-.8z"/><path d="M21.5 5.2C19 4 15.4 4 12 6v14c3.4-2 7-2 9.5-.8z"/></symbol>
+    <symbol id="i-courbe" viewBox="0 0 24 24"><path d="M3 3v16.5A1.5 1.5 0 0 0 4.500 21H21"/><path d="M7 14.500l4-4.500 3.500 3L21 6.500"/></symbol>
+    <symbol id="i-bougies" viewBox="0 0 24 24"><path d="M7 3.500v3M7 15.500v5M17 3.500v5M17 17.500v3"/><rect x="4.500" y="6.500" width="5" height="9" rx="1.200"/><rect x="14.500" y="8.500" width="5" height="9" rx="1.200" fill="currentColor"/></symbol>
+    <symbol id="i-regles" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></symbol>
+    <symbol id="i-grille" viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="7" height="7" rx="1.800"/><rect x="13.500" y="3.500" width="7" height="7" rx="1.800"/><rect x="3.500" y="13.500" width="7" height="7" rx="1.800"/><rect x="13.500" y="13.500" width="7" height="7" rx="1.800"/></symbol>
+    <symbol id="i-boussole" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.800 8.200l-2.300 5.300-5.300 2.300 2.300-5.300z"/></symbol>
+    <symbol id="i-cloche" viewBox="0 0 24 24"><path d="M6 9.500a6 6 0 0 1 12 0c0 6 2.500 7 2.500 7h-17S6 15.500 6 9.500"/><path d="M10 20a2.200 2.200 0 0 0 4 0"/></symbol>
+    <symbol id="i-fleche" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-monte" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+    <symbol id="i-baisse" viewBox="0 0 24 24"><path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/></symbol>
+    <symbol id="i-croix" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-coche" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+    <symbol id="i-accueil" viewBox="0 0 24 24"><path d="M3.500 11L12 4l8.500 7"/><path d="M5.500 9.500V20h13V9.500"/></symbol>
+    <symbol id="i-rebond" viewBox="0 0 24 24"><path d="M3 4.500l4.600 14.500L12 8.500l3.400 10.500L18 13l1.800 6"/><path d="M2.500 20.500h19"/></symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M5.500 3h13v18l-3.250-2.200L12 21l-3.250-2.200L5.500 21z"/><path d="M9 8h6M9 12.200h6"/></symbol>
+    <symbol id="i-eclair" viewBox="0 0 24 24"><path d="M13.200 2.500 5 13.600h6.300L10.600 21.500 19 10.400h-6.400z"/></symbol>
+    <symbol id="i-soleil" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.200v2.400M12 19.400v2.400M2.200 12h2.400M19.400 12h2.400M5.070 5.070l1.700 1.700M17.230 17.230l1.700 1.700M5.070 18.930l1.700-1.700M17.230 6.770l1.700-1.700"/></symbol>
+    <symbol id="i-calendrier" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="15.500" rx="3.200"/><path d="M3.500 10h17M8.200 2.800V7M15.800 2.800V7M8 14.200h.01M12 14.200h.01M16 14.200h.01"/></symbol>
+    <symbol id="i-arbre" viewBox="0 0 24 24"><path d="M12 2.600c2.900 0 4.700 1.900 4.700 4.100 2 .5 3.300 2.100 3.300 4.100 0 2.500-1.900 4.300-4.500 4.300h-7C5.900 15.100 4 13.300 4 10.800c0-2 1.300-3.600 3.300-4.100 0-2.200 1.800-4.100 4.700-4.100z"/><path d="M12 21.500V9.500M12 13.200l2.800-2.100M8.500 21.500h7"/></symbol>
+    <symbol id="i-journal" viewBox="0 0 24 24"><path d="M3.500 5h13v14.500H5.700a2.200 2.200 0 0 1-2.200-2.200z"/><path d="M16.500 9.500h4v7.800a2.200 2.200 0 0 1-2.200 2.200h-1.800"/><path d="M6.800 8.500h6.400M6.800 12h6.400M6.800 15.500h3.400"/></symbol>
+    <symbol id="i-monde" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.800 2.600 4 5.600 4 9s-1.200 6.400-4 9c-2.800-2.600-4-5.600-4-9s1.200-6.400 4-9"/></symbol>
+    <symbol id="i-vente" viewBox="0 0 24 24"><path d="M7 17L17 7M8.500 7H17v8.500"/></symbol>
+    <symbol id="i-achat" viewBox="0 0 24 24"><path d="M17 7L7 17M7 8.500V17h8.500"/></symbol>
+    <symbol id="i-retour" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-rejouer" viewBox="0 0 24 24"><path d="M4.600 9.500A8 8 0 1 1 4 13"/><path d="M4 4.500v5h5"/></symbol>
+    <symbol id="i-sablier" viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7.500 3v2.600c0 3 4.500 4.200 4.500 6.400 0-2.200 4.500-3.400 4.500-6.400V3M7.500 21v-2.600c0-3 4.500-4.200 4.500-6.400 0 2.200 4.500 3.400 4.500 6.400V21"/></symbol>
+    <symbol id="i-envoyer" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-crypto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 8h3.700a2 2 0 0 1 0 4H9.500h4.200a2 2 0 0 1 0 4H9.500zM11.500 6.300V8M11.500 16v1.700"/></symbol>
+    <symbol id="i-europe" viewBox="0 0 24 24"><path d="M3.500 9.500L12 4l8.500 5.500zM6 9.500V17M10 9.500V17M14 9.500V17M18 9.500V17M3.500 20h17"/></symbol>
+    <symbol id="i-usa" viewBox="0 0 24 24"><path d="M3 20.500h18M5 20.500V11h5M10 20.500V6.500L13 4v0l3 2.500v14M16 12h3.500v8.500M13 9.500v.01M13 13v.01M13 16.500v.01"/></symbol>
+    <symbol id="i-or" viewBox="0 0 24 24"><path d="M8.300 11.500l1.300-5h4.800l1.300 5zM2.800 19l1.300-5h4.800l1.300 5zM13.800 19l1.300-5h4.800l1.300 5z"/></symbol>
+    <symbol id="i-devises" viewBox="0 0 24 24"><path d="M4 9.500h14.500M14.500 5.500l4 4-4 4" transform="translate(0 -1.500)"/><path d="M20 16H5.500M9.500 12l-4 4 4 4" transform="translate(0 .500)"/></symbol>
+    <symbol id="i-loupe" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L20.500 20.500"/></symbol>
+    <symbol id="i-etoile" viewBox="0 0 24 24"><path d="M12 3.600l2.600 5.300 5.800.8-4.200 4.100 1 5.800-5.200-2.800-5.200 2.800 1-5.800-4.200-4.100 5.800-.8z"/></symbol>
+    <symbol id="i-prise" viewBox="0 0 24 24"><path d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01" stroke-width="3.200"/></symbol>
+    <symbol id="i-reduire" viewBox="0 0 24 24"><path d="M3.500 12h6M7 8.500l3 3.500-3 3.500M20.500 12h-6M17 8.500L14 12l3 3.500"/></symbol>
+    <symbol id="i-agrandir" viewBox="0 0 24 24"><path d="M10 12H3.500M6.500 8.500l-3 3.500 3 3.500M14 12h6.500M17.500 8.500l3 3.500-3 3.500"/></symbol>
+    <symbol id="i-ranger" viewBox="0 0 24 24"><rect x="3.500" y="3.500" width="10" height="7" rx="1.800"/><rect x="16.500" y="3.500" width="4" height="7" rx="1.800"/><rect x="3.500" y="13.500" width="4" height="7" rx="1.800"/><rect x="10.500" y="13.500" width="10" height="7" rx="1.800"/></symbol>
+    <symbol id="i-presse" viewBox="0 0 24 24"><path d="M4 5h12v14H6.5A2.5 2.5 0 0 1 4 16.500zM16 9.500h4v7a2.500 2.500 0 0 1-2.500 2.500H16M7.500 9h5M7.500 12.500h5M7.500 16h3"/></symbol><symbol id="i-egal" viewBox="0 0 24 24"><path d="M3 12h4.500l2.500-2.500 4 5 2.500-2.500H21"/></symbol><symbol id="i-oeil" viewBox="0 0 24 24"><path d="M2.500 12S6 5.800 12 5.800 21.500 12 21.500 12 18 18.200 12 18.200 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-attention" viewBox="0 0 24 24"><path d="M12 4 2.800 19.500h18.400zM12 10v4M12 16.800v.1"/></symbol><symbol id="i-bas" viewBox="0 0 24 24"><path d="M6 9.500l6 6 6-6"/></symbol>
+    <symbol id="marque" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14.200" fill="none" stroke="currentColor" stroke-width="2.600"/><path d="M16 5.500l3.900 10.500h-7.800z" fill="var(--corail)"/><path d="M16 26.500l3.900-10.500h-7.800z" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<a class="passer" href="#contenu">Aller au contenu</a>
+
+<header class="haut-page" id="barre">
+  <a class="logo" href="#haut" aria-label="CaptenTDB, haut de page"><svg width="30" height="30" aria-hidden="true"><use href="#marque"/></svg>CaptenTDB</a>
+  <nav class="menu" aria-label="Menu">
+    <a href="#monde">Votre monde</a><a href="#apprendre">Leçons</a><a href="#jouer">S'entraîner</a><a href="#strategie">Règles</a><a href="#questions">Questions</a>
+  </nav>
+  <div class="acces"><a class="lien-connexion" href="#/connexion">Se connecter</a><a class="bouton petit" href="#/inscription">Commencer</a></div>
+</header>
+
+<main id="contenu">
+  <section class="scene" id="scene">
+    <div class="plateau" id="plateau" aria-hidden="true"><div class="etoiles"></div><div class="cadran-fond" id="cadran-fond"></div><button type="button" class="astre" id="astre" tabindex="-1"><i></i></button><div class="couche-dom" id="couche-dom"></div><div class="hote-3d" id="hote-scene"><div class="autour" id="autour" hidden><div class="prise-nord" id="touche-nord"></div><div class="ronfle" id="ronfle"><i>z</i><i>z</i><i>z</i></div></div></div><div class="invite" id="invite"><i></i><i></i></div></div>
+    <a class="parole" id="parole" href="#nord"></a>
+    <div class="actes">
+      <section class="acte ouverture" id="haut" data-barre="10,67,74">
+        <div class="pince"><div class="texte">
+          <h1><span class="ligne">Avant</span> <span class="ligne">d'investir,</span> <span class="ligne">entraînez-vous.</span></h1>
+          <p class="chapo"><span class="long">Choisissez votre monde, apprenez en jouant, testez vos idées avec 10 000 € fictifs. Sans risquer un euro.</span><span class="court">Crypto, actions, or : sans risquer un euro.</span></p>
+          <p class="gestes"><a class="bouton" href="#/inscription">Commencer gratuitement</a><a class="bouton clair entrer" href="#/accueil">Visiter le site</a></p>
+        </div></div>
+      </section>
+
+      <section class="acte" id="monde" data-barre="43,63,184">
+        <div class="nappe" id="nappe" aria-hidden="true"></div>
+        <div class="pince"><div class="texte">
+          <h2>Quel est votre monde ?</h2>
+          <p>Choisissez ce qui vous attire. Vos marchés, vos leçons et vos alertes s'adaptent à vous.<span class="plus-long"> Et vous en changez quand vous voulez.</span></p>
+          <div class="mondes" id="mondes" role="group" aria-label="Choisissez votre monde"></div>
+          <p class="monde-dit" id="monde-dit" aria-live="polite"></p>
+          <p class="gestes"><a class="bouton ivoire" href="#/inscription">Créer mon monde</a></p>
+        </div></div>
+      </section>
+
+      <section class="acte clair a-droite" id="apprendre" data-barre="205,229,229" data-clair>
+        <div class="pince"><div class="texte">
+          <h2>Une leçon tient dans une pause café.</h2>
+          <p>Des graphiques à manipuler, les mots difficiles expliqués, une question pour vérifier. Trois minutes pour l'essentiel, douze pour la leçon entière.</p>
+          <p class="fait"><b>37 leçons</b>, du premier graphique au plan de trading complet. Avec un compte, vous reprenez là où vous vous étiez arrêté.</p>
+          <p class="gestes"><a class="lien-fort" href="#/lecon/1">Lire la première, sans compte<svg width="20" height="20" aria-hidden="true"><use href="#i-fleche"/></svg></a></p>
+        </div></div>
+      </section>
+
+      <section class="acte" id="jouer" data-barre="6,40,44">
+        <div class="pince"><div class="texte">
+          <h2>À vous : ça monte,<br>ou ça baisse ?</h2>
+          <div class="jeu" id="jeu">
+            <div class="tete-jeu"><ol class="manches" id="manches" aria-label="Vos réponses"></ol><button type="button" class="rejouer" id="rejouer" hidden><svg width="20" height="20" aria-hidden="true"><use href="#i-rejouer"/></svg><span>Rejouer</span></button></div>
+            <div class="propos" id="propos" role="status" aria-live="polite"></div>
+            <div class="actions-jeu" id="actions-jeu">
+              <div class="choix" id="choix">
+                <button type="button" class="pari hausse" data-pari="hausse"><svg width="24" height="24" aria-hidden="true"><use href="#i-monte"/></svg>Ça monte</button>
+                <button type="button" class="pari baisse" data-pari="baisse"><svg width="24" height="24" aria-hidden="true"><use href="#i-baisse"/></svg>Ça baisse</button>
+              </div>
+              <div class="suite-jeu" id="suite-jeu" hidden></div>
+            </div>
+          </div>
+        </div></div>
+      </section>
+
+      <section class="acte clair a-droite" id="strategie" data-barre="233,223,203" data-clair>
+        <div class="pince"><div class="texte">
+          <h2>Créez votre stratégie. Testez-la.</h2>
+          <p>Nord vous guide en quelques questions, ou vous réglez tout à la main. Elle est ensuite rejouée sur cinq ans de prix, frais compris. Un bon résultat passé ne promet rien pour la suite.</p>
+          <p class="fait">Puis Nord la relit plusieurs fois par jour, et vous prévient quand vos conditions sont réunies. Rien n'est acheté à votre place.</p>
+          <p class="gestes"><a class="lien-fort" href="#/inscription">Créer ma première stratégie<svg width="20" height="20" aria-hidden="true"><use href="#i-fleche"/></svg></a></p>
+        </div></div>
+      </section>
+    </div>
+  </section>
+
+  <section class="tout" id="tout" data-barre="245,242,234" data-clair>
+    <div class="large">
+      <div class="tout-tete">
+        <div>
+          <h2>Tout est à un clic.</h2>
+          <p class="intro">Un compte gratuit ouvre tout ce qui suit. Touchez, tirez, glissez : tout répond.</p>
+        </div>
+      </div>
+      <div class="vives" id="vives"></div>
+      <div class="cases" id="cases"></div>
+    </div>
+  </section>
+
+  <section class="nord" id="nord" data-barre="10,59,64">
+    <div class="hote-3d" id="hote-nord" aria-hidden="true"></div>
+    <div class="large">
+      <div class="causer">
+        <h2>Vous bloquez ? Demandez à Nord.</h2>
+        <div class="fil" id="fil" role="group" aria-label="Conversation avec Nord"></div>
+        <p class="invisible" id="annonce" role="status" aria-live="polite"></p>
+        <form class="demande" id="demande">
+          <label class="invisible" for="question">Votre question à Nord</label>
+          <input id="question" name="question" type="text" maxlength="400" autocomplete="off" enterkeyhint="send" placeholder="Posez votre question">
+          <button type="submit" class="envoi" aria-label="Envoyer la question"><svg width="22" height="22" aria-hidden="true"><use href="#i-envoyer"/></svg></button>
+        </form>
+        <div class="idees" id="idees">
+          <button type="button">Par où je commence ?</button>
+          <button type="button">C'est quoi, un stop ?</button>
+          <button type="button">Je peux perdre de l'argent ?</button>
+          <button type="button">Bitcoin ou actions ?</button>
+        </div>
+        <p class="mention" id="mention-nord">Nord explique. C'est toujours vous qui décidez.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="serieux" id="questions" data-barre="255,255,255" data-clair>
+    <div class="coffre">
+      <div class="hote-3d" id="hote-zero" aria-hidden="true"></div>
+      <div class="large zero">
+        <h2>Votre argent reste chez vous.</h2>
+        <p class="zero-geant entre"><b id="piece">0 €</b><span>C'est ce que vous risquez ici.</span></p>
+        <dl class="promesses">
+          <div><dt>Rien à déposer.</dt><dd>Aucun argent réel n'entre sur le site. Vous n'en versez pas, vous n'en perdez pas.</dd></div>
+          <div><dt>Personne ne gagne à vous faire trader.</dt><dd>Pas de publicité, pas de commission, aucun lien vers un courtier.</dd></div>
+          <div><dt>Vos données restent les vôtres.</dt><dd>Jamais vendues, et vous pouvez tout effacer. Un seul cookie, pour vous garder connecté.</dd></div>
+        </dl>
+      </div>
+    </div>
+    <div class="large">
+      <div class="faq">
+        <div class="faq-tete"><h3>Avant de commencer.</h3><a class="lien-nord" href="#nord"><span class="mini" data-mini aria-hidden="true"></span>Poser votre question à Nord</a></div>
+        <div class="faq-liste">
+        <details open><summary>C'est vraiment gratuit ?</summary><p>Oui. Le compte gratuit ouvre tout le site : les leçons, le simulateur, vos règles, Nord et la communauté. Aucune carte bancaire ne vous est demandée. Un abonnement Premium est prévu plus tard ; il n'est pas encore ouvert.</p></details>
+        <details><summary>Je n'y connais rien. Par où commencer ?</summary><p>Par la <a href="#/lecon/1">leçon 1, « Comment lire un graphique »</a>. Trois minutes suffisent pour l'essentiel, et elle se lit sans compte. Avec un compte, le site vous propose la suivante, et vous reprenez là où vous vous étiez arrêté, sur téléphone comme sur ordinateur.</p></details>
+        <details><summary>Est-ce que je peux perdre de l'argent ?</summary><p>Pas ici : vous vous entraînez avec 10 000 € fictifs, aux vrais prix du marché (avec 15 à 30 minutes de retard selon la Bourse). En vrai, trader comporte un risque de perte en capital, et vous l'apprendrez dès les premières leçons.</p></details>
+        <details><summary>Ma stratégie achète-t-elle à ma place ?</summary><p>Non. Vous fixez vos règles, le site les teste sur les prix des années passées, puis il vous prévient quand vos conditions sont réunies. C'est toujours vous qui décidez. Un bon résultat passé ne promet rien pour la suite.</p></details>
+        <details><summary>J'ai déjà une application pour investir. À quoi ça me sert ?</summary><p>À essayer avant. Vous testez une idée sur les prix des années passées, puis avec 10 000 € fictifs. Aucun ordre réel ne part d'ici : si l'idée était mauvaise, elle ne vous a rien coûté.</p></details>
+        <details><summary>Est-ce un conseil en investissement ?</summary><p>Non. CaptenTDB est une plateforme éducative : ses analyses sont des exemples à étudier, pas des recommandations personnelles. Elle n'est pas agréée par l'AMF.</p></details>
+        <details><summary>Qui est derrière, et comment le site gagne-t-il de l'argent ?</summary><p>L'éditeur est présenté dans les <a target="_blank" rel="noopener" href="https://captentdb.fr/mentions-legales">mentions légales</a>. Aujourd'hui, le site ne gagne rien sur vous : pas de publicité, pas de commission, aucun lien vers un courtier. Un abonnement Premium est prévu plus tard.</p></details>
+        <details><summary>Que faut-il pour s'inscrire ?</summary><p>Un pseudo, une adresse e-mail, un mot de passe, et avoir 18 ans. Votre compte marche tout de suite. Sur téléphone, vous pouvez ajouter CaptenTDB à votre écran d'accueil et l'ouvrir comme une application.</p></details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="fin" id="commencer" data-barre="255,107,69" data-clair data-corail>
+    <div class="hote-3d" id="hote-fin" aria-hidden="true"></div>
+    <div class="large">
+      <h2>Prenez le bon cap.</h2>
+      <p>Un pseudo, un e-mail, un mot de passe. Votre compte marche tout de suite.</p>
+      <p class="gestes"><a class="bouton encre" href="#/inscription" id="cible-fin">Créer mon compte gratuit</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="pied" data-barre="6,40,44">
+  <div class="large">
+    <a class="logo" href="#haut"><svg width="26" height="26" aria-hidden="true"><use href="#marque"/></svg>CaptenTDB</a>
+    <nav aria-label="Informations légales"><a target="_blank" rel="noopener" href="https://captentdb.fr/mentions-legales">Mentions légales</a><a target="_blank" rel="noopener" href="https://captentdb.fr/cgu">Conditions d'utilisation</a><a target="_blank" rel="noopener" href="https://captentdb.fr/cgv">Conditions de vente</a><a target="_blank" rel="noopener" href="https://captentdb.fr/politique-de-confidentialite">Confidentialité</a><button type="button" id="reglage-anim">Animations : complètes</button></nav>
+    <p>Plateforme éducative. Rien ici n'est un conseil en investissement. Trader en vrai comporte un risque de perte en capital. Les montants et les prix montrés sur cette page sont des exemples.</p>
+  </div>
+</footer>
+
+<nav class="dock" id="dock" aria-label="Accès direct">
+  <span class="dock-marque" id="dock-marque" aria-hidden="true"></span>
+  <a href="#apprendre" data-cible="apprendre"><svg width="24" height="24" aria-hidden="true"><use href="#i-livre"/></svg><span>Apprendre</span></a>
+  <a href="#jouer" data-cible="jouer"><svg width="24" height="24" aria-hidden="true"><use href="#i-courbe"/></svg><span>S'entraîner</span></a>
+  <a href="#nord" data-cible="nord" class="dock-nord"><span class="mini" data-mini aria-hidden="true"></span><span>Nord</span></a>
+  <a href="#strategie" data-cible="strategie"><svg width="24" height="24" aria-hidden="true"><use href="#i-regles"/></svg><span>Règles</span></a>
+  <a href="#tout" data-cible="tout"><svg width="24" height="24" aria-hidden="true"><use href="#i-grille"/></svg><span>Tout</span></a>
+  <a class="bouton petit dock-compte" href="#/inscription">Commencer</a>
+</nav>
+
+<div class="hote-3d hote-tout" id="hote-tout" aria-hidden="true"></div>
+
+<dialog class="fiche" id="fiche" aria-labelledby="fiche-titre">
+  <div class="fiche-dedans" id="fiche-dedans">
+    <div class="fiche-image" id="fiche-image" aria-hidden="true"></div>
+    <div class="fiche-corps">
+      <h3 id="fiche-titre" tabindex="-1"></h3>
+      <p id="fiche-texte"></p>
+      <ul id="fiche-points"></ul>
+      <div class="gestes"><a class="bouton" id="fiche-lien" href="#/inscription">Ouvrir</a><button type="button" class="bouton clair" id="fiche-nord"><span class="mini" data-mini aria-hidden="true"></span>Demander à Nord</button></div>
+      <a class="fiche-deja" id="fiche-deja" href="#/connexion">J'ai déjà un compte</a>
+    </div>
+  </div>
+  <button type="button" class="fermer" id="fiche-fermer" aria-label="Fermer"><svg width="22" height="22" aria-hidden="true"><use href="#i-croix"/></svg></button>
+</dialog>
+
+<div class="ecran" id="ecran" hidden>
+  <div class="film" id="film">
+
+    <div class="vue vue-accueil" id="vue-accueil"></div>
+
+    <div class="vue vue-monde" id="vue-monde"></div>
+
+    <div class="vue vue-lecon">
+      <div class="l-tete"><svg width="24" height="24"><use href="#i-retour"/></svg><span class="l-jauge"><i></i><i></i><i class="ici"></i><i></i><i></i><i></i></span><small>14 min</small></div>
+      <p class="l-chapitre">Leçon 7</p>
+      <h4>Gérer son risque</h4>
+      <p class="l-texte">Avant d'acheter, décidez où vous sortez si vous avez tort. Ce prix s'appelle le <mark>stop</mark>.</p>
+      <svg class="l-dessin" viewBox="0 0 342 178"><rect width="342" height="178" rx="20" fill="#E3F0EF"/><path d="M0 128 H342" stroke="#B4233A" stroke-width="2" stroke-dasharray="6 6"/><rect x="256" y="112" width="70" height="28" rx="14" fill="#B4233A"/><text x="291" y="131" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">Stop</text><path class="l-prix" d="M16 96 L44 82 L66 92 L92 64 L118 74 L142 52 L166 66 L188 58 L206 84 L222 78 L236 112 L246 128" fill="none" stroke="#062226" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/><circle cx="92" cy="64" r="8" fill="#FF6B45"/><text x="92" y="44" text-anchor="middle" font-size="14" font-weight="700" fill="#062226">Achat</text><circle cx="246" cy="128" r="8" fill="#062226"/></svg>
+      <div class="l-mot"><i class="n-rond" data-plat></i><span><b>Stop</b> Un ordre de sortie posé d'avance. Si le prix descend jusque-là, vous sortez.</span></div>
+      <p class="l-question">Le prix touche votre stop. Que&nbsp;se&nbsp;passe&#8209;t&#8209;il ?</p>
+      <div class="l-choix"><span>J'attends que ça remonte</span><span class="juste">Je sors, à la perte prévue<svg width="22" height="22"><use href="#i-coche"/></svg></span><span>Le site achète plus bas</span></div>
+      <span class="l-suite">Continuer</span>
+    </div>
+
+    <div class="vue vue-jeu">
+      <div class="j-tete"><span><small>Courbe d'exemple</small><b id="j-titre">Et maintenant ?</b></span><span class="j-prix"><b id="j-prix">104,20</b><small id="j-var">&nbsp;</small></span></div>
+      <svg class="j-graphe" id="j-graphe" viewBox="0 0 342 560" aria-hidden="true"></svg>
+      <div class="j-indice" id="j-indice"></div>
+      <div class="j-boutons"><button type="button" tabindex="-1" class="pari hausse" data-pari="hausse"><svg width="24" height="24"><use href="#i-monte"/></svg>Ça monte</button><button type="button" tabindex="-1" class="pari baisse" data-pari="baisse"><svg width="24" height="24"><use href="#i-baisse"/></svg>Ça baisse</button></div>
+    </div>
+
+    <div class="vue vue-strategie">
+      <div class="s-tete"><span><small>Ma stratégie</small><b>Acheter un creux</b></span><span class="s-actif">Active</span></div>
+      <div class="s-regles">
+        <p>J'achète si le <i>RSI</i> remonte à <i>30</i></p>
+        <p>Je vends à <i class="plus">+4,2 %</i></p>
+        <p>Je sors à <i class="moins">−1,5 %</i></p>
+        <p>Je risque <i>1 %</i> par position</p>
+      </div>
+      <div class="s-test">
+        <div class="s-test-tete"><b>Rejouée sur 5 ans</b><small>Données d'exemple</small></div>
+        <svg viewBox="0 0 310 130" preserveAspectRatio="none"><path d="M0 73 L30 60.600 L56 41.700 L82 87.200 L110 122 L140 97.200 L168 68.200 L196 82.100 L224 45.200 L252 22.200 L280 34.300 L310 8" fill="none" stroke="#9FB3B4" stroke-width="2.500" stroke-dasharray="5 5"/><path class="s-courbe" d="M0 73 L30 65.300 L56 57.900 L82 68.800 L110 83 L140 76.500 L168 63.500 L196 65.900 L224 48.200 L252 35.800 L280 29 L310 18.600" fill="none" stroke="#FF6B45" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg>
+        <dl><div><dt>Résultat</dt><dd class="plus">+18,4 %</dd></div><div><dt>Pire recul</dt><dd>−8,1 %</dd></div><div><dt>Acheter et garder</dt><dd>+22,0 %, recul −24,6 %</dd></div></dl>
+      </div>
+      <div class="s-actifs" id="s-actifs"></div>
+      <div class="s-veille"><i class="n-rond" data-plat></i><span><b>Nord surveille 3 actifs</b><small>Dernière vérification à 14&nbsp;h&nbsp;20</small></span></div>
+      <div class="s-notif" id="s-notif"><i class="n-rond" data-plat></i><span><b>Vos conditions sont réunies</b><small id="s-notif-mot"></small></span></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="espace" id="espace" hidden></div>
+
+<style>/*POLICES*/</style>
+<script type="module" src="app.js"></script>
