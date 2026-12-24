@@ -1,11 +1,17 @@
-// Se connecter, ou créer son compte en quelques petites questions. Rien n'est envoyé : c'est une maquette, et elle le dit.
+// Se connecter, ou créer son compte en quelques petites questions.
+// Sur la page seule, rien n'est envoyé : c'est une maquette, et elle le dit. Sur le site, c'est la vraie porte.
 import { $, $$, esc, poser, calme, attendre, typo, borne, relayer } from './commun.js';
 import { horloge } from '../moment.js';
 import { icone } from '../cases.js';
 import { MONDES, monde } from '../mondes.js';
-import { nouveau, ancien, relire, garder } from './compte.js';
+import { nouveau, ancien, relire, garder, regler, rangement } from './compte.js';
 import { levier, monterLevier, rythmeDe } from './rythme.js';
-import { SITE } from '../adresses.js';
+import { SITE, seule, connecte, choisirBase, pageDuSite } from '../adresses.js';
+import { login, register, logout } from '../../lib/auth.ts';
+import { VERSION_CGU } from '../../lib/legal.ts';
+import { appeler, envoyer } from '../donnees/reseau.js';
+import { compte } from '../donnees/compte.js';
+import { lireBougies } from '../donnees/cours.js';
 
 // Les réponses déjà données, gardées jusqu'à la création du compte. Jamais l'e-mail, le mot de passe ni les deux cases.
 const CLE = 'captentdb-inscription'; let brouillon = null, courante = 0;
@@ -15,44 +21,77 @@ function reprendre() {
   if (brouillon) return brouillon; try { const b = JSON.parse(sessionStorage.getItem(CLE)); if (b && Array.isArray(b.mondes)) brouillon = { k: borne(b.k | 0, 0, 5), mondes: b.mondes.filter((x) => MONDES.some((m) => m.id === x)), pseudo: String(b.pseudo ?? '').slice(0, 18), niveau: borne(b.niveau | 0, 0, 2), rythme: rythmeDe(b).id, but: BUTS.some(([v]) => v === b.but) ? b.but : 'comprendre' }; } catch { /* tant pis */ } return brouillon;
 }
 const NOTE = '<p class="maquette-note">Ceci est une maquette : l’e-mail et le mot de passe ne partent nulle part, et ne sont pas gardés. N’écrivez pas les vrais.</p>';
-const SEUILS = [['8 caractères', (m) => m.length >= 8], ['une lettre', (m) => /[a-zà-ÿ]/i.test(m)], ['un chiffre', (m) => /\d/.test(m)]];
-const champ = (id, nom, val, plus = '') => `<label class="champ" for="${id}"><span>${nom}</span><input id="${id}" value="${esc(val)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" ${plus}></label>`;
-const secret = (id, val) => `<div class="champ-secret">${champ(id, 'Mot de passe', val, 'class="secret" maxlength="40"')}<button type="button" class="voir" aria-pressed="false" aria-controls="${id}">Voir</button></div>`;
+// les mêmes règles que le serveur : une lettre sans accent, un chiffre, huit caractères, et pas plus de 72 octets
+const SEUILS = [['8 caractères', (m) => m.length >= 8 && new Blob([m]).size <= 72], ['une lettre', (m) => /[a-z]/i.test(m)], ['un chiffre', (m) => /\d/.test(m)]], MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const champ = (id, nom, val, plus = '') => `<label class="champ" for="${id}"><span>${nom}</span><input id="${id}" value="${esc(val)}" autocapitalize="off" autocorrect="off" spellcheck="false" ${plus}${/autocomplete=/.test(plus) ? '' : ' autocomplete="off" data-1p-ignore data-lpignore="true"'}></label>`;
+const adresse = (id, val, sorte) => champ(id, 'E-mail', val, `type="email" inputmode="email" maxlength="${seule ? 80 : 254}"${seule ? '' : ` name="email" autocomplete="${sorte}"`}`);
+const secret = (id, val, sorte) => `<div class="champ-secret">${champ(id, 'Mot de passe', val, seule ? 'class="secret" maxlength="40"' : `type="password" name="password" maxlength="72" autocomplete="${sorte}"`)}<button type="button" class="voir" aria-pressed="false" aria-controls="${id}">Voir</button></div>`;
 const tete = (mot) => `<div class="entree-tete"><i class="place-nord" data-pose="derriere"></i><p class="mot-nord" aria-live="polite">${mot}</p></div>`;
+
+const accordee = (nom, oui, texte) => `<label class="case-accord"><input type="checkbox" name="${nom}"${oui ? ' checked' : ''}><i>${icone('coche')}</i><span>${texte}</span></label>`, RESTE = 'Rester connecté sur cet appareil';
+// un refus du serveur porte sa phrase ; tout le reste, c'est la connexion qui a coupé
+const phraseDe = (e) => (typeof e.code === 'string' || typeof e.status === 'number' || typeof e.statut === 'number' ? e.message : 'La connexion a coupé. Réessayez dans un instant.');
+const occuper = (f, oui) => { const b = $('.bouton[type="submit"]', f); if (!b) return; if (oui) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy'); f.classList.toggle('occupe', oui); };
 
 // Nord ne regarde pas le mot de passe. Enfin, presque.
 function brancherSecret(r, ctx, id) {
   const c = $('#' + id, r), v = $('.voir', r); let vu = false;
   c.addEventListener('focus', () => { if (!vu) { ctx.humeur('cache', 1, 1e9); ctx.mot('Je ne regarde pas.'); } });
   c.addEventListener('blur', () => { if (!vu) { ctx.humeur('calme'); } });
-  v.addEventListener('click', () => { vu = !vu; v.setAttribute('aria-pressed', vu); v.textContent = vu ? 'Cacher' : 'Voir'; c.classList.toggle('secret', !vu); ctx.humeur(vu ? 'guette' : 'cache', 1, 1e9); ctx.mot(vu ? 'Oh, pardon.' : 'Je ne regarde pas.'); c.focus({ preventScroll: true }); });
+  v.addEventListener('click', () => { vu = !vu; v.setAttribute('aria-pressed', vu); v.textContent = vu ? 'Cacher' : 'Voir'; if (seule) c.classList.toggle('secret', !vu); else c.type = vu ? 'text' : 'password'; ctx.humeur(vu ? 'guette' : 'cache', 1, 1e9); ctx.mot(vu ? 'Oh, pardon.' : 'Je ne regarde pas.'); c.focus({ preventScroll: true }); });
 }
 // où est le curseur dans le champ ? Nord le suit des yeux
 const mesure = document.createElement('canvas').getContext('2d');
 function suivreFrappe(r, ctx) {
-  const vise = (c) => { if (!c.matches('input:not([type="checkbox"])')) return; const b = c.getBoundingClientRect(), st = getComputedStyle(c); mesure.font = st.font; ctx.viser([b.left + parseFloat(st.paddingLeft) + Math.min(b.width - 30, mesure.measureText(c.value.slice(0, c.selectionStart ?? c.value.length)).width), b.top + b.height / 2]); };
+  const vise = (c) => { if (!c.matches('input:not([type="checkbox"]),textarea')) return; if (c.matches('textarea')) { const b = c.getBoundingClientRect(); ctx.viser([b.left + b.width / 2, b.top + b.height / 2]); return; } const b = c.getBoundingClientRect(), st = getComputedStyle(c); mesure.font = st.font; ctx.viser([b.left + parseFloat(st.paddingLeft) + Math.min(b.width - 30, mesure.measureText((c.type === 'password' ? '•'.repeat(c.value.length) : c.value).slice(0, c.selectionStart ?? c.value.length)).width), b.top + b.height / 2]); };
   r.addEventListener('focusin', (e) => vise(e.target)); r.addEventListener('input', (e) => vise(e.target)); r.addEventListener('focusout', () => ctx.viser(null));
 }
 const refuser = (el, ctx) => { ctx.humeur('peine', 1, 1.4); if (!calme.matches) el.animate([0, -9, 8, -5, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 380 }); };
 
+// Le compte arrive du serveur, puis la porte s'ouvre. Où l'on voulait aller : un endroit de l'espace, ou une autre page du site.
+async function entrerChezSoi(ctx, vers) { if (compte.la() && !compte.sien()) compte.oublier(); await (compte.la() ? compte.relire() : compte.charger()); const page = pageDuSite(vers); if (page) { location.assign(page); return; } choisirBase(true); ctx.ouvrir(compte.c); ctx.aller(vers || 'accueil', { arrivee: true, remplace: true }); }
+const carte = (h, corps, plus = '') => `<div class="entree-pile">${tete(h[1])}<form class="carte-entree" novalidate><h1 tabindex="-1">${h[0]}</h1>${corps}</form>${plus}</div>`;
+// la session est déjà ouverte : on ne redemande rien
+const DEJA = () => carte(['Vous êtes déjà connecté.', 'Je vous reconnais.'], '<p class="entree-dit">Votre espace vous attend.</p><p class="erreur" role="alert" hidden></p><button class="bouton plein-large" type="submit"><span>Ouvrir mon espace</span></button><p class="entree-bas seul"><button type="button" class="lien-simple" data-changer-compte>Changer de compte</button></p>');
+function monterDeja(r, ctx, vers) {
+  const f = $('form', r), err = $('.erreur', r); setTimeout(() => ctx.humeur('salue'), calme.matches ? 0 : 520);
+  f.addEventListener('submit', async (e) => { e.preventDefault(); if (f.classList.contains('occupe')) return; err.hidden = true; occuper(f, true); try { await entrerChezSoi(ctx, vers); } catch (x) { occuper(f, false); if (!connecte()) { ctx.rafraichir(); ctx.mot('Reconnectez-vous,\nça faisait longtemps.'); return; } err.textContent = typo(phraseDe(x)); err.hidden = false; refuser(f, ctx); } });
+  $('[data-changer-compte]', r).addEventListener('click', async () => { await compte.vider().catch(() => {}); await logout(); compte.oublier(); ctx.rafraichir(); });
+}
+// Un compte suspendu n'ouvre plus rien, sauf une chose : écrire à l'équipe, et lire ce qu'elle répond.
+function suspendu(f, ctx, motif, mail, mdp) {
+  const quand = (t) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(t)).replace(/(\d\d):(\d\d)/, '$1 h $2');
+  let passe = '', fil = null; const lire = async () => { if (!passe) passe = (await appeler('/api/community/messages-equipe/acces', { methode: 'POST', corps: { email: mail, password: mdp } })).access_token; fil = (await appeler('/api/community/messages-equipe', { passe })).conversations.find((x) => x.etat === 'ouverte') || null; };
+  poser(f, `<h1 tabindex="-1">Votre compte est suspendu.</h1><p class="entree-dit">${esc(motif.replace(/^Ce compte est suspendu\.\s*/, '')) || 'L’équipe a fermé ce compte pour le moment.'}</p><ol class="entree-fil" hidden></ol><label class="champ long" for="s-texte"><span>Votre message à l’équipe</span><textarea id="s-texte" rows="4" maxlength="2000"></textarea></label><p class="erreur" role="alert" hidden></p><p class="entree-ok" role="status" hidden></p><button class="bouton plein-large" type="submit"><span>Écrire à l’équipe</span></button><p class="entree-bas seul"><button type="button" class="lien-simple" data-retour-connexion>Retour à la connexion</button></p>`);
+  const champ1 = $('textarea', f), err = $('.erreur', f), ok = $('.entree-ok', f), montrer = () => { const l = $('.entree-fil', f), m = fil ? fil.messages.slice(-6) : []; l.hidden = !m.length; poser(l, m.map((x) => `<li class="${x.de === 'moi' ? 'moi' : 'equipe'}"><b>${x.de === 'moi' ? 'Vous' : 'L’équipe'}</b><small>${quand(x.le)}</small><p>${esc(x.texte)}</p></li>`).join('')); };
+  ctx.humeur('peine', 1, 2); ctx.mot('On peut en parler.'); $('h1', f).focus({ preventScroll: true }); lire().then(montrer, () => { /* on réessaiera au moment d'écrire */ });
+  $('[data-retour-connexion]', f).addEventListener('click', () => ctx.rafraichir());
+  return async () => { const texte = champ1.value.trim(); ok.hidden = err.hidden = true; if (!texte) { err.textContent = 'Écrivez d’abord votre message.'; err.hidden = false; champ1.focus(); return; } occuper(f, true); try { if (!passe) await lire(); await envoyer('/api/community/messages-equipe', { texte, ...(fil ? { id: fil.id } : { sujet: 'Compte suspendu' }) }, { passe }); champ1.value = ''; ok.textContent = 'C’est envoyé. La réponse s’affichera ici : revenez vous connecter pour la lire.'; ok.hidden = false; ctx.humeur('joie'); await lire().then(montrer, () => {}); } catch (x) { err.textContent = typo(phraseDe(x)); err.hidden = false; refuser(f, ctx); } occuper(f, false); };
+}
+
 export const connexion = {
-  explique: () => 'C’est une maquette : rien n’est envoyé, rien n’est gardé.',
+  explique: () => (seule ? 'C’est une maquette : rien n’est envoyé, rien n’est gardé.' : 'Votre e-mail, votre mot de passe,\net c’est ouvert.'),
   titre: 'Se connecter', sortie: ['Retour à la présentation', 'Retour'], plein: true, nu: true, classe: 'entree', monde: () => null,
-  bande: () => `<div class="entree-pile">${tete('Vous m’avez manqué.')}
-    <form class="carte-entree" novalidate><h1 tabindex="-1">Vous revoilà !</h1>
-      ${champ('c-mail', 'E-mail', 'camille@exemple.fr', 'type="email" inputmode="email" maxlength="80"')}${secret('c-mdp', 'maquette1')}
-      <p class="erreur" role="alert" hidden></p>
+  bande: () => (!seule && connecte() ? DEJA() : carte(['Vous revoilà !', 'Vous m’avez manqué.'], `${adresse('c-mail', seule ? 'camille@exemple.fr' : '', 'username')}${secret('c-mdp', seule ? 'maquette1' : '', 'current-password')}
+      ${seule ? '' : accordee('reste', false, RESTE)}<p class="erreur" role="alert" hidden></p>
       <button class="bouton plein-large" type="submit"><span>Entrer dans mon monde</span></button>
-      <p class="entree-bas"><button type="button" class="lien-simple" data-oubli>Mot de passe oublié ?</button><button type="button" class="lien-simple" data-vers="inscription">Créer mon compte</button></p>
-      ${NOTE}</form></div>`,
-  monter(r, ctx, vers = 'accueil') { // connexion/regles : une fois entré, on arrive là où l'on voulait aller
-    const f = $('form', r), err = $('.erreur', r), mail = $('#c-mail', r), mdp = $('#c-mdp', r); brancherSecret(r, ctx, 'c-mdp'); suivreFrappe(r, ctx); setTimeout(() => ctx.humeur('salue'), calme.matches ? 0 : 520);
-    $('[data-oubli]', r).addEventListener('click', () => { ctx.mot('Un lien par e-mail, et c’est réparé.'); ctx.humeur('montre', -1); });
+      <p class="entree-bas">${seule ? '<button type="button" class="lien-simple" data-oubli>Mot de passe oublié ?</button>' : '<a class="lien-simple" href="/forgot-password">Mot de passe oublié ?</a>'}<button type="button" class="lien-simple" data-vers="inscription">Créer mon compte</button></p>
+      ${seule ? NOTE : ''}`)),
+  monter(r, ctx, ...ou) { // connexion/regles : une fois entré, on arrive là où l'on voulait aller
+    const vers = ou.join('/'); if (!seule && connecte()) { monterDeja(r, ctx, vers); return; }
+    const f = $('form', r), err = $('.erreur', r), mail = $('#c-mail', r), mdp = $('#c-mdp', r); let ecrire1 = null; brancherSecret(r, ctx, 'c-mdp'); suivreFrappe(r, ctx); setTimeout(() => ctx.humeur('salue'), calme.matches ? 0 : 520);
+    $('[data-oubli]', r)?.addEventListener('click', () => { ctx.mot('Un lien par e-mail, et c’est réparé.'); ctx.humeur('montre', -1); });
+    const reprocher = (dit, el) => { err.hidden = false; err.textContent = typo(dit); if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } refuser(f, ctx); };
     f.addEventListener('submit', async (e) => {
-      e.preventDefault(); if (f.dataset.va) return; const faute = !/^\S+@\S+\.\S+$/.test(mail.value) ? ['Il manque quelque chose à cette adresse.', mail] : mdp.value.length < 8 ? ['Le mot de passe fait au moins 8 caractères.', mdp] : null;
-      err.hidden = !faute; if (faute) { err.textContent = typo(faute[0]); faute[1].setAttribute('aria-invalid', 'true'); faute[1].focus(); refuser(f, ctx); return; }
-      f.dataset.va = 1; mdp.blur(); const b = $('.bouton', f); b.classList.add('fait'); b.innerHTML = icone('coche') + '<span class="invisible">C’est bon</span>'; ctx.humeur('joie'); ctx.mot('On y va !'); await attendre(calme.matches ? 0 : 760);
-      ctx.ouvrir(relire() || ancien(ctx.mondeChoisi() || 'crypto')); ctx.aller(vers, { arrivee: true, remplace: true }); // Retour ne repasse pas par la connexion
+      e.preventDefault(); if (f.dataset.va || f.classList.contains('occupe')) return; if (ecrire1) { ecrire1(); return; } err.hidden = true;
+      if (!MAIL.test(mail.value.trim())) { reprocher('Il manque quelque chose à cette adresse.', mail); return; } if (seule ? mdp.value.length < 8 : !mdp.value) { reprocher(seule ? 'Le mot de passe fait au moins 8 caractères.' : 'Il manque votre mot de passe.', mdp); return; }
+      if (!seule) {
+        occuper(f, true); try { compte.oublier(); await login(mail.value.trim(), mdp.value, !!$('[name="reste"]', f)?.checked); } catch (x) { occuper(f, false); if (x.code === 'suspendu') { ecrire1 = suspendu(f, ctx, x.message, mail.value.trim(), mdp.value); return; } reprocher(phraseDe(x), x.code === 'identifiants' ? mdp : null); return; }
+        try { await compte.charger(); } catch (x) { occuper(f, false); reprocher(phraseDe(x)); return; } occuper(f, false);
+      }
+      f.dataset.va = 1; mdp.blur(); const b = $('.bouton', f); b.classList.add('fait'); b.innerHTML = icone('coche') + '<span class="invisible">C’est bon</span>'; ctx.humeur('joie'); ctx.mot('On y va !'); await attendre(calme.matches ? 0 : seule ? 760 : 420);
+      if (!seule) { await entrerChezSoi(ctx, vers).catch((x) => { delete f.dataset.va; b.classList.remove('fait'); poser(b, '<span>Entrer dans mon monde</span>'); reprocher(phraseDe(x)); }); return; }
+      ctx.ouvrir(relire() || ancien(ctx.mondeChoisi() || 'crypto')); ctx.aller(vers || 'accueil', { arrivee: true, remplace: true }); // Retour ne repasse pas par la connexion
     });
     f.addEventListener('input', (e) => { e.target.removeAttribute('aria-invalid'); err.hidden = true; });
   },
@@ -66,7 +105,7 @@ const rangee = (nom, i, t, d, oui) => `<label class="choix-ligne"><input type="r
 // un prénom : de deux à dix-huit caractères, comme « Jo » ou « L’ami »
 export const nomValable = (t) => /^[A-Za-zÀ-ÿ0-9_.\-'’ ]{2,18}$/.test(t.trim()) && /[A-Za-zÀ-ÿ0-9]/.test(t), MANQUE_NOM = 'De 2 à 18 lettres ou chiffres.';
 // Le rythme se demande à qui a déjà commencé. Pour qui débute, on part sur quelques semaines ; il se change quand on veut.
-const sautee = (q, n) => ETAPES[n]?.id === 'rythme' && !q.niveau, apres = (q, n, sens) => (sautee(q, n + sens) ? n + 2 * sens : n + sens), posees = (q) => ETAPES.map((_, i) => i).filter((i) => !sautee(q, i));
+const sautee = (q, n) => (ETAPES[n]?.id === 'rythme' && !q.niveau) || (!!q.complete && (ETAPES[n]?.id === 'clefs' || ETAPES[n]?.id === 'accord')), apres = (q, n, sens) => (sautee(q, n + sens) ? n + 2 * sens : n + sens), posees = (q) => ETAPES.map((_, i) => i).filter((i) => !sautee(q, i)), derniere = (q) => posees(q)[posees(q).length - 1];
 const ETAPES = [
   { id: 'monde', mot: 'Choisissez ce qui\nvous attire.', h: 'Quel est votre monde ?', d: 'Un seul ou plusieurs. Tout se change plus tard.',
     corps: (q) => `<div class="tuiles-monde">${MONDES.map((m) => `<label style="--c:${m.couleur};--cc:${m.clair}"><input type="checkbox" name="monde" value="${m.id}"${q.mondes.includes(m.id) ? ' checked' : ''}><i>${icone(m.id)}</i><b>${m.id === 'or' ? 'Or et matières' : m.nom}</b></label>`).join('')}<button type="button" class="tuile-hesite">Je ne sais pas encore</button></div>`,
@@ -74,55 +113,71 @@ const ETAPES = [
   { id: 'pseudo', mot: 'Enchanté !\nMoi, c’est Nord.', h: 'Comment vous appelle-t-on ?', d: 'Un prénom ou un pseudo.',
     corps: (q) => champ('i-pseudo', 'Prénom ou pseudo', q.pseudo, 'maxlength="18" enterkeyhint="next"') + `<div class="apercu" aria-hidden="true"><span>${bonjour()}</span><b></b><p>${q.mondes.map((x) => `<i>${icone(x)}</i>`).join('')}<em>10 000 €</em></p></div>`, pret: (q) => nomValable(q.pseudo), manque: MANQUE_NOM },
   { id: 'niveau', mot: 'On a tous\ncommencé.', h: 'Où en êtes-vous ?', d: 'Vos premières leçons en dépendent.', corps: (q) => NIVEAUX.map(([t, d], i) => rangee('niveau', i, t, d, q.niveau === i)).join(''), pret: () => true },
-  { id: 'rythme', mot: 'Vite, ou\nlentement ?', h: 'À quel rythme ?', d: 'Faites glisser le bouton.', corps: (q) => levier(rythmeDe(q), monde(q.mondes[0] || 'europe').actifs[0], { bref: true, simple: !q.niveau }), pret: () => true },
+  { id: 'rythme', mot: 'Vite, ou\nlentement ?', h: 'À quel rythme ?', d: seule ? 'Faites glisser le bouton.' : 'Faites glisser le bouton. La courbe est un exemple.', corps: (q) => levier(rythmeDe(q), monde(q.mondes[0] || 'europe').actifs[0], { bref: true, simple: !q.niveau }), pret: () => true },
   { id: 'but', mot: 'Je range tout\nen fonction.', h: 'Qu’est-ce qui vous amène ?', d: 'Votre accueil s’organise autour.', corps: (q) => BUTS.map(([v, t, d]) => rangee('but', v, t, d, q.but === v)).join(''), pret: () => true },
   { id: 'clefs', mot: 'Et maintenant,\nles clés.', h: 'Vos clés', d: 'Pour retrouver votre monde sur tous vos appareils.',
-    corps: (q) => champ('i-mail', 'E-mail', q.mail, 'type="email" inputmode="email" maxlength="80" enterkeyhint="next"') + secret('i-mdp', q.mdp) + `<ul class="seuils">${SEUILS.map(([t]) => `<li>${icone('coche')}${t}</li>`).join('')}</ul>${NOTE}`, pret: (q) => /^\S+@\S+\.\S+$/.test(q.mail) && SEUILS.every(([, f]) => f(q.mdp)), manque: 'Il manque quelque chose à l’adresse ou au mot de passe.' },
+    corps: (q) => adresse('i-mail', q.mail, 'email') + secret('i-mdp', q.mdp, 'new-password') + `<ul class="seuils">${SEUILS.map(([t]) => `<li>${icone('coche')}${t}</li>`).join('')}</ul>${seule ? NOTE : accordee('reste', q.reste, RESTE)}`, pret: (q) => MAIL.test(q.mail.trim()) && SEUILS.every(([, f]) => f(q.mdp)), manque: 'Il manque quelque chose à l’adresse ou au mot de passe.' },
   { id: 'accord', mot: 'Dernière chose.', h: 'On se met d’accord', d: 'Gratuit, sans carte bancaire. Ici, l’argent est fictif et rien n’est un conseil d’investissement.',
-    corps: (q) => `<label class="case-accord"><input type="checkbox" name="age"${q.age ? ' checked' : ''}><i>${icone('coche')}</i><span>J’ai 18 ans ou plus.</span></label><label class="case-accord"><input type="checkbox" name="cgu"${q.cgu ? ' checked' : ''}><i>${icone('coche')}</i><span>J’accepte les conditions d’utilisation.</span></label><a class="lien-simple lire-cgu" href="${SITE}/cgu" target="_blank" rel="noopener">Lire les conditions d’utilisation</a>`, pret: (q) => q.age && q.cgu, manque: 'Il reste une case à cocher.', manquent: 'Les deux cases sont à cocher, par vous.' },
+    corps: (q) => `${accordee('age', q.age, 'J’ai 18 ans ou plus.')}${accordee('cgu', q.cgu, seule ? 'J’accepte les conditions d’utilisation.' : 'J’accepte les conditions d’utilisation et la politique de confidentialité.')}<p class="lire-deux"><a class="lien-simple lire-cgu" href="${SITE}/cgu" target="_blank" rel="noopener">${seule ? 'Lire les conditions d’utilisation' : 'Lire les conditions'}</a>${seule ? '' : '<a class="lien-simple lire-cgu" href="/politique-de-confidentialite" target="_blank" rel="noopener">Lire la confidentialité</a>'}</p>`, pret: (q) => q.age && q.cgu, manque: 'Il reste une case à cocher.', manquent: 'Les deux cases sont à cocher, par vous.' },
 ];
-export const inscription = {
-  titre: 'Créer mon compte', sortie: ['Quitter l’inscription', 'Quitter'], question: () => courante, plein: true, nu: true, classe: 'entree', monde: () => null,
-  bande: () => `<div class="entree-pile">${tete(`${bonjour()} !`)}<form class="carte-entree suite" novalidate><div class="etapes"><button type="button" class="rond-clair" data-recul aria-label="Question précédente">${icone('retour')}</button><div class="jauge" role="progressbar" aria-label="Avancement" aria-valuemin="1" aria-valuemax="${ETAPES.length}"></div></div><div class="etape-cadre"><div class="etape-zone"></div><p class="erreur" role="alert" hidden></p></div><button class="bouton plein-large" type="submit"><span>Continuer</span></button></form></div>`,
-  monter(r, ctx) {
-    const b = reprendre(), s = (ctx.revient && history.state) || {}, debut = b ? borne(s.question ?? b.k, 0, b.k) : 0; // on revient : la même question, les mêmes réponses
-    const q = { mondes: b ? [...b.mondes] : ctx.mondeChoisi() ? [ctx.mondeChoisi()] : [], pseudo: b ? b.pseudo : 'Camille', niveau: b ? b.niveau : 0, rythme: b ? b.rythme : ctx.rythmeChoisi() || 'semaines', but: b ? b.but : 'comprendre', mail: 'camille@exemple.fr', mdp: 'maquette1', age: false, cgu: false, temps: 'court' }; let k = 0, bouge = false, attend = 0, salut = 0, lv = null;
+// Un compte d'avant n'a pas répondu à ces questions : on les lui pose, sans redemander ses clés. « Plus tard » ne revient pas à chaque visite.
+const PLUS_TARD = (c) => 'tdb_questions_' + c.id; let reportee = 0; export const dejaDit = (c) => { try { return reportee === c.id || !!localStorage.getItem(PLUS_TARD(c)); } catch { return false; } };
+const reporter = (c) => { reportee = c.id; try { localStorage.setItem(PLUS_TARD(c), '1'); } catch { /* tant pis */ } };
+const questionner = (complete) => ({
+  titre: complete ? 'Faisons connaissance' : 'Créer mon compte', sortie: complete ? ['Retour à la présentation', 'Retour'] : ['Quitter l’inscription', 'Quitter'], question: () => courante, plein: true, nu: true, classe: 'entree', monde: () => null,
+  bande: () => (!complete && !seule && connecte() ? DEJA() : `<div class="entree-pile">${tete(`${bonjour()} !`)}<form class="carte-entree suite" novalidate><div class="etapes"><button type="button" class="rond-clair" data-recul aria-label="Question précédente">${icone('retour')}</button><div class="jauge" role="progressbar" aria-label="Avancement" aria-valuemin="1" aria-valuemax="${ETAPES.length}"></div></div><div class="etape-cadre"><div class="etape-zone"></div><p class="erreur" role="alert" hidden></p></div><button class="bouton plein-large" type="submit"><span>Continuer</span></button>${complete ? '<p class="entree-bas seul"><button type="button" class="lien-simple" data-plus-tard>Plus tard</button></p>' : ''}</form></div>`),
+  monter(r, ctx, ...ou) {
+    const vers = ou.join('/') || 'accueil'; if (!complete && !seule && connecte()) { monterDeja(r, ctx, ''); return; }
+    const b = complete ? null : reprendre(), s = (ctx.revient && history.state) || {}, debut = b ? borne(s.question ?? b.k, 0, b.k) : 0; // on revient : la même question, les mêmes réponses
+    const q = { mondes: b ? [...b.mondes] : ctx.mondeChoisi() ? [ctx.mondeChoisi()] : [], pseudo: b ? b.pseudo : complete ? (ctx.c.pseudo === 'Vous' ? '' : ctx.c.pseudo) : seule ? 'Camille' : '', niveau: b ? b.niveau : 0, rythme: b ? b.rythme : ctx.rythmeChoisi() || 'semaines', but: b ? b.but : 'comprendre', mail: seule ? 'camille@exemple.fr' : '', mdp: seule ? 'maquette1' : '', age: false, cgu: false, reste: false, complete, temps: 'court' }, noterEtape = (n) => { if (!complete) garderBrouillon(q, n); }; let k = 0, bouge = false, attend = 0, salut = 0, lv = null;
     const f = $('form', r), zone = $('.etape-zone', r), jauge = $('.jauge', r), err = $('.erreur', r), suite = $('.bouton', f), recul = $('[data-recul]', r); suivreFrappe(r, ctx);
     const seuils = () => { const li = $$('.seuils li', zone); SEUILS.forEach(([, t], i) => li[i] && li[i].classList.toggle('oui', t(q.mdp))); }, pret = () => { const o = ETAPES[k].pret(q); suite.classList.toggle('pale', !o); if (o) err.hidden = true; };
-    const page = (e) => `<h1 tabindex="-1">${e.h}</h1><p class="etape-dit">${e.d}</p><div class="etape-corps">${e.corps(q)}</div>`, cadre = $('.etape-cadre', r);
+    const page = (e) => `<h1 tabindex="-1">${e.h}</h1><p class="etape-dit">${complete && e.id === 'rythme' ? 'Faites glisser le bouton.' : e.d}</p><div class="etape-corps">${e.corps(q)}</div>`, cadre = $('.etape-cadre', r);
     // la carte garde une seule hauteur, celle de la question la plus longue : le bouton ne bouge plus d'une question à l'autre
-    const caler = () => { if (!f.isConnected || !f.contains(cadre)) return; const x = document.createElement('div'); x.className = 'carte-entree mesure'; x.style.width = f.offsetWidth + 'px'; x.setAttribute('aria-hidden', 'true'); x.inert = true; f.parentNode.append(x); let h = 0; for (const e of ETAPES) { poser(x, `<div class="etape q-${e.id}">${page(e).replace(/ (id|for|aria-controls|name)="/g, ' data-$1="')}</div>`); h = Math.max(h, x.firstElementChild.offsetHeight); } x.remove(); h = Math.ceil(h); cadre.style.minHeight = h + 'px'; const trop = Math.ceil(f.getBoundingClientRect().bottom + scrollY + 3 - innerHeight); if (trop > 0) cadre.style.minHeight = Math.max(0, h - trop) + 'px'; }; // sur un tout petit écran, le bouton reste visible quand la question le permet
+    const caler = () => { if (!f.isConnected || !f.contains(cadre)) return; const x = document.createElement('div'); x.className = 'carte-entree mesure'; x.style.width = f.offsetWidth + 'px'; x.setAttribute('aria-hidden', 'true'); x.inert = true; f.parentNode.append(x); let h = 0; for (const e of posees({ ...q, niveau: 1 }).map((i) => ETAPES[i])) { poser(x, `<div class="etape q-${e.id}">${page(e).replace(/ (id|for|aria-controls|name)="/g, ' data-$1="')}</div>`); h = Math.max(h, x.firstElementChild.offsetHeight); } x.remove(); h = Math.ceil(h); cadre.style.minHeight = h + 'px'; const trop = Math.ceil(f.getBoundingClientRect().bottom + scrollY + 3 - innerHeight); if (trop > 0) cadre.style.minHeight = Math.max(0, h - trop) + 'px'; }; // sur un tout petit écran, le bouton reste visible quand la question le permet
     // le prénom s'écrit en grand pendant qu'on le tape, tel qu'il accueillera la personne chez elle
     const ecrireNom = (depart) => { const b = $('.etape:not(.part) .apercu b', zone); if (!b) return; const l = [...q.pseudo.trim()], la = [...b.children]; let i = 0; while (i < l.length && la[i] && la[i].dataset.l === l[i]) i++; la.slice(i).forEach((x) => x.remove()); l.slice(i).forEach((c, j) => { const s = document.createElement('i'); s.dataset.l = c; s.textContent = c === ' ' ? '\u00a0' : c; b.append(s); if (!calme.matches) s.animate([{ transform: 'translateY(60%) rotate(9deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 360, delay: depart ? 300 + j * 60 : j * 28, easing: 'cubic-bezier(.3,1.6,.5,1)', fill: 'backwards' }); }); b.style.fontSize = ''; const place = b.parentNode.clientWidth - 2 * parseFloat(getComputedStyle(b.parentNode).paddingLeft), r = place / b.offsetWidth; if (r < 1) b.style.fontSize = parseFloat(getComputedStyle(b).fontSize) * r * .98 + 'px'; };
     const jauger = () => { const l = posees(q), ou = l.filter((i) => i <= k).length; while (jauge.children.length < l.length) jauge.append(document.createElement('i')); while (jauge.children.length > l.length) jauge.lastChild.remove(); jauge.setAttribute('aria-valuemax', l.length); jauge.setAttribute('aria-valuenow', ou); [...jauge.children].forEach((x, i) => x.classList.toggle('on', i < ou)); };
     function montrer(n, sens) {
-      const e = ETAPES[n]; k = courante = n; garderBrouillon(q, n); const vieux = zone.firstElementChild, neuf = document.createElement('div'); neuf.className = 'etape q-' + e.id; poser(neuf, page(e));
-      jauger(); $('span', suite).textContent = n === ETAPES.length - 1 ? 'Créer mon monde' : 'Continuer'; err.hidden = true; recul.setAttribute('aria-label', n ? 'Question précédente' : 'Revenir à la présentation');
+      const e = ETAPES[n]; k = courante = n; noterEtape(n); const vieux = zone.firstElementChild, neuf = document.createElement('div'); neuf.className = 'etape q-' + e.id; poser(neuf, page(e));
+      jauger(); $('span', suite).textContent = n === derniere(q) ? (complete ? 'Ouvrir mon espace' : 'Créer mon monde') : 'Continuer'; err.hidden = true; recul.setAttribute('aria-label', n ? 'Question précédente' : 'Revenir à la présentation'); recul.hidden = complete && !n;
       if (vieux && !calme.matches) { vieux.classList.add('part'); vieux.inert = true; zone.append(neuf); relayer([vieux], [neuf], sens, () => vieux.remove()); } else zone.replaceChildren(neuf);
-      if (e.id === 'pseudo') ecrireNom(true); lv?.fermer(); lv = e.id === 'rythme' ? monterLevier(neuf, { passer: (x) => { ctx.humeur(x.humeur, 1, 1.6); ctx.mot(x.mot); }, choisir: (x) => { q.rythme = x.id; garderBrouillon(q, k); } }) : null;
+      if (e.id === 'pseudo') ecrireNom(true); lv?.fermer(); lv = e.id === 'rythme' ? monterLevier(neuf, { passer: (x) => { ctx.humeur(x.humeur, 1, 1.6); ctx.mot(x.mot); }, choisir: (x) => { q.rythme = x.id; noterEtape(k); } }) : null;
       if (e.id === 'clefs') { brancherSecret(zone, ctx, 'i-mdp'); seuils(); } pret(); ctx.mot(e.id === 'monde' && q.mondes.length ? monde(q.mondes[q.mondes.length - 1]).mot : e.mot); if (sens) { const p = $('input:not([type="checkbox"]):not([type="radio"])', neuf); (p && matchMedia('(hover:hover)').matches ? p : $('h1', neuf)).focus({ preventScroll: true }); if (scrollY > 40) scrollTo({ top: 0, behavior: 'instant' }); }
     }
     zone.addEventListener('input', (e) => {
       const c = e.target; if (c.id === 'i-pseudo') { q.pseudo = c.value; ecrireNom(); clearTimeout(salut); salut = setTimeout(() => { if (ETAPES[k].id === 'pseudo' && ETAPES[k].pret(q) && !bouge) { const nom = q.pseudo.trim(); ctx.mot([...nom].length > 11 ? 'Enchanté !' : `Enchanté,\n${nom} !`); ctx.humeur('salue'); } }, 750); } else if (c.id === 'i-mail') q.mail = c.value; else if (c.id === 'i-mdp') { q.mdp = c.value; seuils(); }
-      else if (c.name === 'niveau') { q.niveau = +c.value; jauger(); ctx.humeur(['doux', 'fier', 'surprise'][q.niveau]); ctx.mot(['On ira doucement.', 'Parfait, on accélère.', 'Oh ! Un habitué.'][q.niveau]); }
+      else if (c.name === 'reste') q.reste = c.checked; else if (c.name === 'niveau') { q.niveau = +c.value; jauger(); ctx.humeur(['doux', 'fier', 'surprise'][q.niveau]); ctx.mot(['On ira doucement.', 'Parfait, on accélère.', 'Oh ! Un habitué.'][q.niveau]); }
       else if (c.name === 'but') { q.but = c.value; ctx.humeur('montre', 1); } else if (c.name === 'age' || c.name === 'cgu') { q[c.name] = c.checked; if (q.age && q.cgu) { ctx.humeur('joie'); ctx.mot('Tout est prêt.'); } }
       else if (c.name === 'monde') { q.mondes = c.checked ? [...q.mondes, c.value] : q.mondes.filter((x) => x !== c.value); const v = c.checked ? c.value : q.mondes[q.mondes.length - 1]; if (v) { ctx.teindre(monde(v), c.closest('label')); ctx.humeur('joie'); ctx.mot(monde(v).mot); } }
-      garderBrouillon(q, k); pret();
+      noterEtape(k); pret(); err.hidden = true;
     });
-    zone.addEventListener('click', (e) => { if (!e.target.closest('.tuile-hesite')) return; q.mondes = ['europe']; for (const c of $$('[name="monde"]', zone)) c.checked = c.value === 'europe'; ctx.teindre(monde('europe'), e.target); ctx.humeur('montre', -1); ctx.mot('Commençons par l’Europe :\nvous connaissez déjà des noms.'); garderBrouillon(q, k); pret(); });
+    zone.addEventListener('click', (e) => { if (!e.target.closest('.tuile-hesite')) return; q.mondes = ['europe']; for (const c of $$('[name="monde"]', zone)) c.checked = c.value === 'europe'; ctx.teindre(monde('europe'), e.target); ctx.humeur('montre', -1); ctx.mot('Commençons par l’Europe :\nvous connaissez déjà des noms.'); noterEtape(k); pret(); });
     // la flèche et la touche Retour font la même chose : une question en arrière, sans rien perdre
     recul.addEventListener('click', () => { if (bouge || attend) return; if (!k) { ctx.sortir(); return; } const seul = () => { attend = 0; montrer(apres(q, k, -1), -1); ctx.etape(k); }; if (history.state && history.state.pousse) { attend = setTimeout(seul, 450); history.back(); } else seul(); });
-    ctx.auRetour((e) => { clearTimeout(attend); attend = 0; if (bouge) return; const vers = borne(e.question | 0, 0, ETAPES.length - 1), trou = ETAPES.slice(0, vers).findIndex((x) => !x.pret(q)), la = trou < 0 ? vers : trou, n = sautee(q, la) ? la - 1 : la; if (n !== vers) ctx.etape(n); if (n !== k) montrer(n, Math.sign(n - k)); });
+    ctx.auRetour((e) => { clearTimeout(attend); attend = 0; if (bouge) return; const vers = borne(e.question | 0, 0, derniere(q)), trou = ETAPES.slice(0, vers).findIndex((x) => !x.pret(q)), la = trou < 0 ? vers : trou, n = sautee(q, la) ? la - 1 : la; if (n !== vers) ctx.etape(n); if (n !== k) montrer(n, Math.sign(n - k)); });
     f.addEventListener('submit', async (e) => {
-      e.preventDefault(); if (bouge) return; const et = ETAPES[k]; if (!et.pret(q)) { err.textContent = typo(et.manquent && !q.age && !q.cgu ? et.manquent : et.manque); err.hidden = false; refuser(f, ctx); const m = $('input[id]', zone); if (m) m.focus(); return; }
-      if (k < ETAPES.length - 1) { montrer(apres(q, k, 1), 1); ctx.etape(k, true); return; }
+      e.preventDefault(); if (bouge || f.classList.contains('occupe')) return; const et = ETAPES[k]; if (!et.pret(q)) { err.textContent = typo(et.manquent && !q.age && !q.cgu ? et.manquent : et.manque); err.hidden = false; refuser(f, ctx); const m = $('input[id]', zone); if (m) m.focus(); return; }
+      if (complete && et.id === 'monde') lireBougies(['j', 'm', 'q'].map((b) => [monde(q.mondes[0]).actifs[0], b])).catch(() => {}); // la courbe du rythme sera là quand on y arrivera
+      if (k < derniere(q)) { montrer(apres(q, k, 1), 1); ctx.etape(k, true); return; }
+      if (complete) { Object.assign(ctx.c, { mondes: [...q.mondes], ici: q.mondes[0], niveau: q.niveau, rythme: q.rythme, but: q.but, pseudo: q.pseudo.trim(), inconnu: false }); ctx.c.blocs = rangement(ctx.c); garder(ctx.c); ctx.inscrit(); ctx.ouvrir(ctx.c); ctx.aller(vers, { arrivee: true, remplace: true }); ctx.dire('Votre espace est prêt. Je vous fais visiter ?', ['Visiter', () => ctx.aller('accueil/visite')]); return; }
+      if (!seule && !connecte()) { // le compte se crée d'abord : on n'installe rien pour un compte refusé
+        occuper(f, true); try { compte.oublier(); await register(q.mail.trim(), q.mdp, undefined, q.pseudo.trim(), { majeur: true, cguVersion: VERSION_CGU, rememberMe: q.reste }); } catch (x) { occuper(f, false); const la = { email_pris: 'clefs', email_invalide: 'clefs', mdp_faible: 'clefs', prenom_invalide: 'pseudo' }[x.code]; if (la) { const n = ETAPES.findIndex((y) => y.id === la); montrer(n, -1); ctx.etape(n); } poser(err, `${esc(typo(phraseDe(x)))}${x.code === 'email_pris' ? ' <button type="button" class="lien-simple" data-vers="connexion">Me connecter</button> <a class="lien-simple" href="/forgot-password">Mot de passe oublié</a>' : ''}`); err.hidden = false; refuser(f, ctx); return; }
+        occuper(f, false);
+      }
       // Nord installe les affaires : quatre choses, l'une après l'autre
       bouge = true; const m = monde(q.mondes[0]); ctx.teindre(m); ctx.mot('Un instant,\nj’installe vos affaires.'); ctx.humeur('cherche', 1, 2.4); const n = q.pseudo.trim();
       f.classList.add('installe'); f.style.minHeight = f.offsetHeight + 'px'; poser(f, `<h1 tabindex="-1">On prépare votre monde, ${esc(n)}.</h1><ul class="installe-liste"><li>${icone('coche')}Vos marchés : ${q.mondes.map((x) => monde(x).court).join(', ')}</li><li>${icone('coche')}Votre parcours, ${['depuis le début', 'à votre niveau', 'droit au but'][q.niveau]}</li>${q.niveau ? `<li>${icone('coche')}Votre rythme : ${rythmeDe(q).nom.toLowerCase()}</li>` : ''}<li>${icone('coche')}10 000 € fictifs sur votre compte</li></ul>`); $('h1', f).focus({ preventScroll: true });
       if (!calme.matches) { relayer([], [f.firstElementChild, f.lastElementChild], 1); for (const li of $$('li', f)) { await attendre(430); li.classList.add('oui'); } ctx.humeur('joie'); await attendre(640); } else for (const li of $$('li', f)) li.classList.add('oui');
+      if (!seule) { // le compte existe ; s'il tarde à arriver, on le redemande, sans rien refaire
+        const suite1 = async () => { await compte.charger(); const c = compte.c; regler(c, { mondes: [...q.mondes], ici: q.mondes[0], niveau: q.niveau, rythme: q.rythme, but: q.but, inconnu: false }); c.blocs = rangement(c); garder(c); jeterBrouillon(); ctx.inscrit(); choisirBase(true); ctx.ouvrir(c); ctx.visiter(); ctx.aller('accueil', { arrivee: true, remplace: true }); };
+        const essayer = () => suite1().catch((x) => { poser(f, `<h1 tabindex="-1">Votre compte est créé.</h1><p class="entree-dit">${esc(typo(phraseDe(x)))}</p><button type="button" class="bouton plein-large" data-encore>Ouvrir mon espace</button>`); $('h1', f).focus({ preventScroll: true }); $('[data-encore]', f).addEventListener('click', (y) => { y.currentTarget.setAttribute('aria-busy', 'true'); essayer(); }); }); await essayer(); return;
+      }
       const c = nouveau({ ...q, pseudo: n, ici: q.mondes[0] }); jeterBrouillon(); ctx.inscrit(); ctx.ouvrir(c); garder(c); ctx.visiter(); ctx.aller('accueil', { arrivee: true, remplace: true }); // et Nord fait visiter, cette fois seulement
     });
     if (b && q.mondes.length) ctx.teindre(monde(q.mondes[q.mondes.length - 1])); montrer(debut, 0); caler(); document.fonts?.ready.then(caler); addEventListener('resize', caler); if (debut) ctx.mot('On reprend\noù vous en étiez.'); setTimeout(() => ctx.humeur('salue'), calme.matches ? 0 : 900);
+    $('[data-plus-tard]', r)?.addEventListener('click', () => { reporter(ctx.c); ctx.aller(vers, { arrivee: true, remplace: true }); });
     return () => { removeEventListener('resize', caler); clearTimeout(salut); lv?.fermer(); };
   },
-};
+});
+export const inscription = questionner(false), connaissance = questionner(true);

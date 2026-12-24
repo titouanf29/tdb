@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FileText, AlertTriangle } from "lucide-react";
 import { LegalNav, LegalSectionTitle, InfoBox, Dl } from "@/components/legal/LegalNav";
+import { VERSION_CGU } from "@/lib/legal";
 import { lireEditeur } from "@/lib/legal-serveur";
 
 export const metadata = {
@@ -47,7 +48,7 @@ export default async function CguPage() {
             <div className="flex flex-wrap gap-2 mb-2">
               <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-semibold">Droit français</span>
               <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-semibold">Dir. 2011/83/UE</span>
-              <span className="px-2 py-0.5 rounded-md bg-white/10 text-muted-foreground text-xs">Version 1.1</span>
+              <span className="px-2 py-0.5 rounded-md bg-white/10 text-muted-foreground text-xs">Version {VERSION_CGU}</span>
               <span className="px-2 py-0.5 rounded-md bg-white/10 text-muted-foreground text-xs">Mai 2026</span>
             </div>
             <h1 className="text-2xl font-bold">Conditions Générales d'Utilisation</h1>

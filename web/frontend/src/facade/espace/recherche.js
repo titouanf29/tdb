@@ -1,5 +1,5 @@
 // Une seule recherche pour tout. Vide, elle propose ce que l'on vient faire ; remplie, elle trouve un geste, un actif, une leçon ou un mot, même mal écrits.
-import { $, $$, esc, poser, calme } from './commun.js';
+import { $, $$, esc, poser } from './commun.js';
 import { icone } from '../cases.js';
 import { ACTIFS, jeton, prixDe, monde } from '../mondes.js';
 import { LECONS, MONDES, prochaine, nu, trouverActif } from './compte.js';

@@ -25,6 +25,8 @@ export const oublierCours = () => { vraies.clear(); for (const k of [...carnets.
 const lue = (id, b) => { const S = vraies.get(id)?.[b]; if (!S) throw new SansCours(id, b, S === null); return S; };
 // de quoi remonter loin : les cinq ans d'une stratégie, les dix ans d'un plan
 export const exiger = (id, b = 'j') => { if (VRAI_ICI(id)) lue(id, vite(b) ? b : 'j'); };
+// et le prix du moment : sans lui, la page d'un actif n'a rien à dire
+export const exigerPrix = (id) => { if (VRAI_ICI(id) && actif(id).prix === null) throw new SansCours(id, 'prix', actif(id).muet); };
 // ce marché est-il ouvert en ce moment ? Posé par donnees/cours.js, qui connaît les horaires des places
 export const dehors = { ouvert: () => false };
 
@@ -36,7 +38,7 @@ const CINQ = { btc: 1.75, eth: .8, sol: .9, xrp: 2.2, bnb: 1.2, al: 1.25, lvmh: 
 // Et les cinq années d'avant : [ce qu'il a fait, l'ampleur de ses écarts].
 const AVANT = { btc: [14, 1], eth: [14, 1], sol: [8, 1], xrp: [5, 1], bnb: [9, 1], al: [1.55, .8], lvmh: [2.6, .8], airbus: [1.75, 1.2], oreal: [2.1, .8], sap: [1.5, .8], asml: [4.5, .8], cac: [1.35, .55], aapl: [4.2, .7], nvda: [7, .9], msft: [4.2, .7], tsla: [7, 1], amzn: [3.6, .8], spx: [1.9, .7], or: [1.5, .8], argent: [1.35, .8], petrole: [1.35, 1], gaz: [1, .9], ble: [1.7, .8], cafe: [1.6, .8], eurusd: [1.07, .7], gbpusd: [1.09, .8], usdjpy: [.98, .8], usdchf: [.9, .8], eurgbp: [.985, .8] };
 const PENTE = { crypto: .05, europe: .03, usa: .042, or: .036, devises: .001 }, SANS_VOLUME = new Set(['cac', 'spx']); // un indice ne s'échange pas : pas de volume. Les devises non plus : aucune place ne les compte toutes
-export const sigma = (id) => SIGMA[id] || 1.5, aVolume = (a) => a.monde !== 'devises' && !SANS_VOLUME.has(a.id);
+export const sigma = (id) => SIGMA[id] || 1.5, aVolume = (a) => a.monde !== 'devises' && a.classe !== 'indice' && !SANS_VOLUME.has(a.id);
 export const parAn = (id) => (actif(id).monde === 'crypto' ? 365 : 252), CINQ_ANS = (id) => parAn(id) * 5;
 
 // L'heure de Paris, un jour donné : une séance ouvre à heure fixe, ici.
@@ -65,7 +67,8 @@ const inventees = (cle) => {
 function jours(id) {
   const v = vraies.get(id) || {}, S = v.j || v.a || lue(id, 'j'), f = v.f, a = actif(id), r = { o: [...S.o], h: [...S.h], l: [...S.l], c: [...S.c], v: S.v && [...S.v], t: [...S.t], n: S.n };
   if (f) { const de = f.debuts[f.debuts.length - 1], jour = f.jours[f.jours.length - 1]; let k = r.n - 1; if (jour > r.t[k]) { k++; r.o.push(f.o[de]); r.h.push(f.h[de]); r.l.push(f.l[de]); r.c.push(f.c[de]); r.t.push(jour); if (r.v) r.v.push(0); r.n++; for (let i = de; i < f.n && r.v; i++) r.v[k] += f.v ? f.v[i] : 0; } if (jour === r.t[k]) for (let i = de; i < f.n; i++) { r.h[k] = Math.max(r.h[k], f.h[i]); r.l[k] = Math.min(r.l[k], f.l[i]); r.c[k] = f.c[i]; } }
-  const k = r.n - 1, p = a.prix; if (p !== null && a.jour === r.t[k]) { r.c[k] = p; r.h[k] = Math.max(r.h[k], p); r.l[k] = Math.min(r.l[k], p); } return r;
+  if (a.prix !== null && !a.ancien && a.jour > r.t[r.n - 1]) { for (const x of 'ohlc') r[x].push(a.prix); r.t.push(a.jour); if (r.v) r.v.push(0); r.n++; } // un prix d'aujourd'hui, et rien d'autre encore : la bougie est un point
+  const k = r.n - 1, p = a.prix; if (p !== null && a.jour === r.t[k]) { r.c[k] = p; r.h[k] = Math.max(r.h[k], p); r.l[k] = Math.min(r.l[k], p); } r.clos = !dehors.ouvert(a); return r;
 }
 export const bougies = (id) => garde(id, 'b', () => posees.get(id) || (VRAI_ICI(id) ? jours(id) : inventees(id)));
 // Les mêmes, regroupées par semaine ou par mois : la dernière est encore en train de se former.
@@ -96,7 +99,7 @@ function regrouper(r, F, pas, vJour) {
 export const journee = (id, i, pas) => garde(id, `J${i}${pas || ''}`, () => { const S = bougies(id), F = fine(id, i); return regrouper(vide(S), F, pas || pasPour(F, 52), S.v ? S.v[i] : 1); });
 // Les vraies, regroupées par l'horloge : une bougie manquante laisse un trou, elle ne décale rien.
 function paquets(r, S, de, a, pas) { const p = pas * 6e4; let k = null; for (let i = de; i < a; i++) { const x = Math.floor(S.t[i] / p), e = r.c.length - 1; if (x !== k) { k = x; r.o.push(S.o[i]); r.h.push(S.h[i]); r.l.push(S.l[i]); r.c.push(S.c[i]); r.t.push(S.t[i]); if (r.v) r.v.push(S.v[i]); } else { r.h[e] = Math.max(r.h[e], S.h[i]); r.l[e] = Math.min(r.l[e], S.l[i]); r.c[e] = S.c[i]; if (r.v) r.v[e] += S.v[i]; } } r.n = r.c.length; return r; }
-const minutes = (S, de, a) => (S.t[a - 1] - S.t[de]) / 6e4 + S.pas, leBon = (m, nb) => PAS.find((p) => m / p <= nb) || 240, coller = (r, id) => { const p = actif(id).prix, k = r.n - 1; if (p !== null && dehors.ouvert(actif(id))) { r.c[k] = p; r.h[k] = Math.max(r.h[k], p); r.l[k] = Math.min(r.l[k], p); } return r; };
+const minutes = (S, de, a) => (S.t[a - 1] - S.t[de]) / 6e4 + S.pas, leBon = (m, nb) => PAS.find((p) => m / p <= nb) || 240, coller = (r, id) => { const p = actif(id).prix, k = r.n - 1; r.clos = !dehors.ouvert(actif(id)); /* marché fermé : la dernière bougie est finie */ if (p !== null && !r.clos) { r.c[k] = p; r.h[k] = Math.max(r.h[k], p); r.l[k] = Math.min(r.l[k], p); } return r; };
 // la dernière séance reçue ; ouverte depuis moins d'une heure, elle garde la dernière heure de la précédente
 function seanceVraie(id) { const S = lue(id, 'f'), d = S.debuts[S.debuts.length - 1], de = S.n - d < 12 ? Math.max(0, d - 12) : d; return coller(paquets(vide(S), S, de, S.n, leBon(minutes(S, d, S.n) + (d - de) * S.pas, 52)), id); }
 function semaineVraie(id) { const cr = actif(id).monde === 'crypto', S = cr ? lue(id, 'w') : lue(id, 'f'), D = S.debuts.slice(cr ? -7 : -5), long = Math.max(...D.map((d, i) => minutes(S, d, D[i + 1] || S.n))), r = vide(S), pas = Math.max(S.pas, leBon(long, cr ? 9 : 13)); D.forEach((d, i) => paquets(r, S, d, D[i + 1] || S.n, pas)); return coller(r, id); }
@@ -109,7 +112,7 @@ function serreesVraies(id, b) {
 const serrees = (id, b) => garde(id, 'x' + b, () => { if (VRAI_ICI(id)) return serreesVraies(id, b); const S = bougies(id), a = actif(id), r = { ...vide(S), fin: [], debuts: [], jours: [] }, { pas, jours } = VITE[b]; for (let i = S.n - jours; i < S.n; i++) { r.debuts.push(r.n); r.jours.push(S.t[i]); regrouper(r, fine(id, i), pas, S.v ? S.v[i] : 1); if (Date.now() >= finDe(a, S.t[i])) r.fin[r.n - 1] = true; } return r; });
 export const suite = (id, b = 'j') => (vite(b) ? serrees(id, b) : ({ s: semaines, M: mois, h: seance, H: seances }[b] || bougies)(id));
 // La même histoire en fil continu, pour la courbe simple : les vrais prix de clôture, et rien d'autre. Dans la visite : quatre points par bougie, un petit chemin au hasard qui reste entre le plus haut et le plus bas.
-export const fil = (id, b, n = 0) => garde(id, 'f' + b + n, () => { const S = suite(id, b), d = n ? Math.max(0, S.n - n) : 0; if (VRAI_ICI(id)) { const p = [S.o[d], ...S.c.slice(d)]; return { o: p, h: p, l: p, c: p, v: null, t: [S.t[d], ...S.t.slice(d)], n: p.length }; } const c = [], t = [], alea = semer(id.replace('~', '') + b, 71); for (let i = d; i < S.n; i++) { const o = i > d ? S.c[i - 1] : S.o[i], f = S.c[i], e = S.h[i] - S.l[i], pas = i + 1 < S.n ? S.t[i + 1] - S.t[i] : S.t[i] - S.t[i - 1]; if (i === d) { c.push(o); t.push(S.t[i]); } for (let k = 1; k <= 4; k++) { const u = k / 4; c.push(k === 4 ? f : replie(o + (f - o) * u + (alea() + alea() - 1) * e * .55 * Math.sin(Math.PI * u), S.l[i], S.h[i])); t.push(S.t[i] + (b === 'j' ? 0 : Math.min(pas, 36e5) * u)); } } return { o: c, h: c, l: c, c, v: null, t, n: c.length }; });
+export const fil = (id, b, n = 0) => garde(id, 'f' + b + n, () => { const S = suite(id, b), d = n ? Math.max(0, S.n - n) : 0; if (VRAI_ICI(id)) { const p = [S.o[d], ...S.c.slice(d)]; return { o: p, h: p, l: p, c: p, v: null, t: [S.t[d], ...S.t.slice(d)], n: p.length, clos: S.clos }; } const c = [], t = [], alea = semer(id.replace('~', '') + b, 71); for (let i = d; i < S.n; i++) { const o = i > d ? S.c[i - 1] : S.o[i], f = S.c[i], e = S.h[i] - S.l[i], pas = i + 1 < S.n ? S.t[i + 1] - S.t[i] : S.t[i] - S.t[i - 1]; if (i === d) { c.push(o); t.push(S.t[i]); } for (let k = 1; k <= 4; k++) { const u = k / 4; c.push(k === 4 ? f : replie(o + (f - o) * u + (alea() + alea() - 1) * e * .55 * Math.sin(Math.PI * u), S.l[i], S.h[i])); t.push(S.t[i] + (b === 'j' ? 0 : Math.min(pas, 36e5) * u)); } } return { o: c, h: c, l: c, c, v: null, t, n: c.length }; });
 export const histoireLongue = (id) => bougies(id).c;
 
 /* ---------- les indicateurs ---------- */

@@ -5,11 +5,12 @@ import { actif, MONDES } from '../mondes.js';
 import { rangement, confier } from '../espace/compte.js';
 import { siennes, nette, saine } from '../espace/strategie.js';
 import { appeler, envoyer, Refus } from './reseau.js';
+import { getUser, refreshToken } from '../../lib/auth.ts';
 import { symboleDe, idDe, trouverTous } from './symboles.js';
 import { poserConnus } from './cours.js';
 
 let c = null, su = null, dire = () => {}, change = () => {}, minuteur = 0, marche = null, encore = false, rates = 0, refus = new Set(), lu = 0;
-const copie = (x) => (x === undefined ? null : JSON.parse(JSON.stringify(x))), dit = (x) => JSON.stringify(x ?? null), nombre = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const dit = (x) => JSON.stringify(x ?? null), nombre = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const jourParis = (t = Date.now()) => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(t);
 
 /* ---------- du serveur vers la page ---------- */
@@ -44,7 +45,7 @@ const reglagesDe = (x) => ({ simple: x.simple ?? null, taille: x.taille || 100, 
 const profilDe = (x) => ({ niveau: x.niveau, rythme: x.rythme, but: x.but, mondes: [x.ici, ...x.mondes.filter((m) => m !== x.ici)], bienvenue_vue: !!x.bienvenue });
 const regles = (s) => dit({ ...nette(s), veille: false }), parCle = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, dit(v)]));
 // ce que le serveur sait, relu dans c au moment où il l'apprend
-const photo = () => ({ suivis: new Set(c.suivis), alertes: new Set(c.alertes.map((a) => a.n)), notes: new Set(c.notes.map((n) => n.n)), lues: new Set(c.lues), missions: [...c.missions], strategies: new Map(siennes(c).filter((s) => s.n).map((s) => [s.n, regles(s)])), veillee: siennes(c).find((s) => s.veille)?.n || null, reglages: parCle(reglagesDe(c)), profil: parCle(profilDe(c)), prenom: c.pseudo, avis: parCle(c.avis || {}) });
+const photo = () => ({ suivis: new Set(c.suivis), alertes: new Set(c.alertes.map((a) => a.n)), notes: new Set(c.notes.map((n) => n.n)), lues: new Set(c.lues), missions: [...c.missions], strategies: new Map(siennes(c).filter((s) => s.n).map((s) => [s.n, regles(s)])), veillee: siennes(c).find((s) => s.veille)?.n || null, reglages: parCle(reglagesDe(c)), profil: parCle(profilDe(c)), inconnu: c.inconnu, prenom: c.pseudo, avis: parCle(c.avis || {}) });
 
 const passager = (e) => !(e instanceof Refus) || !e.statut || e.statut >= 500 || e.statut === 401 || (e.statut === 429 && !/^Limite/.test(e.message));
 // Un envoi refusé pour de bon se défait à l'écran, et se dit ; un envoi perdu en route repartira.
@@ -55,10 +56,10 @@ const ETAPES = {
     ...[...la].filter((id) => !s.has(id)).reverse().map((id) => { s.add(id); return tenter(() => envoyer('/api/favorites', { symbol: symboleDe(id) }, garde).catch((e) => { if (e.statut !== 400 || !/Déjà/.test(e.message)) { s.delete(id); throw e; } }), () => { c.suivis = c.suivis.filter((x) => x !== id); }); }),
     ...[...s].filter((id) => !la.has(id)).map((id) => { s.delete(id); return tenter(() => appeler('/api/favorites/' + encodeURIComponent(symboleDe(id)), { methode: 'DELETE', ...garde }).catch((e) => { if (e.statut !== 404) { s.add(id); throw e; } })); })]; },
   alertes: () => { const la = new Set(c.alertes.map((a) => a.n)); return [
-    ...c.alertes.filter((a) => !a.n && !a.part).map((a) => { a.part = true; return tenter(() => envoyer('/api/alerts', { symbol: symboleDe(a.id), direction: a.sens === 'sur' ? 'above' : 'below', target: +(a.px * ech(a.id)).toPrecision(12) }, garde).then((r) => { a.n = r.id; su.alertes.add(r.id); }).finally(() => { delete a.part; }), () => { c.alertes = c.alertes.filter((x) => x !== a); }); }),
+    ...c.alertes.filter((a) => !su.alertes.has(a.n) && !a.part).map((a) => { a.part = true; return tenter(() => envoyer('/api/alerts', { symbol: symboleDe(a.id), direction: a.sens === 'sur' ? 'above' : 'below', target: +(a.px * ech(a.id)).toPrecision(12) }, garde).then((r) => { a.n = r.id; su.alertes.add(r.id); }).finally(() => { delete a.part; }), () => { c.alertes = c.alertes.filter((x) => x !== a); }); }),
     ...[...su.alertes].filter((n) => n && !la.has(n)).map((n) => { su.alertes.delete(n); return tenter(() => appeler('/api/alerts/' + n, { methode: 'DELETE', ...garde }).catch((e) => { if (e.statut !== 404) { su.alertes.add(n); throw e; } })); })]; },
   notes: () => { const la = new Set(c.notes.map((n) => n.n)); return [
-    ...c.notes.filter((n) => !n.n && !n.part).reverse().map((n) => { n.part = true; return tenter(() => envoyer('/api/espace/notes', { q: String(n.q || '').slice(0, 60), t: n.t }, garde).then((r) => { n.n = r.note.id; su.notes.add(n.n); }).finally(() => { delete n.part; }), () => { c.notes = c.notes.filter((x) => x !== n); }); }),
+    ...c.notes.filter((n) => !su.notes.has(n.n) && !n.part).reverse().map((n) => { n.part = true; return tenter(() => envoyer('/api/espace/notes', { q: String(n.q || '').slice(0, 60), t: n.t }, garde).then((r) => { n.n = r.note.id; su.notes.add(n.n); }).finally(() => { delete n.part; }), () => { c.notes = c.notes.filter((x) => x !== n); }); }),
     ...[...su.notes].filter((n) => n && !la.has(n)).map((n) => { su.notes.delete(n); return tenter(() => appeler('/api/espace/notes/' + n, { methode: 'DELETE', ...garde }).catch((e) => { if (e.statut !== 404) { su.notes.add(n); throw e; } })); })]; },
   lues: () => c.lues.filter((n) => !su.lues.has(n)).map((n) => { su.lues.add(n); return tenter(() => envoyer(`/api/learn/lessons/serie/lecon-${n}`, { quiz_score: c.notees?.[n] ?? null }, garde).catch((e) => { su.lues.delete(n); throw e; })); }),
   missions: () => [[1, 'analysis_open'], [2, 'scanner_run']].filter(([i]) => c.missions[i] && !su.missions[i]).map(([i, action]) => { su.missions[i] = 1; return tenter(() => envoyer('/api/learn/progress/action', { action }, garde).catch((e) => { su.missions[i] = 0; throw e; })); }),
@@ -69,7 +70,7 @@ const ETAPES = {
     for (const s of l) { const r = regles(s), connue = s.n && su.strategies.has(s.n); if ((connue && su.strategies.get(s.n) === r) || refus.has(r)) continue; await tenter(async () => { const x = await envoyer('/api/strategies', { origine: { ...nette(s), veille: false }, ...(connue ? { id: s.n } : {}) }, garde).catch((e) => { if (connue && e.code === 'introuvable') { su.strategies.delete(s.n); return envoyer('/api/strategies', { origine: { ...nette(s), veille: false } }, garde); } throw e; }); s.n = x.strategie.id; su.strategies.set(s.n, r); }, () => refus.add(r)); }
     const v = l.find((s) => s.veille && s.n), voulue = v ? v.n : null; if (voulue !== su.veillee && (voulue || su.strategies.has(su.veillee))) await tenter(async () => { await envoyer(`/api/strategies/${voulue || su.veillee}/activer`, { active: !!voulue }, garde); su.veillee = voulue; }, (e) => { if (v) { v.veille = false; if (l[c.active] === v) c.regleOn = false; if (e.code === 'non_surveillable') v.sourde = e.message; } });
   })()],
-  reglages: () => { const r = parCle(reglagesDe(c)), p = parCle(profilDe(c)), a = parCle(c.avis || {}), neuf = (x, y) => Object.keys(x).filter((k) => x[k] !== y[k]), kr = neuf(r, su.reglages), kp = neuf(p, su.profil), ka = neuf(a, su.avis), nom = c.pseudo !== su.prenom; if (!kr.length && !kp.length && !ka.length && !nom) return [];
+  reglages: () => { const r = parCle(reglagesDe(c)), p = parCle(profilDe(c)), a = parCle(c.avis || {}), neuf = (x, y) => Object.keys(x).filter((k) => x[k] !== y[k]), kr = neuf(r, su.reglages), ka = neuf(a, su.avis), nom = c.pseudo !== su.prenom; let kp = neuf(p, su.profil); if (su.inconnu && (kp.length || !c.inconnu)) { kp = Object.keys(p); su.inconnu = c.inconnu = false; } /* un compte qui n'avait pas répondu porte des valeurs de départ, inconnues du serveur : dès qu'il répond, tout part */ if (!kr.length && !kp.length && !ka.length && !nom) return [];
     const avant = { r: su.reglages, p: su.profil, a: su.avis, n: su.prenom }, lire = (x, k) => Object.fromEntries(k.map((y) => [y, JSON.parse(x[y])])), corps = { ...(kr.length ? { reglages: lire(r, kr) } : {}), ...(kp.length ? { profil: lire(p, kp) } : {}), ...(ka.length ? { avis: lire(a, ka) } : {}), ...(nom ? { prenom: c.pseudo } : {}) }; Object.assign(su, { reglages: r, profil: p, avis: a, prenom: c.pseudo });
     return [tenter(() => appeler('/api/espace', { methode: 'PUT', corps, garde: JSON.stringify(corps).length < 6e4 }).catch((e) => { if (passager(e)) Object.assign(su, { reglages: avant.r, profil: avant.p, avis: avant.a, prenom: avant.n }); throw e; }), (e) => { if (e.code === 'prenom_invalide') { c.pseudo = avant.n; su.prenom = avant.n; } })]; },
 };
@@ -83,6 +84,11 @@ async function pousser() {
 confier(() => { if (!minuteur) minuteur = setTimeout(pousser, 700); });
 const partir = () => { if (minuteur) pousser(); };
 if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', () => { if (document.hidden) partir(); }); addEventListener('pagehide', partir); addEventListener('online', () => { if (rates) { rates = 1; pousser(); } }); }
+
+/* ---------- la session ---------- */
+// Une session ordinaire dure une heure : on la renouvelle tant que la page vit. (Les autres pages du site font de même.)
+let renouvelee = Date.now(); const renouveler = () => { if (!c || document.hidden || Date.now() - renouvelee < 30e5) return; renouvelee = Date.now(); refreshToken().then((oui) => { if (!oui) renouvelee -= 27e5; }); }; // raté : on réessaie cinq minutes plus tard
+if (typeof document !== 'undefined') { setInterval(renouveler, 6e4); document.addEventListener('visibilitychange', renouveler); }
 
 /* ---------- venir, revenir ---------- */
 // la venue du jour : comptée une fois, au jour de Paris ; la même clé que les autres pages du site
@@ -101,7 +107,11 @@ export const compte = {
   // un onglet rouvert le lendemain, ou après une longue pause, se remet à jour
   vieux: (ms = 3e5) => !!c && (Date.now() - lu > ms || jourLu !== jourParis()),
   vider: () => pousser(),
-  oublier() { clearTimeout(minuteur); minuteur = 0; rates = 0; c = null; su = null; refus = new Set(); },
+  // la session ouverte dans ce navigateur est-elle encore la sienne ? Un autre onglet a pu en changer
+  sien: () => !!c && getUser()?.id === c.id,
+  oublier() { renouvelee = Date.now(); clearTimeout(minuteur); minuteur = 0; rates = 0; c = null; su = null; refus = new Set(); },
 };
+// une stratégie de l'ancien site, retirée pour de bon
+export const retirerFigee = async (n) => { await appeler('/api/strategies/' + n, { methode: 'DELETE' }).catch((e) => { if (e.statut !== 404) throw e; }); if (c) c.figees = c.figees.filter((x) => x.n !== n); };
 // un geste dont l'équipe compte le nombre, jamais le contenu
 const faits = {}; export const signaler = (type) => { if (!c || faits[type] > Date.now() - 6e5) return; faits[type] = Date.now(); envoyer('/api/evenements', { type }, garde).catch(() => {}); };

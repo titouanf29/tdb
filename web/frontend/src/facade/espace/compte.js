@@ -27,7 +27,7 @@ export function quantite(p) {
   if (p.simple === false) return `${p.sens === 'SHORT' ? 'Vente à découvert' : 'Achat'}${p.levier > 1 ? `, levier ${p.levier}` : ''}`;
   if (a.monde === 'devises' || !u) return `${euros(p.mise, 0)} engagés`;
   if (a.monde === 'crypto') return `${nb(q, q < .01 ? 5 : q < 1 ? 3 : q < 1000 ? 2 : 0)}\u00a0${COINS[a.id] || a.id.replace(/-.*$/, '')}`;
-  if (TAS[a.id]) return S(q, ...TAS[a.id], q < 1 ? (q < .1 ? 4 : 2) : q < 10 ? 2 : 0);
+  if (TAS[a.id]) return S(q, ...TAS[a.id], q < 1 ? (q < .1 ? 4 : 2) : q < 10 ? 2 : 0); if (a.classe === 'matiere') return `${euros(p.mise, 0)} engagés`; // une matière dont nous n'avons pas l'unité : on ne l'invente pas
   return a.unite.includes('pts') ? S(q, 'part', 'parts', 2) : S(q, 'titre', 'titres', q >= 1 && Math.abs(q - Math.round(q)) < .005 ? 0 : q < .1 ? 4 : 2);
 }
 

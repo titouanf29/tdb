@@ -3,10 +3,10 @@ import { $, $$, borne, calme, poser, typo } from './commun.js';
 import { icone } from '../cases.js';
 import { jeton, prixDe, varDe } from '../mondes.js';
 import { actif, euros, signe, nb } from './compte.js';
-import { suite, ordinaire, frais, ind, PARJOUR } from './moteur.js';
+import { suite, ordinaire, frais, ind, PARJOUR, exigerPrix } from './moteur.js';
 import { CADENCE } from './strategie.js';
 import { RYTHMES, rythmeDe, rapide, poidsFrais } from './rythme.js';
-import { chandelles, lHeure } from './bougies.js';
+import { chandelles, lHeure, leJour } from './bougies.js';
 import { epure } from './simple.js';
 
 const MISE = 1000, trace = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="${d}"/></svg>`, PAUSE = trace('M9 6v12M15 6v12'), JOUER = trace('M8 5.500l10 6.500-10 6.500z');
@@ -15,9 +15,11 @@ const lui = (id) => actif(id) || actif('btc'), rythme = (c) => { const r = rythm
 let dOu = 'jouer'; const venir = (id) => { const e = history.state?.espace || '', part = document.querySelector('.ecran-bande.part'); if (/^seance/.test(e)) return dOu; return dOu = /^(actif|jouer|accueil|marches|apprendre|nord)\b/.test(e) ? e : part?.classList.contains('e-actif') ? `actif/${id}` : 'jouer'; };
 let voulue = null; // la séance à rejouer telle quelle ; sinon, on en tire une au hasard
 
+// une séance au hasard, assez longue pour être rejouée : une demi-journée de fête, ou un jour sans échanges, ne se joue pas
+const auHasard = (S) => { const D = S.debuts, l = D.slice(1, -1).map((_, i) => i + 1), long = l.map((j) => D[j + 1] - D[j]).sort((x, y) => y - x)[Math.floor(l.length / 4)], bonnes = l.filter((j) => D[j + 1] - D[j] >= long * .7); return bonnes[Math.floor(Math.random() * bonnes.length)] ?? 1; };
 /* Un morceau de séance passée, jamais celle d'aujourd'hui. i0 : la dernière bougie déjà là. i1 : la dernière de toutes. */
 export function plan(id, r, j) {
-  const a = lui(id), b = r.bougie, S = suite(a.id, b), D = S.debuts, jour = j ?? 1 + Math.floor(Math.random() * (D.length - 2)), d0 = D[jour], d1 = D[jour + 1] - 1, libre = !['europe', 'usa'].includes(a.monde); let i0 = d0 + (b === 'm' ? 5 : 1), i1 = d1;
+  const a = lui(id), b = r.bougie, S = suite(a.id, b), D = S.debuts, jour = j ?? auHasard(S), d0 = D[jour], d1 = D[jour + 1] - 1, libre = !['europe', 'usa', 'asie'].includes(a.monde); let i0 = d0 + (b === 'm' ? 5 : 1), i1 = d1;
   if (libre) { const de = b === 'm' ? 14 : 9; for (let i = d0; i < d1; i++) if (heure(S, i) === de) { i0 = i; break; } if (b === 'q') for (let i = i0; i < d1; i++) if (heure(S, i) === 22) { i1 = i; break; } } if (b === 'm') i1 = Math.min(d1, i0 + 60);
   let h = -Infinity, l = Infinity; for (let i = D[jour - 1]; i < d0; i++) { if (S.h[i] > h) h = S.h[i]; if (S.l[i] < l) l = S.l[i]; } return { S, b, jour, i0, i1, hier: { h, l }, amp: ind.amplitude(a.id, b) };
 }
@@ -29,9 +31,10 @@ const cadran = (nom, k, avant = '') => `<div><dt>${nom}</dt><dd data-k="${k}">${
 
 export const seance = {
   titre: (c, id) => `Une séance à rejouer, ${lui(id).n}`, plein: true, nu: true, nuit: true, classe: 'e-seance', mode: (c, id) => lui(id).monde,
+  besoins: (c, id) => [[lui(id).id, rythme(c).bougie], [lui(id).id, 'j']],
   bande(c, id) {
-    const a = lui(id), r = rythme(c), s = epure(c);
-    return `<div class="vo-haut"><button type="button" class="rond-clair" data-vers="${venir(a.id)}" aria-label="Quitter la séance">${icone('croix')}</button>${jeton(a)}<div><h1 tabindex="-1">${a.n}</h1><small>Séance d’exemple${s ? '' : `<span class="long">, une bougie toutes les ${r.id === 'minutes' ? '5' : '15'} minutes</span>`}</small></div><b class="vo-heure chiffres"></b><i class="vo-temps" aria-hidden="true"><i></i></i></div>
+    const a = lui(id), r = rythme(c), s = epure(c); let dit = 'Séance d’exemple'; if (c.vrai) { exigerPrix(a.id); ordinaire(a.id); const S = suite(a.id, r.bougie); voulue ??= auHasard(S); dit = `Vraie séance du ${leJour(S.jours[voulue])}`; } // tirée tout de suite, pour en dire la date
+    return `<div class="vo-haut"><button type="button" class="rond-clair" data-vers="${venir(a.id)}" aria-label="Quitter la séance">${icone('croix')}</button>${jeton(a)}<div><h1 tabindex="-1">${a.n}</h1><small>${dit}${s ? '' : `<span class="long">, une bougie toutes les ${r.id === 'minutes' ? '5' : '15'} minutes</span>`}</small></div><b class="vo-heure chiffres"></b><i class="vo-temps" aria-hidden="true"><i></i></i></div>
     <div class="vo-prix"><b class="chiffres"></b><span class="a-gain"></span></div>
     <div class="vo-vue"><div class="vo-graphe"></div><i class="place-nord vo-nord" data-pose="debout"></i></div>
     <section class="vo-bord" aria-label="Vos commandes"><p class="mot-nord" aria-live="polite">${typo(s ? 'Vous achetez, vous revendez plus haut si vous pouvez. Les frais partent à chaque achat.' : r.id === 'minutes' ? 'Les bougies arrivent une par une. Achetez, vendez, ou ne faites rien.' : 'Une journée en une minute. Achetez, vendez, ou ne faites rien.')}</p>

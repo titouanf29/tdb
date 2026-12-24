@@ -1,9 +1,10 @@
 // L'espace : la connexion, puis le site une fois entré. Un bandeau de couleur, une feuille claire posée dessus, et Nord debout au bord.
-import { $, $$, borne, calme, esc, poser, typo, typoDans, attendre, centrer, relayer } from './commun.js';
+import { $, $$, borne, calme, esc, poser, typo, typoDans, centrer, relayer } from './commun.js';
 import { icone } from '../cases.js';
 import { MONDES, monde, teintes } from '../mondes.js';
 import { garder, relire, ancien, oublier, palette, trouverActif, LECONS, signe } from './compte.js';
-import { connexion, inscription } from './entree.js';
+import { connexion, inscription, connaissance, dejaDit } from './entree.js';
+import { logout } from '../../lib/auth.ts';
 import { accueil } from './accueil.js';
 import { marches, filtrer } from './marches.js';
 import { fiche } from './fiche.js';
@@ -22,14 +23,14 @@ import { nordEcran } from './parler.js';
 import { chercher } from './recherche.js';
 import { creerVisite } from './visite.js';
 import { epure } from './simple.js';
-import { seule, chezSoi, connecte, adresseDe, cheminDe, adresseVitrine, situer } from '../adresses.js';
+import { seule, chezSoi, connecte, adresseDe, cheminDe, adresseVitrine, choisirBase } from '../adresses.js';
 import { compte, signaler } from '../donnees/compte.js';
 import { siPerdue } from '../donnees/reseau.js';
-import { entrerVrai, sortirVrai, lireBougies, redemander, regarder, auCours, neRienDire } from '../donnees/cours.js';
+import { entrerVrai, sortirVrai, lireBougies, lirePrix, lireActif, redemander, regarder, auCours, neRienDire } from '../donnees/cours.js';
 import { idDe, catalogue, ranger } from '../donnees/symboles.js';
 import { jeton, prixDe, varDe, actif } from '../mondes.js';
 
-const ECRANS = { connexion, inscription, accueil, marches, presse, actif: fiche, seance, apprendre, lecon: leconEcran, jouer, temps, regles, creer, atelier, moi, nord: nordEcran };
+const ECRANS = { connexion, inscription, connaissance, accueil, marches, presse, actif: fiche, seance, apprendre, lecon: leconEcran, jouer, temps, regles, creer, atelier, moi, nord: nordEcran };
 const ONGLETS = [['accueil', 'accueil', 'Accueil'], ['marches', 'courbe', 'Marchés'], ['nord', null, 'Nord'], ['apprendre', 'livre', 'Apprendre'], ['jouer', 'rejouer', 'S’entraîner']];
 const PARENT = { actif: 'marches', presse: 'marches', lecon: 'apprendre', temps: 'jouer', seance: 'jouer', regles: 'jouer', creer: 'jouer', atelier: 'jouer', moi: '' }, TENU = { accueil: 1, nord: 1, presse: 1, marches: 1, actif: 2, regles: 1, creer: 2, jouer: 1, temps: 3, moi: 1 }; // ce qui dépasse ce rang dans l'adresse est un geste, pas un écran
 // un compte effacé ne revient pas : ni par la touche Retour, ni après un rechargement
@@ -69,6 +70,8 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   const ctx = {
     get c() { return c; }, get porte() { return porte; }, scene, garnir, animations, mondeChoisi: mondeVitrine, rythmeChoisi: rythmeVitrine || (() => null), racine,
     ouvrir(neuf) { c = neuf; vierge(false); habiller(); }, garder: () => garder(c),
+    // chez soi : ce qui attend part d'abord, puis la session se ferme et l'on revient à la présentation
+    async deconnecter(el) { await compte.vider().catch(() => {}); await logout(); compte.oublier(); choisirBase(false); quitter({ el }); },
     effacer() { oublier(); vierge(true); aller('inscription', { sens: -1 }); c = null; ctx.voir(); }, // tout recommencer : on repart de la première question
     humeur(h, sens = 1, duree) { tenir(); scene.humeur(h, t(), sens, duree); },
     // la bulle de Nord, sur l'écran en cours
@@ -85,7 +88,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     passer(fin) { passager = fin; if (fin) doubler(); },
     // chez soi : des bougies qui manquent se demandent avant le geste ; quand tout est là, le geste part tout de suite
     avec(liste, f) { const l = liste.filter(([id, b]) => manque(id, b)); if (!l.length) return f(); ctx.humeur('cherche', 1, 2.4); const ou = ici; return lireBougies(l).then(() => (ouvert && ou === ici ? f() : undefined), (e) => { ctx.dire(e.message); }); },
-    auCours, signaler,
+    auCours, signaler, surveiller: () => surveiller(), revoir: (ms) => revoir(ms),
     teindre, aller, sortir: quitter, tiroir, annoncer: (t) => { annonce.textContent = typo(t); }, chercher: () => chercher(ctx), get revient() { return revient; },
     // l'inscription avance d'une question : une entrée de plus dans l'historique
     etape(question, neuve) { const s = history.state || {}; return ecrire({ question, tour, rang: (s.rang || 0) + (neuve ? 1 : 0), pousse: !!neuve || !!s.pousse }, neuve); },
@@ -125,20 +128,20 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   function patience(z0, f0, e) {
     const [z, f] = z0.childElementCount ? neufs(z0, f0) : [z0, f0], a = /^(actif|seance)$/.test(racine.dataset.ecran) ? actif(args[0]) : null; poser(z, ossature(a, typeof ecran.titre === 'function' ? ecran.titre(c, ...args) : ecran.titre)); poser(f, ossatureBas); basse.inert = true; basse.replaceChildren(); garnir(z); place = $('.place-nord', z); if (!e.absent) { ctx.humeur('cherche', 1, 6); return [z, f, e]; } rater(z, f, `Les cours de ${actif(e.id)?.n || 'cet actif'} ne sont pas arrivés.`, [e.id, e.b]); return [z, f, null];
   }
-  function rater(z, f, dit, quoi) { const m = $('.mot-nord', z); if (!m) return; m.textContent = typo(dit); ctx.humeur('triste', 1, 2); poser(f, '<div class="att-rate"><p>Cela arrive quand la source est surchargée. Votre compte, lui, n’a pas bougé.</p><button type="button" class="bouton encre" data-encore>Réessayer</button></div>'); $('[data-encore]', f).addEventListener('click', () => { redemander(...quoi); rendre(...neufs(z, f)); }); }
+  function rater(z, f, dit, quoi) { const m = $('.mot-nord', z); if (!m) return; m.textContent = typo(dit); ctx.humeur('peine', 1, 2); poser(f, '<div class="att-rate"><p>Cela arrive quand la source est surchargée. Votre compte, lui, n’a pas bougé.</p><button type="button" class="bouton encre" data-encore>Réessayer</button></div>'); $('[data-encore]', f).addEventListener('click', () => { redemander(...quoi); rendre(...neufs(z, f)); }); }
   async function suivreCours(z, f, e) {
-    if (!e) { surveiller(); return; } surveiller(); const ou = ici, besoins = [[e.id, e.b], ...(ecran.besoins?.(c, ...args) || [])];
-    try { await lireBougies(besoins); } catch (x) { if (z.isConnected && ouvert && ou === ici) rater(z, f, x.message, [e.id, e.b]); return; }
+    if (!e) { surveiller(); return; } surveiller(); const ou = ici, un = /^(actif|seance)$/.test(racine.dataset.ecran) ? args[0] : null, [lu] = await Promise.allSettled([Promise.all([lireBougies([[e.id, e.b]]), un ? lirePrix([un], 8000) : null]).then(() => (un ? lireActif(un) : null)), lireBougies(ecran.besoins?.(c, ...args) || [])]);
+    if (lu.status === 'rejected') { if (z.isConnected && ouvert && ou === ici) rater(z, f, lu.reason.message, [e.id, e.b]); return; }
     if (!z.isConnected || !ouvert || ou !== ici || z.classList.contains('part')) return; const avait = z.contains(document.activeElement), y = scrollY; rendre(z, f); if (!z.isConnected) return; if (avait) $('h1', z)?.focus({ preventScroll: true }); scrollTo({ top: y, behavior: 'instant' }); if (!calme.matches) for (const v of [z, f]) v.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
   }
   // chez soi, les prix affichés se mettent à jour tout seuls : vite sur un actif, tranquillement ailleurs
-  const surveiller = () => { if (c && c.vrai) regarder(racine, { rythme: racine.dataset.ecran === 'actif' ? (c.rythme === 'minutes' ? 6e3 : 15e3) : 6e4, aussi: () => [...(racine.dataset.ecran === 'accueil' || racine.dataset.ecran === 'jouer' ? c.positions.map((p) => p.id) : []), ...(racine.dataset.ecran === 'actif' ? [args[0]] : [])] }); };
+  const surveiller = () => { if (c && c.vrai) regarder(racine, { rythme: racine.dataset.ecran === 'actif' ? (c.rythme === 'minutes' ? 6e3 : 15e3) : 6e4, aussi: () => ({ accueil: () => [...c.positions.map((p) => p.id), ...monde(c.ici).actifs, ...(c.regleOn ? siennes(c)[c.active]?.actifs || [] : [])], jouer: () => c.positions.map((p) => p.id), actif: () => [args[0]], seance: () => [args[0]] }[racine.dataset.ecran]?.() || []) }); };
   const poserRuban = (oui) => { if (oui === !ruban.hidden) return; ruban.hidden = !oui; racine.classList.toggle('en-exemple', oui); if (oui) { ruban.innerHTML = RUBAN(); typoDans(ruban); } }, enHaut = () => (ruban.hidden ? 0 : ruban.offsetHeight);
   const rang = (n) => { const p = PARENT[n] ?? n, i = ONGLETS.findIndex((o) => o[0] === p); return n === 'moi' ? 9 : i < 0 ? -1 : i + (p !== n ? .5 : 0); };
   function aller(chemin, o = {}) {
     let [nom, ...reste] = String(chemin).split('/'); if (!ECRANS[nom]) [nom, reste] = ['accueil', []]; if (nom === 'actif' || nom === 'seance') { const a = deLAdresse(reste[0]); if (a) reste[0] = a.id; else { if (chezSoi() && compte.la() && !o.cherche) { chercherAilleurs(reste[0]).then((oui) => { if (ouvert) { aller(oui ? chemin : 'marches', { ...o, cherche: true }); if (!oui) ctx.dire('Cet actif n’est pas sur le site.'); } }); return; } [nom, reste] = ['marches', []]; } } else if (nom === 'lecon' && !LECONS[reste[0]]) [nom, reste] = ['apprendre', []]; 
     // le compte affiché suit l'adresse : chez soi, le vrai, venu du serveur ; en visite, celui de Camille
-    if (nom === 'connexion' || nom === 'inscription') { /* on n'est encore personne */ } else if (chezSoi()) { if (!compte.la()) [nom, reste] = ['connexion', [[nom, ...reste].join('/')]]; else { entrerVrai(compte.c.connus); if (c !== compte.c) ctx.ouvrir(compte.c); } } else if (!c || c === compte.c || c.vrai) { sortirVrai(); const r = relire(); if (!r && vierge()) [nom, reste] = ['inscription', []]; else ctx.ouvrir(r || ancien(mondeVitrine() || 'crypto')); }
+    if (nom === 'connexion' || nom === 'inscription') { /* on n'est encore personne */ } else if (chezSoi()) { if (!compte.la()) [nom, reste] = ['connexion', [[nom, ...reste].join('/')]]; else { entrerVrai(compte.c.connus); if (c !== compte.c) ctx.ouvrir(compte.c); if (c.inconnu && nom !== 'connaissance' && !dejaDit(c)) [nom, reste] = ['connaissance', [[nom, ...reste].join('/')]]; } } else if (!c || c === compte.c || c.vrai) { sortirVrai(); const r = relire(); if (!r && vierge()) [nom, reste] = ['inscription', []]; else ctx.ouvrir(r || ancien(mondeVitrine() || 'crypto')); }
     if (nom === 'regles' && !siennes(c).length) [nom, reste] = ['creer', []]; if (nom === 'atelier' && !reste.length && !siennes(c).length) reste = ['neuve']; // pas encore de stratégie : on en crée une
     // un geste n'est pas une adresse : « accueil/alertes », « actif/or/ordre », « nord/une question » se font une fois, puis l'adresse redevient celle de l'écran
     const tenu = TENU[nom], geste = tenu ? reste.slice(tenu - 1) : [], fixe = tenu ? reste.slice(0, tenu - 1) : reste, cle = [nom, ...fixe].join('/'); if (cle === ici && !o.encore) { vider(); if (geste.length && ecran.geste) ecran.geste(ctx, ...reste); else scrollTo({ top: 0, behavior: calme.matches ? 'auto' : 'smooth' }); return; } vider();
@@ -302,9 +305,11 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   const etat = () => JSON.stringify([c.especes, c.positions.map((p) => [p.id, p.mise, p.stop, p.but]), c.suivis, c.alertes, c.lues, c.missions, c.serie, c.strategies.length, c.notes.length, c.nonLues, c.nonLus]), occupe = () => !!$('dialog[open]', racine) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || !!visite || racine.classList.contains('range') || !!ecran?.plein;
   compte.brancher({ dire: (texte) => { if (ouvert) ctx.dire(texte); }, change: () => { if (ouvert && c && c.vrai && ici === 'accueil' && !occupe()) ctx.rafraichir(); } });
   // la session a expiré, ou s'est fermée ailleurs : on se reconnecte, puis on revient où l'on en était
-  siPerdue(() => { if (!ouvert || !c || !c.vrai) return; const ou = ici; compte.oublier(); c = null; ctx.voir(); aller('connexion/' + ou, { remplace: true }); ctx.dire('Votre session a expiré. Reconnectez-vous.'); });
+  const perdre = (dit) => { if (!ouvert || !c || !c.vrai) return; const ou = ici; compte.oublier(); c = null; ctx.voir(); aller('connexion/' + ou, { remplace: true }); ctx.dire(dit); };
+  siPerdue(() => perdre('Votre session a expiré. Reconnectez-vous.'));
+  addEventListener('storage', (e) => { if (e.key !== 'tdb_token' || !ouvert || !c || !c.vrai) return; if (!e.newValue) perdre('Vous vous êtes déconnecté dans un autre onglet.'); else setTimeout(() => { if (compte.la() && !compte.sien()) { compte.oublier(); location.reload(); } }, 400); });
   // un onglet rouvert après une pause : on relit le compte, et l'écran ne change que s'il le faut
-  document.addEventListener('visibilitychange', () => { if (document.hidden || !ouvert || !c || !c.vrai || !compte.vieux()) return; const avant = etat(); compte.relire().then(() => { if (!ouvert || !c || !c.vrai) return; annoncerVentes(); if (etat() !== avant && !occupe()) ctx.rafraichir(); }, () => {}); });
+  const revoir = (ms) => { if (document.hidden || !ouvert || !c || !c.vrai || !compte.vieux(ms)) return; const avant = etat(); compte.relire().then(() => { if (!ouvert || !c || !c.vrai) return; annoncerVentes(); if (etat() !== avant && !occupe()) ctx.rafraichir(); }, () => {}); }; document.addEventListener('visibilitychange', () => revoir());
   // ce que le stop ou l'objectif a vendu pendant l'absence : dit une fois
   const annoncerVentes = () => { const l = c.fermees.filter((f) => f.neuve && f.raison !== 'vous'); if (!l.length) return; for (const f of l) f.neuve = false; const [f] = l, n = actif(f.id)?.n || f.nom; ctx.dire(l.length > 1 ? `${l.length} lignes se sont vendues toutes seules, comme prévu.` : f.raison === 'objectif' ? `${n} a touché votre objectif : ${signe(f.gain)}.` : f.raison === 'stop' ? `Votre stop a vendu ${n} : ${signe(f.gain)}. Il a fait son travail.` : `${n} s’est fermé tout seul : ${signe(f.gain)}.`, ['Voir', () => aller(`actif/${f.id}`)]); }; ctx.annoncerVentes = annoncerVentes;
   return {

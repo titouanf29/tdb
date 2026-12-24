@@ -16,6 +16,10 @@
  * tant que tout n'est pas en place.
  */
 
+/** La version des CGU affichée sur /cgu, et enregistrée avec l'accord donné à
+ *  l'inscription. À changer ici quand le texte change. */
+export const VERSION_CGU = "1.1";
+
 /** L'hébergeur, à publier dans tous les cas — c'est la contrepartie du pseudonyme. */
 export const HEBERGEUR = {
   societe: "Railway Corp.",

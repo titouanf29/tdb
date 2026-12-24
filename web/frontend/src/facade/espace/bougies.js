@@ -8,7 +8,7 @@ const D = { heure: F({ hour: '2-digit', minute: '2-digit' }, 'Europe/Paris'), jh
 // la date d'une bougie, en clair. b : h (une journée), H (une semaine), j (jour), s (semaine), M (mois), q (15 minutes), m (5 minutes)
 export const lHeure = (t) => D.heure(t);
 export const leJour = (t) => (Date.now() - t > 300 * 864e5 ? D.jourAn(t) : D.jour(t)).replace(/^1 /, '1er ');
-export const quandEst = (S, i, b) => (b === 'h' ? (i >= S.n - 1 ? 'maintenant' : `à ${D.heure(S.t[i])}`) : b === 'H' ? D.jh(S.t[i]) : b === 's' ? `semaine du ${leJour(S.t[i])}` : b === 'M' ? D.moisAn(S.t[i]) : b === 'q' || b === 'm' ? `${leJour(S.t[i])} à ${D.heure(S.t[i])}` : leJour(S.t[i]));
+export const quandEst = (S, i, b) => (b === 'h' ? (i >= S.n - 1 && !S.clos ? 'maintenant' : `à ${D.heure(S.t[i])}`) : b === 'H' ? D.jh(S.t[i]) : b === 's' ? `semaine du ${leJour(S.t[i])}` : b === 'M' ? D.moisAn(S.t[i]) : b === 'q' || b === 'm' ? `${leJour(S.t[i])} à ${D.heure(S.t[i])}` : leJour(S.t[i]));
 
 // les repères de l'axe du temps : [indice, importance, texte]
 const jalons = new WeakMap();

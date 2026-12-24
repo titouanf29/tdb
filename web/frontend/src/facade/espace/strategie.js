@@ -1,8 +1,9 @@
 // Une stratégie : ce qui fait acheter, ce qui fait sortir, ce que l'on risque. Ici, les mots pour la dire, les limites que Nord fait respecter,
 // ses questions, et de quoi comprendre une phrase écrite librement. Aucun écran dans ce fichier.
-import { MONDES, monde, actif, nb, euros, nu, trouverActif } from './compte.js';
+import { MONDES, monde, actif, nb, euros } from './compte.js';
+import { reel } from '../mondes.js';
 import { bas as leNom } from './reperes.js';
-import { aVolume, ordinaire, dixPertes, frais, ind, vite, VITE, PARJOUR, SANS } from './moteur.js';
+import { aVolume, ordinaire, dixPertes, frais, ind, vite, VITE, SANS, recue } from './moteur.js';
 
 /* ---------- les pièces ---------- */
 export const T = (n, sens = 'sur') => ({ k: 'tendance', sens, n }), X = (a, b, sens = 'sur') => ({ k: 'croisement', sens, a, b }), R = (sens, v) => ({ k: 'rsi', sens, v }), C = (n, sens = 'haut') => ({ k: 'cassure', sens, n }), M = (sens) => ({ k: 'macd', sens }), V = (x) => ({ k: 'volume', x });
@@ -13,6 +14,9 @@ export const BOUGIE = { minutes: 'm', jour: 'q', semaines: 'j', annees: 's' }, R
 export const CADENCE = { m: { stop: 4, but: 1.5, duree: 24 }, q: { stop: 4, but: 1.5, duree: 34 }, j: { stop: 2, but: 2, duree: 40 }, s: { stop: 4, but: SANS, duree: 260 } }, LIMITE = { m: [3, 48, 1], q: [2, 34, 1], j: [2, 60, 1], s: [4, 260, 4] };
 export const libre = (s) => s.but >= SANS; // sans objectif : on laisse courir
 export const cinq = (m, conditions = []) => { const l = monde(m).actifs, v = l.filter((id) => aVolume(actif(id))); return (v.length && conditions.some((x) => x.k === 'volume') ? v : l).slice(0, 5); }; // une condition de volume : on laisse de côté les indices, qui n'en ont pas
+// les cours dont une stratégie a besoin ; et la même, sans les actifs dont la source n'a rien
+export const coursDe = (s, plus = []) => [...new Set([...plus, ...s.actifs])].map((id) => [id, vite(s.bougie) ? s.bougie : 'j']);
+export const presente = (s) => { const l = coursDe(s).filter(([id, b]) => recue(id, b) !== null).map(([id]) => id); return l.length && l.length < s.actifs.length ? { ...s, actifs: l } : s; };
 export const neuve = (m, plus = {}) => ({ ...BASE, monde: m, actifs: cinq(m, plus.conditions), nom: 'Ma stratégie', conditions: [], ...copie(plus) });
 // Les trois idées du vrai site, avec leurs réglages.
 export const IDEES = [
@@ -27,6 +31,7 @@ export const DEPART = {
   usa: { nom: 'Stratégie de départ, États-Unis', conditions: [T(200), R('remonte', 40)], stop: 2, but: 2, duree: 20, pourquoi: 'Au-dessus de la moyenne de 200 jours, on attend un creux, puis le moment où ça repart.' },
   or: { nom: 'Stratégie de départ, or', conditions: [C(20)], stop: 2, but: 3, duree: 40, pourquoi: 'L’or avance souvent par longues poussées. On guette le jour où il dépasse son plus haut du mois.' },
   devises: { nom: 'Stratégie de départ, devises', conditions: [X(20, 50)], stop: 2, but: 2, duree: 40, pourquoi: 'Deux moyennes, rien d’autre. Sur les devises, ces règles simples ont beaucoup perdu de leur force : c’est justement ce que l’exercice montre.' },
+  asie: { nom: 'Stratégie de départ, Asie', conditions: [X(20, 50), T(200)], stop: 2, but: 2, duree: 40, pourquoi: 'Le marché vit pendant votre nuit. On regarde donc le mois et le trimestre, pas la minute.' },
 };
 // aux autres rythmes : l'à-coup en quelques minutes, le rebond dans la journée, la tendance générale sur des années
 export const TYPE = { minutes: 'sommet', jour: 'creux', semaines: 'creux', annees: 'hausse' };
@@ -36,6 +41,8 @@ export const ajuster = (s) => { const sans = s.actifs.filter((id) => !aVolume(ac
 
 /* ---------- les mots ---------- */
 export const unites = (b) => ({ s: 'semaines', q: 'bougies', m: 'bougies' }[b] || 'jours'), recul = (b) => ({ s: 'dix ans', q: 'soixante séances', m: 'vingt séances' }[b] || 'cinq ans');
+// sur combien de temps on a vraiment rejoué : « sur cinq ans », ou « depuis 2023 » pour un actif plus jeune
+export const surCombien = (b, t) => (reel.oui && !vite(b) && t[t.length - 1] - t[0] < (b === 's' ? 10 : 5) * .94 * 365.25 * 864e5 ? `depuis ${new Date(t[0]).getUTCFullYear()}` : `sur ${recul(b)}`);
 const un = (b, n) => `${n}\u00a0${n > 1 ? unites(b) : unites(b).slice(0, -1)}`, heures = (m) => { const h = Math.floor(m / 60), r = m % 60; return !h ? `${r}\u00a0minutes` : r ? `${h}\u00a0h\u00a0${String(r).padStart(2, '0')}` : `${h}\u00a0heure${h > 1 ? 's' : ''}`; };
 export const temps = (b, n) => (vite(b) ? heures(n * VITE[b].pas) : b === 's' && n && n % 52 === 0 ? `${n / 52}\u00a0an${n > 52 ? 's' : ''}` : un(b, n)); // une durée, dans la langue de la bougie
 const passes = (b, n) => { const x = temps(b, n); return `${i(x)} ${/^1\D/.test(x) ? 'a' : 'ont'} passé`; }, fois = (v) => nb(v, v % 1 ? (v * 10 % 1 ? 2 : 1) : 0), i = (t) => `<i>${t}</i>`;
@@ -134,11 +141,11 @@ export function garder(s) {
   if (s.but < .5) non('but', 'Trop court.', 'Viser moins de la moitié de votre risque oblige à réussir plus de 7 fois sur 10. Visons plutôt le double.', { but: 2 }); else if (s.but < 1) hum('but', 'Moins que le risque ?', 'Vous risquez plus que vous n’espérez gagner. Il faudra avoir raison très souvent.', { but: 2 }); else if (libre(s)) { if (!s.sortie && !s.suit) hum('but', 'Et on sort quand ?', 'Sans objectif, il faut une autre façon de sortir avec un gain : un stop qui suit le prix, ou une condition.', { suit: true }); } else if (s.but > 5) hum('but', 'C’est ambitieux.', 'Un objectif si loin est rarement touché. La plupart des achats finiront avant.', { but: 3 });
   const court2 = (s.stop * s.but) ** 2 / 2; if (!libre(s) && s.duree < court2) { const max = LIMITE[b][1], ideal = Math.ceil(court2 * 2 / 5) * 5; hum('duree', 'C’est court.', `En ${temps(b, s.duree)}, le prix a rarement le temps d’aller jusqu’à votre objectif.`, ideal <= max ? { duree: ideal } : { duree: max, but: Math.max(.5, Math.min(s.but, Math.floor(Math.sqrt(max * 1.5) / s.stop * 4) / 4)) }); }
   // aux rythmes rapides, les frais d'un aller-retour pèsent autant que le risque lui-même : c'est la première chose à savoir
-  if (vite(b) && s.actifs.length && s.stop >= .5) { const [p, a] = s.actifs.map((id) => [2 * frais(id) * 100 / (s.stop * ordinaire(id, b)), actif(id)]).sort((x, y) => y[0] - x[0])[0]; if (p > .15) hum('bougie', 'Et les frais ?', `Sur ${leNom(a)}, les frais prennent ${p > .9 ? 'autant que ce que vous risquez' : `${nb(p * 100, 0)} % de ce que vous risquez`}, à chaque achat. Il faut gagner bien plus souvent pour s’en sortir.`); }
+  if (vite(b) && s.actifs.length && s.stop >= .5) { const [p, a] = presente(s).actifs.map((id) => [2 * frais(id) * 100 / (s.stop * ordinaire(id, b)), actif(id)]).sort((x, y) => y[0] - x[0])[0]; if (p > .15) hum('bougie', 'Et les frais ?', `Sur ${leNom(a)}, les frais prennent ${p > .9 ? 'autant que ce que vous risquez' : `${nb(p * 100, 0)} % de ce que vous risquez`}, à chaque achat. Il faut gagner bien plus souvent pour s’en sortir.`); }
   // aux rythmes rapides, on parle du risque vrai, pas de celui du curseur : c'est le même nombre partout à l'écran
   const rq = risqueDit(s), rqDit = nb(rq, rq % 1 ? 1 : 0), reste = () => euros(dixPertes(rq)[10], 0); if (rq > 5) non('risque', 'Non, c’est trop.', `À ${rqDit} % par achat, dix pertes de suite ne laissent que ${reste()} sur 10 000. Restons à 1 %.`, { risque: 1 }); else if (rq > 2) hum('risque', 'Doucement.', `Dix pertes de suite, ça arrive. À ${rqDit} %, il vous resterait ${reste()} sur 10 000.`, { risque: 1 });
   // ce que pèse un achat dans le compte : risquer 2 % avec un stop tout près, c'est acheter très gros
-  if (!vite(b) && s.risque <= 5 && s.stop >= .5 && s.actifs.length) { const gros = s.actifs.map((id) => [part(s, id), actif(id)]).filter(([, a]) => a.unite.trim() !== 'pts' && !['devises', 'or'].includes(a.monde)).sort((x, y) => y[0] - x[0])[0], places = Math.floor(100 / (s.actifs.reduce((t, id) => t + part(s, id), 0) / s.actifs.length)); if (gros && gros[0] > 50) hum('risque', 'C’est un gros achat.', `Avec ce stop, un seul achat ${/^[AEIOUY]/.test(gros[1].n) ? 'd’' : 'de '}${gros[1].n} prendrait ${nb(gros[0], 0)} % du compte. Une action a déjà perdu plus de la moitié de sa valeur en une séance.`, { risque: 1 }); else if (s.risque > 1 && s.actifs.length > 2 && places < 3) hum('risque', 'Vite plein.', `À ${nb(s.risque, s.risque % 1 ? 1 : 0)} % par achat, ${places <= 1 ? 'un seul achat suffit' : 'deux achats suffisent'} à remplir le compte. Et ces actifs baissent souvent ensemble.`, { risque: 1 }); }
+  if (!vite(b) && s.risque <= 5 && s.stop >= .5 && s.actifs.length) { const vus = presente(s).actifs, gros = vus.map((id) => [part(s, id), actif(id)]).filter(([, a]) => a.unite.trim() !== 'pts' && !['devises', 'or'].includes(a.monde)).sort((x, y) => y[0] - x[0])[0], places = Math.floor(100 / (vus.reduce((t, id) => t + part(s, id), 0) / vus.length)); if (gros && gros[0] > 50) hum('risque', 'C’est un gros achat.', `Avec ce stop, un seul achat ${/^[AEIOUY]/.test(gros[1].n) ? 'd’' : 'de '}${gros[1].n} prendrait ${nb(gros[0], 0)} % du compte. Une action a déjà perdu plus de la moitié de sa valeur en une séance.`, { risque: 1 }); else if (s.risque > 1 && s.actifs.length > 2 && places < 3) hum('risque', 'Vite plein.', `À ${nb(s.risque, s.risque % 1 ? 1 : 0)} % par achat, ${places <= 1 ? 'un seul achat suffit' : 'deux achats suffisent'} à remplir le compte. Et ces actifs baissent souvent ensemble.`, { risque: 1 }); }
   if (b === 's' && s.actifs.length === 1 && ['europe', 'usa'].includes(actif(s.actifs[0]).monde) && aVolume(actif(s.actifs[0]))) hum('actifs', 'Une seule entreprise ?', `Sur des années, une entreprise peut décrocher et ne jamais revenir. Un indice comme le ${actif(s.actifs[0]).monde === 'usa' ? 'S&P 500' : 'CAC 40'} en regroupe des dizaines.`);
   if (s.sens === 'vente') hum('sens', 'Parier sur une baisse ?', 'Vendre pour racheter plus bas : la perte n’a pas de plafond, et les marchés montent plus souvent qu’ils ne baissent.', { sens: 'achat' });
   if (s.versions > 45) hum('versions', 'Stop, on respire.', 'À force de retouches, vous recopiez le passé. Gardez une version, et essayez-la sur d’autres actifs.'); else if (s.versions >= 10) hum('versions', 'Combien d’essais ?', `${s.versions} versions déjà. Plus on en essaie, plus la meilleure doit à la chance.`);
@@ -147,7 +154,7 @@ export function garder(s) {
 // la part du compte que prend un achat, en %
 export const part = (s, id) => s.risque / (s.stop * ordinaire(id, s.bougie)) * 100;
 // sans emprunter, un achat ne pèse jamais plus que sa part du compte : avec un stop tout près, on risque donc bien moins que 1 %
-export const risqueVrai = (s) => { const L = s.actifs.length || 1, place = vite(s.bougie) ? 100 / L : 100; return s.actifs.reduce((x, id) => x + Math.min(s.risque, place * s.stop * ordinaire(id, s.bougie) / 100), 0) / L; };
+export const risqueVrai = (s0) => { const s = presente(s0), L = s.actifs.length || 1, place = vite(s.bougie) ? 100 / L : 100; return s.actifs.reduce((x, id) => x + Math.min(s.risque, place * s.stop * ordinaire(id, s.bougie) / 100), 0) / L; };
 export const risqueDit = (s) => (vite(s.bougie) ? risqueVrai(s) : s.risque);
 // le curseur du risque sert-il à quelque chose ? Avec un stop si près, la place dans le compte décide avant lui
 export const risqueReglable = (s) => !vite(s.bougie) || risqueVrai({ ...s, risque: 20 }) > risqueVrai({ ...s, risque: .25 }) * 1.5;
@@ -179,7 +186,7 @@ export const questionsDe = (r) => QUESTIONS.filter((q) => (q.id !== 'risque' || 
 // l'idée qui va avec ce rythme passe devant ; et pour chaque gain visé, combien de fois il faut avoir raison, frais compris
 export const ideesDe = (rythme) => [...IDEES].sort((x, y) => (y.id === TYPE[rythme]) - (x.id === TYPE[rythme]));
 const VISE = (b, g) => (b === 's' ? SANS : vite(b) ? { 1: 1, 2: 1.5, 3: 2.5 }[g] || g : g);
-export const reussirDe = (r, g) => { const b = BOUGIE[r.rythme] || 'j', l = cinq(r.terrain); return Math.round(l.reduce((x, id) => x + aReussir(VISE(b, g), id, b, CADENCE[b].stop), 0) / l.length); };
+export const reussirDe = (r, g) => { const b = BOUGIE[r.rythme] || 'j', l = presente({ bougie: b, actifs: cinq(r.terrain) }).actifs; return Math.round(l.reduce((x, id) => x + aReussir(VISE(b, g), id, b, CADENCE[b].stop), 0) / l.length); };
 // les réponses remplissent les réglages. « Partir d'une idée » passe aussi par ici : la même idée donne les mêmes règles
 export function composer(r) {
   const b = BOUGIE[r.rythme] || 'j', x = IDEES.find((y) => y.id === r.idee) || IDEES[1], k = CADENCE[b];

@@ -123,6 +123,22 @@
 .voir:hover{background:var(--sable)}
 .erreur{margin-top:14px;padding:12px 16px;border-radius:16px;background:#FBE3E5;color:#8E1A2C;font-weight:600;line-height:1.35}
 .entree-bas{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;margin-top:12px}
+.entree-bas.seul{justify-content:center}
+.entree-bas a.lien-simple,.erreur a.lien-simple{display:inline-flex;align-items:center}
+.entree-dit{margin-top:12px;color:var(--gris);text-wrap:pretty}
+.entree-ok{margin-top:14px;padding:12px 16px;border-radius:16px;background:#DDEFE4;color:#0B4F33;font-weight:600;line-height:1.35}
+.erreur .lien-simple{margin-right:14px}
+.carte-entree .champ-secret+.case-accord,.seuils+.case-accord{margin-top:12px}
+.carte-entree.occupe{pointer-events:none}
+.lire-deux{display:flex;flex-wrap:wrap;gap:0 6px}
+.champ textarea{display:block;width:100%;min-height:132px;padding:36px 20px 14px;border:2px solid transparent;border-radius:20px;background:var(--ivoire);font:500 17px/1.45 var(--texte);color:inherit;outline:none;resize:vertical}
+.champ textarea:focus{border-color:var(--encre);background:var(--craie)}
+.champ.champ:has(textarea:focus-visible){outline:none}
+.entree-fil{display:grid;gap:9px;max-height:38svh;margin:16px 0 0;padding:0;list-style:none;overflow:auto}
+.entree-fil li{padding:12px 16px;border-radius:18px;background:var(--ivoire);line-height:1.4}
+.entree-fil .moi{margin-left:26px;background:#E4ECE8}
+.entree-fil small{margin-left:9px;color:var(--gris);font-size:14px}
+.entree-fil p{margin-top:3px;white-space:pre-wrap;overflow-wrap:anywhere}
 .maquette-note{text-wrap:pretty;margin-top:14px;padding-top:14px;border-top:1px solid #E6E0D2;font-size:15px;line-height:1.4;color:var(--gris)}
 .etapes{display:flex;align-items:center;gap:16px;margin-bottom:20px}
 .jauge{flex:1;display:flex;gap:6px}
@@ -1003,3 +1019,45 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
   .en-prix{margin-bottom:clamp(0px,(372px - 100vw)*2,48px)} /* sous 372 px, « on vous le reprend à » tient sur deux lignes */
   .lecon-tete{gap:10px}
 }
+
+/* ---------- en attendant les cours : l'écran a déjà sa forme ---------- */
+.attend{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,360px);align-items:center;gap:18px 40px;min-height:clamp(300px,46svh,460px)}
+.att-tete{display:flex;align-items:center;gap:18px;min-width:0}
+.att-tete p{min-height:1.3em;margin-top:8px;font-size:20px}
+.att-tete p b{font:800 26px/1.1 var(--titre);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.espace .attend .mot-nord{grid-column:2;grid-row:1;align-self:start;justify-self:center;z-index:1}
+.attend .place-nord{grid-column:2;grid-row:1;align-self:end;width:100%;height:clamp(170px,30svh,280px)}
+.att-bas{display:grid;gap:14px;padding-top:6px}
+.att-bas i,.att-lignes i{display:block;border-radius:26px;background:linear-gradient(100deg,#E9E3D5 38%,#F6F2E9 50%,#E9E3D5 62%) 0 0/300% 100%;animation:att-passe 1.7s linear infinite}
+.att-bas i{height:104px}.att-bas i:nth-child(2){animation-delay:.12s}.att-bas i:nth-child(3){height:64px;animation-delay:.24s}
+@keyframes att-passe{from{background-position:100% 0}to{background-position:-50% 0}}
+.att-lignes{display:grid;gap:11px;margin-top:16px}
+.att-lignes i{height:46px;border-radius:16px}
+.att-lignes i:nth-of-type(2){animation-delay:.1s}.att-lignes i:nth-of-type(3){animation-delay:.2s}.att-lignes i:nth-of-type(4){animation-delay:.3s}
+.attend-bloc h3{margin:0}
+.attend-bloc .doux{margin-top:12px}
+.att-rate{max-width:560px;margin:10px auto;padding:30px;border-radius:30px;background:var(--craie);text-align:center}
+.att-rate .bouton{margin-top:18px}
+@media (prefers-reduced-motion:reduce){.att-bas i,.att-lignes i{animation:none;background:#EDE7DA}}
+.b-quand{color:var(--gris);font-weight:600}
+.t-sans .doux{margin:16px 0 6px}
+.t-frais{margin-top:10px;color:var(--gris);font-size:15px;text-align:center;font-variant-numeric:tabular-nums}
+.t-frais:empty{display:none}
+.tenue-dit{margin-top:14px;line-height:1.45}
+.cote.x-bas>aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:20px;align-items:stretch}
+.cote.x-bas .carte{margin-top:0}
+
+/* ---------- Mon espace : le compte ---------- */
+.c-mail{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:12px;font-size:18px}
+.c-mail b{overflow-wrap:anywhere}
+.c-mail small{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-weight:600;font-size:15px;line-height:1.1}
+.c-mail .oui{background:#DDEFE4;color:#0B4F33}.c-mail .non{background:#FFE6D6;color:#7A2A0C}
+.c-mail svg{width:16px;height:16px;stroke-width:3.2}
+.r-compte .doux{margin:12px 0 0}.r-compte>.bouton{margin-top:14px}
+.c-liens{display:grid;gap:4px;margin:18px 0 0;padding:0;list-style:none}
+.c-liens a{display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 14px;margin:0 -14px;border-radius:20px;color:inherit;font-weight:600;text-decoration:none;transition:background .2s}
+.c-liens a:hover{background:var(--ivoire)}
+.c-liens small{display:block;margin-top:2px;font-weight:400;color:var(--gris)}
+.c-liens svg{flex:none;width:24px;height:24px}.c-liens span{flex:1;min-width:0}.c-liens svg:last-child{width:20px;height:20px;color:var(--gris)}
+.r-compte .gestes{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:20px}
+.r-compte .bouton.clair{background:var(--ivoire)}.r-compte .bouton.clair:hover{background:var(--sable)}

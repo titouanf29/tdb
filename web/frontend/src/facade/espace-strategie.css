@@ -789,3 +789,8 @@
   .e-creer[data-vue="mots"]:has(.w-compris.rien:not([hidden])) .w-nord{display:none}
   .w-accueil{margin-bottom:14px}
 }
+
+/* les cours d'un autre marché ou d'un autre rythme arrivent : l'ancien résultat reste, en retrait */
+.w-bilan-c{transition:opacity .2s}
+.w-bilan-c.attend-cours{opacity:.45}
+.w-figees .figee{flex:1;min-width:0;padding-block:12px}

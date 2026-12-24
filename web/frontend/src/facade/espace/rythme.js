@@ -3,7 +3,7 @@ import { $, $$, poser, calme, borne } from './commun.js';
 import { icone } from '../cases.js';
 import { actif, monde, nb, pct } from './compte.js';
 import { varDe } from '../mondes.js';
-import { suite, VITE, frais, ordinaire } from './moteur.js';
+import { suite, VITE, frais, ordinaire, manque } from './moteur.js';
 import { RYTHMES } from '../rythmes.js';
 import { active } from './strategie.js';
 import { poserRail } from '../rail.js';
@@ -17,9 +17,9 @@ export const fraisDits = (id, r) => PEINE[((p) => (p > .9 ? 3 : p > .35 ? 2 : p 
 
 /* ---------- la loupe : le même prix, de deux heures à dix ans ---------- */
 export function loupe(id) {
-  const a = actif(id), J = suite(id, 'j'), M = suite(id, 'm'), Q = suite(id, 'q'), pM = M.n / VITE.m.jours, deux = 24 / pM, T = a.monde === 'crypto' ? 90 : 64, L = [deux, Math.max((M.n - M.debuts[M.debuts.length - 1]) / pM, deux * 1.6), T, J.n - 1].map(Math.log); // les mêmes durées que sur la page de l'actif
+  const a = actif(id), J = suite(id, 'j'), M = suite(id, 'm'), Q = suite(id, 'q'), pM = M.n / VITE.m.jours, deux = 24 / pM, T = a.monde === 'crypto' ? 90 : 64, L = [deux, Math.max((M.n - M.debuts[M.debuts.length - 1]) / pM, deux * 1.6), Math.min(T, J.n - 1), J.n - 1].map(Math.log); // les mêmes durées que sur la page de l'actif
   // le prix d'où l'on part, à chaque cran : le même que sur la page de l'actif. Le chiffre du levier et celui de la page sont alors les mêmes
-  const DEPARTS = [M.c[M.n - 25], J.c[J.n - 2], J.c[J.n - 1 - T], J.c[0]]; let justes = null;
+  const DEPARTS = [M.c[Math.max(0, M.n - 25)], J.c[Math.max(0, J.n - 2)], J.c[Math.max(0, J.n - 1 - T)], J.c[0]]; let justes = null;
   const long = (u) => { const i = Math.min(2, Math.floor(u)), f = u - i; return Math.exp(L[i] * (1 - f) + L[i + 1] * f); };
   // u va de 0 (deux heures) à 3 (dix ans). Les points restent accrochés aux dates : rien ne scintille quand la fenêtre s'ouvre
   const voir = (u) => {
@@ -33,10 +33,12 @@ export function loupe(id) {
 const SUR = { minutes: 'sur deux heures', jour: 'sur une journée', semaines: 'sur trois mois', annees: 'sur dix ans' };
 
 /* ---------- le levier ---------- */
-const faits = (r, id) => { const [t, k] = fraisDits(id, r); return [['Une bougie', r.une], ['On regarde', r.regarde], ['Les frais', `${t}<i class="lv-poids" aria-hidden="true">${[1, 2, 3, 4].map((x) => `<u${x <= k ? ' class="oui"' : ''}></u>`).join('')}</i>`]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); };
+// chez soi, tant que les cours ne sont pas arrivés, le levier se lit sans sa courbe
+const sansCours = (id) => ['j', 'm', 'q'].some((b) => manque(id, b));
+const faits = (r, id) => { const nu = sansCours(id), [t, k] = nu ? ['', 0] : fraisDits(id, r); return [['Une bougie', r.une], ['On regarde', r.regarde], ...(nu ? [] : [['Les frais', `${t}<i class="lv-poids" aria-hidden="true">${[1, 2, 3, 4].map((x) => `<u${x <= k ? ' class="oui"' : ''}></u>`).join('')}</i>`]])].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); };
 const dit = (r, simple) => `<h4>${r.nom}</h4>${simple ? '' : `<small>${r.jargon}</small>`}<p>${r.dit}</p>`;
 export function levier(r, id, { bref, simple } = {}) {
-  const k = RYTHMES.indexOf(r); return `<div class="levier${bref ? ' bref' : ''}" style="--u:${k}" data-levier="${id}">
+  const k = RYTHMES.indexOf(r); return `<div class="levier${bref ? ' bref' : ''}${sansCours(id) ? ' sans-vue' : ''}" style="--u:${k}" data-levier="${id}">
     <div class="lv-vue" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="lv-aire"/><path class="lv-ligne"/></svg><i class="lv-point"></i><div class="lv-tete"><p class="lv-ou"><b>${actif(id).n}</b> <span>${SUR[r.id]}</span></p><p class="lv-v"></p></div></div>
     <div class="lv-dit${simple ? ' sans-jargon' : ''}" aria-live="polite">${dit(r, simple)}</div>
     <div class="lv-rail"><input type="range" min="0" max="3" step="1" value="${k}" aria-label="Votre rythme" aria-valuetext="${r.nom}"><i class="lv-trait"></i>${RYTHMES.map((_, i) => `<i class="lv-cran" style="--i:${i}"></i>`).join('')}<span class="lv-bouton">${icone(r.icone)}</span></div>
@@ -45,9 +47,9 @@ export function levier(r, id, { bref, simple } = {}) {
 }
 /* passer(r) : on vient de franchir un cran. choisir(r) : on l'a lâché dessus. Rend { mettre(id), fermer } */
 export function monterLevier(h, { passer, choisir } = {}) {
-  const z = h.matches('.levier') ? h : $('.levier', h), id = z.dataset.levier, rail = $('.lv-rail', z), inp = $('input', rail), bouton = $('.lv-bouton', rail), ligne = $('.lv-ligne', z), aire = $('.lv-aire', z), point = $('.lv-point', z), v = $('.lv-v', z), voir = loupe(id);
+  const z = h.matches('.levier') ? h : $('.levier', h), id = z.dataset.levier, rail = $('.lv-rail', z), inp = $('input', rail), bouton = $('.lv-bouton', rail), ligne = $('.lv-ligne', z), aire = $('.lv-aire', z), point = $('.lv-point', z), v = $('.lv-v', z), voir = z.classList.contains('sans-vue') ? null : loupe(id);
   let haut = 0; const f = (x) => x.toFixed(2), H = (y) => { const d = haut ? Math.max(32, 4200 / haut) : 32; return d + y * (87 - d); }; // la courbe commence toujours sous le nom
-  const dessiner = (u) => { haut ||= $('.lv-vue', z).clientHeight; const { points: p, v: d } = voir(u), l = p.map(([x, y], i) => `${i ? 'L' : 'M'}${f(x * 94)} ${f(H(y))}`).join(''); ligne.setAttribute('d', l); aire.setAttribute('d', `${l}V100H0Z`); point.style.top = H(p[p.length - 1][1]) + '%'; const pose = Math.abs(u - Math.round(u)) < .001, e = pose ? +d.toFixed(2) : +d.toFixed(Math.abs(d) < 10 ? 1 : 0); v.textContent = pose ? varDe(d) : pct(d, Math.abs(d) < 10 ? 1 : 0); /* posé sur un cran : écrit comme sur la page de l'actif */ v.className = 'lv-v' + (e < 0 ? ' moins' : e > 0 ? ' plus' : ''); z.style.setProperty('--u', u.toFixed(3)); };
+  const dessiner = (u) => { if (!voir) { z.style.setProperty('--u', u.toFixed(3)); return; } haut ||= $('.lv-vue', z).clientHeight; const { points: p, v: d } = voir(u), l = p.map(([x, y], i) => `${i ? 'L' : 'M'}${f(x * 94)} ${f(H(y))}`).join(''); ligne.setAttribute('d', l); aire.setAttribute('d', `${l}V100H0Z`); point.style.top = H(p[p.length - 1][1]) + '%'; const pose = Math.abs(u - Math.round(u)) < .001, e = pose ? +d.toFixed(2) : +d.toFixed(Math.abs(d) < 10 ? 1 : 0); v.textContent = pose ? varDe(d) : pct(d, Math.abs(d) < 10 ? 1 : 0); /* posé sur un cran : écrit comme sur la page de l'actif */ v.className = 'lv-v' + (e < 0 ? ' moins' : e > 0 ? ' plus' : ''); z.style.setProperty('--u', u.toFixed(3)); };
   const cran = (k) => {
     const r = RYTHMES[k]; inp.setAttribute('aria-valuetext', r.nom); $$('.lv-noms button', z).forEach((b, i) => b.classList.toggle('ici', i === k)); bouton.innerHTML = icone(r.icone); $('.lv-ou span', z).textContent = SUR[r.id]; poser($('.lv-faits', z), faits(r, id)); const d = $('.lv-dit', z); poser(d, dit(r, d.classList.contains('sans-jargon')));
     if (!calme.matches) { for (const x of d.children) x.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.9,.25,1)' }); bouton.firstElementChild.animate([{ transform: 'scale(.4) rotate(-40deg)' }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.3,1.7,.5,1)' }); } passer?.(r);

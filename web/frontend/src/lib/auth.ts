@@ -107,13 +107,16 @@ async function refusDe(response: Response, defaut: string): Promise<RefusCompte>
     return new RefusCompte("Trop de tentatives depuis cette connexion. Attendez une minute, puis réessayez.", 429, null);
   }
   let detail = defaut;
+  // Le code est dans l'en-tête et dans le corps : un relais peut perdre l'en-tête.
+  let code = response.headers.get("X-Code");
   try {
     const error = await response.json();
     detail = lireErreur(error.detail) || detail;
+    if (!code && typeof error.code === "string") code = error.code;
   } catch {
     // Non-JSON response (e.g. 502 proxy error)
   }
-  return new RefusCompte(detail, response.status, response.headers.get("X-Code"));
+  return new RefusCompte(detail, response.status, code);
 }
 
 /** Ce que le formulaire d'inscription envoie en plus. L'accord (`majeur` et

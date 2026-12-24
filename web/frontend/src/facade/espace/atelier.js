@@ -3,12 +3,12 @@ import { $, $$, esc, poser, calme, centrer } from './commun.js';
 import { icone } from '../cases.js';
 import { jeton, prixDe } from '../mondes.js';
 import { MONDES, monde, actif, euros, nb, pct } from './compte.js';
-import { suite, rejouer, auHasard, vraie, ordinaire, dixPertes, CINQ_ANS, vite, SANS } from './moteur.js';
+import { suite, rejouer, auHasard, vraie, ordinaire, dixPertes, CINQ_ANS, vite, SANS, manque, recue } from './moteur.js';
 import { chandelles, quandEst } from './bougies.js';
 import { DEMAIN } from './recit.js';
 import { sur as surLe } from './reperes.js';
-import { PIECES, SORTIES, copie, cinq, neuve, garder, poses, verdict, aReussir, active, siennes, saine, ajouter, changer, cleDe, pleine, PLEIN, journees, recule, temps, unites, risqueDit, risqueReglable, CADENCE, LIMITE, BOUGIE, libre as sansBut, parJour } from './strategie.js';
-import { plein, passage } from './strategies.js';
+import { coursDe, PIECES, SORTIES, copie, cinq, neuve, garder, poses, verdict, aReussir, active, siennes, saine, ajouter, changer, cleDe, pleine, PLEIN, journees, recule, temps, unites, risqueDit, risqueReglable, CADENCE, LIMITE, BOUGIE, libre as sansBut, parJour } from './strategie.js';
+import { plein, passage, SOURCE } from './strategies.js';
 import { RYTHMES } from './rythme.js';
 
 // Ce que l'on est en train de régler vit dans le compte, pas seulement en mémoire : si l'on va voir ailleurs, ou si la page se recharge, on le retrouve.
@@ -40,13 +40,13 @@ function cartes(s, id, courant, accueil) {
     <details class="w-plus"${s.suit || s.sortie ? ' open' : ''}><summary>D’autres façons de sortir</summary><label class="bascule"><input type="checkbox" data-suit${s.suit ? ' checked' : ''}><i></i><span>Le stop suit le prix quand il monte</span></label>${s.sortie ? `<ul class="w-conds">${rangee(s.sortie, 'sortie', s, id, 'ou si')}</ul>` : `<button type="button" class="w-ajoute" data-ajoute="sortie">${icone('plus')}Sortir aussi sur une condition</button>`}</details></section>
   <section class="w-carte"><h2>Je risque</h2><p class="w-combien" data-dit="risque"></p><input type="range" data-regle="risque" min=".25" max="20" step=".25" value="${s.risque}" aria-label="Ce que j’accepte de perdre par achat"><p class="doux w-fixe" hidden>Pas de curseur ici : le stop est si près que, sans emprunter, on ne peut guère risquer plus.</p><div class="w-pertes" aria-hidden="true">${'<i><em></em></i>'.repeat(11)}</div><p class="w-legende"><span>10 000 €</span><span>Après dix pertes de suite : <b></b></span></p>${notes('risque')}</section>
   <section class="w-carte"><h2>Je la rejoue sur</h2><div class="w-mondes" role="group" aria-label="Le marché">${MONDES.map((x) => `<button type="button" data-monde="${x.id}" aria-pressed="${x.id === s.monde}" aria-label="${x.nom}" style="--c:${x.couleur};--d:${x.clair}">${icone(x.id)}<span>${x.court}</span></button>`).join('')}</div><div class="w-actifs" role="group" aria-label="Les actifs">${m.actifs.map((k) => `<button type="button" data-actif="${k}" aria-pressed="${s.actifs.includes(k)}">${jeton(actif(k))}${actif(k).n}</button>`).join('')}</div>${notes('actifs')}
-    <h3>À ce rythme</h3><div class="w-rythmes" role="group" aria-label="Le rythme">${RYTHMES.map((x) => `<button type="button" data-bougie="${x.bougie}" aria-pressed="${x.bougie === s.bougie}">${icone(x.icone)}<span>${x.nom}</span></button>`).join('')}</div><p class="doux">${{ s: 'Une bougie par semaine, sur dix ans de prix.', q: 'Une bougie toutes les 15 minutes, sur soixante séances.', m: 'Une bougie toutes les 5 minutes, sur vingt séances.' }[s.bougie] || 'Une bougie par jour, sur cinq ans de prix.'}${parJour(s.bougie) ? ` ${parJour(s.bougie)}` : ''}</p>${courant === s.bougie ? `<p class="w-note w-courant">${icone('boussole')}<span>J’ai mis des réglages courants pour ce rythme : le stop, l’objectif et le temps laissé. À vous de les ajuster.</span></p>` : ''}${notes('bougie')}</section><p class="w-fin">Prix inventés pour la maquette, calcul réel. ${DEMAIN}</p>`;
+    <h3>À ce rythme</h3><div class="w-rythmes" role="group" aria-label="Le rythme">${RYTHMES.map((x) => `<button type="button" data-bougie="${x.bougie}" aria-pressed="${x.bougie === s.bougie}">${icone(x.icone)}<span>${x.nom}</span></button>`).join('')}</div><p class="doux">${{ s: 'Une bougie par semaine, sur dix ans de prix.', q: 'Une bougie toutes les 15 minutes, sur soixante séances.', m: 'Une bougie toutes les 5 minutes, sur vingt séances.' }[s.bougie] || 'Une bougie par jour, sur cinq ans de prix.'}${parJour(s.bougie) ? ` ${parJour(s.bougie)}` : ''}</p>${courant === s.bougie ? `<p class="w-note w-courant">${icone('boussole')}<span>J’ai mis des réglages courants pour ce rythme : le stop, l’objectif et le temps laissé. À vous de les ajuster.</span></p>` : ''}${notes('bougie')}</section><p class="w-fin">${SOURCE()} ${DEMAIN}</p>`;
 }
 const apercus = (s, voir) => s.actifs.map((k) => `<button type="button" data-voir="${k}" aria-pressed="${k === voir}">${jeton(actif(k))}<span>${actif(k).n}</span></button>`).join('');
 
 export const atelier = {
   explique: () => 'Touchez une phrase pour la changer. Je recalcule à chaque fois.',
-  titre: 'Tout à la main', classe: 'e-atelier', plein: true, mode: (c, v) => brouillon(c, v).s.monde,
+  titre: 'Tout à la main', classe: 'e-atelier', plein: true, besoins: (c, v) => { const { s } = brouillon(c, v); return coursDe(s, [s.actifs[0] || monde(s.monde).actifs[0]]); }, mode: (c, v) => brouillon(c, v).s.monde,
   bande(c, v) {
     B = brouillon(c, v); const { s, neuf, de } = B; if (neuf && pleine(c)) return plein(); const retour = neuf ? (de === 'mots' ? 'creer/mots' : 'creer') : 'regles';
     return `<div class="w-gauche"><div class="w-nomme"><button type="button" class="rond-clair" data-vers="${retour}" aria-label="Retour">${icone('retour')}</button><h1 tabindex="-1" class="invisible">Tout à la main</h1><input type="text" maxlength="34" value="${esc(neuf && s.nom === 'Ma stratégie' ? '' : s.nom)}" placeholder="Ma stratégie" aria-label="Le nom de ma stratégie" autocomplete="off" enterkeyhint="done"></div><div class="w-cartes"></div></div>
@@ -56,7 +56,7 @@ export const atelier = {
   monter(z, ctx) {
     const c = ctx.c, D = B; if (D.neuf && pleine(c)) return () => {};
     const s0 = D.s0, partie = ctx.revient ? null : $('.ecran-bande.part', ctx.racine), venu = !!partie?.matches('.e-strategie'), dOu = venu ? 'regles' : partie?.matches('.e-creer') ? { mots: 'creer/mots', portes: 'creer' }[partie.dataset.vue] : ''; let s = D.s, r = null, valide = null, avant = null, l = [], attend = 0, lent = false, tire = false, bulle = 0, annonces = new Set();
-    const zone = $('.w-cartes', z), nom = $('.w-nomme input', z), hote = $('#w-graphe', z), voir = () => { if (!s.actifs.includes(D.voir)) D.voir = s.actifs[0] || monde(s.monde).actifs[0]; return D.voir; };
+    const zone = $('.w-cartes', z), nom = $('.w-nomme input', z), hote = $('#w-graphe', z), voir = () => { const la = (id) => recue(...coursDe({ bougie: s.bougie, actifs: [id] })[0]) !== null; if (!s.actifs.includes(D.voir) || !la(D.voir)) D.voir = s.actifs.find(la) || s.actifs[0] || monde(s.monde).actifs[0]; return D.voir; }; // on montre un actif dont on a les cours
     const rienFait = () => cleDe(s) === cleDe(s0), noter = () => { D.frais = false; if (rienFait() && !D.depart) jeter(c, D.place); else c.brouillon = { ...c.brouillon, [D.place]: { base: D.base, s: copie(s), ...(D.depart ? { depart: D.depart, phrase: D.phrase } : {}), rythmes: D.rythmes } }; ctx.garder(); };
     // sur téléphone, la bulle passe au-dessus de la barre : si le réglage que l'on bouge est dessous, Nord se tait, son avis est déjà écrit dans la carte
     // de même si elle doit se poser sur un bouton, un curseur ou un avis
@@ -88,7 +88,8 @@ export const atelier = {
       if (!vif) poser($('.w-bilan h2', z), !r ? (s.conditions.length ? non.mot : 'Tout commence par une condition.') : verdict(r, auHasard(s, r), s.bougie)[1]);
       const b = $('[data-garde]', z), pareil = !D.neuf && cleDe({ ...s, nom: nom.value.trim() || 'Ma stratégie' }) === cleDe(s0); b.disabled = !r; poser(b, r ? (tel() ? 'Garder' : pareil ? 'Revoir le résultat' : 'Garder ces règles') : tel() ? 'Garder' : s.conditions.length ? 'Nord dit non' : 'Garder ces règles'); $('[data-remet]', z).hidden = rienFait(); if (!r) b.classList.add('pas'); else b.classList.remove('pas');
     };
-    const montrer = (vif) => { l = garder(s); const t0 = performance.now(); r = l.some((x) => x.niveau === 'non') ? null : rejouer(s); lent = performance.now() - t0 > 45; mots(); remarques(); bilan(vif); g.changer(vue(), vif || calme.matches ? 0 : 480); vuDit(); };
+    const enRoute = () => coursDe(s, [voir()]).some(([id, b]) => manque(id, b)); // ses cours arrivent : on garde l'ancien résultat à l'écran
+    const montrer = (vif) => { if (enRoute()) return; l = garder(s); const t0 = performance.now(); r = l.some((x) => x.niveau === 'non') ? null : rejouer(s); lent = performance.now() - t0 > 45; mots(); remarques(); bilan(vif); g.changer(vue(), vif || calme.matches ? 0 : 480); vuDit(); };
     const dessiner = () => { // les cartes sont refaites ; on remet le doigt où il était
       const e = document.activeElement, cle = e && zone.contains(e) ? ['ou', 'champ', 'lien', 'bougie', 'monde', 'actif', 'piece'].filter((k) => e.dataset[k] !== undefined).map((k) => `[data-${k}="${e.dataset[k]}"]`).join('') : ''; const ouverts = $('.w-plus', zone)?.open; poser(zone, cartes(s, voir(), D.courant, tel() ? accueil : '')); accueil = ''; if (ouverts) $('.w-plus', zone).open = true; if (cle) $(cle, zone)?.focus({ preventScroll: true }); const v = $('.w-voir', z); poser(v, apercus(s, voir())); ctx.garnir(z);
     };
@@ -97,7 +98,7 @@ export const atelier = {
       const neuf = l.find((x) => !annonces.has(x.mot) && x.ou !== 'versions') || l.find((x) => x.niveau === 'non') || l.find((x) => !annonces.has(x.mot)); annonces = new Set(l.map((x) => x.mot)); if (neuf) { dire(neuf.mot, neuf.niveau === 'non' ? 'peine' : 'surprise'); return; } if (!r) { dire('On commence par\nune condition.', 'montre'); return; } if (!r.essais.length) { dire('Elle n’achète\njamais, comme ça.', 'cherche'); return; } if (!avant) { dire('Voilà un début.\nÇa se précise.', 'joie'); return; }
       const n0 = avant.essais.length, n1 = r.essais.length, d = r.creux - avant.creux; if (d <= -4) dire('Un creux plus petit.\nÇa compte.', 'joie'); else if (d >= 4) dire('Attention, le creux\nse creuse.', 'surprise'); else if (n1 < n0 * .7) dire('Moins d’achats,\nmoins de frais.', 'doux'); else if (n1 > n0 * 1.4) dire('Plus d’achats,\nplus de frais.', 'cherche'); else if (Math.abs(r.fin - avant.fin) < 300) dire('Presque pareil.\nBon à savoir.', 'clin'); else dire('Noté. Une règle\nà la fois.', 'clin');
     };
-    const valider = (refaire = true) => { avant = valide; noter(); if (refaire) dessiner(); montrer(false); valide = r; reagir(); };
+    let essai = 0; const valider = (refaire = true, puis) => { noter(); const n = ++essai, bloc = $('.w-bilan-c', z); if (enRoute()) { bloc.classList.add('attend-cours'); dire('Je vais chercher\nces cours.', 'cherche'); } ctx.avec(coursDe(s, [voir()]), () => { if (n !== essai || !z.isConnected) return; bloc.classList.remove('attend-cours'); avant = valide; if (refaire) dessiner(); montrer(false); valide = r; reagir(); puis?.(); }); };
 
     // Gardée : l'atelier ne reste pas dans l'historique, Retour ramène à la page d'avant.
     const finir = () => {
@@ -116,7 +117,7 @@ export const atelier = {
     const rythmer = (b) => {
       const avantB = s.bougie, la = D.rythmes[b], auto = (x) => x?.k === 'tendance' && x.sens === 'sous' && x.n === 50; D.rythmes[avantB] = { stop: s.stop, but: s.but, duree: s.duree, suit: s.suit, sortie: s.sortie && copie(s.sortie) }; s.bougie = b;
       if (la) Object.assign(s, copie(la)); else { Object.assign(s, CADENCE[b]); if (b === 's' && !s.sortie) s.sortie = { k: 'tendance', sens: 'sous', n: 50 }; else if (avantB === 's' && auto(s.sortie)) s.sortie = null; }
-      D.courant = la ? '' : b; valider(); const mot = $('.w-courant', zone); if (mot) { mot.scrollIntoView({ block: 'nearest', behavior: calme.matches ? 'auto' : 'smooth' }); bouge = mot; } else bouge = $('.w-rythmes', zone); if (r) dire(la ? 'Vos réglages\nà ce rythme.' : 'J’ai mis des réglages\ncourants à ce rythme.', la ? 'clin' : 'montre');
+      D.courant = la ? '' : b; valider(true, () => { const mot = $('.w-courant', zone); if (mot) { mot.scrollIntoView({ block: 'nearest', behavior: calme.matches ? 'auto' : 'smooth' }); bouge = mot; } else bouge = $('.w-rythmes', zone); if (r) dire(la ? 'Vos réglages\nà ce rythme.' : 'J’ai mis des réglages\ncourants à ce rythme.', la ? 'clin' : 'montre'); });
     };
     const mettre = (k, sortie) => { const x = copie((sortie ? SORTIES : PIECES)[k].neuf); if (sortie) s.sortie = x; else s.conditions.push(x); valider(); const li = $(sortie ? '.w-plus .w-cond' : '.w-conds .w-cond:last-child', zone); if (li && !calme.matches) li.animate([{ opacity: 0, transform: 'translateY(14px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1.2,.36,1)' }); };
     z.addEventListener('click', (e) => {
@@ -132,7 +133,7 @@ export const atelier = {
       else if ('remet' in d) { const etait = [copie(s), D.rythmes, nom.value], poserLa = (x, y, n, mot) => { D.s = s = x; D.rythmes = y; D.courant = ''; D.voir = ''; nom.value = n; avant = null; noter(); ctx.accorder(s.monde); dessiner(); montrer(false); valide = r; annonces = new Set(l.map((q) => q.mot)); ctx.humeur('clin', 1, 1.6); if (!tel()) ctx.mot(mot); }; poserLa(copie(s0), {}, D.neuf && s0.nom === 'Ma stratégie' ? '' : s0.nom, 'Comme au départ.'); ctx.dire('Tout est remis.', ['Annuler', () => { if (z.isConnected && !z.classList.contains('part')) poserLa(...etait, 'Comme avant.'); }]); }
       else if ('garde' in d) { if (!r) return; s.nom = nom.value.trim() || 'Ma stratégie'; if (!(D.neuf ? ajouter(c, s) : changer(c, s))) { ctx.dire(PLEIN); ctx.aller('regles/liste'); return; } jeter(c, D.place); if (D.de === 'mots') c.phrase = null; ctx.garder(); finir(); }
     });
-    nom.addEventListener('input', () => { s.nom = nom.value.trim() || 'Ma stratégie'; noter(); bilan(false); }); nom.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); nom.blur(); } });
+    nom.addEventListener('input', () => { s.nom = nom.value.trim() || 'Ma stratégie'; noter(); if (!enRoute()) bilan(false); }); nom.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); nom.blur(); } });
 
     dessiner(); montrer(false); valide = r; annonces = new Set(l.map((x) => x.mot)); const place = $('.w-bilan .place-nord', z), poseNord = () => { place.dataset.pose = tel() ? 'debout' : 'derriere'; ctx.racine.classList.toggle('nord-devant', tel()); }; poseNord(); addEventListener('resize', poseNord); setTimeout(() => g.tracer(900), 120);
     setTimeout(() => { if (z.isConnected && !tel()) dire(D.frais ? 'À vous d’ajuster.\nRien n’est encore gardé.' : D.repris ? 'On reprend\noù vous étiez.' : D.neuf ? 'Par quoi\non commence ?' : 'Changez une règle,\nje regarde.', 'montre'); }, 900);

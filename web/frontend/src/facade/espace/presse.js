@@ -5,7 +5,7 @@ import { jeton, varDe } from '../mondes.js';
 import { actif, ACTIFS, monde } from './compte.js';
 import { propre } from '../nord.js';
 import { MOTS, poids } from './lecteur.js';
-import { duJour, trier, bilan, A_ESSAYER, analyse, surActif, partie, dejaVu, sujet, bas } from './journal.js';
+import { duJour, trier, bilan, A_ESSAYER, analyse, surActif, partie, dejaVu, bas } from './journal.js';
 import { cadran, animer } from './cadran.js';
 import { rythmeDe } from './rythme.js';
 import { chez } from './reperes.js';

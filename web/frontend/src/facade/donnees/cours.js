@@ -14,7 +14,7 @@ const fini = (v) => typeof v === 'number' && Number.isFinite(v), par = (l, n) =>
 /* ---------- les prix du moment ---------- */
 function poserPrix(id, q) {
   const a = actif(id); if (!a || !q || !fini(q.price) || q.price <= 0) return false; const p = q.price / (a.echelle || 1); if (a.deplus || a.monde === 'crypto') a.dec = decimales(a, p);
-  const change = a.prix !== p; a.prix = p; a.v = fini(q.change) ? q.change : null; a.jour = q.jour; a.heure = q.heure; a.muet = false; a.lu = Date.now(); return change;
+  const change = a.prix !== p; a.prix = p; a.v = fini(q.change) ? q.change : null; a.jour = q.jour; a.heure = q.heure; a.muet = a.ancien = false; a.lu = Date.now(); return change;
 }
 // frais : ce que l'on a depuis moins de ms millisecondes ne se redemande pas
 export async function lirePrix(ids, ms = 0) {
@@ -24,7 +24,7 @@ export async function lirePrix(ids, ms = 0) {
 }
 
 /* ---------- les taux ---------- */
-let tauxLus = 0; export async function lireTaux() { if (Date.now() - tauxLus < 9e5) return; const r = await appeler('/api/market/taux'); if (r && r.taux && fini(r.taux.USD)) { for (const k of Object.keys(TAUX)) delete TAUX[k]; Object.assign(TAUX, r.taux, { EUR: 1 }); tauxLus = Date.now(); } }
+const EXEMPLE = { ...TAUX }; let tauxLus = 0; export async function lireTaux() { if (Date.now() - tauxLus < 9e5) return; const r = await appeler('/api/market/taux'); if (r && r.taux && fini(r.taux.USD)) { for (const k of Object.keys(TAUX)) delete TAUX[k]; Object.assign(TAUX, r.taux, { EUR: 1 }); tauxLus = Date.now(); } }
 
 /* ---------- les petites courbes ---------- */
 export async function lireTraits(ids, ms = 12e4) {
@@ -51,8 +51,10 @@ export async function lireBougies(liste) {
   }
   await Promise.all(attendre);
 }
+// Un actif sans prix du moment, mais avec ses bougies : sa dernière clôture, dite comme telle (a.ancien). On ne peut pas l'acheter à ce prix-là.
+export async function lireActif(id) { const a = actif(id); if (!a || a.prix !== null) return; if (!a.muet) await lirePrix([id], 4000); if (a.prix !== null) return; const S = recue(id, 'j') || recue(id, 'a'); if (!S || S.n < 2) return; a.prix = S.c[S.n - 1]; a.v = (a.prix / S.c[S.n - 2] - 1) * 100; a.jour = S.t[S.n - 1]; a.ancien = true; a.muet = true; if (a.deplus || a.monde === 'crypto') a.dec = decimales(a, a.prix); bouger(id); }
 // « rien reçu » n'est pas définitif : on peut redemander
-export const redemander = (id, b) => { const x = SERIES[b] ? b : 'j'; age.delete(cle(id, x)); if (recue(id, x) === null) alimenter(id, x, undefined); };
+export const redemander = (id, b) => { const x = SERIES[b] ? b : 'j', a = actif(id); if (a && a.muet) { a.muet = false; a.lu = 0; } age.delete(cle(id, x)); if (recue(id, x) === null) alimenter(id, x, undefined); };
 // la série dont un rythme a besoin
 export const serieDe = (b) => (vite(b) ? b : 'j');
 
@@ -64,7 +66,7 @@ function peindre(ids) {
   if (!racine) return; for (const x of racine.querySelectorAll('[data-px],[data-vr],[data-trait]')) {
     const { px, vr, trait } = x.dataset, id = px || vr || trait; if (!ids.has(id)) continue; const a = actif(id);
     if (px) { const t = prixDe(a); if (x.textContent !== t) x.textContent = t; }
-    else if (vr) { const t = varDe(a.v); if (x.textContent !== t) x.textContent = t; for (const [n, oui] of [['plus', a.v > .004], ['moins', a.v < -.004], ['nul', a.v !== null && Math.abs(a.v) <= .004]]) if (x.classList.contains('teinte')) x.classList.toggle(n, oui); }
+    else if (vr) { const t = varDe(a.v); if (x.textContent !== t) x.textContent = t; for (const [n, oui] of [['plus', a.v > .004], ['moins', a.v < -.004], ['nul', a.v !== null && Math.abs(a.v) <= .004]]) if (x.classList.contains('signee')) x.classList.toggle(n, !!oui); }
     else { x.classList.toggle('haus', a.v >= 0); x.classList.toggle('bais', a.v < 0); const { width: l, height: h } = x.viewBox.baseVal, p = a.trait; if (p && p.length > 1) x.firstElementChild.setAttribute('d', trace(p, l, h)); }
   }
 }
@@ -82,6 +84,6 @@ if (typeof document !== 'undefined') document.addEventListener('visibilitychange
 
 // entrer chez soi, ou en sortir : les prix d'exemple et les vrais ne se croisent jamais. connus : ceux que le portefeuille vient d'apporter
 export function entrerVrai(connus = []) { if (!enReel(true)) return; oublierCours(); age.clear(); lireTaux().catch(() => {}); poserConnus(connus); }
-export function poserConnus(l) { if (reel.oui) for (const { id, prix, jour } of l) { const a = actif(id); if (!a || !fini(prix) || (a.lu && Date.now() - a.lu < 2e4)) continue; const p = prix / (a.echelle || 1); if (a.deplus || a.monde === 'crypto') a.dec = decimales(a, p); if (a.prix !== p) { a.prix = p; bouger(id); } if (fini(jour)) a.v = jour; } }
-export function sortirVrai() { arrete = true; clearTimeout(minuterie); if (enReel(false)) { oublierCours(); age.clear(); } }
+export function poserConnus(l) { if (reel.oui) for (const { id, prix, jour } of l) { const a = actif(id); if (!a || !fini(prix) || (a.lu && Date.now() - a.lu < 2e4)) continue; const p = prix / (a.echelle || 1); if (a.deplus || a.monde === 'crypto') a.dec = decimales(a, p); if (a.prix !== p) { a.prix = p; bouger(id); } a.ancien = false; if (fini(jour)) a.v = jour; } }
+export function sortirVrai() { arrete = true; clearTimeout(minuterie); if (enReel(false)) { oublierCours(); age.clear(); for (const k of Object.keys(TAUX)) delete TAUX[k]; Object.assign(TAUX, EXEMPLE); tauxLus = 0; } }
 export { idDe, symboleDe };

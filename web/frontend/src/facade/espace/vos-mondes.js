@@ -2,8 +2,9 @@
 import { $, esc, typo } from './commun.js';
 import { icone } from '../cases.js';
 import { MONDES, monde } from './compte.js';
+import { horaireDe } from './heures.js';
 
-const dit = (c, m) => (c.mondes.length === 1 && c.mondes[0] === m.id ? 'Gardez-en au moins un.' : c.ici === m.id ? 'Votre accueil s’ouvre ici.' : c.mondes.includes(m.id) ? 'Dans vos mondes.' : m.horaire + '.');
+const dit = (c, m) => (c.mondes.length === 1 && c.mondes[0] === m.id ? 'Gardez-en au moins un.' : c.ici === m.id ? 'Votre accueil s’ouvre ici.' : c.mondes.includes(m.id) ? 'Dans vos mondes.' : horaireDe(m) + '.');
 export const lignesMondes = (c, aller) => MONDES.map((m) => { const oui = c.mondes.includes(m.id); return `<li class="${oui ? 'oui' : ''}" style="--c:${m.couleur};--cc:${m.clair}"><i>${icone(m.id)}</i><span><b>${m.nom}</b><small>${dit(c, m)}</small></span>${aller ? `<button type="button" class="lien-simple" data-ici="${m.id}"${oui && c.ici !== m.id ? '' : ' hidden'}>Ouvrir ici</button>` : ''}<label class="bascule"><input type="checkbox" data-monde-oui="${m.id}"${oui ? ' checked' : ''}${oui && c.mondes.length === 1 ? ' disabled' : ''} aria-label="${esc(m.nom)}"><i></i></label></li>`; }).join('');
 // on retouche les lignes sans les refaire : l'interrupteur glisse jusqu'au bout
 export const majMondes = (ul, c) => [...ul.children].forEach((li, i) => { const m = MONDES[i], oui = c.mondes.includes(m.id), x = $('input', li), b = $('[data-ici]', li); li.classList.toggle('oui', oui); $('small', li).textContent = typo(dit(c, m)); x.checked = oui; x.disabled = oui && c.mondes.length === 1; if (b) b.hidden = !oui || c.ici === m.id; });

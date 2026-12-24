@@ -64,7 +64,7 @@ export const fondDe = (m, x = '74%', y = '46%') => `radial-gradient(56vmax 50vma
 export const teintes = (m) => `--m:${m.couleur};--mf:${m.fonce};--mc:${m.clair};--m0:${m.fond[0]};--m1:${m.fond[1]};--m2:${m.fond[2]};--lum:${m.lum || .55}`;
 
 // Le cadran de 24 heures : quand le marché est ouvert, et l'heure qu'il est à Paris.
-export const heureParis = () => { try { const [h, m] = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date()).split(':').map(Number); return h + m / 60; } catch { const d = new Date(); return d.getHours() + d.getMinutes() / 60; } };
+export const heureParis = (t = Date.now()) => { try { const [h, m] = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hour12: false }).format(t).split(':').map(Number); return h + m / 60; } catch { const d = new Date(t); return d.getHours() + d.getMinutes() / 60; } };
 export function cadran24(m, t = 120, encre = 'currentColor') {
   const c = 50, r = 39, pt = (h, q = r) => { const a = h / 24 * Math.PI * 2; return [c + Math.sin(a) * q, c - Math.cos(a) * q]; }, f = (v) => v.toFixed(1);
   const arcs = m.plages.map(([a, b]) => (b - a >= 24 ? `<circle cx="50" cy="50" r="${r}"/>` : `<path d="M${pt(a).map(f).join(' ')}A${r} ${r} 0 ${b - a > 12 ? 1 : 0} 1 ${pt(b).map(f).join(' ')}"/>`)).join(''), h = heureParis(), [x, y] = pt(h, 25), [x2, y2] = pt(h + 12, 7);

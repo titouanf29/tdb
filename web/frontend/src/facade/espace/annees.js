@@ -3,6 +3,8 @@ import { $, $$, poser, calme, borne, typo } from './commun.js';
 import { icone } from '../cases.js';
 import { euros, nb } from './compte.js';
 import { chaqueMois } from './moteur.js';
+import { reel } from '../mondes.js';
+import { longue } from './reperes.js';
 import { DEMAIN } from './recit.js';
 
 /* Pour chacun : ce que c'est, ce qui le porte, ce qui peut le freiner. Rien qui change d'une semaine à l'autre. */
@@ -42,24 +44,26 @@ export const carteLong = (a) => { const l = LONG[a.id]; return l ? `<section cla
 
 /* ---------- un peu chaque mois ---------- */
 const SOMMES = [50, 100, 200], DUREES = [5, 10], EN = { 5: 'cinq ans', 10: 'dix ans' };
-let somme = 100, ans = 10;
+let somme = 100, voulus = 10, ans = 10;
+// un actif plus jeune n'a pas dix ans à raconter : on n'en propose que cinq, ou rien
+const dureesDe = (a) => DUREES.filter((x) => longue(a, x)), caler = (a) => { const l = dureesDe(a); ans = l.includes(voulus) ? voulus : l[l.length - 1]; return l; };
 const lire = (a, r) => { const p = r.fin / r.mis - 1; return `${euros(somme, 0)} chaque mois, pendant ${EN[ans]}. ${r.bas < -1 ? `Au pire moment, il y avait ${nb(-r.bas, 0)} % de moins que ce que vous aviez versé.` : 'Vous n’êtes presque jamais passé sous ce que vous aviez versé.'}${r.sousMois > 5 ? ` Et il a fallu tenir ${r.sousMois > 23 ? `${Math.round(r.sousMois / 12)} ans` : `${r.sousMois} mois`} d’affilée en dessous.` : ''}`; };
 const chiffres = (r) => `<div><dt>Versé</dt><dd>${euros(r.mis, 0)}</dd></div><div><dt>Au pire moment</dt><dd class="moins">−${nb(-r.bas, 0)} %</dd></div><div><dt>Aujourd’hui</dt><dd class="${r.fin >= r.mis ? 'plus' : 'moins'}">${euros(r.fin, 0)}</dd></div>`;
 const rangee = (nom, l, ici, dit) => `<div class="n-choix" role="group" aria-label="${nom}">${l.map((x) => `<button type="button" data-${nom === 'Somme' ? 'somme' : 'ans'}="${x}" aria-pressed="${x === ici}">${dit(x)}</button>`).join('')}</div>`;
 export function carteMois(a) {
-  const r = chaqueMois(a.id, somme, ans);
-  return `<section class="carte n-mois" data-mois="${a.id}"><h2>Un peu chaque mois</h2><div class="n-vue" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="n-aire"/><path class="n-verse"/><path class="n-vaut"/></svg><i class="n-point"></i><span class="n-a">versé</span></div><dl class="n-chiffres">${chiffres(r)}</dl><p class="n-dit" aria-live="polite">${lire(a, r)}</p><div class="n-reglages">${rangee('Somme', SOMMES, somme, (x) => `${x} €`)}${rangee('Durée', DUREES, ans, (x) => `${x} ans`)}</div><p class="doux">Frais compris, sur des prix d’exemple. ${DEMAIN}</p></section>`;
+  const l = caler(a); if (!l.length) return ''; const r = chaqueMois(a.id, somme, ans);
+  return `<section class="carte n-mois" data-mois="${a.id}"><h2>Un peu chaque mois</h2><div class="n-vue" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path class="n-aire"/><path class="n-verse"/><path class="n-vaut"/></svg><i class="n-point"></i><span class="n-a">versé</span></div><dl class="n-chiffres">${chiffres(r)}</dl><p class="n-dit" aria-live="polite">${lire(a, r)}</p><div class="n-reglages">${rangee('Somme', SOMMES, somme, (x) => `${x} €`)}${l.length > 1 ? rangee('Durée', l, ans, (x) => `${x} ans`) : ''}</div><p class="doux">Frais compris, sur ${reel.oui ? 'les vrais prix' : 'des prix d’exemple'}. ${DEMAIN}</p></section>`;
 }
 // la courbe : ce que l'on a versé monte en escalier, ce que cela vaut ondule autour
 export function monterMois(h, a, ctx) {
-  const z = $('.n-mois', h); if (!z) return null; const vaut = $('.n-vaut', z), verse = $('.n-verse', z), aire = $('.n-aire', z), point = $('.n-point', z), mot = $('.n-a', z), N = 90, f = (x) => x.toFixed(2); let ici = null, va = 0;
+  const z = $('.n-mois', h); if (!z) return null; caler(a); const vaut = $('.n-vaut', z), verse = $('.n-verse', z), aire = $('.n-aire', z), point = $('.n-point', z), mot = $('.n-a', z), N = 90, f = (x) => x.toFixed(2); let ici = null, va = 0;
   const points = (r) => { const k = r.t.length - 1, l = [...Array(N + 1)].map((_, i) => Math.round(i / N * k)), haut = Math.max(...r.vaut, r.mis) * 1.06; return { v: l.map((i) => 1 - r.vaut[i] / haut), m: l.map((i) => 1 - r.verse[i] / haut) }; };
   const dessiner = (p) => { const t = (l) => l.map((y, i) => `${i ? 'L' : 'M'}${f(i / N * 95)} ${f(4 + y * 94)}`).join(''); vaut.setAttribute('d', t(p.v)); verse.setAttribute('d', t(p.m)); aire.setAttribute('d', `${t(p.v)}V100H0Z`); point.style.top = 4 + p.v[N] * 94 + '%'; const i = Math.round(N * .62), dessus = p.v[i] > p.m[i]; mot.style.top = `calc(${(4 + p.m[i] * 94).toFixed(1)}% ${dessus ? '- 24px' : '+ 5px'})`; };
   const montrer = (duree) => {
     const r = chaqueMois(a.id, somme, ans), vers = points(r), de = ici || { v: vers.m, m: vers.m }; cancelAnimationFrame(va); poser($('.n-chiffres', z), chiffres(r)); poser($('.n-dit', z), lire(a, r)); for (const b of $$('.n-choix button', z)) b.setAttribute('aria-pressed', String(b.dataset.somme ? +b.dataset.somme === somme : +b.dataset.ans === ans));
     if (calme.matches || !duree) { ici = vers; dessiner(ici); return; } const t0 = performance.now(); (function pas(t) { const u = borne((t - t0) / duree), e = 1 - (1 - u) ** 3, m = (x, y) => x.map((q, i) => q + (y[i] - q) * e); ici = { v: m(de.v, vers.v), m: m(de.m, vers.m) }; dessiner(ici); if (u < 1) va = requestAnimationFrame(pas); })(t0);
   };
-  z.addEventListener('click', (e) => { const b = e.target.closest('.n-choix button'); if (!b) return; if (b.dataset.somme) somme = +b.dataset.somme; else ans = +b.dataset.ans; montrer(620); ctx?.humeur('doux', 1, 1.6); });
+  z.addEventListener('click', (e) => { const b = e.target.closest('.n-choix button'); if (!b) return; if (b.dataset.somme) somme = +b.dataset.somme; else ans = voulus = +b.dataset.ans; montrer(620); ctx?.humeur('doux', 1, 1.6); });
   const vu = new IntersectionObserver((l) => { if (l.some((x) => x.isIntersecting)) { vu.disconnect(); montrer(1100); } }, { threshold: .3 }); if (calme.matches) montrer(0); else { const r = chaqueMois(a.id, somme, ans), p = points(r); ici = { v: p.m, m: p.m }; dessiner(ici); poser($('.n-chiffres', z), chiffres(r)); poser($('.n-dit', z), lire(a, r)); vu.observe(z); } // rien n'est vide avant qu'on arrive dessus
   return () => { vu.disconnect(); cancelAnimationFrame(va); };
 }

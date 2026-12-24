@@ -506,3 +506,14 @@
   .espace .par-actif .combien b{white-space:nowrap;font-variant-numeric:tabular-nums}
   .espace .par-actif .combien small{flex:1 0 100%;padding-left:60px;font-weight:600}
 }
+
+/* en attendant les cours, au téléphone : Nord sous le nom */
+@media (max-width:820px){
+  .attend{grid-template-columns:minmax(0,1fr);gap:10px;min-height:0;padding-bottom:12px}
+  .espace .attend .mot-nord,.attend .place-nord{grid-column:1;grid-row:auto}
+  .espace .attend .mot-nord{justify-self:start;order:2}
+  .attend .place-nord{order:3;height:150px}
+  .att-bas i{height:88px;border-radius:22px}
+  .att-rate{padding:24px 20px;border-radius:26px}
+  .cote.x-bas>aside{gap:14px}
+}
