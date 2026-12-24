@@ -168,7 +168,7 @@ const lecon: LeconSerie = {
   ],
   pratique: [
     { texte: "Ouvrez l'Agenda macro et notez les annonces fortes de la semaine, avec leur heure de Paris.", href: "/macro", bouton: "Ouvrir l'Agenda macro" },
-    { texte: "Le jour d'une annonce forte, observez en argent fictif ce que fait le spread de l'euro-dollar.", href: "/trading", bouton: "Ouvrir le trading" },
+    { texte: "Choisissez « Pendant une annonce » dans l'outil « Le bid et l'ask, en direct », et regardez ce que fait le spread.", href: "/lecon/16", bouton: "Ouvrir la leçon sur le spread" },
   ],
 };
 

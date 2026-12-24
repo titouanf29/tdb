@@ -35,7 +35,7 @@ const DISPO_TXT: Record<Libre, Record<Cle, string>> = {
   soir: { fx: "Ouvert, mais plus calme après 18 h.", or: "Ouvert, plus calme le soir.", crypto: "Ouverte, comme toujours.", eu: "Fermé après 17 h 30.", us: "Ouvert jusqu'à 22 h : la séance américaine tombe sur votre soirée." },
   weekend: { fx: "Fermé le week-end.", or: "Fermé le week-end.", crypto: "La seule ouverte le week-end.", eu: "Fermé le week-end.", us: "Fermé le week-end." },
 };
-// Le style que permet votre temps : court → swing, moyen → day trading, long → day trading ou scalping.
+// Le style que permet votre temps : court → swing, moyen → day trading, long → day trading.
 const TEMPS: Record<Temps, Record<Cle, number>> = {
   court: { fx: 1, or: 0, crypto: 2, eu: 2, us: 2 },
   moyen: { fx: 2, or: 2, crypto: 1, eu: 2, us: 2 },
@@ -44,7 +44,7 @@ const TEMPS: Record<Temps, Record<Cle, number>> = {
 const TEMPS_TXT: Record<Temps, Record<Cle, string>> = {
   court: { fx: "En swing, possible, mais les mouvements sont petits sur plusieurs jours.", or: "Garder de l'or plusieurs jours sans le surveiller : les annonces peuvent le secouer fort.", crypto: "Se prête bien au swing : on vérifie une fois par jour.", eu: "Le swing sur indices et actions : un coup d'œil par jour suffit.", us: "Le swing sur indices et actions : un coup d'œil par jour suffit." },
   moyen: { fx: "Une session de day trading, le matin de Londres ou l'après-midi.", or: "Le day trading sur l'or, l'après-midi, est très courant.", crypto: "Possible, mais elle bouge aussi quand vous n'êtes pas là.", eu: "Le day trading pendant la séance, très courant.", us: "Le day trading à l'ouverture de 15 h 30, très courant." },
-  long: { fx: "Assez de temps pour le day trading, voire le scalping : le spread serré s'y prête.", or: "Assez de temps pour suivre l'or de près.", crypto: "Le temps ne manque pas, mais les écarts restent grands.", eu: "La séance ne dure que 8 h 30.", us: "La séance ne dure que 6 h 30." },
+  long: { fx: "Assez de temps pour suivre Londres puis New York. C'est le marché où un aller-retour coûte le moins.", or: "Assez de temps pour suivre l'or de près.", crypto: "Le temps ne manque pas, mais les écarts restent grands.", eu: "La séance ne dure que 8 h 30.", us: "La séance ne dure que 6 h 30." },
 };
 const RISQUE: Record<Risque, Record<Cle, number>> = {
   prudent: { fx: 2, or: 0, crypto: -1, eu: 1, us: 1 },

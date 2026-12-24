@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { Check, X } from "lucide-react";
 import type { QuizQuestion } from "@/lib/learnContent";
 import { Button, DUR, EASE, Heading, Num, Text } from "@/components/design-system";
+import { chiffresSoudes } from "./LessonBody";
 
 /**
  * Le quiz de fin de leçon.
@@ -85,7 +86,7 @@ export function Quiz({
         </Text>
       </div>
 
-      <Heading level={4} as="h3">{q.question}</Heading>
+      <Heading level={4} as="h3">{chiffresSoudes(q.question)}</Heading>
 
       <div className="mt-5 space-y-2">
         {q.options.map((opt, i) => {
@@ -139,7 +140,7 @@ export function Quiz({
             className="rounded-[12px] p-4"
             style={{ backgroundColor: "var(--cap-bg)" }}
           >
-            <Text size="small">{q.explanation}</Text>
+            <Text size="small">{chiffresSoudes(q.explanation)}</Text>
           </div>
           <div className="mt-4 flex justify-end">
             <Button size="md" onClick={next}>

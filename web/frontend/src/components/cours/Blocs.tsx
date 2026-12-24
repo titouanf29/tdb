@@ -138,7 +138,8 @@ export function Blocs({ blocs, niveau = 3 }: Readonly<{ blocs: Bloc[]; niveau?: 
             );
           case "tableau":
             return (
-              <figure key={i} className="my-6 overflow-x-auto">
+              // Au téléphone, le tableau défile : le clavier doit pouvoir le faire aussi.
+              <figure key={i} className="my-6 overflow-x-auto" tabIndex={0}>
                 <table className="w-full min-w-[420px] border-collapse text-[0.97rem]">
                   <thead>
                     <tr>{b.entetes.map((e, j) => <th key={j} className="border-b-2 px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--cap-line-strong)", color: "var(--cap-ink)" }}>{e}</th>)}</tr>

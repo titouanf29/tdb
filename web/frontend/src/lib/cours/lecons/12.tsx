@@ -173,7 +173,7 @@ const lecon: LeconSerie = {
   ],
   pratique: [
     { texte: "Regardez dans l'Agenda macro les annonces du jour et l'heure où elles tombent.", href: "/macro", bouton: "Ouvrir l'Agenda macro" },
-    { texte: "Comparez le spread de l'euro-dollar l'après-midi et tard le soir, en argent fictif.", href: "/trading", bouton: "Ouvrir le trading" },
+    { texte: "Comparez le spread de l'euro-dollar l'après-midi et la nuit, avec l'outil « Le bid et l'ask, en direct ».", href: "/lecon/16", bouton: "Ouvrir la leçon sur le spread" },
   ],
 };
 

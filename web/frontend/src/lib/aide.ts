@@ -89,6 +89,15 @@ export const AIDE: ReponseAide[] = [
     actions: [{ libelle: "Ouvrir le wallet", lien: "/wallet" }],
   },
   {
+    id: "frais", question: "Un ordre coûte-t-il quelque chose ?",
+    motsCles: ["frais", "commission", "courtier", "spread", "coute", "ordre"],
+    reponse: [
+      "Oui, comme en vrai : des frais à l'ouverture, autant à la clôture. C'est pour ça qu'une position toute neuve commence un peu sous zéro.",
+      "Sans courtier choisi, je compte un coût moyen : 0,1 % de la somme exposée pour une action ou une crypto, 0,02 % pour une devise, un indice, l'or ou le pétrole. Un turbo n'en paie pas : son écart est déjà dans son prix. Vos propres frais se règlent dans les paramètres ; pour n'en compter aucun, choisissez « Autre » et 0 €.",
+    ],
+    actions: [{ libelle: "Choisir mon courtier", lien: "/settings?section=trading" }],
+  },
+  {
     id: "stop", question: "C'est quoi un stop et un objectif ?",
     motsCles: ["stop", "objectif", "take profit", "stop loss", "sortie", "limite"],
     reponse: [
@@ -235,7 +244,7 @@ export const AIDE: ReponseAide[] = [
 export function suggestions(chemin: string): ReponseAide[] {
   const parId = (ids: string[]) => ids.map((i) => AIDE.find((a) => a.id === i)!).filter(Boolean);
   if (chemin.startsWith("/analysis")) return parId(["score", "position", "alerte", "favoris", "contacter"]);
-  if (chemin.startsWith("/wallet") || chemin.startsWith("/trading")) return parId(["stop", "solde", "argent", "journal", "contacter"]);
+  if (chemin.startsWith("/wallet") || chemin.startsWith("/trading")) return parId(["stop", "frais", "solde", "argent", "journal", "contacter"]);
   if (chemin.startsWith("/learn") || chemin.startsWith("/lecon")) return parId(["apprendre", "missions", "analyser", "contacter"]);
   if (chemin.startsWith("/community") || chemin.startsWith("/support")) return parId(["communaute", "contacter", "notifications"]);
   if (chemin.startsWith("/strategie")) return parId(["strategie", "notifications", "contacter"]);

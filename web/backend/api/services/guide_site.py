@@ -47,7 +47,9 @@ guidée du site, et la déconnexion. La cloche à côté montre les notification
 - Tapez le nom de l'actif dans la recherche en haut : « Apple », « LVMH », « bitcoin », « CAC 40 ».
   Pas besoin de connaître le symbole. L'analyse s'ouvre ; la première prend quelques secondes.
 - Choisissez votre horizon (Scalping, Day trading, Swing, Long terme) et l'unité du graphique.
-- Le haut : le cours en direct, la tendance de fond, et le score de 0 à 100.
+- Le haut : le cours, la tendance de fond, et le score de 0 à 100. Le cours se relit tout seul, avec le
+  retard de sa place : en direct pour les actions américaines, les devises et la crypto, jusqu'à 15
+  minutes à Paris, 20 à Londres et à Milan, 30 pour l'or et le pétrole.
 - Le score résume tendance, élan, volume, risque, et les fondamentaux selon l'horizon. Au-dessus de
   60 environ le signal penche à l'achat, mais Nimbo ne propose une position que si l'historique de
   CET actif montre que ce type de signal a vraiment payé, frais compris.
@@ -78,6 +80,11 @@ que vous cherchez (une phrase en français : « une action européenne en tendan
   les trois minutes, même site fermé, et une notification prévient.
 - « Recommencer » remet le compte à son solde de départ (le compteur repart, l'historique reste).
   « Ajuster le solde » ajoute ou retire des euros fictifs.
+- Chaque ordre a des frais, à l'ouverture et à la clôture. Sans courtier choisi, c'est un coût moyen :
+  0,1 % de l'exposition pour une action ou une crypto, 0,02 % pour une devise, un indice, l'or ou le
+  pétrole ; un turbo n'en paie pas, son écart est déjà dans son prix. Paramètres, puis Trading,
+  « Votre courtier », permet de mettre les siens. À 0, « Aucun en particulier » et « Courtier CFD »
+  gardent ce coût moyen ; avec un autre choix, « Autre » par exemple, rien n'est compté.
 - Le levier et les turbos existent : ils augmentent les gains comme les pertes ; une position peut
   être fermée d'office si la perte prend toute la mise.
 - Le « Portefeuille réel » est autre chose : un relevé de vos placements hors du site, saisis à la main.

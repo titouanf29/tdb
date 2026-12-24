@@ -26,9 +26,13 @@ import { MesureFigure } from "./MesureFigure";
  * du bloc n'est jamais interprété.
  */
 
+/** Un montant ne se coupe pas en fin de ligne : « 1 000 € » et « 0,2 % » d'un seul bloc. */
+export const chiffresSoudes = (texte: string) =>
+  texte.replace(/(\d) (?=\d{3}(?!\d)|[%€$])/g, "$1\u202f");
+
 /** Découpe une ligne en segments, en traitant **gras** comme du gras. */
 function inline(text: string, keyBase: string) {
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  const parts = chiffresSoudes(text).split(/(\*\*[^*]+\*\*)/g);
   return parts.map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (

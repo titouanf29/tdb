@@ -945,17 +945,17 @@ Toutes les positions sont clôturées en fin de journée : pas de risque overnig
 • Niveau de stress : faible
 • Requis : 30 min d'analyse le soir
 
-**Le style idéal pour débuter**. Les signaux sur les timeframes élevés sont plus clairs, moins bruités. Vous avez le temps de réfléchir avant d'agir. Les frais sont négligeables (peu de trades).
+**Le style idéal pour débuter**. Les signaux sur les timeframes élevés sont plus clairs, moins bruités. Vous avez le temps de réfléchir avant d'agir. Les frais pèsent moins, car les trades sont peu nombreux.
 
 **Comment choisir ?**
 • Peu de temps disponible → Swing trading
 • 2–4 heures par jour → Day trading
-• Disponible en continu + expérimenté → Scalping éventuellement`,
+• Disponible en continu → le scalping existe, mais aucun de nos essais n'y a couvert ses frais`,
         quiz: [
           {
             question: "Vous travaillez à plein temps et pouvez analyser les marchés 30 min le soir. Quel style vous convient le mieux ?",
             options: [
-              "Scalping, le plus rentable",
+              "Scalping, des dizaines de positions par jour",
               "Day trading, 1 trade par jour",
               "Swing trading, positions sur plusieurs jours",
               "Tous les styles conviennent également",
@@ -967,85 +967,75 @@ Toutes les positions sont clôturées en fin de journée : pas de risque overnig
       },
       {
         id: "scalping-complet",
-        title: "Scalping : Le guide complet",
-        duration: "12 min",
+        title: "Scalping : ce que disent les chiffres",
+        duration: "8 min",
         keyPoints: [
-          "Scalping = capturer des micro-mouvements de 0.1 à 0.5% par trade",
-          "10 à 50 trades par jour sur timeframes 1m / 5m",
-          "Requis : spread ultra-faible, connexion rapide, concentration totale",
-          "Risque par trade réduit à 0.2-0.5%, la discipline est vitale",
+          "Scalping : acheter et revendre en quelques minutes, des dizaines de fois par jour",
+          "Mesuré sur 40 actifs : 28 à 36 centimes perdus pour 1 € risqué, frais compris",
+          "À 0,1 % par ordre, 20 allers-retours de 1 000 € coûtent 40 € de frais",
+          "La perte maximale de la journée se fixe avant de commencer",
         ],
-        content: `Le scalping, c'est le style que tout le monde fantasme avant de comprendre ce que c'est vraiment. On voit le trader avec ses 3 écrans, 30 trades dans la journée, et on imagine des milliers d'euros qui tombent en quelques heures. La réalité ? C'est l'activité la plus épuisante et la plus destructrice pour les débutants qui existent en trading.
+        content: `Le scalping consiste à acheter et revendre en quelques secondes ou quelques minutes, des dizaines de fois par jour, pour gagner très peu à chaque fois. C'est le style qui fait le plus rêver. C'est aussi celui où les chiffres sont les plus durs. Cette leçon montre les deux : comment on s'y prend, et ce qu'il en reste une fois les frais payés.
 
-Voilà ce qu'on ne vous dit pas assez clairement : **95% des gens qui essaient le scalping perdent de l'argent**. Pas parce que la stratégie ne fonctionne pas. Parce qu'ils n'ont pas la psychologie, l'infrastructure ou l'expérience pour l'exécuter correctement.
+**Ce que disent les chiffres**
 
-Ceci dit, bien fait, le scalping est une machine à cash. Voici comment ça marche vraiment.
+Nous avons rejoué notre propre moteur sur 40 actifs et trois périodes, en bougies de 5 minutes. Il a perdu entre 28 et 36 centimes pour chaque euro risqué, frais compris. C'est pour cette raison que le site analyse ces durées, mais n'y propose pas de position.
 
----
+Les études publiques vont dans le même sens :
+• En France, l'Autorité des marchés financiers a suivi 14 799 particuliers sur les CFD et le Forex, de 2009 à 2012. Près de 9 sur 10 ont perdu de l'argent.
+• À Taïwan, des chercheurs ont suivi pendant quinze ans les particuliers qui achètent et revendent dans la journée. Moins de 1 sur 100 gagne de façon régulière.
 
-**Ce que le scalping signifie concrètement**
+**Le premier adversaire : les frais**
 
-Vous cherchez à gagner 5 à 15 pips sur le forex, ou 0.1 à 0.3% sur la crypto, plusieurs dizaines de fois par jour. Chaque trade dure de quelques secondes à quelques minutes maximum. Votre journée de trading ressemble à ça : arrivée aux marchés à 9h, analyse des niveaux clés, sessions de trading intense de 9h30 à 11h30 environ, puis fin. Deux heures de concentration absolue. Après ça vous êtes mentalement vidé.
+Un aller-retour se paie deux fois, à l'achat et à la vente. À 0,1 % par ordre, cela fait 0,2 %.
 
-Le profit vient du volume, pas de la taille de chaque gain. Un bon scalper avec 40 trades à +8 pips et 20 trades à -5 pips fait +220 pips bruts dans la journée. Après spreads et commissions, peut-être +180 nets. C'est la réalité du métier.
+Prenons un essai qui vise 0,3 % de gain et accepte 0,3 % de perte. Sans frais, il suffit d'avoir raison une fois sur deux pour revenir à zéro. Avec les frais, un essai réussi ne rapporte plus que 0,1 %, et un essai raté coûte 0,5 %. Il faut alors avoir raison cinq fois sur six, seulement pour ne rien perdre.
 
----
+Et cela s'additionne. Vingt allers-retours de 1 000 € dans la journée, à 2 € chacun, font 40 € de frais. Le lendemain, le compteur repart de zéro.
 
-**L'infrastructure, c'est pas optionnel**
+Sur les grandes devises, les frais sont plus petits. Les mouvements que l'on cherche le sont aussi. Et le levier, qui agrandit les gains, agrandit tout autant les pertes et les frais.
 
-Si vous tradez en 4G ou en Wi-Fi partagé, oubliez le scalping. Vous perdez des ordres, vous avez du slippage, vous êtes à 200ms de latence quand les algo sont à 2ms. Le marché ne vous fera aucun cadeau là-dessus.
+**Les deux façons de faire les plus répandues**
 
-Ce qu'il faut minimum : une connexion fibre stable, un broker ECN avec spread variable (0 à 1 pip sur EUR/USD, pas 3 pips fixes), et une plateforme qui permet de passer un ordre en un raccourci clavier. Beaucoup de scalpers ont 2 à 3 écrans, mais ce n'est pas obligatoire, par contre, avoir votre graphique et votre book d'ordres simultanément, c'est quasi indispensable.
+**Dans un couloir.** Le prix va et vient entre un plancher, le support, et un plafond, la résistance. On achète près du plancher, on revend avant le plafond, avec un stop juste sous le plancher. Quand le prix sort franchement du couloir, on sort aussi.
 
----
+**À la cassure.** Le prix franchit un niveau que beaucoup de monde surveille. On attend que la bougie se ferme au-dessus avant d'entrer, car beaucoup de cassures retombent aussitôt.
 
-**Les deux setups qui marchent vraiment**
+Ces méthodes existent, et vous les verrez souvent. Mais répandue ne veut pas dire gagnante : à cette vitesse, aucun des réglages que nous avons testés n'a couvert ses frais.
 
-Le **range scalping** est le plus accessible. Le marché est calme (typiquement avant 9h ou la nuit sur crypto), le prix bounce entre un support et une résistance clairs depuis 30 minutes. Vous achetez sur le support avec un stop juste dessous, vous prenez votre profit sur 60-70% du range. Simple. Quand la volatilité revient et que la bougie explose hors du range, vous sortez, vous ne restez pas dedans.
+**La fatigue, et la limite du jour**
 
-Le **breakout scalping** demande plus d'expérience. Vous identifiez un niveau clé, ouverture de session, résistance majeure, et vous entrez quand le prix le franchit avec du volume. La clé : attendre que la bougie se clôture au-dessus, pas pendant. Les faux breakouts tueront votre compte si vous entrez trop tôt.
+Décider vite, trente fois de suite, fatigue. Et après une perte, l'envie de se refaire pousse à prendre des positions que l'on aurait refusées une heure plus tôt.
 
-Le news trading (entrer après un NFP ou un CPI), c'est pour les traders très avancés avec une infrastructure dédiée. Le slippage peut être de 20-30 pips sur certaines publications. Ne commencez pas par là.
+La protection la plus simple se décide avant de commencer : une perte maximale pour la journée, par exemple 2 % du compte, et un nombre d'essais. Dès que l'un des deux est atteint, on ferme la plateforme.
 
----
+**Pour voir par vous-même**
 
-**Le risque en scalping, c'est mathématique**
+Le simulateur est là pour ça. Il compte des frais à chaque ordre : un coût moyen, ou ceux que vous avez réglés dans vos paramètres. Faites vingt essais courts, puis regardez, dans votre Wallet de simulation, les frais écrits sous chaque essai. Le total de la semaine est dans « Votre semaine », le week-end.
 
-En swing, vous risquez 1-2% par trade sur 2-3 trades par jour. En scalping, vous faites 30-40 trades, donc même avec 0.3% de risque par trade, votre exposition journalière cumulée est réelle. Une mauvaise série de 8 trades perdants consécutifs à 0.5% de risque = -4% dans la journée.
-
-**Règle absolue** : définissez une perte max journalière (1.5 à 2% du compte) et respectez-la religieusement. Quand vous l'atteignez, fermez la plateforme. C'est non négociable. Les pires journées des scalpers professionnels sont celles où ils ont ignoré cette règle et ont fait du revenge trading à 15h après une mauvaise matinée.
-
----
-
-**Ce que personne ne vous dit sur la psychologie**
-
-Après 20 trades dans la journée, votre cerveau est fatigué. La qualité de vos décisions baisse. Vous commencez à prendre des trades que vous n'auriez pas pris à 9h30. C'est la fatigue décisionnelle, et elle coûte cher.
-
-Les meilleurs scalpers tradent 2 heures, pas 8. Ils ont des règles strictes sur le nombre de trades max par session. Quand la journée commence à se dérouler dans le sens contraire de ce qu'ils avaient prévu, ils arrêtent. Le marché sera encore là demain.
-
-**Ce style est fait pour vous si** : vous avez au moins 12 à 18 mois de trading actif derrière vous, vous pouvez être disponible 2 à 3 heures consécutives le matin, et vous êtes psychologiquement capable de prendre une perte sans chercher à la récupérer immédiatement. Sinon — swing trading d'abord.`,
+Si vous débutez, commencez plutôt par des positions de plusieurs jours : moins de frais, et une soirée entière pour réfléchir.`,
         quiz: [
           {
-            question: "Vous scalpez EUR/USD avec un stop de 5 pips et un TP de 8 pips. Sur 10 trades, vous gagnez 6 et perdez 4. Quel est votre résultat NET (spread inclus, 1 pip) ?",
+            question: "Vous faites 15 allers-retours de 2 000 € dans la journée, avec 0,1 % de frais par ordre. Combien devez-vous gagner, avant frais, pour revenir à zéro ?",
             options: [
-              "+28 pips (calcul brut sans frais)",
-              "+18 pips (après déduction des 10 pips de spread)",
-              "-2 pips (les frais mangent tout)",
-              "+22 pips",
-            ],
-            correct: 1,
-            explanation: "6 × 8 pips = +48 pips gagnés. 4 × 5 pips = -20 pips perdus. Brut = +28 pips. Spread : 1 pip × 10 trades = -10 pips. Net = +18 pips. En scalping, les frais de transaction représentent une part majeure, toujours les intégrer dans vos calculs de rentabilité.",
-          },
-          {
-            question: "Vous êtes en scalping sur une paire forex. Vous avez déjà perdu 1.8% de votre compte aujourd'hui. Que faites-vous ?",
-            options: [
-              "Prendre des positions plus grandes pour récupérer",
-              "Changer de paire, celle-ci est contre vous",
-              "Fermer la plateforme. Règle de perte journalière : arrêt à 2%",
-              "Passer sur un timeframe plus petit pour plus d'opportunités",
+              "3 €",
+              "30 €",
+              "60 €",
+              "Rien, les frais sont déjà dans le prix",
             ],
             correct: 2,
-            explanation: "La règle de perte journalière est sacrée. À 1.8% de perte, vous êtes à la limite de votre seuil d'arrêt (2%). Continuer avec un état d'esprit dégradé par les pertes mène au revenge trading et aux erreurs. Fermez, reposez-vous, reprenez demain avec un esprit frais.",
+            explanation: "0,1 % de 2 000 €, c'est 2 € par ordre, donc 4 € l'aller-retour. Quinze fois, cela fait 60 €. Ce n'est pas un objectif de gain : c'est ce qu'il faut gagner pour ne rien perdre.",
+          },
+          {
+            question: "Vous vous êtes fixé une perte maximale de 2 % par jour. Vous en êtes à 1,8 %. Que faites-vous ?",
+            options: [
+              "Prendre une position plus grande pour récupérer",
+              "Changer d'actif, celui-ci est contre vous",
+              "Fermer la plateforme",
+              "Passer sur des bougies plus courtes, pour avoir plus d'occasions",
+            ],
+            correct: 2,
+            explanation: "Un seul essai de plus peut faire dépasser la limite. Elle a été fixée au calme, justement pour ne pas avoir à en décider après une série de pertes. Le marché sera encore là demain.",
           },
         ],
       },
@@ -1055,8 +1045,9 @@ Les meilleurs scalpers tradent 2 heures, pas 8. Ils ont des règles strictes sur
         duration: "13 min",
         keyPoints: [
           "Toutes les positions fermées chaque soir, zéro risque overnight",
-          "Sessions optimales : London (9h-12h) et New York (14h30-17h30 Paris)",
-          "Stratégie phare : Opening Range Breakout (ORB)",
+          "Les heures les plus actives : de 9 h à 12 h, puis de 14 h 30 à 17 h 30, heure de Paris",
+          "La stratégie la plus connue : l'Opening Range Breakout (ORB)",
+          "Mesuré sur 40 actifs : aucun plan testé dans la journée n'a couvert ses frais",
           "Maximum 3 à 5 trades par jour, qualité absolument prioritaire sur quantité",
         ],
         content: `Le day trading, c'est le seul style où vous fermez tout avant de dormir. Chaque soir, position à zéro. Pas de cauchemar à 3h du matin parce que Trump a tweeté quelque chose. Pas de gap d'ouverture qui efface votre semaine. C'est à la fois sa grande force et sa grande contrainte : vous devez être là, disponible, aux bonnes heures.
@@ -1065,25 +1056,25 @@ Et les bonnes heures, c'est vraiment important de comprendre ça.
 
 ---
 
-Le marché, ça dort. Pas complètement, il y a toujours un prix, mais la grande majorité des mouvements interessants se produisent sur deux fenêtres précises. L'ouverture de Londres autour de 9h (heure de Paris), et l'ouverture de New York autour de 14h30. La période entre 14h30 et 17h30 où les deux sessions se chevauchent, c'est le moment le plus actif de la journée. Les volumes explosent. Les tendances s'accélèrent. Les breakouts tiennent.
+Le marché, ça dort. Pas complètement, il y a toujours un prix, mais la grande majorité des mouvements intéressants se produisent sur deux fenêtres précises. L'ouverture de l'Europe, à 9 h à Paris. Puis l'après-midi, quand l'Amérique se réveille : les grands chiffres tombent souvent à 14 h 30, et la Bourse de New York ouvre à 15 h 30. Entre 14 h 30 et 17 h 30, l'Europe et l'Amérique travaillent en même temps : c'est le moment le plus actif de la journée. Il y a plus d'échanges, et les mouvements sont plus grands.
 
-Entre 12h et 14h30 par contre ? Le marché baille. Les Américains dorment encore, les Européens déjeunent. On voit beaucoup de faux mouvements, des algos qui s'ennuient, des ranges qui vont nulle part. La plupart des day traders expérimentés ne tradent tout simplement pas pendant cette période.
+Entre 12 h et 14 h 30 par contre ? Le marché bâille. Les Américains dorment encore, les Européens déjeunent. On voit beaucoup de faux mouvements, des algos qui s'ennuient, des ranges qui vont nulle part. La plupart des day traders expérimentés ne tradent tout simplement pas pendant cette période.
 
 ---
 
-La stratégie de base qui fonctionne vraiment, c'est l'Opening Range Breakout, l'ORB. L'idée est simple à comprendre, difficile à exécuter avec discipline.
+La stratégie la plus connue, c'est l'Opening Range Breakout, l'ORB. L'idée est simple à comprendre, difficile à exécuter avec discipline. Et connue ne veut pas dire gagnante : sur 40 actifs et deux ans de bougies d'une heure, aucun des plans que nous avons testés dans la journée n'a couvert ses frais, à 0,1 % par ordre. Apprenez-la pour comprendre une ouverture de séance, et essayez-la d'abord au simulateur.
 
 En début de session, le marché "tâtonne". Les premiers 15 à 30 minutes, il définit une zone : un plus haut et un plus bas que vous tracez sur votre graphique. C'est l'Opening Range. La vraie question c'est : dans quelle direction va-t-il sortir de cette zone ?
 
 Quand le prix casse franchement au-dessus du plus haut avec du volume, c'est votre signal Long. Quand il casse en dessous du plus bas avec du volume, c'est votre signal Short. Vous entrez à l'ouverture de la bougie suivante. Votre stop va sous le bas du range (si vous êtes Long) ou au-dessus du haut du range (si vous êtes Short). Votre premier objectif de profit correspond à l'amplitude du range projeté dans la direction du mouvement.
 
-Exemple concret : BTC un matin de session London. Entre 9h00 et 9h30, le marché forme un range entre 44 100$ et 45 200$, donc 1 100$ d'amplitude. À 9h35, le prix casse à 45 300$ avec volume doublé. Entrée Long à 45 300$. Stop à 44 050$ (sous le bas du range). Premier objectif à 46 300$ (+1 100$). Deuxième objectif à 47 400$ (+2 200$). Net, propre, reproductible.
+Exemple concret : BTC un matin de session London. Entre 9 h 00 et 9 h 30, le marché forme un range entre 44 100 $ et 45 200 $, donc 1 100 $ d'amplitude. À 9 h 35, le prix casse à 45 300 $ avec volume doublé. Entrée Long à 45 300 $. Stop à 44 050 $ (sous le bas du range). Premier objectif à 46 300 $ (+1 000 $). Deuxième objectif à 47 400 $ (+2 100 $). Le stop est à 1 250 $ de l'entrée : au premier objectif, on gagne moins que ce qu'on risque. Le même matin, la cassure peut aussi échouer et revenir toucher le stop. C'est pour cela qu'il est placé avant d'entrer.
 
 ---
 
 Ce qui sépare vraiment les day traders qui durent de ceux qui grillent leurs comptes en 3 mois, c'est la gestion des stops.
 
-Dès l'entrée, votre stop initial est placé et ne bouge jamais vers le bas (jamais vous n'élargissez un stop pour "laisser le trade respirer", c'est comme ça qu'on ruine des comptes). Quand le trade atteint +1R de profit, vous déplacez le stop au point d'entrée. Vous ne pouvez plus perdre. Ensuite vous suivez le mouvement avec un trailing stop sous chaque nouveau creux (sur un Long) jusqu'à être sorti.
+Dès l'entrée, votre stop initial est placé et ne bouge jamais vers le bas (jamais vous n'élargissez un stop pour "laisser le trade respirer", c'est comme ça qu'on ruine des comptes). Quand le trade atteint +1R de profit, vous déplacez le stop au point d'entrée. Si le prix revient, vous sortez à peu près à zéro, aux frais et aux sauts de prix près. Ensuite vous suivez le mouvement avec un trailing stop sous chaque nouveau creux (sur un Long) jusqu'à être sorti.
 
 La règle des 3 pertes consécutives est tout aussi importante. Si vous perdez 3 trades dans la même journée, vous arrêtez. Complètement. Vous fermez la plateforme. Les jours où vous n'êtes pas en phase avec le marché existent, les émotions se dégradent trade après trade, les décisions deviennent irrationnelles, et les amateurs continuent pendant que les pros prennent un café et reprennent le lendemain. Une mauvaise journée ne devient jamais une catastrophe quand on a cette règle.
 
@@ -1102,7 +1093,7 @@ Le journal de trading n'est pas facultatif. Chaque trade noté : l'actif, la dir
               "Ignorer, l'ORB ne fonctionne qu'avec le NYSE",
             ],
             correct: 1,
-            explanation: "C'est le setup ORB classique : breakout au-dessus du range d'ouverture avec fort volume. Entrée à l'ouverture de la bougie suivante (confirmation), stop sous le LOW du range. Le volume x3 est une excellente confirmation, les breakouts sur fort volume tendent à continuer. Agissez selon votre plan.",
+            explanation: "C'est le setup ORB classique : breakout au-dessus du range d'ouverture avec fort volume. Entrée à l'ouverture de la bougie suivante (confirmation), stop sous le LOW du range. Le volume x3 montre qu'il y a du monde derrière le mouvement. Il ne garantit pas la suite : c'est le stop qui limite la perte si la cassure échoue.",
           },
           {
             question: "Vous êtes en day trading. Votre stop initial est à -100€. Le trade atteint +100€ de profit (+1R). Que faites-vous ?",
@@ -1113,7 +1104,7 @@ Le journal de trading n'est pas facultatif. Chaque trade noté : l'actif, la dir
               "Garder le stop initial, rien ne change",
             ],
             correct: 1,
-            explanation: "La règle des 3 stops : à +1R, déplacez le stop au break-even. Vous ne pouvez plus perdre sur ce trade. Ensuite laissez courir vers TP2 avec un trailing stop. Cette gestion permet d'avoir un trade gratuit qui peut générer 2R, 3R ou plus.",
+            explanation: "La règle des 3 stops : à +1R, déplacez le stop au break-even. Si le prix revient, vous sortez à peu près à zéro, aux frais et aux sauts de prix près. Ensuite, un trailing stop laisse courir vers TP2 sans remettre en jeu la mise de départ.",
           },
         ],
       },
@@ -1127,19 +1118,19 @@ Le journal de trading n'est pas facultatif. Chaque trade noté : l'actif, la dir
           "30 à 60 minutes d'analyse le soir suffisent, idéal pour actifs professionnels",
           "Erreur n°1 : sortir trop tôt, laisser courir les positions gagnantes",
         ],
-        content: `Si vous avez un travail, une vie, et pas envie de passer vos journées à regarder un graphique clignoter, le swing trading est fait pour vous. Sérieusement. 30 à 60 minutes le soir, c'est suffisant pour analyser, placer vos ordres, et reprendre votre vie normale. Le lendemain matin vous vérifiez, éventuellement vous ajustez. C'est tout.
+        content: `Si vous avez un travail, une vie, et pas envie de passer vos journées à regarder un graphique clignoter, le swing trading est le style qui demande le moins de présence après le long terme. 30 à 60 minutes le soir, c'est suffisant pour analyser, placer vos ordres, et reprendre votre vie normale. Le lendemain matin vous vérifiez, éventuellement vous ajustez. C'est tout.
 
-L'idée, c'est de capturer les grandes vagues du marché. Pas les petites oscillations à la minute, les vraies tendances sur plusieurs jours ou plusieurs semaines. Un trade bien placé peut vous rapporter 5, 10, parfois 20% en quelques jours. Et pendant que la position court, vous faites autre chose.
-
----
-
-Pour comprendre le swing trading, il faut comprendre comment les marchés bougent. Ça n'est pas aléatoire. Les prix suivent des cycles. D'abord une longue période calme, quasi horizontale, où le marché accumule, les gros acteurs achètent discrètement pendant que les petits ont abandonné. Puis la cassure : le prix sort vers le haut avec du volume, et là commence la phase de hausse. C'est la phase où vous voulez être dedans. Elle peut durer des semaines ou des mois. Après vient la distribution, le volume reste fort mais le prix n'avance plus, les institutionnels revendent à ceux qui arrivent en retard euphoriques. Puis la baisse.
-
-Identifier dans quelle phase se trouve un actif, et ne trader que pendant la phase de hausse en Long, c'est 80% du travail du swing trader. Si vous tradez dans la bonne direction de la bonne phase, les probabilités jouent pour vous.
+L'idée, c'est de capturer les grandes vagues du marché. Pas les petites oscillations à la minute, les vraies tendances sur plusieurs jours ou plusieurs semaines. Un prix peut bouger de 5 ou 10 % en quelques jours, pour vous ou contre vous. Et pendant que la position court, vous faites autre chose.
 
 ---
 
-Le setup que presque tous les swing traders professionnels utilisent, c'est le pullback sur zone de valeur. Voilà comment ça marche concrètement.
+Pour comprendre le swing trading, il faut comprendre comment les marchés bougent. Une façon classique de le raconter, c'est un cycle en quatre temps. D'abord une longue période calme, quasi horizontale, où le marché accumule, les gros acteurs achètent discrètement pendant que les petits ont abandonné. Puis la cassure : le prix sort vers le haut avec du volume, et là commence la phase de hausse. C'est la phase où vous voulez être dedans. Elle peut durer des semaines ou des mois. Après vient la distribution, le volume reste fort mais le prix n'avance plus, les institutionnels revendent à ceux qui arrivent en retard euphoriques. Puis la baisse.
+
+Identifier dans quelle phase se trouve un actif, et ne trader que pendant la phase de hausse en Long, c'est l'essentiel du travail du swing trader. C'est aussi le plus incertain : une phase se reconnaît bien après coup, beaucoup moins bien pendant. D'où le stop, à chaque fois.
+
+---
+
+Le setup le plus enseigné, c'est le pullback sur zone de valeur. Voilà comment ça marche concrètement.
 
 Vous avez identifié un actif en tendance haussière claire sur le graphique journalier. Le prix monte, fait des plus hauts et des plus bas plus élevés successivement. Puis il recule, normal, aucun marché monte en ligne droite. Il revient tester une zone importante : un ancien niveau de résistance franchi qui devient maintenant support, un niveau de retracement de Fibonacci entre 50% et 61.8% du dernier swing, ou simplement un support majeur testé plusieurs fois. C'est votre zone.
 
@@ -1149,13 +1140,13 @@ Vous attendez. La patience ici n'est pas optionnelle, c'est la compétence princ
 
 ---
 
-Prenons ETH comme exemple. L'actif a franchi une résistance majeure à 3 200$ il y a trois semaines et continue de monter. Maintenant il pullback et revient tester les 3 200$, ancienne résistance devenue support. Le prix touche 3 180$ et forme une pin bar claire sur le graphique 4 heures, avec un volume qui augmente sur la bougie de confirmation.
+Prenons ETH comme exemple. L'actif a franchi une résistance majeure à 3 200 $ il y a trois semaines et continue de monter. Maintenant il pullback et revient tester les 3 200 $, ancienne résistance devenue support. Le prix touche 3 180 $ et forme une pin bar claire sur le graphique 4 heures, avec un volume qui augmente sur la bougie de confirmation.
 
-Entrée : 3 220$ (bougie suivante). Stop : 3 080$ (sous la zone, avec marge). C'est 140$ de risque par ETH. Premier objectif à 3 600$, soit 380$ de gain et un ratio risque/récompense de 2.7. Deuxième objectif à 3 950$, soit 730$ de gain et un ratio de 5.2. Un seul de ces trades bien joué compense plusieurs petites erreurs.
+Entrée : 3 220 $ (bougie suivante). Stop : 3 080 $ (sous la zone, avec marge). C'est 140 $ de risque par ETH. Premier objectif à 3 600 $, soit 380 $ de gain et un ratio risque/récompense de 2,7. Deuxième objectif à 3 950 $, soit 730 $ de gain et un ratio de 5,2. Si toute la position est vendue au premier objectif, le gain couvre deux pertes de la taille prévue.
 
 ---
 
-La technique des deux lots est simple mais efficace. Vous divisez votre position en deux moitiés égales. La première moitié, vous la fermez au premier objectif, vous encaissez, le trade est "payé". La deuxième moitié, vous déplacez le stop au point d'entrée et vous laissez courir avec un trailing stop sous chaque nouveau creux sur le graphique journalier. Cette demi-position peut faire ×2, ×3, ×4 si le mouvement est fort. Vous maximisez sans vous mettre en risque.
+La technique des deux lots est simple mais efficace. Vous divisez votre position en deux moitiés égales. La première moitié, vous la fermez au premier objectif, vous encaissez, le trade est "payé". La deuxième moitié, vous déplacez le stop au point d'entrée et vous laissez courir avec un trailing stop sous chaque nouveau creux sur le graphique journalier. Cette demi-position peut aller loin si le mouvement dure. Sinon, elle se ferme à peu près à son prix d'achat.
 
 L'erreur que fait absolument tout le monde au début : sortir trop tôt. Vous êtes à +3%, ça commence à trembler, vous fermez. Et le trade va ensuite chercher +15%. Ça arrive, encore et encore, jusqu'à ce qu'on comprenne que couper ses positions gagnantes trop tôt est aussi destructeur que laisser courir ses pertes. Si votre stop n'est pas touché et que la structure haussière continue (nouveaux plus hauts, nouveaux plus bas plus élevés), vous n'avez aucune raison de sortir. Configurez une alerte de prix. Vérifiez une fois le soir. Faites confiance à ce que vous avez analysé et à la position que vous avez construite.`,
         quiz: [
@@ -1179,7 +1170,7 @@ L'erreur que fait absolument tout le monde au début : sortir trop tôt. Vous ê
               "Fermer et réentrer sur le prochain pull-back",
             ],
             correct: 1,
-            explanation: "Le lot 2 est là pour capturer les grands mouvements. Puisque le TP1 est atteint (lot 1 fermé = trade 'gratuit'), déplacez le stop du lot 2 au break-even et utilisez un trailing stop sous chaque nouveau Higher Low. Vous ne pouvez plus perdre sur ce trade, et vous laissez la possibilité d'atteindre TP2 ou plus.",
+            explanation: "Le lot 2 est là pour capturer les grands mouvements. Puisque le TP1 est atteint et que le lot 1 est encaissé, déplacez le stop du lot 2 au break-even et utilisez un trailing stop sous chaque nouveau Higher Low. Si le prix revient, la seconde moitié se ferme à peu près à zéro, aux frais et aux sauts de prix près. S'il continue, vous suivez le mouvement.",
           },
         ],
       },
@@ -1191,23 +1182,23 @@ L'erreur que fait absolument tout le monde au début : sortir trop tôt. Vous ê
           "Il n'existe pas de style 'meilleur', seulement celui adapté à votre profil",
           "4 facteurs clés : temps disponible, capital, personnalité, expérience",
           "Règle d'or : maîtrisez UN style avant d'en ajouter un second",
-          "L'évolution naturelle : swing → day trading → scalping (jamais l'inverse)",
+          "Plus on va vite, plus les frais pèsent : commencez par des positions de plusieurs jours",
         ],
-        content: `Avant de répondre à la question "quel style est le plus rentable", posez-vous celle qui compte vraiment : quel style allez-vous réussir à tenir sur la durée ? Parce que le style "idéal sur le papier" que vous abandonnez après 2 mois vaut exactement zéro. Le style "moyennement optimal" que vous pratiquez avec discipline pendant 2 ans, c'est là que les comptes grossissent.
+        content: `Avant de répondre à la question "quel style est le plus rentable", posez-vous celle qui compte vraiment : quel style allez-vous réussir à tenir sur la durée ? Parce que le style "idéal sur le papier" que vous abandonnez après 2 mois vaut exactement zéro. Le style "moyennement optimal" que vous pratiquez avec discipline pendant 2 ans, c'est là que vous apprenez quelque chose.
 
 Voilà comment choisir honnêtement.
 
 ---
 
-La première question, c'est votre temps. Pas le temps que vous aimeriez avoir, le temps que vous avez vraiment, structurellement, semaine après semaine. Si vous êtes salarié avec des journées chargées et que vous avez 30 à 60 minutes calmes le soir, le swing trading est votre seule vraie option raisonnable. Le day trading nécessite 2 à 4 heures de disponibilité continue pendant les heures de marché, si vous avez des réunions ou des imprévus professionnels, vous allez rater des entrées, mal gérer des positions ouvertes, et prendre de mauvaises décisions sous pression. Le scalping demande 6 à 8 heures de concentration sans interruption, pendant lesquelles vous ne pouvez littéralement rien faire d'autre.
+La première question, c'est votre temps. Pas le temps que vous aimeriez avoir, le temps que vous avez vraiment, structurellement, semaine après semaine. Si vous êtes salarié avec des journées chargées et que vous avez 30 à 60 minutes calmes le soir, le swing trading est votre seule vraie option raisonnable. Le day trading nécessite 2 à 4 heures de disponibilité continue pendant les heures de marché, si vous avez des réunions ou des imprévus professionnels, vous allez rater des entrées, mal gérer des positions ouvertes, et prendre de mauvaises décisions sous pression. Le scalping demande plusieurs heures d'attention sans interruption, pendant lesquelles vous ne pouvez littéralement rien faire d'autre.
 
-La deuxième question, c'est votre capital. Avec moins de 500€, le swing trading sur crypto est la seule chose qui a du sens, les frais de transaction sur d'autres marchés mangeraient vos gains. Entre 500€ et 5 000€, vous pouvez envisager le swing ou le day trading sur crypto ou forex. Le scalping en dessous de 5 000€ est mathématiquement peu intéressant : les gains par trade sont si petits qu'il faut un volume de trades considérable pour que ça représente quelque chose.
+La deuxième question, c'est votre capital. Avec un petit compte, des frais fixes pèsent lourd : 2 € par ordre sur une position de 200 €, c'est déjà 2 % l'aller-retour. Regardez donc le tarif avant de choisir le marché, et faites peu d'opérations. Avec un compte plus grand, les frais fixes s'effacent, mais les frais en pourcentage restent, et ils se répètent à chaque opération. Le scalping, quel que soit le capital, commence par un problème de frais : ils se paient à chaque ordre, et les gains visés sont à peine plus grands qu'eux.
 
 ---
 
 Mais la vraie variable, celle que personne n'aime regarder en face, c'est la personnalité.
 
-Si vous êtes du genre à vérifier vos positions toutes les heures quand vous avez un trade ouvert, si une perte de 2% vous ruine la journée émotionnellement, si vous avez du mal à "ne rien faire" quand vous êtes devant votre écran, le scalping va vous détruire. Pas parce que le style est mauvais, mais parce qu'il amplifie exactement ces traits. Des dizaines de micro-décisions par heure, des pertes fréquentes qui font partie du plan, une discipline de fer nécessaire à chaque instant. Les traders qui réussissent en scalping ont quelque chose qui ressemble à un détachement émotionnel presque clinique vis-à-vis de leurs trades.
+Si vous êtes du genre à vérifier vos positions toutes les heures quand vous avez un trade ouvert, si une perte de 2 % vous ruine la journée émotionnellement, si vous avez du mal à "ne rien faire" quand vous êtes devant votre écran, le scalping va vous détruire. Pas parce que le style est mauvais, mais parce qu'il amplifie exactement ces traits. Des dizaines de micro-décisions par heure, des pertes fréquentes qui font partie du plan, une discipline de fer nécessaire à chaque instant. Et ce tempérament ne suffit pas : à cette vitesse, nos mesures n'ont trouvé aucun réglage qui couvre ses frais.
 
 À l'inverse, si vous êtes quelqu'un de patient, analytique, qui aime prendre le temps de comprendre avant d'agir, le swing trading va vous correspondre naturellement. Vous analysez le soir, vous posez vos ordres, et vous laissez le marché travailler. Les décisions se prennent à tête reposée, sans pression.
 
@@ -1217,11 +1208,11 @@ En termes de progression, ne brûlez pas les étapes. Ce n'est pas une question 
 
 Les 6 premiers mois, le swing trading est obligatoire. Pas parce que c'est le style "pour les débutants", mais parce que les timeframes longs vous donnent le temps d'apprendre. Chaque signal sur le graphique journalier laisse des heures pour réfléchir, analyser, comprendre pourquoi vous avez tort ou raison. Sur le scalping, vous avez 10 secondes. Vous ne pouvez pas apprendre à cette vitesse quand vous ne maîtrisez pas encore les bases.
 
-Entre 6 et 18 mois, si votre swing trading est cohérent et rentable, vous pouvez commencer à explorer le day trading, d'abord en paper trading (sans argent réel) pendant un ou deux mois pour valider votre approche intraday, puis avec un capital réduit. Le scalping ? Après 18 mois minimum de trading actif régulier, et seulement si vous savez déjà gagner de manière consistante en swing. Beaucoup de traders professionnels ne font jamais de scalping. Ce n'est pas une étape obligatoire.
+Entre 6 et 18 mois, si votre swing trading est cohérent et rentable, vous pouvez commencer à explorer le day trading, d'abord en paper trading (sans argent réel) pendant un ou deux mois pour valider votre approche intraday, puis avec un capital réduit. Le scalping ? Même avec de l'expérience, nos mesures n'ont trouvé aucun réglage qui couvre ses frais. Beaucoup de traders professionnels n'en font jamais : ce n'est pas une étape obligatoire.
 
 ---
 
-Warren Buffett est un investisseur long terme. George Soros est un macro trader. Paul Tudor Jones est un trend follower swing. Des milliards de dollars générés à chaque style. Ce qui compte, ce n'est pas le style que vous choisissez, c'est que vous le pratiquez avec discipline, que vous l'analysez honnêtement, et que vous l'améliorez régulièrement.
+Warren Buffett est un investisseur long terme. George Soros est un macro trader. Paul Tudor Jones est un trend follower swing. Trois rythmes différents, et trois noms que l'on cite parce qu'ils sont des exceptions. Ce qui compte, ce n'est pas le style que vous choisissez, c'est que vous le pratiquez avec discipline, que vous l'analysez honnêtement, et que vous l'améliorez régulièrement.
 
 Un style mal adapté à votre vie, c'est la première cause d'abandon. Et l'abandon garantit les pertes.`,
         quiz: [

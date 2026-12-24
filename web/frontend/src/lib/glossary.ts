@@ -46,9 +46,9 @@ const EXTRA_TERMS: Record<string, TooltipDefinition> = {
   },
   "Scalping": {
     simple: "Ouvrir et fermer des positions très rapidement (secondes à minutes) pour cumuler de petits gains.",
-    standard: "Timeframe : M1-M5. Nombreux trades par jour. Spread critique → broker ECN recommandé. Discipline extrême requise.",
+    standard: "Timeframe : M1-M5. Nombreux trades par jour : le spread et les frais décident du résultat. Discipline extrême requise.",
     technical: "Focus sur Order Flow, DOM (Depth of Market), bid-ask spread. Indicateurs : VWAP, Level 2, tape reading.",
-    example: "10 trades par jour à +0.2% chacun → +2% journalier (avant frais).",
+    example: "10 allers-retours à +0,2 % chacun : 2 % de gain, mais aussi 2 % de frais à 0,1 % par ordre. Il ne reste rien.",
     learnLink: "/learn",
   },
   "Day Trading": {

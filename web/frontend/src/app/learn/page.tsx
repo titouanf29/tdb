@@ -12,7 +12,7 @@ import {
   Button, CloudCurtain, Heading, Num, Panel, Progress, Text,
   WeatherBackdrop, useAnimationsEnabled,
 } from "@/components/design-system";
-import { LessonBody } from "@/components/learn/LessonBody";
+import { chiffresSoudes, LessonBody } from "@/components/learn/LessonBody";
 import { LessonDiagram } from "@/components/learn/Diagrams";
 import { Quiz } from "@/components/learn/Quiz";
 import { Sommaire } from "@/components/cours/Sommaire";
@@ -378,7 +378,7 @@ function LessonView({
                 <Num tone="accent" className="shrink-0 text-[0.8rem] leading-relaxed">
                   {String(i + 1).padStart(2, "0")}
                 </Num>
-                <Text size="small" as="span">{p}</Text>
+                <Text size="small" as="span">{chiffresSoudes(p)}</Text>
               </li>
             ))}
           </ul>
