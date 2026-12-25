@@ -162,7 +162,7 @@ function AjoutDirect({ onFait }: Readonly<{ onFait: () => Promise<void> }>) {
     setOccupe(true); setErreur(""); setFait("");
     try {
       const r = await adminAPI.addAssetDirect(saisie.code.trim(), saisie.nom.trim() || undefined, saisie.marche || undefined);
-      setFait(`C’est fait\u00a0: ${saisie.nom.trim() || r.symbol} est sur le site. Dernier prix lu\u00a0: ${r.prix.toLocaleString("fr-FR", { maximumSignificantDigits: 7 })}.`);
+      setFait(`C’est fait\u00a0: ${saisie.nom.trim() || r.symbol} est sur le site. Dernier prix lu\u00a0: ${r.prix.toLocaleString("fr-FR", r.prix < 1 ? { maximumSignificantDigits: 4 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`);
       setSaisie(VIDE);
       await onFait();
     } catch (err) { setErreur(err instanceof Error ? err.message : "Cela n’a pas marché. Réessayez dans un instant."); }
