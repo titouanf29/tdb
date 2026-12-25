@@ -10,7 +10,7 @@ import { Choix, Curseur, Ligne, Lignes, Verdict, lots, nb, pct, usd, useCalme } 
  */
 const JOURS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"];
 const COURT = ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven."];
-// Swap d'exemple, par lot et par nuit : l'achat paie, la vente reçoit un peu.
+// Swap d’exemple, par lot et par nuit : l’achat paie, la vente reçoit un peu.
 const SWAP = { achat: -8, vente: 1.5 };
 
 export function CalculFrais() {
@@ -42,21 +42,21 @@ export function CalculFrais() {
         <div>
           <Curseur label="Taille" valeur={taille} texte={lots(taille)} min={0.01} max={1} pas={0.01} onChange={(v) => setTaille(Math.round(v * 100) / 100)} />
           <Curseur label="Spread" valeur={spread} texte={`${nb(spread, 1)} pip`} min={0} max={3} pas={0.1} onChange={(v) => setSpread(Math.round(v * 10) / 10)}
-            aide="Payé une fois, à l'entrée (leçon « Le spread »)." />
+            aide="Payé une fois, à l’entrée (leçon « Le spread »)." />
           <Curseur label="Commission, par lot" valeur={commission} texte={`${nb(commission, 1)} $`} min={0} max={10} pas={0.5} onChange={setCommission}
             aide={`La moitié en entrant, la moitié en sortant : ${usd(commission * taille / 2, 2)} puis ${usd(commission * taille / 2, 2)} sur ${lots(taille)}.`} />
         </div>
         <div>
           <Choix label="Le sens du trade" valeur={sens} onChange={setSens} options={[{ v: "achat", texte: "Achat" }, { v: "vente", texte: "Vente" }]} />
           <p className="mb-2 text-[0.88rem] leading-snug" style={{ color: "var(--cap-ink-3)" }}>
-            Swap d'exemple : {sens === "achat" ? `l'achat paie ${usd(8)}` : `la vente reçoit ${usd(1.5, 2)}`} par lot et par nuit, soit {usd(Math.abs(swapNuit), 2)} sur {lots(taille)}. Votre plateforme affiche les vrais, ils changent.
+            Swap d’exemple : {sens === "achat" ? `l’achat paie ${usd(8)}` : `la vente reçoit ${usd(1.5, 2)}`} par lot et par nuit, soit {usd(Math.abs(swapNuit), 2)} sur {lots(taille)}. Votre plateforme affiche les vrais, ils changent.
           </p>
           <Choix label="Ouverture" valeur={ouvre} onChange={choisirOuvre} options={COURT.map((t, j) => ({ v: j, texte: t }))} />
           <Choix label="Fermeture" valeur={ferme} onChange={choisirFerme} options={COURT.map((t, j) => ({ v: j, texte: t }))} />
         </div>
       </div>
 
-      {/* La semaine : les nuits payées entre l'ouverture et la fermeture */}
+      {/* La semaine : les nuits payées entre l’ouverture et la fermeture */}
       <div className="mt-4" role="img" aria-label={`${JOURS[ouvre]} à ${JOURS[ferme]} : ${nuits.length} nuit${nuits.length > 1 ? "s" : ""} passée${nuits.length > 1 ? "s" : ""}, ${nbNuits} nuit${nbNuits > 1 ? "s" : ""} de swap`}>
         <div className="grid grid-cols-5 gap-1">
           {COURT.map((t, j) => {
@@ -101,8 +101,8 @@ export function CalculFrais() {
           </div>
           <Verdict ton={part >= 20 ? "mal" : "neutre"}>
             {total <= 0
-              ? `Ici, le swap reçu couvre les autres frais. C'est l'exception : le sens qui reçoit change avec les taux, et un swap positif reste petit.`
-              : `${usd(total, 2)} de frais, soit ${pct(part, part < 10 ? 1 : 0)} de votre risque${part >= 24 && part <= 26 ? " : un quart" : ""}. ${swap > 0.004 ? "Ici, le swap reçu compense une partie des frais. C'est l'exception : le sens qui reçoit change avec les taux, et ce qu'il reçoit reste petit." : nbNuits >= 3 ? "Ce sont surtout les nuits qui coûtent : comptez-les avant un trade de plusieurs jours." : nbNuits === 0 ? "Sans nuit, le trade ne paie que le spread et la commission." : "Chaque nuit de plus ajoute son swap."}`}
+              ? `Ici, le swap reçu couvre les autres frais. C’est l’exception : le sens qui reçoit change avec les taux, et un swap positif reste petit.`
+              : `${usd(total, 2)} de frais, soit ${pct(part, part < 10 ? 1 : 0)} de votre risque${part >= 24 && part <= 26 ? " : un quart" : ""}. ${swap > 0.004 ? "Ici, le swap reçu compense une partie des frais. C’est l’exception : le sens qui reçoit change avec les taux, et ce qu’il reçoit reste petit." : nbNuits >= 3 ? "Ce sont surtout les nuits qui coûtent : comptez-les avant un trade de plusieurs jours." : nbNuits === 0 ? "Sans nuit, le trade ne paie que le spread et la commission." : "Chaque nuit de plus ajoute son swap."}`}
           </Verdict>
         </div>
       </div>

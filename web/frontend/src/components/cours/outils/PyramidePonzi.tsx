@@ -6,9 +6,9 @@ import { BoutonTenir, ChiffreTenir, LienTenir, ResultatTenir, nombre, useAnimeTe
 /**
  * La pyramide de Ponzi, mois par mois. Chacun verse 1 000 € et on lui promet
  * 10 % par mois. Aucun trading : les « gains » des premiers sont payés avec
- * l'argent des nouveaux, et l'organisateur garde la moitié de chaque
- * versement. Quand les nouveaux n'arrivent plus, la caisse ne couvre plus ce
- * qui est promis, et tout s'effondre.
+ * l’argent des nouveaux, et l’organisateur garde la moitié de chaque
+ * versement. Quand les nouveaux n’arrivent plus, la caisse ne couvre plus ce
+ * qui est promis, et tout s’effondre.
  */
 
 const NOUVEAUX = [10, 20, 40, 80, 160, 240, 120, 40, 10, 0];
@@ -53,7 +53,7 @@ export function PyramidePonzi() {
         <div>
           <svg viewBox={`0 0 ${W} ${Math.max(H, 120)}`} width="100%" style={{ maxWidth: 420, display: "block", margin: "0 auto" }} role="img"
             aria-label={k === 0 ? "La pyramide est vide" : `La pyramide après ${k} mois : ${cur!.total} personnes`}>
-            {/* Les premiers en haut, les nouveaux dessous : chaque étage est un mois d'arrivées. */}
+            {/* Les premiers en haut, les nouveaux dessous : chaque étage est un mois d’arrivées. */}
             {etages.map((x, i) => {
               const larg = 92 + (x.nouveaux / maxN) * (W - 140);
               const y = 8 + i * (HE + 4);
@@ -75,7 +75,7 @@ export function PyramidePonzi() {
               );
             })}
             {k > 0 && !effondre && etages.length > 1 && (
-              // L'argent monte des nouveaux vers les premiers.
+              // L’argent monte des nouveaux vers les premiers.
               <g>
                 <line x1={W - 16} x2={W - 16} y1={8 + HE / 2} y2={8 + (etages.length - 1) * (HE + 4) + HE / 2} stroke="var(--cap-line-strong)" strokeDasharray="3 3" />
                 {[0, 1, 2].map((j) => (
@@ -106,17 +106,17 @@ export function PyramidePonzi() {
         {k === 0 && <p>Un organisateur promet <b style={{ color: "var(--cap-ink)" }}>10 % par mois</b> à qui lui confie 1 000 €. Il ne fait aucun trading. Faites avancer les mois.</p>}
         {cur && !effondre && (
           <p>
-            Mois {cur.m} : {cur.nouveaux > 0 ? `${cur.nouveaux} nouveaux arrivent et versent ${euros(cur.verse)}.` : "plus aucun nouveau n'arrive."}{" "}
-            L'organisateur en garde la moitié, et paie les 10 % promis à tout le monde avec le reste : {euros(cur.du)}.
-            {" "}{cur.m <= 4 ? "Les premiers sont payés à l'heure, ils en parlent autour d'eux : la publicité est gratuite." : cur.nouveaux < (mois[k - 2]?.nouveaux ?? 0) ? <b style={{ color: "var(--cap-ink)" }}>Les nouveaux ralentissent, et la caisse commence à fondre.</b> : "La pyramide grandit vite : tout semble marcher."}
+            Mois {cur.m} : {cur.nouveaux > 0 ? `${cur.nouveaux} nouveaux arrivent et versent ${euros(cur.verse)}.` : "plus aucun nouveau n’arrive."}{" "}
+            L’organisateur en garde la moitié, et paie les 10 % promis à tout le monde avec le reste : {euros(cur.du)}.
+            {" "}{cur.m <= 4 ? "Les premiers sont payés à l’heure, ils en parlent autour d’eux : la publicité est gratuite." : cur.nouveaux < (mois[k - 2]?.nouveaux ?? 0) ? <b style={{ color: "var(--cap-ink)" }}>Les nouveaux ralentissent, et la caisse commence à fondre.</b> : "La pyramide grandit vite : tout semble marcher."}
           </p>
         )}
         {effondre && cur && (
           <>
-            <p><b style={{ color: "var(--cap-down)" }}>Mois {cur.m} : effondrement.</b> Plus aucun nouveau. Il faudrait payer {euros(cur.du)}, la caisse n'en a que {euros(cur.caisse)}. Les paiements s'arrêtent, tout le monde veut récupérer sa mise en même temps, et l'organisateur disparaît.</p>
+            <p><b style={{ color: "var(--cap-down)" }}>Mois {cur.m} : effondrement.</b> Plus aucun nouveau. Il faudrait payer {euros(cur.du)}, la caisse n’en a que {euros(cur.caisse)}. Les paiements s’arrêtent, tout le monde veut récupérer sa mise en même temps, et l’organisateur disparaît.</p>
             <p className="mt-2">
-              Au total, {nombre(cur.total)} personnes ont versé {euros(cur.total * MISE)}. Elles n'ont reçu que {euros(cur.paye)}. L'organisateur a gardé {euros(cur.garde)}.
-              {" "}Même les dix premiers n'ont touché que {euros((cur.m - 1) * MISE * PROMESSE)} pour 1 000 € versés ; les derniers arrivés, presque rien.
+              Au total, {nombre(cur.total)} personnes ont versé {euros(cur.total * MISE)}. Elles n’ont reçu que {euros(cur.paye)}. L’organisateur a gardé {euros(cur.garde)}.
+              {" "}Même les dix premiers n’ont touché que {euros((cur.m - 1) * MISE * PROMESSE)} pour 1 000 € versés ; les derniers arrivés, presque rien.
             </p>
           </>
         )}

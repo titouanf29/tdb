@@ -5,7 +5,7 @@ import { Bouton, BoutonLien, Verdict, lots, pct, usd, useCalme } from "./Element
 
 /**
  * Vouloir se refaire : doubler la mise après chaque perte, contre garder la
- * même taille. Perte après perte, les deux comptes s'écartent : 1 + 2 + 4 + 8
+ * même taille. Perte après perte, les deux comptes s’écartent : 1 + 2 + 4 + 8
  * = 15 % en quatre pertes, contre 4 %.
  */
 const MAX = 6;
@@ -65,7 +65,7 @@ export function DoublerMise({ capital = 2000 }: { capital?: number }) {
         {k === 0 && "Chaque trade risque au départ 1 % (20 $, 0,10 lot avec un stop à 20 pips). Le stop est touché : que faites-vous au trade suivant ?"}
         {k > 0 && k < 4 && `${k} perte${k > 1 ? "s" : ""} : en doublant, ${pct(tD)} du compte est parti ; à taille égale, ${pct(tF)}. Le prochain trade doublé risquerait ${pct(double[k])}.`}
         {k === 4 && "Quatre pertes : 1 + 2 + 4 + 8 = 15 % du compte en doublant, contre 4 % à taille égale. Et la cinquième mise serait de 16 % à elle seule."}
-        {k > 4 && `${k} pertes : ${pct(tD)} du compte en doublant, contre ${pct(tF)}. Une série de ${k} pertes n'a rien d'exceptionnel : elle arrive à tout le monde.`}
+        {k > 4 && `${k} pertes : ${pct(tD)} du compte en doublant, contre ${pct(tF)}. Une série de ${k} pertes n’a rien d’exceptionnel : elle arrive à tout le monde.`}
       </Verdict>
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">

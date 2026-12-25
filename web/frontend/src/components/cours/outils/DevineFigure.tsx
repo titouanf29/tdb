@@ -13,7 +13,7 @@ import { BoutonLire, ChoixLire, RecommencerLire, RetourLire } from "./ElementsLi
 export interface CasFigure {
   bougies: Bougie[];
   bonne: string;
-  /** Ce qu'on dessine à la correction. */
+  /** Ce qu’on dessine à la correction. */
   correction: Omit<ConfigGraphique, "bougies">;
   expliquer: string;
 }

@@ -5,10 +5,10 @@ import { fmt } from "@/lib/cours/marche";
 import { Choix, Ligne, Lignes, Verdict, lots, nb, usd, useCalme } from "./ElementsRisque";
 
 /**
- * Les vendeurs en face. Un achat au marché prend d'abord tout ce qui est
+ * Les vendeurs en face. Un achat au marché prend d’abord tout ce qui est
  * proposé au meilleur prix, puis au prix suivant, et ainsi de suite. Quand le
  * carnet est mince (une annonce), même un petit ordre monte de plusieurs
- * prix : c'est l'autre source du slippage.
+ * prix : c’est l’autre source du slippage.
  */
 const PRIX = Array.from({ length: 11 }, (_, k) => 1.1 + k / 10000);
 const CARNETS = {
@@ -72,10 +72,10 @@ export function CarnetOrdres() {
           </Lignes>
           <Verdict ton={slip > 0.05 ? "mal" : "neutre"}>
             {reste > 0
-              ? `Il n'y a que ${lots(rempli)} à vendre jusqu'à 1,1010 : le reste de votre ordre irait chercher des vendeurs encore plus haut. Pendant une annonce, le carnet se vide.`
+              ? `Il n’y a que ${lots(rempli)} à vendre jusqu’à 1,1010 : le reste de votre ordre irait chercher des vendeurs encore plus haut. Pendant une annonce, le carnet se vide.`
               : slip < 0.05
                 ? `Assez de vendeurs à 1,1000 : votre ${lots(taille)} passe entièrement au prix affiché.`
-                : `Pas assez de vendeurs à 1,1000 : votre ordre a pris le prix suivant, puis encore le suivant, jusqu'à ${fmt(PRIX[dernierNiveau], 4)}. En moyenne, ${nb(slip, 1)} pip${slip >= 2 ? "s" : ""} de plus que le prix affiché.`}
+                : `Pas assez de vendeurs à 1,1000 : votre ordre a pris le prix suivant, puis encore le suivant, jusqu’à ${fmt(PRIX[dernierNiveau], 4)}. En moyenne, ${nb(slip, 1)} pip${slip >= 2 ? "s" : ""} de plus que le prix affiché.`}
           </Verdict>
         </div>
       </div>

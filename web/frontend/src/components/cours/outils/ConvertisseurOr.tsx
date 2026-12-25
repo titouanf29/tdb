@@ -4,9 +4,9 @@ import { useState } from "react";
 import { Chiffre, Choix, Curseur, dollars, nb, useAnimer, Verdict } from "./ElementsMarches";
 
 /**
- * « 10 $ de mouvement, combien pour moi ? » Un lot d'or, c'est 100 onces :
+ * « 10 $ de mouvement, combien pour moi ? » Un lot d’or, c’est 100 onces :
  * chaque dollar de mouvement vaut 100 $. On choisit le mouvement et la taille,
- * et l'on voit le gain ou la perte, la valeur de la position, la marge à un
+ * et l’on voit le gain ou la perte, la valeur de la position, la marge à un
  * levier de 20, et ce que ça pèse sur un compte de 2 000 $.
  */
 
@@ -29,7 +29,7 @@ export function ConvertisseurOr() {
 
   return (
     <div>
-      <Curseur label="Le mouvement de l'once" min={1} max={100} step={1} valeur={mouvement} onChange={setMouvement} affiche={dollars(mouvement)} />
+      <Curseur label="Le mouvement de l’once" min={1} max={100} step={1} valeur={mouvement} onChange={setMouvement} affiche={dollars(mouvement)} />
       <ul className="mt-3 space-y-3">
         {TAILLES.map((s, i) => {
           const m = mouvement * s.onces;
@@ -66,8 +66,8 @@ export function ConvertisseurOr() {
         <Chiffre label="Sur un compte de 2 000 $" valeur={`${nb(part, part < 10 ? 1 : 0)} %`} couleur={part >= 10 ? "var(--cap-down)" : undefined} />
       </div>
       <Verdict couleur={part >= 10 ? "var(--cap-down)" : "var(--cap-line-strong)"}>
-        Avec <b>{t.nom}</b>, chaque dollar de mouvement vaut <b>{dollars(t.onces)}</b>. {mouvement} $ de mouvement, c&apos;est donc <b>{dollars(montant)}</b>, gagnés ou perdus.{" "}
-        {part >= 100 ? "Plus que tout le compte de 2 000 $ : il serait vidé, et au-delà." : part >= 10 ? "Plus d'un dixième du compte, sur un seul mouvement : bien trop pour un débutant." : marge >= COMPTE ? "Le mouvement reste petit, mais la marge demandée est déjà celle de tout le compte." : "Une perte que le compte encaisse sans danger."}
+        Avec <b>{t.nom}</b>, chaque dollar de mouvement vaut <b>{dollars(t.onces)}</b>. {mouvement} $ de mouvement, c’est donc <b>{dollars(montant)}</b>, gagnés ou perdus.{" "}
+        {part >= 100 ? "Plus que tout le compte de 2 000 $ : il serait vidé, et au-delà." : part >= 10 ? "Plus d’un dixième du compte, sur un seul mouvement : bien trop pour un débutant." : marge >= COMPTE ? "Le mouvement reste petit, mais la marge demandée est déjà celle de tout le compte." : "Une perte que le compte encaisse sans danger."}
       </Verdict>
     </div>
   );

@@ -6,10 +6,10 @@ import { GraphiqueEcole, type Marque, type Note } from "../GraphiqueEcole";
 import { BoutonLire, RecommencerLire, RetourLire } from "./ElementsLire";
 
 /**
- * Retrouver des bougies sur un graphique : on touche celle qu'on pense être
- * le marteau (puis l'avalement, puis le doji), on vérifie, et la bonne est
+ * Retrouver des bougies sur un graphique : on touche celle qu’on pense être
+ * le marteau (puis l’avalement, puis le doji), on vérifie, et la bonne est
  * nommée sur le graphique. Une bougie voisine est acceptée : au doigt, sur
- * un téléphone, viser une bougie fine au pixel près n'a rien d'un savoir.
+ * un téléphone, viser une bougie fine au pixel près n’a rien d’un savoir.
  */
 export function TrouveBougies({ bougies, cibles }: {
   bougies: Bougie[];
@@ -25,7 +25,7 @@ export function TrouveBougies({ bougies, cibles }: {
 
   const nommees = cibles.slice(0, verifie ? k + 1 : k);
   const marques: Marque[] = nommees.filter((t) => t.signal === "achat").map((t) => ({ i: t.i, type: "achat", label: t.nom }));
-  // Les autres sont nommées sous leur mèche basse : au-dessus, l'étiquette sortirait du graphique.
+  // Les autres sont nommées sous leur mèche basse : au-dessus, l’étiquette sortirait du graphique.
   const notes: Note[] = nommees.filter((t) => t.signal === "point").map((t) => ({ i: t.i, prix: bougies[t.i].l, texte: t.nom, dessous: true, couleur: "var(--cap-ink)" }));
 
   return (
@@ -33,13 +33,13 @@ export function TrouveBougies({ bougies, cibles }: {
       <GraphiqueEcole bougies={bougies} sansSurvol apparition={false} marques={marques} notes={notes}
         surligne={verifie && c ? [c.i] : choix != null ? [choix] : []}
         onClic={verifie || fini ? undefined : (_, i) => setChoix(i)}
-        ariaLabel="Graphique d'exercice : touchez une bougie" />
+        ariaLabel="Graphique d’exercice : touchez une bougie" />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <RetourLire ton={verifie ? (juste ? "juste" : "faux") : null}>
           {fini ? `Terminé : ${trouvees.filter(Boolean).length} sur ${cibles.length} du premier coup. Les trois sont nommées sur le graphique.` :
             !verifie ? (
               <span style={{ color: "var(--cap-ink)" }}>
-                <b>{k + 1}/{cibles.length}. Touchez {c.nom === "Avalement" ? "la grande bougie de l'avalement" : c.nom === "Doji" ? "le doji" : `le ${c.nom.toLowerCase()}`}.</b>{" "}
+                <b>{k + 1}/{cibles.length}. Touchez {c.nom === "Avalement" ? "la grande bougie de l’avalement" : c.nom === "Doji" ? "le doji" : `le ${c.nom.toLowerCase()}`}.</b>{" "}
                 {choix != null ? "Bougie choisie (cadre ambre). Touchez-en une autre pour changer." : ""}
               </span>
             ) : (

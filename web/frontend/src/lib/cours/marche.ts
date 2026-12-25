@@ -1,9 +1,9 @@
 /**
  * Des cours fabriqués pour enseigner.
  *
- * Un vrai graphique montre rarement, au bon moment, exactement ce qu'une leçon
+ * Un vrai graphique montre rarement, au bon moment, exactement ce qu’une leçon
  * explique : trois rebonds nets sur un support, un double sommet propre, une
- * fausse cassure. Ici, on décrit le dessin par quelques points d'ancrage (une
+ * fausse cassure. Ici, on décrit le dessin par quelques points d’ancrage (une
  * bougie, un prix, et si le plus bas ou le plus haut doit le toucher), et le
  * générateur trace un cours crédible qui passe par ces points, avec du bruit
  * reproductible : la même graine donne toujours le même graphique, sur le
@@ -39,7 +39,7 @@ export function serie(ancres: Ancre[], { graine = 7, bruit = 0.006, meche = 0.5,
     for (let i = i0; i < i1; i++) base[i] = p0 + ((p1 - p0) * (i - i0)) / (i1 - i0);
   }
   base[n - 1] = tri[tri.length - 1][1];
-  // Le bruit s'éteint près des ancres : le cours passe vraiment par elles.
+  // Le bruit s’éteint près des ancres : le cours passe vraiment par elles.
   const dist = (i: number) => Math.min(...tri.map(([j]) => Math.abs(i - j)));
   const closes = base.map((p, i) => p * (1 + gauss() * bruit * Math.min(1, dist(i) / 3)));
   const out: Bougie[] = closes.map((c, i) => {
@@ -49,7 +49,7 @@ export function serie(ancres: Ancre[], { graine = 7, bruit = 0.006, meche = 0.5,
     const l = Math.min(o, c) - Math.abs(gauss()) * amp - amp * 0.2;
     return { o, h, l, c, v: Math.round(volume * (0.6 + r() * 0.8)) };
   });
-  // Les touches exactes : le plus bas (ou le plus haut) de la bougie d'ancre
+  // Les touches exactes : le plus bas (ou le plus haut) de la bougie d’ancre
   // est le prix voulu, et les voisines ne passent pas au-delà.
   for (const [i, p, t] of tri) {
     if (!t) continue;

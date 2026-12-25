@@ -5,8 +5,8 @@ import { BoutonSignal, RecommencerSignal, nf, useCalmeSignal, useLargeurSignal }
 
 /**
  * La suite de Fibonacci qui se construit, un nombre à la fois (chaque nombre
- * est la somme des deux d'avant), et le rapport entre deux voisins qui se
- * rapproche du nombre d'or, 1,618. En touchant un nombre, on voit d'où
+ * est la somme des deux d’avant), et le rapport entre deux voisins qui se
+ * rapproche du nombre d’or, 1,618. En touchant un nombre, on voit d’où
  * sortent 61,8 %, 38,2 % et 23,6 %.
  */
 const SUITE = (() => {
@@ -25,7 +25,7 @@ export function SuiteFibonacci() {
   const sel = choisi != null && choisi < nb ? choisi : nb - 1;
   const v = SUITE[sel];
 
-  // Les rapports « un nombre divisé par celui d'avant », à partir de 1 ÷ 1.
+  // Les rapports « un nombre divisé par celui d’avant », à partir de 1 ÷ 1.
   const rapports = useMemo(() => SUITE.slice(2, nb).map((x, k) => x / SUITE[k + 1]), [nb]);
 
   const H = 150, G = 34, D = 10;
@@ -62,17 +62,17 @@ export function SuiteFibonacci() {
         </BoutonSignal>
         {nb > 8 && <RecommencerSignal onClick={() => { setNb(8); setChoisi(null); }} />}
         <p aria-live="polite" className="text-[0.98rem]" style={{ color: "var(--cap-ink-2)" }}>
-          {nb >= max ? "Assez : la suite continue à l'infini." : <>Le suivant : <b style={{ color: "var(--cap-ink)" }}>{nf(SUITE[nb - 2])} + {nf(SUITE[nb - 1])} = {nf(SUITE[nb])}</b></>}
+          {nb >= max ? "Assez : la suite continue à l’infini." : <>Le suivant : <b style={{ color: "var(--cap-ink)" }}>{nf(SUITE[nb - 2])} + {nf(SUITE[nb - 1])} = {nf(SUITE[nb])}</b></>}
         </p>
       </div>
 
       <div className="mt-5 grid gap-6 md:grid-cols-2">
         <div>
-          <p className="text-[0.98rem] font-semibold" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>Divisé par celui d'avant</p>
+          <p className="text-[0.98rem] font-semibold" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>Divisé par celui d’avant</p>
           <p aria-live="polite" className="mt-1 text-[0.98rem]" style={{ color: "var(--cap-ink-2)" }}>
             {sel >= 2
               ? <>{nf(v)} ÷ {nf(SUITE[sel - 1])} = <b className="tabular-nums" style={{ color: "var(--cap-amber-ink)" }}>{nf(v / SUITE[sel - 1], 4)}</b>
-                {Math.abs(v / SUITE[sel - 1] - OR) < 0.0005 ? ", presque exactement le nombre d'or." : ", pas encore tout à fait 1,618."}</>
+                {Math.abs(v / SUITE[sel - 1] - OR) < 0.0005 ? ", presque exactement le nombre d’or." : ", pas encore tout à fait 1,618."}</>
               : "Choisissez un nombre plus loin dans la suite."}
           </p>
           <div ref={ref} className="mt-2 w-full">
@@ -84,7 +84,7 @@ export function SuiteFibonacci() {
                 </g>
               ))}
               <line x1={G} x2={G + iw} y1={y(OR)} y2={y(OR)} stroke="var(--cap-ambre)" strokeWidth="1.5" strokeDasharray="5 4" />
-              <text x={G + iw} y={y(OR) - 6} textAnchor="end" fontSize="11.5" fontWeight="700" fill="var(--cap-amber-ink)">1,618 : le nombre d'or</text>
+              <text x={G + iw} y={y(OR) - 6} textAnchor="end" fontSize="11.5" fontWeight="700" fill="var(--cap-amber-ink)">1,618 : le nombre d’or</text>
               <path d={rapports.map((r, k) => `${k ? "L" : "M"}${x(k).toFixed(1)},${y(r).toFixed(1)}`).join("")} fill="none" stroke="var(--cap-ink)" strokeWidth="1.8" />
               {rapports.map((r, k) => (
                 <circle key={k} cx={x(k)} cy={y(r)} r={k + 2 === sel ? 5 : 3} fill={k + 2 === sel ? "var(--cap-ambre)" : "var(--cap-ink)"} />
@@ -113,7 +113,7 @@ export function SuiteFibonacci() {
             <p className="mt-1 text-[0.98rem]" style={{ color: "var(--cap-ink-2)" }}>Touchez un nombre à partir de 5 : les premiers sont trop petits pour tomber juste.</p>
           )}
           <p className="mt-2 text-[0.92rem]" style={{ color: "var(--cap-ink-3)" }}>
-            Plus le nombre est grand, plus on tombe près de 61,8 %, 38,2 % et 23,6 %. Le 50 % n'en fait pas partie : on l'ajoute parce que beaucoup de traders surveillent la moitié du mouvement.
+            Plus le nombre est grand, plus on tombe près de 61,8 %, 38,2 % et 23,6 %. Le 50 % n’en fait pas partie : on l’ajoute parce que beaucoup de traders surveillent la moitié du mouvement.
           </p>
         </div>
       </div>

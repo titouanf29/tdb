@@ -4,13 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Bouton, Choix, Chiffre, nb, Pas, Recommencer, signe, ton, useAnimer, useLargeur, Verdict, heureTexte } from "./ElementsMarches";
 
 /**
- * Le simulateur d'annonce : on choisit l'annonce (NFP, CPI, taux de la Fed),
- * le chiffre publié, éventuellement un pronostic, puis on publie. L'euro-dollar
- * réagit sous nos yeux : le saut, l'aller-retour, le spread qui s'élargit, et
+ * Le simulateur d’annonce : on choisit l’annonce (NFP, CPI, taux de la Fed),
+ * le chiffre publié, éventuellement un pronostic, puis on publie. L’euro-dollar
+ * réagit sous nos yeux : le saut, l’aller-retour, le spread qui s’élargit, et
  * le stop exécuté plus loin que prévu (le slippage).
  *
  * Un modèle volontairement simple et déterministe : la réaction dépend de la
- * surprise (publié moins prévu). Le texte rappelle que le vrai marché n'est
+ * surprise (publié moins prévu). Le texte rappelle que le vrai marché n’est
  * pas aussi mécanique.
  */
 
@@ -25,24 +25,24 @@ const ANNONCES: Record<Cle, {
     nom: "Emploi américain (NFP)", court: "NFP", heure: 14.5, unite: "emplois créés en un mois",
     precedent: 150000, prevu: 170000, min: 20000, max: 320000, pas: 10000, dec: 0, pipsParPas: 5, defaut: 230000,
     fmt: (v) => nb(v), surprise: (d) => `${nb(Math.abs(d))} emplois de ${d > 0 ? "plus" : "moins"} que prévu`,
-    sens: "Plus d'emplois que prévu, c'est une économie solide : la Fed a moins de raisons de baisser ses taux. Le dollar a tendance à monter, et l'euro-dollar à baisser.",
+    sens: "Plus d’emplois que prévu, c’est une économie solide : la Fed a moins de raisons de baisser ses taux. Le dollar a tendance à monter, et l’euro-dollar à baisser.",
   },
   cpi: {
     nom: "Inflation américaine (CPI)", court: "CPI", heure: 14.5, unite: "hausse des prix sur un an",
     precedent: 2.9, prevu: 2.8, min: 2.2, max: 3.4, pas: 0.1, dec: 1, pipsParPas: 18, defaut: 3.1,
     fmt: (v) => `${nb(v, 1)} %`, surprise: (d) => `${nb(Math.abs(d), 1)} point de ${d > 0 ? "plus" : "moins"} que prévu`,
-    sens: "Une inflation plus forte que prévu pousse la Fed à garder des taux hauts, ou à les monter. Le dollar a tendance à monter, et l'euro-dollar à baisser.",
+    sens: "Une inflation plus forte que prévu pousse la Fed à garder des taux hauts, ou à les monter. Le dollar a tendance à monter, et l’euro-dollar à baisser.",
   },
   fed: {
     nom: "Taux de la Fed", court: "Fed", heure: 20, unite: "taux directeur",
     precedent: 4.0, prevu: 3.75, min: 3.5, max: 4.25, pas: 0.25, dec: 2, pipsParPas: 55, defaut: 4.0,
     fmt: (v) => `${nb(v, 2)} %`, surprise: (d) => `${nb(Math.abs(d), 2)} point de ${d > 0 ? "plus" : "moins"} que prévu`,
-    sens: "Un taux plus haut que prévu rend le dollar plus intéressant à détenir. Le dollar a tendance à monter, et l'euro-dollar à baisser.",
+    sens: "Un taux plus haut que prévu rend le dollar plus intéressant à détenir. Le dollar a tendance à monter, et l’euro-dollar à baisser.",
   },
 };
 
 const N = 120;     // 120 instants de 5 secondes : 10 minutes
-const T0 = 36;     // l'annonce tombe au 36e instant
+const T0 = 36;     // l’annonce tombe au 36e instant
 const PIP = 0.0001;
 const ENTREE = 1.1;
 const STOP = 1.098;
@@ -149,7 +149,7 @@ export function SimulateurAnnonce() {
 
   return (
     <div>
-      <Choix label="L'annonce" valeur={cle} onChange={choisirAnnonce} petit
+      <Choix label="L’annonce" valeur={cle} onChange={choisirAnnonce} petit
         options={[{ v: "nfp", t: "Emploi (NFP)" }, { v: "cpi", t: "Inflation (CPI)" }, { v: "fed", t: "Taux de la Fed" }]} />
 
       <div className="mt-3 grid grid-cols-3 gap-3 rounded-[18px] px-4 py-3" style={{ backgroundColor: "var(--cap-surface-2)" }}>
@@ -157,14 +157,14 @@ export function SimulateurAnnonce() {
         <Chiffre label="Prévu" valeur={A.fmt(A.prevu)} />
         <Chiffre label="Publié" valeur={lance ? A.fmt(publie) : "?"} couleur={lance ? "var(--cap-amber-ink)" : "var(--cap-ink-3)"} />
       </div>
-      <p className="mt-1.5 text-[0.88rem]" style={{ color: "var(--cap-ink-3)" }}>{A.nom}, {A.unite}. Chiffres d&apos;exemple. Publication à {heureTexte(A.heure)}, heure de Paris.</p>
+      <p className="mt-1.5 text-[0.88rem]" style={{ color: "var(--cap-ink-3)" }}>{A.nom}, {A.unite}. Chiffres d’exemple. Publication à {heureTexte(A.heure)}, heure de Paris.</p>
 
       <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
         <Pas label="Le chiffre qui sera publié" valeur={publie} affiche={A.fmt(publie)}
           onMoins={() => { reinit(); setPublie((v) => Math.max(A.min, Number((v - A.pas).toFixed(4)))); }}
           onPlus={() => { reinit(); setPublie((v) => Math.min(A.max, Number((v + A.pas).toFixed(4)))); }}
           moinsOff={publie <= A.min + 1e-9} plusOff={publie >= A.max - 1e-9} />
-        <Choix label="Votre pronostic pour l'euro-dollar" valeur={prono} onChange={(v) => { reinit(); setProno(v); }} petit
+        <Choix label="Votre pronostic pour l’euro-dollar" valeur={prono} onChange={(v) => { reinit(); setProno(v); }} petit
           options={[{ v: "monte", t: "Il monte" }, { v: "baisse", t: "Il baisse" }]} />
         <Choix label="Votre position" valeur={position} onChange={(v) => { reinit(); setPosition(v); }} petit
           options={[{ v: "achat", t: "Achat, stop à 1,0980" }, { v: "aucune", t: "Aucune" }]} />
@@ -172,7 +172,7 @@ export function SimulateurAnnonce() {
 
       <div ref={boite} className="mt-4 w-full">
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} className="block" role="img"
-          aria-label={`Euro-dollar autour de l'annonce, de ${heureTexte(heureDe(0))} à ${heureTexte(heureDe(N - 1))}`}>
+          aria-label={`Euro-dollar autour de l’annonce, de ${heureTexte(heureDe(0))} à ${heureTexte(heureDe(N - 1))}`}>
           {graduations.map((g) => (
             <g key={g}>
               <line x1={G} x2={W - D} y1={y(g)} y2={y(g)} stroke="var(--cap-line-chart)" />
@@ -205,7 +205,7 @@ export function SimulateurAnnonce() {
           {fin >= 0 && <circle cx={x(fin)} cy={y(prix[fin])} r="3.5" fill="var(--cap-ambre)" />}
         </svg>
         <div className="mt-1 flex flex-wrap justify-between gap-x-4 text-[0.88rem]" style={{ color: "var(--cap-ink-3)" }}>
-          <span>La bande bleue : l&apos;écart entre achat et vente, le spread.</span>
+          <span>La bande bleue : l’écart entre achat et vente, le spread.</span>
           <span className="tabular-nums" aria-live="off">Spread : <b style={{ color: spread[fin] > 2 ? "var(--cap-down)" : "var(--cap-ink)" }}>{nb(spread[fin], 1)} pip</b></span>
         </div>
       </div>
@@ -217,21 +217,21 @@ export function SimulateurAnnonce() {
 
       {fini && (
         <Verdict couleur="var(--cap-ambre)">
-          <p><b>La surprise : {surprise === 0 ? "aucune, le chiffre est celui qu'on attendait." : `${A.surprise(publie - A.prevu)}.`}</b>{" "}
+          <p><b>La surprise : {surprise === 0 ? "aucune, le chiffre est celui qu’on attendait." : `${A.surprise(publie - A.prevu)}.`}</b>{" "}
             {surprise === 0
-              ? "Le prix fait un aller-retour : il saute d'un côté, puis de l'autre, puis revient presque à son point de départ. Sans surprise, rien de neuf à intégrer."
-              : `${A.sens.replace(/\.$/, "")}${surprise < 0 ? " (ici, c'est l'inverse : surprise à la baisse, dollar plus faible, euro-dollar en hausse)." : "."} Le prix a sauté de ${nb(Math.abs(mouvement))} pips environ, puis il est revenu en partie : c'est l'aller-retour, fréquent juste après une annonce.`}
+              ? "Le prix fait un aller-retour : il saute d’un côté, puis de l’autre, puis revient presque à son point de départ. Sans surprise, rien de neuf à intégrer."
+              : `${A.sens.replace(/\.$/, "")}${surprise < 0 ? " (ici, c’est l’inverse : surprise à la baisse, dollar plus faible, euro-dollar en hausse)." : "."} Le prix a sauté de ${nb(Math.abs(mouvement))} pips environ, puis il est revenu en partie : c’est l’aller-retour, fréquent juste après une annonce.`}
           </p>
           {prono && (
-            <p className="mt-2">Votre pronostic : {directionVue == null ? "sans surprise, ni l'un ni l'autre ne s'est vraiment produit." : prono === directionVue ? "juste, cette fois. Mais remarquez qu'avec le saut et le spread, avoir raison ne suffit pas toujours." : "le prix est parti dans l'autre sens. C'est pour ça qu'on ne parie pas sur une annonce."}</p>
+            <p className="mt-2">Votre pronostic : {directionVue == null ? "sans surprise, ni l’un ni l’autre ne s’est vraiment produit." : prono === directionVue ? "juste, cette fois. Mais remarquez qu’avec le saut et le spread, avoir raison ne suffit pas toujours." : "le prix est parti dans l’autre sens. C’est pour ça qu’on ne parie pas sur une annonce."}</p>
           )}
           <p className="mt-2">Le <b>spread</b> est passé de 0,8 pip à près de 6 pips pendant quelques secondes, puis il est revenu.</p>
           {position === "achat" && (iStop >= 0 ? (
-            <p className="mt-2">Votre <b>stop à 1,0980</b> a été exécuté à <b>{nb(sortie, 4)}</b> : <b style={{ color: "var(--cap-down)" }}>{nb(glissement, 1)} pips plus loin</b> que prévu. C&apos;est le <b>slippage</b>. Avec 0,10 lot, la perte est de <b style={{ color: "var(--cap-down)" }}>{nb(-resultat, 0)} $</b> au lieu des 20 $ prévus (1 % d&apos;un compte de 2 000 $).</p>
+            <p className="mt-2">Votre <b>stop à 1,0980</b> a été exécuté à <b>{nb(sortie, 4)}</b> : <b style={{ color: "var(--cap-down)" }}>{nb(glissement, 1)} pips plus loin</b> que prévu. C’est le <b>slippage</b>. Avec 0,10 lot, la perte est de <b style={{ color: "var(--cap-down)" }}>{nb(-resultat, 0)} $</b> au lieu des 20 $ prévus (1 % d’un compte de 2 000 $).</p>
           ) : (
-            <p className="mt-2">Votre stop n&apos;a pas été touché. Votre achat est à <b style={{ color: ton(resultat) }}>{signe(resultat, 0)} $</b> (0,10 lot) au bout de dix minutes{resultat > 0 ? ", mais un chiffre dans l'autre sens l'aurait coupé, peut-être plus loin que prévu" : ""}.</p>
+            <p className="mt-2">Votre stop n’a pas été touché. Votre achat est à <b style={{ color: ton(resultat) }}>{signe(resultat, 0)} $</b> (0,10 lot) au bout de dix minutes{resultat > 0 ? ", mais un chiffre dans l’autre sens l’aurait coupé, peut-être plus loin que prévu" : ""}.</p>
           ))}
-          <p className="mt-2 text-[0.92rem]" style={{ color: "var(--cap-ink-3)" }}>Une simulation simplifiée. En vrai, le marché regarde aussi la révision du chiffre précédent, les détails et ce qu&apos;il avait déjà anticipé : la même surprise ne donne pas toujours la même réaction.</p>
+          <p className="mt-2 text-[0.92rem]" style={{ color: "var(--cap-ink-3)" }}>Une simulation simplifiée. En vrai, le marché regarde aussi la révision du chiffre précédent, les détails et ce qu’il avait déjà anticipé : la même surprise ne donne pas toujours la même réaction.</p>
         </Verdict>
       )}
     </div>

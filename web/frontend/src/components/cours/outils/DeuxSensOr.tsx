@@ -6,8 +6,8 @@ import { Bouton, Chiffre, Curseur, dollars, signe, ton, useAnimer, Verdict } fro
 
 /**
  * Le contrat marche dans les deux sens : deux traders ouvrent au même prix,
- * 4 000 $ l'once, avec 0,01 lot (une once), l'un à l'achat, l'autre à la
- * vente. On fait bouger le prix, et l'on voit qui gagne quoi.
+ * 4 000 $ l’once, avec 0,01 lot (une once), l’un à l’achat, l’autre à la
+ * vente. On fait bouger le prix, et l’on voit qui gagne quoi.
  */
 
 const ENTREE = 4000;
@@ -42,7 +42,7 @@ export function DeuxSensOr() {
 
   return (
     <div>
-      <Curseur label="Le prix de l'once, plus tard" min={3950} max={4050} step={1} valeur={prix} onChange={(v) => { cancelAnimationFrame(raf.current); setPrix(v); }} affiche={dollars(prix)} />
+      <Curseur label="Le prix de l’once, plus tard" min={3950} max={4050} step={1} valeur={prix} onChange={(v) => { cancelAnimationFrame(raf.current); setPrix(v); }} affiche={dollars(prix)} />
       <div className="mt-1"><Bouton onClick={bouger}>Faire bouger le prix</Bouton></div>
 
       <div className="mt-5 grid grid-cols-2 gap-4">
@@ -60,7 +60,7 @@ export function DeuxSensOr() {
         ))}
       </div>
       <Verdict>
-        Les deux ont ouvert à <b>4 000 $</b> avec <b>0,01 lot</b>, soit une once. Le prix est à <b>{dollars(prix)}</b> : {achat === 0 ? "personne ne gagne ni ne perd (hors spread)." : <>l&apos;acheteur est à <b style={{ color: ton(achat) }}>{signe(achat)} $</b>, le vendeur à <b style={{ color: ton(vente) }}>{signe(vente)} $</b>. Ce que l&apos;un gagne, l&apos;autre le perd.</>}
+        Les deux ont ouvert à <b>4 000 $</b> avec <b>0,01 lot</b>, soit une once. Le prix est à <b>{dollars(prix)}</b> : {achat === 0 ? "personne ne gagne ni ne perd (hors spread)." : <>l’acheteur est à <b style={{ color: ton(achat) }}>{signe(achat)} $</b>, le vendeur à <b style={{ color: ton(vente) }}>{signe(vente)} $</b>. Ce que l’un gagne, l’autre le perd.</>}
       </Verdict>
     </div>
   );

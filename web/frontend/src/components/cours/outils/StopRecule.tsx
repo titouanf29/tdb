@@ -5,9 +5,9 @@ import { fmt } from "@/lib/cours/marche";
 import { Bouton, BoutonLien, Curseur, Verdict, usd, useCalme, useLargeur } from "./ElementsRisque";
 
 /**
- * Le stop reculé. Le prix s'approche du stop : l'élève peut le laisser, le
- * rapprocher ou l'éloigner, et lit son risque changer. Puis la suite se joue.
- * 0,10 lot sur l'euro-dollar : 1 pip = 1 $.
+ * Le stop reculé. Le prix s’approche du stop : l’élève peut le laisser, le
+ * rapprocher ou l’éloigner, et lit son risque changer. Puis la suite se joue.
+ * 0,10 lot sur l’euro-dollar : 1 pip = 1 $.
  */
 const AVANT = [0, -2, 1, -3, -5, -4, -7, -6, -9, -8, -11, -12];
 const APRES = [-14, -17, -16, -21, -25, -23, -29, -34, -31, -38, -44, -41, -48, -53, -50, -57, -62, -65, -61, -58, -55, -52, -50];
@@ -39,7 +39,7 @@ export function StopRecule() {
   };
   const recommencer = () => { cancelAnimationFrame(anim.current); setVu(AVANT.length - 1); setStop(PREVU); };
 
-  // Le dessin : en pips sous l'entrée.
+  // Le dessin : en pips sous l’entrée.
   const H = w < 520 ? 220 : 260;
   const g = 10, d = 64, h0 = 12, b0 = 12;
   const lo = -70, hi = 6;
@@ -52,14 +52,14 @@ export function StopRecule() {
   const ton = stop > PREVU ? "mal" : stop < PREVU ? "bien" : "neutre";
   let avis = "";
   if (!joue) {
-    if (stop === PREVU) avis = `Le prix s'approche de votre stop, à ${prix(-PREVU)}. Votre risque : ${usd(PREVU)}, 1 % du compte, décidé avant d'entrer. Que faites-vous ?`;
-    else if (stop < PREVU) avis = `Vous rapprochez le stop à ${prix(-stop)} : votre risque baisse à ${usd(stop)}. C'est permis : un stop peut se rapprocher.`;
-    else avis = `Vous reculez le stop à ${prix(-stop)} : votre risque passe de ${usd(PREVU)} à ${usd(stop)}, ${(stop / PREVU).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} fois ce que vous aviez décidé. Sans l'avoir décidé à froid.`;
+    if (stop === PREVU) avis = `Le prix s’approche de votre stop, à ${prix(-PREVU)}. Votre risque : ${usd(PREVU)}, 1 % du compte, décidé avant d’entrer. Que faites-vous ?`;
+    else if (stop < PREVU) avis = `Vous rapprochez le stop à ${prix(-stop)} : votre risque baisse à ${usd(stop)}. C’est permis : un stop peut se rapprocher.`;
+    else avis = `Vous reculez le stop à ${prix(-stop)} : votre risque passe de ${usd(PREVU)} à ${usd(stop)}, ${(stop / PREVU).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} fois ce que vous aviez décidé. Sans l’avoir décidé à froid.`;
   }
   let suite = "";
   if (fini && iTouche >= 0) {
     suite = stop > PREVU
-      ? `Le prix a continué. Votre stop reculé est touché à ${prix(-stop)} : perte de ${usd(stop)} au lieu de ${usd(PREVU)}. Reculer n'a pas évité la perte, il l'a agrandie.`
+      ? `Le prix a continué. Votre stop reculé est touché à ${prix(-stop)} : perte de ${usd(stop)} au lieu de ${usd(PREVU)}. Reculer n’a pas évité la perte, il l’a agrandie.`
       : stop === PREVU
         ? `Le stop est touché à ${prix(-PREVU)} : perte de ${usd(PREVU)}, exactement celle que vous aviez prévue. Le prix a continué de baisser bien plus bas : vous êtes dehors.`
         : `Le stop rapproché est touché à ${prix(-stop)} : perte de ${usd(stop)}, moins que prévu. Le prix a continué bien plus bas.`;
@@ -98,7 +98,7 @@ export function StopRecule() {
       </div>
 
       <div className="mt-2 grid gap-x-8 sm:grid-cols-2">
-        <Curseur label="Votre stop, sous l'entrée" valeur={stop} texte={`${stop} pips, ${usd(stop)}`} min={13} max={60} pas={1}
+        <Curseur label="Votre stop, sous l’entrée" valeur={stop} texte={`${stop} pips, ${usd(stop)}`} min={13} max={60} pas={1}
           onChange={(v) => { if (!joue) setStop(v); }}
           aide={joue ? "Le trade est joué : recommencez pour déplacer le stop." : "À gauche, vous le rapprochez ; à droite, vous le reculez."} />
         <div>

@@ -6,6 +6,7 @@ import { communityAPI, type CommunityMessage, type DefiSemaine } from "@/lib/api
 import { useAuth } from "@/lib/AuthContext";
 import { usePremium } from "@/lib/PremiumContext";
 import { useTeinte } from "@/lib/teinte";
+import { typo } from "@/lib/typo";
 import { Bande, Lien, Button, EmptyState, FormError, Nord, Panel, Text } from "@/components/design-system";
 
 /**
@@ -336,7 +337,7 @@ function DefiPanel({ d, onChange }: { d: DefiSemaine; onChange: (d: DefiSemaine)
       <h2 id="defi-titre" className="mt-1 text-[1.5rem]">
         {d.defi.titre}
       </h2>
-      <p className="mt-1 text-[1rem]" style={{ color: "var(--cap-ink-2)" }}>{d.defi.texte}</p>
+      <p className="mt-1 text-[1rem]" style={{ color: "var(--cap-ink-2)" }}>{typo(d.defi.texte)}</p>
 
       <div className="mt-4 flex items-center gap-3">
         <span className="relative h-2 flex-1 overflow-hidden rounded-full" style={{ backgroundColor: "var(--cap-surface-3)" }}

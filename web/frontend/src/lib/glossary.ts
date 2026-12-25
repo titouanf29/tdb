@@ -10,28 +10,28 @@ import { TRADING_TOOLTIPS, type TooltipDefinition } from "@/components/LearnTool
  */
 const EXTRA_TERMS: Record<string, TooltipDefinition> = {
   "Chandelier japonais": {
-    simple: "Un graphique qui affiche l'ouverture, le haut, le bas et la fermeture d'un actif pour une période donnée.",
+    simple: "Un graphique qui affiche l’ouverture, le haut, le bas et la fermeture d’un actif pour une période donnée.",
     standard: "Représentation visuelle des données de prix OHLC sur une période. Le corps montre ouv/clôt, les mèches montrent les extrêmes.",
-    technical: "OHLC candle: corps = |Open − Close|, couleur = bullish (Close > Open) ou bearish. Mèche sup/inf = High/Low. Patterns: doji, marteau, englobante...",
-    example: "Un marteau sur support = potentiel signal d'achat.",
+    technical: "Bougie OHLC : corps = |ouverture − clôture|, haussière si la clôture passe au-dessus de l’ouverture. Mèches : plus haut et plus bas. Figures : doji, marteau, avalement…",
+    example: "Un marteau sur support = potentiel signal d’achat.",
     learnLink: "/espace/apprendre",
   },
   "Volume": {
     simple: "Le nombre de transactions effectuées sur un actif pendant une période. Un fort volume confirme un mouvement de prix.",
-    standard: "Volume = nb d'unités échangées. Volume élevé sur cassure = confirmation. Volume faible sur tendance = tendance fragile.",
+    standard: "Volume = nb d’unités échangées. Volume élevé sur cassure = confirmation. Volume faible sur tendance = tendance fragile.",
     technical: "Volume Profile, VWAP, OBV (On-Balance Volume). Divergence volume/prix = signal de retournement.",
     example: "Cassure de résistance avec volume ×3 = signal haussier fiable.",
     learnLink: "/espace/apprendre",
   },
   "Tendance": {
-    simple: "La direction générale dans laquelle évolue le prix d'un actif : hausse, baisse ou horizontal.",
+    simple: "La direction générale dans laquelle évolue le prix d’un actif : hausse, baisse ou horizontal.",
     standard: "Tendance haussière : sommets et creux plus hauts. Baissière : sommets et creux plus bas. Identification via EMA ou trendlines.",
     technical: "Théorie de Dow. Tendance primaire (mois-années), secondaire (semaines), tertiaire (jours). Structure en vagues (Elliott).",
     example: "Prix fait 3 plus hauts successifs → tendance haussière confirmée.",
     learnLink: "/espace/apprendre",
   },
   "Levier": {
-    simple: "Emprunter de l'argent au broker pour amplifier vos positions. x2 = gains et pertes doublés.",
+    simple: "Emprunter de l’argent au broker pour amplifier vos positions. x2 = gains et pertes doublés.",
     standard: "Levier = capital total / capital propre. x10 sur 1000€ = position 10 000€. Risque de liquidation si perte > capital.",
     technical: "Margin call = appel de marge quand equity < maintenance margin. Liquidation automatique = position fermée de force.",
     example: "Levier x10 sur BTC à 60k avec 1000€ = liquidation si BTC chute de 10%.",
@@ -53,7 +53,7 @@ const EXTRA_TERMS: Record<string, TooltipDefinition> = {
   },
   "Day Trading": {
     simple: "Ouvrir et fermer toutes ses positions dans la même journée, sans garder de positions ouvertes la nuit.",
-    standard: "Pas d'exposition overnight. Analyse M15-H1. Horaires clés : ouverture London (9h), ouverture NY (15h30).",
+    standard: "Pas d’exposition overnight. Analyse M15-H1. Horaires clés : ouverture London (9h), ouverture NY (15h30).",
     technical: "Gap risk éliminé. Focus sur sessions liquides. PDH/PDL (Previous Day High/Low) comme niveaux clés.",
     example: "Achat EUR/USD à 9h30 Paris, vente à 11h → clôture avant 17h.",
     learnLink: "/espace/apprendre",
@@ -84,7 +84,7 @@ const EXTRA_TERMS: Record<string, TooltipDefinition> = {
 /**
  * Les clés des infobulles sont des identifiants de code (« stopLoss ») ; ici
  * on affiche un nom (« Stop loss »). Et chaque terme mène à la leçon qui
- * l'explique vraiment, pas à la liste générale.
+ * l’explique vraiment, pas à la liste générale.
  */
 const LIBELLES: Record<string, string> = {
   RSI: "RSI",
@@ -122,7 +122,7 @@ const LECONS: Record<string, string> = {
   PnL: "/lecon/23",
 };
 
-/** Les exemples « simples » qui ne l'étaient pas : SL, 60k, 3.3 avec un point. */
+/** Les exemples « simples » qui ne l’étaient pas : SL, 60k, 3.3 avec un point. */
 const EXEMPLES: Record<string, string> = {
   stopLoss: "Achat à 60 000 $, stop à 58 000 $ : au pire, vous perdez 3,3 % de la somme engagée.",
   takeProfit: "Achat à 60 000 $, objectif à 64 000 $ : la position se ferme toute seule avec 6,7 % de gain.",

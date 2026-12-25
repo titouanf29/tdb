@@ -5,8 +5,8 @@ import { Bouton, BoutonLien, Choix, Curseur, Ligne, Lignes, Verdict, nb, usd } f
 
 /**
  * Cent trades, une grille de cent cases. Avec un ratio de 1 pour X, combien
- * de gagnants faut-il pour ne pas perdre d'argent ? L'élève devine, puis voit
- * le compte : gains d'un côté, pertes de l'autre.
+ * de gagnants faut-il pour ne pas perdre d’argent ? L’élève devine, puis voit
+ * le compte : gains d’un côté, pertes de l’autre.
  */
 const RATIOS = [1, 1.5, 2, 3] as const;
 
@@ -60,7 +60,7 @@ export function GrilleGagnants({ risque = 20 }: { risque?: number }) {
           {!vu ? (
             <div className="mt-3">
               <p className="mb-3 text-[0.98rem]" style={{ color: "var(--cap-ink-2)" }}>
-                Placez le curseur sur le <b style={{ color: "var(--cap-ink)" }}>plus petit nombre de gagnants</b> qui, selon vous, ne fait pas perdre d'argent. Puis vérifiez.
+                Placez le curseur sur le <b style={{ color: "var(--cap-ink)" }}>plus petit nombre de gagnants</b> qui, selon vous, ne fait pas perdre d’argent. Puis vérifiez.
               </p>
               <Bouton onClick={() => setVu(true)}>Vérifier</Bouton>
             </div>
@@ -76,7 +76,7 @@ export function GrilleGagnants({ risque = 20 }: { risque?: number }) {
                 {n === seuil ? "Exactement. " : n > seuil ? "Ça ne perd pas, mais on peut descendre plus bas. " : "Encore en perte. "}
                 Avec 1 pour {nb(ratio, 1)}, le point mort tombe à {nb(pointMort, 1)} gagnants sur 100 :
                 {Number.isInteger(pointMort) ? ` à ${seuil}, vous êtes à zéro, et au-delà, en gain.` : ` il faut ${seuil} gagnants pour finir au-dessus de zéro.`}
-                {" "}La case cerclée d'ambre marque ce seuil. Frais non compris : ils le remontent un peu (leçons « Le spread » et « Commission et swap »).
+                {" "}La case cerclée d’ambre marque ce seuil. Frais non compris : ils le remontent un peu (leçons « Le spread » et « Commission et swap »).
               </Verdict>
               <div className="mt-2"><BoutonLien onClick={() => setVu(false)}>Essayer un autre nombre</BoutonLien></div>
             </>

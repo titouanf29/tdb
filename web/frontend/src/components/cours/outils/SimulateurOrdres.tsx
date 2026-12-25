@@ -5,7 +5,7 @@ import { hasard } from "@/lib/cours/marche";
 import { Bouton, Choix, Curseur, Chiffre, dollars, nb, signe, ton, useDefilement, useLargeur } from "./ElementsOrdres";
 
 /**
- * Le simulateur d'ordres de la leçon 14. On place un ordre sur l'euro-dollar
+ * Le simulateur d’ordres de la leçon 14. On place un ordre sur l’euro-dollar
  * (au marché, buy limit ou buy stop), avec son stop loss et son take profit,
  * puis on lance le prix sur un trajet. Le journal dit ce qui se déclenche, à
  * quel prix, et pourquoi : un ordre limite passe à son prix ou mieux, un ordre
@@ -58,9 +58,9 @@ function simuler(type: TypeOrdre, niveau: number, slD: number, tpD: number, nom:
 
   if (type === "marche") {
     entree = { i: 0, p: entreeVisee };
-    ev.push({ i: 0, texte: `Ordre au marché : acheté tout de suite à ${prix(entreeVisee)}, l'ask. Le prix affiché était ${prix(ch[0])} : ce pip d'écart, c'est le spread (leçon « Le spread »).` });
+    ev.push({ i: 0, texte: `Ordre au marché : acheté tout de suite à ${prix(entreeVisee)}, l’ask. Le prix affiché était ${prix(ch[0])} : ce pip d’écart, c’est le spread (leçon « Le spread »).` });
   } else {
-    ev.push({ i: 0, texte: `Ordre placé : ${nomOrdre} à ${prix(niveau)}. Il attend : c'est un ordre en attente (pending order).` });
+    ev.push({ i: 0, texte: `Ordre placé : ${nomOrdre} à ${prix(niveau)}. Il attend : c’est un ordre en attente (pending order).` });
   }
   for (let i = 1; i < N; i++) {
     const cur = ch[i];
@@ -70,14 +70,14 @@ function simuler(type: TypeOrdre, niveau: number, slD: number, tpD: number, nom:
         const p = saut ? cur : niveau;
         entree = { i, p };
         ev.push({ i, couleur: "var(--cap-ink)", texte: p === niveau
-          ? `Buy limit exécuté à ${prix(p)} : le prix est descendu jusqu'à votre prix.`
+          ? `Buy limit exécuté à ${prix(p)} : le prix est descendu jusqu’à votre prix.`
           : `Buy limit exécuté à ${prix(p)}, ${nb(niveau - p)} pips sous votre prix : le prix a sauté par-dessus, et un ordre limite passe à votre prix ou mieux.` });
       } else if (type === "stop" && cur >= niveau) {
         const p = saut ? cur : niveau;
         entree = { i, p };
         ev.push({ i, couleur: "var(--cap-ink)", texte: p === niveau
-          ? `Buy stop déclenché : le prix a touché ${prix(niveau)}, l'ordre part au marché et achète à ${prix(p)}.`
-          : `Buy stop déclenché à ${prix(niveau)}, mais le prix est passé d'un coup : l'ordre part au marché et achète à ${prix(p)}, ${nb(p - niveau)} pips plus haut. C'est le slippage.` });
+          ? `Buy stop déclenché : le prix a touché ${prix(niveau)}, l’ordre part au marché et achète à ${prix(p)}.`
+          : `Buy stop déclenché à ${prix(niveau)}, mais le prix est passé d’un coup : l’ordre part au marché et achète à ${prix(p)}, ${nb(p - niveau)} pips plus haut. C’est le slippage.` });
       }
       continue;
     }
@@ -134,16 +134,16 @@ export function SimulateurOrdres() {
 
   return (
     <div>
-      <Choix label="Votre ordre d'achat" valeur={type} onChange={setType}
+      <Choix label="Votre ordre d’achat" valeur={type} onChange={setType}
         options={[{ v: "marche", t: "Au marché" }, { v: "limit", t: "Buy limit" }, { v: "stop", t: "Buy stop" }]} />
       <div className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-3">
         {type !== "marche" ? (
           <Curseur label={type === "limit" ? "Buy limit" : "Buy stop"} min={5} max={40} step={1} valeur={ecart} onChange={setEcart}
             affiche={`${prix(niveau)}, ${nb(ecart)} pips ${type === "limit" ? "dessous" : "dessus"}`} />
         ) : (
-          <p className="self-center text-[0.95rem]" style={{ color: "var(--cap-ink-2)" }}>Au marché : pas de prix à choisir, l'achat passe tout de suite.</p>
+          <p className="self-center text-[0.95rem]" style={{ color: "var(--cap-ink-2)" }}>Au marché : pas de prix à choisir, l’achat passe tout de suite.</p>
         )}
-        <Curseur label="Stop loss" min={10} max={40} step={1} valeur={slD} onChange={setSlD} affiche={`${nb(slD)} pips sous l'entrée`} />
+        <Curseur label="Stop loss" min={10} max={40} step={1} valeur={slD} onChange={setSlD} affiche={`${nb(slD)} pips sous l’entrée`} />
         <Curseur label="Take profit" min={10} max={60} step={1} valeur={tpD} onChange={setTpD} affiche={`${nb(tpD)} pips au-dessus`} />
       </div>
       <div className="mt-2">
@@ -153,7 +153,7 @@ export function SimulateurOrdres() {
 
       <div ref={ref} className="mt-4 w-full">
         <svg viewBox={`0 0 ${w} ${H}`} width="100%" height={H} role="img" className="block"
-          aria-label={`Le prix de l'euro-dollar sur le trajet « ${TRAJETS[nom].t} », avec votre ordre, votre stop loss et votre take profit`}>
+          aria-label={`Le prix de l’euro-dollar sur le trajet « ${TRAJETS[nom].t} », avec votre ordre, votre stop loss et votre take profit`}>
           {lignes.map((l, j) => (
             <g key={j} opacity={ferme && j > 0 ? 0.45 : 1}>
               <line x1={G} x2={w - D} y1={y(l.p)} y2={y(l.p)} stroke={l.c} strokeWidth={1.5} strokeDasharray="6 4" />
@@ -201,12 +201,12 @@ export function SimulateurOrdres() {
             <li className="flex gap-3 text-[0.97rem] leading-snug" style={{ color: "var(--cap-ink)" }}>
               <span className="w-14 flex-none tabular-nums" style={{ color: "var(--cap-ink-3)" }}>fin</span>
               <span>{!sim.entree
-                ? `Le prix n'est jamais ${type === "limit" ? "descendu" : "monté"} à ${prix(sim.entreeVisee)} : l'ordre n'est pas passé. Il attend toujours, et vous n'avez rien gagné ni perdu.`
-                : `La position est toujours ouverte : ${signe(resultat ?? 0)} pips pour l'instant. Le stop loss et le take profit attendent.`}</span>
+                ? `Le prix n’est jamais ${type === "limit" ? "descendu" : "monté"} à ${prix(sim.entreeVisee)} : l’ordre n’est pas passé. Il attend toujours, et vous n’avez rien gagné ni perdu.`
+                : `La position est toujours ouverte : ${signe(resultat ?? 0)} pips pour l’instant. Le stop loss et le take profit attendent.`}</span>
             </li>
           )}
         </ol>
-        {k === 0 && <p className="mt-2 text-[0.92rem]" style={{ color: "var(--cap-ink-3)" }}>Lancez le prix, puis changez de trajet ou d'ordre et comparez. {dollars(1)} par pip : c'est la valeur d'un pip avec 0,10 lot (leçon « Le pip et le lot »).</p>}
+        {k === 0 && <p className="mt-2 text-[0.92rem]" style={{ color: "var(--cap-ink-3)" }}>Lancez le prix, puis changez de trajet ou d’ordre et comparez. {dollars(1)} par pip : c’est la valeur d’un pip avec 0,10 lot (leçon « Le pip et le lot »).</p>}
       </div>
     </div>
   );

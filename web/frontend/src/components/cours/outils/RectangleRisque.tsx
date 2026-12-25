@@ -5,9 +5,9 @@ import { Choix, Curseur, Verdict, lots, usd, useCalme } from "./ElementsRisque";
 
 /**
  * Le risque comme un rectangle : la hauteur est le stop (en pips), la largeur
- * la taille (en lots), l'aire le risque en dollars. Avec la bonne méthode,
- * l'aire ne bouge pas : quand le stop s'allonge, le rectangle s'affine. À
- * taille fixe, l'aire enfle avec le stop.
+ * la taille (en lots), l’aire le risque en dollars. Avec la bonne méthode,
+ * l’aire ne bouge pas : quand le stop s’allonge, le rectangle s’affine. À
+ * taille fixe, l’aire enfle avec le stop.
  */
 const MAX_PIPS = 60;
 const MAX_LOTS = 0.4;
@@ -72,10 +72,10 @@ export function RectangleRisque({ risque = 20 }: { risque?: number }) {
             {mode === "risque"
               ? perte < risque - 0.001
                 ? `Le stop à ${stop} pips donne une taille de ${lots(taille)} une fois arrondie vers le bas : le risque tombe à ${usd(perte)}, un peu sous ${usd(risque)}. Il ne le dépasse jamais.`
-                : `Stop plus loin, rectangle plus fin ; stop plus près, rectangle plus large. L'aire, votre risque, reste à ${usd(risque)}.`
+                : `Stop plus loin, rectangle plus fin ; stop plus près, rectangle plus large. L’aire, votre risque, reste à ${usd(risque)}.`
               : trop
                 ? `À taille fixe, un stop de ${stop} pips fait grimper le risque à ${usd(perte)}, ${(perte / risque).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} fois ce que vous aviez prévu.`
-                : `À taille fixe, ce stop risque ${usd(perte)}. Ça ne tombe juste que pour un stop de 20 pips : c'est le hasard, pas une méthode.`}
+                : `À taille fixe, ce stop risque ${usd(perte)}. Ça ne tombe juste que pour un stop de 20 pips : c’est le hasard, pas une méthode.`}
           </Verdict>
         </div>
       </div>

@@ -7,7 +7,7 @@ import {
 } from "./ElementsRisque";
 
 /**
- * Cinq calculs de taille, l'un après l'autre. L'élève écrit sa réponse, puis
+ * Cinq calculs de taille, l’un après l’autre. L’élève écrit sa réponse, puis
  * lit la correction, étape par étape. Les erreurs courantes (arrondir vers le
  * haut, une virgule mal placée) ont leur propre explication.
  */
@@ -37,8 +37,8 @@ export function ExercicesTaille() {
   if (vu && !juste && rep != null) {
     const haut = Math.ceil(r.brute * 100 - 1e-9) / 100;
     if (Math.abs(rep - haut) < 0.0005 && haut !== r.taille) indice = `Vous avez arrondi vers le haut : ${lots(haut)} risquerait ${usd(haut * r.parLot)}, plus que ${usd(r.risque)}. On arrondit toujours vers le bas.`;
-    else if (Math.abs(rep - r.taille * 10) < 0.0005 || Math.abs(rep - r.taille / 10) < 0.00005) indice = "Une virgule s'est déplacée. Refaites la vérification : à votre taille, combien coûterait le stop ?";
-    else if (Math.abs(rep - r.brute) < 0.0005) indice = "Le calcul est juste, il manque l'arrondi : une taille s'écrit au centième de lot, arrondie vers le bas.";
+    else if (Math.abs(rep - r.taille * 10) < 0.0005 || Math.abs(rep - r.taille / 10) < 0.00005) indice = "Une virgule s’est déplacée. Refaites la vérification : à votre taille, combien coûterait le stop ?";
+    else if (Math.abs(rep - r.brute) < 0.0005) indice = "Le calcul est juste, il manque l’arrondi : une taille s’écrit au centième de lot, arrondie vers le bas.";
     else indice = `À ${lots(rep)}, le stop coûterait ${usd(rep * r.parLot)}, au lieu de ${usd(r.risque)}.`;
   }
 
@@ -54,7 +54,7 @@ export function ExercicesTaille() {
           {n} sur {EXOS.length}
         </p>
         <p className="mt-1 text-[0.98rem]" style={{ color: "var(--cap-ink-2)" }}>
-          {n === EXOS.length ? "Tout juste. Ce calcul vous prendra dix secondes avant chaque trade : c'est la meilleure assurance qui soit." : "Reprenez ceux qui ont coincé : la méthode est toujours la même, risque, stop, valeur par lot."}
+          {n === EXOS.length ? "Tout juste. Ce calcul vous prendra dix secondes avant chaque trade : c’est la meilleure assurance qui soit." : "Reprenez ceux qui ont coincé : la méthode est toujours la même, risque, stop, valeur par lot."}
         </p>
         <div className="mt-2"><BoutonLien onClick={recommencer}>Recommencer les exercices</BoutonLien></div>
       </div>
@@ -68,7 +68,7 @@ export function ExercicesTaille() {
         Exercice {k + 1} sur {EXOS.length}
       </p>
       <p className="mt-1 text-[1.05rem] leading-relaxed" style={{ color: "var(--cap-ink)" }}>
-        Compte de <b>{usd(e.capital)}</b>, risque de <b>{pct(e.risquePct)}</b>. Vous achetez {e.inst === "eurusd" ? "l'euro-dollar" : "l'or"} avec un stop à <b>{ecrireStop(e.inst, e.stop)}</b> de l'entrée.
+        Compte de <b>{usd(e.capital)}</b>, risque de <b>{pct(e.risquePct)}</b>. Vous achetez {e.inst === "eurusd" ? "l’euro-dollar" : "l’or"} avec un stop à <b>{ecrireStop(e.inst, e.stop)}</b> de l’entrée.
         Quelle taille prenez-vous ?
       </p>
       <div className="mt-2 flex flex-wrap items-end gap-x-4 gap-y-2">

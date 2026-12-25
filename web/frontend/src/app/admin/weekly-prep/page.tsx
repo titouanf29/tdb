@@ -104,7 +104,7 @@ const MARKET_NAME_TO_KEY: Record<string, string> = {
 const WATCHLIST_TABS = [
   { key: "US",                 label: "Actions US",         icon: "" },
   { key: "EU",                 label: "Actions Europe",     icon: "" },
-  { key: "Crypto",             label: "Crypto",             icon: "₿"   },
+  { key: "Crypto",             label: "Crypto",             icon: "" },
   { key: "Matières premières", label: "Matières",           icon: "" },
   { key: "Forex",              label: "Forex",              icon: ""  },
 ];
@@ -135,7 +135,7 @@ function AdminWatchlistByMarket({ watchlist }: { watchlist: WeeklyBriefing["watc
             <button key={tab.key} onClick={() => setActive(tab.key)}
               className={cn("px-2.5 py-1 rounded-[14px] text-[0.9375rem] font-semibold transition-all border",
                 active === tab.key ? "bg-[color:var(--encre)] text-white border-transparent" : "bg-[color:var(--cap-surface-2)] border-[color:var(--cap-line)] hover:border-[color:var(--cap-line)]")}>
-              {tab.icon} {tab.label}
+              {tab.label}
               <span className={cn("ml-1 text-[0.9375rem] font-bold px-1 py-0.5 rounded-full",
                 active === tab.key ? "bg-[color:var(--encre)] text-white border-transparent" : "bg-[color:var(--cap-surface-2)] text-[color:var(--cap-ink-3)]"
               )}>{count}</span>
@@ -250,7 +250,7 @@ function BriefingPreview({ briefing }: { briefing: WeeklyBriefing }) {
               className={cn("px-2.5 py-1 rounded-[14px] text-[0.9375rem] font-semibold transition-all border",
                 activeMarket === i ? "bg-[color:var(--encre)] text-white border-transparent" : "bg-[color:var(--cap-surface-2)] border-[color:var(--cap-line)] hover:border-[color:var(--cap-line)]"
               )}>
-              {m.icon} {m.name}
+              {m.name}
             </button>
           ))}
         </div>
@@ -259,7 +259,7 @@ function BriefingPreview({ briefing }: { briefing: WeeklyBriefing }) {
           return (
             <div className="bg-[color:var(--cap-surface-2)] rounded-[18px] p-3 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-[0.9375rem]">{m.icon} {m.name}</span>
+                <span className="font-semibold text-[0.9375rem]">{m.name}</span>
                 <TrendBadge trend={m.trend} />
               </div>
               <p className="text-[0.9375rem] text-[color:var(--cap-ink)]">{m.summary}</p>
@@ -666,7 +666,7 @@ export default function AdminWeeklyPrepPage() {
               className="flex items-center gap-2 px-4 py-2 rounded-[14px] bg-[color:var(--cap-surface-2)] hover:bg-[color:var(--cap-surface-2)] text-[0.9375rem] transition-colors disabled:opacity-50"
             >
               <RefreshCw className={cn("w-4 h-4", regenerating && "animate-spin")} />
-              Régénérer IA
+              Régénérer
             </button>
             {tab === "edit" && (
               <>
@@ -889,7 +889,7 @@ export default function AdminWeeklyPrepPage() {
           <div>
             <p className="font-semibold text-lg">Aucun briefing pour cette semaine</p>
             <p className="text-[color:var(--cap-ink-3)] text-[0.9375rem] mt-2">
-              Cliquez sur <strong>Régénérer IA</strong> pour créer le briefing de la semaine.
+              Touchez <strong>Régénérer</strong> pour créer le briefing de la semaine.
             </p>
           </div>
         </div>

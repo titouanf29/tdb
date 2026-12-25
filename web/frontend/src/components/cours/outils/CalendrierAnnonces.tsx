@@ -5,20 +5,20 @@ import { ChevronDown } from "lucide-react";
 import { Choix, useAnimer } from "./ElementsMarches";
 
 /**
- * Un calendrier économique d'exemple, comme sur les sites spécialisés : jour,
+ * Un calendrier économique d’exemple, comme sur les sites spécialisés : jour,
  * heure de Paris, pays, annonce, importance, précédent et prévu. On filtre par
- * importance et on touche une ligne pour savoir ce que mesure l'annonce.
+ * importance et on touche une ligne pour savoir ce que mesure l’annonce.
  */
 
 type Imp = 1 | 2 | 3;
 const LIGNES: { jour: string; heure: string; pays: string; nom: string; imp: Imp; prec: string; prevu: string; quoi: string }[] = [
-  { jour: "Lundi", heure: "10 h 30", pays: "Zone euro", nom: "Moral des investisseurs (Sentix)", imp: 1, prec: "−3,1", prevu: "−2,5", quoi: "Une enquête auprès d'investisseurs. Elle bouge rarement le marché seule." },
-  { jour: "Mardi", heure: "11 h", pays: "Allemagne", nom: "Confiance économique (ZEW)", imp: 2, prec: "12,5", prevu: "14,0", quoi: "Le moral des analystes allemands. Peut faire bouger l'euro de quelques pips." },
-  { jour: "Mercredi", heure: "14 h 30", pays: "États-Unis", nom: "Inflation (CPI), sur un an", imp: 3, prec: "2,9 %", prevu: "2,8 %", quoi: "La hausse des prix. Elle guide la Fed : une des annonces qui font le plus bouger le dollar et l'or." },
-  { jour: "Mercredi", heure: "20 h", pays: "États-Unis", nom: "Décision de taux de la Fed", imp: 3, prec: "4,00 %", prevu: "3,75 %", quoi: "Le taux directeur américain, suivi d'une conférence de presse à 20 h 30 qui peut faire bouger autant que la décision." },
+  { jour: "Lundi", heure: "10 h 30", pays: "Zone euro", nom: "Moral des investisseurs (Sentix)", imp: 1, prec: "−3,1", prevu: "−2,5", quoi: "Une enquête auprès d’investisseurs. Elle bouge rarement le marché seule." },
+  { jour: "Mardi", heure: "11 h", pays: "Allemagne", nom: "Confiance économique (ZEW)", imp: 2, prec: "12,5", prevu: "14,0", quoi: "Le moral des analystes allemands. Peut faire bouger l’euro de quelques pips." },
+  { jour: "Mercredi", heure: "14 h 30", pays: "États-Unis", nom: "Inflation (CPI), sur un an", imp: 3, prec: "2,9 %", prevu: "2,8 %", quoi: "La hausse des prix. Elle guide la Fed : une des annonces qui font le plus bouger le dollar et l’or." },
+  { jour: "Mercredi", heure: "20 h", pays: "États-Unis", nom: "Décision de taux de la Fed", imp: 3, prec: "4,00 %", prevu: "3,75 %", quoi: "Le taux directeur américain, suivi d’une conférence de presse à 20 h 30 qui peut faire bouger autant que la décision." },
   { jour: "Jeudi", heure: "14 h 15", pays: "Zone euro", nom: "Décision de taux de la BCE", imp: 3, prec: "2,00 %", prevu: "2,00 %", quoi: "Le taux de la Banque centrale européenne, puis sa conférence de presse à 14 h 45." },
-  { jour: "Jeudi", heure: "14 h 30", pays: "États-Unis", nom: "Inscriptions hebdomadaires au chômage", imp: 2, prec: "228 000", prevu: "225 000", quoi: "Les nouveaux chômeurs de la semaine. Un chiffre chaque jeudi, d'importance moyenne." },
-  { jour: "Vendredi", heure: "14 h 30", pays: "États-Unis", nom: "Emploi américain (NFP)", imp: 3, prec: "150 000", prevu: "170 000", quoi: "Les emplois créés en un mois, hors agriculture, publiés en général le premier vendredi du mois. Souvent l'annonce la plus attendue." },
+  { jour: "Jeudi", heure: "14 h 30", pays: "États-Unis", nom: "Inscriptions hebdomadaires au chômage", imp: 2, prec: "228 000", prevu: "225 000", quoi: "Les nouveaux chômeurs de la semaine. Un chiffre chaque jeudi, d’importance moyenne." },
+  { jour: "Vendredi", heure: "14 h 30", pays: "États-Unis", nom: "Emploi américain (NFP)", imp: 3, prec: "150 000", prevu: "170 000", quoi: "Les emplois créés en un mois, hors agriculture, publiés en général le premier vendredi du mois. Souvent l’annonce la plus attendue." },
   { jour: "Vendredi", heure: "16 h", pays: "États-Unis", nom: "Confiance des consommateurs (Michigan)", imp: 2, prec: "55,1", prevu: "56,0", quoi: "Le moral des ménages américains. Bouge parfois le dollar, rarement beaucoup." },
 ];
 
@@ -45,7 +45,7 @@ export function CalendrierAnnonces() {
       <Choix label="Afficher" valeur={min} onChange={(v) => { setMin(v); setOuvert(null); }} petit
         options={[{ v: 1, t: "Toutes" }, { v: 2, t: "Moyennes et fortes" }, { v: 3, t: "Fortes seulement" }]} />
       <p className="mt-1 text-[0.9rem]" style={{ color: "var(--cap-ink-3)" }} aria-live="polite">
-        {visibles.length} annonce{visibles.length > 1 ? "s" : ""}. Une semaine d&apos;exemple, chargée exprès. Heures de Paris.
+        {visibles.length} annonce{visibles.length > 1 ? "s" : ""}. Une semaine d’exemple, chargée exprès. Heures de Paris.
       </p>
       <ul className="mt-3 border-t" style={{ borderColor: "var(--cap-line-strong)" }}>
         {visibles.map((l, n) => {
@@ -68,7 +68,7 @@ export function CalendrierAnnonces() {
               </button>
               {deplie && (
                 <p className="pb-3 pl-[4.95rem] text-[0.95rem] leading-relaxed" style={{ color: "var(--cap-ink-2)" }}>
-                  {l.quoi} Importance <b>{NOMS_IMP[l.imp]}</b>. Le publié s&apos;affichera ici à l&apos;heure dite.
+                  {l.quoi} Importance <b>{NOMS_IMP[l.imp]}</b>. Le publié s’affichera ici à l’heure dite.
                 </p>
               )}
             </li>

@@ -6,7 +6,7 @@ import { GraphiqueEcole, type ConfigGraphique } from "../GraphiqueEcole";
 import { BoutonSignal, ChoixSignal, RecommencerSignal, RetourSignal, useCalmeSignal } from "./ElementsSignaux";
 
 /**
- * Décider, puis voir la suite. Le graphique s'arrête au moment où il faut
+ * Décider, puis voir la suite. Le graphique s’arrête au moment où il faut
  * choisir (`jusqua`), comme sur une vraie plateforme : on ne connaît pas le
  * futur. On choisit, puis le temps avance et la correction explique. Plusieurs
  * cas à la suite, et le compte des bonnes réponses à la fin.
@@ -15,7 +15,7 @@ export interface CasDecision {
   titre: string;
   /** Le graphique au moment du choix : `jusqua` cache la suite. */
   cfg: ConfigGraphique;
-  /** Ce qui s'ajoute ou change quand la suite se dévoile (niveaux, marques…). */
+  /** Ce qui s’ajoute ou change quand la suite se dévoile (niveaux, marques…). */
   apres?: Partial<ConfigGraphique>;
   choix: string[];
   bon: number;
@@ -73,7 +73,7 @@ export function GrapheDecision({ cas, question }: { cas: CasDecision[]; question
           {k + 1}/{cas.length}
         </p>
       </div>
-      <GraphiqueEcole {...cfg} sansSurvol={!vu || cfg.sansSurvol} ariaLabel={`${c.titre} : ${vu ? "la suite est dévoilée" : "le graphique s'arrête au moment du choix"}`} />
+      <GraphiqueEcole {...cfg} sansSurvol={!vu || cfg.sansSurvol} ariaLabel={`${c.titre} : ${vu ? "la suite est dévoilée" : "le graphique s’arrête au moment du choix"}`} />
       <p className="mt-3 text-[0.98rem]" style={{ color: "var(--cap-ink)" }}>{question}</p>
       <div className="mt-1">
         <ChoixSignal label={question} options={c.choix} valeur={choix} onChange={setChoix} disabled={vu}

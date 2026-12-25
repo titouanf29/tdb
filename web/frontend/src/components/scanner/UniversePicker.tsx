@@ -66,7 +66,7 @@ function Chip({
           ? undefined
           : seance.ouvert
             ? `${label}, marché ouvert`
-            : `${label}, marché fermé${seance.quand ? `, ${seance.quand.toLowerCase()}` : ""}`
+            : `${label}, marché fermé${seance.quand ? `, ${seance.quand.charAt(0).toLowerCase() + seance.quand.slice(1)}` : ""}`
       }
       className={size === "md" ? "cap-pastille" : "cap-pastille !px-3.5"}
     >

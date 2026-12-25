@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { BoutonTenir, ChiffreTenir, ResultatTenir, dollars, useAnimeTenir, useLargeur } from "./ElementsTenir";
 
 /**
- * La courbe du capital d'un backtest, position après position. On recule de
- * 3 à 50 positions : au début, trois gains d'affilée ressemblent à une
- * méthode ; à cinquante, frais compris, l'idée perd 30 $. Avant les frais :
+ * La courbe du capital d’un backtest, position après position. On recule de
+ * 3 à 50 positions : au début, trois gains d’affilée ressemblent à une
+ * méthode ; à cinquante, frais compris, l’idée perd 30 $. Avant les frais :
  * +20 $ (17 gains de 40 $, 33 pertes de 20 $) ; 1 $ de frais par position.
  */
 
@@ -20,7 +20,7 @@ export function CourbeCapital() {
   const [avecFrais, setAvecFrais] = useState(true);
   const raf = useRef(0);
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
-  /** La caméra recule (ou avance) doucement jusqu'à k positions. */
+  /** La caméra recule (ou avance) doucement jusqu’à k positions. */
   const aller = (k: number) => {
     cancelAnimationFrame(raf.current);
     if (!anime) { setNb(k); return; }
@@ -110,7 +110,7 @@ export function CourbeCapital() {
           ? `Après ${nb} positions, ${dollars(net[nb])} net : on croirait tenir une méthode. Reculez.`
           : nb < 50
             ? `Après ${nb} positions, ${dollars(net[nb])} net. La courbe ne monte plus ; les frais grignotent un peu, position après position.`
-            : "Cinquante positions : +20 $ avant les frais, mais 50 $ de frais, soit −30 $ au total. L'idée ne passe pas. Les trois premiers gains n'étaient qu'un coup de chance."}
+            : "Cinquante positions : +20 $ avant les frais, mais 50 $ de frais, soit −30 $ au total. L’idée ne passe pas. Les trois premiers gains n’étaient qu’un coup de chance."}
       </ResultatTenir>
     </div>
   );

@@ -8,7 +8,7 @@ import { useAnimationsEnabled, useMouvementReduit } from "@/components/design-sy
 /**
  * Les petits éléments communs aux outils du chapitre « Lire un graphique » :
  * le bouton principal (encre, point ambre), le bouton discret, un sélecteur à
- * trait ambre, un curseur étiqueté, et la largeur d'un conteneur pour les
+ * trait ambre, un curseur étiqueté, et la largeur d’un conteneur pour les
  * dessins en SVG.
  */
 
@@ -45,7 +45,7 @@ export function RecommencerLire({ onClick }: { onClick: () => void }) {
 
 /**
  * Un choix parmi quelques options, comme les onglets du site : le choisi est
- * souligné d'un trait ambre. `etat` colore une option après correction.
+ * souligné d’un trait ambre. `etat` colore une option après correction.
  */
 export function ChoixLire<T extends string | number>({ options, valeur, onChange, label, etat, desactive }: {
   options: { v: T; texte: string }[];
@@ -95,7 +95,7 @@ export function CurseurLire({ label, valeur, min, max, pas = 1, onChange, ecrire
   );
 }
 
-/** Le texte de retour d'un exercice, lu par les lecteurs d'écran. */
+/** Le texte de retour d’un exercice, lu par les lecteurs d’écran. */
 export function RetourLire({ children, ton }: { children: ReactNode; ton?: "juste" | "faux" | null }) {
   return (
     <p aria-live="polite" className="min-w-[min(100%,18rem)] flex-1 text-[0.98rem] leading-snug"
@@ -105,7 +105,7 @@ export function RetourLire({ children, ton }: { children: ReactNode; ton?: "just
   );
 }
 
-/** La largeur d'un conteneur, pour dessiner un SVG à la bonne taille. */
+/** La largeur d’un conteneur, pour dessiner un SVG à la bonne taille. */
 export function useLargeurLire(init = 560) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [w, setW] = useState(init);
@@ -122,7 +122,7 @@ export function useLargeurLire(init = 560) {
 export const VERT = "var(--cap-up)";
 export const ROUGE = "var(--cap-down)";
 
-/** Vrai si l'on peut animer : ni « réduire les animations », ni animations coupées sur le site. */
+/** Vrai si l’on peut animer : ni « réduire les animations », ni animations coupées sur le site. */
 export function useAnimLire() {
   const reduit = useMouvementReduit();
   const [on] = useAnimationsEnabled();

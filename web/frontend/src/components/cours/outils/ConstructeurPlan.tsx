@@ -5,23 +5,23 @@ import { BoutonInd, LectureInd, LienInd, nf, transitionInd, useCalmeInd } from "
 
 /**
  * Le constructeur de plan : six questions, des exemples à choisir ou votre
- * propre texte. Le plan s'écrit au fur et à mesure, avec la checklist à
- * relire avant chaque position. On le copie ou on l'imprime : rien n'est
+ * propre texte. Le plan s’écrit au fur et à mesure, avec la checklist à
+ * relire avant chaque position. On le copie ou on l’imprime : rien n’est
  * enregistré.
  */
 type Q = { id: string; titre: string; aide: string; exemples: string[] };
 
 const QUESTIONS: Q[] = [
   { id: "quoi", titre: "Sur quoi, et quand ?", aide: "Un ou deux marchés, des heures fixes. Pas tout, tout le temps.",
-    exemples: ["L'euro-dollar (EUR/USD), de 14 h à 17 h, heure de Paris", "L'or (XAU/USD), de 9 h à 12 h, heure de Paris", "Le DAX, de 9 h à 11 h, heure de Paris"] },
-  { id: "setup", titre: "Mon setup : la situation qui me fait entrer", aide: "Précise au point qu'un autre pourrait la reconnaître.",
+    exemples: ["L’euro-dollar (EUR/USD), de 14 h à 17 h, heure de Paris", "L’or (XAU/USD), de 9 h à 12 h, heure de Paris", "Le DAX, de 9 h à 11 h, heure de Paris"] },
+  { id: "setup", titre: "Mon setup : la situation qui me fait entrer", aide: "Précise au point qu’un autre pourrait la reconnaître.",
     exemples: ["Le prix revient sur un support, et une bougie le rejette (longue mèche basse)", "Le prix casse une résistance, revient dessus, et repart (pullback, leçon « Le pullback »)", "En tendance haussière, le prix revient sur sa moyenne 20 et rebondit"] },
   { id: "stop", titre: "Mon stop : là où mon idée devient fausse", aide: "Un endroit sur le graphique, pas un montant.",
-    exemples: ["Juste sous le support, sous la mèche de rejet", "Juste sous l'ancienne résistance devenue support", "Sous le dernier creux"] },
+    exemples: ["Juste sous le support, sous la mèche de rejet", "Juste sous l’ancienne résistance devenue support", "Sous le dernier creux"] },
   { id: "risque", titre: "Combien je risque", aide: "Le montant perdu si le stop est touché. 1 % du compte au plus.", exemples: [] },
-  { id: "sortie", titre: "Où je sors avec un gain", aide: "Votre take profit, décidé avant d'entrer.",
+  { id: "sortie", titre: "Où je sors avec un gain", aide: "Votre take profit, décidé avant d’entrer.",
     exemples: ["Sur le dernier sommet", "Sur la prochaine résistance", "À deux fois mon risque"] },
-  { id: "jamais", titre: "Ce que je ne fais jamais", aide: "Les erreurs qui coûtent cher, interdites d'avance.",
+  { id: "jamais", titre: "Ce que je ne fais jamais", aide: "Les erreurs qui coûtent cher, interdites d’avance.",
     exemples: ["Entrer juste avant une annonce forte (leçon « Les annonces économiques »)", "Reculer mon stop", "Rentrer tout de suite pour me refaire après une perte", "Entrer le vendredi soir"] },
 ];
 
@@ -46,7 +46,7 @@ export function ConstructeurPlan() {
     "",
     ...QUESTIONS.map((q, i) => `${i + 1}. ${q.titre}\n   ${(reponses[q.id] ?? "").trim() || "(à écrire)"}`),
     "",
-    "AVANT CHAQUE POSITION (trois oui, ou je n'entre pas)",
+    "AVANT CHAQUE POSITION (trois oui, ou je n’entre pas)",
     `[ ] Le bon marché, à la bonne heure : ${reponses.quoi?.trim() || "(à écrire)"}`,
     `[ ] Mon setup est là : ${reponses.setup?.trim() || "(à écrire)"}`,
     `[ ] Mon stop est posé (${reponses.stop?.trim() || "à écrire"}) et ma taille risque ${nf(montant, montant % 1 ? 2 : 0)} $ au plus`,
@@ -57,7 +57,7 @@ export function ConstructeurPlan() {
 
   const copier = async () => {
     try { await navigator.clipboard.writeText(texte); setMessage("Plan copié : collez-le dans vos notes."); }
-    catch { setMessage("La copie n'a pas marché : sélectionnez le texte du plan à la main."); }
+    catch { setMessage("La copie n’a pas marché : sélectionnez le texte du plan à la main."); }
   };
   const imprimer = () => {
     const f = document.createElement("iframe");
@@ -158,7 +158,7 @@ export function ConstructeurPlan() {
               );
             })}
           </ol>
-          <p className="mt-4 text-[0.95rem] font-semibold" style={{ color: "var(--cap-ink)" }}>Avant chaque position : trois oui, ou je n'entre pas</p>
+          <p className="mt-4 text-[0.95rem] font-semibold" style={{ color: "var(--cap-ink)" }}>Avant chaque position : trois oui, ou je n’entre pas</p>
           <ul className="mt-1.5 space-y-1.5 text-[0.93rem]" style={{ color: "var(--cap-ink-2)" }}>
             {[
               `Le bon marché, à la bonne heure ?`,
@@ -176,7 +176,7 @@ export function ConstructeurPlan() {
             <LienInd onClick={imprimer}>Imprimer</LienInd>
           </div>
           {message && <p className="mt-2 text-[0.9rem]" aria-live="polite" style={{ color: "var(--cap-ink-2)" }}>{message}</p>}
-          <p className="mt-2 text-[0.85rem]" style={{ color: "var(--cap-ink-3)" }}>Rien n'est enregistré sur le site : copiez-le ou imprimez-le.</p>
+          <p className="mt-2 text-[0.85rem]" style={{ color: "var(--cap-ink-3)" }}>Rien n’est enregistré sur le site : copiez-le ou imprimez-le.</p>
         </div>
         {remplies === 6 && (
           <div className="mt-3">

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, Loader2, RefreshCw, X } from "lucide-react";
 import { adminAPI, type AdminAIHealth, type AdminAuditEntry, type AdminDataHealth } from "@/lib/api";
 import { Button, Panel, Text } from "@/components/design-system";
+import { typo } from "@/lib/typo";
 import { EmailPanel } from "./EmailPanel";
 import { OuverturePremium } from "./OuverturePremium";
 
@@ -151,7 +152,7 @@ export function Operations({
                   </span>
                   {l.details && (
                     <span className="ml-2 text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>
-                      {l.details}
+                      {typo(l.details)}
                     </span>
                   )}
                 </div>

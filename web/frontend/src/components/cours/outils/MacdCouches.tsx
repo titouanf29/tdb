@@ -6,14 +6,14 @@ import { ChoixInd, CurseurInd, LectureInd, MiniGraphe, PastilleInd, nf, nfp, typ
 
 /**
  * Le MACD monté couche par couche : les deux moyennes, leur écart (la ligne
- * MACD), la ligne de signal, l'histogramme, puis les croisements. Un curseur
+ * MACD), la ligne de signal, l’histogramme, puis les croisements. Un curseur
  * lit les chiffres de la bougie choisie, avec le calcul.
  */
 const COUCHES = [
   { v: 1, texte: "1. Deux moyennes" },
   { v: 2, texte: "2. Leur écart" },
   { v: 3, texte: "3. Le signal" },
-  { v: 4, texte: "4. L'histogramme" },
+  { v: 4, texte: "4. L’histogramme" },
   { v: 5, texte: "5. Les croisements" },
 ];
 
@@ -52,7 +52,7 @@ export function MacdCouches({ bougies, depart }: { bougies: Bougie[]; depart?: n
       ...(couche >= 5 ? croisements.map((c) => ({ i: c.i, v: m.macd[c.i]!, couleur: c.haut ? "var(--cap-up)" : "var(--cap-down)" })) : []),
     ],
   };
-  // L'échelle du panneau ne bouge pas d'une couche à l'autre.
+  // L’échelle du panneau ne bouge pas d’une couche à l’autre.
   const amp = Math.max(...m.macd.filter((v): v is number => v != null).map(Math.abs));
   panneau.min = -amp * 1.1; panneau.max = amp * 1.1;
 

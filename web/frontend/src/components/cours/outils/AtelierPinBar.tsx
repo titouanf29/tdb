@@ -4,9 +4,9 @@ import { useState } from "react";
 import { ChoixSignal, CurseurSignal, LienSignal, nf, useCalmeSignal } from "./ElementsSignaux";
 
 /**
- * L'atelier de la pin bar : on règle la mèche du haut, le corps, la mèche du
- * bas et la couleur, et l'outil dit si la bougie est une pin bar (une mèche
- * d'au moins les deux tiers de la bougie), un marteau ou une étoile filante.
+ * L’atelier de la pin bar : on règle la mèche du haut, le corps, la mèche du
+ * bas et la couleur, et l’outil dit si la bougie est une pin bar (une mèche
+ * d’au moins les deux tiers de la bougie), un marteau ou une étoile filante.
  * La bougie est découpée en trois tiers pour voir le seuil.
  */
 const MODELES: { nom: string; v: [number, number, number]; hausse: boolean }[] = [
@@ -102,7 +102,7 @@ export function AtelierPinBar() {
         {verdict === "marteau" && <><b style={{ color: "var(--cap-up)" }}>Un marteau, une pin bar haussière.</b> La mèche du bas fait {Math.round(pBas * 100)} % de la bougie (au moins 67 % : les deux tiers). Le prix est descendu de {bas} pips, puis il a été ramené en haut : le bas a été refusé.</>}
         {verdict === "etoile" && <><b style={{ color: "var(--cap-down)" }}>Une étoile filante, une pin bar baissière.</b> La mèche du haut fait {Math.round(pHaut * 100)} % de la bougie. Le prix est monté de {haut} pips, puis il a été ramené en bas : le haut a été refusé.</>}
         {verdict === "non" && <><b style={{ color: "var(--cap-ink)" }}>Pas une pin bar.</b> La plus longue mèche ne fait que {Math.round(plusLongue * 100)} % de la bougie : il en faut au moins les deux tiers (67 %).{pHaut > 0.35 && pBas > 0.35 ? " Deux longues mèches : le prix a été refusé des deux côtés, la bougie hésite, elle ne dit pas non." : ""}</>}
-        {verdict !== "non" && <> Changez la couleur : le verdict ne bouge pas. <b>C'est la mèche qui compte</b>, pas la couleur.</>}
+        {verdict !== "non" && <> Changez la couleur : le verdict ne bouge pas. <b>C’est la mèche qui compte</b>, pas la couleur.</>}
         {" "}<span style={{ color: "var(--cap-ink-3)" }}>Bougie de {total} pips au total, {nf((corps / total) * 100, 0)} % de corps.</span>
       </p>
     </div>

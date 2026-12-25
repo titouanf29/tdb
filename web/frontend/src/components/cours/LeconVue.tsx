@@ -15,9 +15,9 @@ import { lier, nommer, place, soigner } from "@/lib/cours/liens";
 const titres = "text-[clamp(1.625rem,2.4vw,2.125rem)]";
 
 /**
- * Une leçon de la série, en entier : l'accroche de la vidéo, les parties, les
- * mots des traders, ce qu'il faut retenir, le quiz, et de quoi pratiquer sur
- * le site. Lisible sans compte : c'est la page où arrive un visiteur venu de
+ * Une leçon de la série, en entier : l’accroche de la vidéo, les parties, les
+ * mots des traders, ce qu’il faut retenir, le quiz, et de quoi pratiquer sur
+ * le site. Lisible sans compte : c’est la page où arrive un visiteur venu de
  * la vidéo. Avec un compte, la leçon terminée est gardée.
  */
 
@@ -27,7 +27,7 @@ export function LeconVue({ lecon }: { lecon: LeconSerie }) {
   const f = fiche(lecon.numero)!;
   const ch = chapitreDe(lecon.numero);
   const { avant, apres } = voisines(lecon.numero);
-  // Le numéro de la vidéo reste dans l'adresse ; à l'écran, la place dans le chapitre.
+  // Le numéro de la vidéo reste dans l’adresse ; à l’écran, la place dans le chapitre.
   const pl = place(lecon.numero);
   const aPratique = !!lecon.pratique && lecon.pratique.length > 0;
   const quiz = lecon.quiz.map((q) => ({ ...q, question: nommer(q.question), options: q.options.map(nommer), explanation: nommer(q.explanation) }));
@@ -125,7 +125,7 @@ export function LeconVue({ lecon }: { lecon: LeconSerie }) {
             </section>
           )}
 
-          {/* La plupart arrivent ici depuis une vidéo ou un moteur de recherche : la suite, pour qui n'a pas de compte. */}
+          {/* La plupart arrivent ici depuis une vidéo ou un moteur de recherche : la suite, pour qui n’a pas de compte. */}
           {!isAuthenticated && (
             <section className="mt-14 flex flex-wrap items-center gap-x-8 gap-y-4" aria-labelledby="essayer-titre">
               <Nord humeur="salue" taille={120} />

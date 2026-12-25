@@ -1,4 +1,4 @@
-/** Les petites choses communes aux écrans d'administration. */
+/** Les petites choses communes aux écrans d’administration. */
 
 const n = (v: number, mot: string) => `il y a ${v} ${mot}${v > 1 && mot !== "mois" ? "s" : ""}`;
 
@@ -7,7 +7,7 @@ export function depuis(iso?: string | null): string {
   if (!iso) return "jamais";
   const min = (Date.now() - new Date(iso).getTime()) / 60000;
   if (!Number.isFinite(min)) return "";
-  if (min < 2) return "à l'instant";
+  if (min < 2) return "à l’instant";
   if (min < 60) return n(Math.floor(min), "minute");
   if (min < 60 * 24) return n(Math.floor(min / 60), "heure");
   const jours = Math.floor(min / 1440);
@@ -16,7 +16,7 @@ export function depuis(iso?: string | null): string {
   return n(Math.floor(jours / 365), "an");
 }
 
-/** « 24 décembre à 15 h 03 », toujours à l'heure de Paris. */
+/** « 24 décembre à 15 h 03 », toujours à l’heure de Paris. */
 export function quand(iso?: string | null): string {
   const d = new Date(iso || "");
   if (Number.isNaN(d.getTime())) return "";
@@ -31,7 +31,7 @@ export function leJour(iso?: string | null): string {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
 }
 
-/** Un jour seul (AAAA-MM-JJ), lu à midi pour ne pas glisser d'un fuseau. */
+/** Un jour seul (AAAA-MM-JJ), lu à midi pour ne pas glisser d’un fuseau. */
 export function jourSeul(j: string, options: Intl.DateTimeFormatOptions): string {
   return new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", options);
 }

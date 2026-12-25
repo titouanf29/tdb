@@ -6,18 +6,18 @@ import { fmt, type Bougie } from "@/lib/cours/marche";
 import { BoutonSignal, ChoixSignal, LienSignal, RecommencerSignal, RetourSignal, useLargeurSignal, useCalmeSignal } from "./ElementsSignaux";
 
 /**
- * Une bougie qui se forme sous vos yeux, contre un niveau. Tant qu'elle n'est
+ * Une bougie qui se forme sous vos yeux, contre un niveau. Tant qu’elle n’est
  * pas fermée, sa mèche, son corps et même sa couleur peuvent encore changer :
- * c'est tout l'intérêt d'attendre la clôture. On peut agir pendant qu'elle se
- * forme (acheter, vendre), puis on voit ce qu'elle était vraiment à la fin.
+ * c’est tout l’intérêt d’attendre la clôture. On peut agir pendant qu’elle se
+ * forme (acheter, vendre), puis on voit ce qu’elle était vraiment à la fin.
  */
 export interface ScenarioBougie {
   nom: string;
-  /** Les prix successifs pendant la vie de la bougie : le premier est l'ouverture, le dernier la clôture. */
+  /** Les prix successifs pendant la vie de la bougie : le premier est l’ouverture, le dernier la clôture. */
   chemin: number[];
-  /** La conclusion si l'on a agi avant la clôture (html). */
+  /** La conclusion si l’on a agi avant la clôture (html). */
   siAction: string;
-  /** La conclusion si l'on a attendu (html). */
+  /** La conclusion si l’on a attendu (html). */
   sansAction: string;
 }
 
@@ -26,7 +26,7 @@ export function BougieQuiSeForme({ avant, niveau, scenarios, action = "Acheter m
   niveau: { prix: number; label: string; couleur: string };
   scenarios: ScenarioBougie[];
   action?: string;
-  /** La durée de la bougie, en minutes (pour l'horloge). */
+  /** La durée de la bougie, en minutes (pour l’horloge). */
   minutes?: number;
   decimales?: number;
 }) {
@@ -54,12 +54,12 @@ export function BougieQuiSeForme({ avant, niveau, scenarios, action = "Acheter m
 
   const recommencer = (nouveau = s) => { setS(nouveau); setT(0); setJoue(false); setActe(null); };
 
-  // La bougie telle qu'elle est à l'instant t.
+  // La bougie telle qu’elle est à l’instant t.
   const vu = sc.chemin.slice(0, t + 1);
   const o = vu[0], c = vu[vu.length - 1];
   const h = Math.max(...vu), l = Math.min(...vu);
 
-  // L'échelle couvre tout le chemin : la bougie ne sort jamais du cadre.
+  // L’échelle couvre tout le chemin : la bougie ne sort jamais du cadre.
   const tous = [...avant.flatMap((b) => [b.h, b.l]), ...sc.chemin, niveau.prix];
   const lo0 = Math.min(...tous), hi0 = Math.max(...tous);
   const pad = (hi0 - lo0) * 0.1;
@@ -143,10 +143,10 @@ export function BougieQuiSeForme({ avant, niveau, scenarios, action = "Acheter m
       <RetourSignal className="mt-2">
         {!fini
           ? acte
-            ? `C'est fait : vous avez agi à ${ecr(acte.prix)}, avec encore ${Math.round(minutes * (1 - acte.t / nPas))} minutes avant la clôture. Voyons la fin.`
+            ? `C’est fait : vous avez agi à ${ecr(acte.prix)}, avec encore ${Math.round(minutes * (1 - acte.t / nPas))} minutes avant la clôture. Voyons la fin.`
             : t === 0
-              ? "Lancez la bougie. Vous pouvez agir à tout moment, ou attendre qu'elle soit fermée."
-              : `Le prix est à ${ecr(c)}, le plus haut à ${ecr(h)}. La bougie n'est pas encore fermée.`
+              ? "Lancez la bougie. Vous pouvez agir à tout moment, ou attendre qu’elle soit fermée."
+              : `Le prix est à ${ecr(c)}, le plus haut à ${ecr(h)}. La bougie n’est pas encore fermée.`
           : <span dangerouslySetInnerHTML={{ __html: `Clôture à <b>${ecr(c)}</b> (plus haut ${ecr(h)}, plus bas ${ecr(l)}). ` + (acte ? sc.siAction : sc.sansAction) }} />}
       </RetourSignal>
     </div>

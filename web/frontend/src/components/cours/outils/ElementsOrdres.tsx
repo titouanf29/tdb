@@ -6,7 +6,7 @@ import { useAnimationsEnabled, useMouvementReduit } from "@/components/design-sy
 
 /**
  * Les éléments communs aux outils du groupe « ordres » (leçons 14 à 18 et 36) :
- * le bouton principal, le choix souligné d'ambre, le curseur, le chiffre mis en
+ * le bouton principal, le choix souligné d’ambre, le curseur, le chiffre mis en
  * avant, une série de situations à trancher, et un petit moteur qui fait
  * défiler le temps (en respectant « Réduire les animations »).
  */
@@ -54,7 +54,7 @@ export function Recommencer({ onClick, label = "Recommencer" }: { onClick: () =>
   );
 }
 
-// ── Choisir parmi quelques options : le trait ambre sous l'option choisie ──
+// ── Choisir parmi quelques options : le trait ambre sous l’option choisie ──
 
 export function Choix<T extends string | number>({ label, options, valeur, onChange, petit }: {
   label: string;
@@ -93,7 +93,7 @@ export function Curseur({ label, min, max, step, valeur, onChange, affiche, disa
   step: number;
   valeur: number;
   onChange: (v: number) => void;
-  /** Ce qu'on lit à droite du libellé (et ce que lit un lecteur d'écran). */
+  /** Ce qu’on lit à droite du libellé (et ce que lit un lecteur d’écran). */
   affiche: string;
   disabled?: boolean;
 }) {
@@ -124,7 +124,7 @@ export function Chiffre({ label, valeur, couleur, grand, note }: { label: string
   );
 }
 
-/** Le message qui dit ce qui se passe : un fond teinté, annoncé aux lecteurs d'écran. */
+/** Le message qui dit ce qui se passe : un fond teinté, annoncé aux lecteurs d’écran. */
 export function Verdict({ children, couleur }: { children: ReactNode; couleur?: string }) {
   return (
     <div className="mt-4 rounded-[18px] px-4 py-3 leading-normal" aria-live="polite"
@@ -176,7 +176,7 @@ export function useDefilement(n: number, ms: number) {
   return { k, setK, lancer, arreter, enCours, reduce };
 }
 
-/** La largeur d'une boîte, pour dessiner un SVG à l'échelle 1 (texte lisible sur téléphone). */
+/** La largeur d’une boîte, pour dessiner un SVG à l’échelle 1 (texte lisible sur téléphone). */
 export function useLargeur(defaut = 640) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [w, setW] = useState(defaut);
@@ -212,7 +212,7 @@ export function Situations({ items, titreFin = "Toutes les situations sont faite
       <div aria-live="polite">
         <p className="text-[1.05rem]" style={{ color: "var(--cap-ink)" }}>
           {titreFin} Vous en avez réussi <b className="cap-chiffre">{bons} sur {items.length}</b>.
-          {bons < items.length ? " Relisez les explications des autres : c'est là qu'on apprend le plus." : " Vous savez choisir."}
+          {bons < items.length ? " Relisez les explications des autres : c’est là qu’on apprend le plus." : " Vous savez choisir."}
         </p>
         <div className="mt-2"><Recommencer onClick={() => { setK(0); setChoix(null); setBons(0); }} /></div>
       </div>

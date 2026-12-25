@@ -6,7 +6,7 @@ import { fmt, hasard } from "@/lib/cours/marche";
 import { CurseurLire, useAnimLire, useLargeurLire } from "./ElementsLire";
 
 /**
- * Une bougie d'une heure qui se forme, minute par minute : à gauche le prix
+ * Une bougie d’une heure qui se forme, minute par minute : à gauche le prix
  * minute après minute, à droite la bougie qui suit. Le plus haut et le plus bas
  * ne reviennent jamais en arrière : ce sont eux qui laissent les mèches.
  */
@@ -61,12 +61,12 @@ export function BougieMinuteParMinute() {
   const fini = m >= 60;
 
   let phrase: string;
-  if (m === 0) phrase = "Minute 0 : la bougie s'ouvre à 4 000 $. Pour l'instant, ce n'est qu'un trait.";
-  else if (fini) phrase = `L'heure est finie : la bougie se fige. Ouverture 4 000 $, plus haut ${fmt(h, 0)} $, plus bas ${fmt(l, 0)} $, clôture ${fmt(c, 0)} $. Une bougie verte avec deux mèches : les deux camps ont attaqué, les acheteurs ont fini devant.`;
+  if (m === 0) phrase = "Minute 0 : la bougie s’ouvre à 4 000 $. Pour l’instant, ce n’est qu’un trait.";
+  else if (fini) phrase = `L’heure est finie : la bougie se fige. Ouverture 4 000 $, plus haut ${fmt(h, 0)} $, plus bas ${fmt(l, 0)} $, clôture ${fmt(c, 0)} $. Une bougie verte avec deux mèches : les deux camps ont attaqué, les acheteurs ont fini devant.`;
   else if (m <= 15) phrase = `Le prix monte : la bougie est verte, et son plus haut grimpe avec lui (${fmt(h, 0)} $).`;
-  else if (c >= OUV) phrase = `Le prix redescend depuis ${fmt(h, 0)} $. Le plus haut reste marqué : l'écart entre le haut du corps et ce plus haut devient la mèche haute.`;
-  else if (m <= 40) phrase = "Le prix passe sous l'ouverture : la bougie devient rouge. Si l'heure finissait maintenant, les vendeurs auraient gagné.";
-  else phrase = `Les acheteurs reviennent depuis ${fmt(l, 0)} $. Le plus bas reste marqué : il laissera une mèche basse, quoi qu'il arrive.`;
+  else if (c >= OUV) phrase = `Le prix redescend depuis ${fmt(h, 0)} $. Le plus haut reste marqué : l’écart entre le haut du corps et ce plus haut devient la mèche haute.`;
+  else if (m <= 40) phrase = "Le prix passe sous l’ouverture : la bougie devient rouge. Si l’heure finissait maintenant, les vendeurs auraient gagné.";
+  else phrase = `Les acheteurs reviennent depuis ${fmt(l, 0)} $. Le plus bas reste marqué : il laissera une mèche basse, quoi qu’il arrive.`;
 
   return (
     <div>

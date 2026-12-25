@@ -6,22 +6,22 @@ import { GraphiqueEcole } from "../GraphiqueEcole";
 import { ChiffreSignal, ChoixSignal, CurseurSignal, nf } from "./ElementsSignaux";
 
 /**
- * L'atelier des bandes de Bollinger : on change l'humeur du marché (calme,
- * normal, agité, ou changeante) et les deux réglages de l'indicateur (la
- * période de la moyenne, le nombre d'écarts-types), et on voit les bandes
- * s'écarter, se resserrer, et combien de clôtures restent dedans.
+ * L’atelier des bandes de Bollinger : on change l’humeur du marché (calme,
+ * normal, agité, ou changeante) et les deux réglages de l’indicateur (la
+ * période de la moyenne, le nombre d’écarts-types), et on voit les bandes
+ * s’écarter, se resserrer, et combien de clôtures restent dedans.
  */
 const ANCRES: Ancre[] = [[0, 4000], [12, 4018], [24, 3992], [36, 4030], [48, 4006], [60, 4036], [72, 4012], [89, 4040]];
 const CHANGE: Ancre[] = [[0, 4000], [10, 4010], [20, 3996], [28, 4006], [31, 4060], [34, 4012], [37, 4078], [40, 4022], [43, 4092], [47, 4040], [52, 4064], [60, 4056], [70, 4062], [80, 4058], [89, 4061]];
 
 const HUMEURS = [
-  { nom: "Calme", b: () => serie(ANCRES, { graine: 901, bruit: 0.0012 }), mot: "Le marché est calme : les prix restent près de leur moyenne, l'écart-type est petit, les bandes sont serrées." },
+  { nom: "Calme", b: () => serie(ANCRES, { graine: 901, bruit: 0.0012 }), mot: "Le marché est calme : les prix restent près de leur moyenne, l’écart-type est petit, les bandes sont serrées." },
   { nom: "Normal", b: () => serie(ANCRES, { graine: 901, bruit: 0.003 }), mot: "Un marché ordinaire : les bandes laissent de la place au prix, sans plus." },
-  { nom: "Agité", b: () => serie(ANCRES, { graine: 901, bruit: 0.007 }), mot: "Le marché s'agite : les prix s'éloignent beaucoup de leur moyenne, l'écart-type grandit, les bandes s'écartent." },
-  { nom: "Il change d'humeur", b: () => serie(CHANGE, { graine: 91, bruit: 0.0015 }), mot: "Calme, puis agité, puis calme : les bandes s'écartent pendant l'agitation et se resserrent quand le prix se calme." },
+  { nom: "Agité", b: () => serie(ANCRES, { graine: 901, bruit: 0.007 }), mot: "Le marché s’agite : les prix s’éloignent beaucoup de leur moyenne, l’écart-type grandit, les bandes s’écartent." },
+  { nom: "Il change d’humeur", b: () => serie(CHANGE, { graine: 91, bruit: 0.0015 }), mot: "Calme, puis agité, puis calme : les bandes s’écartent pendant l’agitation et se resserrent quand le prix se calme." },
 ];
 
-// Une seule échelle pour toutes les humeurs : on voit vraiment les bandes s'écarter.
+// Une seule échelle pour toutes les humeurs : on voit vraiment les bandes s’écarter.
 const ECHELLE = (() => {
   let lo = Infinity, hi = -Infinity;
   for (const h of HUMEURS) {
@@ -65,12 +65,12 @@ export function AtelierBollinger() {
 
   return (
     <div>
-      <p className="mb-1 text-[0.94rem]" style={{ color: "var(--cap-ink-2)" }}>L'humeur du marché</p>
-      <ChoixSignal label="L'humeur du marché" options={HUMEURS.map((x) => x.nom)} valeur={h} onChange={setH} />
+      <p className="mb-1 text-[0.94rem]" style={{ color: "var(--cap-ink-2)" }}>L’humeur du marché</p>
+      <ChoixSignal label="L’humeur du marché" options={HUMEURS.map((x) => x.nom)} valeur={h} onChange={setH} />
       <div className="mt-3">
         <GraphiqueEcole bougies={bougies} bollinger={{ n, k }} unite="heure"
           niveaux={ECHELLE.map((prix) => ({ prix, couleur: "transparent" }))}
-          ariaLabel={`Graphique de l'or avec les bandes de Bollinger (${n} bougies, ${nf(k, 1)} écarts-types), marché ${HUMEURS[h].nom.toLowerCase()}`} />
+          ariaLabel={`Graphique de l’or avec les bandes de Bollinger (${n} bougies, ${nf(k, 1)} écarts-types), marché ${HUMEURS[h].nom.toLowerCase()}`} />
       </div>
       <div className="mt-4 grid gap-x-8 gap-y-2 sm:grid-cols-2">
         <CurseurSignal label="Période de la moyenne" valeur={n} min={10} max={50} onChange={setN}

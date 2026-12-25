@@ -4,8 +4,8 @@ import type { NordHumeur } from "@/components/design-system";
 
 /**
  * Une leçon de la série : la même que la vidéo TikTok du même numéro, en
- * complet. La vidéo donne l'idée en une minute ; la leçon donne le détail, les
- * exemples chiffrés, des graphiques à manipuler et de quoi vérifier qu'on a
+ * complet. La vidéo donne l’idée en une minute ; la leçon donne le détail, les
+ * exemples chiffrés, des graphiques à manipuler et de quoi vérifier qu’on a
  * compris.
  */
 
@@ -25,7 +25,7 @@ export type Bloc =
   | { t: "piege"; html: string }
   | { t: "nimbo"; texte: string; humeur?: NordHumeur }
   | { t: "graphique"; cfg: ConfigGraphique; legende?: string }
-  /** Un graphique qui avance d'étape en étape, chacune avec sa phrase. */
+  /** Un graphique qui avance d’étape en étape, chacune avec sa phrase. */
   | { t: "scenes"; titre?: string; scenes: { legende: string; cfg: ConfigGraphique }[] }
   /** Un outil interactif. */
   | { t: "outil"; titre: string; consigne?: string; el: ReactNode }
@@ -42,7 +42,7 @@ export interface LeconSerie {
   numero: number;
   /** La question qui ouvre la vidéo. */
   accroche: string;
-  /** Ce qu'on saura faire à la fin. */
+  /** Ce qu’on saura faire à la fin. */
   promesse: string;
   parties: Partie[];
   /** Les mots des traders, en français et en anglais. */

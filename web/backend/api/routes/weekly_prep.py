@@ -250,21 +250,21 @@ def _template_briefing() -> dict:
         "generated_by": "template",
         "macro": {
             "trend": "neutral",
-            "summary": "Briefing généré en mode dégradé — tous les fournisseurs IA sont temporairement indisponibles.",
-            "detailed_analysis": "Ce briefing est un modèle vide. Veuillez cliquer sur 'Régénérer IA' dans quelques minutes pour obtenir l'analyse complète générée par l'intelligence artificielle.",
+            "summary": "Le briefing n’a pas pu être écrit : l’assistant ne répond pas pour le moment.",
+            "detailed_analysis": "Ce briefing est un modèle vide. Touchez « Régénérer » dans quelques minutes pour obtenir l’analyse complète.",
             "key_points": [
                 "Surveiller les publications macro importantes de la semaine",
                 "Gérer le risque avec des stops adaptés à la volatilité",
                 "Privilégier les actifs avec fort momentum et volume confirmé",
                 "Rester attentif aux corrélations inter-marchés",
-                "Attendre la régénération IA pour les analyses détaillées",
+                "Régénérer le briefing pour lire les analyses détaillées",
             ],
         },
         "markets": [
             {
                 "name": "Actions US", "icon": "🇺🇸", "trend": "neutral",
-                "summary": "Analyse IA indisponible — régénérez pour obtenir le contenu complet.",
-                "detailed_analysis": "Cliquez sur Régénérer IA pour obtenir l'analyse détaillée.",
+                "summary": "Analyse indisponible. Régénérez le briefing pour l’obtenir.",
+                "detailed_analysis": "Touchez « Régénérer » pour obtenir l’analyse détaillée.",
                 "key_zones": "Données non disponibles",
                 "opportunities": ["Régénérez le briefing pour voir les opportunités"],
                 "sectors_watch": ["Régénérez le briefing pour voir les secteurs à surveiller"],
@@ -272,22 +272,22 @@ def _template_briefing() -> dict:
             },
             {
                 "name": "Actions Europe", "icon": "🇪🇺", "trend": "neutral",
-                "summary": "Analyse IA indisponible.", "detailed_analysis": "Cliquez sur Régénérer IA.",
+                "summary": "Analyse indisponible.", "detailed_analysis": "Touchez « Régénérer ».",
                 "key_zones": "Données non disponibles", "opportunities": [], "sectors_watch": [], "risk": "Voir actualités macro",
             },
             {
                 "name": "Crypto", "icon": "₿", "trend": "neutral",
-                "summary": "Analyse IA indisponible.", "detailed_analysis": "Cliquez sur Régénérer IA.",
+                "summary": "Analyse indisponible.", "detailed_analysis": "Touchez « Régénérer ».",
                 "key_zones": "Données non disponibles", "opportunities": [], "sectors_watch": [], "risk": "Voir actualités macro",
             },
             {
                 "name": "Matières premières", "icon": "🛢️", "trend": "neutral",
-                "summary": "Analyse IA indisponible.", "detailed_analysis": "Cliquez sur Régénérer IA.",
+                "summary": "Analyse indisponible.", "detailed_analysis": "Touchez « Régénérer ».",
                 "key_zones": "Données non disponibles", "opportunities": [], "sectors_watch": [], "risk": "Voir actualités macro",
             },
             {
                 "name": "Forex", "icon": "💱", "trend": "neutral",
-                "summary": "Analyse IA indisponible.", "detailed_analysis": "Cliquez sur Régénérer IA.",
+                "summary": "Analyse indisponible.", "detailed_analysis": "Touchez « Régénérer ».",
                 "key_zones": "Données non disponibles", "opportunities": [], "sectors_watch": [], "risk": "Voir actualités macro",
             },
         ],
@@ -296,11 +296,11 @@ def _template_briefing() -> dict:
         "events": [],
         "educational_tip": {
             "concept": "Analyse en cours",
-            "explanation": "Le briefing complet sera disponible après régénération IA.",
-            "example": "Cliquez sur Régénérer IA pour obtenir le conseil pédagogique de la semaine.",
-            "takeaway": "Régénérez le briefing pour accéder à l'analyse complète.",
+            "explanation": "Le briefing complet sera là après une nouvelle génération.",
+            "example": "Touchez « Régénérer » pour obtenir le conseil de la semaine.",
+            "takeaway": "Régénérez le briefing pour lire l’analyse complète.",
         },
-        "conclusion": "Briefing en mode dégradé — tous les fournisseurs IA sont temporairement indisponibles. Cliquez sur 'Régénérer IA' pour obtenir l'analyse complète avec watchlist, idées de trade et conseil éducatif de la semaine.",
+        "conclusion": "L’assistant ne répond pas pour le moment. Touchez « Régénérer » plus tard pour obtenir l’analyse complète, la liste à surveiller et le conseil de la semaine.",
     }
 
 

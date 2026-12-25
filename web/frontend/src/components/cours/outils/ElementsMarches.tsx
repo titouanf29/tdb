@@ -13,8 +13,8 @@ export function useAnimer(): boolean {
 
 /**
  * Les éléments communs aux outils du groupe « marchés » (leçons 2, 5, 12 et
- * 13) : nombres à la française, bouton principal, choix souligné d'ambre,
- * curseur, chiffre mis en avant, verdict annoncé, et la lecture de l'heure
+ * 13) : nombres à la française, bouton principal, choix souligné d’ambre,
+ * curseur, chiffre mis en avant, verdict annoncé, et la lecture de l’heure
  * réelle à Paris, Londres, New York et Tokyo.
  */
 
@@ -67,7 +67,7 @@ export function Recommencer({ onClick, label = "Recommencer" }: { onClick: () =>
   return <Lien onClick={onClick}><RotateCcw size={15} aria-hidden /> {label}</Lien>;
 }
 
-// ── Choisir parmi quelques options : le trait ambre sous l'option choisie ──
+// ── Choisir parmi quelques options : le trait ambre sous l’option choisie ──
 
 export function Choix<T extends string | number>({ label, options, valeur, onChange, petit }: {
   label: string;
@@ -123,7 +123,7 @@ export function Curseur({ label, min, max, step, valeur, onChange, affiche, disa
   );
 }
 
-/** Deux petits boutons − et + autour d'une valeur (au doigt, plus précis qu'un curseur). */
+/** Deux petits boutons − et + autour d’une valeur (au doigt, plus précis qu’un curseur). */
 export function Pas({ label, valeur, affiche, onMoins, onPlus, moinsOff, plusOff }: {
   label: string; valeur?: number; affiche: string; onMoins: () => void; onPlus: () => void; moinsOff?: boolean; plusOff?: boolean;
 }) {
@@ -156,7 +156,7 @@ export function Chiffre({ label, valeur, couleur, grand, note }: { label: string
   );
 }
 
-/** Le message qui dit ce qui se passe : un fond teinté, annoncé aux lecteurs d'écran. */
+/** Le message qui dit ce qui se passe : un fond teinté, annoncé aux lecteurs d’écran. */
 export function Verdict({ children, couleur, live = true }: { children: ReactNode; couleur?: string; live?: boolean }) {
   return (
     <div className="mt-4 rounded-[18px] px-4 py-3 leading-normal" aria-live={live ? "polite" : undefined}
@@ -173,9 +173,9 @@ export function Etiquette({ children, ambre }: { children: ReactNode; ambre?: bo
   );
 }
 
-// ── L'heure réelle ─────────────────────────────────────────────────────────
+// ── L’heure réelle ─────────────────────────────────────────────────────────
 
-/** Décalage d'un fuseau par rapport à UTC, en heures, à l'instant `d`. */
+/** Décalage d’un fuseau par rapport à UTC, en heures, à l’instant `d`. */
 export function decalage(tz: string, d: Date): number {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
@@ -198,7 +198,7 @@ export function maintenantParis(d = new Date()) {
 
 export const JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 
-/** La largeur réelle d'un élément, pour dessiner un SVG net à toutes les tailles. */
+/** La largeur réelle d’un élément, pour dessiner un SVG net à toutes les tailles. */
 export function useLargeur(defaut = 600): [RefObject<HTMLDivElement | null>, number] {
   const ref = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(defaut);

@@ -7,10 +7,10 @@ import { BoutonTenir, LienTenir, ResultatTenir, useAnimeTenir, useLargeur } from
 
 /**
  * La jauge peur / avidité : on fait avancer le temps sur un cours, et
- * l'aiguille suit ce que ressent celui qui le regarde. Elle part vers la
- * droite (l'avidité) quand le prix vient de beaucoup monter, vers la gauche
+ * l’aiguille suit ce que ressent celui qui le regarde. Elle part vers la
+ * droite (l’avidité) quand le prix vient de beaucoup monter, vers la gauche
  * (la peur) quand il vient de beaucoup baisser. À la fin, on voit où
- * l'avidité a fait acheter, et où la peur a fait vendre.
+ * l’avidité a fait acheter, et où la peur a fait vendre.
  */
 
 const RECUL = 6;
@@ -22,11 +22,11 @@ function emotion(c: number[], t: number) {
 }
 
 function voix(e: number): { nom: string; phrase: string } {
-  if (e >= 0.75) return { nom: "Avidité forte", phrase: "« Tout le monde gagne. Si je n'achète pas maintenant, je vais tout rater. »" };
-  if (e >= 0.3) return { nom: "Avidité", phrase: "« Ça monte encore. J'aurais dû acheter plus tôt… il n'est peut-être pas trop tard. »" };
+  if (e >= 0.75) return { nom: "Avidité forte", phrase: "« Tout le monde gagne. Si je n’achète pas maintenant, je vais tout rater. »" };
+  if (e >= 0.3) return { nom: "Avidité", phrase: "« Ça monte encore. J’aurais dû acheter plus tôt… il n’est peut-être pas trop tard. »" };
   if (e > -0.3) return { nom: "Calme", phrase: "« Rien de spécial. Je peux réfléchir à mon plan. »" };
   if (e > -0.75) return { nom: "Peur", phrase: "« Ça baisse. Et si ça continuait ? Je devrais peut-être sortir. »" };
-  return { nom: "Peur forte", phrase: "« Je vends tout, n'importe quel prix, pourvu que ça s'arrête. »" };
+  return { nom: "Peur forte", phrase: "« Je vends tout, n’importe quel prix, pourvu que ça s’arrête. »" };
 }
 
 export function JaugeEmotions({ bougies, depart = 8 }: { bougies: Bougie[]; depart?: number }) {
@@ -37,8 +37,8 @@ export function JaugeEmotions({ bougies, depart = 8 }: { bougies: Bougie[]; depa
   const [t, setT] = useState(depart);
   const [revele, setRevele] = useState(false);
 
-  // Où l'avidité achète : l'émotion la plus forte vers le haut ; où la peur vend : la plus forte vers le bas, après.
-  // Où l'avidité achète : à la fin de la première poussée d'avidité forte (tout en haut) ;
+  // Où l’avidité achète : l’émotion la plus forte vers le haut ; où la peur vend : la plus forte vers le bas, après.
+  // Où l’avidité achète : à la fin de la première poussée d’avidité forte (tout en haut) ;
   // où la peur vend : à la fin de la poussée de peur forte qui suit (tout en bas).
   const { iAchat, iVente } = useMemo(() => {
     const fin = (de: number, test: (e: number) => boolean) => {
@@ -63,7 +63,7 @@ export function JaugeEmotions({ bougies, depart = 8 }: { bougies: Bougie[]; depa
   const chemin = c.slice(0, t + 1).map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p).toFixed(1)}`).join("");
   const perte = (c[iVente] - c[iAchat]) / c[iAchat];
 
-  // La jauge : un demi-cercle, la peur en rouge à gauche, l'avidité en vert à droite.
+  // La jauge : un demi-cercle, la peur en rouge à gauche, l’avidité en vert à droite.
   const R = 70, cx = 90, cy = 84;
   const arc = (a0: number, a1: number) => {
     const p = (a: number) => [cx + R * Math.cos(((a - 90) * Math.PI) / 180), cy + R * Math.sin(((a - 90) * Math.PI) / 180)];
@@ -75,7 +75,7 @@ export function JaugeEmotions({ bougies, depart = 8 }: { bougies: Bougie[]; depa
     <div>
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_180px] md:items-center">
         <div ref={boite} className="min-w-0">
-          <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label="Le cours de l'action d'exemple, jusqu'au moment choisi">
+          <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label="Le cours de l’action d’exemple, jusqu’au moment choisi">
             {[0.2, 0.5, 0.8].map((f) => <line key={f} x1={8} x2={W - 52} y1={Y(lo + (hi - lo) * f)} y2={Y(lo + (hi - lo) * f)} stroke="var(--cap-line-chart)" />)}
             {[lo + (hi - lo) * 0.2, lo + (hi - lo) * 0.5, lo + (hi - lo) * 0.8].map((p) => (
               <text key={p} x={W - 46} y={Y(p) + 4} fontSize="11.5" fill="var(--cap-ink-3)">{fmt(p, 0)}</text>
@@ -92,7 +92,7 @@ export function JaugeEmotions({ bougies, depart = 8 }: { bougies: Bougie[]; depa
             {revele && (
               <g>
                 <path d={`M${X(iAchat)},${Y(c[iAchat]) - 8} l7,-12 h-14 z`} fill="var(--cap-up)" />
-                <text x={Math.min(Math.max(X(iAchat), 70), W - 120)} y={Y(c[iAchat]) - 26} textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--cap-up)" stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">L'avidité achète à {fmt(c[iAchat], 0)}</text>
+                <text x={Math.min(Math.max(X(iAchat), 70), W - 120)} y={Y(c[iAchat]) - 26} textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--cap-up)" stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">L’avidité achète à {fmt(c[iAchat], 0)}</text>
                 <path d={`M${X(iVente)},${Y(c[iVente]) + 8} l7,12 h-14 z`} fill="var(--cap-down)" />
                 <text x={Math.min(Math.max(X(iVente), 70), W - 120)} y={Y(c[iVente]) + 34} textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--cap-down)" stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">La peur vend à {fmt(c[iVente], 0)}</text>
               </g>
@@ -125,10 +125,10 @@ export function JaugeEmotions({ bougies, depart = 8 }: { bougies: Bougie[]; depa
       </div>
 
       <ResultatTenir className="mt-2">
-        <p>Jour {t + 1}, cours <b style={{ color: "var(--cap-ink)" }}>{fmt(c[t], 0)}</b>. Ce que dit l'émotion : <em>{v.phrase}</em></p>
+        <p>Jour {t + 1}, cours <b style={{ color: "var(--cap-ink)" }}>{fmt(c[t], 0)}</b>. Ce que dit l’émotion : <em>{v.phrase}</em></p>
         {revele && (
           <p className="mt-2">
-            Acheter à <b style={{ color: "var(--cap-ink)" }}>{fmt(c[iAchat], 0)}</b> quand l'avidité est au plus fort, revendre à <b style={{ color: "var(--cap-ink)" }}>{fmt(c[iVente], 0)}</b> quand la peur est au plus fort :
+            Acheter à <b style={{ color: "var(--cap-ink)" }}>{fmt(c[iAchat], 0)}</b> quand l’avidité est au plus fort, revendre à <b style={{ color: "var(--cap-ink)" }}>{fmt(c[iVente], 0)}</b> quand la peur est au plus fort :
             {" "}<b style={{ color: "var(--cap-down)" }}>{fmt(perte * 100, 0)} %</b> de la mise. Ce ne sont pas les chiffres qui ont décidé, ce sont les émotions. Et regardez la fin : le cours est remonté, sans vous.
           </p>
         )}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Loader2, RefreshCw, X } from "lucide-react";
 import { legalAPI, type OuverturePremium as Etat } from "@/lib/api";
 import { Panel, Text } from "@/components/design-system";
+import { typo } from "@/lib/typo";
 
 /**
  * L'ouverture du Premium : ce qui manque avant de pouvoir encaisser.
@@ -65,8 +66,8 @@ export function OuverturePremium() {
                   ? <Check className="mt-0.5 h-5 w-5 shrink-0" style={{ color: "var(--cap-up)" }} aria-label="fait" />
                   : <X className="mt-0.5 h-5 w-5 shrink-0" style={{ color: "var(--cap-down)" }} aria-label="à faire" />}
                 <div className="min-w-0">
-                  <span className="text-[0.9375rem] font-medium" style={{ color: i.ok ? "var(--cap-ink-3)" : "var(--cap-ink)" }}>{i.libelle}</span>
-                  {!i.ok && <Text size="caption" className="mt-0.5">{i.comment}</Text>}
+                  <span className="text-[0.9375rem] font-medium" style={{ color: i.ok ? "var(--cap-ink-3)" : "var(--cap-ink)" }}>{typo(i.libelle)}</span>
+                  {!i.ok && <Text size="caption" className="mt-0.5">{typo(i.comment)}</Text>}
                 </div>
               </li>
             ))}

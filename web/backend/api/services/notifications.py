@@ -56,7 +56,7 @@ CATEGORIES: list[dict] = [
     {"id": "communaute", "label": "Communauté",
      "detail": "Quelqu'un répond à votre message ou l'aime (une fois par jour au plus), et le défi de la semaine.",
      "types": ["communaute"]},
-    {"id": "support", "label": "Réponses de l'équipe",
+    {"id": "support", "label": "Réponses de l’équipe",
      "detail": "L'équipe répond à une de vos demandes, ou à une demande d'actif.",
      "types": ["ticket_reply", "asset_request"]},
     {"id": "compte", "label": "Compte et Premium",

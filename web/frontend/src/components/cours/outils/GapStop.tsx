@@ -6,9 +6,9 @@ import { Curseur, Verdict, usd, useLargeur } from "./ElementsRisque";
 
 /**
  * Le gap du week-end. Achat de 0,10 lot à 1,1000, stop à 1,0980 (20 $). Le
- * marché ferme le vendredi soir à 1,0995. L'élève choisit le prix de
- * réouverture du lundi : s'il tombe sous le stop, le stop part au premier
- * prix disponible, l'ouverture.
+ * marché ferme le vendredi soir à 1,0995. L’élève choisit le prix de
+ * réouverture du lundi : s’il tombe sous le stop, le stop part au premier
+ * prix disponible, l’ouverture.
  */
 const VENDREDI = [0, 4, 2, 6, 3, -1, 1, -3, -2, -6, -4, -5];
 const STOP = -20;
@@ -65,11 +65,11 @@ export function GapStop() {
         </svg>
       </div>
 
-      <Curseur label="Prix d'ouverture du lundi" valeur={ouverture} texte={prix(ouverture)} min={-60} max={20} pas={1} onChange={setOuverture}
+      <Curseur label="Prix d’ouverture du lundi" valeur={ouverture} texte={prix(ouverture)} min={-60} max={20} pas={1} onChange={setOuverture}
         aide="Le vendredi, le marché a fermé à 1,0995. Pendant le week-end, une nouvelle est tombée." />
       <Verdict ton={touche ? "mal" : "neutre"}>
         {!touche
-          ? `Le lundi, le prix rouvre à ${prix(ouverture)}, au-dessus du stop : rien ne se passe à l'ouverture. Le stop reste en place, à 20 $.`
+          ? `Le lundi, le prix rouvre à ${prix(ouverture)}, au-dessus du stop : rien ne se passe à l’ouverture. Le stop reste en place, à 20 $.`
           : ouverture === STOP
             ? "Le prix rouvre pile sur le stop : il part à 1,0980, perte de 20 $, comme prévu."
             : `Le prix rouvre à ${prix(ouverture)}, sans passer par 1,0980. Le stop part au premier prix disponible : perte de ${usd(perte)} au lieu de 20 $, soit ${usd(perte - 20)} de slippage.`}

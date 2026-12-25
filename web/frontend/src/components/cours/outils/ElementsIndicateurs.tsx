@@ -5,7 +5,7 @@ import { RotateCcw } from "lucide-react";
 import type { Bougie } from "@/lib/cours/marche";
 import { useAnimationsEnabled, useMouvementReduit } from "@/components/design-system";
 
-/** Vrai quand il ne faut rien animer : réglage de l'appareil ou du site. */
+/** Vrai quand il ne faut rien animer : réglage de l’appareil ou du site. */
 export function useCalmeInd() {
   const reduit = useMouvementReduit();
   const [on] = useAnimationsEnabled();
@@ -18,8 +18,8 @@ export function transitionInd(calme: boolean, quoi = "transform", ms = 260) {
 }
 
 /**
- * L'apparition d'un graphique d'outil : les bougies arrivent de gauche à
- * droite la première fois qu'il passe à l'écran. Renvoie le nombre de
+ * L’apparition d’un graphique d’outil : les bougies arrivent de gauche à
+ * droite la première fois qu’il passe à l’écran. Renvoie le nombre de
  * bougies à montrer (null : toutes).
  */
 function useApparition(ref: React.RefObject<HTMLDivElement | null>, n: number, calme: boolean, actif: boolean) {
@@ -44,7 +44,7 @@ function useApparition(ref: React.RefObject<HTMLDivElement | null>, n: number, c
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); lancer(); } }, { threshold: 0.25 });
     io.observe(el);
     return () => { io.disconnect(); cancelAnimationFrame(raf); };
-    // Une seule apparition, au premier passage à l'écran.
+    // Une seule apparition, au premier passage à l’écran.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calme]);
   return revele;
@@ -52,7 +52,7 @@ function useApparition(ref: React.RefObject<HTMLDivElement | null>, n: number, c
 
 /**
  * Les éléments communs aux outils des leçons sur les indicateurs (RSI,
- * moyennes mobiles, MACD) et sur l'entraînement (compte démo, plan de
+ * moyennes mobiles, MACD) et sur l’entraînement (compte démo, plan de
  * trading) : boutons, choix à trait ambre, curseur, encart de lecture, et un
  * petit graphique en SVG qui sait dessiner des panneaux sous le prix, des
  * traits sur ces panneaux, et suivre le doigt bougie par bougie.
@@ -89,7 +89,7 @@ export function RecommencerInd({ onClick, label = "Recommencer" }: { onClick: ()
   );
 }
 
-/** Un choix parmi quelques options : le choisi est souligné d'ambre ; `etat` colore après correction. */
+/** Un choix parmi quelques options : le choisi est souligné d’ambre ; `etat` colore après correction. */
 export function ChoixInd<T extends string | number>({ options, valeur, onChange, label, etat, desactive, colonne }: {
   options: { v: T; texte: string }[];
   valeur: T | null;
@@ -97,7 +97,7 @@ export function ChoixInd<T extends string | number>({ options, valeur, onChange,
   label: string;
   etat?: (v: T) => "juste" | "faux" | null;
   desactive?: boolean;
-  /** Les options l'une sous l'autre (pour des phrases longues). */
+  /** Les options l’une sous l’autre (pour des phrases longues). */
   colonne?: boolean;
 }) {
   return (
@@ -139,7 +139,7 @@ export function CurseurInd({ label, valeur, min, max, pas = 1, onChange, ecrire,
   );
 }
 
-/** Un encart qui lit les chiffres à voix haute pour les lecteurs d'écran. */
+/** Un encart qui lit les chiffres à voix haute pour les lecteurs d’écran. */
 export function LectureInd({ children, ton = "neutre" }: { children: ReactNode; ton?: "neutre" | "juste" | "faux" }) {
   const bord = ton === "juste" ? "var(--cap-up)" : ton === "faux" ? "var(--cap-down)" : "var(--cap-ambre)";
   return (
@@ -207,7 +207,7 @@ function graduationsInd(min: number, max: number, n = 4): number[] {
 }
 
 /**
- * Un graphique d'outil : les bougies (ou une ligne), des courbes par-dessus,
+ * Un graphique d’outil : les bougies (ou une ligne), des courbes par-dessus,
  * des panneaux dessous. `curseur` trace la bougie lue ; `bande` éclaire une
  * fenêtre de bougies ; `onIndex` suit le doigt (appui puis glisser).
  */
@@ -229,7 +229,7 @@ export function MiniGraphe({ bougies, fin, ligne, series = [], panneaux = [], cu
   etroitHauteur?: number;
   ariaLabel: string;
   decimales?: number;
-  /** false : pas d'apparition des bougies (exercice où l'on touche tout de suite). */
+  /** false : pas d’apparition des bougies (exercice où l’on touche tout de suite). */
   apparition?: boolean;
 }) {
   const { ref, w: W } = useLargeur();
@@ -410,7 +410,7 @@ export function nf(x: number, d = 0) {
   return x < 0 && Number(t.replace(/\s/g, "").replace(",", ".")) !== 0 ? `−${t}` : t;
 }
 
-/** Un nombre négatif entre parenthèses, pour l'écrire après un signe moins. */
+/** Un nombre négatif entre parenthèses, pour l’écrire après un signe moins. */
 export function nfp(x: number, d = 0) {
   return x < 0 ? `(${nf(x, d)})` : nf(x, d);
 }

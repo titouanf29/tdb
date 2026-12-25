@@ -4,10 +4,10 @@ import { useState } from "react";
 import { Choix, Chiffre, Curseur, Verdict, dollars, nb, signe, ton, useCalme, useLargeur } from "./ElementsOrdres";
 
 /**
- * Leçon 15. Le même trade sur l'or (1 once à 4 000 $), à l'achat ou à la
- * vente : on fait bouger le prix et l'on voit le gain ou la perte, le stop
+ * Leçon 15. Le même trade sur l’or (1 once à 4 000 $), à l’achat ou à la
+ * vente : on fait bouger le prix et l’on voit le gain ou la perte, le stop
  * loss et le take profit qui changent de côté. Puis, sans stop, ce que coûte
- * un prix extrême : borné à l'achat, sans limite à la vente.
+ * un prix extrême : borné à l’achat, sans limite à la vente.
  */
 
 const ENTREE = 4000;
@@ -26,7 +26,7 @@ export function SimulateurLongShort() {
   const stopTouche = s * (p - sl) <= 0;
   const objectifTouche = s * (p - tp) >= 0;
 
-  // L'échelle verticale : de 3 900 à 4 100.
+  // L’échelle verticale : de 3 900 à 4 100.
   const H = 300, lo = 3900, hi = 4100;
   const y = (v: number) => 14 + (1 - (v - lo) / (hi - lo)) * (H - 28);
   const G = 8, D = 64, xL = G, xR = w - D;
@@ -48,7 +48,7 @@ export function SimulateurLongShort() {
           options={[{ v: "long", t: "Acheter (long)" }, { v: "short", t: "Vendre (short)" }]} />
       </div>
       <div className="mt-2 grid gap-x-6 sm:grid-cols-2">
-        <Curseur label="Le prix de l'or maintenant" min={3900} max={4100} step={1} valeur={p} onChange={setP} affiche={`${nb(p)} $`} />
+        <Curseur label="Le prix de l’or maintenant" min={3900} max={4100} step={1} valeur={p} onChange={setP} affiche={`${nb(p)} $`} />
         <Curseur label="Distance du stop loss" min={10} max={40} step={5} valeur={risque} onChange={setRisque} affiche={`${nb(risque)} $ (objectif : ${nb(risque * 2)} $)`} />
       </div>
 
@@ -80,16 +80,16 @@ export function SimulateurLongShort() {
           : objectifTouche
             ? <>Le prix a atteint votre take profit : la position aurait été fermée à <b>{dollars(tp)}</b>, avec un gain de <b>{dollars(risque * 2)}</b>.</>
             : res === 0
-              ? <>Le prix n'a pas bougé. Faites-le monter, puis baisser, et changez de sens : {sens === "long" ? "à l'achat, vous gagnez quand ça monte" : "à la vente, vous gagnez quand ça baisse"}.</>
-              : <>{sens === "long" ? "Long" : "Short"}, et le prix {p > ENTREE ? "monte" : "baisse"} de {nb(Math.abs(p - ENTREE))} $ : vous êtes <b>{res > 0 ? "en gain" : "en perte"}</b> de {nb(Math.abs(res))} $. {sens === "short" ? "Pour un short, tout s'inverse." : ""}</>}
+              ? <>Le prix n’a pas bougé. Faites-le monter, puis baisser, et changez de sens : {sens === "long" ? "à l’achat, vous gagnez quand ça monte" : "à la vente, vous gagnez quand ça baisse"}.</>
+              : <>{sens === "long" ? "Long" : "Short"}, et le prix {p > ENTREE ? "monte" : "baisse"} de {nb(Math.abs(p - ENTREE))} $ : vous êtes <b>{res > 0 ? "en gain" : "en perte"}</b> de {nb(Math.abs(res))} $. {sens === "short" ? "Pour un short, tout s’inverse." : ""}</>}
       </Verdict>
     </div>
   );
 }
 
 /**
- * Le risque sans stop : la perte d'un achat s'arrête quand le prix touche zéro,
- * celle d'une vente grandit tant que le prix monte.
+ * Le risque sans stop : la perte d’un achat s’arrête quand le prix touche zéro,
+ * celle d’une vente grandit tant que le prix monte.
  */
 export function RisqueShort() {
   const [p, setP] = useState(6000);
@@ -103,10 +103,10 @@ export function RisqueShort() {
 
   return (
     <div>
-      <Curseur label="Un prix extrême pour l'or" min={0} max={max} step={100} valeur={p} onChange={setP} affiche={`${nb(p)} $`} />
+      <Curseur label="Un prix extrême pour l’or" min={0} max={max} step={100} valeur={p} onChange={setP} affiche={`${nb(p)} $`} />
       <div ref={ref} className="mt-2 w-full">
         <svg viewBox={`0 0 ${w} ${H}`} width="100%" height={H} className="block" role="img"
-          aria-label="Le gain ou la perte d'un achat et d'une vente à 4 000 dollars, selon le prix de l'or, sans stop loss">
+          aria-label="Le gain ou la perte d’un achat et d’une vente à 4 000 dollars, selon le prix de l’or, sans stop loss">
           {grads.map((g) => (
             <g key={g}>
               <line x1={G} x2={w - D} y1={y(g)} y2={y(g)} stroke={g === 0 ? "var(--cap-line-strong)" : "var(--cap-line-chart)"} />
@@ -133,9 +133,9 @@ export function RisqueShort() {
       </div>
       <p className="mt-2 text-[0.95rem]" style={{ color: "var(--cap-ink-2)" }}>
         {p === 0
-          ? "Le prix est à zéro : c'est le pire pour l'acheteur, et il ne peut pas descendre plus bas."
+          ? "Le prix est à zéro : c’est le pire pour l’acheteur, et il ne peut pas descendre plus bas."
           : p > ENTREE * 2
-            ? `L'or a plus que doublé : le vendeur perd déjà ${nb(p - ENTREE)} $ sur une seule once, et rien n'arrête la perte tant que le prix monte.`
+            ? `L’or a plus que doublé : le vendeur perd déjà ${nb(p - ENTREE)} $ sur une seule once, et rien n’arrête la perte tant que le prix monte.`
             : "Poussez le curseur à fond à gauche, puis à fond à droite, et comparez les deux pertes."}
       </p>
     </div>

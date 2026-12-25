@@ -6,8 +6,8 @@ import { Choix, Lien, nb, signe, useAnimer, useLargeur } from "./ElementsMarches
 import { RotateCcw } from "lucide-react";
 
 /**
- * Trois marchés sur la même échelle, en pourcentage : une semaine d'euro-dollar,
- * d'or et de Bitcoin (cours d'exemple, heure par heure). Sur un graphique
+ * Trois marchés sur la même échelle, en pourcentage : une semaine d’euro-dollar,
+ * d’or et de Bitcoin (cours d’exemple, heure par heure). Sur un graphique
  * normal, chacun remplirait toute la hauteur ; ici, on voit enfin qui bouge
  * le plus.
  */
@@ -55,7 +55,7 @@ export function VolatiliteComparee() {
   return (
     <div>
       <div ref={boite} className="w-full">
-        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} className="block" role="img" aria-label="Une semaine d'euro-dollar, d'or et de Bitcoin, en pourcentage, sur la même échelle">
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} className="block" role="img" aria-label="Une semaine d’euro-dollar, d’or et de Bitcoin, en pourcentage, sur la même échelle">
           {[-4, -2, 0, 2, 4, 6].map((g) => (
             <g key={g}>
               <line x1={G} x2={W - D} y1={y(g)} y2={y(g)} stroke={g === 0 ? "var(--cap-line-strong)" : "var(--cap-line-chart)"} />
@@ -89,7 +89,7 @@ export function VolatiliteComparee() {
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-[0.85rem]" style={{ color: "var(--cap-ink-3)" }}>Cours d&apos;exemple, dans des proportions réalistes. Une vraie semaine peut être plus calme, ou bien plus agitée.</p>
+      <p className="mt-2 text-[0.85rem]" style={{ color: "var(--cap-ink-3)" }}>Cours d’exemple, dans des proportions réalistes. Une vraie semaine peut être plus calme, ou bien plus agitée.</p>
     </div>
   );
 }

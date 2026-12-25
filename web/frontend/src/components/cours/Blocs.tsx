@@ -7,7 +7,7 @@ import { lier } from "@/lib/cours/liens";
 import { Button, Nord, useMouvementReduit } from "@/components/design-system";
 import { GraphiqueEcole, type ConfigGraphique } from "./GraphiqueEcole";
 
-/** Le texte d'une leçon, écrit par nous : quelques balises de mise en valeur seulement. */
+/** Le texte d’une leçon, écrit par nous : quelques balises de mise en valeur seulement. */
 export function Html({ html, className, as = "p" }: { html: string; className?: string; as?: "p" | "span" | "div" }) {
   const T = as;
   return <T className={className} dangerouslySetInnerHTML={{ __html: lier(html) }} />;
@@ -26,7 +26,7 @@ function Encart({ titre, fond, children }: { titre: string; fond: string; childr
 /** Les graphiques et les exercices sont posés sur une carte blanche, qui déborde un peu du texte sur un grand écran. */
 const CARTE = "rounded-[26px] bg-[color:var(--craie)] p-3 sm:p-6 xl:-mx-6";
 
-/** Un graphique qui avance d'étape en étape. Quand seule la partie visible change, le temps défile. */
+/** Un graphique qui avance d’étape en étape. Quand seule la partie visible change, le temps défile. */
 export function Scenes({ titre, scenes }: { titre?: string; scenes: { legende: string; cfg: ConfigGraphique }[] }) {
   const [k, setK] = useState(0);
   const reduce = useMouvementReduit();
@@ -72,7 +72,7 @@ export function Scenes({ titre, scenes }: { titre?: string; scenes: { legende: s
 }
 
 /** `niveau` : celui des sous-titres. 3 sous une partie titrée (h2), 2 quand
- *  la leçon n'a qu'une partie, pour ne jamais sauter de h1 à h3. */
+ *  la leçon n’a qu’une partie, pour ne jamais sauter de h1 à h3. */
 export function Blocs({ blocs, niveau = 3, sansNord = false }: Readonly<{ blocs: Bloc[]; niveau?: 2 | 3; sansNord?: boolean }>) {
   const Sous = `h${niveau}` as "h2" | "h3";
   const Carte = `h${niveau + 1}` as "h3" | "h4";

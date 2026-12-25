@@ -6,7 +6,7 @@ import { CurseurInd, LectureInd, MiniGraphe, nf, transitionInd, useCalmeInd } fr
 
 /**
  * Le RSI, bougie par bougie. On déplace le curseur (ou le doigt sur le
- * graphique) : les 14 dernières variations s'éclairent, la moyenne des
+ * graphique) : les 14 dernières variations s’éclairent, la moyenne des
  * hausses et celle des baisses se mettent à jour, et le RSI se lit. Le calcul
  * est celui du graphique des leçons (Wilder) : les chiffres concordent.
  */
@@ -28,11 +28,11 @@ function moyennesWilder(x: number[], n = 14) {
 }
 
 function lecture(r: number) {
-  if (r >= 70) return { titre: "Surachat (overbought)", texte: "Les hausses dominent nettement : le prix est monté vite, il peut souffler. Ce n'est pas un ordre de vente : en forte tendance, le RSI peut rester au-dessus de 70 longtemps." };
-  if (r <= 30) return { titre: "Survente (oversold)", texte: "Les baisses dominent nettement : le prix a beaucoup baissé, un rebond devient possible. Ce n'est pas un ordre d'achat : une forte baisse peut continuer." };
-  if (r >= 55) return { titre: "Les hausses l'emportent", texte: "Entre 50 et 70 : les acheteurs ont un peu plus de force que les vendeurs, sans excès." };
-  if (r <= 45) return { titre: "Les baisses l'emportent", texte: "Entre 30 et 50 : les vendeurs ont un peu plus de force que les acheteurs, sans excès." };
-  return { titre: "L'équilibre", texte: "Autour de 50 : hausses et baisses se valent." };
+  if (r >= 70) return { titre: "Surachat (overbought)", texte: "Les hausses dominent nettement : le prix est monté vite, il peut souffler. Ce n’est pas un ordre de vente : en forte tendance, le RSI peut rester au-dessus de 70 longtemps." };
+  if (r <= 30) return { titre: "Survente (oversold)", texte: "Les baisses dominent nettement : le prix a beaucoup baissé, un rebond devient possible. Ce n’est pas un ordre d’achat : une forte baisse peut continuer." };
+  if (r >= 55) return { titre: "Les hausses l’emportent", texte: "Entre 50 et 70 : les acheteurs ont un peu plus de force que les vendeurs, sans excès." };
+  if (r <= 45) return { titre: "Les baisses l’emportent", texte: "Entre 30 et 50 : les vendeurs ont un peu plus de force que les acheteurs, sans excès." };
+  return { titre: "L’équilibre", texte: "Autour de 50 : hausses et baisses se valent." };
 }
 
 export function ExplorateurRsi({ bougies, depart, periode = 14 }: { bougies: Bougie[]; depart?: number; periode?: number }) {
@@ -86,7 +86,7 @@ export function ExplorateurRsi({ bougies, depart, periode = 14 }: { bougies: Bou
             <p>Première valeur : la moyenne simple des 14 variations. Hausses : {nf(g * periode, 1)} ÷ 14 = <b style={{ color: "var(--cap-up)" }}>{nf(g, 2)}</b>. Baisses : {nf(p * periode, 1)} ÷ 14 = <b style={{ color: "var(--cap-down)" }}>{nf(p, 2)}</b>.</p>
           ) : (
             <p className="tabular-nums">
-              La dernière bougie {dernier >= 0 ? "monte" : "baisse"} de <b style={{ color: "var(--cap-ink)" }}>{nf(Math.abs(dernier), 1)} $</b>. Chaque moyenne garde 13 parts de l'ancienne et prend 1 part du jour :
+              La dernière bougie {dernier >= 0 ? "monte" : "baisse"} de <b style={{ color: "var(--cap-ink)" }}>{nf(Math.abs(dernier), 1)} $</b>. Chaque moyenne garde 13 parts de l’ancienne et prend 1 part du jour :
               hausses <b style={{ color: "var(--cap-up)" }}>{nf(g, 2)}</b>, baisses <b style={{ color: "var(--cap-down)" }}>{nf(p, 2)}</b>.
             </p>
           )}

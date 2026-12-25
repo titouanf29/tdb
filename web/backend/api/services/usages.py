@@ -48,7 +48,7 @@ USAGES: list[tuple[str, str, list[tuple[str, str | None]]]] = [
     # L'ancien assistant et Nord répondent au même besoin.
     ("nord", "Questions à Nord", [("nord", None), ("assistant", _QUESTIONS)]),
     ("alerte", "Alertes de prix", [("alerte", _ALERTES)]),
-    ("analyse", "Analyses d'un actif", [("analyse", None)]),
+    ("analyse", "Analyses d’un actif", [("analyse", None)]),
 ]
 
 

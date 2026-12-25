@@ -47,7 +47,7 @@ export function CompareComptes() {
         {ecart < 0.005
           ? `Égalité : avec ${nb(spreadStd, 1)} pip de spread, les deux comptes coûtent pareil.`
           : `Le compte ${moisStd < moisCom ? "standard" : "à commission"} coûte ${usd(ecart, 2)} de moins par mois.`}
-        {" "}Pour comparer, convertissez la commission en pips : 7 $ par lot, c'est 0,7 pip. Le compte à commission revient donc à {nb(equivalent, 1)} pip par trade ;
+        {" "}Pour comparer, convertissez la commission en pips : 7 $ par lot, c’est 0,7 pip. Le compte à commission revient donc à {nb(equivalent, 1)} pip par trade ;
         il gagne dès que le spread standard dépasse {nb(equivalent, 1)} pip.
       </Verdict>
     </div>

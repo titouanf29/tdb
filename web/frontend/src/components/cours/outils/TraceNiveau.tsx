@@ -8,7 +8,7 @@ import { GraphiqueEcole, type Niveau } from "../GraphiqueEcole";
 /**
  * Tracer soi-même : on clique sur le graphique pour poser un niveau (un
  * support, une résistance), puis on compare avec la correction. On apprend
- * plus en se trompant une fois qu'en lisant trois fois la bonne réponse.
+ * plus en se trompant une fois qu’en lisant trois fois la bonne réponse.
  */
 export function TraceNiveau({ bougies, solutions, max = 2, expliquer }: {
   bougies: Bougie[];
@@ -31,7 +31,7 @@ export function TraceNiveau({ bougies, solutions, max = 2, expliquer }: {
     <div>
       <GraphiqueEcole bougies={bougies} niveaux={niveaux} sansSurvol
         onClic={verifie ? undefined : (prix) => setPoses((ps) => (ps.length >= max ? [...ps.slice(1), prix] : [...ps, prix]))}
-        ariaLabel="Graphique d'exercice : cliquez pour poser un niveau" />
+        ariaLabel="Graphique d’exercice : cliquez pour poser un niveau" />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <p className="min-w-0 flex-1 text-[0.98rem]" style={{ color: "var(--cap-ink-2)" }} aria-live="polite">
           {!verifie

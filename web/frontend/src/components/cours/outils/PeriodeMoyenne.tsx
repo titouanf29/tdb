@@ -5,7 +5,7 @@ import { sma, type Bougie } from "@/lib/cours/marche";
 import { ChoixInd, CurseurInd, LectureInd, MiniGraphe, PastilleInd, nf } from "./ElementsIndicateurs";
 
 /**
- * Le réglage d'une moyenne mobile : un curseur de 5 à 200 bougies. Plus le
+ * Le réglage d’une moyenne mobile : un curseur de 5 à 200 bougies. Plus le
  * nombre est grand, plus la ligne est lisse… et plus elle tourne tard. On lit
  * le retard en bougies, au creux et au sommet du prix.
  */
@@ -73,7 +73,7 @@ export function PeriodeMoyenne({ bougies, zoneCreux, zoneSommet }: {
             )}
             {sommetMoy >= 0 && sommetMoy < der
               ? <>Au sommet (bougie {sommetPrix + 1}), elle tourne <b style={{ color: "var(--cap-ink)" }}>{sommetMoy - sommetPrix} bougies</b> après le prix.</>
-              : <>Au sommet (bougie {sommetPrix + 1}), elle n'a <b style={{ color: "var(--cap-ink)" }}>toujours pas tourné</b> à la fin du graphique.</>}
+              : <>Au sommet (bougie {sommetPrix + 1}), elle n’a <b style={{ color: "var(--cap-ink)" }}>toujours pas tourné</b> à la fin du graphique.</>}
           </p>
           <p className="mt-2">
             À la dernière bougie, le prix ({nf(prix)} $) est <b style={{ color: dessus ? "var(--cap-up)" : "var(--cap-down)" }}>{dessus ? "au-dessus" : "en dessous"}</b> de

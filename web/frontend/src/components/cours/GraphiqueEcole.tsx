@@ -8,17 +8,17 @@ import { hasard, bollinger as calcBollinger, ema as calcEma, fmt, macd as calcMa
  * Le graphique des leçons.
  *
  * Un seul composant pour toutes les leçons, qui dessine des bougies (ou une
- * ligne) et ce qu'une leçon veut montrer par-dessus : moyennes, bandes de
+ * ligne) et ce qu’une leçon veut montrer par-dessus : moyennes, bandes de
  * Bollinger, niveaux, zones, lignes de tendance, annotations, marqueurs ; et
  * dessous, le RSI, le MACD ou le volume. Survoler une bougie dit ses quatre
- * prix en clair. `jusqua` n'affiche que les premières bougies : une leçon peut
+ * prix en clair. `jusqua` n’affiche que les premières bougies : une leçon peut
  * faire avancer le temps, comme sur une vraie plateforme.
  *
- * Il s'anime : quand il arrive à l'écran, les bougies apparaissent de gauche à
+ * Il s’anime : quand il arrive à l’écran, les bougies apparaissent de gauche à
  * droite, puis les lignes se tracent, les zones apparaissent en fondu et les
- * marques arrivent avec un léger rebond. Un élément qui change d'une étape à
- * l'autre (dans les scènes) s'anime à son tour. `vivant` fait vibrer la
- * dernière bougie comme un cours en direct. Rien ne bouge si l'utilisateur a
+ * marques arrivent avec un léger rebond. Un élément qui change d’une étape à
+ * l’autre (dans les scènes) s’anime à son tour. `vivant` fait vibrer la
+ * dernière bougie comme un cours en direct. Rien ne bouge si l’utilisateur a
  * coupé les animations (sur le site ou sur son appareil).
  */
 
@@ -40,21 +40,21 @@ export interface ConfigGraphique {
   zones?: Zone[];
   panneaux?: ("rsi" | "macd" | "volume")[];
   rsiSeuils?: number[];
-  /** N'affiche que les bougies 0 à jusqua (le reste est caché, comme le futur). */
+  /** N’affiche que les bougies 0 à jusqua (le reste est caché, comme le futur). */
   jusqua?: number;
   /** Une bougie à mettre en avant (cadre ambre). */
   surligne?: number[];
   hauteur?: number;
   /** Le prix sous le pointeur, au clic (pour les exercices). */
   onClic?: (prix: number, i: number) => void;
-  /** Masque l'info-bulle de survol (exercices où elle donnerait la réponse). */
+  /** Masque l’info-bulle de survol (exercices où elle donnerait la réponse). */
   sansSurvol?: boolean;
   /** Unité affichée sous le survol : « jour », « heure »… */
   unite?: string;
   ariaLabel?: string;
   /** La dernière bougie bouge comme un cours en direct. */
   vivant?: boolean;
-  /** false : pas d'apparition des bougies à l'arrivée à l'écran (les exercices, par exemple). */
+  /** false : pas d’apparition des bougies à l’arrivée à l’écran (les exercices, par exemple). */
   apparition?: boolean;
 }
 
@@ -78,15 +78,15 @@ export function GraphiqueEcole(cfg: ConfigGraphique) {
   const reduit = useMouvementReduit();
   const [animOn] = useAnimationsEnabled();
   const calme = reduit || !animOn;
-  // L'apparition : null tant qu'on ne sait pas (tout est affiché, comme au
-  // rendu du serveur) ; 0 pour un graphique encore hors de l'écran ; puis la
+  // L’apparition : null tant qu’on ne sait pas (tout est affiché, comme au
+  // rendu du serveur) ; 0 pour un graphique encore hors de l’écran ; puis la
   // part dévoilée, de 0 à 1, qui avance image par image : un balayage continu
   // de gauche à droite, pas des bougies qui sautent une à une.
   const [prog, setProg] = useState<number | null>(null);
   const uid = useId().replace(/:/g, "");
   const [introFinie, setIntroFinie] = useState(true);
   const [tic, setTic] = useState(0);
-  // « Revoir » : rejoue l'apparition et l'entrée des éléments.
+  // « Revoir » : rejoue l’apparition et l’entrée des éléments.
   const [rejeu, setRejeu] = useState(0);
 
   useEffect(() => {
@@ -103,7 +103,7 @@ export function GraphiqueEcole(cfg: ConfigGraphique) {
   useEffect(() => {
     const el = boite.current;
     if (!el || calme || cfg.apparition === false || typeof IntersectionObserver === "undefined") {
-      // « Réduire les animations » n'est connu qu'après le premier rendu : une
+      // « Réduire les animations » n’est connu qu’après le premier rendu : une
       // apparition déjà commencée doit alors laisser place au graphique entier.
       setProg(null);
       setIntroFinie(true);
@@ -133,7 +133,7 @@ export function GraphiqueEcole(cfg: ConfigGraphique) {
     }, { threshold: 0.25 });
     io.observe(el);
     return () => { io.disconnect(); cancelAnimationFrame(raf); };
-    // Une seule apparition, au premier passage à l'écran.
+    // Une seule apparition, au premier passage à l’écran.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calme, rejeu]);
 
@@ -169,7 +169,7 @@ export function GraphiqueEcole(cfg: ConfigGraphique) {
     return { moy, bol, r, m };
   }, [closes, cfg.moyennes, cfg.bollinger, panneaux]);
 
-  // L'échelle couvre TOUTE la série, visible ou non : quand le temps avance,
+  // L’échelle couvre TOUTE la série, visible ou non : quand le temps avance,
   // le graphique ne saute pas, et la place de la suite est déjà là.
   const echelle = useMemo(() => {
     let lo = Infinity, hi = -Infinity;
@@ -182,7 +182,7 @@ export function GraphiqueEcole(cfg: ConfigGraphique) {
     return { lo: lo - pad, hi: hi + pad };
   }, [bougies, ind, cfg.niveaux, cfg.zones]);
 
-  // Le même nombre de décimales sur tout l'axe, d'après l'écart entre deux graduations.
+  // Le même nombre de décimales sur tout l’axe, d’après l’écart entre deux graduations.
   const grads = graduations(echelle.lo, echelle.hi);
   const pasAxe = grads.length > 1 ? grads[1] - grads[0] : 1;
   // Assez de décimales pour écrire le pas exactement : 2,5 en demande une.
@@ -211,7 +211,7 @@ export function GraphiqueEcole(cfg: ConfigGraphique) {
   const corps = Math.max(1.2, slot * 0.64);
   const finX = x(fin) + slot / 2;
   const finXCfg = x(finCfg) + slot / 2;
-  // Un élément après l'autre, sans faire attendre plus de quelques secondes.
+  // Un élément après l’autre, sans faire attendre plus de quelques secondes.
   const nbZones = (cfg.zones ?? []).length, nbNiveaux = (cfg.niveaux ?? []).length;
   const delai = (k: number) => `${Math.min(k * 0.6, 2.4)}s`;
   // Le bord du balayage, en pixels, et ce qui est déjà passé dessous.
@@ -280,7 +280,7 @@ export function GraphiqueEcole(cfg: ConfigGraphique) {
           </g>
         ))}
 
-        {/* Zones et niveaux d'abord : sous le prix */}
+        {/* Zones et niveaux d’abord : sous le prix */}
         {introFinie && (cfg.zones ?? []).map((z, k) => (
           <g key={`${rejeu}z${z.i0}-${z.i1}-${z.p0}-${z.p1}-${z.label ?? ""}`} className="ge-fondu" style={{ animationDelay: delai(k) }}>
             <rect x={x(z.i0) - slot / 2} width={Math.max(1, x(z.i1) - x(z.i0) + slot)} y={y(Math.max(z.p0, z.p1))}
@@ -460,8 +460,8 @@ export function GraphiqueEcole(cfg: ConfigGraphique) {
           {introFinie && prog == null && (
             <button type="button" onClick={() => setRejeu((r) => r + 1)}
               className="rounded-[8px] px-2 py-1 text-[0.82rem] font-medium underline decoration-[color:var(--cap-ambre)] decoration-2 underline-offset-4 transition-colors hover:bg-[color:var(--cap-surface-2)]"
-              style={{ color: "var(--cap-ink-2)" }} aria-label="Revoir l'animation du graphique">
-              Revoir l&apos;animation
+              style={{ color: "var(--cap-ink-2)" }} aria-label="Revoir l’animation du graphique">
+              Revoir l’animation
             </button>
           )}
         </div>

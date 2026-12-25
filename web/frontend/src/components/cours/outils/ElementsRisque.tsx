@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fmt } from "@/lib/cours/marche";
 import { useAnimationsEnabled, useMouvementReduit } from "@/components/design-system";
 
-/** Vrai quand il ne faut pas animer : réglage de l'appareil, ou animations coupées sur le site. */
+/** Vrai quand il ne faut pas animer : réglage de l’appareil, ou animations coupées sur le site. */
 export function useCalme(): boolean {
   const reduit = useMouvementReduit();
   const [on] = useAnimationsEnabled();
@@ -14,7 +14,7 @@ export function useCalme(): boolean {
 /**
  * Les petites pièces communes aux outils des leçons sur le risque (7, 19 à
  * 22) : boutons, sélecteur, curseur, champ chiffré, lignes de résultat, et
- * l'écriture des montants à la française.
+ * l’écriture des montants à la française.
  */
 
 // ── Les nombres ────────────────────────────────────────────────────────────
@@ -54,9 +54,9 @@ export function lireNombre(s: string): number | null {
   return Number.isFinite(v) ? v : null;
 }
 
-// ── La largeur d'un dessin ─────────────────────────────────────────────────
+// ── La largeur d’un dessin ─────────────────────────────────────────────────
 
-/** La largeur réelle d'une boîte, pour dessiner un SVG à l'échelle 1 (textes lisibles sur téléphone). */
+/** La largeur réelle d’une boîte, pour dessiner un SVG à l’échelle 1 (textes lisibles sur téléphone). */
 export function useLargeur(defaut = 640) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [w, setW] = useState(defaut);
@@ -94,7 +94,7 @@ export function BoutonLien({ onClick, disabled, children }: { onClick: () => voi
   );
 }
 
-// ── Le sélecteur : un trait ambre sous l'option choisie ────────────────────
+// ── Le sélecteur : un trait ambre sous l’option choisie ────────────────────
 
 export function Choix<T extends string | number>({ label, options, valeur, onChange }: {
   label: string;
@@ -173,7 +173,7 @@ export function ChampNombre({ label, valeur, onChange, suffixe, largeur = "6.5re
   );
 }
 
-// ── Les lignes d'un résultat ───────────────────────────────────────────────
+// ── Les lignes d’un résultat ───────────────────────────────────────────────
 
 export function Lignes({ children }: { children: ReactNode }) {
   return <dl className="divide-y" style={{ borderColor: "var(--cap-line)" }}>{children}</dl>;
@@ -189,12 +189,12 @@ export function Ligne({ label, valeur, fort, couleur }: { label: ReactNode; vale
   );
 }
 
-/** Un chiffre mis en avant dans une phrase, surligné d'ambre. */
+/** Un chiffre mis en avant dans une phrase, surligné d’ambre. */
 export function Chiffre({ children }: { children: ReactNode }) {
   return <span className="cap-chiffre">{children}</span>;
 }
 
-/** La phrase qui commente le résultat : lue à voix haute par les lecteurs d'écran. */
+/** La phrase qui commente le résultat : lue à voix haute par les lecteurs d’écran. */
 export function Verdict({ children, ton = "neutre" }: { children: ReactNode; ton?: "neutre" | "bien" | "mal" }) {
   const c = ton === "bien" ? "var(--cap-up)" : ton === "mal" ? "var(--cap-down)" : "var(--cap-ink)";
   return (
@@ -214,8 +214,8 @@ export function Etiquette({ children }: { children: ReactNode }) {
 export type Instrument = "eurusd" | "or";
 
 export const INSTRUMENTS: Record<Instrument, { nom: string; unite: string; unites: string; parLot: number; explication: string }> = {
-  eurusd: { nom: "Euro-dollar", unite: "pip", unites: "pips", parLot: 10, explication: "Sur l'euro-dollar, un pip vaut 10 $ pour un lot." },
-  or: { nom: "Or", unite: "dollar", unites: "dollars", parLot: 100, explication: "Sur l'or, un lot vaut 100 onces : 1 $ de mouvement vaut 100 $ pour un lot." },
+  eurusd: { nom: "Euro-dollar", unite: "pip", unites: "pips", parLot: 10, explication: "Sur l’euro-dollar, un pip vaut 10 $ pour un lot." },
+  or: { nom: "Or", unite: "dollar", unites: "dollars", parLot: 100, explication: "Sur l’or, un lot vaut 100 onces : 1 $ de mouvement vaut 100 $ pour un lot." },
 };
 
 /** Les trois étapes : le risque en argent, le stop, la valeur par lot ; puis la taille, arrondie vers le bas. */

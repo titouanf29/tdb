@@ -9,22 +9,11 @@ import { settingsAPI, UserSettings } from "./api";
 import { useAuth } from "./AuthContext";
 
 export type Currency = "USD" | "EUR";
-export type Theme = "dark" | "light";
-export type AccentColor = "blue" | "purple" | "teal" | "orange" | "pink";
-// How often the "welcome back" recap may appear
-export type RecapFrequency = "off" | "always" | "daily" | "weekly";
-
-export const RECAP_MIN_GAP_MINUTES: Record<Exclude<RecapFrequency, "off">, number> = {
-  always: 30, daily: 1440, weekly: 10080,
-};
 
 // ── Allowed values — every cached and every remote value is validated against
 //    these before it is adopted into state (an out-of-range value would be
 //    rejected by the backend's PUT and would break the UI's selection state).
 export const CURRENCIES     = ["EUR", "USD"] as const;
-export const THEMES         = ["dark", "light"] as const;
-export const ACCENT_COLORS  = ["blue", "purple", "teal", "orange", "pink"] as const;
-export const RECAP_OPTIONS  = ["off", "always", "daily", "weekly"] as const;
 export const TRADING_STYLES = ["scalp", "day", "swing", "long"] as const;
 export const RISK_LEVELS    = ["conservative", "moderate", "aggressive", "very_aggressive"] as const;
 export const LEVERAGES      = ["1", "2", "5", "10"] as const;
@@ -53,16 +42,11 @@ function frais(v: unknown): string {
   return Number.isFinite(n) && n >= 0 && n <= 50 ? String(n) : "0";
 }
 
-/* L'accent n'est plus appliqué (voir plus bas) ; la clé reste dans les
- * réglages enregistrés, dont dépend l'énumération du serveur. */
 export interface Settings {
   currency: Currency;
   tradingStyle: string;
   riskLevel: string;
   defaultLeverage: string;
-  theme: Theme;
-  accentColor: AccentColor;
-  recapFrequency: RecapFrequency;
   /** Maps to the server column `notifications_enabled`. */
   priceAlertsEnabled: boolean;
   /** Le courtier réel : le formulaire d'ordre passe les trades comme lui. */
@@ -78,15 +62,6 @@ interface SettingsContextType {
   isLoaded: boolean;
   /** Optimistic write + server reconcile. Rolls back and REJECTS on failure. */
   saveSettings: (patch: Partial<Settings>) => Promise<void>;
-  // Legacy fire-and-forget setters, kept for existing call sites.
-  setCurrency: (currency: Currency) => void;
-  setTradingStyle: (style: string) => void;
-  setRiskLevel: (level: string) => void;
-  setDefaultLeverage: (leverage: string) => void;
-  setTheme: (theme: Theme) => void;
-  setAccentColor: (color: AccentColor) => void;
-  setRecapFrequency: (f: RecapFrequency) => void;
-  updateSettings: (updates: Partial<Settings>) => void;
   /** Live EUR/USD used to display USD-quoted assets in euros. */
   eurUsd: number;
 }
@@ -96,9 +71,6 @@ const defaultSettings: Settings = {
   tradingStyle: "swing",
   riskLevel: "moderate",
   defaultLeverage: "1",
-  theme: "dark",
-  accentColor: "blue",
-  recapFrequency: "always",
   priceAlertsEnabled: true,
   broker: "none",
   orderMode: "cfd",
@@ -124,9 +96,6 @@ function fromApi(remote: Partial<UserSettings> | undefined | null): Partial<Sett
   if (remote.trading_style !== undefined)   out.tradingStyle    = pick(remote.trading_style, TRADING_STYLES, defaultSettings.tradingStyle as typeof TRADING_STYLES[number]);
   if (remote.risk_level !== undefined)      out.riskLevel       = pick(remote.risk_level, RISK_LEVELS, defaultSettings.riskLevel as typeof RISK_LEVELS[number]);
   if (remote.default_leverage !== undefined) out.defaultLeverage = pick(remote.default_leverage, LEVERAGES, defaultSettings.defaultLeverage as typeof LEVERAGES[number]);
-  if (remote.theme !== undefined)           out.theme           = pick(remote.theme, THEMES, defaultSettings.theme);
-  if (remote.accent_color !== undefined)    out.accentColor     = pick(remote.accent_color, ACCENT_COLORS, defaultSettings.accentColor);
-  if (remote.recap_frequency !== undefined) out.recapFrequency  = pick(remote.recap_frequency, RECAP_OPTIONS, defaultSettings.recapFrequency);
   if (remote.notifications_enabled !== undefined) out.priceAlertsEnabled = !!remote.notifications_enabled;
   if (remote.broker !== undefined)          out.broker          = pick(remote.broker, BROKERS, defaultSettings.broker);
   if (remote.order_mode !== undefined)      out.orderMode       = pick(remote.order_mode, ORDER_MODES, defaultSettings.orderMode);
@@ -141,9 +110,6 @@ function toApi(patch: Partial<Settings>): Partial<UserSettings> {
   if (patch.tradingStyle !== undefined)       out.trading_style = patch.tradingStyle;
   if (patch.riskLevel !== undefined)          out.risk_level = patch.riskLevel;
   if (patch.defaultLeverage !== undefined)    out.default_leverage = patch.defaultLeverage;
-  if (patch.theme !== undefined)              out.theme = patch.theme;
-  if (patch.accentColor !== undefined)        out.accent_color = patch.accentColor;
-  if (patch.recapFrequency !== undefined)     out.recap_frequency = patch.recapFrequency;
   if (patch.priceAlertsEnabled !== undefined) out.notifications_enabled = patch.priceAlertsEnabled;
   if (patch.broker !== undefined)             out.broker = patch.broker;
   if (patch.orderMode !== undefined)          out.order_mode = patch.orderMode;
@@ -152,7 +118,7 @@ function toApi(patch: Partial<Settings>): Partial<UserSettings> {
 }
 
 /**
- * First-paint cache read — synchronous so theme/accent/currency never flash.
+ * First-paint cache read — synchronous so the currency never flashes.
  * A corrupted key is REPAIRED (removed) rather than allowed to throw: an
  * uncaught parse error here escapes to the root ErrorBoundary and bricks the
  * whole app with no code path that ever repairs it.
@@ -170,9 +136,6 @@ function readCache(): Settings {
       tradingStyle:    pick(c.tradingStyle, TRADING_STYLES, "swing"),
       riskLevel:       pick(c.riskLevel, RISK_LEVELS, "moderate"),
       defaultLeverage: pick(c.defaultLeverage, LEVERAGES, "1"),
-      theme:           pick(c.theme, THEMES, defaultSettings.theme),
-      accentColor:     pick(c.accentColor, ACCENT_COLORS, defaultSettings.accentColor),
-      recapFrequency:  pick(c.recapFrequency, RECAP_OPTIONS, defaultSettings.recapFrequency),
       priceAlertsEnabled: typeof c.priceAlertsEnabled === "boolean" ? c.priceAlertsEnabled : true,
       broker:          pick(c.broker, BROKERS, defaultSettings.broker),
       orderMode:       pick(c.orderMode, ORDER_MODES, defaultSettings.orderMode),
@@ -295,34 +258,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Legacy fire-and-forget setters — same write path, errors surfaced only in
-  // the console. New code should call saveSettings and render a SaveState.
-  const fireAndForget = useCallback((patch: Partial<Settings>) => {
-    saveSettings(patch).catch(() => { /* handled by the caller's own UI */ });
-  }, [saveSettings]);
-
-  const setCurrency        = useCallback((currency: Currency) => fireAndForget({ currency }), [fireAndForget]);
-  const setTradingStyle    = useCallback((tradingStyle: string) => fireAndForget({ tradingStyle }), [fireAndForget]);
-  const setRiskLevel       = useCallback((riskLevel: string) => fireAndForget({ riskLevel }), [fireAndForget]);
-  const setDefaultLeverage = useCallback((defaultLeverage: string) => fireAndForget({ defaultLeverage }), [fireAndForget]);
-  const setTheme           = useCallback((theme: Theme) => fireAndForget({ theme }), [fireAndForget]);
-  const setAccentColor     = useCallback((accentColor: AccentColor) => fireAndForget({ accentColor }), [fireAndForget]);
-  const setRecapFrequency  = useCallback((recapFrequency: RecapFrequency) => fireAndForget({ recapFrequency }), [fireAndForget]);
-
-  const updateSettings = useCallback((updates: Partial<Settings>) => {
-    const patch: Partial<Settings> = {};
-    (Object.keys(updates) as (keyof Settings)[]).forEach((k) => {
-      if (updates[k] !== undefined) (patch as Record<string, unknown>)[k] = updates[k];
-    });
-    fireAndForget(patch);
-  }, [fireAndForget]);
-
-  const contextValue = useMemo(() => ({
-    settings, isLoaded, saveSettings, eurUsd,
-    setCurrency, setTradingStyle, setRiskLevel,
-    setDefaultLeverage, setTheme, setAccentColor, setRecapFrequency, updateSettings,
-  }), [settings, isLoaded, saveSettings, eurUsd, setCurrency, setTradingStyle, setRiskLevel,
-      setDefaultLeverage, setTheme, setAccentColor, setRecapFrequency, updateSettings]);
+  const contextValue = useMemo(() => ({ settings, isLoaded, saveSettings, eurUsd }), [settings, isLoaded, saveSettings, eurUsd]);
 
   return (
     <SettingsContext.Provider value={contextValue}>
@@ -460,7 +396,7 @@ export function useFormatPrice() {
  * fr(1.6666, 1) -> « 1,7 ».  fr(1000.5, 2) -> « 1 000,50 ».
  */
 export function fr(value: number, decimals = 2): string {
-  if (!Number.isFinite(value)) return "—";
+  if (!Number.isFinite(value)) return "n.d.";
   return value.toLocaleString("fr-FR", {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,

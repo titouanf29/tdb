@@ -314,7 +314,7 @@ export function Intentions({
             onClick={derniere ? enregistrer : () => setEtape((e) => e + 1)}
             disabled={envoi}
           >
-            {envoi ? <Loader2 className="h-5 w-5 animate-spin" /> : derniere ? "Enregistrer" : "Suivant"}
+            {envoi ? <><Loader2 className="h-5 w-5 animate-spin" aria-hidden /><span className="sr-only">Enregistrement en cours</span></> : derniere ? "Enregistrer" : "Suivant"}
           </Button>
         </div>
       </div>

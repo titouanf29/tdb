@@ -1,26 +1,26 @@
 /**
- * La structure d'une tendance : sommets et creux successifs.
+ * La structure d’une tendance : sommets et creux successifs.
  *
- * C'est le seul « schéma à poser sur un graphique » qui tienne debout, et il
- * vaut la peine de dire pourquoi. Une tendance haussière n'est pas « ça
- * monte » : c'est une suite de sommets plus hauts ET de creux plus hauts.
- * Cette phrase n'est pas une prédiction, c'est une DÉFINITION — elle décrit
+ * C’est le seul « schéma à poser sur un graphique » qui tienne debout, et il
+ * vaut la peine de dire pourquoi. Une tendance haussière n’est pas « ça
+ * monte » : c’est une suite de sommets plus hauts ET de creux plus hauts.
+ * Cette phrase n’est pas une prédiction, c’est une DÉFINITION — elle décrit
  * ce que le prix a déjà fait, et elle se vérifie mécaniquement sur les
  * données. Rien à croire.
  *
- * C'est ce qui la sépare des figures qu'on voit passer sur les réseaux —
+ * C’est ce qui la sépare des figures qu’on voit passer sur les réseaux —
  * épaule-tête-épaule, drapeaux, triangles, grilles de Gann. Celles-là
  * prétendent dire ce qui VA se passer, et la littérature qui a tenté de les
- * tester ne leur trouve pas d'avantage stable une fois les frais déduits.
- * Nous n'en dessinons aucune.
+ * tester ne leur trouve pas d’avantage stable une fois les frais déduits.
+ * Nous n’en dessinons aucune.
  *
  * Ce module ne dit donc que trois choses, toutes vérifiables :
  *   - où sont les sommets et les creux marquants ;
  *   - si leur suite monte, descend, ou ne dit rien ;
- *   - à partir de quel prix la structure observée cesse d'être vraie.
+ *   - à partir de quel prix la structure observée cesse d’être vraie.
  *
- * Ce dernier point est le plus utile, et c'est celui que les vidéos oublient :
- * une lecture qui ne dit pas ce qui l'invalide n'est pas une lecture.
+ * Ce dernier point est le plus utile, et c’est celui que les vidéos oublient :
+ * une lecture qui ne dit pas ce qui l’invalide n’est pas une lecture.
  */
 
 export interface Bar {
@@ -45,7 +45,7 @@ export interface Structure {
   swings: Swing[];
   /** Le prix sous (ou au-dessus) duquel la structure observée est cassée. */
   invalidation: number | null;
-  /** Une phrase, en français, qui dit ce qu'on voit et ce qui l'annulerait. */
+  /** Une phrase, en français, qui dit ce qu’on voit et ce qui l’annulerait. */
   sentence: string;
 }
 
@@ -53,9 +53,9 @@ export interface Structure {
  * Les points pivots, à la fractale.
  *
  * Un sommet est une bougie dont le plus haut domine les `k` bougies de
- * chaque côté. `k` s'adapte à la longueur de la série : sur 60 bougies un
+ * chaque côté. `k` s’adapte à la longueur de la série : sur 60 bougies un
  * voisinage de 2 donne une vingtaine de pivots — du bruit, pas une
- * structure. L'objectif est d'en retenir une poignée, ceux qu'un œil humain
+ * structure. L’objectif est d’en retenir une poignée, ceux qu’un œil humain
  * désignerait.
  */
 export function findSwings(bars: Bar[], k?: number): Swing[] {
@@ -105,7 +105,7 @@ export function readStructure(bars: Bar[]): Structure {
       swings,
       invalidation: null,
       sentence:
-        "Pas assez de sommets et de creux marqués sur cette période pour lire une structure. Élargissez l'horizon.",
+        "Pas assez de sommets et de creux marqués sur cette période pour lire une structure. Élargissez l’horizon.",
     };
   }
 
@@ -116,8 +116,8 @@ export function readStructure(bars: Bar[]): Structure {
   const higherLows = l1.price > l0.price;
   const lowerHighs = h1.price < h0.price;
   const lowerLows = l1.price < l0.price;
-  // LA RÈGLE, APPLIQUÉE AU PRÉSENT. « Elle cesse d'être vraie si le prix
-  // repasse sous 208,93 » s'affichait sous un cours à 187,59 : la règle était
+  // LA RÈGLE, APPLIQUÉE AU PRÉSENT. « Elle cesse d’être vraie si le prix
+  // repasse sous 208,93 » s’affichait sous un cours à 187,59 : la règle était
   // écrite au futur, jamais confrontée à la dernière bougie.
   const dernier = bars[bars.length - 1]?.close;
 
@@ -131,7 +131,7 @@ export function readStructure(bars: Bar[]): Structure {
         ? `Sommets et creux de plus en plus hauts, mais la structure haussière est ROMPUE : ` +
           `le prix est repassé sous ${fmt(l1.price)}, le dernier creux.`
         : `Sommets et creux de plus en plus hauts : structure haussière. ` +
-          `Elle cesse d'être vraie si le prix repasse sous ${fmt(l1.price)}, le dernier creux.`,
+          `Elle cesse d’être vraie si le prix repasse sous ${fmt(l1.price)}, le dernier creux.`,
     };
   }
   if (lowerHighs && lowerLows) {
@@ -144,7 +144,7 @@ export function readStructure(bars: Bar[]): Structure {
         ? `Sommets et creux de plus en plus bas, mais la structure baissière est ROMPUE : ` +
           `le prix est repassé au-dessus de ${fmt(h1.price)}, le dernier sommet.`
         : `Sommets et creux de plus en plus bas : structure baissière. ` +
-          `Elle cesse d'être vraie si le prix repasse au-dessus de ${fmt(h1.price)}, le dernier sommet.`,
+          `Elle cesse d’être vraie si le prix repasse au-dessus de ${fmt(h1.price)}, le dernier sommet.`,
     };
   }
 
@@ -155,8 +155,8 @@ export function readStructure(bars: Bar[]): Structure {
     invalidation: null,
     sentence:
       `Les sommets ${higherHighs ? "montent" : "descendent"} mais les creux ` +
-      `${higherLows ? "montent" : "descendent"} : la structure n'est ni franchement ` +
-      `haussière ni franchement baissière. C'est le cas le plus courant, et le moins exploitable.`,
+      `${higherLows ? "montent" : "descendent"} : la structure n’est ni franchement ` +
+      `haussière ni franchement baissière. C’est le cas le plus courant, et le moins exploitable.`,
   };
 }
 

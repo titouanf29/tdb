@@ -64,7 +64,7 @@ export function CurseurSignal({ label, valeur, min, max, pas = 1, onChange, ecri
 }
 
 /**
- * Un choix entre quelques options : l'option choisie est soulignée d'ambre
+ * Un choix entre quelques options : l’option choisie est soulignée d’ambre
  * (ou de vert / rouge une fois corrigée).
  */
 export function ChoixSignal({ options, valeur, onChange, etat, label, disabled }: {
@@ -94,7 +94,7 @@ export function ChoixSignal({ options, valeur, onChange, etat, label, disabled }
   );
 }
 
-/** Le texte de retour d'un exercice, annoncé aux lecteurs d'écran. */
+/** Le texte de retour d’un exercice, annoncé aux lecteurs d’écran. */
 export function RetourSignal({ children, ton, className = "" }: { children: ReactNode; ton?: "juste" | "faux" | null; className?: string }) {
   return (
     <p aria-live="polite" className={`min-w-0 text-[0.98rem] leading-relaxed ${className}`}
@@ -119,7 +119,7 @@ export function ChiffreSignal({ label, valeur, couleur, fort }: { label: string;
   );
 }
 
-/** La largeur d'un conteneur, pour dessiner un SVG à la bonne taille. */
+/** La largeur d’un conteneur, pour dessiner un SVG à la bonne taille. */
 export function useLargeurSignal(init = 560) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [w, setW] = useState(init);
@@ -138,7 +138,7 @@ export function nf(x: number, d = 0): string {
   return x.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 
-/** Vrai quand rien ne doit bouger : l'appareil demande moins d'animations, ou le site les a coupées. */
+/** Vrai quand rien ne doit bouger : l’appareil demande moins d’animations, ou le site les a coupées. */
 export function useCalmeSignal(): boolean {
   const reduit = useMouvementReduit();
   const [animOn] = useAnimationsEnabled();

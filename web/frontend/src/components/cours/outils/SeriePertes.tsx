@@ -6,7 +6,7 @@ import { Bouton, BoutonLien, Choix, Ligne, Lignes, Verdict, pct, usd, useLargeur
 
 /**
  * Dix pertes de suite : à 1 % du capital par trade, puis à un risque plus
- * gros. La courbe du capital, et surtout le gain qu'il faut ensuite pour
+ * gros. La courbe du capital, et surtout le gain qu’il faut ensuite pour
  * revenir au point de départ.
  */
 export function SeriePertes({ capital = 2000 }: { capital?: number }) {
@@ -95,7 +95,7 @@ export function SeriePertes({ capital = 2000 }: { capital?: number }) {
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         <Bouton onClick={uneDePlus} disabled={k >= 10}>Une perte de plus</Bouton>
-        {k < 10 && <BoutonLien onClick={toutes}>Les dix d'un coup</BoutonLien>}
+        {k < 10 && <BoutonLien onClick={toutes}>Les dix d’un coup</BoutonLien>}
         {k > 0 && <BoutonLien onClick={recommencer}>Recommencer</BoutonLien>}
       </div>
     </div>

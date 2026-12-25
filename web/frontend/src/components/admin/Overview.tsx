@@ -23,7 +23,7 @@ function construireAlertes(d: Aujourdhui, ia: AdminAIHealth | null): Alerte[] {
   // c'est le réglage qu'on oublie d'avoir activé.
   if (d.site.maintenance) out.push({ cle: "maintenance", urgent: true, titre: "Le site est en maintenance", detail: "Personne d’autre que vous ne peut entrer.", vers: "operations" });
   const m = d.messages.sans_reponse;
-  if (m > 0) out.push({ cle: "messages", titre: `${pluriel(m, "personne attend", "personnes attendent")} votre réponse`, detail: "Elles vous ont écrit.", vers: "support" });
+  if (m > 0) out.push({ cle: "messages", titre: `${pluriel(m, "personne attend", "personnes attendent")} votre réponse`, detail: m > 1 ? "Elles vous ont écrit." : "Elle vous a écrit.", vers: "support" });
   const s = d.signalements.a_traiter;
   if (s > 0) out.push({ cle: "signalements", titre: `${pluriel(s, "message signalé", "messages signalés")} dans la communauté`, detail: "À garder, à masquer ou à supprimer.", vers: "support" });
   if (d.actifs_demandes > 0) out.push({ cle: "actifs", titre: pluriel(d.actifs_demandes, "actif demandé", "actifs demandés"), detail: "Des gens cherchent un actif absent du site.", vers: "support" });

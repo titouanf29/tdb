@@ -5,15 +5,15 @@ import { Clock } from "lucide-react";
 import { Choix, Curseur, Etiquette, heureTexte, Lien, maintenantParis, useAnimer } from "./ElementsMarches";
 
 /**
- * L'horloge des sessions : une journée de 24 heures, heure de Paris, avec les
+ * L’horloge des sessions : une journée de 24 heures, heure de Paris, avec les
  * trois grandes places du forex en anneaux. On choisit une heure, un jour,
- * l'hiver ou l'été (ou l'heure réelle), et l'outil dit ce qu'on peut attendre
+ * l’hiver ou l’été (ou l’heure réelle), et l’outil dit ce qu’on peut attendre
  * du marché à ce moment-là.
  *
- * Les sessions sont décrites dans l'heure locale de chaque ville (Tokyo 9 h à
+ * Les sessions sont décrites dans l’heure locale de chaque ville (Tokyo 9 h à
  * 18 h, Londres 8 h à 17 h, New York 8 h à 17 h), puis converties en heure de
- * Paris : les changements d'heure (et les semaines où l'Europe et les
- * États-Unis ne sont pas d'accord) se calculent tout seuls.
+ * Paris : les changements d’heure (et les semaines où l’Europe et les
+ * États-Unis ne sont pas d’accord) se calculent tout seuls.
  */
 
 type Jour = "semaine" | "vendredi" | "samedi" | "dimanche";
@@ -41,21 +41,21 @@ function attente(jour: Jour, h: number, s: ReturnType<typeof sessions>): { titre
   const { tokyo, londres, newYork, fermeture } = s;
   const wallStreet = heureTexte(newYork[0] + 1.5);
   if (jour === "samedi") return { titre: "Le forex est fermé", niveau: 0, texte: "Le samedi, personne ne cote les devises : pas de prix, pas de trade. Seules les cryptos continuent. Ce qui se passe dans le monde ce week-end se verra à la réouverture." };
-  if (jour === "dimanche" && h < fermeture) return { titre: "Encore fermé", niveau: 0, texte: `Le forex rouvre dimanche vers ${heureTexte(fermeture)}, heure de Paris, quand l'Asie-Pacifique (Sydney, Wellington) commence sa semaine.` };
-  if (jour === "vendredi" && h >= fermeture) return { titre: "La semaine est finie", niveau: 0, texte: `New York a fermé vers ${heureTexte(fermeture)} : le forex aussi, jusqu'à dimanche soir. Une position gardée tout le week-end ne peut pas être coupée avant la réouverture.` };
-  if (jour === "dimanche") return { titre: "La réouverture", niveau: 1, texte: "Peu de monde est déjà là : les spreads sont souvent larges, et le prix peut repartir d'un autre niveau que vendredi soir (un écart, ou gap), si une nouvelle est tombée pendant le week-end." };
-  const vendredi = jour === "vendredi" ? " Le vendredi, beaucoup ferment leurs positions avant le week-end : le mouvement peut s'essouffler plus tôt." : "";
+  if (jour === "dimanche" && h < fermeture) return { titre: "Encore fermé", niveau: 0, texte: `Le forex rouvre dimanche vers ${heureTexte(fermeture)}, heure de Paris, quand l’Asie-Pacifique (Sydney, Wellington) commence sa semaine.` };
+  if (jour === "vendredi" && h >= fermeture) return { titre: "La semaine est finie", niveau: 0, texte: `New York a fermé vers ${heureTexte(fermeture)} : le forex aussi, jusqu’à dimanche soir. Une position gardée tout le week-end ne peut pas être coupée avant la réouverture.` };
+  if (jour === "dimanche") return { titre: "La réouverture", niveau: 1, texte: "Peu de monde est déjà là : les spreads sont souvent larges, et le prix peut repartir d’un autre niveau que vendredi soir (un écart, ou gap), si une nouvelle est tombée pendant le week-end." };
+  const vendredi = jour === "vendredi" ? " Le vendredi, beaucoup ferment leurs positions avant le week-end : le mouvement peut s’essouffler plus tôt." : "";
 
-  if (h >= fermeture || h < tokyo[0]) return { titre: "Le creux entre deux journées", niveau: 1, texte: "New York vient de fermer et Tokyo n'a pas encore ouvert. C'est le moment le plus creux : peu d'ordres, peu de liquidité, et le spread grandit souvent. C'est aussi l'heure où le courtier compte les frais de nuit (le swap)." };
+  if (h >= fermeture || h < tokyo[0]) return { titre: "Le creux entre deux journées", niveau: 1, texte: "New York vient de fermer et Tokyo n’a pas encore ouvert. C’est le moment le plus creux : peu d’ordres, peu de liquidité, et le spread grandit souvent. C’est aussi l’heure où le courtier compte les frais de nuit (le swap)." };
   if (dans(h, londres) && dans(h, newYork)) {
-    if (h >= 14.25 && h < 15) return { titre: "14 h 30 : les chiffres américains", niveau: 4, texte: `Londres et New York sont ouverts ensemble, et c'est l'heure des grands chiffres américains (l'emploi, l'inflation). Le prix peut sauter de plusieurs dizaines de pips en une minute, et le spread s'élargir : c'est la leçon « Les annonces économiques ».${vendredi}` };
+    if (h >= 14.25 && h < 15) return { titre: "14 h 30 : les chiffres américains", niveau: 4, texte: `Londres et New York sont ouverts ensemble, et c’est l’heure des grands chiffres américains (l’emploi, l’inflation). Le prix peut sauter de plusieurs dizaines de pips en une minute, et le spread s’élargir : c’est la leçon « Les annonces économiques ».${vendredi}` };
     return { titre: "Le chevauchement", niveau: 4, texte: `Londres et New York travaillent en même temps : le plus de monde, le plus de liquidité, et souvent les plus grands mouvements de la journée. Wall Street ouvre à ${wallStreet}.${vendredi}` };
   }
-  if (dans(h, tokyo) && dans(h, londres)) return { titre: "Londres ouvre", niveau: 3, texte: "La plus grande place du forex arrive pendant que Tokyo finit sa journée. Le volume grimpe d'un coup, et le prix sort souvent du petit couloir de la nuit." };
-  if (dans(h, tokyo)) return { titre: "La session asiatique", niveau: 2, texte: "Tokyo travaille, l'Europe dort. Le yen et le dollar australien bougent davantage ; pour l'euro-dollar, c'est souvent calme, dans un couloir étroit." };
-  if (dans(h, londres)) return { titre: "La matinée de Londres", niveau: 3, texte: "L'Europe est au travail : beaucoup d'échanges, des chiffres européens (souvent vers 10 h), des mouvements plus nets que la nuit." };
-  if (h < fermeture - 2) return { titre: "New York, seule", niveau: 2, texte: `Londres a fermé à 18 h : l'activité retombe peu à peu. Les actions américaines cotent encore jusqu'à ${heureTexte(newYork[0] + 8)}.${vendredi}` };
-  return { titre: "Le marché s'endort", niveau: 1, texte: `Les traders américains finissent leur journée : moins d'ordres, et un spread qui commence à grandir. New York ferme vers ${heureTexte(fermeture)}.${vendredi}` };
+  if (dans(h, tokyo) && dans(h, londres)) return { titre: "Londres ouvre", niveau: 3, texte: "La plus grande place du forex arrive pendant que Tokyo finit sa journée. Le volume grimpe d’un coup, et le prix sort souvent du petit couloir de la nuit." };
+  if (dans(h, tokyo)) return { titre: "La session asiatique", niveau: 2, texte: "Tokyo travaille, l’Europe dort. Le yen et le dollar australien bougent davantage ; pour l’euro-dollar, c’est souvent calme, dans un couloir étroit." };
+  if (dans(h, londres)) return { titre: "La matinée de Londres", niveau: 3, texte: "L’Europe est au travail : beaucoup d’échanges, des chiffres européens (souvent vers 10 h), des mouvements plus nets que la nuit." };
+  if (h < fermeture - 2) return { titre: "New York, seule", niveau: 2, texte: `Londres a fermé à 18 h : l’activité retombe peu à peu. Les actions américaines cotent encore jusqu’à ${heureTexte(newYork[0] + 8)}.${vendredi}` };
+  return { titre: "Le marché s’endort", niveau: 1, texte: `Les traders américains finissent leur journée : moins d’ordres, et un spread qui commence à grandir. New York ferme vers ${heureTexte(fermeture)}.${vendredi}` };
 }
 
 // ── Le dessin ──────────────────────────────────────────────────────────────
@@ -154,7 +154,7 @@ export function HorlogeSessions() {
             ))}
             {/* Le chevauchement */}
             <path d={arc(chev[0], chev[1], 140)} fill="none" stroke="var(--cap-ambre)" strokeWidth="3.5" strokeLinecap="round" />
-            {/* L'aiguille */}
+            {/* L’aiguille */}
             <g style={{ transform: `rotate(${(heure / 24) * 360}deg)`, transformOrigin: "150px 150px", transition: animer ? "transform .45s cubic-bezier(.3,.7,.3,1)" : undefined }}>
               <line x1={C} y1={C - 74} x2={C} y2={C - 146} stroke="var(--cap-ink)" strokeWidth="2" strokeLinecap="round" />
               <circle cx={C} cy={C - 146} r="4.5" fill="var(--cap-ambre)" stroke="var(--cap-surface)" strokeWidth="1.5" />
@@ -203,20 +203,20 @@ export function HorlogeSessions() {
       </div>
 
       <div className="mt-5 space-y-3">
-        <Curseur label="L'heure à Paris" min={0} max={23.75} step={0.25} valeur={heure} onChange={manuel(setHeure)} affiche={heureTexte(heure)} />
+        <Curseur label="L’heure à Paris" min={0} max={23.75} step={0.25} valeur={heure} onChange={manuel(setHeure)} affiche={heureTexte(heure)} />
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           <Choix label="Le jour" valeur={jour} onChange={manuel(setJour)} petit
             options={[{ v: "semaine", t: "Lundi à jeudi" }, { v: "vendredi", t: "Vendredi" }, { v: "samedi", t: "Samedi" }, { v: "dimanche", t: "Dimanche" }]} />
-          <Choix label="L'heure de Paris" valeur={reel ? null : saison} onChange={manuel(setSaison)} petit
+          <Choix label="L’heure de Paris" valeur={reel ? null : saison} onChange={manuel(setSaison)} petit
             options={[{ v: "hiver", t: "Hiver" }, { v: "ete", t: "Été" }]} />
         </div>
         <div className="flex flex-wrap items-center gap-x-4">
-          <Lien onClick={lireMaintenant}><Clock size={15} aria-hidden /> L&apos;heure réelle</Lien>
+          <Lien onClick={lireMaintenant}><Clock size={15} aria-hidden /> L’heure réelle</Lien>
           {reel && <Etiquette ambre>Heure réelle de Paris, mise à jour toutes les 30 secondes.</Etiquette>}
         </div>
         {reel && decale && (
           <p className="text-[0.95rem]" style={{ color: "var(--cap-ink-2)" }}>
-            En ce moment, l&apos;Europe et les États-Unis n&apos;ont pas changé d&apos;heure le même jour : pour Paris, New York ouvre et ferme <b>une heure plus tôt</b> que d&apos;habitude.
+            En ce moment, l’Europe et les États-Unis n’ont pas changé d’heure le même jour : pour Paris, New York ouvre et ferme <b>une heure plus tôt</b> que d’habitude.
           </p>
         )}
       </div>

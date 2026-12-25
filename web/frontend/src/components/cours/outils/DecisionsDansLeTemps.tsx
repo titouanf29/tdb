@@ -6,9 +6,9 @@ import { GraphiqueEcole, type ConfigGraphique } from "../GraphiqueEcole";
 import { BoutonLire, ChoixLire, FonduLire, RecommencerLire, RetourLire, useAnimLire } from "./ElementsLire";
 
 /**
- * Décider pendant que le temps avance : le graphique s'arrête à un moment
+ * Décider pendant que le temps avance : le graphique s’arrête à un moment
  * précis, on choisit (acheter, vendre, attendre, où placer le stop…), puis
- * la correction se dessine et le temps reprend jusqu'au moment suivant.
+ * la correction se dessine et le temps reprend jusqu’au moment suivant.
  */
 export interface EtapeDecision {
   jusqua: number;
@@ -17,7 +17,7 @@ export interface EtapeDecision {
   bonne: string;
   /** La correction (peut contenir <b>). */
   expliquer: string;
-  /** Ce qu'on dessine avec la correction, en plus du décor. */
+  /** Ce qu’on dessine avec la correction, en plus du décor. */
   dessin?: Omit<ConfigGraphique, "bougies">;
 }
 
@@ -35,7 +35,7 @@ export function DecisionsDansLeTemps({ bougies, decor, etapes, bilan }: {
   const r = rep[k];
   const fini = k === etapes.length - 1 && r != null;
 
-  // Le temps qui défile d'un arrêt à l'autre.
+  // Le temps qui défile d’un arrêt à l’autre.
   const [jusqua, setJusqua] = useState(e.jusqua);
   const prec = useRef(e.jusqua);
   useEffect(() => {

@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { Bouton, Choix, Chiffre, Curseur, Lien, Verdict, euros, nb, useCalme, useDefilement } from "./ElementsOrdres";
 
 /**
- * Leçon 36. Le tableau de bord d'un compte de 1 000 €, levier 30 : on règle la
+ * Leçon 36. Le tableau de bord d’un compte de 1 000 €, levier 30 : on règle la
  * taille, puis on fait reculer le prix. On voit, chiffre par chiffre, la marge
- * bloquée, la marge libre qui fond, le niveau de marge, l'appel de marge à
- * 100 % puis la clôture forcée à 50 %. Avec un stop, la perte s'arrête bien
+ * bloquée, la marge libre qui fond, le niveau de marge, l’appel de marge à
+ * 100 % puis la clôture forcée à 50 %. Avec un stop, la perte s’arrête bien
  * avant.
  */
 
@@ -60,7 +60,7 @@ export function TableauMarge() {
       </div>
       <div className="mt-1 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <Choix label="Votre protection" valeur={stop} onChange={(v) => changer(() => setStop(v))}
-          options={[{ v: "sans", t: "Sans stop" }, { v: "avec", t: "Un stop à 1 % sous l'entrée" }]} />
+          options={[{ v: "sans", t: "Sans stop" }, { v: "avec", t: "Un stop à 1 % sous l’entrée" }]} />
         <div className="flex flex-wrap items-center gap-x-3">
           {reculPc > 0 && !enCours && <Lien onClick={() => changer(() => setReculPc(0))}>Revenir au départ</Lien>}
           <Bouton disabled={enCours} onClick={() => { setJoue(true); setReculPc(0); setK(0); lancer(); }}>{enCours ? "Le prix recule…" : "Faire reculer le prix"}</Bouton>
@@ -112,13 +112,13 @@ export function TableauMarge() {
 
       <Verdict couleur={e.ferme === "courtier" || appel ? "var(--cap-down)" : e.ferme === "stop" ? "var(--cap-up)" : undefined}>
         {e.ferme === "stop"
-          ? <>Votre <b>stop</b> a fermé la position à 1 % sous l'entrée : <b>{euros(e.perte)}</b> de perte, et il vous reste {euros(e.valeur)}. Au moment de la sortie, le niveau de marge était encore à {nb(e.niveauAvant)} %, loin de l'appel de marge.</>
+          ? <>Votre <b>stop</b> a fermé la position à 1 % sous l’entrée : <b>{euros(e.perte)}</b> de perte, et il vous reste {euros(e.valeur)}. Au moment de la sortie, le niveau de marge était encore à {nb(e.niveauAvant)} %, loin de l’appel de marge.</>
           : e.ferme === "courtier"
             ? <><b>Clôture forcée.</b> À {nb(e.rCloture * 100, 1)} % de recul, le niveau de marge est tombé à 50 % : le courtier a fermé la position tout seul. Perte : <b>{euros(e.perte)}</b>. Il vous reste {euros(e.valeur)}, et la leçon.</>
             : appel
-              ? <><b>Appel de marge.</b> {position === 30000 && recul === 0 ? "Avec tout le levier, la marge prend tout le compte dès l'ouverture : la marge libre est à zéro, le niveau à 100 %. Le moindre recul, et vous êtes dessous." : `Plus de marge libre : vous ne pouvez plus rien ouvrir. Encore ${nb((e.rCloture - recul) * 100, 1)} % de recul, et ce sera la clôture forcée.`}</>
+              ? <><b>Appel de marge.</b> {position === 30000 && recul === 0 ? "Avec tout le levier, la marge prend tout le compte dès l’ouverture : la marge libre est à zéro, le niveau à 100 %. Le moindre recul, et vous êtes dessous." : `Plus de marge libre : vous ne pouvez plus rien ouvrir. Encore ${nb((e.rCloture - recul) * 100, 1)} % de recul, et ce sera la clôture forcée.`}</>
               : recul === 0
-                ? <>Position ouverte : la plateforme bloque <b>{euros(e.marge)}</b> de marge, il reste <b>{euros(e.libre)}</b> de marge libre. Niveau de marge : {nb(e.niveau ?? 0)} %. L'appel de marge viendrait à {nb(e.rAppel * 100, 1)} % de recul, la clôture forcée à {nb(e.rCloture * 100, 1)} %.</>
+                ? <>Position ouverte : la plateforme bloque <b>{euros(e.marge)}</b> de marge, il reste <b>{euros(e.libre)}</b> de marge libre. Niveau de marge : {nb(e.niveau ?? 0)} %. L’appel de marge viendrait à {nb(e.rAppel * 100, 1)} % de recul, la clôture forcée à {nb(e.rCloture * 100, 1)} %.</>
                 : <>Le prix a reculé de {nb(recul * 100, 1)} % : la perte de {euros(e.perte)} est prise sur la <b>marge libre</b>, qui fond à {euros(e.libre)}. La marge bloquée, elle, ne bouge pas.</>}
       </Verdict>
     </div>

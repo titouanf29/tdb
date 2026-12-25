@@ -33,10 +33,10 @@ export function QuelleFigure({ questions }: { questions: QuestionFigure[] }) {
           </p>
           <p className="mt-1">
             {score === questions.length
-              ? "Toutes reconnues. Gardez en tête qu'une figure reconnue n'est encore qu'une hypothèse : c'est la cassure qui la confirme."
+              ? "Toutes reconnues. Gardez en tête qu’une figure reconnue n’est encore qu’une hypothèse : c’est la cassure qui la confirme."
               : score >= questions.length - 2
-                ? "Presque tout. Revoyez celles qui vous ont échappé : regardez d'abord le nombre de sommets (ou de creux), puis leur hauteur."
-                : "Ce n'est pas encore automatique, et c'est normal. Reprenez les scènes de la leçon, puis réessayez : l'œil s'entraîne vite."}
+                ? "Presque tout. Revoyez celles qui vous ont échappé : regardez d’abord le nombre de sommets (ou de creux), puis leur hauteur."
+                : "Ce n’est pas encore automatique, et c’est normal. Reprenez les scènes de la leçon, puis réessayez : l’œil s’entraîne vite."}
           </p>
         </ResultatTenir>
         <div className="mt-3">
@@ -73,7 +73,7 @@ export function QuelleFigure({ questions }: { questions: QuestionFigure[] }) {
         <ResultatTenir className="min-w-0 flex-1">
           {repondu ? (
             <>
-              <b style={{ color: juste ? "var(--cap-up)" : "var(--cap-down)" }}>{juste ? "Juste." : `Non : c'est ${q.options[q.correct].toLowerCase()}.`}</b>{" "}
+              <b style={{ color: juste ? "var(--cap-up)" : "var(--cap-down)" }}>{juste ? "Juste." : `Non : c’est ${q.options[q.correct].toLowerCase()}.`}</b>{" "}
               <span dangerouslySetInnerHTML={{ __html: q.explication }} />
             </>
           ) : "Regardez le dessin du prix, puis choisissez son nom."}

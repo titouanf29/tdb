@@ -5,18 +5,18 @@ import { hasard } from "@/lib/cours/marche";
 import { Bouton, Choix, Chiffre, Curseur, Lien, Verdict, dollars, nb, useCalme, useDefilement, useLargeur } from "./ElementsOrdres";
 
 /**
- * Leçon 16. Le bid et l'ask de l'euro-dollar qui bougent, selon le moment de
- * la journée : le spread se resserre quand le marché est actif, s'élargit la
- * nuit, à l'ouverture du lundi et pendant une annonce. Ce que coûte un achat,
- * le seuil de rentabilité, et l'addition quand on multiplie les trades.
+ * Leçon 16. Le bid et l’ask de l’euro-dollar qui bougent, selon le moment de
+ * la journée : le spread se resserre quand le marché est actif, s’élargit la
+ * nuit, à l’ouverture du lundi et pendant une annonce. Ce que coûte un achat,
+ * le seuil de rentabilité, et l’addition quand on multiplie les trades.
  */
 
 type Moment = "actif" | "nuit" | "lundi" | "annonce";
 const MOMENTS: Record<Moment, { t: string; base: number; jeu: number; texte: string }> = {
-  actif: { t: "Londres et New York", base: 1, jeu: 0, texte: "Londres et New York sont ouverts ensemble : beaucoup d'acheteurs et de vendeurs, le spread est serré." },
-  nuit: { t: "La nuit", base: 3, jeu: 1, texte: "La nuit en Europe, peu de monde échange l'euro-dollar : l'écart s'élargit." },
+  actif: { t: "Londres et New York", base: 1, jeu: 0, texte: "Londres et New York sont ouverts ensemble : beaucoup d’acheteurs et de vendeurs, le spread est serré." },
+  nuit: { t: "La nuit", base: 3, jeu: 1, texte: "La nuit en Europe, peu de monde échange l’euro-dollar : l’écart s’élargit." },
   lundi: { t: "Ouverture du lundi", base: 5, jeu: 2, texte: "Le marché rouvre après le week-end : les premiers échanges sont rares, et le spread large." },
-  annonce: { t: "Pendant une annonce", base: 8, jeu: 7, texte: "Une annonce forte tombe : les teneurs de marché se protègent, le spread saute d'un instant à l'autre." },
+  annonce: { t: "Pendant une annonce", base: 8, jeu: 7, texte: "Une annonce forte tombe : les teneurs de marché se protègent, le spread saute d’un instant à l’autre." },
 };
 
 const px = (p: number) => nb(1.1 + p / 10000, 4);
@@ -70,8 +70,8 @@ export function SpreadVivant() {
       {calme && <div className="mt-1"><Lien onClick={() => setTic((t) => t + 1)}>Prix suivant</Lien></div>}
 
       <div className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-3">
-        <Chiffre label="Vous achetez 0,10 lot à l'ask" valeur={px(ask)} note="Et la position se compte au bid." />
-        <Chiffre label="Dès l'ouverture" valeur={`−${dollars(coutTrade)}`} couleur="var(--cap-down)" note={`${nb(spread)} pip${spread > 1 ? "s" : ""} × 1 $`} />
+        <Chiffre label="Vous achetez 0,10 lot à l’ask" valeur={px(ask)} note="Et la position se compte au bid." />
+        <Chiffre label="Dès l’ouverture" valeur={`−${dollars(coutTrade)}`} couleur="var(--cap-down)" note={`${nb(spread)} pip${spread > 1 ? "s" : ""} × 1 $`} />
         <Chiffre label="Seuil de rentabilité" valeur={px(ask)} note={`Le bid doit monter de ${nb(spread)} pip${spread > 1 ? "s" : ""} pour revenir à zéro.`} />
       </div>
 
@@ -79,7 +79,7 @@ export function SpreadVivant() {
         <Curseur label="Combien de trades par jour ?" min={1} max={50} step={1} valeur={trades} onChange={setTrades} affiche={`${nb(trades)} trade${trades > 1 ? "s" : ""}`} />
         <Verdict couleur={parJour * 20 >= 200 ? "var(--cap-down)" : undefined}>
           Avec ce spread, {nb(trades)} trade{trades > 1 ? "s" : ""} par jour coûtent <b>{dollars(parJour)}</b> par jour, soit <b>{dollars(parJour * 20)}</b> sur un mois de 20 jours de bourse
-          {parJour * 20 >= 200 ? <>, déjà {nb((parJour * 20) / 20)} % d'un compte de 2 000 $, avant le moindre gain.</> : "."}
+          {parJour * 20 >= 200 ? <>, déjà {nb((parJour * 20) / 20)} % d’un compte de 2 000 $, avant le moindre gain.</> : "."}
         </Verdict>
       </div>
     </div>
@@ -87,8 +87,8 @@ export function SpreadVivant() {
 }
 
 /**
- * Le piège du short : le graphique montre le bid, le short se rachète à l'ask.
- * Pendant l'annonce, le spread s'élargit, l'ask touche le stop alors que le
+ * Le piège du short : le graphique montre le bid, le short se rachète à l’ask.
+ * Pendant l’annonce, le spread s’élargit, l’ask touche le stop alors que le
  * graphique reste dessous.
  */
 const N = 40;
@@ -125,10 +125,10 @@ export function PiegeShort() {
 
   return (
     <div>
-      <Curseur label="Le spread au pire de l'annonce" min={1} max={12} step={1} valeur={ecart} onChange={setEcart} affiche={`${nb(ecart)} pip${ecart > 1 ? "s" : ""}`} />
+      <Curseur label="Le spread au pire de l’annonce" min={1} max={12} step={1} valeur={ecart} onChange={setEcart} affiche={`${nb(ecart)} pip${ecart > 1 ? "s" : ""}`} />
       <div ref={ref} className="mt-2 w-full">
         <svg viewBox={`0 0 ${w} ${H}`} width="100%" height={H} className="block" role="img"
-          aria-label="Le bid, que montre le graphique, et l'ask, au-dessus, pendant une annonce, avec le stop d'un short à 1,1020">
+          aria-label="Le bid, que montre le graphique, et l’ask, au-dessus, pendant une annonce, avec le stop d’un short à 1,1020">
           <rect x={x(ANNONCE[0]) - 4} y={8} width={x(ANNONCE[ANNONCE.length - 1]) - x(ANNONCE[0]) + 8} height={H - 16} fill="var(--cap-ink-3)" opacity="0.08" rx="4" />
           <text x={x(26)} y={22} textAnchor="middle" fontSize="11.5" fill="var(--cap-ink-3)">annonce</text>
           <line x1={G} x2={w - D} y1={y(STOP)} y2={y(STOP)} stroke="var(--cap-down)" strokeWidth="1.6" strokeDasharray="6 4" />
@@ -148,14 +148,14 @@ export function PiegeShort() {
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-x-8 gap-y-2">
           <Chiffre label="Plus haut du graphique (bid)" valeur={px(maxBid)} />
-          <Chiffre label="Plus haut de l'ask" valeur={px(Math.max(...ASK.slice(I0)))} couleur={sortie >= 0 ? "var(--cap-down)" : undefined} />
+          <Chiffre label="Plus haut de l’ask" valeur={px(Math.max(...ASK.slice(I0)))} couleur={sortie >= 0 ? "var(--cap-down)" : undefined} />
         </div>
-        <Bouton onClick={lancer} disabled={enCours}>{enCours ? "Le temps passe…" : "Rejouer l'annonce"}</Bouton>
+        <Bouton onClick={lancer} disabled={enCours}>{enCours ? "Le temps passe…" : "Rejouer l’annonce"}</Bouton>
       </div>
       <Verdict couleur={sortie >= 0 ? "var(--cap-down)" : "var(--cap-up)"}>
         {sortie >= 0
-          ? <>Le graphique n'est jamais monté au-dessus de <b>{px(maxBid)}</b>, à {nb(STOP - maxBid)} pips de votre stop. Mais l'ask a touché <b>1,1020</b> : votre short a été racheté, avec <b>20 pips de perte</b>. En regardant le graphique, vous ne comprendriez pas pourquoi.</>
-          : <>Avec un spread de {nb(ecart)} pip{ecart > 1 ? "s" : ""}, l'ask monte à {px(Math.max(...ASK.slice(I0)))} : le stop tient. Élargissez le spread pour voir ce qui se passe un vrai jour d'annonce.</>}
+          ? <>Le graphique n’est jamais monté au-dessus de <b>{px(maxBid)}</b>, à {nb(STOP - maxBid)} pips de votre stop. Mais l’ask a touché <b>1,1020</b> : votre short a été racheté, avec <b>20 pips de perte</b>. En regardant le graphique, vous ne comprendriez pas pourquoi.</>
+          : <>Avec un spread de {nb(ecart)} pip{ecart > 1 ? "s" : ""}, l’ask monte à {px(Math.max(...ASK.slice(I0)))} : le stop tient. Élargissez le spread pour voir ce qui se passe un vrai jour d’annonce.</>}
       </Verdict>
     </div>
   );

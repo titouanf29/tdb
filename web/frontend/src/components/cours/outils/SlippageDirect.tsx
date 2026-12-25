@@ -5,9 +5,9 @@ import { fmt } from "@/lib/cours/marche";
 import { Bouton, BoutonLien, Choix, Ligne, Lignes, Verdict, nb, usd, useCalme } from "./ElementsRisque";
 
 /**
- * Le slippage en direct. On achète 0,10 lot d'euro-dollar affiché à 1,1000,
+ * Le slippage en direct. On achète 0,10 lot d’euro-dollar affiché à 1,1000,
  * au calme ou pendant une annonce, au marché ou à cours limité. Entre le clic
- * et l'exécution, le prix bouge : on lit l'écart. Les chiffres sont tirés au
+ * et l’exécution, le prix bouge : on lit l’écart. Les chiffres sont tirés au
  * hasard, comme sur un vrai marché, et gardés dans un petit historique.
  */
 type Marche = "calme" | "annonce";
@@ -18,7 +18,7 @@ const DEMANDE = 1.1;
 const TAILLE = 0.1;
 
 function tirer(marche: Marche): number {
-  // L'écart en pips entre le prix affiché et le prix du moment où l'ordre arrive.
+  // L’écart en pips entre le prix affiché et le prix du moment où l’ordre arrive.
   if (marche === "calme") {
     const choix = [-0.2, -0.1, 0, 0, 0, 0, 0.1, 0.1, 0.2, 0.3];
     return choix[Math.floor(Math.random() * choix.length)];
@@ -54,7 +54,7 @@ export function SlippageDirect() {
   let avis = "";
   let ton: "neutre" | "bien" | "mal" = "neutre";
   if (dernier) {
-    if (!dernier.passe) { avis = `Le prix est passé à ${prix(dernier)}, au-dessus de votre limite de 1,1000 : l'ordre n'est pas exécuté. Il attend. Il passera si le prix revient à 1,1000 ou plus bas, peut-être jamais.`; }
+    if (!dernier.passe) { avis = `Le prix est passé à ${prix(dernier)}, au-dessus de votre limite de 1,1000 : l’ordre n’est pas exécuté. Il attend. Il passera si le prix revient à 1,1000 ou plus bas, peut-être jamais.`; }
     else if (dernier.ecart > 0) { avis = `Vous avez demandé 1,1000 et obtenu ${prix(dernier)} : ${ecrireEcart(dernier.ecart)} de slippage contre vous, soit ${usd(dernier.ecart * 10 * TAILLE, 2)} sur 0,10 lot.`; ton = "mal"; }
     else if (dernier.ecart < 0) { avis = `Obtenu ${prix(dernier)}, ${ecrireEcart(dernier.ecart)} mieux que demandé : un slippage en votre faveur, ${usd(-dernier.ecart * 10 * TAILLE, 2)} de gagnés. Ça arrive aussi.`; ton = "bien"; }
     else avis = "Obtenu 1,10000, exactement le prix demandé : pas de slippage.";
@@ -74,7 +74,7 @@ export function SlippageDirect() {
 
       <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div>
-          <p className="font-semibold" style={{ color: "var(--cap-ink-3)" }}>Prix affiché à l'achat</p>
+          <p className="font-semibold" style={{ color: "var(--cap-ink-3)" }}>Prix affiché à l’achat</p>
           <p className="text-[2rem] font-semibold leading-tight tabular-nums" style={{ fontFamily: "var(--cap-font-display)", color: "var(--cap-ink)" }}>1,1000</p>
         </div>
         <Bouton onClick={acheter} disabled={envoi}>{envoi ? "Ordre envoyé…" : "Acheter 0,10 lot"}</Bouton>
@@ -88,7 +88,7 @@ export function SlippageDirect() {
             couleur={dernier && dernier.passe ? (dernier.ecart > 0 ? "var(--cap-down)" : dernier.ecart < 0 ? "var(--cap-up)" : undefined) : undefined} />
         </Lignes>
         <div>
-          {avis ? <Verdict ton={ton}>{avis}</Verdict> : <Verdict>{envoi ? "Entre le clic et l'exécution, il se passe un instant…" : "Cliquez sur « Acheter » plusieurs fois, au calme puis pendant une annonce."}</Verdict>}
+          {avis ? <Verdict ton={ton}>{avis}</Verdict> : <Verdict>{envoi ? "Entre le clic et l’exécution, il se passe un instant…" : "Cliquez sur « Acheter » plusieurs fois, au calme puis pendant une annonce."}</Verdict>}
         </div>
       </div>
 
@@ -110,7 +110,7 @@ export function SlippageDirect() {
               En moyenne, sur vos ordres exécutés : {moyen > 0.05 ? `${ecrireEcart(moyen)} contre vous` : moyen < -0.05 ? `${ecrireEcart(moyen)} en votre faveur` : "presque rien"}.
             </p>
           )}
-          <div className="mt-1"><BoutonLien onClick={() => { setHisto([]); setDernier(null); }}>Effacer l'historique</BoutonLien></div>
+          <div className="mt-1"><BoutonLien onClick={() => { setHisto([]); setDernier(null); }}>Effacer l’historique</BoutonLien></div>
         </div>
       )}
     </div>

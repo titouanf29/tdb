@@ -5,15 +5,15 @@ import { rsi, type Bougie } from "@/lib/cours/marche";
 import { BoutonInd, LectureInd, MiniGraphe, RecommencerInd, nf, type PointMini, type TraitMini } from "./ElementsIndicateurs";
 
 /**
- * Repérer une divergence : on touche les deux sommets du prix que l'on veut
- * comparer, le RSI de chacun s'affiche, puis la correction trace les deux
+ * Repérer une divergence : on touche les deux sommets du prix que l’on veut
+ * comparer, le RSI de chacun s’affiche, puis la correction trace les deux
  * pentes (le prix monte, le RSI descend) et montre la suite.
  */
 export function DivergenceRsi({ bougies, attendus, finExercice }: {
   bougies: Bougie[];
   /** Les deux sommets du prix qui forment la divergence (indices). */
   attendus: [number, number];
-  /** La dernière bougie montrée pendant l'exercice. */
+  /** La dernière bougie montrée pendant l’exercice. */
   finExercice: number;
 }) {
   const closes = useMemo(() => bougies.map((b) => b.c), [bougies]);
@@ -53,11 +53,11 @@ export function DivergenceRsi({ bougies, attendus, finExercice }: {
       <MiniGraphe bougies={bougies} fin={verifie ? bougies.length - 1 : finExercice} onTape={(i) => toucher(i)} apparition={false}
         points={pointsPrix} traits={traitsPrix}
         panneaux={[{ titre: "RSI (14)", hauteur: 130, min: 0, max: 100, seuils: [30, 70], series: [{ v: r, couleur: "var(--cap-ocean)" }], points: pointsRsi, traits: traitsRsi }]}
-        ariaLabel="Graphique d'exercice : touchez deux sommets du prix" hauteur={230} etroitHauteur={180} />
+        ariaLabel="Graphique d’exercice : touchez deux sommets du prix" hauteur={230} etroitHauteur={180} />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <LectureInd ton={verifie ? (juste ? "juste" : "faux") : "neutre"}>
-            {!verifie && choix.length === 0 && <p>Touchez un sommet du prix, puis un deuxième. Toucher de nouveau un sommet l'enlève.</p>}
+            {!verifie && choix.length === 0 && <p>Touchez un sommet du prix, puis un deuxième. Toucher de nouveau un sommet l’enlève.</p>}
             {!verifie && choix.length > 0 && (
               <p className="tabular-nums">
                 {choix.map((i, k) => <span key={i}>Sommet {k + 1} : prix {nf(bougies[i].h)} $, RSI {nf(r[i]!, 1)}. </span>)}
@@ -68,8 +68,8 @@ export function DivergenceRsi({ bougies, attendus, finExercice }: {
               <p className="tabular-nums">
                 {juste ? <b style={{ color: "var(--cap-up)" }}>Bien vu. </b> : <b style={{ color: "var(--cap-down)" }}>Pas ces deux-là. </b>}
                 Les deux grands sommets du mouvement : le prix monte de {nf(bougies[a].h)} $ à <b style={{ color: "var(--cap-ink)" }}>{nf(bougies[b].h)} $</b> (plus haut),
-                le RSI descend de {nf(r[a]!, 1)} à <b style={{ color: "var(--cap-ink)" }}>{nf(r[b]!, 1)}</b> (plus bas). C'est une divergence : la hausse s'essouffle.
-                {casse > 0 && <> La confirmation vient du prix : à la bougie {casse + 1}, il clôture sous le creux entre les deux sommets ({nf(creuxEntre, 1)} $). Avant ça, ce n'était qu'un avertissement.</>}
+                le RSI descend de {nf(r[a]!, 1)} à <b style={{ color: "var(--cap-ink)" }}>{nf(r[b]!, 1)}</b> (plus bas). C’est une divergence : la hausse s’essouffle.
+                {casse > 0 && <> La confirmation vient du prix : à la bougie {casse + 1}, il clôture sous le creux entre les deux sommets ({nf(creuxEntre, 1)} $). Avant ça, ce n’était qu’un avertissement.</>}
               </p>
             )}
           </LectureInd>

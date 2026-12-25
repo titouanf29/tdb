@@ -5,9 +5,9 @@ import { GraphiqueEcole, type ConfigGraphique } from "../GraphiqueEcole";
 import { BoutonTenir, ResultatTenir, useAnimeTenir } from "./ElementsTenir";
 
 /**
- * Une figure et sa version à l'envers, sur les deux faces d'une carte. On la
+ * Une figure et sa version à l’envers, sur les deux faces d’une carte. On la
  * retourne : le graphique tourne autour de son milieu, les couleurs
- * s'échangent, les étiquettes restent à l'endroit. On voit que c'est le même
+ * s’échangent, les étiquettes restent à l’endroit. On voit que c’est le même
  * dessin, la tête en bas.
  */
 export type FaceFigure = { titre: string; texte: string; cfg: ConfigGraphique };

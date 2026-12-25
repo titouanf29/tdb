@@ -13,9 +13,9 @@ const sansAccents = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g
 export const estFaite = (faites: Set<string> | undefined, n: number) => faites?.has(`${MODULE_SERIE}/${cleLecon(n)}`) ?? false;
 
 /**
- * Le sommaire de la série : par chapitres (l'ordre où l'on progresse) ou dans
- * l'ordre des vidéos (le numéro entendu sur TikTok). La recherche vient d'une
- * remarque : « Je venais avec un mot, « stop », et j'ai dû lire les 37 lignes. »
+ * Le sommaire de la série : par chapitres (l’ordre où l’on progresse) ou dans
+ * l’ordre des vidéos (le numéro entendu sur TikTok). La recherche vient d’une
+ * remarque : « Je venais avec un mot, « stop », et j’ai dû lire les 37 lignes. »
  */
 export function Sommaire({ faites }: { faites?: Set<string> }) {
   const [vue, setVue] = useState<"chapitres" | "videos">("chapitres");

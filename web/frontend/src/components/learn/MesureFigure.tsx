@@ -37,7 +37,7 @@ const VERDICT: Record<StatFigure["verdict"], { mot: string; couleur: string }> =
   trop_peu: { mot: "Trop peu de cas", couleur: "var(--cap-ink-3)" },
 };
 
-const signe = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : ""}${fr(v, 1)}`);
+const signe = (v: number | null) => (v == null ? "n.d." : `${v > 0 ? "+" : ""}${fr(v, 1)}`);
 
 function useMesure() {
   const [m, setM] = useState<FiguresMesure | null>(null);

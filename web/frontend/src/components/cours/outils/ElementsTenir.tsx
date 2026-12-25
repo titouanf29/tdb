@@ -6,7 +6,7 @@ import { useAnimationsEnabled, useMouvementReduit } from "@/components/design-sy
 /**
  * Les petites pièces communes aux outils du groupe « tenir » (leçons 10, 11,
  * 26 et 27) : le bouton principal, le lien discret, une option à choisir, une
- * phrase de résultat lue par les lecteurs d'écran, et la largeur d'un dessin.
+ * phrase de résultat lue par les lecteurs d’écran, et la largeur d’un dessin.
  */
 
 /** Le bouton principal du site : encre, point ambre à gauche. */
@@ -21,7 +21,7 @@ export function BoutonTenir({ children, onClick, disabled, type = "button", labe
   );
 }
 
-/** L'action secondaire : un lien souligné, sans boîte. */
+/** L’action secondaire : un lien souligné, sans boîte. */
 export function LienTenir({ children, onClick, disabled, label }: { children: ReactNode; onClick: () => void; disabled?: boolean; label?: string }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} aria-label={label}
@@ -56,7 +56,7 @@ export function ChoixTenir({ children, etat = "neutre", onClick, disabled, press
   );
 }
 
-/** La phrase qui dit le résultat, annoncée aux lecteurs d'écran. */
+/** La phrase qui dit le résultat, annoncée aux lecteurs d’écran. */
 export function ResultatTenir({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <div aria-live="polite" className={`text-[0.98rem] leading-relaxed ${className}`} style={{ color: "var(--cap-ink-2)" }}>
@@ -75,7 +75,7 @@ export function ChiffreTenir({ valeur, legende, couleur }: { valeur: string; leg
   );
 }
 
-/** La largeur d'une boîte, pour dessiner un SVG à la bonne taille. */
+/** La largeur d’une boîte, pour dessiner un SVG à la bonne taille. */
 export function useLargeur(defaut = 640) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [w, setW] = useState(defaut);
@@ -101,7 +101,7 @@ export function nombre(x: number, dec = 0): string {
   return x.toLocaleString("fr-FR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
 }
 
-/** Vrai si l'on peut animer : ni « réduire les animations » sur l'appareil, ni animations coupées sur le site. */
+/** Vrai si l’on peut animer : ni « réduire les animations » sur l’appareil, ni animations coupées sur le site. */
 export function useAnimeTenir(): boolean {
   const reduit = useMouvementReduit();
   const [actives] = useAnimationsEnabled();

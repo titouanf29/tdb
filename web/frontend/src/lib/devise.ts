@@ -103,7 +103,7 @@ export function symboleCotation(symbol: string | null | undefined): string {
 
 /** Un cours, dans sa devise de cotation, avec la précision de son ordre de grandeur. */
 export function formatCours(value: number, symbol: string | null | undefined): string {
-  if (!Number.isFinite(value)) return "—";
+  if (!Number.isFinite(value)) return "n.d.";
   const c = deviseCotation(symbol);
   const sym = (symbol || "").toUpperCase();
   // Une paire de devises se lit au cent-millième (1,17123) ; sinon, la

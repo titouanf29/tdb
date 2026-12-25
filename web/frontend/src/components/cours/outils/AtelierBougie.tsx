@@ -5,10 +5,10 @@ import { fmt } from "@/lib/cours/marche";
 import { ChoixLire, CurseurLire, FonduLire, useLargeurLire } from "./ElementsLire";
 
 /**
- * L'atelier de bougie : on règle les quatre prix (ouverture, plus haut, plus
- * bas, clôture), toujours cohérents entre eux, et l'outil nomme la bougie et
- * dit ce qu'elle raconte. Le contexte (après une baisse, après une hausse)
- * change le nom de certaines : un marteau après une hausse s'appelle un pendu.
+ * L’atelier de bougie : on règle les quatre prix (ouverture, plus haut, plus
+ * bas, clôture), toujours cohérents entre eux, et l’outil nomme la bougie et
+ * dit ce qu’elle raconte. Le contexte (après une baisse, après une hausse)
+ * change le nom de certaines : un marteau après une hausse s’appelle un pendu.
  */
 
 type Contexte = "baisse" | "hausse";
@@ -23,21 +23,21 @@ export function nommerBougie({ o, h, l, c }: Prix, ctx: Contexte) {
   const bas = Math.min(o, c) - l;
   const verte = c > o;
   const camp = verte ? "les acheteurs" : "les vendeurs";
-  if (R < 3) return { nom: "Une bougie sans relief", dit: "Le prix n'a presque pas bougé pendant la période : personne n'a pris la main. Écartez le plus haut et le plus bas pour voir une vraie bougie." };
+  if (R < 3) return { nom: "Une bougie sans relief", dit: "Le prix n’a presque pas bougé pendant la période : personne n’a pris la main. Écartez le plus haut et le plus bas pour voir une vraie bougie." };
   if (corps <= 0.1 * R) {
-    if (bas >= 0.65 * R) return { nom: "Doji libellule", dit: `L'ouverture et la clôture sont presque égales, tout en haut. Les vendeurs ont poussé le prix jusqu'à ${fmt(l, 0)} $, et les acheteurs ont tout repris. Le marché a hésité, avec un avantage aux acheteurs à la fin.` };
-    if (haut >= 0.65 * R) return { nom: "Doji pierre tombale", dit: `L'ouverture et la clôture sont presque égales, tout en bas. Les acheteurs ont poussé jusqu'à ${fmt(h, 0)} $, et les vendeurs ont tout repris. Le marché a hésité, avec un avantage aux vendeurs à la fin.` };
-    return { nom: "Doji", dit: "L'ouverture et la clôture sont presque égales : ni les acheteurs ni les vendeurs n'ont gagné. Le marché hésite. Après une longue tendance, cette hésitation mérite l'attention, sans être un signal à elle seule." };
+    if (bas >= 0.65 * R) return { nom: "Doji libellule", dit: `L’ouverture et la clôture sont presque égales, tout en haut. Les vendeurs ont poussé le prix jusqu’à ${fmt(l, 0)} $, et les acheteurs ont tout repris. Le marché a hésité, avec un avantage aux acheteurs à la fin.` };
+    if (haut >= 0.65 * R) return { nom: "Doji pierre tombale", dit: `L’ouverture et la clôture sont presque égales, tout en bas. Les acheteurs ont poussé jusqu’à ${fmt(h, 0)} $, et les vendeurs ont tout repris. Le marché a hésité, avec un avantage aux vendeurs à la fin.` };
+    return { nom: "Doji", dit: "L’ouverture et la clôture sont presque égales : ni les acheteurs ni les vendeurs n’ont gagné. Le marché hésite. Après une longue tendance, cette hésitation mérite l’attention, sans être un signal à elle seule." };
   }
   if (corps <= 0.35 * R && bas >= 2 * corps && haut <= 0.15 * R) {
     return ctx === "baisse"
-      ? { nom: "Marteau", dit: `Après une baisse, les vendeurs ont poussé le prix jusqu'à ${fmt(l, 0)} $ (${fmt(Math.min(o, c) - l, 0)} $ sous le corps), puis les acheteurs l'ont ramené près du haut. C'est un rejet du bas : les acheteurs reviennent. Un signal, pas une garantie : attendez la bougie suivante.` }
-      : { nom: "Pendu (hanging man)", dit: "La même forme qu'un marteau, mais après une hausse. Pendant la période, les vendeurs ont réussi à faire chuter le prix nettement : la hausse montre une première fatigue. Seul, ce n'est qu'un avertissement." };
+      ? { nom: "Marteau", dit: `Après une baisse, les vendeurs ont poussé le prix jusqu’à ${fmt(l, 0)} $ (${fmt(Math.min(o, c) - l, 0)} $ sous le corps), puis les acheteurs l’ont ramené près du haut. C’est un rejet du bas : les acheteurs reviennent. Un signal, pas une garantie : attendez la bougie suivante.` }
+      : { nom: "Pendu (hanging man)", dit: "La même forme qu’un marteau, mais après une hausse. Pendant la période, les vendeurs ont réussi à faire chuter le prix nettement : la hausse montre une première fatigue. Seul, ce n’est qu’un avertissement." };
   }
   if (corps <= 0.35 * R && haut >= 2 * corps && bas <= 0.15 * R) {
     return ctx === "hausse"
-      ? { nom: "Étoile filante (shooting star)", dit: `Après une hausse, les acheteurs ont poussé jusqu'à ${fmt(h, 0)} $, puis les vendeurs ont repoussé le prix tout en bas. C'est un rejet du haut : les vendeurs se réveillent. À confirmer par la bougie suivante.` }
-      : { nom: "Marteau inversé", dit: "La forme d'une étoile filante, mais après une baisse : les acheteurs ont tenté une remontée, repoussée pour cette fois. Un premier essai des acheteurs, faible tant qu'il n'est pas confirmé." };
+      ? { nom: "Étoile filante (shooting star)", dit: `Après une hausse, les acheteurs ont poussé jusqu’à ${fmt(h, 0)} $, puis les vendeurs ont repoussé le prix tout en bas. C’est un rejet du haut : les vendeurs se réveillent. À confirmer par la bougie suivante.` }
+      : { nom: "Marteau inversé", dit: "La forme d’une étoile filante, mais après une baisse : les acheteurs ont tenté une remontée, repoussée pour cette fois. Un premier essai des acheteurs, faible tant qu’il n’est pas confirmé." };
   }
   if (corps >= 0.7 * R) {
     return verte
@@ -45,7 +45,7 @@ export function nommerBougie({ o, h, l, c }: Prix, ctx: Contexte) {
       : { nom: "Grande bougie baissière", dit: `Un grand corps rouge, presque sans mèches : les vendeurs ont mené du début à la fin, de ${fmt(o, 0)} $ à ${fmt(c, 0)} $. Une période de domination nette.` };
   }
   if (corps <= 0.35 * R) {
-    return { nom: "Toupie (spinning top)", dit: "Un petit corps et deux mèches : le prix est allé des deux côtés, et personne n'a gardé l'avantage. Une forme d'hésitation, plus faible qu'un doji." };
+    return { nom: "Toupie (spinning top)", dit: "Un petit corps et deux mèches : le prix est allé des deux côtés, et personne n’a gardé l’avantage. Une forme d’hésitation, plus faible qu’un doji." };
   }
   return {
     nom: verte ? "Bougie haussière" : "Bougie baissière",

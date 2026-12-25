@@ -7,12 +7,12 @@ import { BoutonTenir, ChiffreTenir, LienTenir, ResultatTenir, dollars } from "./
 
 /**
  * Un mini-backtest, bougie par bougie : la suite est cachée, les règles sont
- * écrites avant, et l'on avance comme en direct. À chaque setup, on achète ;
- * le stop et l'objectif font le reste, et le tableau se remplit, frais
+ * écrites avant, et l’on avance comme en direct. À chaque setup, on achète ;
+ * le stop et l’objectif font le reste, et le tableau se remplit, frais
  * compris. Soulever le masque pour regarder la suite est possible… mais le
  * backtest ne vaut alors plus rien.
  *
- * Les règles (sur l'euro-dollar, 0,10 lot, 1 pip = 1 $) : une bougie touche
+ * Les règles (sur l’euro-dollar, 0,10 lot, 1 pip = 1 $) : une bougie touche
  * la zone (son plus bas descend au haut de la zone ou dessous) et clôture
  * au-dessus ; achat à sa clôture ; stop `stop` pips plus bas, objectif `obj`
  * pips plus haut ; une seule position à la fois ; `frais` $ par position.
@@ -31,7 +31,7 @@ export function RejeuBacktest({ bougies, zoneBas, zoneHaut, depart = 5, stop = 2
   const [horsRegle, setHorsRegle] = useState(0);
   const [triche, setTriche] = useState(false);
   const [coin, setCoin] = useState(false);
-  const [message, setMessage] = useState("Lisez les règles, puis avancez bougie par bougie. Quand une bougie remplit la règle d'entrée, achetez.");
+  const [message, setMessage] = useState("Lisez les règles, puis avancez bougie par bougie. Quand une bougie remplit la règle d’entrée, achetez.");
   const [fini, setFini] = useState(false);
 
   const estSetup = (i: number) => bougies[i].l <= zoneHaut && bougies[i].c > zoneHaut;
@@ -41,10 +41,10 @@ export function RejeuBacktest({ bougies, zoneBas, zoneHaut, depart = 5, stop = 2
   const avancer = (pas: number) => {
     let tt = t, ps = positions.map((p) => ({ ...p })), mq = [...manques], msg = "";
     for (let k = 0; k < pas && tt < n - 1; k++) {
-      // La bougie qu'on quitte était un setup laissé passer ?
+      // La bougie qu’on quitte était un setup laissé passer ?
       if (!ps.some((p) => p.sortie == null) && estSetup(tt) && !ps.some((p) => p.i === tt || p.sortie === tt) && !mq.includes(tt)) {
         mq.push(tt);
-        msg = `La bougie ${tt + 1} remplissait la règle d'entrée, et vous l'avez laissée passer. Dans un backtest, chaque setup compte, les bons comme les mauvais.`;
+        msg = `La bougie ${tt + 1} remplissait la règle d’entrée, et vous l’avez laissée passer. Dans un backtest, chaque setup compte, les bons comme les mauvais.`;
       }
       tt++;
       const b = bougies[tt];
@@ -52,7 +52,7 @@ export function RejeuBacktest({ bougies, zoneBas, zoneHaut, depart = 5, stop = 2
       if (o) {
         // Stop et objectif dans la même bougie : on compte le stop, par prudence.
         if (b.l <= o.stop) { o.sortie = tt; o.prixSortie = o.stop; o.pips = -stop; msg = `Bougie ${tt + 1} : le stop est touché, −${stop} pips.`; break; }
-        if (b.h >= o.obj) { o.sortie = tt; o.prixSortie = o.obj; o.pips = obj; msg = `Bougie ${tt + 1} : l'objectif est atteint, +${obj} pips.`; break; }
+        if (b.h >= o.obj) { o.sortie = tt; o.prixSortie = o.obj; o.pips = obj; msg = `Bougie ${tt + 1} : l’objectif est atteint, +${obj} pips.`; break; }
       }
     }
     setT(tt); setPositions(ps); setManques(mq);
@@ -70,8 +70,8 @@ export function RejeuBacktest({ bougies, zoneBas, zoneHaut, depart = 5, stop = 2
       setHorsRegle((h) => h + 1);
       const b = bougies[t];
       setMessage(b.l > zoneHaut
-        ? `Pas de setup : la bougie ${t + 1} n'a pas touché la zone (son plus bas est à ${fmt(b.l, 4)}). Vos règles disent d'attendre.`
-        : `Pas de setup : la bougie ${t + 1} a touché la zone mais clôture dessous (${fmt(b.c, 4)}). Vos règles disent d'attendre.`);
+        ? `Pas de setup : la bougie ${t + 1} n’a pas touché la zone (son plus bas est à ${fmt(b.l, 4)}). Vos règles disent d’attendre.`
+        : `Pas de setup : la bougie ${t + 1} a touché la zone mais clôture dessous (${fmt(b.c, 4)}). Vos règles disent d’attendre.`);
       return;
     }
     const e = bougies[t].c;
@@ -100,7 +100,7 @@ export function RejeuBacktest({ bougies, zoneBas, zoneHaut, depart = 5, stop = 2
 
   const recommencer = () => {
     setT(depart); setPositions([]); setManques([]); setHorsRegle(0); setTriche(false); setCoin(false); setFini(false);
-    setMessage("Lisez les règles, puis avancez bougie par bougie. Quand une bougie remplit la règle d'entrée, achetez.");
+    setMessage("Lisez les règles, puis avancez bougie par bougie. Quand une bougie remplit la règle d’entrée, achetez.");
   };
 
   return (
@@ -108,14 +108,14 @@ export function RejeuBacktest({ bougies, zoneBas, zoneHaut, depart = 5, stop = 2
       <div className="mb-3 rounded-[18px] px-4 py-3 text-[0.93rem] leading-relaxed" style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-2)" }}>
         <p className="mb-1 italic" style={{ fontFamily: "var(--cap-font-display)", color: "var(--cap-amber-ink)" }}>Mes règles, écrites avant de regarder</p>
         <ol className="list-decimal space-y-0.5 pl-5">
-          <li><b style={{ color: "var(--cap-ink)" }}>Setup</b> : une bougie touche la zone de support ({fmt(zoneBas, 4)} à {fmt(zoneHaut, 4)}) et <b style={{ color: "var(--cap-ink)" }}>clôture au-dessus de {fmt(zoneHaut, 4)}</b>. J'achète à sa clôture.</li>
-          <li><b style={{ color: "var(--cap-ink)" }}>Stop</b> : {stop} pips sous l'entrée. <b style={{ color: "var(--cap-ink)" }}>Sortie</b> : {obj} pips au-dessus.</li>
+          <li><b style={{ color: "var(--cap-ink)" }}>Setup</b> : une bougie touche la zone de support ({fmt(zoneBas, 4)} à {fmt(zoneHaut, 4)}) et <b style={{ color: "var(--cap-ink)" }}>clôture au-dessus de {fmt(zoneHaut, 4)}</b>. J’achète à sa clôture.</li>
+          <li><b style={{ color: "var(--cap-ink)" }}>Stop</b> : {stop} pips sous l’entrée. <b style={{ color: "var(--cap-ink)" }}>Sortie</b> : {obj} pips au-dessus.</li>
           <li><b style={{ color: "var(--cap-ink)" }}>Risque</b> : 0,10 lot, soit {stop} $ par position (1 % de 2 000 $). Une seule position à la fois. Frais : {frais} $ par position.</li>
         </ol>
       </div>
 
       <GraphiqueEcole bougies={bougies} jusqua={coin ? undefined : t} niveaux={niveaux} marques={marques} unite="heure" apparition={false}
-        ariaLabel={`Rejeu de l'euro-dollar, bougie ${t + 1} sur ${n}`} />
+        ariaLabel={`Rejeu de l’euro-dollar, bougie ${t + 1} sur ${n}`} />
 
       <ResultatTenir className="mt-3 min-h-[3rem]">
         {triche && <b style={{ color: "var(--cap-down)" }}>Vous avez regardé la suite. </b>}
@@ -182,8 +182,8 @@ export function RejeuBacktest({ bougies, zoneBas, zoneHaut, depart = 5, stop = 2
                 {manques.length > 0 && <>Vous avez laissé passer {manques.length} setup{manques.length > 1 ? "s" : ""} : un backtest honnête les prend tous. </>}
                 {horsRegle > 0 && <>Vous avez voulu acheter {horsRegle} fois hors des règles. </>}
                 {fermees.length > 0
-                  ? <>Surtout, <b style={{ color: "var(--cap-ink)" }}>{fermees.length} positions, c'est beaucoup trop peu</b> pour juger une idée : avec si peu, un coup de chance ressemble à une méthode. Il en faudrait au moins cinquante, sur des périodes calmes et agitées. La courbe ci-dessous montre ce qui peut arriver ensuite.</>
-                  : <>Aucune position : relisez la règle d'entrée et recommencez.</>}
+                  ? <>Surtout, <b style={{ color: "var(--cap-ink)" }}>{fermees.length} positions, c’est beaucoup trop peu</b> pour juger une idée : avec si peu, un coup de chance ressemble à une méthode. Il en faudrait au moins cinquante, sur des périodes calmes et agitées. La courbe ci-dessous montre ce qui peut arriver ensuite.</>
+                  : <>Aucune position : relisez la règle d’entrée et recommencez.</>}
               </p>
             )}
           </ResultatTenir>

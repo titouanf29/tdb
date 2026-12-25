@@ -8,7 +8,7 @@ import {
 
 /**
  * Le calculateur de taille, en trois étapes écrites en clair : le risque en
- * argent, la distance du stop, la valeur par lot. Puis la division, l'arrondi
+ * argent, la distance du stop, la valeur par lot. Puis la division, l’arrondi
  * vers le bas, et la vérification.
  */
 export function CalculTaille() {
@@ -51,7 +51,7 @@ export function CalculTaille() {
         <li className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-2">
           <span className="text-[1.3rem] font-extrabold leading-none" style={{ color: "var(--cap-amber-ink)", fontFamily: "var(--cap-font-display)" }}>2</span>
           <div>
-            <Etiquette>La distance de votre stop, posé d'abord sur le graphique</Etiquette>
+            <Etiquette>La distance de votre stop, posé d’abord sur le graphique</Etiquette>
             <Curseur label={inst === "eurusd" ? "Stop, en pips" : "Stop, en dollars de prix"} valeur={stop} texte={ecrireStop(inst, stop)}
               min={inst === "eurusd" ? 5 : 2} max={inst === "eurusd" ? 80 : 40} pas={inst === "eurusd" ? 1 : 0.5}
               onChange={(v) => setStops((s) => ({ ...s, [inst]: v }))} />
@@ -87,7 +87,7 @@ export function CalculTaille() {
       ) : (
         <Verdict ton="bien">
           Vérification : à {lots(r.taille)}, {inst === "eurusd" ? "un pip vaut" : "1 $ de mouvement vaut"} {usd(r.taille * I.parLot)}.
-          {" "}{ecrireStop(inst, stop)} de stop font {usd(r.reel)}, soit {pct(r.reelPct, Math.abs(r.reelPct - Math.round(r.reelPct)) < 0.001 ? 0 : 2)} du compte{arrondi ? ` : un peu moins que ${usd(r.risque)}, parce qu'on a arrondi vers le bas.` : ", pile."}
+          {" "}{ecrireStop(inst, stop)} de stop font {usd(r.reel)}, soit {pct(r.reelPct, Math.abs(r.reelPct - Math.round(r.reelPct)) < 0.001 ? 0 : 2)} du compte{arrondi ? ` : un peu moins que ${usd(r.risque)}, parce qu’on a arrondi vers le bas.` : ", pile."}
         </Verdict>
       )}
     </div>

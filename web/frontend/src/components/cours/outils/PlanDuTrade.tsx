@@ -6,19 +6,19 @@ import { GraphiqueEcole, type Niveau, type Zone } from "../GraphiqueEcole";
 import { Bouton, BoutonLien, Choix, Ligne, Lignes, Verdict, nb, usd, useCalme } from "./ElementsRisque";
 
 /**
- * Poser son plan avant d'entrer : l'entrée est le dernier prix, l'élève pose
- * le stop puis l'objectif d'un clic sur le graphique, et lit le ratio
+ * Poser son plan avant d’entrer : l’entrée est le dernier prix, l’élève pose
+ * le stop puis l’objectif d’un clic sur le graphique, et lit le ratio
  * risque / rendement. Puis il fait avancer le temps pour voir lequel des deux
  * le prix touche en premier.
  */
 export function PlanDuTrade({ bougies, entree, creux, proposition, pas = 1 }: {
   bougies: Bougie[];
-  /** La bougie où l'on achète (à sa clôture). */
+  /** La bougie où l’on achète (à sa clôture). */
   entree: number;
-  /** Le prix du dernier creux, sous lequel l'idée devient fausse. */
+  /** Le prix du dernier creux, sous lequel l’idée devient fausse. */
   creux: number;
   proposition: { stop: number; objectif: number };
-  /** L'arrondi des prix posés. */
+  /** L’arrondi des prix posés. */
   pas?: number;
 }) {
   const reduce = useCalme();
@@ -90,33 +90,33 @@ export function PlanDuTrade({ bougies, entree, creux, proposition, pas = 1 }: {
   let avis = "";
   let ton: "neutre" | "bien" | "mal" = "neutre";
   if (stop == null && objectif == null) avis = "Choisissez « Le stop », puis touchez le graphique à la hauteur où vous le placeriez.";
-  else if (stop != null && stop >= prixEntree) { avis = "Pour un achat, le stop se place sous le prix d'entrée : c'est là que le prix irait si vous aviez tort."; ton = "mal"; }
-  else if (objectif != null && objectif <= prixEntree) { avis = "Pour un achat, l'objectif se place au-dessus de l'entrée : c'est là que vous encaissez le gain."; ton = "mal"; }
-  else if (stop != null && stop > creux) { avis = `Votre stop est au-dessus du dernier creux (${fmt(creux, 0)}). Le prix peut redescendre jusque-là sans que votre idée soit fausse : un stop si serré risque d'être touché pour rien. Placez-le un peu sous le creux.`; ton = "mal"; }
+  else if (stop != null && stop >= prixEntree) { avis = "Pour un achat, le stop se place sous le prix d’entrée : c’est là que le prix irait si vous aviez tort."; ton = "mal"; }
+  else if (objectif != null && objectif <= prixEntree) { avis = "Pour un achat, l’objectif se place au-dessus de l’entrée : c’est là que vous encaissez le gain."; ton = "mal"; }
+  else if (stop != null && stop > creux) { avis = `Votre stop est au-dessus du dernier creux (${fmt(creux, 0)}). Le prix peut redescendre jusque-là sans que votre idée soit fausse : un stop si serré risque d’être touché pour rien. Placez-le un peu sous le creux.`; ton = "mal"; }
   else if (stop != null && creux - stop > 40 * pas) { avis = `Votre stop est loin sous le creux (${usd(creux - stop)} plus bas). Il protège, mais chaque perte coûtera plus que nécessaire : le bon endroit est juste sous le creux.`; ton = "neutre"; }
-  else if (objectif == null) { avis = "Bien placé : juste sous le dernier creux, là où l'idée devient fausse. Posez maintenant l'objectif."; ton = "bien"; }
+  else if (objectif == null) { avis = "Bien placé : juste sous le dernier creux, là où l’idée devient fausse. Posez maintenant l’objectif."; ton = "bien"; }
   else if (stop == null) avis = "Posez maintenant le stop : sans lui, rien ne limite la perte.";
-  else if (ratio != null && ratio < 1) { avis = `Vous visez moins que ce que vous risquez (1 pour ${nb(ratio, 1)}). Il faudrait avoir raison plus d'une fois sur deux pour ne pas perdre.`; ton = "mal"; }
+  else if (ratio != null && ratio < 1) { avis = `Vous visez moins que ce que vous risquez (1 pour ${nb(ratio, 1)}). Il faudrait avoir raison plus d’une fois sur deux pour ne pas perdre.`; ton = "mal"; }
   else if (ratio != null) { avis = `Un plan complet : vous risquez ${usd(risque!)} par once pour en viser ${usd(gain!)}, un ratio de 1 pour ${nb(ratio, 1)}. Un seul gain vaut ${nb(ratio, 1)} ${ratio < 2 ? "perte" : "pertes"}.`; ton = "bien"; }
 
   let suite = "";
   if (termine && jusqua === fin && stop != null && objectif != null) {
     if (issue.type === "stop") suite = `Le prix est redescendu à ${fmt(bougies[issue.i].l, 0)} et a touché votre stop : perte de ${usd(risque!)} par once, celle que vous aviez décidée. ${stop > creux ? "Votre stop était au-dessus du creux : le prix a respiré, puis il est monté sans vous." : ""}`;
-    else if (issue.type === "objectif") suite = `Le prix a atteint votre objectif : gain de ${usd(gain!)} par once. Ici, ça a marché. Ça ne marche pas à chaque fois : c'est pour ça que le stop existe, et que le ratio compte.`;
-    else suite = "Ni le stop ni l'objectif n'ont été touchés : la position est toujours ouverte. Un objectif trop lointain peut ne jamais être atteint.";
+    else if (issue.type === "objectif") suite = `Le prix a atteint votre objectif : gain de ${usd(gain!)} par once. Ici, ça a marché. Ça ne marche pas à chaque fois : c’est pour ça que le stop existe, et que le ratio compte.`;
+    else suite = "Ni le stop ni l’objectif n’ont été touchés : la position est toujours ouverte. Un objectif trop lointain peut ne jamais être atteint.";
   }
 
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
         <Choix label="Ce que vous posez" valeur={mode} onChange={setMode}
-          options={[{ v: "stop", texte: "Le stop" }, { v: "objectif", texte: "L'objectif" }]} />
-        <p className="pb-2 text-[0.92rem]" style={{ color: "var(--cap-ink-3)" }}>Achat à {fmt(prixEntree, 0)} $, sur l'or</p>
+          options={[{ v: "stop", texte: "Le stop" }, { v: "objectif", texte: "L’objectif" }]} />
+        <p className="pb-2 text-[0.92rem]" style={{ color: "var(--cap-ink-3)" }}>Achat à {fmt(prixEntree, 0)} $, sur l’or</p>
       </div>
       <GraphiqueEcole apparition={false} hauteur={300} bougies={bougies} jusqua={jusqua} niveaux={niveaux} zones={zones} sansSurvol
         marques={[{ i: entree, type: "achat" }]}
         onClic={termine ? undefined : (p) => poser(p)}
-        ariaLabel="Graphique de l'or : touchez pour poser votre stop, puis votre objectif" />
+        ariaLabel="Graphique de l’or : touchez pour poser votre stop, puis votre objectif" />
 
       <div className="mt-3 grid gap-x-8 gap-y-2 sm:grid-cols-2">
         <Lignes>
@@ -137,7 +137,7 @@ export function PlanDuTrade({ bougies, entree, creux, proposition, pas = 1 }: {
       </div>
       {vuProposition && (
         <p className="mt-2 text-[0.95rem] leading-relaxed" style={{ color: "var(--cap-ink-2)" }}>
-          Le plan proposé : le stop à {fmt(proposition.stop, 0)}, juste sous le creux de {fmt(creux, 0)} ; l'objectif à {fmt(proposition.objectif, 0)}, le dernier sommet.
+          Le plan proposé : le stop à {fmt(proposition.stop, 0)}, juste sous le creux de {fmt(creux, 0)} ; l’objectif à {fmt(proposition.objectif, 0)}, le dernier sommet.
           Risque {usd(prixEntree - proposition.stop)}, gain visé {usd(proposition.objectif - prixEntree)} : 1 pour {nb((proposition.objectif - prixEntree) / (prixEntree - proposition.stop), 1)}.
         </p>
       )}

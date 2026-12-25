@@ -5,7 +5,7 @@ import { ChoixTenir, ResultatTenir, nombre, useAnimeTenir } from "./ElementsTeni
 
 /**
  * Ce que deviendraient 1 000 € si la promesse était vraie : quelques pourcents
- * par semaine, réinvestis pendant un an. Le chiffre roule jusqu'au résultat.
+ * par semaine, réinvestis pendant un an. Le chiffre roule jusqu’au résultat.
  */
 
 const TAUX = [1, 2, 5, 10];
@@ -51,8 +51,8 @@ export function PromesseIntenable() {
         <p>
           Soit <b style={{ color: "var(--cap-ink)" }}>{fois >= 10 ? nombre(Math.round(fois)) : nombre(fois, 1)} fois</b> la mise en un an.{" "}
           {taux >= 5
-            ? `Avec 10 000 €, on aurait ${nombre(Math.round(cible * 10))} € au bout d'un an. Si c'était possible, celui qui le promet n'aurait aucune raison de vous vendre quoi que ce soit.`
-            : "Même ce chiffre, promis à l'avance, serait un mensonge : en trading, on peut perdre n'importe quelle semaine, et les professionnels le savent."}
+            ? `Avec 10 000 €, on aurait ${nombre(Math.round(cible * 10))} € au bout d’un an. Si c’était possible, celui qui le promet n’aurait aucune raison de vous vendre quoi que ce soit.`
+            : "Même ce chiffre, promis à l’avance, serait un mensonge : en trading, on peut perdre n’importe quelle semaine, et les professionnels le savent."}
         </p>
       </ResultatTenir>
     </div>

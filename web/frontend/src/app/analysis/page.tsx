@@ -512,7 +512,7 @@ function AnalysisScreen() {
               />
             </div>
             <Button type="submit" size="md" disabled={loading}>
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Analyser"}
+              {loading ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden /><span className="sr-only">Analyse en cours</span></> : "Analyser"}
             </Button>
 
             <AnimatePresence>
@@ -1719,7 +1719,7 @@ function Intermediate({ analysis: a, assetPrice }: { analysis: Analysis; assetPr
             {a.market_context.relative_strength != null && (
               <Row
                 label="Force relative (20 périodes)"
-                value={`${a.market_context.relative_strength >= 0 ? "+" : ""}${fr(a.market_context.relative_strength, 1)} pts`}
+                value={`${a.market_context.relative_strength >= 0 ? "+" : "−"}${fr(Math.abs(a.market_context.relative_strength), 1)} pts`}
                 tone={a.market_context.relative_strength >= 0 ? "up" : "down"}
               />
             )}

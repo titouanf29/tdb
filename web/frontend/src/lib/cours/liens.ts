@@ -1,15 +1,15 @@
 import { CHAPITRES, ORDRE, fiche } from "./catalogue";
 
 /**
- * Les leçons portent le numéro de leur vidéo (l'adresse /lecon/28 est celle
- * qu'on donne sur TikTok), mais ce numéro ne dit rien à qui suit le parcours
- * dans l'ordre logique. Dans le texte, « leçon 16 » devient donc le titre de
- * la leçon, avec un lien ; à l'écran, on numérote dans le chapitre.
+ * Les leçons portent le numéro de leur vidéo (l’adresse /lecon/28 est celle
+ * qu’on donne sur TikTok), mais ce numéro ne dit rien à qui suit le parcours
+ * dans l’ordre logique. Dans le texte, « leçon 16 » devient donc le titre de
+ * la leçon, avec un lien ; à l’écran, on numérote dans le chapitre.
  */
 
 const titre = (n: number) => fiche(n)?.court;
 
-/** L'apostrophe courbe, et l'espace insécable devant une ponctuation double : « Lire le prix : ce qu'il dit » ne se coupe plus avant les deux-points. */
+/** L’apostrophe courbe, et l’espace insécable devant une ponctuation double : « Lire le prix : ce qu’il dit » ne se coupe plus avant les deux-points. */
 export const soigner = (texte: string) =>
   texte.replace(/(\p{L})'(?=[\p{L}\d«<])/gu, "$1’").replace(/ ([:;?!»%€])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
 
@@ -39,7 +39,7 @@ export const lier = (html: string) => remplacer(html, true);
 /** Pour du texte brut (le quiz) : le titre, sans lien. */
 export const nommer = (texte: string) => remplacer(texte, false);
 
-/** La place d'une leçon dans son chapitre : « leçon 3 sur 7 ». */
+/** La place d’une leçon dans son chapitre : « leçon 3 sur 7 ». */
 export function place(numero: number): { chapitre: number; titreChapitre: string; rang: number; total: number } | null {
   const k = CHAPITRES.findIndex((c) => c.lecons.includes(numero));
   if (k < 0) return null;

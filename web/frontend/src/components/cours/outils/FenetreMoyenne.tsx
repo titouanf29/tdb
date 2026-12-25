@@ -5,8 +5,8 @@ import { sma, type Bougie } from "@/lib/cours/marche";
 import { BoutonInd, LectureInd, LienInd, MiniGraphe, PastilleInd, RecommencerInd, nf } from "./ElementsIndicateurs";
 
 /**
- * La moyenne mobile calculée à la main : une fenêtre de N clôtures qu'on fait
- * avancer d'une bougie. La plus ancienne sort, la nouvelle entre, et le point
+ * La moyenne mobile calculée à la main : une fenêtre de N clôtures qu’on fait
+ * avancer d’une bougie. La plus ancienne sort, la nouvelle entre, et le point
  * de la moyenne se pose. On voit la ligne naître, point par point.
  */
 export function FenetreMoyenne({ bougies, periode = 5, depart }: { bougies: Bougie[]; periode?: number; depart?: number }) {
@@ -51,17 +51,17 @@ export function FenetreMoyenne({ bougies, periode = 5, depart }: { bougies: Boug
             <span style={{ color: "var(--cap-ink-3)" }}>=</span> <b>{nf(somme)}</b>
           </p>
           <p className="mt-1 tabular-nums">
-            {nf(somme)} ÷ {periode} = <b style={{ color: "var(--cap-ocean)" }}>{nf(valeur, decMoy)}</b> : c'est le point de la moyenne, posé à la bougie {k + 1}.
+            {nf(somme)} ÷ {periode} = <b style={{ color: "var(--cap-ocean)" }}>{nf(valeur, decMoy)}</b> : c’est le point de la moyenne, posé à la bougie {k + 1}.
           </p>
           {sortie != null && entree != null && (
             <p className="mt-2">
-              Par rapport à la bougie d'avant, <b style={{ color: "var(--cap-ink)" }}>{nf(sortie)}</b> est sorti de la fenêtre et{" "}
+              Par rapport à la bougie d’avant, <b style={{ color: "var(--cap-ink)" }}>{nf(sortie)}</b> est sorti de la fenêtre et{" "}
               <b style={{ color: "var(--cap-amber-ink)" }}>{nf(entree)}</b> y est entré : la moyenne{" "}
               {entree > sortie ? "monte" : entree < sortie ? "baisse" : "ne bouge pas"}
-              {entree !== sortie ? ` de ${nf(Math.abs(entree - sortie) / periode, Number.isInteger((entree - sortie) / periode) ? 0 : 1)} (l'écart ${nf(Math.abs(entree - sortie))}, divisé par ${periode})` : ""}.
+              {entree !== sortie ? ` de ${nf(Math.abs(entree - sortie) / periode, Number.isInteger((entree - sortie) / periode) ? 0 : 1)} (l’écart ${nf(Math.abs(entree - sortie))}, divisé par ${periode})` : ""}.
             </p>
           )}
-          {k === premier && <p className="mt-2">Avant la bougie {periode}, il n'y a pas encore {periode} clôtures : la moyenne n'existe pas.</p>}
+          {k === premier && <p className="mt-2">Avant la bougie {periode}, il n’y a pas encore {periode} clôtures : la moyenne n’existe pas.</p>}
         </LectureInd>
       </div>
 

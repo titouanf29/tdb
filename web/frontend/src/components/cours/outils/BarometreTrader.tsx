@@ -4,17 +4,17 @@ import { useState } from "react";
 import { LienTenir, ResultatTenir, useAnimeTenir } from "./ElementsTenir";
 
 /**
- * Le baromètre d'avant séance : six questions honnêtes, oui ou non. Une seule
+ * Le baromètre d’avant séance : six questions honnêtes, oui ou non. Une seule
  * mauvaise réponse suffit à dire « pas maintenant », avec le remède.
  */
 
 const QUESTIONS: { q: string; bon: boolean; remede: string }[] = [
-  { q: "Mon plan est écrit : quand entrer, où sortir, combien risquer.", bon: true, remede: "Écrivez votre plan avant d'ouvrir le graphique (leçon « Le plan de trading »). Sans plan, ce sont vos émotions qui décident." },
-  { q: "Je connais la somme que je risque par trade, et la perdre ne me fait pas peur.", bon: true, remede: "Baissez la taille jusqu'à ce que la perte possible vous laisse calme : 1 % du compte au plus (leçon « La taille de position »)." },
-  { q: "J'ai perdu récemment et j'ai envie de me refaire.", bon: false, remede: "C'est l'état exact du revenge trading. Faites une pause, relisez votre journal, revenez plus tard ou demain." },
-  { q: "Je suis fatigué, énervé ou pressé.", bon: false, remede: "La fatigue et l'énervement font faire des erreurs. Un trade attend, votre lucidité non." },
-  { q: "J'ai envie d'entrer parce que « ça part sans moi ».", bon: false, remede: "C'est le FOMO. Un train parti, on le laisse partir : attendez un setup de votre plan." },
-  { q: "Je m'ennuie et je cherche quelque chose à faire.", bon: false, remede: "L'ennui mène à l'overtrading. Pas de setup, pas de trade : fermez la plateforme." },
+  { q: "Mon plan est écrit : quand entrer, où sortir, combien risquer.", bon: true, remede: "Écrivez votre plan avant d’ouvrir le graphique (leçon « Le plan de trading »). Sans plan, ce sont vos émotions qui décident." },
+  { q: "Je connais la somme que je risque par trade, et la perdre ne me fait pas peur.", bon: true, remede: "Baissez la taille jusqu’à ce que la perte possible vous laisse calme : 1 % du compte au plus (leçon « La taille de position »)." },
+  { q: "J’ai perdu récemment et j’ai envie de me refaire.", bon: false, remede: "C’est l’état exact du revenge trading. Faites une pause, relisez votre journal, revenez plus tard ou demain." },
+  { q: "Je suis fatigué, énervé ou pressé.", bon: false, remede: "La fatigue et l’énervement font faire des erreurs. Un trade attend, votre lucidité non." },
+  { q: "J’ai envie d’entrer parce que « ça part sans moi ».", bon: false, remede: "C’est le FOMO. Un train parti, on le laisse partir : attendez un setup de votre plan." },
+  { q: "Je m’ennuie et je cherche quelque chose à faire.", bon: false, remede: "L’ennui mène à l’overtrading. Pas de setup, pas de trade : fermez la plateforme." },
 ];
 
 export function BarometreTrader() {
@@ -23,7 +23,7 @@ export function BarometreTrader() {
   const repondues = rep.filter((r) => r != null).length;
   const mauvaises = QUESTIONS.map((q, i) => (rep[i] != null && rep[i] !== q.bon ? i : -1)).filter((i) => i >= 0);
   const bonnes = repondues - mauvaises.length;
-  // L'aiguille : de « beau temps » (à droite) à « tempête » (à gauche).
+  // L’aiguille : de « beau temps » (à droite) à « tempête » (à gauche).
   const pos = mauvaises.length > 0 ? Math.max(0.04, 0.36 - 0.1 * (mauvaises.length - 1)) : 0.5 + (0.46 * bonnes) / QUESTIONS.length;
 
   return (
@@ -67,7 +67,7 @@ export function BarometreTrader() {
         {repondues < QUESTIONS.length ? (
           <p>Répondez honnêtement aux six questions ({repondues} sur {QUESTIONS.length}). Personne ne voit vos réponses.</p>
         ) : mauvaises.length === 0 ? (
-          <p><b style={{ color: "var(--cap-up)" }}>Vous pouvez ouvrir le graphique.</b> Suivez votre plan, et rien que lui. Si l'une de ces réponses change pendant la séance, arrêtez-vous.</p>
+          <p><b style={{ color: "var(--cap-up)" }}>Vous pouvez ouvrir le graphique.</b> Suivez votre plan, et rien que lui. Si l’une de ces réponses change pendant la séance, arrêtez-vous.</p>
         ) : (
           <>
             <p><b style={{ color: "var(--cap-down)" }}>Pas maintenant.</b> {mauvaises.length === 1 ? "Une réponse suffit à fausser vos décisions :" : `${mauvaises.length} réponses vont fausser vos décisions :`}</p>
