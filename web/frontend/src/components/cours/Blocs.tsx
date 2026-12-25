@@ -122,9 +122,9 @@ export function Blocs({ blocs, niveau = 3, sansNord = false }: Readonly<{ blocs:
             );
           case "tableau":
             return (
-              // Au téléphone, le tableau défile : le clavier doit pouvoir le faire aussi.
-              <figure key={i} className={`my-7 overflow-x-auto ${CARTE}`} tabIndex={0}>
-                <table className="w-full min-w-[420px] border-collapse text-[1rem]">
+              // Au téléphone, un tableau de plus de deux colonnes défile : le clavier doit pouvoir le faire aussi.
+              <figure key={i} className={`my-7 overflow-x-auto ${CARTE}`} tabIndex={b.entetes.length > 2 ? 0 : undefined}>
+                <table className={`w-full border-collapse text-[1rem] ${b.entetes.length > 2 ? "min-w-[420px]" : ""}`}>
                   <thead>
                     <tr>{b.entetes.map((e, j) => <th key={j} className="border-b px-3 py-2 text-left font-bold" style={{ borderColor: "var(--cap-line-strong)", color: "var(--cap-ink)" }}>{nommer(e)}</th>)}</tr>
                   </thead>

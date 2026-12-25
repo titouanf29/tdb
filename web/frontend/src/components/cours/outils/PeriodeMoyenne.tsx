@@ -45,7 +45,7 @@ export function PeriodeMoyenne({ bougies, zoneCreux, zoneSommet }: {
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="text-[0.95rem]" style={{ color: "var(--cap-ink-2)" }}>Les plus suivies&nbsp;:</span>
         <ChoixInd label="Choisir une moyenne courante" valeur={[20, 50, 200].includes(n) ? n : null}
-          options={[{ v: 20, texte: "MA 20" }, { v: 50, texte: "MA 50" }, { v: 200, texte: "MA 200" }]} onChange={setN} />
+          options={[{ v: 20, texte: "MM 20" }, { v: 50, texte: "MM 50" }, { v: 200, texte: "MM 200" }]} onChange={setN} />
       </div>
       <CurseurInd id="periode-moyenne" label="Nombre de bougies dans la moyenne" valeur={n} min={5} max={200} onChange={setN}
         ecrire={(v) => `${v} bougies`} />
@@ -61,12 +61,12 @@ export function PeriodeMoyenne({ bougies, zoneCreux, zoneSommet }: {
       </div>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
         <PastilleInd couleur="var(--cap-ink)">Le prix (clôtures)</PastilleInd>
-        <PastilleInd couleur={couleur}>MA {n}</PastilleInd>
+        <PastilleInd couleur={couleur}>MM {n}</PastilleInd>
       </div>
       <div className="mt-4">
         <LectureInd>
           <p>
-            La MA {n} commence à la bougie {n}&nbsp;: il lui faut {n} clôtures.{" "}
+            La MM {n} commence à la bougie {n}&nbsp;: il lui faut {n} clôtures.{" "}
             {creuxMoy >= 0 && (
               <>Le prix a fait son creux à la bougie <b style={{ color: "var(--cap-ink)" }}>{creuxPrix + 1}</b>&nbsp;; la moyenne a fait le sien à la bougie{" "}
                 <b style={{ color: "var(--cap-ink)" }}>{creuxMoy + 1}</b>, soit <b style={{ color: "var(--cap-ink)" }}>{creuxMoy - creuxPrix} bougies de retard</b>. </>
@@ -77,7 +77,7 @@ export function PeriodeMoyenne({ bougies, zoneCreux, zoneSommet }: {
           </p>
           <p className="mt-2">
             À la dernière bougie, le prix ({nf(prix)} $) est <b style={{ color: dessus ? "var(--cap-up)" : "var(--cap-down)" }}>{dessus ? "au-dessus" : "en dessous"}</b> de
-            sa MA {n} ({nf(m)} $)&nbsp;: sur {n} bougies, la tendance est plutôt {dessus ? "haussière" : "baissière"}.
+            sa MM {n} ({nf(m)} $)&nbsp;: sur {n} bougies, la tendance est plutôt {dessus ? "haussière" : "baissière"}.
           </p>
         </LectureInd>
       </div>

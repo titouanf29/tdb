@@ -18,7 +18,7 @@ const lecon: LeconSerie = {
     titre: "",
     blocs: [
       { t: "h", texte: "Ce qu’il mesure" },
-      { t: "p", html: "Le <span class=\"mot\">RSI</span> (<em>Relative Strength Index</em>, l’indice de force relative) est une ligne que l’on place sous le graphique. Il a été inventé par J. Welles Wilder en 1978. Il répond à une seule question : <b>sur les dernières bougies, les hausses ont-elles été plus fortes que les baisses ?</b>" },
+      { t: "p", html: "Le <span class=\"mot\">RSI</span>, ou indice de force relative (<em>Relative Strength Index</em>), est une ligne que l’on place sous le graphique. Il a été inventé par J. Welles Wilder en 1978. Il répond à une seule question : <b>sur les dernières bougies, les hausses ont-elles été plus fortes que les baisses ?</b>" },
       { t: "p", html: "Pour cela, il regarde les <b>14 dernières bougies</b>. Pour chacune, il note de combien la clôture a monté ou baissé par rapport à la veille. Il fait la moyenne des hausses, la moyenne des baisses, et compare les deux." },
       { t: "h", texte: "Une échelle de 0 à 100" },
       {
@@ -93,7 +93,7 @@ const lecon: LeconSerie = {
         t: "qr",
         items: [
           { q: "Pourquoi 14 bougies ?", r: "C’est le réglage de Wilder, et celui de presque toutes les plateformes. Comme tout le monde le regarde, il compte. Moins de bougies donne un RSI plus nerveux ; plus, un RSI plus calme." },
-          { q: "Il marche sur toutes les unités de temps ?", r: "Oui : le calcul est le même sur des bougies de 5 minutes ou d’un jour. Un surachat en journalier pèse plus qu’un surachat en 5 minutes." },
+          { q: "Il marche sur toutes les unités de temps ?", r: "Oui : le calcul est le même sur des bougies de 5 minutes ou d’un jour. Un surachat sur des bougies d’un jour pèse plus que sur des bougies de 5 minutes." },
           { q: "RSI à 30 : j’achète ?", r: "Pas sur ce seul chiffre. Une forte baisse peut rester sous 30 longtemps, comme une forte hausse au-dessus de 70. Cherchez un support, une bougie de rejet, ou une divergence haussière, et attendez la confirmation." },
         ],
       },

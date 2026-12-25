@@ -78,14 +78,15 @@ export function fabriquer() {
   };
 }
 
-const VUES: Record<Unite, { nb: number; titre: string; duree: string; histoire: string }> = {
-  mois: { nb: 48, titre: "Mensuel", duree: "4 ans, une bougie par mois",
+// `dit` : ce que dure une bougie, comme sur les graphiques du site (« bougies d’un jour »).
+const VUES: Record<Unite, { nb: number; titre: string; dit: string; duree: string; histoire: string }> = {
+  mois: { nb: 48, titre: "Mois", dit: "d’un mois", duree: "4 ans, une bougie par mois",
     histoire: "La vue d’ensemble\u00a0: une hausse nette, d’environ 1\u00a0700 $ à 4\u00a0000 $. Les sommets et les creux sont de plus en plus hauts. C’est le décor dans lequel tout le reste se joue." },
-  semaine: { nb: 52, titre: "Hebdo", duree: "1 an, une bougie par semaine",
+  semaine: { nb: 52, titre: "Semaine", dit: "d’une semaine", duree: "1 an, une bougie par semaine",
     histoire: "La hausse continue jusqu’au sommet, vers 4\u00a0350 $. Depuis quelques semaines, le prix recule. Dans une grande hausse, un recul est normal\u00a0: rien n’est cassé pour l’instant." },
-  jour: { nb: 60, titre: "Journalier", duree: "3 mois, une bougie par jour",
+  jour: { nb: 60, titre: "Jour", dit: "d’un jour", duree: "3 mois, une bougie par jour",
     histoire: "Le recul en détail\u00a0: des sommets plus bas, des creux plus bas. Vu d’ici, c’est une tendance baissière. Elle existe, mais elle est petite face à la hausse des années passées." },
-  h4: { nb: 60, titre: "4 heures", duree: "10 jours, une bougie toutes les 4 heures",
+  h4: { nb: 60, titre: "4 heures", dit: "de 4 heures", duree: "10 jours, une bougie toutes les 4 heures",
     histoire: "Depuis le creux vers 3\u00a0930 $, le prix remonte, en creux plus hauts. Vu d’ici, on croirait à une hausse. C’est un rebond, dans un recul, dans une grande hausse. D’où la règle\u00a0: commencez par la plus grande unité de temps." },
 };
 const SUIVANTE: Record<Unite, Unite | null> = { mois: "semaine", semaine: "jour", jour: "h4", h4: null };
@@ -129,15 +130,15 @@ export function LecteurUnites() {
       </p>
       <div className="mt-2">
         <GraphiqueEcole bougies={bougies} type={type} zones={zone} apparition={false} sansSurvol={type === "ligne"}
-          ariaLabel={`Cours de l’or en ${vue.titre.toLowerCase()}, ${vue.duree}`} />
+          ariaLabel={`Cours de l’or en bougies ${vue.dit}, ${vue.duree}`} />
         <div className="flex justify-between pr-[66px] pl-[6px] text-[0.8rem] tabular-nums" style={{ color: "var(--cap-ink-3)" }}>
           <span>{ecrireDate(fen[0].debut, u === "h4")}</span>
           <span>{ecrireDate(fen[fen.length - 1].fin, u === "h4")}</span>
         </div>
       </div>
       <p aria-live="polite" className="mt-3 text-[1rem] leading-relaxed" style={{ color: "var(--cap-ink)" }}>
-        <b>{vue.titre}.</b> {vue.histoire}
-        {suiv && <span style={{ color: "var(--cap-ink-3)" }}> La bande colorée&nbsp;: la période que montre le graphique {VUES[suiv].titre === "4 heures" ? "en 4 heures" : VUES[suiv].titre.toLowerCase()}.</span>}
+        <b>En bougies {vue.dit}.</b> {vue.histoire}
+        {suiv && <span style={{ color: "var(--cap-ink-3)" }}> La bande colorée&nbsp;: la période que montrent les bougies {VUES[suiv].dit}.</span>}
       </p>
     </div>
   );

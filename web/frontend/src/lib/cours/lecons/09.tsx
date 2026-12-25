@@ -17,12 +17,12 @@ const range = serie([[0, 4005], [8, 4010], [14, 4000], [20, 4008], [26, 4002], [
 const lecon: LeconSerie = {
   numero: 9,
   accroche: "Ces deux bandes qui suivent le prix, au-dessus et en dessous : que disent-elles ?",
-  promesse: "À la fin de cette leçon, vous saurez lire les bandes de Bollinger : ce qu’elles mesurent, ce que veut dire un squeeze, et pourquoi une bande touchée n’est pas un signal.",
+  promesse: "À la fin de cette leçon, vous saurez lire les bandes de Bollinger : ce qu’elles mesurent, ce qu’elles disent quand elles se resserrent, et pourquoi une bande touchée n’est pas un signal.",
   parties: [{
     titre: "",
     blocs: [
       { t: "h", texte: "Trois lignes autour du prix" },
-      { t: "p", html: "Les <span class=\"mot\">bandes de Bollinger</span> (Bollinger bands, du nom de John Bollinger, qui les a inventées dans les années 1980) sont trois lignes qui suivent le prix. Elles ne disent pas où le prix va aller. Elles disent <b>où il se trouve par rapport à ses derniers prix</b>, et <b>à quel point il s’agite</b>." },
+      { t: "p", html: "Les <span class=\"mot\">bandes de Bollinger</span> (du nom de John Bollinger, qui les a inventées dans les années 1980) sont trois lignes qui suivent le prix. Elles ne disent pas où le prix va aller. Elles disent <b>où il se trouve par rapport à ses derniers prix</b>, et <b>à quel point il s’agite</b>." },
       {
         t: "scenes",
         titre: "Les trois bandes, une par une",
@@ -32,10 +32,10 @@ const lecon: LeconSerie = {
           { legende: "Elles commencent à la 20<sup>e</sup> bougie : avant, il n’y a pas encore 20 clôtures pour faire la moyenne. Entre les deux bandes extérieures, on trouve <b>la plupart des clôtures</b>.", cfg: { bougies: humeur, unite: "heure", bollinger: { n: 20, k: 2 }, surligne: [19] } },
         ],
       },
-      { t: "p", html: "La <span class=\"mot\">bande du milieu</span> (middle band) est donc une moyenne mobile sur 20 bougies, la MA 20. La <span class=\"mot\">bande du haut</span> (upper band) se place à <b>deux écarts-types au-dessus</b> de cette moyenne, la <span class=\"mot\">bande du bas</span> (lower band) à <b>deux écarts-types en dessous</b>. Reste à comprendre ce qu’est un écart-type." },
+      { t: "p", html: "La <span class=\"mot\">bande du milieu</span> est donc une moyenne mobile sur 20 bougies, la MM 20. La <span class=\"mot\">bande du haut</span> se place à <b>deux écarts-types au-dessus</b> de cette moyenne, la <span class=\"mot\">bande du bas</span> à <b>deux écarts-types en dessous</b>. Reste à comprendre ce qu’est un écart-type." },
 
       { t: "h", texte: "L’écart-type, la mesure de l’agitation" },
-      { t: "p", html: "L'<span class=\"mot\">écart-type</span> (standard deviation) mesure <b>de combien les prix s’éloignent, en moyenne, de leur moyenne</b>. Des prix serrés autour de leur moyenne donnent un petit écart-type. Des prix qui partent dans tous les sens en donnent un grand. C’est une mesure de la <span class=\"mot\">volatilité</span> (volatility) : l’agitation du prix." },
+      { t: "p", html: "L'<span class=\"mot\">écart-type</span> mesure <b>de combien les prix s’éloignent, en moyenne, de leur moyenne</b>. Des prix serrés autour de leur moyenne donnent un petit écart-type. Des prix qui partent dans tous les sens en donnent un grand. C’est une mesure de la <span class=\"mot\">volatilité</span> : l’agitation du prix." },
       {
         t: "exemple",
         titre: "Un écart-type, à la main",
@@ -62,33 +62,33 @@ const lecon: LeconSerie = {
       },
       { t: "p", html: "Les réglages habituels, <b>20 bougies et 2 écarts-types</b>, sont ceux de John Bollinger, et presque toutes les plateformes les proposent par défaut. Avec un seul écart-type, le prix sort tout le temps des bandes ; avec trois, presque jamais. Gardez les réglages habituels : ce sont ceux que tout le monde regarde." },
 
-      { t: "h", texte: "Le squeeze : le calme avant le mouvement" },
-      { t: "p", html: "Quand les bandes deviennent <b>très serrées</b>, plus serrées que depuis longtemps, les traders parlent de <span class=\"mot\">squeeze</span> (« l’étau »). Le marché s’est endormi : acheteurs et vendeurs attendent. Ce calme ne dure pas : il est <b>souvent suivi d’un gros mouvement</b>, quand le prix sort de sa petite zone. Cette sortie, c’est la <span class=\"mot\">cassure</span> (breakout, leçon 30)." },
+      { t: "h", texte: "L’étau : le calme avant le mouvement" },
+      { t: "p", html: "Quand les bandes deviennent <b>très serrées</b>, plus serrées que depuis longtemps, les traders parlent d’un <span class=\"mot\">étau</span> (<em>squeeze</em>). Le marché s’est endormi : acheteurs et vendeurs attendent. Ce calme ne dure pas : il est <b>souvent suivi d’un gros mouvement</b>, quand le prix sort de sa petite zone. Cette sortie, c’est la <span class=\"mot\">cassure</span> (leçon 30)." },
       {
         t: "scenes",
         titre: "L’étau, puis la sortie",
         scenes: [
           { legende: "Le prix va et vient entre 3 980 et 4 035 $, en allers-retours de plus en plus petits.", cfg: { bougies: squeezeHaut, unite: "heure", bollinger: { n: 20, k: 2 }, jusqua: 36 } },
-          { legende: "Les bandes se resserrent jusqu’à presque se toucher : c’est le <b>squeeze</b>. Elles n’ont jamais été aussi proches sur ce graphique.", cfg: { bougies: squeezeHaut, unite: "heure", bollinger: { n: 20, k: 2 }, jusqua: 57, zones: [{ i0: 44, i1: 57, p0: 3998, p1: 4020, couleur: "var(--cap-amber-ink)", label: "Squeeze" }] } },
-          { legende: "Le prix sort, d’un coup, et les bandes s’ouvrent derrière lui. Ici par le haut. Mais rien, pendant le squeeze, ne l’annonçait.", cfg: { bougies: squeezeHaut, unite: "heure", bollinger: { n: 20, k: 2 }, zones: [{ i0: 44, i1: 57, p0: 3998, p1: 4020, couleur: "var(--cap-amber-ink)", label: "Squeeze" }], marques: [{ i: 61, type: "point", label: "Cassure" }] } },
+          { legende: "Les bandes se resserrent jusqu’à presque se toucher : c’est l’<b>étau</b>. Elles n’ont jamais été aussi proches sur ce graphique.", cfg: { bougies: squeezeHaut, unite: "heure", bollinger: { n: 20, k: 2 }, jusqua: 57, zones: [{ i0: 44, i1: 57, p0: 3998, p1: 4020, couleur: "var(--cap-amber-ink)", label: "Étau" }] } },
+          { legende: "Le prix sort, d’un coup, et les bandes s’ouvrent derrière lui. Ici par le haut. Mais rien, avant, ne l’annonçait.", cfg: { bougies: squeezeHaut, unite: "heure", bollinger: { n: 20, k: 2 }, zones: [{ i0: 44, i1: 57, p0: 3998, p1: 4020, couleur: "var(--cap-amber-ink)", label: "Étau" }], marques: [{ i: 61, type: "point", label: "Cassure" }] } },
         ],
       },
-      { t: "p", html: "Le squeeze dit <b>qu’un mouvement se prépare</b>. Il ne dit <b>pas dans quel sens</b>. Le prix peut casser par le haut, ou par le bas. Ceux qui achètent pendant le squeeze « parce que ça va exploser » jouent à pile ou face." },
+      { t: "p", html: "L’étau dit <b>qu’un mouvement se prépare</b>. Il ne dit <b>pas dans quel sens</b>. Le prix peut casser par le haut, ou par le bas. Ceux qui achètent à ce moment-là « parce que ça va exploser » jouent à pile ou face." },
       {
         t: "outil",
         titre: "Par le haut ou par le bas ?",
-        consigne: "Trois squeezes. À chaque fois, le graphique s’arrête au plus serré. Dans quel sens va-t-il casser ?",
+        consigne: "Trois fois, les bandes se resserrent. À chaque fois, le graphique s’arrête au plus serré. Dans quel sens va-t-il casser ?",
         el: <GrapheDecision question="D’après les bandes, de quel côté le prix va-t-il sortir ?" cas={[
           {
-            titre: "Premier squeeze", cfg: { bougies: squeezeHaut, bollinger: { n: 20, k: 2 }, jusqua: 57 }, choix: ["Par le haut", "Par le bas", "Impossible à dire"], bon: 2,
+            titre: "Premier étau", cfg: { bougies: squeezeHaut, bollinger: { n: 20, k: 2 }, jusqua: 57 }, choix: ["Par le haut", "Par le bas", "Impossible à dire"], bon: 2,
             explication: "Le prix est sorti par le haut. Mais avant la cassure, rien dans les bandes ne le disait : elles étaient serrées, c’est tout. La seule bonne réponse, c’est <b>« impossible à dire »</b>.",
           },
           {
-            titre: "Deuxième squeeze", cfg: { bougies: squeezeBas, bollinger: { n: 20, k: 2 }, jusqua: 57 }, choix: ["Par le haut", "Par le bas", "Impossible à dire"], bon: 2,
-            explication: "Cette fois, par le bas. Le dessin était presque le même que le premier : le squeeze annonce un mouvement, <b>jamais son sens</b>.",
+            titre: "Deuxième étau", cfg: { bougies: squeezeBas, bollinger: { n: 20, k: 2 }, jusqua: 57 }, choix: ["Par le haut", "Par le bas", "Impossible à dire"], bon: 2,
+            explication: "Cette fois, par le bas. Le dessin était presque le même que le premier : l’étau annonce un mouvement, <b>jamais son sens</b>.",
           },
           {
-            titre: "Troisième squeeze", cfg: { bougies: squeezeTrois, bollinger: { n: 20, k: 2 }, jusqua: 57 }, choix: ["Par le haut", "Par le bas", "Impossible à dire"], bon: 2,
+            titre: "Troisième étau", cfg: { bougies: squeezeTrois, bollinger: { n: 20, k: 2 }, jusqua: 57 }, choix: ["Par le haut", "Par le bas", "Impossible à dire"], bon: 2,
             explication: "Le prix a d’abord glissé vers le bas, puis il est reparti par le haut. Ceux qui ont vendu à la première sortie se sont fait prendre. On attend une <b>clôture nette</b> hors de la zone, et on garde un stop (leçon 30).",
           },
         ]} />,
@@ -96,18 +96,18 @@ const lecon: LeconSerie = {
       {
         t: "qr",
         items: [
-          { q: "Alors, à quoi sert le squeeze, s’il ne donne pas le sens ?", r: "À se préparer. Vous savez qu’un mouvement approche : vous repérez le haut et le bas de la petite zone, et vous attendez que le prix en sorte, avec une clôture nette. C’est la cassure qui donne le sens, pas le squeeze." },
-          { q: "Combien de temps dure un squeeze ?", r: "Aucune durée fixe : quelques bougies, ou des dizaines. Les bandes peuvent rester serrées longtemps. N’entrez pas « parce que ça a assez duré »." },
+          { q: "Alors, à quoi sert l’étau, s’il ne donne pas le sens ?", r: "À se préparer. Vous savez qu’un mouvement approche : vous repérez le haut et le bas de la petite zone, et vous attendez que le prix en sorte, avec une clôture nette. C’est la cassure qui donne le sens, pas l’étau." },
+          { q: "Combien de temps dure un étau ?", r: "Aucune durée fixe : quelques bougies, ou des dizaines. Les bandes peuvent rester serrées longtemps. N’entrez pas « parce que ça a assez duré »." },
           { q: "Est-ce que le mouvement est toujours gros ?", r: "Souvent, pas toujours. Le prix peut sortir un peu, revenir, et se rendormir. Rien n’est garanti, d’où le stop." },
         ],
       },
 
       { t: "h", texte: "Toucher la bande du haut n’est pas un signal de vente" },
-      { t: "p", html: "Le prix touche la bande du haut (band touch) ? Cela veut dire une seule chose : <b>il est haut par rapport à ses 20 derniers prix</b>. Ce n’est pas une promesse de baisse. Dans un marché qui tourne en rond, le prix revient souvent vers le milieu. Dans un marché qui monte fort, il peut rester collé à la bande pendant des dizaines de bougies : il <span class=\"mot\">longe la bande</span> (walking the bands)." },
+      { t: "p", html: "Le prix touche la bande du haut ? Cela veut dire une seule chose : <b>il est haut par rapport à ses 20 derniers prix</b>. Ce n’est pas une promesse de baisse. Dans un marché qui tourne en rond, le prix revient souvent vers le milieu. Dans un marché qui monte fort, il peut rester collé à la bande pendant des dizaines de bougies : il <span class=\"mot\">longe la bande</span>." },
       {
         t: "graphique",
         cfg: { bougies: range, unite: "heure", bollinger: { n: 20, k: 2 }, marques: [{ i: 29, type: "point", prix: 4030 }, { i: 49, type: "point", prix: 4031 }, { i: 69, type: "point", prix: 4032 }] },
-        legende: "Dans un range, le prix touche la bande du haut et redescend vers le milieu. Trois fois, la touche tombe sur le plafond du range, vers 4 030 $ : c’est surtout le plafond qui fait redescendre le prix, pas la bande.",
+        legende: "Dans un couloir, le prix touche la bande du haut et redescend vers le milieu. Trois fois, la touche tombe sur le plafond du couloir, vers 4 030 $ : c’est surtout le plafond qui fait redescendre le prix, pas la bande.",
       },
       {
         t: "scenes",
@@ -123,14 +123,14 @@ const lecon: LeconSerie = {
         entetes: ["Ce que vous voyez", "Ce que ça veut dire", "Ce que ça ne veut pas dire"],
         lignes: [
           ["Bandes écartées", "Le prix s’agite beaucoup", "Que la hausse ou la baisse va continuer"],
-          ["Bandes très serrées (squeeze)", "Le marché est calme, un mouvement se prépare souvent", "Dans quel sens il partira"],
+          ["Bandes très serrées", "Le marché est calme, un mouvement se prépare souvent", "Dans quel sens il partira"],
           ["Le prix touche la bande du haut", "Il est haut par rapport à ses 20 derniers prix", "Qu’il va baisser"],
           ["Le prix longe la bande du haut", "La hausse est forte", "Qu’elle va bientôt s’arrêter"],
           ["Le prix revient au milieu", "Il retrouve sa moyenne des 20 dernières bougies", "Que la tendance est finie"],
         ],
         legende: "Les bandes décrivent le prix. Pour décider, il faut un niveau, une tendance, une clôture (leçons 30 à 35).",
       },
-      { t: "piege", html: "<b>Vendre à chaque bande du haut, acheter à chaque bande du bas.</b> Cela semble marcher dans un range, et cela coûte très cher le jour où une tendance démarre : le prix longe la bande, et vous vendez encore et encore contre lui. Les bandes ne sont pas des murs. Si vous jouez un retour vers le milieu, faites-le sur un vrai niveau, avec un stop de l’autre côté." },
+      { t: "piege", html: "<b>Vendre à chaque bande du haut, acheter à chaque bande du bas.</b> Cela semble marcher dans un couloir, et cela coûte très cher le jour où une tendance démarre : le prix longe la bande, et vous vendez encore et encore contre lui. Les bandes ne sont pas des murs. Si vous jouez un retour vers le milieu, faites-le sur un vrai niveau, avec un stop de l’autre côté." },
       { t: "nimbo", texte: "Sur la page Analyse, la fiche de chaque actif donne ses bandes de Bollinger et sa volatilité, comparée à son passé. Quand elle est très basse, c’est le moment de surveiller la cassure, pas de deviner son sens.", humeur: "pointe" },
     ],
   }],
@@ -140,7 +140,7 @@ const lecon: LeconSerie = {
     { terme: "Bandes du haut et du bas", en: "upper band, lower band", def: "Les deux lignes placées à deux écarts-types au-dessus et en dessous de la moyenne." },
     { terme: "Écart-type", en: "standard deviation", def: "De combien les prix s’éloignent, en moyenne, de leur moyenne : la mesure de leur agitation." },
     { terme: "Volatilité", en: "volatility", def: "L’agitation du prix : plus il fait de grands mouvements, plus elle est forte." },
-    { terme: "Squeeze", en: "squeeze", def: "Des bandes très serrées : le marché est calme, et un gros mouvement se prépare souvent, sans sens annoncé." },
+    { terme: "Étau", en: "squeeze", def: "Des bandes très serrées : le marché est calme, et un gros mouvement se prépare souvent, sans sens annoncé." },
     { terme: "Cassure", en: "breakout", def: "La sortie du prix hors de la zone qu’il respectait." },
     { terme: "Toucher, longer la bande", en: "band touch, walking the bands", def: "Le prix qui atteint une bande, ou qui reste collé à elle pendant une forte tendance." },
   ],
@@ -148,20 +148,20 @@ const lecon: LeconSerie = {
     "La bande du milieu est la <b>moyenne des 20 dernières clôtures</b> ; les deux autres sont à <b>deux écarts-types</b> au-dessus et en dessous.",
     "L’écart-type mesure <b>l’agitation du prix</b>, la volatilité : la distance entre les bandes la montre.",
     "Le prix s’agite, <b>les bandes s’écartent</b> ; il se calme, <b>elles se resserrent</b>.",
-    "Très serrées, c’est le <b>squeeze</b> : souvent le calme avant un gros mouvement, <b>sans dire dans quel sens</b>.",
+    "Très serrées, elles forment un <b>étau</b> : souvent le calme avant un gros mouvement, <b>sans dire dans quel sens</b>.",
     "Toucher la bande du haut, c’est être <b>haut par rapport aux derniers prix</b>, pas un signal de vente.",
     "En forte tendance, le prix peut <b>longer la bande</b> longtemps.",
   ],
   quiz: [
-    { question: "Que représente la bande du milieu ?", options: ["Le prix le plus haut des 20 dernières bougies", "La moyenne des 20 derniers prix de clôture", "Le prix d’ouverture du jour"], correct: 1, explanation: "C’est une moyenne mobile sur 20 bougies : la MA 20. Les deux autres bandes se placent autour d’elle." },
+    { question: "Que représente la bande du milieu ?", options: ["Le prix le plus haut des 20 dernières bougies", "La moyenne des 20 derniers prix de clôture", "Le prix d’ouverture du jour"], correct: 1, explanation: "C’est une moyenne mobile sur 20 bougies : la MM 20. Les deux autres bandes se placent autour d’elle." },
     { question: "Les bandes s’écartent fortement. Que se passe-t-il ?", options: ["Le prix s’agite : la volatilité augmente", "Le prix va forcément monter", "Le marché est fermé"], correct: 0, explanation: "Les bandes sont à deux écarts-types de la moyenne. Si les prix s’éloignent de leur moyenne, l’écart-type grandit et les bandes s’écartent. Elles ne donnent pas de sens." },
-    { question: "Les bandes sont plus serrées que jamais. Que pouvez-vous en dire ?", options: ["Le prix va casser par le haut", "Un mouvement se prépare souvent, sans sens annoncé", "Il ne se passera plus rien"], correct: 1, explanation: "C’est le squeeze : souvent le calme avant un gros mouvement. Mais il ne dit pas dans quel sens : on attend la cassure, avec une clôture nette." },
+    { question: "Les bandes sont plus serrées que jamais. Que pouvez-vous en dire ?", options: ["Le prix va casser par le haut", "Un mouvement se prépare souvent, sans sens annoncé", "Il ne se passera plus rien"], correct: 1, explanation: "C’est l’étau : souvent le calme avant un gros mouvement. Mais il ne dit pas dans quel sens : on attend la cassure, avec une clôture nette." },
     { question: "En pleine hausse, le prix touche la bande du haut. Faut-il vendre ?", options: ["Oui, c’est un signal de vente", "Non : il est haut par rapport à ses derniers prix, et il peut longer la bande", "Oui, mais seulement le lundi"], correct: 1, explanation: "Une bande touchée n’est pas un signal. En forte tendance, le prix peut rester collé à la bande longtemps : vendre là, c’est parier contre la hausse." },
     { question: "Pourquoi les bandes ne commencent-elles qu’à la 20e bougie ?", options: ["Parce qu’il faut 20 clôtures pour calculer la moyenne et l’écart-type", "Parce que la plateforme est lente", "Parce que les 19 premières bougies sont fausses"], correct: 0, explanation: "La bande du milieu est la moyenne des 20 dernières clôtures. Avant la 20e bougie, il n’y en a pas encore assez." },
   ],
   pratique: [
     { texte: "Ouvrez l’analyse de l’or et cherchez une période où le prix s’est endormi, puis réveillé.", href: "/analysis", bouton: "Ouvrir l’analyse" },
-    { texte: "Retrouvez squeeze, volatilité et écart-type dans le glossaire.", href: "/learn/glossaire", bouton: "Voir le glossaire" },
+    { texte: "Retrouvez la volatilité et la cassure dans le glossaire.", href: "/learn/glossaire", bouton: "Voir le glossaire" },
   ],
 };
 

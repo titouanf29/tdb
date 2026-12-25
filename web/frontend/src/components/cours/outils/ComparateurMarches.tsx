@@ -15,7 +15,7 @@ type Risque = "prudent" | "modere" | "fort";
 type Cle = "fx" | "or" | "crypto" | "eu" | "us";
 
 const NOMS: Record<Cle, string> = {
-  fx: "Le forex (euro-dollar)",
+  fx: "Les devises (euro-dollar)",
   or: "L’or (XAUUSD)",
   crypto: "La crypto (Bitcoin)",
   eu: "Les indices et actions européens (CAC 40, DAX)",
@@ -30,20 +30,20 @@ const DISPO: Record<Libre, Record<Cle, number>> = {
   weekend: { fx: 0, or: 0, crypto: 2, eu: 0, us: 0 },
 };
 const DISPO_TXT: Record<Libre, Record<Cle, string>> = {
-  matin: { fx: "Ouvert tôt le matin, mais calme (la session asiatique).", or: "Ouvert, souvent calme avant l’Europe.", crypto: "Ouverte, comme toujours.", eu: "Fermé avant 9 h.", us: "Fermé le matin (ouvre à 15 h 30, heure de Paris)." },
+  matin: { fx: "Ouvertes tôt le matin, mais calmes (la session asiatique).", or: "Ouvert, souvent calme avant l’Europe.", crypto: "Ouverte, comme toujours.", eu: "Fermé avant 9 h.", us: "Fermé le matin (ouvre à 15 h 30, heure de Paris)." },
   journee: { fx: "En pleine activité\u00a0: Londres, puis le chevauchement avec New York.", or: "Actif l’après-midi, quand Londres et New York sont ouverts.", crypto: "Ouverte, assez active.", eu: "Ouvert de 9 h à 17 h 30\u00a0: vos heures.", us: "Seulement à partir de 15 h 30." },
-  soir: { fx: "Ouvert, mais plus calme après 18 h.", or: "Ouvert, plus calme le soir.", crypto: "Ouverte, comme toujours.", eu: "Fermé après 17 h 30.", us: "Ouvert jusqu’à 22 h\u00a0: la séance américaine tombe sur votre soirée." },
-  weekend: { fx: "Fermé le week-end.", or: "Fermé le week-end.", crypto: "La seule ouverte le week-end.", eu: "Fermé le week-end.", us: "Fermé le week-end." },
+  soir: { fx: "Ouvertes, mais plus calmes après 18 h.", or: "Ouvert, plus calme le soir.", crypto: "Ouverte, comme toujours.", eu: "Fermé après 17 h 30.", us: "Ouvert jusqu’à 22 h\u00a0: la séance américaine tombe sur votre soirée." },
+  weekend: { fx: "Fermées le week-end.", or: "Fermé le week-end.", crypto: "La seule ouverte le week-end.", eu: "Fermé le week-end.", us: "Fermé le week-end." },
 };
-// Le style que permet votre temps : court → swing, moyen → day trading, long → day trading.
+// Ce que permet votre temps : un coup d’œil, une position de plusieurs jours ; une heure ou plus, une position dans la journée.
 const TEMPS: Record<Temps, Record<Cle, number>> = {
   court: { fx: 1, or: 0, crypto: 2, eu: 2, us: 2 },
   moyen: { fx: 2, or: 2, crypto: 1, eu: 2, us: 2 },
   long: { fx: 2, or: 2, crypto: 1, eu: 1, us: 1 },
 };
 const TEMPS_TXT: Record<Temps, Record<Cle, string>> = {
-  court: { fx: "En swing, possible, mais les mouvements sont petits sur plusieurs jours.", or: "Garder de l’or plusieurs jours sans le surveiller\u00a0: les annonces peuvent le secouer fort.", crypto: "Se prête bien au swing\u00a0: on vérifie une fois par jour.", eu: "Le swing sur indices et actions\u00a0: un coup d’œil par jour suffit.", us: "Le swing sur indices et actions\u00a0: un coup d’œil par jour suffit." },
-  moyen: { fx: "Une session de day trading, le matin de Londres ou l’après-midi.", or: "Le day trading sur l’or, l’après-midi, est très courant.", crypto: "Possible, mais elle bouge aussi quand vous n’êtes pas là.", eu: "Le day trading pendant la séance, très courant.", us: "Le day trading à l’ouverture de 15 h 30, très courant." },
+  court: { fx: "Possible sur plusieurs jours, mais les mouvements sont petits.", or: "Garder de l’or plusieurs jours sans le surveiller\u00a0: les annonces peuvent le secouer fort.", crypto: "Se garde bien plusieurs jours\u00a0: on vérifie une fois par jour.", eu: "Sur plusieurs jours, un coup d’œil quotidien suffit.", us: "Sur plusieurs jours, un coup d’œil quotidien suffit." },
+  moyen: { fx: "Une ou deux heures le matin, quand Londres ouvre, ou l’après-midi.", or: "Beaucoup s’y mettent l’après-midi, et ferment tout le soir.", crypto: "Possible, mais elle bouge aussi quand vous n’êtes pas là.", eu: "Beaucoup ouvrent et ferment leur position pendant la séance.", us: "Beaucoup s’y mettent à l’ouverture, à 15 h 30." },
   long: { fx: "Assez de temps pour suivre Londres puis New York. C’est le marché où un aller-retour coûte le moins.", or: "Assez de temps pour suivre l’or de près.", crypto: "Le temps ne manque pas, mais les écarts restent grands.", eu: "La séance ne dure que 8 h 30.", us: "La séance ne dure que 6 h 30." },
 };
 const RISQUE: Record<Risque, Record<Cle, number>> = {
@@ -52,7 +52,7 @@ const RISQUE: Record<Risque, Record<Cle, number>> = {
   fort: { fx: 1, or: 2, crypto: 2, eu: 1, us: 1 },
 };
 const RISQUE_TXT: Record<Cle, string> = {
-  fx: "Le plus calme des cinq, avec le spread le plus serré.",
+  fx: "Le marché le plus calme des cinq, avec l’écart le plus serré entre achat et vente.",
   or: "Bouge fort\u00a0: souvent plus de 1 % par jour, et brutal aux annonces.",
   crypto: "Le plus nerveux\u00a0: des écarts de plusieurs pour cent en une journée.",
   eu: "Une nervosité moyenne, plus forte à l’ouverture.",

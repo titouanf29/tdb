@@ -27,7 +27,7 @@ export function TailleOr() {
         <Pas label="Le compte" valeur={compte} affiche={dollars(compte)}
           onMoins={() => setCompte((c) => Math.max(500, c - 500))} onPlus={() => setCompte((c) => Math.min(20000, c + 500))}
           moinsOff={compte <= 500} plusOff={compte >= 20000} />
-        <Choix label="La perte acceptée par trade" valeur={risque} onChange={setRisque} petit
+        <Choix label="La perte acceptée par position" valeur={risque} onChange={setRisque} petit
           options={[{ v: 0.5, t: "0,5 %" }, { v: 1, t: "1 %" }, { v: 2, t: "2 %" }]} />
       </div>
       <div className="mt-3">
@@ -47,7 +47,7 @@ export function TailleOr() {
         ) : (
           <>
             <Chiffre label="Taille" valeur={`${nb(taille, 2)}\u00a0lot`} grand couleur="var(--cap-amber-ink)" note={`${nb(taille * 100, 0)}\u00a0once${taille * 100 > 1 ? "s" : ""}`} />
-            <Chiffre label="Perte si le stop est touché" valeur={dollars(reel, reel % 1 ? 2 : 0)} note="sans compter le spread ni le slippage" />
+            <Chiffre label="Perte si le stop est touché" valeur={dollars(reel, reel % 1 ? 2 : 0)} note="sans compter les frais" />
             <Chiffre label="Marge au levier 20" valeur={dollars(marge)} />
           </>
         )}
@@ -55,7 +55,7 @@ export function TailleOr() {
 
       <Verdict couleur={taille < 0.01 ? "var(--cap-down)" : "var(--cap-up)"}>
         {taille < 0.01
-          ? <>La taille calculée est <b>plus petite que 0,01 lot</b>, la plus petite taille possible. Même 0,01 lot ferait perdre {dollars(stop)} au stop, plus que vos {dollars(perteMax, perteMax % 1 ? 2 : 0)}. Ce trade est trop grand pour ce compte&nbsp;: on ne le prend pas, ou l’on attend un stop plus proche et logique.</>
+          ? <>La taille calculée est <b>plus petite que 0,01 lot</b>, la plus petite taille possible. Même 0,01 lot ferait perdre {dollars(stop)} au stop, plus que vos {dollars(perteMax, perteMax % 1 ? 2 : 0)}. Cette position est trop grande pour ce compte&nbsp;: on ne la prend pas, ou l’on attend un stop plus proche et logique.</>
           : <>Avec <b>{nb(taille, 2)} lot</b>, si le stop est touché, vous perdez <b>{dollars(reel, reel % 1 ? 2 : 0)}</b>, soit {nb((reel / compte) * 100, 2)}&nbsp;% du compte. On arrondit toujours <b>vers le bas</b>&nbsp;: un peu moins de risque, jamais plus. Un stop plus loin donne une taille plus petite, pour la même perte.</>}
       </Verdict>
     </div>

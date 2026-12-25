@@ -28,8 +28,8 @@ function moyennesWilder(x: number[], n = 14) {
 }
 
 function lecture(r: number) {
-  if (r >= 70) return { titre: "Surachat (overbought)", texte: "Les hausses dominent nettement\u00a0: le prix est monté vite, il peut souffler. Ce n’est pas un ordre de vente\u00a0: en forte tendance, le RSI peut rester au-dessus de 70 longtemps." };
-  if (r <= 30) return { titre: "Survente (oversold)", texte: "Les baisses dominent nettement\u00a0: le prix a beaucoup baissé, un rebond devient possible. Ce n’est pas un ordre d’achat\u00a0: une forte baisse peut continuer." };
+  if (r >= 70) return { titre: "Surachat", texte: "Les hausses dominent nettement\u00a0: le prix est monté vite, il peut souffler. Ce n’est pas un ordre de vente\u00a0: en forte tendance, le RSI peut rester au-dessus de 70 longtemps." };
+  if (r <= 30) return { titre: "Survente", texte: "Les baisses dominent nettement\u00a0: le prix a beaucoup baissé, un rebond devient possible. Ce n’est pas un ordre d’achat\u00a0: une forte baisse peut continuer." };
   if (r >= 55) return { titre: "Les hausses l’emportent", texte: "Entre 50 et 70\u00a0: les acheteurs ont un peu plus de force que les vendeurs, sans excès." };
   if (r <= 45) return { titre: "Les baisses l’emportent", texte: "Entre 30 et 50\u00a0: les vendeurs ont un peu plus de force que les acheteurs, sans excès." };
   return { titre: "L’équilibre", texte: "Autour de 50\u00a0: hausses et baisses se valent." };

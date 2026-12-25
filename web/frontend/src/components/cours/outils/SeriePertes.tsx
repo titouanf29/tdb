@@ -5,7 +5,7 @@ import { fmt } from "@/lib/cours/marche";
 import { Bouton, BoutonLien, Choix, Ligne, Lignes, Verdict, pct, usd, useLargeur, useCalme } from "./ElementsRisque";
 
 /**
- * Dix pertes de suite : à 1 % du capital par trade, puis à un risque plus
+ * Dix pertes de suite : à 1 % du capital par position, puis à un risque plus
  * gros. La courbe du capital, et surtout le gain qu’il faut ensuite pour
  * revenir au point de départ.
  */
@@ -46,7 +46,7 @@ export function SeriePertes({ capital = 2000 }: { capital?: number }) {
 
   return (
     <div>
-      <Choix label="Comparer 1&nbsp;% par trade avec" valeur={gros} onChange={(v) => setGros(v)}
+      <Choix label="Comparer 1&nbsp;% par position avec" valeur={gros} onChange={(v) => setGros(v)}
         options={[2, 5, 10].map((r) => ({ v: r, texte: `${r}\u00a0%` }))} />
 
       <div ref={ref} className="mt-2 w-full">
@@ -76,8 +76,8 @@ export function SeriePertes({ capital = 2000 }: { capital?: number }) {
       <div className="mt-3 grid gap-x-8 sm:grid-cols-2">
         <Lignes>
           <Ligne label={`Pertes de suite`} valeur={`${k} sur 10`} />
-          <Ligne label="Capital, à 1&nbsp;% par trade" valeur={k ? `${usd(a1.cap, 0)} (−${pct(a1.baisse, 1)})` : usd(a1.cap, 0)} />
-          <Ligne label={`Capital, à ${gros}\u00a0% par trade`} valeur={k ? `${usd(aG.cap, 0)} (−${pct(aG.baisse, 1)})` : usd(aG.cap, 0)} couleur={k ? "var(--cap-down)" : undefined} />
+          <Ligne label="Capital, à 1&nbsp;% par position" valeur={k ? `${usd(a1.cap, 0)} (−${pct(a1.baisse, 1)})` : usd(a1.cap, 0)} />
+          <Ligne label={`Capital, à ${gros}\u00a0% par position`} valeur={k ? `${usd(aG.cap, 0)} (−${pct(aG.baisse, 1)})` : usd(aG.cap, 0)} couleur={k ? "var(--cap-down)" : undefined} />
         </Lignes>
         <Lignes>
           <Ligne label={`Pour revenir à ${usd(capital, 0)}, à 1\u00a0%`} valeur={k ? `+ ${pct(a1.retour, 1)}` : "rien"} />
