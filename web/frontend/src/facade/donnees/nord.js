@@ -11,5 +11,7 @@ export async function questionner(question, ecran = 'nord', tours = []) {
     return { texte: r.reponse, liens: (r.liens || []).map((l) => [l.libelle, '#/' + l.vers]), source: r.source, reste: r.reste, ecrite: !!r.ecrite };
   } catch (e) { if (e.statut !== 422) muet = Date.now() + (e.statut === 429 ? 3e4 : 6e4); return null; }
 }
+/** Ce que ses ventes ont donné depuis le début, toutes ou celles d'un actif : { ventes, gagnantes, gain (frais déduits), frais }. Null quand le serveur ne répond pas. */
+export const lireBilan = (symbole = '') => appeler('/api/nord/bilan' + (symbole ? '?actif=' + encodeURIComponent(symbole) : ''), { attente: 8000 }).catch(() => null);
 /** Ce qu'il reste de questions, dit seulement quand cela compte. */
 export const resteDit = (n) => (n > 3 || n === undefined || n === null ? '' : n > 0 ? `Il vous reste ${n} question${n > 1 ? 's' : ''} libre${n > 1 ? 's' : ''} aujourd’hui.` : 'C’était la dernière question libre du jour. Les mots, les prix et vos lignes, je continue d’y répondre.');

@@ -315,3 +315,72 @@ def test_la_page_et_le_serveur_entendent_les_memes_urgences(sorte):
         if dit != _MAIN.get(sorte) and not (sorte == "banal" and dit == nord.R_ARNAQUE):
             faux.append((q, dit))
     assert not faux
+
+
+# ── Le bilan du compte : ce que Nord répond à « combien j'ai gagné ? » ──
+
+def _bilan(h, **k):
+    r = client.get("/api/nord/bilan", headers=h, params=k)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_le_bilan_demande_un_compte():
+    assert client.get("/api/nord/bilan").status_code in (401, 403)
+
+
+def test_le_bilan_d_un_compte_neuf_est_vide():
+    h, *_ = _compte()
+    assert _bilan(h) == {"ventes": 0, "gagnantes": 0, "gain": 0.0, "frais": 0.0}
+
+
+def test_le_bilan_compte_les_ventes_et_rien_d_autre():
+    h, uid, _ = _compte()
+    _, autre, _ = _compte()
+
+    async def remplir():
+        for qui, sym, statut, archive, ferme, gain, frais in (
+                (uid, "AAPL", "closed", 0, "2026-12-01T10:00:00+00:00", 30.0, 2.0),
+                # Deux achats d'Apple vendus d'un seul geste : une vente.
+                (uid, "MSFT", "closed", None, "2026-12-02T10:00:00+00:00", 5.0, 1.0),
+                (uid, "MSFT", "closed", 0, "2026-12-02T10:00:00+00:00", -12.5, 1.5),
+                (uid, "GC=F", "open", 0, None, None, 0.4),  # encore ouverte : la page la connaît
+                (uid, "BTC-USD", "closed", 1, "2026-11-01T10:00:00+00:00", 999.0, 9.0),  # avant « Repartir de 10 000 € »
+                (autre, "AAPL", "closed", 0, "2026-12-01T10:00:00+00:00", 77.0, 7.0)):
+            await execute_write(
+                "INSERT INTO positions (user_id, symbol, direction, entry_price, quantity, amount, status, archived, "
+                "created_at, closed_at, realized_pnl, frais_payes) VALUES (?, ?, 'LONG', 100.0, 1.0, 100.0, ?, ?, "
+                "'2026-01-02T10:00:00+00:00', ?, ?, ?)", (f"web_{qui}", sym, statut, archive, ferme, gain, frais))
+    _base(remplir())
+    assert _bilan(h) == {"ventes": 2, "gagnantes": 1, "gain": 22.5, "frais": 4.5}
+    # Et sur un seul actif : « combien j'ai gagné sur Microsoft ? »
+    assert _bilan(h, actif="msft") == {"ventes": 1, "gagnantes": 0, "gain": -7.5, "frais": 2.5}
+    assert _bilan(h, actif="TSLA")["ventes"] == 0
+
+
+def test_le_bilan_et_les_lignes_font_le_compte(monkeypatch):
+    """Vendu plus ouvert, c'est au centime ce que le compte a gagné : la réponse de Nord et l'accueil disent pareil."""
+    from api.routes import _prices, market
+    cours = {"AAPL": 200.0, "ETH-USD": 50.0}
+
+    async def devis(symbol, *a, **k):
+        return {"price": cours[symbol], "change": 0.0}
+
+    async def prix(symbols, *a, **k):
+        return {s: {"price": cours[s], "change": 0.0, "volume": 1} for s in symbols if s in cours}
+    monkeypatch.setattr(market, "_fetch_quote_data", devis)
+    monkeypatch.setattr(_prices, "fetch_prices", prix)
+    h, *_ = _compte()
+
+    def ordre(quoi, **k):
+        r = client.post(f"/api/espace/{quoi}", headers=h, json={"cle": f"bilan-{time.time_ns()}", **k})
+        assert r.status_code == 200, r.text
+        return r.json()["portefeuille"]
+    ordre("acheter", symbol="AAPL", montant=1000)
+    ordre("acheter", symbol="ETH-USD", montant=500)
+    cours.update({"AAPL": 199.0, "ETH-USD": 52.0})
+    p = ordre("vendre", symbol="AAPL")
+    b = _bilan(h)
+    assert b["ventes"] == 1 and b["gagnantes"] == 0 and b["gain"] == -7.0  # 5 € de prix, 2 € de frais
+    assert b["frais"] == 2.0
+    assert round(p["total"] - p["depart"], 2) == round(b["gain"] + sum(x["gain"] for x in p["lignes"]), 2) == 12.5

@@ -15,6 +15,9 @@ Trois choses ne dépendent jamais de l'IA :
 
 Rien de la question ni de la réponse n'est gardé ni écrit dans les journaux :
 la base ne retient que le nombre de questions du jour.
+
+« Combien j'ai gagné ? » ne passe jamais par l'IA : la page demande /bilan, un
+chiffre du compte, et le dit avec ses mots (facade/espace/resultat.js).
 """
 from __future__ import annotations
 
@@ -25,7 +28,7 @@ import secrets
 import unicodedata
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 from slowapi import Limiter
 
@@ -162,12 +165,12 @@ DETTE = [
     r"(peux|arrive) (pas|plus) (a )?(m'|m )?arreter|\bjeux d'argent\b|dettes? de jeu|joueur (compulsif|pathologique)|"
     r"\bje joue (au casino|au poker|aux machines|aux paris)",
     # Emprunter pour trader : « faut-il emprunter pour investir ? » reste une question ordinaire.
-    r"\bj'ai (emprunte|(fait|pris) un (credit|pret|emprunt)).{0,30}pour (trader|jouer|investir|miser|parier)|"
+    r"\bj'ai (emprunte|(fait|pris) un (credit|pret|emprunt)).{0,30}pour (trader|jouer|investir|miser|parier|me refaire|(recuperer|rattraper) (mes|ma|l))|"
     r"(peux|arrive) (pas|plus) (a )?(le |la |les )?rembourser|(^|[,;.!?] ?|\b(et|mais|car) )je dois \d[\d .]* ?(€|euros?\b|k\b)",
 ]
 # L'argent de la vie courante, perdu ou joué. L'argent fictif du site n'en est pas.
 PERTE = [
-    r"(perdu|joue|mise) (toutes? )?(mes|nos) economies|(perdu|joue|mise) (l'argent (du loyer|des courses|de ma famille)|mon loyer|mon salaire)",
+    r"(perdu|joue|mise) (toutes? )?(mes|nos) economies|(perdu|joue|mise) (l'argent (du loyer|des courses|de (ma famille|ma femme|mon mari|mes parents|mes enfants))|mon loyer|mon salaire)",
     r"\btout perdu\b|\bperdu.{0,60}(ma femme|mon mari|mon conjoint|ma famille|mes parents|mon loyer).{0,30}(sai(t|ent)|dire|cache)|"
     r"(ma femme|mon mari|ma conjointe|mon conjoint|ma famille|mes parents|ma copine|mon copain)\b.{0,30}(sai(t|ent) (pas|rien)|decouvr).{0,40}perdu|"
     r"\b(dors|mange) plus (a cause|depuis).{0,40}(trad|perd|perte|bourse|crypto|argent)",
@@ -554,6 +557,28 @@ class Question(BaseModel):
     question: str = Field(min_length=1, max_length=400)
     ecran: str = Field(default="accueil", max_length=120)
     historique: list[Tour] = Field(default_factory=list, max_length=6)
+
+
+@router.get("/bilan")
+@limiter.limit("60/minute")
+async def bilan(request: Request, actif: str = Query(default="", max_length=40),
+                current_user: dict = Depends(get_current_user)):
+    """Ce que les ventes ont donné depuis le début, toutes ou celles d'un actif : leur nombre, leur résultat frais
+    déduits, et ces frais.
+
+    La page connaît les lignes ouvertes, mais seulement les dernières ventes : à « combien j'ai gagné ? », il lui
+    manquait le reste. Le résultat se lit dans les positions, pas dans le solde : un ajout d'argent fictif
+    grossirait le compte sans rien gagner. Des achats regroupés, vendus d'un coup, font une seule vente."""
+    from .wallet import get_user_id
+    seul, params = (" AND symbol = ?", (actif.strip().upper(),)) if actif.strip() else ("", ())
+    r = await execute_query(
+        "SELECT COUNT(*) AS ventes, COALESCE(SUM(v.gain), 0) AS gain, COALESCE(SUM(v.frais), 0) AS frais, "
+        "COALESCE(SUM(CASE WHEN v.gain > 0 THEN 1 ELSE 0 END), 0) AS gagnantes FROM ("
+        "SELECT symbol, closed_at, SUM(COALESCE(realized_pnl, 0)) AS gain, SUM(COALESCE(frais_payes, 0)) AS frais "
+        "FROM positions WHERE user_id = ? AND status = 'closed' AND (archived IS NULL OR archived = 0)" + seul +
+        " GROUP BY symbol, closed_at) v", (get_user_id(current_user), *params))
+    return {"ventes": int(r[0]["ventes"]), "gagnantes": int(r[0]["gagnantes"]),
+            "gain": round(float(r[0]["gain"]), 2), "frais": round(float(r[0]["frais"]), 2)}
 
 
 def _indisponible(reste: int) -> dict:
