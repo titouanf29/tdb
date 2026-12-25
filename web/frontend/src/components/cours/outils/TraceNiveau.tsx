@@ -51,9 +51,7 @@ export function TraceNiveau({ bougies, solutions, max = 2, expliquer }: {
           )}
           {!verifie && (
             <button type="button" disabled={poses.length === 0} onClick={() => setVerifie(true)}
-              className="inline-flex h-11 items-center gap-2 rounded-[10px] px-4 text-[0.95rem] font-semibold disabled:opacity-40"
-              style={{ backgroundColor: "var(--cap-ink)", color: "var(--cap-on-inverse)" }}>
-              <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: "var(--cap-ambre)" }} />
+              data-btn="primary" data-taille="sm">
               Voir la correction
             </button>
           )}

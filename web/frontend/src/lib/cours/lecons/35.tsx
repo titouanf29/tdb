@@ -183,7 +183,7 @@ const lecon: LeconSerie = {
   ],
   pratique: [
     { texte: "Cherchez un triangle sur le 4 heures d'un actif, tracez ses deux lignes et notez son type.", href: "/analysis", bouton: "Ouvrir l'analyse" },
-    { texte: "Préparez un ordre fictif pour la sortie, avec le stop dans le triangle.", href: "/trading", bouton: "Prendre position" },
+    { texte: "Préparez un ordre fictif pour la sortie, avec le stop dans le triangle.", href: "/trading?from=lecon", bouton: "Prendre position" },
   ],
 };
 

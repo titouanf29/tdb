@@ -45,16 +45,16 @@ const NIVEAUX: Record<string, { mot: string; ton: "up" | "down" | "faint" | "mut
    telles quelles donnait « touche cet actif via energie ». */
 const CIBLES: Record<string, string> = {
   PETROLE: "le pétrole",
-  ENERGIE: "le secteur de l'énergie",
-  OR: "l'or et les valeurs refuges",
+  ENERGIE: "le secteur de l’énergie",
+  OR: "l’or et les valeurs refuges",
   TRANSPORT: "le transport et la logistique",
   BANQUES: "les banques",
   TECH: "la technologie",
-  IMMOBILIER: "l'immobilier",
+  IMMOBILIER: "l’immobilier",
 };
 
 function ageEnMots(heures: number): string {
-  if (heures < 1) return "il y a moins d'une heure";
+  if (heures < 1) return "il y a moins d’une heure";
   if (heures < 24) return `il y a ${Math.round(heures)} h`;
   const jours = Math.round(heures / 24);
   return jours <= 1 ? "hier" : `il y a ${jours} jours`;
@@ -67,7 +67,7 @@ function luEnMots(iso: string | null): string {
   if (!iso) return "";
   const min = (Date.now() - new Date(iso).getTime()) / 60000;
   if (!Number.isFinite(min) || min < 0) return "";
-  if (min < 2) return "à l'instant";
+  if (min < 2) return "à l’instant";
   if (min < 60) return `il y a ${Math.round(min)} min`;
   return `il y a ${Math.round(min / 60)} h`;
 }
@@ -110,7 +110,7 @@ export function PressContext({
     <Panel
       repliable="presse"
       title="Ce que dit la presse"
-      hint="Les faits de l'actualité reliés à cet actif par un mécanisme économique nommé, et ce que le marché en a fait."
+      hint="Les faits de l’actualité reliés à cet actif par un mécanisme économique nommé, et ce que le marché en a fait."
       aside={
         <span className="flex items-center gap-1.5">
           <Newspaper size={15} aria-hidden style={{ color: "var(--cap-ink-4)" }} />
@@ -124,7 +124,7 @@ export function PressContext({
       {erreur ? (
         <Text size="small">
           La lecture de la presse est momentanément indisponible. Le reste de
-          l&apos;analyse n&apos;en dépend pas.
+          l’analyse n’en dépend pas.
         </Text>
       ) : !data ? (
         <Text size="small">Lecture des flux de presse…</Text>
@@ -169,11 +169,11 @@ export function PressContext({
               Pour cet actif, le moteur surveille {liste(data.surveille)}.{" "}
               {veille?.articles
                 ? "Aucun titre ne donne un sens clair en ce moment."
-                : "Aucun article n'a pu être lu pour le moment."}
+                : "Aucun article n’a pu être lu pour le moment."}
             </Text>
           ) : (
             <Text size="small" tone="ink">
-              Cet actif n&apos;est rattaché à aucun des thèmes que le moteur
+              Cet actif n’est rattaché à aucun des thèmes que le moteur
               sait relier à un marché, chocs pétroliers, politique monétaire,
               barrières douanières, conflits. Son analyse reste technique et
               fondamentale.
@@ -187,9 +187,9 @@ export function PressContext({
             >
               <Text size="caption" tone="faint">
                 {veille.articles} articles de {veille.redactions} rédactions lus{" "}
-                {luEnMots(veille.lu_a)} · {veille.dossiers}{" "}
+                {luEnMots(veille.lu_a)}, {veille.dossiers}{" "}
                 {veille.dossiers > 1 ? "dossiers suivis" : "dossier suivi"} dans
-                l&apos;ensemble des marchés. Un événement n&apos;est retenu que
+                l’ensemble des marchés. Un événement n’est retenu que
                 si un mécanisme connu le relie à un actif.
               </Text>
             </div>
@@ -219,7 +219,7 @@ function Evenement({
     ? "effet contesté"
     : e.sens > 0 ? "plutôt favorable"
     : e.sens < 0 ? "plutôt défavorable"
-    : "ne penche d'aucun côté";
+    : "ne penche d’aucun côté";
   const sensCouleur = e.conteste || e.sens === 0
     ? "var(--cap-ink-3)"
     : e.sens > 0 ? "var(--cap-up)" : "var(--cap-down)";
@@ -229,7 +229,7 @@ function Evenement({
       className="overflow-hidden"
       style={{
         borderRadius: "var(--cap-r-md)",
-        backgroundColor: "var(--cap-bg)",
+        backgroundColor: "var(--cap-surface-2)",
       }}
     >
       <button
@@ -270,9 +270,9 @@ function Evenement({
           </Text>
           <Text size="caption" tone="faint" as="span" className="mt-0.5 block">
             {niveau.mot.toLowerCase()}
-            {" · "}
+            {", "}
             {e.voix > 1 ? `${e.voix} rédactions indépendantes` : "une seule rédaction"}
-            {e.age_heures >= 1 && ` · ${ageEnMots(e.age_heures)}`}
+            {e.age_heures >= 1 && `, ${ageEnMots(e.age_heures)}`}
           </Text>
         </span>
         <ChevronDown
@@ -333,8 +333,8 @@ function Evenement({
               </ol>
 
               <Text size="caption" tone="faint" className="mt-2.5">
-                {e.qualite_mecanisme} · {e.horizon}
-                {CIBLES[e.cible] && ` · atteint cet actif par ${CIBLES[e.cible]}`}
+                {e.qualite_mecanisme}, {e.horizon}
+                {CIBLES[e.cible] && `, atteint cet actif par ${CIBLES[e.cible]}`}
               </Text>
 
               {/* De quoi contredire ce qu'on vient de lire. C'est ce qui
@@ -355,7 +355,7 @@ function Evenement({
                   laisse contredire par un fait observable. */}
               {e.marche && e.marche.etat !== "sans attente" && (
                 <div
-                  className="mt-3 rounded-[10px] px-3 py-2.5"
+                  className="mt-3 rounded-[18px] px-3 py-2.5"
                   style={{ backgroundColor: "var(--cap-surface)" }}
                 >
                   <Text size="caption" tone="ink">{e.marche.phrase}</Text>
@@ -367,7 +367,7 @@ function Evenement({
 
               {e.changements.length > 0 && (
                 <Text size="caption" tone="faint" className="mt-2">
-                  Depuis la dernière lecture : {e.changements.join(" · ")}
+                  Depuis la dernière lecture : {e.changements.join(", ")}
                 </Text>
               )}
 
@@ -387,7 +387,7 @@ function Evenement({
 
 /** « parce qu'il tire… » mais « parce que c'est une banque ». */
 function queOuQu(phrase: string): string {
-  return /^[aeiouyâàéèêëîïôöûù]/i.test(phrase) ? `qu'${phrase}` : `que ${phrase}`;
+  return /^[aeiouyâàéèêëîïôöûù]/i.test(phrase) ? `qu’${phrase}` : `que ${phrase}`;
 }
 
 function liste(mots: string[]): string {

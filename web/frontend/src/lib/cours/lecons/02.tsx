@@ -178,7 +178,7 @@ const lecon: LeconSerie = {
   ],
   pratique: [
     { texte: "Comparez les mouvements du jour sur plusieurs marchés avec le scanner.", href: "/scanner", bouton: "Ouvrir le scanner" },
-    { texte: "Essayez un trade fictif sur l'euro-dollar, puis sur l'or, et comparez la marge demandée.", href: "/trading", bouton: "Ouvrir le trading" },
+    { texte: "Essayez un trade fictif sur l'euro-dollar, puis sur l'or, et comparez la marge demandée.", href: "/trading?from=lecon", bouton: "Ouvrir le trading" },
   ],
 };
 

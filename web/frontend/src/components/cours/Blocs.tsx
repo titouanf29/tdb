@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { Bloc } from "@/lib/cours/types";
 import { lier } from "@/lib/cours/liens";
-import { Nimbo, useMouvementReduit } from "@/components/design-system";
+import { Button, Nord, useMouvementReduit } from "@/components/design-system";
 import { GraphiqueEcole, type ConfigGraphique } from "./GraphiqueEcole";
 
 /** Le texte d'une leçon, écrit par nous : quelques balises de mise en valeur seulement. */
@@ -13,14 +13,18 @@ export function Html({ html, className, as = "p" }: { html: string; className?: 
   return <T className={className} dangerouslySetInnerHTML={{ __html: lier(html) }} />;
 }
 
-function Encart({ etiquette, couleur, children }: { etiquette: string; couleur: string; children: React.ReactNode }) {
+/** Une chose à part dans le texte : un exemple chiffré, un piège. La couleur du fond dit laquelle, son titre aussi. */
+function Encart({ titre, fond, children }: { titre: string; fond: string; children: React.ReactNode }) {
   return (
-    <div className="my-6 rounded-[14px] border-l-[3px] px-5 py-4" style={{ borderColor: couleur, backgroundColor: "var(--cap-surface-2)" }}>
-      <p className="mb-1.5 text-[0.9rem] italic" style={{ color: couleur, fontFamily: "var(--cap-font-display)" }}>{etiquette}</p>
-      <div className="cours-texte text-[1rem] leading-relaxed" style={{ color: "var(--cap-ink)" }}>{children}</div>
+    <div className="my-7 rounded-[22px] px-5 py-4 sm:px-6 sm:py-5" style={{ backgroundColor: fond }}>
+      <p className="cap-encart-titre mb-1">{titre}</p>
+      <div className="cours-texte text-[1.0625rem] leading-[1.6]" style={{ color: "var(--cap-ink)" }}>{children}</div>
     </div>
   );
 }
+
+/** Les graphiques et les exercices sont posés sur une carte blanche, qui déborde un peu du texte sur un grand écran. */
+const CARTE = "rounded-[26px] bg-[color:var(--craie)] p-3 sm:p-6 xl:-mx-6";
 
 /** Un graphique qui avance d'étape en étape. Quand seule la partie visible change, le temps défile. */
 export function Scenes({ titre, scenes }: { titre?: string; scenes: { legende: string; cfg: ConfigGraphique }[] }) {
@@ -48,35 +52,19 @@ export function Scenes({ titre, scenes }: { titre?: string; scenes: { legende: s
   }, [cible, reduce]);
 
   return (
-    <figure className="my-7">
-      {titre && <figcaption className="mb-2 text-[1.05rem] font-semibold" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>{titre}</figcaption>}
-      <div className="rounded-[14px] p-3 sm:p-4" style={{ backgroundColor: "var(--cap-surface)", boxShadow: "inset 0 0 0 1px var(--cap-line-strong)" }}>
-        <GraphiqueEcole {...s.cfg} jusqua={jusqua} />
-        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <p className="min-w-0 flex-1 text-[1rem] leading-snug" style={{ color: "var(--cap-ink)" }} aria-live="polite">
-            <span className="mr-2 italic" style={{ color: "var(--cap-amber-ink)", fontFamily: "var(--cap-font-display)" }}>{k + 1}/{scenes.length}</span>
-            <span dangerouslySetInnerHTML={{ __html: lier(s.legende) }} />
-          </p>
-          <div className="flex flex-none items-center justify-end gap-1">
-            <button type="button" onClick={() => setK(Math.max(0, k - 1))} disabled={k === 0} aria-label="Étape précédente"
-              className="flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-[color:var(--cap-surface-2)] disabled:opacity-30">
-              <ArrowLeft size={18} />
-            </button>
-            {k < scenes.length - 1 ? (
-              <button type="button" onClick={() => setK(k + 1)}
-                className="inline-flex h-11 items-center gap-2 rounded-[10px] px-4 text-[0.95rem] font-semibold"
-                style={{ backgroundColor: "var(--cap-ink)", color: "var(--cap-on-inverse)" }}>
-                <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: "var(--cap-ambre)" }} />
-                Étape suivante <ArrowRight size={16} />
-              </button>
-            ) : (
-              <button type="button" onClick={() => setK(0)}
-                className="inline-flex h-11 items-center gap-2 rounded-[10px] px-4 text-[0.95rem] font-medium transition-colors hover:bg-[color:var(--cap-surface-2)]"
-                style={{ color: "var(--cap-ink)", boxShadow: "inset 0 0 0 1px var(--cap-line-strong)" }}>
-                <RotateCcw size={15} /> Revoir
-              </button>
-            )}
-          </div>
+    <figure className={`my-8 ${CARTE}`}>
+      {titre && <figcaption className="cap-encart-titre mb-3 px-1">{titre}</figcaption>}
+      <GraphiqueEcole {...s.cfg} jusqua={jusqua} />
+      <p className="mt-4 min-h-[3.1em] px-1 text-[1.0625rem] leading-normal" aria-live="polite" dangerouslySetInnerHTML={{ __html: lier(s.legende) }} />
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 px-1">
+        <span className="font-semibold" style={{ color: "var(--cap-ink-3)" }}>Étape {k + 1} sur {scenes.length}</span>
+        <div className="flex items-center gap-2">
+          {k > 0 && (
+            <button type="button" onClick={() => setK(k - 1)} aria-label="Étape précédente" data-btn="secondary" data-taille="sm" className="!px-3.5"><ArrowLeft aria-hidden className="h-5 w-5" /></button>
+          )}
+          {k < scenes.length - 1
+            ? <Button size="sm" onClick={() => setK(k + 1)}>Étape suivante</Button>
+            : <Button size="sm" variant="secondary" onClick={() => setK(0)}>Revoir</Button>}
         </div>
       </div>
     </figure>
@@ -85,7 +73,7 @@ export function Scenes({ titre, scenes }: { titre?: string; scenes: { legende: s
 
 /** `niveau` : celui des sous-titres. 3 sous une partie titrée (h2), 2 quand
  *  la leçon n'a qu'une partie, pour ne jamais sauter de h1 à h3. */
-export function Blocs({ blocs, niveau = 3 }: Readonly<{ blocs: Bloc[]; niveau?: 2 | 3 }>) {
+export function Blocs({ blocs, niveau = 3, sansNord = false }: Readonly<{ blocs: Bloc[]; niveau?: 2 | 3; sansNord?: boolean }>) {
   const Sous = `h${niveau}` as "h2" | "h3";
   const Carte = `h${niveau + 1}` as "h3" | "h4";
   return (
@@ -93,56 +81,52 @@ export function Blocs({ blocs, niveau = 3 }: Readonly<{ blocs: Bloc[]; niveau?: 
       {blocs.map((b, i) => {
         switch (b.t) {
           case "p":
-            return <Html key={i} html={b.html} className="cours-texte my-4 text-[1.05rem] leading-[1.75]" />;
+            return <Html key={i} html={b.html} className="cours-texte my-4 text-[1.125rem] leading-[1.65]" />;
           case "h":
-            return <Sous key={i} className="mb-2 mt-9 text-[1.35rem] font-semibold leading-tight" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>{b.texte}</Sous>;
+            return <Sous key={i} className="mb-2 mt-10 text-[1.4375rem]">{b.texte}</Sous>;
           case "liste": {
             const L = b.numerotee ? "ol" : "ul";
             return (
-              <L key={i} className={`cours-texte my-4 space-y-2 pl-6 text-[1.05rem] leading-relaxed ${b.numerotee ? "list-decimal" : "list-disc"}`}>
+              <L key={i} className={`cours-texte my-4 space-y-2 pl-6 text-[1.125rem] leading-[1.6] ${b.numerotee ? "list-decimal" : "list-disc"}`}>
                 {b.items.map((it, j) => <li key={j} dangerouslySetInnerHTML={{ __html: lier(it) }} />)}
               </L>
             );
           }
           case "exemple":
-            return <Encart key={i} etiquette={b.titre ?? "Un exemple chiffré"} couleur="var(--cap-ocean)"><Html html={b.html} as="div" /></Encart>;
+            return <Encart key={i} titre={b.titre ?? "Un exemple chiffré"} fond="#DDECEA"><Html html={b.html} as="div" /></Encart>;
           case "piege":
-            return <Encart key={i} etiquette="Le piège" couleur="var(--cap-down)"><Html html={b.html} as="div" /></Encart>;
+            return <Encart key={i} titre="Le piège" fond="#F9DFD5"><Html html={b.html} as="div" /></Encart>;
           case "nimbo":
-            return (
-              <div key={i} className="my-6 flex items-start gap-3">
-                <Nimbo humeur={b.humeur ?? "pointe"} taille={56} label="" className="-mt-1 flex-none" />
-                <p className="cours-texte rounded-[14px] px-4 py-3 text-[1rem] leading-relaxed" style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink)" }}
-                  dangerouslySetInnerHTML={{ __html: lier(b.texte) }} />
+            return sansNord ? null : (
+              <div key={i} className="my-7 flex items-end gap-3">
+                <Nord humeur={b.humeur ?? "pointe"} taille={84} className="-ml-2 flex-none" />
+                <p className="cours-texte mb-2 rounded-[22px] rounded-bl-[6px] bg-[color:var(--craie)] px-5 py-3.5 text-[1.0625rem] leading-[1.55]" dangerouslySetInnerHTML={{ __html: lier(b.texte) }} />
               </div>
             );
           case "graphique":
             return (
-              <figure key={i} className="my-7">
-                <div className="rounded-[14px] p-3 sm:p-4" style={{ backgroundColor: "var(--cap-surface)", boxShadow: "inset 0 0 0 1px var(--cap-line-strong)" }}>
-                  <GraphiqueEcole {...b.cfg} />
-                </div>
-                {b.legende && <figcaption className="mt-2 text-[0.95rem]" style={{ color: "var(--cap-ink-3)" }} dangerouslySetInnerHTML={{ __html: lier(b.legende) }} />}
+              <figure key={i} className={`my-8 ${CARTE}`}>
+                <GraphiqueEcole {...b.cfg} />
+                {b.legende && <figcaption className="mt-3 px-1 text-[1rem]" style={{ color: "var(--cap-ink-2)" }} dangerouslySetInnerHTML={{ __html: lier(b.legende) }} />}
               </figure>
             );
           case "scenes":
             return <Scenes key={i} titre={b.titre} scenes={b.scenes} />;
           case "outil":
             return (
-              <section key={i} className="my-8 rounded-[16px] p-4 sm:p-6" style={{ backgroundColor: "var(--cap-surface)", boxShadow: "inset 0 0 0 1px var(--cap-line-strong)" }}>
-                <p data-eyebrow className="mb-1">À vous</p>
-                <Carte className="text-[1.2rem] font-semibold leading-tight" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>{b.titre}</Carte>
-                {b.consigne && <p className="mt-1.5 text-[0.98rem]" style={{ color: "var(--cap-ink-2)" }} dangerouslySetInnerHTML={{ __html: lier(b.consigne) }} />}
+              <section key={i} className={`exo my-9 ${CARTE} !p-5 sm:!p-7`}>
+                <Carte className="text-[1.375rem]">{b.titre}</Carte>
+                {b.consigne && <p className="mt-1.5" style={{ color: "var(--cap-ink-2)" }} dangerouslySetInnerHTML={{ __html: lier(b.consigne) }} />}
                 <div className="mt-4">{b.el}</div>
               </section>
             );
           case "tableau":
             return (
               // Au téléphone, le tableau défile : le clavier doit pouvoir le faire aussi.
-              <figure key={i} className="my-6 overflow-x-auto" tabIndex={0}>
-                <table className="w-full min-w-[420px] border-collapse text-[0.97rem]">
+              <figure key={i} className={`my-7 overflow-x-auto ${CARTE}`} tabIndex={0}>
+                <table className="w-full min-w-[420px] border-collapse text-[1rem]">
                   <thead>
-                    <tr>{b.entetes.map((e, j) => <th key={j} className="border-b-2 px-3 py-2 text-left font-semibold" style={{ borderColor: "var(--cap-line-strong)", color: "var(--cap-ink)" }}>{e}</th>)}</tr>
+                    <tr>{b.entetes.map((e, j) => <th key={j} className="border-b px-3 py-2 text-left font-bold" style={{ borderColor: "var(--cap-line-strong)", color: "var(--cap-ink)" }}>{e}</th>)}</tr>
                   </thead>
                   <tbody>
                     {b.lignes.map((l, j) => (
@@ -150,12 +134,12 @@ export function Blocs({ blocs, niveau = 3 }: Readonly<{ blocs: Bloc[]; niveau?: 
                     ))}
                   </tbody>
                 </table>
-                {b.legende && <figcaption className="mt-2 text-[0.92rem]" style={{ color: "var(--cap-ink-3)" }}>{b.legende}</figcaption>}
+                {b.legende && <figcaption className="mt-3 px-1 text-[1rem]" style={{ color: "var(--cap-ink-2)" }}>{b.legende}</figcaption>}
               </figure>
             );
           case "qr":
             return (
-              <dl key={i} className="cap-qr my-6">
+              <dl key={i} className="cap-qr my-7">
                 {b.items.map((it, j) => (
                   <div key={j} className="cap-qr-item">
                     <dt>{it.q}</dt>

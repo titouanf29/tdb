@@ -37,16 +37,16 @@ export function CapitalDemo() {
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-[12px] px-4 py-3" style={{ backgroundColor: "var(--cap-surface-2)" }}>
-          <p className="text-[0.88rem] italic" style={{ color: "var(--cap-ink-3)", fontFamily: "var(--cap-font-display)" }}>En démo, avec {nf(demo)} $</p>
+        <div className="rounded-[18px] px-4 py-3" style={{ backgroundColor: "var(--cap-surface-2)" }}>
+          <p className="font-semibold" style={{ color: "var(--cap-ink-3)" }}>En démo, avec {nf(demo)} $</p>
           <p className="mt-1 text-[0.98rem] tabular-nums" style={{ color: "var(--cap-ink-2)" }}>
             1 % = {nf(risqueDemo)} $. Stop de 20 pips à 10 $ par lot : taille = {nf(risqueDemo)} ÷ (20 × 10) =
           </p>
           <p className="mt-1 text-[1.5rem] font-semibold tabular-nums" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>{ecrireLots(taille)} lot{taille >= 2 ? "s" : ""}</p>
           <p className="text-[0.9rem]" style={{ color: "var(--cap-ink-3)" }}>C'est le chiffre que vos doigts apprennent à taper.</p>
         </div>
-        <div className="rounded-[12px] px-4 py-3" style={{ backgroundColor: "var(--cap-surface-2)" }}>
-          <p className="text-[0.88rem] italic" style={{ color: "var(--cap-ink-3)", fontFamily: "var(--cap-font-display)" }}>Le même ordre, en réel, sur {nf(reel)} $</p>
+        <div className="rounded-[18px] px-4 py-3" style={{ backgroundColor: "var(--cap-surface-2)" }}>
+          <p className="font-semibold" style={{ color: "var(--cap-ink-3)" }}>Le même ordre, en réel, sur {nf(reel)} $</p>
           <p className="mt-1 text-[0.98rem] tabular-nums" style={{ color: "var(--cap-ink-2)" }}>
             Si le stop est touché : {ecrireLots(taille)} × 20 × 10 = {nf(perteReel)} $, soit
           </p>

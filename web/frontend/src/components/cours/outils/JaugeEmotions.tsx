@@ -87,7 +87,7 @@ export function JaugeEmotions({ bougies, depart = 8 }: { bougies: Bougie[]; depa
               </pattern>
             </defs>
             {t < n - 1 && <rect x={X(t) + 6} y={10} width={Math.max(0, W - 52 - X(t) - 6)} height={H - 20} fill="url(#jauge-futur)" opacity="0.6" />}
-            {t < n - 1 && W - 52 - X(t) > 70 && <text x={(X(t) + W - 52) / 2} y={28} textAnchor="middle" fontSize="12.5" fontStyle="italic" fill="var(--cap-ink-3)" style={{ fontFamily: "var(--cap-font-display)" }}>la suite</text>}
+            {t < n - 1 && W - 52 - X(t) > 70 && <text x={(X(t) + W - 52) / 2} y={28} textAnchor="middle" fontSize="12.5" fill="var(--cap-ink-3)" style={{ fontFamily: "var(--cap-font-display)" }}>la suite</text>}
             <circle cx={X(t)} cy={Y(c[t])} r="5.5" fill={e >= 0.3 ? "var(--cap-up)" : e <= -0.3 ? "var(--cap-down)" : "var(--cap-ink)"} stroke="var(--cap-surface)" strokeWidth="2" />
             {revele && (
               <g>

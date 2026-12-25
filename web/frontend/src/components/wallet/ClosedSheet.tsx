@@ -1,5 +1,6 @@
 "use client";
 
+import { sommeSignee } from "@/lib/typo";
 import { getAssetName } from "@/lib/assetInfo";
 
 import { useEffect, useState } from "react";
@@ -32,10 +33,10 @@ import { Button, Drawer, Heading, Num, Text } from "@/components/design-system";
  */
 
 function duree(ouvert?: string, ferme?: string | null): string {
-  if (!ouvert || !ferme) return "—";
+  if (!ouvert || !ferme) return "n.d.";
   const a = new Date(ouvert).getTime();
   const b = new Date(ferme).getTime();
-  if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return "—";
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return "n.d.";
   const min = (b - a) / 60000;
   if (min < 60) return `${Math.round(min)} min`;
   if (min < 1440) return `${Math.round(min / 60)} h`;
@@ -43,9 +44,9 @@ function duree(ouvert?: string, ferme?: string | null): string {
 }
 
 function quand(iso?: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "n.d.";
   const d = new Date(iso);
-  if (!Number.isFinite(d.getTime())) return "—";
+  if (!Number.isFinite(d.getTime())) return "n.d.";
   return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })
     + " à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 }
@@ -54,13 +55,13 @@ function Line({ label, value, hint }: { label: string; value: React.ReactNode; h
   return (
     <div className="flex items-start justify-between gap-5 py-3">
       <div className="min-w-0">
-        <span className="block text-[0.88rem]" style={{ color: "var(--cap-ink-2)" }}>{label}</span>
+        <span className="block text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>{label}</span>
         {hint && (
-          <span className="mt-0.5 block text-[0.78rem]" style={{ color: "var(--cap-ink-3)" }}>{hint}</span>
+          <span className="mt-0.5 block text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>{hint}</span>
         )}
       </div>
       <div className="shrink-0 text-right">
-        {typeof value === "string" ? <Num className="text-[0.95rem]">{value}</Num> : value}
+        {typeof value === "string" ? <Num className="text-[1rem]">{value}</Num> : value}
       </div>
     </div>
   );
@@ -128,19 +129,19 @@ export function ClosedSheet({
     <Drawer open onClose={onClose} title={`Trade ${p.name || getAssetName(p.symbol)}`}>
       <div className="flex items-start justify-between gap-4 pr-10">
         <div className="min-w-0">
-          <Heading level={3}>{p.name || getAssetName(p.symbol)}{(p.name || getAssetName(p.symbol)) !== p.symbol ? <span className="ml-2 text-[0.85rem] font-normal" style={{ color: "var(--cap-ink-3)" }}>{p.symbol}</span> : null}</Heading>
+          <Heading level={3}>{p.name || getAssetName(p.symbol)}{(p.name || getAssetName(p.symbol)) !== p.symbol ? <span className="ml-2 text-[0.9375rem] font-normal" style={{ color: "var(--cap-ink-3)" }}>{p.symbol}</span> : null}</Heading>
           <Text size="caption" className="mt-1">
             {long ? "Achat" : "Vente à découvert"}
-            {p.leverage > 1 ? ` · levier ×${p.leverage}` : ""} · clôturé {quand(p.closed_at)}
+            {p.leverage > 1 ? `, levier ×${p.leverage}` : ""}, clôturé {quand(p.closed_at)}
           </Text>
         </div>
         {pnl != null && (
           <div className="shrink-0 text-right">
             <Num tone={gain ? "up" : pnl < 0 ? "down" : "ink"} className="block text-[1.3rem]">
-              {pnl >= 0 ? "+" : ""}{money(pnl)}
+              {sommeSignee(pnl, money)}
             </Num>
             {pct != null && (
-              <Num tone={gain ? "up" : pnl < 0 ? "down" : "ink"} className="block text-[0.85rem]">
+              <Num tone={gain ? "up" : pnl < 0 ? "down" : "ink"} className="block text-[0.9375rem]">
                 {frResultat(pct)}
               </Num>
             )}
@@ -150,27 +151,27 @@ export function ClosedSheet({
 
       {(auStop || aObjectif) && (
         <div
-          className="mt-5 rounded-[10px] px-3.5 py-2.5"
+          className="mt-5 rounded-[18px] px-3.5 py-2.5"
           style={{ backgroundColor: "var(--cap-surface-2)" }}
         >
           <Text size="small" as="span">
             {auStop
-              ? "Fermée automatiquement sur le stop, la perte s'est arrêtée où vous l'aviez décidée."
-              : "Fermée automatiquement sur l'objectif, le plan est allé au bout."}
+              ? "Fermée automatiquement sur le stop, la perte s’est arrêtée où vous l’aviez décidée."
+              : "Fermée automatiquement sur l’objectif, le plan est allé au bout."}
           </Text>
         </div>
       )}
 
-      <div className="mt-6 [&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+      <div className="mt-6 cap-lignes">
         <Line label="Somme engagée" value={money(p.amount)} />
         <Line
-          label="Prix d'entrée"
+          label="Prix d’entrée"
           value={price(p.entry_price)}
-          hint={`${p.quantity.toLocaleString("fr-FR", { maximumFractionDigits: 6 })} unités · ${quand(p.created_at)}`}
+          hint={`${p.quantity.toLocaleString("fr-FR", { maximumFractionDigits: 6 })} unités, ${quand(p.created_at)}`}
         />
         <Line
           label="Prix de sortie"
-          value={p.exit_price != null ? price(p.exit_price) : "—"}
+          value={p.exit_price != null ? price(p.exit_price) : "n.d."}
           hint={`Position tenue ${duree(p.created_at, p.closed_at)}`}
         />
         {!!p.frais_payes && (
@@ -180,13 +181,13 @@ export function ClosedSheet({
 
       <div className="mt-6">
         <Text size="caption">Le plan que vous aviez posé</Text>
-        <div className="mt-1 [&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+        <div className="mt-1 cap-lignes">
           <Line label="Stop" value={p.stop_loss != null ? price(p.stop_loss) : "Aucun"}
-                hint={p.stop_loss == null ? "Rien n'arrêtait la perte automatiquement." : undefined} />
+                hint={p.stop_loss == null ? "Rien n’arrêtait la perte automatiquement." : undefined} />
           <Line label="Objectif" value={p.take_profit != null ? price(p.take_profit) : "Aucun"} />
           <Line
             label="Rapport gain / risque"
-            value={rr != null ? `1 : ${fr(rr, 2)}` : "—"}
+            value={rr != null ? `${fr(rr, 2)} pour 1` : "n.d."}
             hint={rr != null && rr < 1 ? "Vous risquiez plus que vous ne visiez." : undefined}
           />
         </div>
@@ -196,8 +197,8 @@ export function ClosedSheet({
           en quelque chose dont on apprend. */}
       <div className="mt-7 border-t pt-5" style={{ borderColor: "var(--cap-line)" }}>
         <div className="flex items-center gap-2">
-          <BookOpen className="h-4 w-4" style={{ color: "var(--cap-ink-3)" }} />
-          <span className="text-[0.75rem] uppercase tracking-[0.14em]" style={{ color: "var(--cap-ink-3)" }}>
+          <BookOpen className="h-5 w-5" style={{ color: "var(--cap-ink-3)" }} />
+          <span className="font-semibold">
             Votre journal
           </span>
         </div>
@@ -207,22 +208,22 @@ export function ClosedSheet({
         ) : note ? (
           <>
             <div className="mt-2.5 flex items-center gap-1.5">
-              <Check className="h-3.5 w-3.5" style={{ color: "var(--cap-up)" }} />
+              <Check className="h-5 w-5" style={{ color: "var(--cap-up)" }} />
               <Text size="small" as="span" tone="ink">Ce trade est noté.</Text>
             </div>
             {note.post_trade_notes && (
               <div
-                className="mt-2.5 rounded-[10px] p-3.5"
+                className="mt-2.5 rounded-[18px] p-3.5"
                 style={{ backgroundColor: "var(--cap-surface-2)" }}
               >
                 <div className="flex items-center gap-2">
-                  <Lightbulb className="h-3.5 w-3.5" style={{ color: "var(--cap-amber)" }} />
-                  <span className="text-[0.75rem] uppercase tracking-[0.14em]" style={{ color: "var(--cap-ink-3)" }}>
+                  <Lightbulb className="h-5 w-5" style={{ color: "var(--cap-amber)" }} />
+                  <span className="font-semibold">
                     Ce que disait ce trade
                   </span>
                 </div>
                 <p
-                  className="mt-2 whitespace-pre-wrap text-[0.85rem] leading-[1.55]"
+                  className="mt-2 whitespace-pre-wrap text-[0.9375rem] leading-[1.55]"
                   style={{ color: "var(--cap-ink-2)" }}
                 >
                   {note.post_trade_notes.trim()}
@@ -232,20 +233,20 @@ export function ClosedSheet({
             <div className="mt-4">
               <Button size="md" href="/journal">
                 Ouvrir le journal
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-5 w-5" />
               </Button>
             </div>
           </>
         ) : (
           <>
             <Text size="small" className="mt-2.5">
-              Aucune note pour ce trade. Un trade sans trace est une leçon perdue,
-              c&apos;est en les relisant qu&apos;on repère ce qui se répète.
+              Aucune note pour ce trade. C’est en relisant ses trades
+              qu’on repère ce qui se répète.
             </Text>
             <div className="mt-4">
               <Button size="md" href="/journal">
                 Le noter maintenant
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-5 w-5" />
               </Button>
             </div>
           </>
@@ -255,11 +256,10 @@ export function ClosedSheet({
       <div className="mt-5 border-t pt-4" style={{ borderColor: "var(--cap-line)" }}>
         <Link
           href={`/analysis?symbol=${encodeURIComponent(p.symbol)}`}
-          className="inline-flex items-center gap-1.5 text-[0.85rem]"
-          style={{ color: "var(--cap-ocean)" }}
+          className="cap-lien inline-flex min-h-[44px] items-center gap-1.5"
         >
-          Où en est {p.name || getAssetName(p.symbol)} aujourd&apos;hui
-          <ArrowRight className="h-3.5 w-3.5" />
+          Où en est {p.name || getAssetName(p.symbol)} aujourd’hui
+          <ArrowRight className="h-5 w-5" />
         </Link>
       </div>
     </Drawer>

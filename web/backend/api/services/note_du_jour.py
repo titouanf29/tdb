@@ -1,7 +1,7 @@
-"""La note du jour de Nimbo, publiée chaque matin dans la Communauté.
+"""La note du jour de Nord, publiée chaque matin dans la Communauté.
 
 Un fil vide fait fuir : « Personne n'a encore écrit » dit que personne ne
-reste. Chaque matin de semaine, entre 8 h et 11 h (Paris), Nimbo y publie
+reste. Chaque matin de semaine, entre 8 h et 11 h (Paris), Nord y publie
 ce qui a bougé à la dernière séance sur les grands marchés et les annonces
 économiques du jour, puis invite à répondre.
 

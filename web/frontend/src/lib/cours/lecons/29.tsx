@@ -137,7 +137,7 @@ const lecon: LeconSerie = {
   ],
   pratique: [
     { texte: "Tracez la ligne de tendance d'un actif en hausse sur le journalier, et notez où elle passera dans une semaine.", href: "/analysis", bouton: "Ouvrir l'analyse" },
-    { texte: "Placez un achat fictif sur un retour vers la ligne, avec un stop sous la ligne.", href: "/trading", bouton: "Prendre position" },
+    { texte: "Placez un achat fictif sur un retour vers la ligne, avec un stop sous la ligne.", href: "/trading?from=lecon", bouton: "Prendre position" },
   ],
 };
 

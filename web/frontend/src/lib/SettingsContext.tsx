@@ -7,7 +7,6 @@ import {
 } from "react";
 import { settingsAPI, UserSettings } from "./api";
 import { useAuth } from "./AuthContext";
-import { useLanguage } from "./LanguageContext";
 
 export type Currency = "USD" | "EUR";
 export type Theme = "dark" | "light";
@@ -187,7 +186,6 @@ function readCache(): Settings {
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const { user, isLoading: authLoading } = useAuth();
-  const { hydrateLang } = useLanguage();
 
   const [settings, setSettings] = useState<Settings>(readCache);
 
@@ -241,15 +239,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     catch { /* Safari private mode / quota */ }
   }, [settings]);
 
-  // ── Apply the theme to the DOM. NOT gated on isLoaded: the cache read is
-  //    synchronous and app/layout.tsx runs the same logic before paint. The
-  //    accent colour is no longer applied: the site has one identity (amber
-  //    to mark), and the setting only reached screens left from the old
-  //    interface. The field stays in the stored settings. ──
-  useEffect(() => {
-    document.documentElement.setAttribute("data-theme", settings.theme);
-  }, [settings.theme]);
-
   // ── Hydrate from the server, re-running whenever the identity changes ────
   useEffect(() => {
     if (authLoading) return;
@@ -274,7 +263,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
           dirtyRef.current.forEach((k) => { (next as Record<string, unknown>)[k] = prev[k]; });
           return next;
         });
-        hydrateLang(remote.language);
       })
       .catch(() => { /* offline / 401, keep the validated local cache */ })
       .finally(() => { if (!cancelled) setIsLoaded(true); });
@@ -481,8 +469,8 @@ export function fr(value: number, decimals = 2): string {
 
 /** Le même, avec le signe pour les variations : « +1,7 », « −0,3 ». */
 export function frSigned(value: number, decimals = 2): string {
-  if (!Number.isFinite(value)) return "—";
-  return `${value >= 0 ? "+" : ""}${fr(value, decimals)}`;
+  if (!Number.isFinite(value)) return "n.d.";
+  return `${value > 0 ? "+" : value < 0 ? "−" : ""}${fr(Math.abs(value), decimals)}`;
 }
 
 /** Le résultat d'une position, en pour cent : une décimale, ou deux sous 0,1 %.

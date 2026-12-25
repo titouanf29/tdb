@@ -161,10 +161,10 @@ def phrase(q: dict | None, source: str | None) -> tuple[str | None, str | None]:
     bloc = av = None
     if q and q["niveau"] == "mauvaise":
         bloc = (f"Données douteuses : {q['incoherentes'] + q['nulles'] + q['pics']} bougies incohérentes sur les "
-                f"{q['bougies']} dernières — les indicateurs calculés dessus ne sont pas fiables")
+                f"{q['bougies']} dernières : les indicateurs calculés dessus ne sont pas fiables")
     elif q and q["niveau"] == "douteuse":
         av = (f"{q['incoherentes'] + q['nulles'] + q['pics']} bougie(s) incohérente(s) dans l'historique "
-              "(erreur de cotation probable) — à lire avec prudence")
+              "(erreur de cotation probable), à lire avec prudence")
     if source == "cache_expire":
         av = ((av + ". ") if av else "") + ("Source de cours momentanément muette : analyse faite sur la "
                                             "dernière série reçue, peut-être en retard")

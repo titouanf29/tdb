@@ -35,7 +35,7 @@ export function TailleOr() {
           affiche={`${dollars(stop)}, stop à ${nb(4000 - stop)} $`} />
       </div>
 
-      <div className="mt-4 rounded-[12px] px-4 py-3 text-[1.02rem] leading-relaxed" style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink)" }}>
+      <div className="mt-4 rounded-[18px] px-4 py-3 text-[1.02rem] leading-relaxed" style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink)" }}>
         <p><span style={{ color: "var(--cap-ink-3)" }}>1.</span> La perte acceptée : {nb(risque, risque % 1 ? 1 : 0)} % de {dollars(compte)} = <b>{dollars(perteMax, perteMax % 1 ? 2 : 0)}</b></p>
         <p><span style={{ color: "var(--cap-ink-3)" }}>2.</span> Ce que perdrait 1 lot jusqu&apos;au stop : {dollars(stop)} × 100 onces = <b>{dollars(parLot)}</b></p>
         <p><span style={{ color: "var(--cap-ink-3)" }}>3.</span> La taille : {dollars(perteMax, perteMax % 1 ? 2 : 0)} ÷ {dollars(parLot)} = {nb(brut, 4)}, arrondi vers le bas : <b className="cap-chiffre">{taille < 0.01 ? "moins de 0,01\u00a0lot" : `${nb(taille, 2)}\u00a0lot`}</b></p>

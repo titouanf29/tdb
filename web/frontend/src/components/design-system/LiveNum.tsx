@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
-import { useAnimationsEnabled } from "./Weather";
+import { useAnimationsEnabled } from "./useAnimationsEnabled";
 import { useMouvementReduit } from "./useMouvementReduit";
 
 /**
@@ -42,9 +42,9 @@ export function LiveNum({
   format,
   tone = "ink",
   className,
-  placeholder = "—",
+  placeholder = "–",
 }: {
-  /** null = donnée absente. Un « — » est une information ; un zéro inventé non. */
+  /** null = donnée absente. Un tiret est une information ; un zéro inventé non. */
   value: number | null | undefined;
   /** Le formatage reste au parent : lui seul sait si c'est un prix ou une somme. */
   format: (v: number) => string;

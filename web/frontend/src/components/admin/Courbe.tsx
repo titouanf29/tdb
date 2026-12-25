@@ -43,7 +43,7 @@ export function Courbe({ courbe }: Readonly<{ courbe: Aujourdhui["courbe"] }>) {
           <div aria-hidden className="absolute inset-x-0 top-0 border-t" style={{ borderColor: "var(--cap-line)" }} />
           <div
             role="img"
-            aria-label={`${mesure === "venus" ? "Personnes venues" : "Nouveaux comptes"} chaque jour, de ${courbe[0][mesure]} le ${court(courbe[0].jour)} à ${courbe[courbe.length - 1][mesure]} aujourd'hui. Le plus haut : ${max}.`}
+            aria-label={`${mesure === "venus" ? "Personnes venues" : "Nouveaux comptes"} chaque jour, de ${courbe[0][mesure]} le ${court(courbe[0].jour)} à ${courbe[courbe.length - 1][mesure]} aujourd’hui. Le plus haut : ${max}.`}
             className="flex h-40 touch-pan-y items-end gap-[2px] border-b"
             style={{ borderColor: "var(--cap-line-strong)" }}
             onPointerMove={viser} onPointerDown={viser} onPointerLeave={() => setPointe(null)}
@@ -58,19 +58,19 @@ export function Courbe({ courbe }: Readonly<{ courbe: Aujourdhui["courbe"] }>) {
               </span>
             ))}
           </div>
-          <div aria-hidden className="mt-1.5 flex justify-between text-[0.82rem]" style={{ color: "var(--cap-ink-2)" }}>
+          <div aria-hidden className="mt-1.5 flex justify-between text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>
             <span>{court(courbe[0].jour)}</span>
             <span>{court(courbe[Math.floor(courbe.length / 2)].jour)}</span>
-            <span>aujourd&apos;hui</span>
+            <span>aujourd’hui</span>
           </div>
         </div>
-        <span aria-hidden className="cap-num -mt-2 text-[0.82rem]" style={{ color: "var(--cap-ink-2)" }}>{max}</span>
+        <span aria-hidden className="cap-num -mt-2 text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>{max}</span>
       </div>
 
       <details className="mt-3">
-        <summary className="flex min-h-[44px] cursor-pointer items-center text-[0.92rem] font-semibold underline decoration-[color:var(--cap-ambre)] decoration-2 underline-offset-[6px]"
+        <summary className="flex min-h-[44px] cursor-pointer items-center text-[1rem] font-semibold underline decoration-[color:var(--cap-ambre)] decoration-2 underline-offset-[6px]"
           style={{ color: "var(--cap-ink)" }}>Voir tous les chiffres</summary>
-        <table className="mt-2 w-full text-[0.92rem]">
+        <table className="mt-2 w-full text-[1rem]">
           <thead><tr style={{ color: "var(--cap-ink-2)" }}>
             {["Jour", "Venues", "Nouveaux"].map((t, i) => <th key={t} scope="col" className={`py-2 font-semibold ${i ? "text-right" : "text-left"}`}>{t}</th>)}
           </tr></thead>

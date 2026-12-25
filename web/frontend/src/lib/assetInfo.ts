@@ -911,7 +911,8 @@ export function getAssetInfo(symbol: string): AssetInfo {
  * Get display name for an asset
  */
 export function getAssetName(symbol: string): string {
-  return assetInfoMap[symbol]?.name || symbol;
+  // Une devise sans fiche : « EURUSD=X » se lit « EUR/USD ».
+  return assetInfoMap[symbol]?.name || symbol.replace(/^([A-Z]{3})([A-Z]{3})=X$/, "$1/$2");
 }
 
 /**

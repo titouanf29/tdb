@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import Link from "next/link";
 import { fiche } from "@/lib/cours/catalogue";
 import { CHARGEURS } from "@/lib/cours/lecons";
-import { place } from "@/lib/cours/liens";
+import { place, soigner } from "@/lib/cours/liens";
 import { LeconVue } from "@/components/cours/LeconVue";
-import { EmptyState } from "@/components/design-system";
+import { Bande, Button } from "@/components/design-system";
 
 /*
  * LA LEÇON EST RENDUE PAR LE SERVEUR.
@@ -55,13 +54,9 @@ export default async function Page({ params }: Props) {
 
   if (!f || !charger) {
     return (
-      <div className="mx-auto max-w-xl py-20 text-center">
-        <EmptyState
-          title={f ? `${f.titre} arrive très bientôt` : "Cette leçon n'existe pas"}
-          description="Retrouvez toutes les leçons du parcours."
-        />
-        <Link href="/cours" className="cap-lien mt-6 inline-block">Voir toutes les leçons</Link>
-      </div>
+      <Bande titre={f ? `${soigner(f.titre)} arrive bientôt.` : "Cette leçon n’existe pas."} sous="Les autres leçons vous attendent dans le sommaire." nord="surpris">
+        <div className="mt-6"><Button href="/cours">Voir toutes les leçons</Button></div>
+      </Bande>
     );
   }
 
@@ -87,7 +82,7 @@ export default async function Page({ params }: Props) {
 
   return (
     <>
-      <script type="application/ld+json" nonce={nonce}
+      <script type="application/ld+json" nonce={nonce} suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: JSON.stringify(donnees).replace(/</g, "\\u003c") }} />
       <LeconVue lecon={lecon} />
     </>

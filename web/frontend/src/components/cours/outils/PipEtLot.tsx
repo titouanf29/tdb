@@ -49,7 +49,7 @@ function Chiffres({ pipettes, dec }: { pipettes: number; dec: number }) {
 function Pas({ children, onClick, label }: { children: React.ReactNode; onClick: () => void; label: string }) {
   return (
     <button type="button" onClick={onClick} aria-label={label}
-      className="min-h-11 min-w-[5.5rem] rounded-[10px] px-3 text-[0.95rem] font-semibold transition-colors hover:bg-[color:var(--cap-surface-2)]"
+      className="min-h-11 min-w-[5.5rem] rounded-[16px] px-3 text-[0.95rem] font-semibold transition-colors hover:bg-[color:var(--cap-surface-2)]"
       style={{ color: "var(--cap-ink)", boxShadow: "inset 0 0 0 1px var(--cap-line-strong)" }}>
       {children}
     </button>
@@ -131,7 +131,7 @@ export function ValeurPip() {
       </div>
 
       <div className="mt-5 space-y-2.5">
-        <p className="text-[0.88rem] italic" style={{ color: "var(--cap-ink-3)", fontFamily: "var(--cap-font-display)" }}>Le même mouvement, trois tailles</p>
+        <p className="font-semibold" style={{ color: "var(--cap-ink-3)" }}>Le même mouvement, trois tailles</p>
         {TAILLES.map((t) => {
           const v = total(t);
           return (

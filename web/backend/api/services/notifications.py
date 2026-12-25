@@ -1,12 +1,12 @@
 """Toutes les notifications passent par ici.
 
 Avant, chaque module écrivait sa ligne dans `user_notifications` et appelait
-le push à sa façon : le wallet, la macro, Nimbo, l'administration. Personne ne
+le push à sa façon : le wallet, la macro, Nord, l'administration. Personne ne
 pouvait donc choisir ce qu'il recevait, et une même clôture pouvait être
 annoncée deux fois. Ici, une seule porte, qui fait trois choses dans l'ordre :
 
   1. elle range la notification dans une CATÉGORIE (positions, alertes,
-     Nimbo, macro, support, compte) ;
+     Nord, macro, support, compte) ;
   2. elle applique les choix de la personne, par catégorie et par canal :
      dans le site (la cloche), sur ses appareils (le push), avec des heures
      calmes pendant lesquelles les appareils restent muets ;
@@ -35,8 +35,8 @@ CATEGORIES: list[dict] = [
     {"id": "alertes", "label": "Alertes de prix",
      "detail": "Un actif franchit le seuil que vous avez posé.",
      "types": ["price_alert"]},
-    {"id": "nimbo", "label": "Propositions de Nimbo",
-     "detail": "Nimbo propose une position sur un de vos favoris, au plus une fois par actif et par jour.",
+    {"id": "nimbo", "label": "Vérifications de Nord",
+     "detail": "Toutes les vérifications passent sur un de vos favoris, au plus une fois par actif et par jour.",
      "types": ["nimbo"]},
     {"id": "strategie", "label": "Ma stratégie",
      "detail": "Votre stratégie active se déclenche sur un de ses actifs ou un de vos favoris, une fois par bougie.",

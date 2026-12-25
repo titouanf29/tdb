@@ -2,60 +2,28 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, Clock } from "lucide-react";
-import { learnAPI, missionsAPI, type LessonRecord, type UserProgress } from "@/lib/api";
+import { Check } from "lucide-react";
+import { learnAPI, type LessonRecord } from "@/lib/api";
 import { LEARN_MODULES, type Lesson, type Module } from "@/lib/learnContent";
+import { soigner } from "@/lib/cours/liens";
 import { useUserLevel } from "@/hooks/useUserLevel";
-import { useProfile } from "@/lib/useProfile";
-import {
-  Button, CloudCurtain, Heading, Num, Panel, Progress, Text,
-  WeatherBackdrop, useAnimationsEnabled,
-} from "@/components/design-system";
+import { Attente, Bande, Button } from "@/components/design-system";
 import { chiffresSoudes, LessonBody } from "@/components/learn/LessonBody";
 import { LessonDiagram } from "@/components/learn/Diagrams";
 import { Quiz } from "@/components/learn/Quiz";
-import { Sommaire } from "@/components/cours/Sommaire";
 
 /**
- * Le Parcours — la formation, réécrite comme un chemin plutôt qu'un catalogue.
+ * Une leçon du premier catalogue, à son adresse : /learn?lecon=module/lecon.
  *
- * L'ancien écran faisait 2 623 lignes pour quatre onglets (modules, parcours,
- * fiches, styles) et une vingtaine de widgets interactifs écrits sur mesure.
- * Tout y était atteignable et rien n'y était ordonné : huit modules à plat,
- * aucune idée d'où l'on en est, et le bouton le plus utile de la page — celui
- * qui reprend là où on s'est arrêté — n'existait pas.
- *
- * Ici il y a une seule idée : vous êtes quelque part sur un chemin, et voici
- * la prochaine étape. Le catalogue reste entier — huit modules, vingt-trois
- * leçons, vingt-neuf questions — mais il est rangé dans cet ordre.
- *
- * Trois choses qui ne sont pas des détails :
- *
- *   * la progression est désormais sur le serveur. Elle vivait dans
- *     localStorage alors que l'XP, le niveau et les badges étaient déjà
- *     stockés côté serveur : changer d'appareil remettait le parcours à zéro
- *     tout en gardant les points. Ce qu'un navigateur détient encore est
- *     repris une fois, au premier chargement ;
- *   * une leçon est adressable — /learn?lecon=module/lecon. C'est ce qui
- *     permet à l'Analyse de renvoyer « RSI » vers la leçon qui l'explique,
- *     au lieu de laisser l'utilisateur chercher dans un catalogue ;
- *   * l'ordre dépend du niveau déclaré, mais rien n'est verrouillé. Un
- *     débutant curieux peut lire une leçon avancée ; elle est simplement
- *     rangée après.
+ * L'analyse, le journal et le glossaire y renvoient (« RSI » mène à la leçon qui
+ * l'explique). Le parcours lui-même est dans l'espace (/espace/apprendre) : sans
+ * `lecon`, le serveur y envoie, et une clé inconnue aussi. Les leçons de la série,
+ * suivies sous la clé « serie/lecon-12 », ont leur propre page.
  */
-
-type Records = Record<string, LessonRecord>;
 
 const LEGACY_KEY = "tdb_learn_progress";
 const IMPORT_FLAG = "tdb_learn_imported";
-
-const LEVEL_LABEL: Record<Module["level"], string> = {
-  beginner: "Fondations",
-  intermediate: "Approfondissement",
-  advanced: "Avancé",
-  all: "Tous niveaux",
-};
+const PARCOURS = "/espace/apprendre";
 
 /** Ordre des modules : le niveau de l'utilisateur d'abord, sans rien masquer. */
 function orderModules(level: string): Module[] {
@@ -70,224 +38,62 @@ function orderModules(level: string): Module[] {
   });
 }
 
+/** Ce qu'un vieux navigateur gardait encore, envoyé une seule fois au serveur. Un bonus, jamais une condition pour lire. */
+async function reprendreAncien() {
+  try {
+    if (localStorage.getItem(IMPORT_FLAG) === "done") return;
+    const old = JSON.parse(localStorage.getItem(LEGACY_KEY) || "null") as { completedLessons?: string[]; quizScores?: Record<string, number> } | null;
+    if (old?.completedLessons?.length) await learnAPI.importLocal(old.completedLessons, old.quizScores || {});
+    localStorage.setItem(IMPORT_FLAG, "done");
+  } catch { /* navigation privée, réseau, texte abîmé */ }
+}
+
 export default function LearnPage() {
-  return (
-    <Suspense fallback={<CloudCurtain active label="Chargement du parcours" />}>
-      <LearnScreen />
-    </Suspense>
-  );
+  return <Suspense fallback={<Attente label="Chargement de la leçon" />}><LearnScreen /></Suspense>;
 }
 
 function LearnScreen() {
   const router = useRouter();
-  const params = useSearchParams();
-  const level = useUserLevel();
-  const { profile } = useProfile();
-  const [animOn] = useAnimationsEnabled();
+  const cle = useSearchParams().get("lecon");
+  const niveau = useUserLevel();
+  const modules = useMemo(() => orderModules(niveau.level), [niveau.level]);
+  const [faites, setFaites] = useState<Record<string, LessonRecord>>({});
 
-  const [records, setRecords] = useState<Records>({});
-  const [xp, setXp] = useState<UserProgress | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const openKey = params.get("lecon");
-
-  const modules = useMemo(() => orderModules(level.level), [level.level]);
-
-  /* ── Chargement, et reprise de l'ancien localStorage ───────────────────── */
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const run = async () => {
-      // La reprise se fait une seule fois par navigateur, avant la lecture,
-      // pour que le premier rendu montre déjà le parcours complet plutôt que
-      // de le voir se remplir sous les yeux de l'utilisateur.
-      try {
-        if (localStorage.getItem(IMPORT_FLAG) !== "done") {
-          const raw = localStorage.getItem(LEGACY_KEY);
-          if (raw) {
-            const old = JSON.parse(raw) as {
-              completedLessons?: string[];
-              quizScores?: Record<string, number>;
-            };
-            if (old?.completedLessons?.length) {
-              await learnAPI.importLocal(old.completedLessons, old.quizScores || {});
-            }
-          }
-          localStorage.setItem(IMPORT_FLAG, "done");
-        }
-      } catch {
-        // Navigation privée, quota, JSON corrompu : la reprise est un bonus,
-        // jamais une condition pour afficher la page.
-      }
-
-      const [lessons, progress] = await Promise.allSettled([
-        learnAPI.lessons(),
-        missionsAPI.progress(),
-      ]);
-      if (cancelled) return;
-      if (lessons.status === "fulfilled") setRecords(lessons.value.lessons || {});
-      if (progress.status === "fulfilled") setXp(progress.value);
-      setLoading(false);
-    };
-
-    run();
-    return () => { cancelled = true; };
-  }, []);
-
-  /* ── Dérivés ───────────────────────────────────────────────────────────── */
-
-  const allLessons = useMemo(
-    () => modules.flatMap((m) => m.lessons.map((l) => ({ module: m, lesson: l }))),
-    [modules]
-  );
-  const total = allLessons.length;
-  const done = allLessons.filter(({ module, lesson }) => records[`${module.id}/${lesson.id}`]).length;
-
-  /** La prochaine leçon non faite, dans l'ordre du parcours. */
-  const next = allLessons.find(({ module, lesson }) => !records[`${module.id}/${lesson.id}`]);
-
-  /** Ce qu'il reste à faire dans le module où l'on se trouve. */
-  const remainingInModule = next
-    ? next.module.lessons.filter((l) => !records[`${next.module.id}/${l.id}`]).length
-    : 0;
-
-  const open = useMemo(() => {
-    if (!openKey) return null;
-    const [mid, lid] = openKey.split("/");
+  const ouverte = useMemo(() => {
+    const [mid, lid] = (cle ?? "").split("/");
     const module = LEARN_MODULES.find((m) => m.id === mid);
     const lesson = module?.lessons.find((l) => l.id === lid);
     return module && lesson ? { module, lesson } : null;
-  }, [openKey]);
+  }, [cle]);
 
-  const goTo = useCallback(
-    (key: string | null) => {
-      router.replace(key ? `/learn?lecon=${encodeURIComponent(key)}` : "/learn", { scroll: true });
-    },
-    [router]
-  );
+  useEffect(() => {
+    if (ouverte) return;
+    const serie = cle?.match(/^serie\/lecon-(\d{1,2})$/);
+    if (serie) router.replace(`/lecon/${serie[1]}`);
+    else location.replace(PARCOURS);
+  }, [ouverte, cle, router]);
 
-  const markDone = useCallback(
-    async (module: Module, lesson: Lesson, quizScore?: number) => {
-      const key = `${module.id}/${lesson.id}`;
-      // Optimiste : la coche apparaît tout de suite. Une leçon lue dont la
-      // case met deux secondes à se cocher donne l'impression de n'avoir pas
-      // été enregistrée, et l'utilisateur reclique.
-      setRecords((r) => ({
-        ...r,
-        [key]: {
-          quiz_score: quizScore ?? r[key]?.quiz_score ?? null,
-          completed_at: r[key]?.completed_at ?? new Date().toISOString(),
-        },
-      }));
-      try {
-        await learnAPI.complete(module.id, lesson.id, quizScore);
-        missionsAPI.progress().then(setXp).catch(() => {});
-      } catch {
-        // L'enregistrement a échoué : on retire la coche plutôt que de
-        // laisser croire à une progression qui n'existe pas côté serveur.
-        setRecords((r) => {
-          const n = { ...r };
-          delete n[key];
-          return n;
-        });
-      }
-    },
-    []
-  );
+  useEffect(() => {
+    let parti = false;
+    reprendreAncien().then(() => learnAPI.lessons()).then((r) => { if (!parti) setFaites(r.lessons || {}); }).catch(() => {});
+    return () => { parti = true; };
+  }, []);
 
-  if (loading) return <CloudCurtain active label="Chargement du parcours" />;
+  const terminer = useCallback(async (module: Module, lesson: Lesson, score?: number) => {
+    const k = `${module.id}/${lesson.id}`;
+    let avant: LessonRecord | undefined;
+    // La coche paraît tout de suite ; si l'enregistrement échoue, elle repart : ne pas laisser croire à une progression absente du serveur.
+    setFaites((r) => { avant = r[k]; return { ...r, [k]: { quiz_score: score ?? r[k]?.quiz_score ?? null, completed_at: r[k]?.completed_at ?? new Date().toISOString() } }; });
+    try { await learnAPI.complete(module.id, lesson.id, score); }
+    catch { setFaites((r) => { const n = { ...r }; if (avant) n[k] = avant; else delete n[k]; return n; }); }
+  }, []);
 
-  if (open) {
-    return (
-      <LessonView
-        module={open.module}
-        lesson={open.lesson}
-        record={records[`${open.module.id}/${open.lesson.id}`]}
-        onBack={() => goTo(null)}
-        onDone={(score) => markDone(open.module, open.lesson, score)}
-        nextKey={nextAfter(modules, open.module, open.lesson)}
-        onNext={(k) => goTo(k)}
-        animOn={animOn}
-      />
-    );
-  }
-
+  if (!ouverte) return <Attente label="Chargement de la leçon" />;
+  const { module, lesson } = ouverte;
   return (
-    <>
-      <WeatherBackdrop condition="fair" enabled={animOn} />
-
-      <div className="relative space-y-6">
-        <header className="pt-2" data-visite="parcours">
-          <p className="text-[1rem] italic" style={{ color: "var(--cap-ink-3)", fontFamily: "var(--cap-font-display)" }}>La série CaptenTDB</p>
-          <Heading level={1}>Apprendre, une leçon après l&apos;autre</Heading>
-          <Text className="mt-2.5 max-w-[40rem]">
-            Chaque vidéo de la série a sa leçon complète : les explications en détail, des exemples chiffrés, des graphiques
-            à manipuler et un quiz.{xp ? ` Niveau ${xp.level}, ${xp.xp} XP.` : ""}
-          </Text>
-        </header>
-
-        <Sommaire faites={new Set(Object.keys(records))} />
-
-        <Panel title="À côté du parcours" hint="Deux compléments, utiles à des moments différents.">
-          <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
-            <li>
-              <Link
-                href="/learn/glossaire"
-                className="-mx-3 flex items-center justify-between gap-4 rounded-[9px] px-3 py-3.5 transition-colors hover:bg-[color:var(--cap-surface-2)]"
-              >
-                <span>
-                  <span className="block text-[0.93rem] font-medium" style={{ color: "var(--cap-ink)" }}>
-                    Glossaire
-                  </span>
-                  <span className="mt-0.5 block text-[0.78rem]" style={{ color: "var(--cap-ink-3)" }}>
-                    Chaque terme défini en une phrase, pour le mot croisé en cours de lecture.
-                  </span>
-                </span>
-                <ArrowRight className="h-4 w-4 shrink-0" style={{ color: "var(--cap-ink-4)" }} />
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/learn/missions"
-                className="-mx-3 flex items-center justify-between gap-4 rounded-[9px] px-3 py-3.5 transition-colors hover:bg-[color:var(--cap-surface-2)]"
-              >
-                <span>
-                  <span className="block text-[0.93rem] font-medium" style={{ color: "var(--cap-ink)" }}>
-                    Missions
-                  </span>
-                  <span className="mt-0.5 block text-[0.78rem]" style={{ color: "var(--cap-ink-3)" }}>
-                    Des objectifs courts pour mettre en pratique ce que vous venez de lire.
-                  </span>
-                </span>
-                <ArrowRight className="h-4 w-4 shrink-0" style={{ color: "var(--cap-ink-4)" }} />
-              </Link>
-            </li>
-          </ul>
-        </Panel>
-      </div>
-    </>
+    <LessonView key={lesson.id} module={module} lesson={lesson} record={faites[`${module.id}/${lesson.id}`]}
+      onDone={(score) => terminer(module, lesson, score)} nextKey={nextAfter(modules, module, lesson)} />
   );
-}
-
-/**
- * Ce que le panneau « Reprendre » propose, selon le temps annoncé.
- *
- * C'est le second effet de la question sur le temps disponible. Quelqu'un qui
- * a répondu « quelques minutes par jour » ne se voit jamais proposer un
- * module entier : une suggestion hors de portée n'est pas une suggestion,
- * c'est un rappel de ce qu'on n'a pas fait. Sans réponse, on s'en tient au
- * nom du module, comme avant.
- */
-function pacing(weeklyTime: string | null, moduleTitle: string, remaining: number): string {
-  if (weeklyTime === "court") return `${moduleTitle} · une leçon, et vous vous arrêtez là`;
-  if (weeklyTime === "moyen" && remaining > 1) {
-    return `${moduleTitle} · ${remaining} leçons pour finir ce module`;
-  }
-  if (weeklyTime === "long" && remaining > 1) {
-    return `${moduleTitle} · ${remaining} leçons restantes, de quoi boucler le module aujourd'hui`;
-  }
-  return moduleTitle;
 }
 
 /** La leçon suivante dans l'ordre du parcours, ou null à la fin. */
@@ -297,145 +103,66 @@ function nextAfter(modules: Module[], module: Module, lesson: Lesson): string | 
   return i >= 0 && i < flat.length - 1 ? flat[i + 1] : null;
 }
 
-/* ── La leçon ───────────────────────────────────────────────────────────── */
-
-function LessonView({
-  module,
-  lesson,
-  record,
-  onBack,
-  onDone,
-  nextKey,
-  onNext,
-  animOn,
-}: {
-  module: Module;
-  lesson: Lesson;
-  record?: LessonRecord;
-  onBack: () => void;
-  onDone: (score?: number) => void;
-  nextKey: string | null;
-  onNext: (key: string) => void;
-  animOn: boolean;
+function LessonView({ module, lesson, record, onDone, nextKey }: {
+  module: Module; lesson: Lesson; record?: LessonRecord; onDone: (score?: number) => void; nextKey: string | null;
 }) {
-  const [quizOpen, setQuizOpen] = useState(false);
-  const hasQuiz = !!lesson.quiz?.length;
-
-  // Une leçon rouverte repart en lecture, jamais sur le quiz déjà passé.
-  useEffect(() => { setQuizOpen(false); }, [lesson.id]);
+  const [quizOuvert, setQuizOuvert] = useState(false);
+  const aQuiz = !!lesson.quiz?.length;
 
   return (
-    <>
-      <WeatherBackdrop condition="fair" enabled={animOn} />
+    <article>
+      <Bande
+        fil={<span>{soigner(module.title)}</span>}
+        titre={soigner(lesson.title)}
+        nord="pointe"
+      >
+        <p className="mt-3 font-semibold">
+          {lesson.duration} de lecture{record && ` · Terminée${record.quiz_score != null ? `, quiz ${record.quiz_score} %` : ""}`}
+        </p>
+      </Bande>
 
-      <div className="relative space-y-6">
-        <button
-          onClick={onBack}
-          className="flex items-center gap-2 pt-2 text-[0.85rem] transition-colors"
-          style={{ color: "var(--cap-ocean)" }}
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Retour au parcours
-        </button>
-
-        <header>
-          <Text size="caption">{module.title}</Text>
-          <Heading level={1} className="mt-1.5">{lesson.title}</Heading>
-          <div className="mt-3 flex items-center gap-4">
-            <span className="flex items-center gap-1.5">
-              <Clock className="h-3.5 w-3.5" style={{ color: "var(--cap-ink-4)" }} />
-              <Text size="caption" as="span">{lesson.duration}</Text>
-            </span>
-            {record && (
-              // Deux tons, pas un. « Terminée » est vert parce que c'est un
-              // fait acquis ; le score porte le sien. Écrits d'une seule
-              // couleur, un quiz raté à 0 % s'affichait en vert.
-              <span className="flex items-center gap-1.5">
-                <Text size="caption" as="span" tone="up">Terminée</Text>
-                {record.quiz_score != null && (
-                  <>
-                    <Text size="caption" as="span">·</Text>
-                    <Text
-                      size="caption"
-                      as="span"
-                      tone={record.quiz_score >= 70 ? "up" : "down"}
-                    >
-                      quiz {record.quiz_score} %
-                    </Text>
-                  </>
-                )}
-              </span>
-            )}
-          </div>
-        </header>
-
-        {/* Les points clés AVANT le texte : ils disent où l'on va. Placés
-            après, ils ne sont plus qu'un résumé de ce qu'on vient de lire. */}
-        <Panel title="À retenir">
-          <ul className="space-y-2.5">
+      <div className="max-w-[46rem]">
+        {/* Les points clés avant le texte : ils disent où l'on va. */}
+        <section className="rounded-[30px] bg-[color:var(--petrole)] p-6 text-[color:var(--ivoire)] sm:p-8">
+          <h2 className="text-[1.625rem]">À retenir</h2>
+          <ul className="mt-4 space-y-3">
             {lesson.keyPoints.map((p, i) => (
-              <li key={i} className="flex gap-3">
-                <Num tone="accent" className="shrink-0 text-[0.8rem] leading-relaxed">
-                  {String(i + 1).padStart(2, "0")}
-                </Num>
-                <Text size="small" as="span">{chiffresSoudes(p)}</Text>
+              <li key={i} className="flex gap-3 text-[1.125rem] leading-normal">
+                <Check aria-hidden className="mt-[0.2em] h-5 w-5 flex-none text-[color:var(--corail)]" strokeWidth={3} />
+                <span>{chiffresSoudes(soigner(p))}</span>
               </li>
             ))}
           </ul>
-        </Panel>
+        </section>
 
-        <Panel>
-          {/* Le schéma d'abord, le texte ensuite. Ces leçons décrivent des
-              formes, un corps de bougie, un palier, un rapport de distances,
-              et voir la forme avant de lire sa description évite d'avoir à la
-              reconstruire mentalement à partir de quatre définitions. */}
+        {/* Le schéma d'abord : voir la forme avant de lire sa description. */}
+        <div className="mt-10">
           <LessonDiagram lessonKey={`${module.id}/${lesson.id}`} />
           <LessonBody content={lesson.content} />
-        </Panel>
+        </div>
 
-        <Panel
-          title={hasQuiz ? "Vérifier" : "Terminer"}
-          hint={
-            hasQuiz
-              ? `${lesson.quiz!.length} question${lesson.quiz!.length > 1 ? "s" : ""}. L'explication s'affiche à chaque réponse.`
-              : undefined
-          }
-        >
-          {hasQuiz && quizOpen ? (
-            <Quiz questions={lesson.quiz!} onDone={(score) => onDone(score)} />
+        <section className="mt-12 rounded-[30px] bg-[color:var(--craie)] p-5 sm:p-8">
+          <h2 className="text-[1.625rem]">{aQuiz ? "Vérifier que c’est clair" : "Terminer la leçon"}</h2>
+          {aQuiz && quizOuvert ? (
+            <div className="mt-5"><Quiz questions={lesson.quiz!} onDone={(score) => onDone(score)} /></div>
           ) : (
-            <div className="flex flex-wrap items-center gap-3">
-              {hasQuiz ? (
-                <Button size="md" onClick={() => setQuizOpen(true)}>
-                  {record?.quiz_score != null ? "Refaire le quiz" : "Faire le quiz"}
-                </Button>
-              ) : (
-                <Button size="md" onClick={() => onDone()} disabled={!!record}>
-                  {record ? "Leçon terminée" : "Marquer comme terminée"}
-                </Button>
-              )}
-              {!record && hasQuiz && (
-                <Button variant="secondary" size="md" onClick={() => onDone()}>
-                  Marquer sans le quiz
-                </Button>
-              )}
-            </div>
+            <>
+              {aQuiz && <p className="mt-2">{lesson.quiz!.length} question{lesson.quiz!.length > 1 ? "s" : ""}. L’explication s’affiche à chaque réponse.</p>}
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                {aQuiz
+                  ? <Button onClick={() => setQuizOuvert(true)}>{record?.quiz_score != null ? "Refaire le quiz" : "Faire le quiz"}</Button>
+                  : <Button onClick={() => onDone()} disabled={!!record}>{record ? "Leçon terminée" : "Marquer comme terminée"}</Button>}
+                {!record && aQuiz && <Button variant="secondary" onClick={() => onDone()}>Marquer sans le quiz</Button>}
+              </div>
+            </>
           )}
-        </Panel>
+        </section>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-2">
-          <Button variant="secondary" size="md" onClick={onBack}>
-            <ArrowLeft className="h-4 w-4" />
-            Le parcours
-          </Button>
-          {nextKey && (
-            <Button size="md" onClick={() => onNext(nextKey)}>
-              Leçon suivante
-              <ArrowRight className="h-4 w-4" />
-            </Button>
-          )}
+        <div className="mt-10 flex flex-wrap items-center gap-3">
+          {nextKey && <Button href={`/learn?lecon=${encodeURIComponent(nextKey)}`} variant={record ? "primary" : "secondary"}>Leçon suivante</Button>}
+          <Button href={PARCOURS} variant="quiet">Retour au parcours</Button>
         </div>
       </div>
-    </>
+    </article>
   );
 }

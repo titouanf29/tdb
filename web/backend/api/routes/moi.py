@@ -190,7 +190,7 @@ def observer(positions: list[dict], declare: dict, reglages: dict, capital: floa
                     f"La moitié de vos trades dure moins de {_duree(med)}"
                     if trop_court else f"La moitié de vos trades dure plus de {_duree(med)}"
                 ) + f" ; {_pct(1 - dans)} sortent de la durée d'un trade {HORIZON_MOT[style]}. "
-                    "Les stops et objectifs que Nimbo propose dépendent de cet horizon : réglés pour "
+                    "Les stops et objectifs de vos analyses dépendent de cet horizon : réglés pour "
                     "une durée que vous ne tenez pas, ils sont trop loin ou trop près.",
                 "conseil": ("Choisissez l'horizon qui correspond à ce que vous faites, ou laissez vos "
                             "positions aller jusqu'à leur objectif."),
@@ -397,7 +397,7 @@ def observer(positions: list[dict], declare: dict, reglages: dict, capital: floa
                 "phrase": (f"Vous avez dit être {DISPONIBILITE_MOT['continu']}, mais {_pct(soir)} de vos "
                            "positions s'ouvrent après 18 h ou avant 8 h. À ces heures, les marchés "
                            "européens sont fermés et l'horizon court est difficile à suivre."),
-                "conseil": "Indiquez le soir comme moment disponible : Nimbo signalera les plans qui demandent un écran en journée.",
+                "conseil": "Indiquez le soir comme moment disponible : Nord signalera les plans qui demandent un écran en journée.",
                 "lien": {"href": "/settings", "label": "Mettre à jour mon profil"},
             })
 

@@ -130,7 +130,7 @@ const lecon: LeconSerie = {
     { question: "Dans quel ordre faire les choses ?", options: ["La taille, puis le stop", "Le stop sur le graphique, puis la taille", "Le levier, puis la taille"], correct: 1, explanation: "Le stop se place là où l'idée devient fausse. Sa distance, avec le risque choisi, donne la taille." },
   ],
   pratique: [
-    { texte: "Posez un stop sur un trade fictif et laissez la page calculer la taille. Refaites le calcul de tête.", href: "/trading", bouton: "Prendre position" },
+    { texte: "Posez un stop sur un trade fictif et laissez la page calculer la taille. Refaites le calcul de tête.", href: "/trading?from=lecon", bouton: "Prendre position" },
     { texte: "Notez dans votre journal la taille et le risque de chaque trade.", href: "/journal", bouton: "Ouvrir le journal" },
   ],
 };

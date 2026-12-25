@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
+import { SaisieNombre } from "@/components/app/SaisieNombre";
 import {
   marketAPI, missionsAPI, walletAPI,
   type DevisTurbo, type Quote, type WalletBalance,
@@ -13,6 +14,7 @@ import { symboleCotation } from "@/lib/devise";
 import { useAuth } from "@/lib/AuthContext";
 import { getAssetName } from "@/lib/assetInfo";
 import { RISQUE, niveauRisque } from "@/lib/risque";
+import { useTeinte } from "@/lib/teinte";
 import { fraicheur } from "@/lib/seances";
 import {
   ORDRE_MINIMUM, enCentimes, fraisDe, fraisParOrdre, montantMaxi, montantPourRisque, resultatNet,
@@ -21,8 +23,7 @@ import {
 // sont la faute qui revient le plus souvent dès qu'un nombre est affiché.
 import { fr, useSettings, convertCurrency, useFormatAssetPrice, BROKER_PRESETS } from "@/lib/SettingsContext";
 import {
-  Button, Checkbox, Field, FormError, Heading, Nimbo, Num, Panel, SegmentedControl,
-  Text, TextInput, WeatherBackdrop, useAnimationsEnabled,
+  Bande, Button, Checkbox, Field, FormError, TextInput, Nord, Panel, SegmentedControl, Heading, Num, Text,
 } from "@/components/design-system";
 
 /**
@@ -54,7 +55,7 @@ const TURBO_LEVIER_MAXI = 50;
 export default function TradingPage() {
   const params = useSearchParams();
   const { settings, eurUsd, isLoaded } = useSettings();
-  const [animOn] = useAnimationsEnabled();
+  const niveau = useTeinte()?.niveau ?? 1;
 
   // ── The plan, as handed over by the analysis screen ──────────────────────
   const planDirection = params.get("direction") === "SHORT" ? "SHORT" : "LONG";
@@ -134,7 +135,7 @@ export default function TradingPage() {
   // « Options avancées » ; dépliés d'office pour qui s'y connaît.
   const { user } = useAuth();
   const [avance, setAvance] = useState<boolean | null>(null);
-  const optionsAvancees = avance ?? (user?.trading_level != null && user.trading_level !== "beginner");
+  const optionsAvancees = avance ?? niveau > 0;
 
 
   const fallbackLevels = (px: number, dir: "LONG" | "SHORT") => ({
@@ -310,8 +311,8 @@ export default function TradingPage() {
     if (erreurObjectif) return setError(erreurObjectif);
     if (enCentimes(totalDebite) > enCentimes(balance?.balance ?? 0)) return setError(`Solde insuffisant : avec les frais, il faut ${money(totalDebite)}.`);
     if (turbo) {
-      if (!devis) return setError(devisError || "Le turbo n'est pas encore calculé.");
-      if (unites < 1) return setError(`Il faut au moins un titre (${moneyTitre(prixTitre)} l'unité).`);
+      if (!devis) return setError(devisError || "Le turbo n’est pas encore calculé.");
+      if (unites < 1) return setError(`Il faut au moins un titre (${moneyTitre(prixTitre)} l’unité).`);
       if (stopSousBarriere) return setError("Ce stop est au-delà de la barrière : le turbo serait désactivé avant.");
     } else if (amount < ORDRE_MINIMUM) return setError(`Le montant minimum est de ${ORDRE_MINIMUM} €.`);
 
@@ -350,7 +351,7 @@ export default function TradingPage() {
       if (balance) setBalance({ ...balance, balance: r.new_balance });
       missionsAPI.recordAction("position_open").catch(() => {});
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Impossible d'ouvrir la position.");
+      setError(err instanceof Error ? err.message : "Impossible d’ouvrir la position.");
     } finally {
       setSubmitting(false);
     }
@@ -359,9 +360,9 @@ export default function TradingPage() {
   // Le bouton dit ce qu'il fait : quoi, pour combien, avec quel levier.
   let libelleBouton: string;
   if (turbo) {
-    libelleBouton = `Acheter ${unites} titre${unites > 1 ? "s" : ""} · turbo ${direction === "LONG" ? "long" : "short"}`;
+    libelleBouton = `Acheter ${unites} titre${unites > 1 ? "s" : ""}, turbo ${direction === "LONG" ? "long" : "short"}`;
   } else {
-    const levierTexte = leverage > 1 ? ` · levier ×${leverage}` : "";
+    const levierTexte = leverage > 1 ? `, levier ×${leverage}` : "";
     libelleBouton = `${direction === "LONG" ? "Acheter" : "Vendre"} pour ${money(amount)}${levierTexte}`;
   }
 
@@ -373,33 +374,19 @@ export default function TradingPage() {
 
   return (
     <>
-      <WeatherBackdrop condition="cloudy" enabled={animOn} />
 
-      <div className="relative space-y-8">
-        <header className="pt-2">
-          <Heading level={1}>Ouvrir une position</Heading>
-          <Text className="mt-2.5 max-w-[36rem]">
-            Argent virtuel. La question qui compte est « où est-ce que ça
-            s&apos;arrête ? », le reste en découle.
-          </Text>
-        </header>
-
+      <Bande
+        titre="Ordre avancé"
+        sous={niveau === 0 ? "Achat ou vente, stop, montant. L’argent est fictif." : "Argent fictif, vrais prix. Le stop fixe la taille."}
+      />
+      <div className="sans-mots relative space-y-6">
         {fromAnalysis && (planSl != null || planTp != null) && (
-          <div
-            className="px-4 py-3.5"
-            style={{
-              borderRadius: "var(--cap-r-md)",
-              backgroundColor: "var(--cap-surface)",
-              boxShadow: "inset 0 0 0 1px var(--cap-ocean)",
-            }}
-          >
-            <Text size="small" tone="ink">
-              Plan repris de l&apos;analyse : {direction === "LONG" ? "achat" : "vente"}
-              {/* Un prix passé par l'URL arrive en nombre brut : rendu tel
-                  quel, il s'écrit « 156.2 » au milieu d'une phrase française.
-                  Le formateur des cours le rend dans l'unité de l'écran. */}
-              {planSl != null && <> · stop à <Num>{assetPrice(planSl)}</Num></>}
-              {planTp != null && <> · objectif à <Num>{assetPrice(planTp)}</Num></>}
+          <div className="cap-encart !bg-[color:var(--cap-surface)]">
+            <Text tone="ink">
+              Plan repris de l’analyse : {direction === "LONG" ? "achat" : "vente"}
+              {/* Un prix passé par l'URL arrive en nombre brut : le formateur des cours le rend à la française. */}
+              {planSl != null && <>, stop à <Num>{assetPrice(planSl)}</Num></>}
+              {planTp != null && <>, objectif à <Num>{assetPrice(planTp)}</Num></>}.
             </Text>
           </div>
         )}
@@ -415,7 +402,7 @@ export default function TradingPage() {
           {/* min-w-0: a grid child will not shrink below its intrinsic width
               without it, so one wide row inside stretches the whole layout. */}
           <div className="min-w-0 space-y-5">
-            <Panel title="L'actif et le sens">
+            <Panel title="L’actif et le sens">
               <div className="space-y-5">
                 <Field
                   label="Symbole"
@@ -438,7 +425,7 @@ export default function TradingPage() {
                     />
                     {loadingQuote && (
                       <Loader2
-                        className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin"
+                        className="absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 animate-spin"
                         style={{ color: "var(--cap-ink-4)" }}
                       />
                     )}
@@ -446,7 +433,7 @@ export default function TradingPage() {
                 </Field>
 
                 <div>
-                  <span className="mb-1.5 block text-[0.85rem] font-medium" style={{ color: "var(--cap-ink)" }}>
+                  <span className="mb-2 block font-semibold">
                     Sens
                   </span>
                   <SegmentedControl
@@ -466,18 +453,18 @@ export default function TradingPage() {
                     }}
                     aria-label="Sens de la position"
                   />
-                  <Text size="caption" className="mt-2">
-                    {direction === "LONG"
-                      ? "Vous pariez sur la hausse."
-                      : "Vous pariez sur la baisse."}
-                  </Text>
+                  <div data-explique>
+                    <Text size="caption" className="mt-2">
+                      {direction === "LONG" ? "Gagne si le prix monte." : "Gagne si le prix baisse."}
+                    </Text>
+                  </div>
                 </div>
               </div>
             </Panel>
 
             <Panel
-              title="Où ça s'arrête"
-              hint="Décidé maintenant, pas pendant. C'est tout l'intérêt."
+              title="Où ça s’arrête"
+              hint="Le prix où vous sortez, décidé avant d’entrer."
             >
               <div className="space-y-5">
                 <Checkbox checked={useSL} onChange={setUseSL}>
@@ -502,7 +489,7 @@ export default function TradingPage() {
                   Objectif de gain
                 </Checkbox>
                 {useTP && (
-                  <Field label={`Prix de l'objectif${deviseSaisie}`} htmlFor="tr-tp" error={erreurObjectif ?? undefined}>
+                  <Field label={`Prix de l’objectif${deviseSaisie}`} htmlFor="tr-tp" error={erreurObjectif ?? undefined}>
                     <SaisieNombre
                       id="tr-tp"
                       value={takeProfit}
@@ -531,14 +518,14 @@ export default function TradingPage() {
             >
               <div className="space-y-5">
                 {!optionsAvancees && (
-                  <Text size="caption">
+                  <Text size="small">
                     Achat simple, sans levier{settings.broker !== "none" ? `, chez ${BROKER_PRESETS[settings.broker].label}` : ""}.{" "}
                     <button type="button" onClick={() => setAvance(true)} className="cap-lien">Options avancées</button>
                     {" "}(produit, levier, courtier).
                   </Text>
                 )}
                 {optionsAvancees && <div>
-                  <span className="mb-1.5 block text-[0.85rem] font-medium" style={{ color: "var(--cap-ink)" }}>
+                  <span className="mb-2 block font-semibold">
                     Produit
                   </span>
                   <SegmentedControl
@@ -554,15 +541,14 @@ export default function TradingPage() {
                     aria-label="Produit"
                   />
                   <Text size="caption" className="mt-2">
-                    {turbo && "Des titres entiers d'un produit à barrière, comme chez Trade Republic ou Boursorama."}
+                    {turbo && "Des titres entiers d’un produit à barrière, comme chez Trade Republic ou Boursorama."}
                     {/* Un lecteur qui achète des actions au comptant cherchait
                         sa case : c'est celle-ci, levier ×1. */}
                     {!turbo && leverage <= 1 && "Un achat au comptant : la somme engagée achète des titres, sans levier. Montez le levier pour un CFD."}
                     {!turbo && leverage > 1 && "Une somme multipliée par le levier, comme un CFD. Levier ×1 pour un achat au comptant."}
-                    {settings.broker !== "none" && <> · {BROKER_PRESETS[settings.broker].label}</>}
-                    {tarif.fixe > 0 && <> · {money(tarif.fixe)} par ordre</>}
-                    {" · "}
-                    <Link href="/settings?section=trading" className="underline underline-offset-2">Mon courtier</Link>
+                    {settings.broker !== "none" && <> {BROKER_PRESETS[settings.broker].label}</>}
+                    {tarif.fixe > 0 && <>, {money(tarif.fixe)} par ordre.</>}{" "}
+                    <Link href="/settings?section=trading" className="cap-lien">Mon courtier</Link>
                   </Text>
                 </div>}
 
@@ -572,7 +558,7 @@ export default function TradingPage() {
 
                 {sizingOn && (
                   <div>
-                    <span className="mb-2 block text-[0.85rem] font-medium" style={{ color: "var(--cap-ink)" }}>
+                    <span className="mb-2 block font-semibold">
                       Risque accepté
                     </span>
                     <div className="flex flex-wrap gap-2">
@@ -581,12 +567,8 @@ export default function TradingPage() {
                           key={r}
                           type="button"
                           onClick={() => { amountTouched.current = false; riskTouched.current = true; setRiskPct(r); }}
-                          className="rounded-[9px] px-3 py-2 text-[0.85rem] transition-colors"
-                          style={
-                            riskPct === r
-                              ? { backgroundColor: "var(--cap-navy)", color: "#F2F5F7" }
-                              : { color: "var(--cap-ink-2)", boxShadow: "inset 0 0 0 1px var(--cap-line)" }
-                          }
+                          aria-pressed={riskPct === r}
+                          className="cap-pastille"
                         >
                           {r.toLocaleString("fr-FR")} %
                         </button>
@@ -595,8 +577,8 @@ export default function TradingPage() {
                     {balance && (
                       <Text size="caption" className="mt-2.5">
                         {riskPct.toLocaleString("fr-FR")} % de {money(balance.balance)} = {money(riskBudget)}
-                        {suggested != null && !tropPetite && <> → taille suggérée {money(suggested)}</>}
-                        {tropPetite && <>. C&apos;est trop peu pour un ordre, frais compris : le minimum est de{" "}
+                        {suggested != null && !tropPetite && <>, soit une taille de {money(suggested)}</>}
+                        {tropPetite && <>. C’est trop peu pour un ordre, frais compris : le minimum est de{" "}
                           {ORDRE_MINIMUM} €, et le risque sera plus grand que celui choisi.</>}
                       </Text>
                     )}
@@ -669,12 +651,12 @@ export default function TradingPage() {
               <dl className="space-y-3">
                 {turbo ? (
                   <>
-                    <Line label="Prix d'un titre" value={devis ? moneyTitre(prixTitre) : "—"} />
-                    <Line label="Titres" value={devis ? `${unites} × ${moneyTitre(prixTitre)}` : "—"} />
+                    <Line label="Prix d’un titre" value={devis ? moneyTitre(prixTitre) : "n.d."} />
+                    <Line label="Titres" value={devis ? `${unites} × ${moneyTitre(prixTitre)}` : "n.d."} />
                     <Line label="Coût des titres" value={money(coutTitres)} />
                   </>
                 ) : (
-                  <Line label="Quantité" value={price > 0 ? fr(quantity, 4) : "—"} />
+                  <Line label="Quantité" value={price > 0 ? fr(quantity, 4) : "n.d."} />
                 )}
                 {fraisOrdre > 0 && <Line label="Frais, puis autant à la clôture" value={money(fraisOrdre)} />}
                 {(turbo || fraisOrdre > 0) && <Line label="Total débité" value={money(totalDebite)} />}
@@ -683,7 +665,7 @@ export default function TradingPage() {
                   label="Risque si le stop est touché"
                   value={
                     risqueStop != null && !stopSousBarriere
-                      ? `${money(risqueStop)}${risqueStopPct != null ? ` · ${fr(risqueStopPct, 1)} %` : ""}`
+                      ? `${money(risqueStop)}${risqueStopPct != null ? `, ${fr(risqueStopPct, 1)} %` : ""}`
                       : stopSousBarriere ? "stop au-delà de la barrière" : useSL ? "non défini" : "aucun stop"
                   }
                   tone={stopSousBarriere ? "down" : riskTone}
@@ -705,11 +687,11 @@ export default function TradingPage() {
               {tarif.taux > 0 && (
                 <div className="mt-4">
                   <Text size="caption">
-                    Un ordre n&apos;est jamais gratuit.{" "}
+                    Un ordre n’est jamais gratuit.{" "}
                     {settings.broker === "none"
                       ? "Sans votre courtier, le simulateur compte un coût moyen"
-                      : "Chez un courtier CFD, il se paie dans l'écart entre l'achat et la vente. Le simulateur en compte un moyen"}
-                    {" "}: {fr(tarif.taux * 100, 2)} % de l&apos;exposition.{" "}
+                      : "Chez un courtier CFD, il se paie dans l’écart entre l’achat et la vente. Le simulateur en compte un moyen"}
+                    {" "}: {fr(tarif.taux * 100, 2)} % de l’exposition.{" "}
                     <Link href="/settings?section=trading" className="cap-lien">
                       {settings.broker === "none" ? "Choisir mon courtier" : "Mon courtier"}
                     </Link>
@@ -721,7 +703,7 @@ export default function TradingPage() {
                 <div className="mt-4">
                   <Text size="caption">
                     Si le cours touche la barrière, le turbo est désactivé : les{" "}
-                    {money(coutTitres)} de titres ne valent plus rien, et il n&apos;y a
+                    {money(coutTitres)} de titres ne valent plus rien, et il n’y a
                     rien à vendre. Vous ne pouvez pas perdre plus que ce que vous avez payé.
                     {devis && devis.parite < 1 && (
                       <> Parité {devis.parite.toLocaleString("fr-FR", { maximumFractionDigits: 4 })} :
@@ -736,7 +718,7 @@ export default function TradingPage() {
                 <div className="mt-4">
                   <Text size="caption">
                     À ce cours, la totalité des {money(amount)} engagés est perdue et la
-                    position est fermée d&apos;office, c&apos;est ce qu&apos;un courtier
+                    position est fermée d’office, c’est ce qu’un courtier
                     appelle un appel de marge. Un stop placé au-delà ne servirait à rien :
                     il ne serait jamais atteint.
                   </Text>
@@ -746,8 +728,8 @@ export default function TradingPage() {
               {risqueStopPct != null && risqueStopPct > 5 && (
                 <div className="mt-4">
                   <Text size="caption" tone="down">
-                    Plus de 5 % du capital sur une seule position. C&apos;est
-                    beaucoup, même en virtuel, l&apos;habitude se prend ici.
+                    Plus de 5 % du capital sur une seule position. C’est
+                    beaucoup, même en fictif : l’habitude se prend ici.
                   </Text>
                 </div>
               )}
@@ -777,7 +759,7 @@ export default function TradingPage() {
             >
               {submitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-5 w-5 animate-spin" />
                   Ouverture…
                 </>
               ) : libelleBouton}
@@ -825,9 +807,9 @@ function Confirmation({ fait, ouverte, money, assetPrice, encore }: Readonly<{
   return (
     <Panel>
       <div role="status" className="flex items-start gap-4">
-        <Nimbo humeur="fete" taille={64} className="shrink-0" />
+        <Nord humeur="fete" taille={64} className="nord-explique shrink-0" />
         <div className="min-w-0">
-          <Heading level={2}>Bravo, c&apos;est fait !</Heading>
+          <Heading level={2}>Ordre passé</Heading>
           <Text className="mt-2" tone="ink">{fait}</Text>
           {ouverte && (
             <Text size="small" className="mt-3 max-w-[36rem]">
@@ -835,11 +817,11 @@ function Confirmation({ fait, ouverte, money, assetPrice, encore }: Readonly<{
               {nom !== ouverte.symbole ? ` (${ouverte.symbole})` : ""} à <Num>{assetPrice(ouverte.prix)}</Num>
               {ouverte.stop != null && <>, stop à <Num>{assetPrice(ouverte.stop)}</Num></>}
               {ouverte.objectif != null && <>, objectif à <Num>{assetPrice(ouverte.objectif)}</Num></>}.
-              {ouverte.stop == null && " Sans stop : le wallet permet d'en poser un."}
+              {ouverte.stop == null && " Sans stop : votre compte permet d’en poser un."}
             </Text>
           )}
           <div className="mt-5 flex flex-wrap gap-2.5">
-            <Button href="/wallet" size="md">Voir mon wallet</Button>
+            <Button href="/wallet" size="md">Voir mon compte</Button>
             {ouverte && (
               <Button variant="secondary" size="md"
                 href={`/journal?nouveau=${encodeURIComponent(ouverte.symbole)}&sens=${ouverte.sens}&prix=${ouverte.prix}`}>
@@ -876,72 +858,8 @@ function erreurDeNiveau(
   if (!mal) return null;
   const sens = achat ? "un achat" : "une vente";
   const ou = dessous ? "sous" : "au-dessus du";
-  const nom = quoi === "stop" ? "le stop" : "l'objectif";
-  return `Sur ${sens}, ${nom} se place ${ou} ${dessous ? "le " : ""}prix d'entrée (${format(prix)}).`;
-}
-
-/**
- * Un champ numérique qui garde ce qu'on tape.
- *
- * Relié directement au nombre, le champ se réécrivait à chaque touche :
- * « 10, » redevenait « 10 » et la virgule disparaissait, si bien qu'on ne
- * pouvait pas saisir 10,02. Le texte vit donc à part ; le nombre suit dès
- * qu'il est lisible, et le champ n'est remis au propre qu'en le quittant.
- */
-function SaisieNombre({
-  id,
-  value,
-  onChange,
-  onCommit,
-  decimales,
-}: {
-  id: string;
-  /** null = champ vide (un stop pas encore saisi). */
-  value: number | null;
-  onChange: (n: number | null) => void;
-  /** Appelé en quittant le champ ; rend la valeur retenue (bornée). */
-  onCommit?: (n: number) => number;
-  decimales: number;
-}) {
-  const ecrire = (n: number | null) =>
-    n == null ? "" : n.toLocaleString("fr-FR", { maximumFractionDigits: decimales, useGrouping: false });
-  const [texte, setTexte] = useState(() => ecrire(value));
-  const enSaisie = useRef(false);
-
-  useEffect(() => {
-    if (!enSaisie.current) setTexte(ecrire(value));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value, decimales]);
-
-  const lire = (t: string) => {
-    const n = Number(t.replace(/\s/g, "").replace(",", "."));
-    return t.trim() !== "" && Number.isFinite(n) && n >= 0 ? n : null;
-  };
-
-  return (
-    <div
-      onFocus={() => { enSaisie.current = true; }}
-      onBlur={() => {
-        enSaisie.current = false;
-        const n = lire(texte) ?? value;
-        const retenu = onCommit && n != null ? onCommit(n) : n;
-        setTexte(ecrire(retenu));
-      }}
-    >
-      <TextInput
-        id={id}
-        value={texte}
-        onChange={(t) => {
-          // Chiffres, une virgule ou un point : le reste est ignoré.
-          if (!/^[\d\s]*[.,]?\d*$/.test(t)) return;
-          setTexte(t);
-          const n = lire(t);
-          if (n != null) onChange(n);
-          else if (t.trim() === "") onChange(null);
-        }}
-      />
-    </div>
-  );
+  const nom = quoi === "stop" ? "le stop" : "l’objectif";
+  return `Sur ${sens}, ${nom} se place ${ou} ${dessous ? "le " : ""}prix d’entrée (${format(prix)}).`;
 }
 
 function Line({
@@ -954,10 +872,10 @@ function Line({
   tone?: "ink" | "muted" | "down";
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-4">
-      <dt className="text-[0.85rem]" style={{ color: "var(--cap-ink-2)" }}>{label}</dt>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+      <dt style={{ color: "var(--cap-ink-2)" }}>{label}</dt>
       <dd className="shrink-0 whitespace-nowrap">
-        <Num tone={tone} className="text-[0.9rem]">{value}</Num>
+        <Num tone={tone} className="font-bold">{value}</Num>
       </dd>
     </div>
   );

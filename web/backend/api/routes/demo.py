@@ -117,17 +117,17 @@ def _raisons(a: dict) -> list[str]:
     ]
     n = a.get("nimbo") or {}
     if n.get("propose"):
-        raisons.append("Nimbo propose un plan " + ("à la vente" if n.get("sens") == "short" else "à l'achat")
-                       + ", avec son stop et son objectif.")
+        raisons.append("Toutes les vérifications passent, " + ("à la vente" if n.get("sens") == "short" else "à l'achat")
+                       + ", avec un stop et un objectif.")
     elif 40 <= float((a.get("score") or {}).get("total") or 50) < 60:
-        raisons.append("Nimbo ne propose pas de trade aujourd'hui : le signal n'est pas assez net.")
+        raisons.append("Les vérifications ne passent pas toutes aujourd'hui : le signal n'est pas assez net.")
     else:
-        raisons.append("Nimbo ne propose pas de trade aujourd'hui : une condition de son plan n'est pas remplie.")
+        raisons.append("Les vérifications ne passent pas toutes aujourd'hui : une condition du plan n'est pas remplie.")
     return raisons
 
 
 def _direction(nimbo: dict) -> str:
-    """Haussier ou Baissier quand Nimbo propose un plan, Neutre sinon."""
+    """Haussier ou Baissier quand toutes les vérifications passent, Neutre sinon."""
     if not nimbo.get("propose"):
         return "Neutre"
     return "Baissier" if nimbo.get("sens") == "short" else "Haussier"
@@ -141,7 +141,7 @@ def traduire(ident: str, a: dict, cloture: list[float]) -> dict:
     total = float(score.get("total") or 0)
     signal = derive_signal(total)
     nimbo = a.get("nimbo") or {}
-    # La direction affichée suit le PLAN de Nimbo, pas le score seul : un
+    # La direction affichée suit le PLAN de Nord, pas le score seul : un
     # score de 62 sur un rebond, sous une tendance baissière et sans plan
     # proposé, s'affichait « Haussier » au-dessus de raisons qui disaient
     # l'inverse. Même règle que l'écran Analyse.
@@ -195,7 +195,7 @@ def traduire(ident: str, a: dict, cloture: list[float]) -> dict:
 
 def _requete_legere() -> _Requete:
     # L'en-tête du scanner : la décision seule, et la proposition n'est pas
-    # comptée dans le suivi de Nimbo (personne ne l'a ouverte).
+    # comptée dans le suivi de Nord (personne ne l'a ouverte).
     return _Requete({"type": "http", "method": "GET", "path": "/api/demo", "query_string": b"",
                      "headers": [(b"x-nimbo-scanner", b"1")], "client": ("127.0.0.1", 0)})
 

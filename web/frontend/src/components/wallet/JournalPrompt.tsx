@@ -1,11 +1,13 @@
 "use client";
 
+import { sommeSignee, typo } from "@/lib/typo";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
+import { getAssetName } from "@/lib/assetInfo";
 import { journalAPI } from "@/lib/api";
 import type { JournalDraft } from "@/lib/journalDraft";
-import { Button, Drawer, FormError, Heading, Nimbo, Num, Text } from "@/components/design-system";
+import { Button, FormError, Nord, Drawer, Heading, Num, Text } from "@/components/design-system";
 
 /**
  * Le moment où l'on a quelque chose à écrire.
@@ -42,7 +44,7 @@ export function JournalPrompt({
   // les notes du trade précédent.
   useEffect(() => {
     if (draft) {
-      setNotes(draft.post_trade_notes);
+      setNotes(typo(draft.post_trade_notes));
       setSaved(false);
       setError("");
     }
@@ -90,38 +92,38 @@ export function JournalPrompt({
     <Drawer open onClose={onClose} title="Position clôturée">
       <div className="flex items-start justify-between gap-4 pr-10">
         <div className="min-w-0">
-          <Heading level={3}>{draft.symbol}</Heading>
+          <Heading level={3}>{getAssetName(draft.symbol)}</Heading>
           <Text size="caption" className="mt-1">
             {draft.direction === "LONG" ? "Achat" : "Vente à découvert"} clôturé
           </Text>
         </div>
         <Num tone={win ? "up" : draft.pnl < 0 ? "down" : "ink"} className="shrink-0 text-[1.3rem]">
-          {draft.pnl >= 0 ? "+" : ""}{formatMoney(draft.pnl)}
+          {sommeSignee(draft.pnl, formatMoney)}
         </Num>
       </div>
 
       {/* Le retour sur le trade. Visible sans rien cliquer. */}
       <div
-        className="mt-6 rounded-[12px] p-4"
+        className="mt-6 rounded-[18px] p-4"
         style={{ backgroundColor: "var(--cap-surface-2)" }}
       >
-        {/* Nimbo commente : il fête un gain, et accompagne une perte sans
+        {/* Nord commente : il fête un gain, et accompagne une perte sans
             la juger, le conseil qui suit dit quoi en retenir. */}
         <div className="flex items-center gap-3">
-          <Nimbo humeur={win ? "fete" : draft.pnl < 0 ? "triste" : "content"} taille={56} />
+          <Nord humeur={win ? "fete" : draft.pnl < 0 ? "triste" : "content"} taille={56} />
           <div className="min-w-0">
-            <p className="text-[0.95rem] font-semibold" style={{ color: "var(--cap-ink)" }}>
-              {win ? "Bien joué, ce trade est gagnant !" : draft.pnl < 0 ? "Celui-ci n'est pas passé, ça arrive." : "Sorti à l'équilibre."}
+            <p className="text-[1rem] font-semibold" style={{ color: "var(--cap-ink)" }}>
+              {win ? "Trade gagnant." : draft.pnl < 0 ? "Celui-ci n’est pas passé, ça arrive." : "Sorti à l’équilibre."}
             </p>
-            <span className="text-[0.75rem] uppercase tracking-[0.14em]" style={{ color: "var(--cap-ink-3)" }}>
+            <span className="font-semibold">
               Ce que dit ce trade
             </span>
           </div>
         </div>
         <ul className="mt-2.5 space-y-2">
           {draft.advice.map((a, i) => (
-            <li key={i} className="text-[0.88rem] leading-[1.55]" style={{ color: "var(--cap-ink-2)" }}>
-              {a}
+            <li key={i} className="text-[0.9375rem] leading-[1.55]" style={{ color: "var(--cap-ink-2)" }}>
+              {typo(a)}
             </li>
           ))}
         </ul>
@@ -130,16 +132,16 @@ export function JournalPrompt({
       {saved ? (
         <div className="mt-6">
           <div className="flex items-center gap-3" role="status">
-            <Nimbo humeur="content" taille={44} />
+            <Nord humeur="content" taille={44} />
             <Text size="small" tone="ink" as="span">
-              <Check className="mr-1.5 inline h-4 w-4 align-[-3px]" style={{ color: "var(--cap-up)" }} aria-hidden />
-              Noté dans votre journal. Relire ses trades, c&apos;est comme ça qu&apos;on progresse.
+              <Check className="mr-1.5 inline h-5 w-5 align-[-3px]" style={{ color: "var(--cap-up)" }} aria-hidden />
+              Noté dans votre journal.
             </Text>
           </div>
           <div className="mt-5 flex flex-wrap gap-2.5">
             <Button size="md" href="/journal">
               Voir le journal
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-5 w-5" />
             </Button>
             <Button variant="secondary" size="md" onClick={onClose}>Fermer</Button>
           </div>
@@ -149,7 +151,7 @@ export function JournalPrompt({
           <div className="mt-6">
             <label
               htmlFor="journal-notes"
-              className="block text-[0.88rem]"
+              className="block text-[0.9375rem]"
               style={{ color: "var(--cap-ink-2)" }}
             >
               Votre note
@@ -162,12 +164,7 @@ export function JournalPrompt({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={9}
-              className="mt-2.5 w-full resize-y rounded-[10px] px-3.5 py-3 text-[0.88rem] leading-[1.55] outline-none"
-              style={{
-                backgroundColor: "var(--cap-surface)",
-                color: "var(--cap-ink)",
-                boxShadow: "inset 0 0 0 1px var(--cap-line)",
-              }}
+              className="cap-champ mt-2.5 resize-y"
             />
           </div>
 
@@ -185,11 +182,10 @@ export function JournalPrompt({
           <div className="mt-5 border-t pt-4" style={{ borderColor: "var(--cap-line)" }}>
             <Link
               href="/journal"
-              className="inline-flex items-center gap-1.5 text-[0.85rem]"
-              style={{ color: "var(--cap-ocean)" }}
+              className="cap-lien inline-flex min-h-[44px] items-center gap-1.5"
             >
               Voir tous mes trades notés
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-5 w-5" />
             </Link>
           </div>
         </>

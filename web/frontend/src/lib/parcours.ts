@@ -1,10 +1,10 @@
 /**
- * Le premier parcours avec Nimbo : analyser, prendre une première position
+ * Le premier parcours avec Nord : analyser, prendre une première position
  * virtuelle, la suivre.
  *
  * Deux étapes se lisent dans le compte (une position existe ou a existé) ;
  * les deux autres sont des GESTES — avoir lu une analyse jusqu'à la
- * proposition de Nimbo, avoir ouvert la fiche de sa position — que rien ne
+ * proposition de Nord, avoir ouvert la fiche de sa position — que rien ne
  * garde côté serveur. Ils sont notés sur cet appareil : au pire, un autre
  * appareil repropose une étape déjà faite, ce qui ne coûte rien.
  */

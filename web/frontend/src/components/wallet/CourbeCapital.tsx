@@ -1,5 +1,6 @@
 "use client";
 
+import { sommeSignee } from "@/lib/typo";
 import { useId, useMemo } from "react";
 import Link from "next/link";
 import { Panel, Text } from "@/components/design-system";
@@ -8,12 +9,12 @@ import type { CourbeWallet, SurDix } from "@/lib/api";
 
 /**
  * Le résultat cumulé, trade après trade, et comment ces trades se sont
- * terminés — comparé aux « 10 achats » de Nimbo.
+ * terminés — comparé aux « 10 achats » de Nord.
  *
  * Le pourcentage de trades gagnants seul est trompeur : avec un objectif à
  * trois fois le stop, on gagne en ayant raison une fois sur trois. La courbe
  * dit ce que les décisions ont rapporté ; les points disent COMMENT — et la
- * comparaison avec Nimbo dit si l'on coupe ses gains trop tôt (beaucoup de
+ * comparaison avec Nord dit si l'on coupe ses gains trop tôt (beaucoup de
  * sorties à la main en petit gain) ou si l'on laisse filer ses pertes.
  */
 
@@ -24,9 +25,9 @@ function Points({ s, label }: { s: SurDix; label: string }) {
     ...Array(s.echeance).fill("var(--cap-ink-4)"),
   ];
   return (
-    <div className="flex gap-1.5" role="img"
+    <div className="flex flex-wrap gap-1.5" role="img"
       aria-label={`${label} : ${s.objectif} objectifs, ${s.stop} stops, ${s.echeance} autres sorties sur dix`}>
-      {couleurs.map((c, i) => <span key={i} className="h-3 w-3 rounded-full" style={{ backgroundColor: c }} />)}
+      {couleurs.map((c, i) => <span key={i} className="h-5 w-5 rounded-full" style={{ backgroundColor: c }} />)}
     </div>
   );
 }
@@ -57,7 +58,7 @@ export function CourbeCapital({ c, money }: { c: CourbeWallet; money: (v: number
     >
       <div className="flex flex-wrap items-baseline gap-x-8 gap-y-2">
         <span className="cap-num text-[1.6rem] font-semibold leading-none" style={{ color: couleur }}>
-          {fin >= 0 ? "+" : ""}{money(fin)}
+          {sommeSignee(fin, money)}
         </span>
         {pctCapital != null && (
           <Text size="small" as="span">
@@ -67,7 +68,7 @@ export function CourbeCapital({ c, money }: { c: CourbeWallet; money: (v: number
       </div>
 
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-4 h-auto w-full" role="img"
-        aria-label={`Résultat cumulé : ${fin >= 0 ? "+" : ""}${money(fin)} sur ${c.trades} trades`}>
+        aria-label={`Résultat cumulé : ${sommeSignee(fin, money)} sur ${c.trades} trades`}>
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={couleur} stopOpacity="0.18" />
@@ -80,7 +81,7 @@ export function CourbeCapital({ c, money }: { c: CourbeWallet; money: (v: number
         {c.points.map((p, i) => (
           <circle key={i} cx={dessin.x(i + 1)} cy={dessin.y(p.cumul)} r={c.points.length > 40 ? 0 : 3}
             fill={p.issue === "objectif" ? "var(--cap-up)" : p.issue === "stop" ? "var(--cap-down)" : "var(--cap-ink-3)"}>
-            <title>{`${p.symbol} : ${p.pnl >= 0 ? "+" : ""}${money(p.pnl)}`}</title>
+            <title>{`${p.symbol} : ${sommeSignee(p.pnl, money)}`}</title>
           </circle>
         ))}
       </svg>
@@ -90,33 +91,33 @@ export function CourbeCapital({ c, money }: { c: CourbeWallet; money: (v: number
           <Text size="caption" as="p">Vos trades, ramenés à 10</Text>
           <div className="mt-2">{c.sur_dix && <Points s={c.sur_dix} label="Vos trades" />}</div>
           <Text size="small" className="mt-2">
-            <strong>{c.issues.objectif}</strong> à l&apos;objectif, <strong>{c.issues.stop}</strong> au stop,{" "}
+            <strong>{c.issues.objectif}</strong> à l’objectif, <strong>{c.issues.stop}</strong> au stop,{" "}
             <strong>{manuelles}</strong> fermé{manuelles > 1 ? "s" : ""} à la main
             {c.r_moyen != null && <>, {c.r_moyen >= 0 ? "+" : "−"}{fr(Math.abs(c.r_moyen), 2)} R par trade
               {c.trades_avec_stop < c.trades && <> (sur les {c.trades_avec_stop} avec un stop)</>}</>}.
           </Text>
         </div>
         <div>
-          <Text size="caption" as="p">Ce que Nimbo annonce sur 10 achats</Text>
-          <div className="mt-2"><Points s={c.nimbo.sur_dix} label="Nimbo" /></div>
+          <Text size="caption" as="p">Les plans du moteur, sur 10 achats</Text>
+          <div className="mt-2"><Points s={c.nimbo.sur_dix} label="Plans du moteur" /></div>
           <Text size="small" className="mt-2">
-            {c.nimbo.sur_dix.objectif} à l&apos;objectif, {c.nimbo.sur_dix.stop} au stop, {c.nimbo.sur_dix.echeance} à
-            l&apos;échéance ({c.nimbo.echeance_seances} séances), +{fr(c.nimbo.r_moyen, 2)} R par trade.{" "}
-            <Link href="/nimbo" className="underline underline-offset-2" style={{ color: "var(--cap-ocean)" }}>
-              Son bilan réel
+            {c.nimbo.sur_dix.objectif} à l’objectif, {c.nimbo.sur_dix.stop} au stop, {c.nimbo.sur_dix.echeance} à
+            l’échéance ({c.nimbo.echeance_seances} séances), +{fr(c.nimbo.r_moyen, 2)} R par trade.{" "}
+            <Link href="/nimbo" className="cap-lien">
+              Le bilan réel
             </Link>
           </Text>
         </div>
       </div>
       {c.trades >= 5 && manuelles / c.trades > 0.5 && (
         <Text size="small" tone="ink" className="mt-4">
-          Plus de la moitié de vos trades sont fermés à la main, avant le stop ou l&apos;objectif. Le plan de Nimbo gagne
-          parce que ses gains vont loin ; les couper tôt retire justement ce qui paie.
+          Plus de la moitié de vos trades sont fermés à la main, avant le stop ou l’objectif. Dans la mesure du moteur, ce
+          sont les gains laissés aller loin qui paient les stops touchés.
         </Text>
       )}
       {c.trades < 10 && (
         <Text size="caption" className="mt-3">
-          Moins de 10 trades : la comparaison dit surtout le hasard pour l&apos;instant.
+          Moins de 10 trades : la comparaison dit surtout le hasard pour l’instant.
         </Text>
       )}
     </Panel>

@@ -1,1187 +1,280 @@
 /*
- * CaptenTDB — design tokens.
+ * CaptenTDB : les jetons et les composants des pages React.
  *
- * A deliberately separate namespace (--cap-*) from the legacy terminal theme.
- * The two coexist while screens migrate one at a time: nothing here can reach
- * a page that has not opted in, so the site is never half-broken mid-rebuild.
- *
- * Light is the primary mode. The public site starts on ivory, not on black.
+ * Mêmes valeurs que la façade (src/facade/style.css et espace.css) : pétrole, ivoire, craie, corail, Red Hat Display et
+ * Red Hat Text. Un seul thème, clair. La règle du site est dans web/docs/identite.md.
+ * Le cadre (en-tête, bandeau, feuille, pied) est dans cadre.css, Nord dans nord.css.
  */
 
 :root {
-  /* ── Palette ───────────────────────────────────────────────────────────
-     Six colours carry the identity. Green and red are reserved for market
-     direction and appear nowhere else — that is what keeps them readable. */
-  --cap-ivory:  #F7F6F2;
-  --cap-white:  #FFFFFF;
-  --cap-navy:   #0B1726;
-  --cap-ocean:  #155E75;
-  --cap-cyan:   #29A9C7;
-  --cap-amber:  #E5A83A;
-  /* L'ambre, mais lisible. #E5A83A mesure 1,60:1 sur un panneau clair : très
-     bien pour un aplat ou un filet, hors-jeu pour un pictogramme ou un mot.
-     Assombri jusqu'à 4,08:1, il passe le seuil des éléments non textuels
-     (3:1) en restant de la même famille de couleur. */
-  --cap-amber-ink: #7A5810;   /* 5:1 sur le fond clair : l'ambre lisible pour du texte */
-  /* Vert et rouge, en deux intensités — et c'est la distinction qui compte.
+  /* Les couleurs de la façade, sous le même nom. */
+  --petrole: #06282C; --petrole-2: #0A3B40; --petrole-3: #135860;
+  --ivoire: #F5F2EA; --craie: #FFFFFF; --sable: #E9DFCB; --ciel: #CDE5E5; --laiton: #EBC078;
+  --encre: #062226; --gris: #455A5D;
+  --corail: #FF6B45; --corail-2: #FF8A66; --braise: #A83612;
+  --hausse: #0B6B47; --baisse: #B4233A;
+  --titre: var(--font-titre), "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --texte: var(--font-texte), "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --ressort: cubic-bezier(.22, 1.2, .36, 1);
+  --doux: cubic-bezier(.2, .8, .2, 1);
 
-     Mesuré sur l'écran Marchés : 0,74 % des pixels étaient très saturés,
-     contre 0,16 % sur le Portefeuille, un écran de la même famille qui ne
-     fatigue personne. Le Portefeuille affiche pourtant PLUS de pixels
-     colorés au total. Toute la différence tient à la surface : une barre
-     pleine sur toute la largeur et un chiffre de douze pixels ne délivrent
-     pas la même quantité de lumière colorée, même teinte exacte. Une
-     couleur de texte utilisée comme aplat, c'est cela qui « pète aux yeux ».
+  /* Les jetons lus par les écrans. */
+  --cap-bg: var(--ivoire);          /* la feuille */
+  --cap-canvas: var(--ivoire);      /* le document, hors de la feuille */
+  --cap-surface: var(--craie);      /* une carte */
+  --cap-surface-2: #F3EFE4;         /* un creux dans une carte, un survol */
+  --cap-surface-3: var(--sable);    /* un choix retenu, discret */
+  --cap-navy: var(--petrole);       /* un aplat sombre */
+  --cap-inverse: var(--encre);
+  --cap-on-inverse: var(--ivoire);
+  --cap-white: var(--craie);
 
-     D'où deux tons par sens. Le premier pour les chiffres et les traits
-     fins, le second — une teinte du premier fondue dans la surface — pour
-     tout ce qui remplit.
+  --cap-ink: var(--encre);
+  --cap-ink-2: #2B4246;             /* 9,3:1 sur l'ivoire : le texte courant */
+  --cap-ink-3: var(--gris);         /* 6,4:1 : une précision */
+  --cap-ink-4: #5B6E71;             /* 4,7:1 : le plus clair permis, icônes et traits */
 
-     La saturation du ton fort est d'abord descendue de 71 % à 42 %, en même
-     temps que les aplats passaient en teinte douce. C'était une correction de
-     trop : la mesure montrait que l'éblouissement venait presque entièrement
-     des aplats — 0,74 % de pixels très saturés avant, 0,08 % après, alors que
-     les chiffres ne représentent qu'une poignée de pixels. Baisser AUSSI la
-     saturation du texte n'a donc rien calmé qui ne l'était déjà, et a rendu
-     les variations fades.
+  --cap-ocean: var(--petrole-3);    /* un lien, un champ actif */
+  --cap-amber: var(--laiton);
+  --cap-ambre: var(--corail);       /* ce qui se touche, ce qui compte : le corail */
+  --cap-amber-ink: var(--braise);   /* le corail quand il écrit : 6,1:1 sur l'ivoire */
 
-     Elle est finalement poussée à 85 % en mode clair — pratiquement le
-     plafond que le contraste autorise — parce que c'est ce qui a été
-     demandé deux fois et que la mesure montre que ça ne coûte rien : la
-     couleur franche n'occupe que les chiffres et les traits fins, les aplats
-     restent en teinte douce. C'est la distinction utile, et elle ne se lit
-     pas sur un nuancier — elle se mesure en pixels.
+  /* Le sens d'un prix, et rien d'autre. Texte, fond sous un texte, aplat qui est la donnée. */
+  --cap-up: var(--hausse);      --cap-down: var(--baisse);
+  --cap-up-soft: #CFE8DA;       --cap-down-soft: #F6D5D9;
+  --cap-up-fill: #1C8A5E;       --cap-down-fill: #D1435A;
 
-     Le vert de NUIT est la seule valeur retenue en dessous du plafond, à
-     66 %. À 86 % il donne un menthe fluorescent qui brille sur un ciel
-     d'orage : le néon que la direction artistique proscrit, et qui n'a pas
-     le même effet sur fond sombre que sur fond clair.
+  --cap-line: rgba(6, 34, 38, .12);
+  --cap-line-strong: rgba(6, 34, 38, .24);
+  --cap-line-chart: rgba(6, 34, 38, .09);
 
-     Les quatre valeurs tiennent 4,6:1 sur les trois fonds où du texte coloré
-     apparaît — panneau, page et tuile sélectionnée. Les toutes premières
-     valeurs du projet, elles, plafonnaient à 4,13:1, sous le seuil AA. */
-  --cap-up:        #08683B;   /* 5:1 sur le fond clair */
-  --cap-down:      #B3170C;   /* 5:1 sur le fond clair */
-  --cap-up-soft:   #A6CBBC;
-  --cap-down-soft: #E6AEAB;
+  --cap-r-sm: 12px; --cap-r-md: 16px; --cap-r-lg: 26px; --cap-r-xl: 30px;
+  --cap-shadow: none;               /* une carte se détache par sa couleur, pas par une ombre */
+  --cap-shadow-lg: 0 22px 50px -18px rgba(6, 34, 38, .45), 0 2px 6px rgba(6, 34, 38, .1);
 
-  /* ── Aplats qui SONT la donnée ────────────────────────────────────────
-     Les teintes douces ci-dessus sont faites pour passer sous du texte :
-     l'encre y tient 13:1, elles ne brillent pas, elles font leur travail.
-     On les a aussi employées là où l'aplat ne porte pas de texte mais porte
-     l'information — la barre de respiration du marché, les jauges, les
-     bougies des schémas. Et là, la mesure est sans appel :
-
-       #A6CBBC sur un panneau .......... 1,67:1
-       #E6AEAB sur un panneau .......... 1,81:1
-       les deux l'une contre l'autre ... 1,08:1
-
-     1,08:1 entre les deux moitiés d'une même barre, c'est la même couleur.
-     « Le rouge et le vert sont trop pâles, on a du mal à distinguer » n'était
-     pas une impression : la barre ne montrait rien. Le minimum exigé d'un
-     élément non textuel est 3:1.
-
-     Un seul jeton ne peut pas faire les deux métiers, puisqu'ils demandent
-     l'inverse l'un de l'autre : un fond de badge doit s'effacer derrière son
-     texte, un aplat de donnée doit se voir seul. D'où cette seconde paire,
-     franche, réservée aux aplats qui parlent d'eux-mêmes — 4,17:1 et 4,40:1
-     sur un panneau, 3,47:1 et 3,66:1 sur le fond de page.
-
-     Leur contraste MUTUEL reste faible, et aucun choix de teinte ne le
-     réglera : deux couleurs qui se détachent toutes deux d'un fond clair ont
-     forcément une luminance voisine. C'est pourquoi la barre porte aussi un
-     séparateur et une légende chiffrée — la couleur n'est jamais le seul
-     canal. */
-  --cap-up-fill:   #0E8A50;
-  --cap-down-fill: #D8382A;
-
-  /* ── Surfaces ─────────────────────────────────────────────────────────
-     Layered off-whites, not one flat fill. The panel sits about 2% of
-     luminance above the ground, which is enough to separate them without a
-     border. This is where the "cloudy" quality comes from — overlapping pale
-     layers and very wide, very faint washes. Deliberately NOT glassmorphism:
-     no blur, nothing transparent, so text stays on an opaque surface and
-     nothing shimmers.
-
-     Cool, not warm, and no pure white anywhere. Two reasons:
-
-     1. Glare comes from the panels, not the page. #FFFFFF next to a near-white
-        ground is the brightest thing on screen and the eye keeps resetting to
-        it. Dropping the surface to #F7F9FB and the ground to #EDF0F4 keeps the
-        same separation with far less light.
-     2. A warm ivory ground with an amber accent is the cream-and-orange
-        palette every current AI product ships. Cool greys read as mist and as
-        a marine chart, which is what this product is about, and they are
-        nobody else's signature. */
-  /* Le fond a été mesuré à 84,4 de luminance pour un écart-type de 1,6 : très
-     lumineux et quasiment uniforme. C'est cette combinaison qui fatigue — un
-     aplat pâle sans modulation devient la source de lumière de l'écran, et
-     l'œil n'a nulle part où se reposer. Descendre à 77,8 retire de l'éclat,
-     et fait remonter la séparation avec les panneaux de 1,11:1 à 1,20:1 : ils
-     se détachent mieux sur un ciel moins blanc. Les nuages font le reste, en
-     donnant au fond le relief qui lui manquait. */
-  --cap-bg:        #D6DFEA;   /* panneaux 1,27:1 sur le fond (1,20 avant) */
-  /* Le même fond, mais porté par la racine : il sert au canevas du document,
-     hors de la coque (voir `body:has(.cap)`). */
-  --cap-canvas:    #D6DFEA;
-  --cap-surface:   #F7F9FB;
-  --cap-surface-2: #E0E6EE;
-  --cap-surface-3: #D4DCE6;
-  --cap-inverse:   var(--cap-navy);
-
-  /* Atmosphere: three washes, each far wider than the viewport so they read
-     as weather rather than as shapes. Above 6% they become blobs. */
-  --cap-mist-warm: rgba(229, 168, 58, 0.025);
-  --cap-mist-cool: rgba(21, 94, 117, 0.07);
-  --cap-mist-deep: rgba(11, 23, 38, 0.045);
-
-  /* The cloud at the top of the page. Two tones, not one: a crown lighter
-     than the ground and an underside cooler than it. A single flat colour
-     reads as a stain — the offset between the two is what makes a mass look
-     like it has a top and a bottom.
-
-     The crown is off-white, not #FFFFFF. Pure white is banned from every
-     other surface here precisely because it is what glares, and a cloud that
-     covers half the opening screen is the last place to make an exception.
-
-     So presence comes from the gap between crown and underside, never from
-     raising the crown: pushing the top toward white reads as brighter, not as
-     more solid. The crown barely moves and the shade drops a long way —
-     which is also how a real cloud stays legible on an overcast day. */
-  --cap-cloud-light: #FDFDFE;
-  --cap-cloud-mid:   #E2E9F1;
-  --cap-cloud-shade: #BCC9DA;
-
-  /* Les nuages qui traversent l'app, en quatre arrêts. Plus contrastés que
-     ceux de l'accueil : mesurés sur le fond de travail, les tons marketing
-     ne déplaçaient la luminance que de un à quatre points sur 255 — le ciel
-     était techniquement dessiné et visuellement absent. */
-  --cap-sky-1: #FCFDFE;
-  --cap-sky-2: #DDE5EE;
-  --cap-sky-3: #C2D0E0;
-  --cap-sky-4: #AABDD3;
-  /* La lumière qui tombe du haut à droite. Jamais un disque dessiné : un
-     lavis se lit comme du soleil sans transformer la page en application
-     météo. */
-  --cap-sun-core: 229, 168, 58;
-  --cap-sun-halo: 255, 236, 196;
-  /* Le voile des mauvais jours : ce qui écrase la lumière quand le ciel
-     descend. */
-  --cap-veil-rgb:  11, 23, 38;
-  --cap-veil-tint: 21, 94, 117;
-
-  /* ── Ink ───────────────────────────────────────────────────────────────
-     One hue at four weights rather than four greys: the page reads as a
-     single material instead of a stack of unrelated layers. */
-  --cap-ink:        #0B1726;
-  /* La gamme d'encre, recalibrée sur le contraste mesuré.
-
-     Les valeurs précédentes (0,66 / 0,46 / 0,30) donnaient 5,70:1, 3,02:1 et
-     1,96:1 sur la surface des panneaux. Le seuil WCAG AA du texte normal est
-     4,5:1 : ink-3 et ink-4 étaient donc sous la barre, et ce sont eux qui
-     portent TOUTES les légendes, les sous-titres de panneaux et les lignes
-     secondaires des listes. La moitié du texte du site était trop pâle pour
-     être lue confortablement.
-
-     Monter ink-3 seul ne suffisait pas : à l'alpha requis (0,61) il rejoignait
-     ink-2 à 0,66 et la hiérarchie s'effondrait. Toute la gamme est donc
-     redescendue d'un cran, ce qui rouvre l'écart entre les niveaux tout en
-     passant le seuil :
-
-       ink-2  0,80  ->  9,36:1   texte courant
-       ink-3  0,62  ->  4,97:1   légendes — désormais au-dessus de 4,5:1
-       ink-4  0,47  ->  3,10:1   icônes et traits seulement, jamais du texte
-
-     ink-4 reste sous le seuil du texte, volontairement : il atteint les 3:1
-     exigés des éléments non textuels, et c'est son seul emploi.
-
-     À ne pas confondre avec le calme demandé sur les couleurs : là il
-     s'agissait de saturation sur de grands aplats, ici de luminance sur du
-     texte. Du gris plus foncé est à la fois plus lisible et plus reposant. */
-  --cap-ink-2:      rgba(11, 23, 38, 0.80);
-  --cap-ink-3:      rgba(11, 23, 38, 0.68);
-  --cap-ink-4:      rgba(11, 23, 38, 0.58);
-  --cap-on-inverse: #F2F5F7;
-
-  /* ── Lines ─────────────────────────────────────────────────────────────
-     Hairlines only. A border that announces itself is a border doing the job
-     that spacing should be doing. */
-  --cap-line:        rgba(11, 23, 38, 0.10);
-  --cap-line-strong: rgba(11, 23, 38, 0.17);
-  --cap-line-chart:  rgba(11, 23, 38, 0.06);
-
-  /* ── Radii — 8 / 12 / 16, 20 for large blocks. Never a capsule. ───────── */
-  --cap-r-sm: 8px;
-  --cap-r-md: 12px;
-  --cap-r-lg: 16px;
-  --cap-r-xl: 20px;
-
-  /* ── Elevation ─────────────────────────────────────────────────────────
-     Wide and extremely faint: a panel should look like it is resting in
-     diffuse light, not lifted on a drop shadow. Three stops rather than one,
-     because a single blur at this opacity has a visible edge. */
-  --cap-shadow:
-    0 1px 1px rgba(11, 23, 38, 0.03),
-    0 6px 16px rgba(11, 23, 38, 0.035),
-    0 24px 56px rgba(11, 23, 38, 0.045);
-  --cap-shadow-lg:
-    0 2px 4px rgba(11, 23, 38, 0.03),
-    0 14px 36px rgba(11, 23, 38, 0.05),
-    0 48px 96px rgba(11, 23, 38, 0.06);
-
-  /* ── Motion ───────────────────────────────────────────────────────────
-     Slow and decelerating. Every duration here is long enough to be read as
-     a movement rather than a flicker. */
-  --cap-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --cap-ease: cubic-bezier(.22, 1, .36, 1);
   --cap-dur-1: 240ms;
-  --cap-dur-2: 520ms;
-  --cap-dur-3: 900ms;
-
-  /* ── Type ─────────────────────────────────────────────────────────────── */
-  /* Une seule police, Public Sans, simple et très lisible : titres, texte et
-     chiffres (voir app/layout.tsx). Les chiffres sont tabulaires, pour que
-     les cours s'alignent en colonne et ne sautent pas quand ils changent. */
-  --cap-font-display: var(--font-public-sans), system-ui, sans-serif;
-  --cap-font-text: var(--font-public-sans), system-ui, sans-serif;
-  --cap-ambre: #e5a83a;
-  --cap-font-num: var(--font-public-sans), system-ui, sans-serif;
-  --cap-font-code: var(--font-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --cap-font-display: var(--titre);
+  --cap-font-text: var(--texte);
+  --cap-font-num: var(--texte);
+  --cap-font-code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
-/* Dark surface for the inverted sections. Scoped, not global: the page owns
-   its own mode rather than inheriting a site-wide theme flag. */
-.cap-dark {
-  --cap-bg:        var(--cap-navy);
-  --cap-surface:   #0F1E31;
-  --cap-surface-2: #14263B;
-  --cap-surface-3: #1A2F47;
-  --cap-inverse:   var(--cap-ivory);
+.cap { color: var(--cap-ink); font-family: var(--texte); font-weight: 500; line-height: 1.5; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+.cap ::selection { background: var(--corail); color: var(--encre); }
+.cap :focus-visible { outline: 3px solid var(--anneau, var(--encre)); outline-offset: 3px; border-radius: 12px; }
+.cap :is(h1, h2, h3, h4) { font-family: var(--titre); text-wrap: balance; }
+.cap h1 { font-weight: 900; letter-spacing: -.03em; line-height: 1.04; }
+.cap h2 { font-weight: 900; letter-spacing: -.03em; line-height: 1.1; }
+.cap :is(h3, h4) { font-weight: 800; letter-spacing: -.02em; line-height: 1.2; }
+.cap :is(b, strong) { font-weight: 700; }
+.cap .italic, .cap em, .cap i, .cap [style*="font-style: italic"] { font-style: normal !important; }
+.cap ::placeholder { color: var(--cap-ink-4); opacity: 1; }
 
-  /* The same weather, seen at night. */
-  --cap-mist-warm: rgba(229, 168, 58, 0.05);
-  --cap-mist-cool: rgba(41, 169, 199, 0.07);
-  --cap-mist-deep: rgba(255, 255, 255, 0.03);
-
-  --cap-ink:        #EEF2F5;
-  /* Même recalibrage de nuit : 0,30 donnait 2,52:1, sous le seuil des
-     éléments non textuels lui-même. */
-  --cap-ink-2:      rgba(238, 242, 245, 0.80);
-  --cap-ink-3:      rgba(238, 242, 245, 0.64);
-  --cap-ink-4:      rgba(238, 242, 245, 0.47);
-  --cap-on-inverse: #0B1726;
-
-  --cap-line:        rgba(238, 242, 245, 0.12);
-  --cap-line-strong: rgba(238, 242, 245, 0.22);
-  --cap-line-chart:  rgba(238, 242, 245, 0.09);
-
-  /* Le même couple, remonté en clarté : un vert à 31 % de clarté est illisible
-     sur un fond sombre. Mêmes teintes, même saturation contenue. */
-  --cap-up:        #56B391;
-  --cap-down:      #C77E75;
-  --cap-up-soft:   #275152;
-  --cap-down-soft: #4E3F48;
-  /* Mêmes rôles qu'en clair : les douces passent sous du texte (1,91 et 1,70
-     sur le panneau, donc invisibles seules), les franches portent la donnée —
-     5,68 et 4,87. Un cran sous les couleurs de texte, pour qu'un aplat ne
-     brille pas plus fort que le chiffre qu'il accompagne. */
-  --cap-up-fill:   #3FA87C;
-  --cap-down-fill: #D8695C;
-
-  --cap-shadow: none;
+/* Les chiffres : même largeur, pour s'aligner et ne pas sauter. */
+.cap-num, .cap .font-mono:not(code):not(pre):not(kbd) { font-family: var(--texte); font-variant-numeric: tabular-nums lining-nums; }
+.cap .cap-num:is([class*="text-[clamp"], [class*="text-[1.6"], [class*="text-[1.9"], [class*="text-[2"], [class*="text-[3"], .text-2xl, .text-3xl, .text-4xl) {
+  font-family: var(--titre); font-weight: 900 !important; letter-spacing: -.03em;
 }
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   LE MODE SOMBRE — un ciel d'avant-orage, pas une inversion.
-
-   Inverser une interface claire donne du gris sur du noir : techniquement
-   sombre, et sans caractère. Celui-ci a un sujet, et c'est le même que le
-   reste du produit — le ciel. Avant l'orage la lumière ne disparaît pas,
-   elle s'écrase : le plafond descend, l'air devient dense, et ce qui reste
-   de clarté se concentre sur un bord. D'où trois règles.
-
-   1. Jamais de noir. Le fond est un navy poussé vers l'ardoise (#0F1823).
-      Le noir pur creuse un trou dans l'écran et fait vibrer le texte clair
-      posé dessus ; un bleu profond garde de la matière.
-   2. Les panneaux sont PLUS CLAIRS que le ciel, pas plus sombres. C'est
-      l'inverse du mode clair, et c'est ainsi que fonctionne la lumière :
-      dans le noir, ce qui est proche est ce qui reçoit encore un peu de
-      jour. La séparation mesure 1,21:1 — assez pour détacher un panneau
-      sans dessiner une boîte.
-   3. La structure ne bouge pas. Mêmes rayons, mêmes espacements, mêmes
-      composants : seuls les jetons changent. C'est le même site, à une
-      autre heure.
-
-   Tous les niveaux d'encre repassent les seuils : 13,2:1, 8,9:1, 6,2:1 sur
-   un panneau, et ink-4 à 4,0:1 alors qu'il ne sert qu'aux traits.
-   ═══════════════════════════════════════════════════════════════════════ */
-/* Le canevas suit le thème, et il est déclaré sur la racine parce que `body`
-   ne peut pas hériter d'une variable posée sur son propre descendant. */
-[data-cap-theme="dark"] {
-  --cap-canvas:    #0F1823;
+/* Rien sous 15 px. Les écrans repris doivent écrire leur taille ; ceci rattrape les autres. */
+.cap :is([class*="text-[0.6"], [class*="text-[0.7"], [class*="text-[0.8"], [class*="text-[0.90"], [class*="text-[0.91"], [class*="text-[0.92"], [class*="text-[0.93"], [class*="text-[0.94"], [class*="text-[0.9rem"], [class*="text-[1"][class*="px]"], .text-xs, .text-sm):not(svg *):not([data-puce]) { font-size: .9375rem !important; }
+.cap :is(p, span, li, dd, dt, small, label, a, button)[style*="color: var(--cap-ink-4)"] { color: var(--cap-ink-3) !important; }
+/* Une étiquette de section est une petite légende, sans capitales espacées ni trait. */
+.cap [data-eyebrow], .cap [class~="uppercase"][class*="tracking-["] {
+  font-family: var(--texte); font-size: .9375rem !important; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--cap-ink-3) !important;
 }
-/* Sur fond sombre, c'est l'ambre clair qui est lisible : la version
-   assombrie du thème clair y disparaîtrait. */
-[data-cap-theme="dark"] .cap,
-[data-cap-theme="dark"] .cap-surface {
-  --cap-amber-ink: #E5A83A;
+.cap [data-sur-nuit][class~="uppercase"][class*="tracking-["], .cap [data-sur-nuit] [class~="uppercase"][class*="tracking-["] { color: var(--ivoire) !important; }
+
+/* ── Les boutons ─────────────────────────────────────────────────────────── */
+.cap [data-btn] {
+  display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 50px; padding: 0 24px; border: 0; border-radius: 999px;
+  font: 700 1.0625rem/1.15 var(--texte); text-align: center; text-decoration: none; user-select: none; transition: background .25s, transform .35s var(--ressort);
 }
+.cap [data-btn][data-taille="sm"] { min-height: 44px; padding: 0 18px; font-size: 1rem; }
+.cap [data-btn][data-taille="lg"] { min-height: 58px; padding: 0 30px; font-size: 1.125rem; }
+.cap [data-btn]:active { transform: scale(.97); }
+.cap [data-btn]:focus-visible { border-radius: 999px; }
+.cap [data-btn="primary"] { background: var(--corail); color: var(--encre); }
+.cap [data-btn="primary"]:hover { background: var(--corail-2); transform: translateY(-2px); }
+.cap [data-btn="secondary"] { background: rgba(6, 34, 38, .07); color: inherit; }
+.cap [data-btn="secondary"]:hover { background: rgba(6, 34, 38, .13); }
+.cap [data-btn="quiet"] { padding-inline: 6px; background: none; color: inherit; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; }
+.cap [data-btn="quiet"]:hover { text-decoration-thickness: 3px; }
+.cap [data-btn="danger"] { background: var(--cap-down-soft); color: #8E1A2C; }
+.cap [data-btn="danger"]:hover { background: #F1C3C9; }
+/* Un bouton éteint reste lisible : il perd sa couleur, pas son contraste. */
+.cap [data-btn]:disabled { transform: none; cursor: not-allowed; }
+.cap [data-btn="primary"]:disabled { background: #FFC2B1; color: #46302A; }
+.cap [data-btn="secondary"]:disabled, .cap [data-btn="quiet"]:disabled { color: var(--cap-ink-4); }
+.cap .bande [data-btn="secondary"], .cap .sur-bande [data-btn="secondary"] { background: rgba(6, 34, 38, .24); color: var(--ivoire); }
+.cap .bande [data-btn="secondary"]:hover, .cap .sur-bande [data-btn="secondary"]:hover { background: rgba(6, 34, 38, .4); }
 
-[data-cap-theme="dark"] .cap,
-[data-cap-theme="dark"] .cap-surface {
-  --cap-bg:        #0F1823;
-  --cap-surface:   #1C2938;
-  --cap-surface-2: #253345;
-  --cap-surface-3: #2F3F53;
-  --cap-inverse:   #E9EFF4;
-  --cap-on-inverse:#0F1823;
+/* Un lien dans le texte. */
+.cap .cap-lien { color: inherit; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.cap .cap-lien:hover { text-decoration-thickness: 3px; }
 
-  --cap-ink:        #E9EFF4;
-  --cap-ink-2:      rgba(233, 239, 244, 0.80);
-  --cap-ink-3:      rgba(233, 239, 244, 0.64);
-  --cap-ink-4:      rgba(233, 239, 244, 0.47);
-
-  --cap-line:        rgba(233, 239, 244, 0.10);
-  --cap-line-strong: rgba(233, 239, 244, 0.20);
-  --cap-line-chart:  rgba(233, 239, 244, 0.08);
-
-  /* L'océan de jour est trop foncé pour se lire sur un ciel de nuit : il
-     remonte en clarté sans changer de teinte. 6,3:1 sur un panneau. */
-  --cap-ocean: #4FB3CE;
-
-  /* Mêmes teintes qu'en clair, remontées pour rester lisibles. Les tons
-     doux, eux, descendent : un aplat doit rester plus sombre que le texte
-     qui le surmonte. */
-  /* Mêmes teintes qu'en clair, remontées en clarté pour tenir sur un ciel de
-     nuit, et ravivées comme elles. Le rouge est plus clair que ce qu'on
-     poserait d'instinct : c'est la tuile sélectionnée des Marchés
-     (--cap-surface-2) qui commande, et c'est là qu'une valeur trop sombre
-     tombait à 4,07:1. Celle-ci tient 4,67:1. */
-  --cap-up:        #3ED890;
-  --cap-down:      #F08079;
-  --cap-up-soft:   #286456;
-  --cap-down-soft: #664549;
-  /* 6,34 et 4,73 sur le panneau, contre 2,14 et 1,76 pour les teintes douces
-     qui tenaient ce rôle et ne se voyaient pas. */
-  --cap-up-fill:   #35C083;
-  --cap-down-fill: #EA6A61;
-
-  /* Les nuages, vus d'en dessous. Le ventre est sombre et la couronne garde
-     la dernière lumière — c'est ce décalage, et lui seul, qui fait qu'une
-     masse ressemble à un nuage et non à une tache. */
-  --cap-cloud-light: #3B4D63;
-  --cap-cloud-mid:   #26344A;
-  --cap-cloud-shade: #16202F;
-
-  /* Le nuage d'orage : couronne éclairée, ventre presque au niveau du ciel.
-     C'est le contraire du mode clair, où la couronne est le point le plus
-     lumineux de l'écran — ici elle est la seule chose qui capte encore du
-     jour, et le bas de la masse se fond dans le fond. */
-  --cap-sky-1: #4A5E78;
-  --cap-sky-2: #32435C;
-  --cap-sky-3: #202D41;
-  --cap-sky-4: #141E2C;
-  /* Plus de soleil avant l'orage : ce qui reste est une lueur froide sur le
-     bord du ciel. */
-  --cap-sun-core: 79, 179, 206;
-  --cap-sun-halo: 140, 190, 215;
-  /* De nuit, un voile navy ne se voit pas sur un ciel navy : il faut du noir
-     pour creuser encore, et le renfort passe au cyan pour rester perceptible. */
-  --cap-veil-rgb:  0, 0, 0;
-  --cap-veil-tint: 79, 179, 206;
-
-  --cap-mist-warm: rgba(229, 168, 58, 0.035);
-  --cap-mist-cool: rgba(79, 179, 206, 0.055);
-  --cap-mist-deep: rgba(0, 0, 0, 0.22);
-
-  /* Une ombre portée est invisible sur fond sombre. L'élévation vient d'un
-     liseré de lumière sur l'arête supérieure — la façon dont un relief se
-     détache quand le jour tombe — doublé d'une ombre profonde qui creuse
-     le fond sous le panneau. */
-  --cap-shadow:
-    inset 0 1px 0 rgba(233, 239, 244, 0.045),
-    0 2px 6px rgba(0, 0, 0, 0.30),
-    0 18px 44px rgba(0, 0, 0, 0.34);
-  --cap-shadow-lg:
-    inset 0 1px 0 rgba(233, 239, 244, 0.06),
-    0 6px 18px rgba(0, 0, 0, 0.36),
-    0 38px 84px rgba(0, 0, 0, 0.44);
+/* ── Les champs ──────────────────────────────────────────────────────────── */
+.cap .cap-champ {
+  width: 100%; min-height: 54px; padding: 0 18px; border: 2px solid transparent; border-radius: 18px; background: var(--cap-surface-2); color: var(--encre);
+  font: 600 1.0625rem/1.3 var(--texte); outline: none; transition: border-color .2s, background .2s;
 }
+.cap .cap-champ:hover { background: #EDE7D8; }
+.cap .cap-champ:focus { border-color: var(--encre); background: var(--craie); outline: none; }
+.cap .cap-champ[aria-invalid="true"] { border-color: var(--baisse); }
+.cap .cap-erreur { padding: 12px 16px; border-radius: 16px; background: #FBE3E5; color: #8E1A2C; font-weight: 600; line-height: 1.35; }
+.cap .cap-reussite { padding: 12px 16px; border-radius: 16px; background: #DDEFE4; color: #0B4F33; font-weight: 600; line-height: 1.35; }
+/* Un champ tenu par une ligne, dans le texte d'un outil. */
+.cap .cap-champ-ligne { border-bottom: 2px solid var(--cap-line-strong); transition: border-color .2s; }
+.cap .cap-champ-ligne:focus { border-bottom-color: var(--encre); }
 
-/* LE FOND DU DOCUMENT, PAS SEULEMENT CELUI DE LA COQUE.
- *
- * `.cap` peint son propre rectangle, qui fait exactement la largeur et la
- * hauteur du contenu. Tout ce qui se trouve HORS de ce rectangle est peint
- * par le canevas du navigateur, c'est-à-dire par le fond de `body` — resté
- * #0A0A0B, la couleur de l'ancien thème sombre, parce que les écrans non
- * migrés en ont encore besoin.
- *
- * Sur un ordinateur cela ne se voit jamais : rien ne dépasse. Sur un iPhone,
- * si : les bandes de sécurité autour de l'encoche, en paysage, sont peintes
- * avec cette couleur-là, et l'élan du défilement en découvre autant. D'où le
- * « bandeau noir sur le côté droit ».
- *
- * `:has()` fait le choix au bon endroit : le fond du document suit l'écran
- * affiché, clair tant qu'une coque `.cap` est montée, sombre partout ailleurs.
- * La variable est déclarée sur la racine — les jetons du thème sombre, eux,
- * sont portés par `.cap` et ne remontent donc pas jusqu'ici. */
-body:has(.cap) {
-  background-color: var(--cap-canvas);
-}
+/* ── Les cartes et leurs lignes ──────────────────────────────────────────── */
+.cap [data-panneau] { border-radius: var(--cap-r-lg); }
+.cap [data-panneau="surface"] { background: var(--cap-surface); }
+.cap [data-panneau="quiet"] { box-shadow: inset 0 0 0 1.5px var(--cap-line); }
+.cap .cap-encart { padding: 14px 18px; border-radius: 18px; background: var(--cap-surface-2); }
+.cap .cap-encart-titre { font: 800 1.0625rem/1.25 var(--titre); letter-spacing: -.02em; color: var(--encre); }
+.cap a.cap-ligne:hover, .cap .cap-liste > a:hover { background: var(--cap-surface-2); }
+/* Les compléments d'une page : des titres sur un filet, qui se déplient. */
+.cap .cap-rubriques { display: flex; flex-direction: column; }
+.cap .cap-rubriques section[data-repliable] { border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--cap-line); }
+.cap .cap-rubriques section[data-repliable]:last-of-type { border-bottom: 1px solid var(--cap-line); }
+.cap .cap-rubriques section[data-repliable] > :is(button, header, div) { padding-inline: 0; background: none; }
+.cap .cap-rubriques [data-aside] { display: none; }
+.cap .cap-dateline { color: var(--cap-ink-3); }
+.cap .cap-dateline time { font-weight: 700; color: var(--encre); }
+.cap .cap-chiffre { font-weight: 700; color: var(--encre); font-variant-numeric: lining-nums; white-space: nowrap; }
 
-/* The root of every rebuilt screen. */
-.cap {
-  background-color: var(--cap-bg);
-  color: var(--cap-ink);
-  font-family: var(--cap-font-text);
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
+/* Questions et réponses : des lignes qu'on ouvre (details) ou une liste. */
+.cap .cap-qr-item { padding: 20px 0; border-top: 1px solid var(--cap-line); }
+.cap .cap-qr-item:last-child { border-bottom: 1px solid var(--cap-line); }
+.cap .cap-qr dt { font: 800 1.1875rem/1.25 var(--titre); letter-spacing: -.02em; color: var(--encre); }
+.cap .cap-qr dd { margin-top: 8px; color: var(--cap-ink-2); line-height: 1.6; }
 
-/* A trace of grain over the whole page.
-   Layered pale washes band visibly on a gradient this shallow — 2% noise
-   breaks the banding, and it is what stops the surface reading as flat CSS
-   and starts it reading as paper under diffuse light.
+/* ── Le texte d'une leçon ────────────────────────────────────────────────── */
+.cap .cours-texte { color: var(--cap-ink-2); }
+.cap .cours-texte :is(b, strong) { color: var(--encre); font-weight: 700; }
+.cap .cours-texte .mot { color: var(--encre); font-weight: 700; background: linear-gradient(transparent 62%, #F6DDA9 0); padding: 0 .1em; }
 
-   It sits ABOVE the content rather than behind it. Behind, it would need every
-   direct child to be positioned in order to paint over them — and forcing
-   `position: relative` on all of them breaks anything meant to be `fixed`,
-   which silently unpinned the header and the course rail. At 2.5% over the
-   whole page this is the ordinary film-grain technique and is invisible on
-   text. */
-.cap::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  opacity: 0.025;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
-
-.cap ::selection {
-  background: rgba(21, 94, 117, 0.16);
-  color: var(--cap-ink);
-}
-
-.cap :focus-visible {
-  outline: 2px solid var(--cap-ocean);
-  outline-offset: 3px;
-  border-radius: 4px;
-}
-
-/* Figures line up in columns and stop jittering as they animate. */
-.cap-num {
-  font-family: var(--cap-font-num);
-  font-variant-numeric: tabular-nums lining-nums;
-  letter-spacing: -0.005em;
-}
-
-/* Le markdown de l'assistant.
-   Les valeurs sont serrées à dessein : une réponse tient dans un encart, pas
-   dans une page. Ce qui gagne de la place sans coûter en lisibilité, c'est de
-   réduire les marges verticales et la taille des titres, pas l'interligne du
-   corps de texte — c'est lui qui rend une phrase lisible. */
+/* Les réponses de Nord, écrites en Markdown. */
 .cap-md > :first-child { margin-top: 0; }
-.cap-md > :last-child  { margin-bottom: 0; }
-
-.cap-md p { margin: 0.55em 0; }
-.cap-md strong { font-weight: 600; color: var(--cap-ink); }
-.cap-md em { font-style: italic; }
-.cap-md a { color: var(--cap-ocean); text-decoration: underline; }
-
-/* Un ### dans une réponse courte est une étiquette, pas un titre de page. */
-.cap-md h1, .cap-md h2, .cap-md h3, .cap-md h4 {
-  margin: 1.1em 0 0.4em;
-  font-family: var(--cap-font-display);
-  font-size: 0.95rem;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--cap-ink);
-}
-.cap-md h1 { font-size: 1.05rem; }
-
-.cap-md ul, .cap-md ol { margin: 0.5em 0; padding-left: 1.15rem; }
+.cap-md > :last-child { margin-bottom: 0; }
+.cap-md p { margin: .55em 0; }
+.cap-md strong { color: var(--encre); }
+.cap-md a { text-decoration: underline; text-underline-offset: 4px; }
+.cap-md :is(h1, h2, h3, h4) { margin: 1.1em 0 .4em; font: 800 1.0625rem/1.3 var(--titre); color: var(--encre); }
+.cap-md :is(ul, ol) { margin: .5em 0; padding-left: 1.15rem; }
 .cap-md ul { list-style: disc; }
 .cap-md ol { list-style: decimal; }
-.cap-md li { margin: 0.22em 0; }
-.cap-md li > ul, .cap-md li > ol { margin: 0.2em 0; }
-
-.cap-md code {
-  font-family: var(--cap-font-code);
-  font-size: 0.88em;
-  background-color: var(--cap-surface-2);
-  border-radius: 4px;
-  padding: 0.08em 0.32em;
-}
-.cap-md pre {
-  margin: 0.6em 0;
-  padding: 0.7em 0.85em;
-  overflow-x: auto;
-  border-radius: 8px;
-  background-color: var(--cap-surface-2);
-}
+.cap-md li { margin: .22em 0; }
+.cap-md code { font-family: var(--cap-font-code); font-size: .9em; background: var(--cap-surface-2); border-radius: 6px; padding: .08em .32em; }
+.cap-md pre { margin: .6em 0; padding: .7em .85em; overflow-x: auto; border-radius: 14px; background: var(--cap-surface-2); }
 .cap-md pre code { background: none; padding: 0; }
-
-.cap-md blockquote {
-  margin: 0.6em 0;
-  padding-left: 0.8em;
-  border-left: 2px solid var(--cap-line);
-  color: var(--cap-ink-3);
-}
-
-/* Le séparateur que le modèle sème entre ses sections : un filet, pas une
-   barre. Il en met beaucoup ; il ne doit pas hacher la lecture. */
-.cap-md hr {
-  margin: 0.9em 0;
-  border: 0;
-  border-top: 1px solid var(--cap-line);
-}
-
-/* Un tableau de niveaux se lit en colonne ou ne se lit pas. Le conteneur
-   défile plutôt que de laisser le tableau déborder du panneau. */
-.cap-md .cap-md-table { margin: 0.7em 0; overflow-x: auto; }
-.cap-md table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.86rem;
-  line-height: 1.45;
-}
-.cap-md th {
-  text-align: left;
-  font-weight: 600;
-  font-size: 0.74rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--cap-ink-3);
-  padding: 0 0.7em 0.35em 0;
-  border-bottom: 1px solid var(--cap-line);
-  white-space: nowrap;
-}
-.cap-md td {
-  padding: 0.38em 0.7em 0.38em 0;
-  border-bottom: 1px solid var(--cap-line-soft, var(--cap-line));
-  vertical-align: top;
-}
+.cap-md blockquote { margin: .6em 0; padding: .6em .9em; border-radius: 14px; background: var(--cap-surface-2); }
+.cap-md hr { margin: .9em 0; border: 0; border-top: 1px solid var(--cap-line); }
+.cap-md .cap-md-table { margin: .7em 0; overflow-x: auto; }
+.cap-md table { width: 100%; border-collapse: collapse; font-size: .9375rem; line-height: 1.45; }
+.cap-md th { padding: 0 .7em .35em 0; border-bottom: 1px solid var(--cap-line); text-align: left; font-weight: 700; white-space: nowrap; }
+.cap-md td { padding: .38em .7em .38em 0; border-bottom: 1px solid var(--cap-line); vertical-align: top; }
 .cap-md tr:last-child td { border-bottom: 0; }
-.cap-md th:last-child, .cap-md td:last-child { padding-right: 0; }
 
-/* Le battement d'un chiffre qui vient de changer.
-   Elle monte vite (l'œil doit l'attraper), redescend lentement (elle ne doit
-   pas devenir un clignotant).
-
-   C'est un CADRE, pas une pastille pleine, et ce n'est pas un choix
-   esthétique. Un fond teinté derrière le nombre le rend moins lisible au
-   moment précis où on veut le lire : un chiffre vert sur un fond vert doux
-   mesure 3,4:1 au pic du battement, sous le seuil AA de 4,5:1 — et le
-   résultat d'une position est justement un chiffre coloré. Baisser l'opacité
-   ne sauvait rien (4,48:1 à 0,40, où le battement ne se voit déjà plus).
-   Le cadre ne passe pas sous les glyphes : le contraste du texte reste celui
-   qu'il était, et le cadre lui-même, élément non textuel, tient 3,4 à 6,8:1
-   selon le fond, pour un seuil de 3:1. */
-.cap-tick {
-  position: absolute;
-  inset: -0.2em -0.36em;
-  border-radius: 7px;
-  pointer-events: none;
-  z-index: 0;
-  border: 1.5px solid var(--cap-tick-tone, transparent);
-  animation: cap-tick-fade 900ms ease-out forwards;
-}
-
-@keyframes cap-tick-fade {
-  0%   { opacity: 0;   transform: scale(0.92); }
-  14%  { opacity: 0.9; transform: scale(1); }
-  100% { opacity: 0;   transform: scale(1.04); }
-}
-
-/* The one piece of identity that repeats: a hairline route drawing itself.
-   Used sparingly — a motif stops being a motif once it is everywhere. */
-@keyframes cap-draw {
-  from { stroke-dashoffset: var(--cap-len, 1000); }
-  to   { stroke-dashoffset: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cap *,
-  .cap *::before,
-  .cap *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   LES PAGES LÉGALES — un pont, pas une réécriture.
-
-   Les quatre documents (mentions légales, CGU, CGV, confidentialité) font
-   environ 1 240 lignes et sont rédigés dans l'ancien vocabulaire : glass-card,
-   text-muted-foreground, text-primary, bg-white/10. Les convertir à la main
-   voudrait dire relire mille lignes de texte juridique en cherchant des noms
-   de classes — et une phrase déplacée par erreur dans un document opposable
-   coûte plus cher que n'importe quel défaut visuel.
-
-   Or ces classes ne portent pas leurs couleurs : elles lisent des variables.
-   `text-muted-foreground` vaut `hsl(var(--muted-foreground))`. Redéfinir ces
-   variables sur un conteneur suffit donc à basculer TOUT le document d'un
-   coup, sans qu'une seule ligne de texte soit touchée. Les équivalences sont
-   calculées, pas choisies à l'œil : `--muted-foreground` est l'encre à 80 %
-   composée sur la surface claire, ce qui donne exactement la couleur que le
-   reste du site affiche.
-
-   Restent quelques littéraux — bg-white/10, text-yellow-300 — qui ne passent
-   par aucune variable. Ils sont reprisés en dessous, un par un.
-   ═════════════════════════════════════════════════════════════════════════ */
-
-.cap-legal {
-  --background:          210 33% 98%;
-  --foreground:          213 55% 10%;   /* --cap-ink */
-  --card:                210 33% 98%;   /* --cap-surface */
-  --card-foreground:     213 55% 10%;
-  --popover:             210 33% 98%;
-  --popover-foreground:  213 55% 10%;
-  --primary:             194 70% 27%;   /* --cap-ocean */
-  --primary-foreground:  210 33% 98%;
-  --secondary:           214 29% 91%;   /* --cap-surface-2 */
-  --secondary-foreground:213 55% 10%;
-  --muted:               214 29% 91%;
-  --muted-foreground:    214 17% 27%;   /* encre à 80 % sur la surface */
-  --accent:              214 29% 91%;
-  --accent-foreground:   213 55% 10%;
-  --destructive:         4 86% 42%;     /* --cap-down */
-  --destructive-foreground: 210 33% 98%;
-  --border:              210 13% 91%;   /* --cap-line */
-  --input:               210 13% 91%;
-  --ring:                194 70% 27%;
-  --radius: var(--cap-r-lg);
-
-  color: var(--cap-ink);
-  font-family: var(--cap-font-text);
-}
-
-/* Le panneau. Même géométrie et même ombre que partout ailleurs, pour que ces
-   pages n'aient pas l'air d'un site voisin. */
-.cap-legal .glass-card {
-  border-radius: var(--cap-r-xl);
-  background-color: var(--cap-surface);
-  border: 0;
-  box-shadow: inset 0 0 0 1px var(--cap-line), var(--cap-shadow);
-}
-
-/* Les littéraux qui ne lisent aucune variable. */
-.cap-legal .bg-white\/5,
-.cap-legal .bg-white\/10,
-.cap-legal .bg-white\/\[0\.02\],
-.cap-legal .bg-white\/\[0\.03\],
-.cap-legal .bg-white\/\[0\.04\] { background-color: var(--cap-surface-2) !important; }
-
-.cap-legal .border-white\/5,
-.cap-legal .border-white\/8,
-.cap-legal .border-white\/10,
-.cap-legal .border-white\/20 { border-color: var(--cap-line) !important; }
-
-/* L'encadré d'avertissement passait par du jaune sur fond sombre : illisible
-   sur du clair — mesuré à 1,9:1. L'ambre profond du nuancier tient 4,8:1. */
-.cap-legal .text-yellow-300,
-.cap-legal .text-yellow-400 { color: #8A5A08 !important; }
-.cap-legal .bg-yellow-500\/10 { background-color: rgba(229, 168, 58, 0.14) !important; }
-.cap-legal .border-yellow-500\/30 { border-color: rgba(229, 168, 58, 0.45) !important; }
-
-.cap-legal .text-green-300,
-.cap-legal .text-green-400 { color: var(--cap-up) !important; }
-.cap-legal .bg-green-500\/10 { background-color: rgba(9, 114, 65, 0.10) !important; }
-.cap-legal .border-green-500\/30 { border-color: rgba(9, 114, 65, 0.35) !important; }
-
-/* Le corps du texte. Les documents alternent des tailles arbitraires ; on les
-   ramène à l'échelle du site pour que la lecture longue reste confortable. */
-.cap-legal { font-size: 0.95rem; line-height: 1.65; }
-.cap-legal h1 { font-family: var(--cap-font-display); letter-spacing: -0.015em; }
-.cap-legal h2 { font-family: var(--cap-font-display); }
-.cap-legal a { text-underline-offset: 2px; }
-
-/* ═══════════════════════════════════════════════════════════════════════
-   NIMBO — le petit nuage de CaptenTDB (dessin : design-system/nimbo.ts)
-
-   Il garde sa lumière la nuit : un nuage est éclairé, même sur fond sombre.
-   Seuls son ventre et son contour changent, pour rester détaché du fond.
-   ═══════════════════════════════════════════════════════════════════════ */
-:root {
-  --n-haut: #FFFFFF;  --n-milieu: #EEF3F9;  --n-bas: #D5E0EC;  --n-contour: #B9C8DA;
-  --n-gris-haut: #E9EDF2;  --n-gris-bas: #BCC7D3;
-  --n-oeil: #0B1726;  --n-joue: #F4B2A3;  --n-goutte: #6FA6C6;
-  /* le logo (src/marque/logo.js) : foulard sarcelle sur fond clair, ivoire sur fond sombre */
-  --l-f: #12777E;  --l-f2: #0A4A50;  --l-s: #EFE6D2;  --l-s2: #C9BB9B;
-}
-[data-cap-theme="dark"] .cap, [data-cap-theme="dark"] .cap-surface, .cap-dark {
-  --n-haut: #F4F7FB;  --n-milieu: #DCE5EF;  --n-bas: #A9BBCF;  --n-contour: #7E93AA;
-  --n-gris-haut: #CBD3DD;  --n-gris-bas: #8C9BAC;
-  --l-f: #FAF5EA;  --l-f2: #D3C7AC;  --l-s: #FAF5EA;  --l-s2: #D3C7AC;
-}
-.nimbo { display: block; overflow: visible; }
-.nimbo .n-corps   { transform-box: view-box; transform-origin: 100px 150px; animation: n-flotte 3.6s ease-in-out infinite; }
-.nimbo .n-souffle { transform-box: view-box; transform-origin: 100px 150px; animation: n-souffle 3.6s ease-in-out infinite; }
-.nimbo .n-yeux    { transform-box: fill-box; transform-origin: center; animation: n-cligne 4.6s infinite; }
-.nimbo .n-etoile  { animation: n-etoile 3.6s ease-in-out infinite; }
-.nimbo .n-bras-salue  { transform-box: view-box; transform-origin: 156px 124px; animation: n-salue .9s ease-in-out infinite; }
-.nimbo .n-bras-pointe { animation: n-pointe 1.4s ease-in-out infinite; }
-.nimbo .n-orbite  { transform-box: view-box; transform-origin: 100px 96px; animation: n-orbite 3.2s linear infinite; }
-.nimbo .n-goutte  { animation: n-goutte 1.8s ease-in infinite; }
-.nimbo .n-z { animation: n-z 2.6s ease-in infinite; }  .nimbo .n-z2 { animation-delay: 1.3s; }
-.nimbo .n-eti { transform-box: fill-box; transform-origin: center; animation: n-eti 1.2s ease-out infinite; }
-.nimbo .n-eti2 { animation-delay: .4s; }  .nimbo .n-eti3 { animation-delay: .8s; }
-.nimbo.n-fete .n-corps { animation: n-saute 1.1s cubic-bezier(.3,.7,.3,1) infinite; }
-.nimbo.n-dort .n-corps { animation-duration: 6s; }
-.nimbo.n-surpris .n-corps { animation: n-sursaut .6s ease-out 1, n-flotte 3.6s ease-in-out .6s infinite; }
-@keyframes n-flotte  { 0%,100% { transform: translate3d(0,0,0) } 50% { transform: translate3d(0,-7px,0) } }
-@keyframes n-souffle { 0%,100% { transform: scale(1,1) } 50% { transform: scale(1.015,.985) } }
-@keyframes n-cligne  { 0%,93%,100% { transform: scaleY(1) } 96% { transform: scaleY(.12) } }
-@keyframes n-etoile  { 0%,100% { transform: translate3d(0,0,0) } 50% { transform: translate3d(0,-4px,0) } }
-@keyframes n-salue   { 0%,100% { transform: rotate(0deg) } 50% { transform: rotate(-26deg) } }
-@keyframes n-pointe  { 0%,100% { transform: translateX(0) } 50% { transform: translateX(5px) } }
-@keyframes n-orbite  { to { transform: rotate(360deg) } }
-@keyframes n-goutte  { 0% { opacity: 0; transform: translateY(-4px) } 20% { opacity: 1 } 100% { opacity: 0; transform: translateY(26px) } }
-@keyframes n-z       { 0% { opacity: 0; transform: translate(0,0) scale(.6) } 40% { opacity: 1 } 100% { opacity: 0; transform: translate(14px,-26px) scale(1.1) } }
-@keyframes n-eti     { 0% { opacity: 0; transform: scale(.3) } 40% { opacity: 1; transform: scale(1) } 100% { opacity: 0; transform: scale(.6) translateY(-10px) } }
-@keyframes n-saute   { 0%,100% { transform: translate3d(0,0,0) scale(1,1) } 20% { transform: translate3d(0,2px,0) scale(1.06,.94) } 45% { transform: translate3d(0,-26px,0) scale(.97,1.04) } 70% { transform: translate3d(0,0,0) scale(1.04,.96) } }
-@keyframes n-sursaut { 0% { transform: translate3d(0,0,0) } 30% { transform: translate3d(0,-14px,0) scale(1.04) } 100% { transform: translate3d(0,0,0) } }
-/* Animations coupées ou mouvement réduit : Nimbo reste, immobile. */
-.anim-off .nimbo *, .anim-off .nimbo.n-fete .n-corps { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .nimbo * { animation: none !important; } }
-
-
-/* ── LA DIRECTION ARTISTIQUE DU SITE ─────────────────────────────────────
-   La même voix que la page de présentation, posée une fois ici pour tous
-   les écrans reconstruits. */
-
-
-/* Les étiquettes de section : une légende droite et appuyée, précédée d'un
-   trait ambre, au lieu des petites capitales espacées. (L'italique de la
-   serif ne se lisait pas assez bien.) */
-.cap [data-eyebrow] {
-  font-family: var(--cap-font-display);
-  font-style: normal;
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 1.02rem;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-}
-.cap [data-eyebrow]::before {
-  content: "";
-  width: 1.4rem; height: 2px; border-radius: 2px;
-  background: var(--cap-ambre);
-}
-
-/* Les micro-étiquettes des panneaux (« Sur 10 achats comparables »,
-   « Pendant votre trade », titres de colonnes) : même traitement, plus
-   discret. Les capitales espacées de 0,14 em étaient la tenue par défaut
-   des tableaux de bord générés. */
-.cap [class~="uppercase"][class*="tracking-[0."] {
-  font-family: var(--cap-font-display);
-  font-style: normal;
-  text-transform: none;
-  letter-spacing: 0;
-  font-weight: 600;
-  font-size: max(0.88rem, 1em);
-  color: var(--cap-ink-2) !important;
-}
-/* SUR UN FOND SOMBRE, LA MÊME ÉTIQUETTE EN CLAIR. L'encre forcée ci-dessus
-   rendait « Votre prochaine étape » invisible sur la carte bleu nuit de
-   l'accueil (contraste 1,0 mesuré). */
-.cap [data-sur-nuit][class~="uppercase"][class*="tracking-[0."],
-.cap [data-sur-nuit] [class~="uppercase"][class*="tracking-[0."] {
-  color: rgba(232, 237, 241, 0.86) !important;
-}
-
-/* Le bouton principal porte le point ambre du logo ; au survol, il
-   s'allume. */
-.cap [data-btn="primary"]::before {
-  content: "";
-  width: 0.5rem; height: 0.5rem; border-radius: 99px; flex: none;
-  background: var(--cap-ambre);
-  transition: transform .3s var(--cap-ease), box-shadow .3s ease;
-}
-.cap [data-btn="primary"]:hover::before { transform: scale(1.3); box-shadow: 0 0 12px 2px rgba(229,168,58,.5); }
-.cap [data-btn="secondary"]:hover { box-shadow: inset 0 0 0 1px var(--cap-ambre) !important; }
-@media (prefers-reduced-motion: reduce) {
-  .cap [data-btn="primary"]::before { transition: none; }
-}
-
-/* ── LA FIN DE L'ALLURE « KIT D'INTERFACE » ───────────────────────────────
-   Les grands montants (solde, cours, score) passent en serif, comme les
-   titres : c'est le chiffre qu'on lit en premier sur un écran, il porte la
-   voix du site. Les petits restent en sans-serif tabulaire. */
-.cap .cap-num[class*="text-[clamp"],
-.cap .cap-num[class*="text-[1.9"], .cap .cap-num[class*="text-[2"], .cap .cap-num[class*="text-[3"],
-.cap .cap-num.text-2xl, .cap .cap-num.text-3xl, .cap .cap-num.text-4xl {
-  font-family: var(--cap-font-display);
-  font-variant-numeric: lining-nums tabular-nums;
-  font-weight: 500 !important;
-  letter-spacing: -0.01em;
-}
-/* Les classes font-mono éparpillées dans les écrans suivent la même règle ;
-   seul le code, dans les réponses de l'assistant, garde sa chasse fixe. */
-.cap .font-mono:not(code):not(pre):not(kbd) {
-  font-family: var(--cap-font-num);
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
-/* Les boutons secondaires ne sont plus des boîtes bordées grises : un lien
-   éditorial, souligné d'ambre, comme sur la page de présentation. */
-.cap [data-btn="secondary"] {
-  box-shadow: none !important;
-  background: transparent !important;
-  padding-left: 0.35rem !important;
-  padding-right: 0.35rem !important;
-  text-decoration: underline;
-  text-decoration-color: var(--cap-ambre);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
-}
-.cap [data-btn="secondary"]:hover {
-  box-shadow: none !important;
-  background: transparent !important;
-  text-underline-offset: 8px;
-  color: var(--cap-ocean) !important;
-}
-.cap [data-btn="quiet"]:hover { text-decoration: underline; text-decoration-color: var(--cap-line-strong); text-underline-offset: 6px; }
-
-/* ── L'IDENTITÉ DU SITE : LES ÉLÉMENTS SIGNATURE ─────────────────────────
-   Nés sur la page de présentation, partagés par tout le site. Voir
-   web/docs/identite.md : une publication sous les nuages, pas un modèle. */
-/* La ligne datée du haut de page : petites capitales de la serif, un filet
-   au-dessous, comme la date en tête d'un journal. */
-.cap .cap-dateline {
-  display: inline-block;
-  font-family: var(--cap-font-display);
-  font-size: 1rem;
-  color: var(--cap-ink-2);
-  padding-bottom: 0.55rem;
-  border-bottom: 1px solid var(--cap-line-strong);
-}
-.cap .cap-dateline time { font-style: normal; font-weight: 600; color: var(--cap-ink); margin-right: 0.15rem; }
-
-/* Les nombres de la phrase de chapeau. */
-.cap .cap-chiffre {
-  font-weight: 600;
-  color: var(--cap-ink);
-  font-variant-numeric: lining-nums;
-  white-space: nowrap;
-  background-image: linear-gradient(transparent 68%, rgba(229,168,58,.32) 68%, rgba(229,168,58,.32) 92%, transparent 92%);
-}
-
-/* Le sommaire : numéro, titre, points de conduite, texte. */
-.cap .cap-sommaire li {
-  display: grid;
-  grid-template-columns: 2.4rem minmax(0, 1fr);
-  column-gap: 0.4rem;
-  padding: 1.15rem 0;
-  border-top: 1px solid var(--cap-line);
-}
-.cap .cap-sommaire-num {
-  font-family: var(--cap-font-display); font-weight: 600;
-  font-size: 1.35rem; line-height: 1.15; color: var(--cap-amber-ink);
-}
-.cap .cap-sommaire-titre {
-  font-family: var(--cap-font-display); font-weight: 600; font-size: 1.3rem; line-height: 1.2;
-  color: var(--cap-ink);
-  display: flex; align-items: baseline; gap: 0.6rem;
-}
-.cap .cap-sommaire-titre::after {
-  content: ""; flex: 1; transform: translateY(-0.2em);
-  border-bottom: 1.5px dotted var(--cap-line-strong);
-}
-.cap .cap-sommaire-texte {
-  grid-column: 2; margin-top: 0.4rem;
-  font-size: 0.95rem; line-height: 1.6; color: var(--cap-ink-2);
-}
-
-/* Questions et réponses, composées comme un entretien. */
-.cap .cap-qr { display: grid; gap: 0; }
-.cap .cap-qr-item { padding: 1.35rem 0 1.4rem; border-top: 1px solid var(--cap-line); }
-.cap .cap-qr-item:last-child { border-bottom: 1px solid var(--cap-line); }
-.cap .cap-qr dt {
-  font-family: var(--cap-font-display); font-weight: 600; font-size: 1.22rem; line-height: 1.3;
-  color: var(--cap-ink);
-}
-.cap .cap-qr dt::before { content: "Q."; font-weight: 700; color: var(--cap-amber-ink); margin-right: 0.55rem; }
-.cap .cap-qr dd { margin-top: 0.5rem; padding-left: 1.85rem; }
-
-
-/* ── L'ANALYSE, SELON LA CHARTE ───────────────────────────────────────────
-   Un champ qu'on écrit comme dans un carnet : une ligne, pas une boîte. */
-.cap .cap-champ-ligne {
-  border-bottom: 2px solid var(--cap-line-strong);
-  transition: border-color .25s ease;
-}
-.cap .cap-champ-ligne:focus { border-bottom-color: var(--cap-ambre); }
-.cap .cap-champ-ligne:focus-visible { outline: none; }
-
-/* Un encart à l'intérieur d'un panneau : un filet à gauche et un titre en
-   italique, plutôt qu'une boîte de plus dans la boîte. */
-.cap .cap-encart {
-  border-left: 2px solid var(--cap-line-strong);
-  padding: 0.15rem 0 0.15rem 1rem;
-}
-.cap .cap-encart-titre {
-  font-family: var(--cap-font-display);
-  font-weight: 600;
-  font-size: 1rem;
-  color: var(--cap-ink-2);
-}
-
-/* Un lien d'action discret, souligné d'ambre au survol. */
-.cap .cap-lien {
-  color: var(--cap-ink-2);
-  text-decoration: underline;
-  text-decoration-color: var(--cap-line-strong);
-  text-underline-offset: 5px;
-  transition: color .2s ease, text-decoration-color .2s ease;
-}
-.cap .cap-lien:hover { color: var(--cap-ink); text-decoration-color: var(--cap-ambre); }
-
-/* Les compléments : des rubriques numérotées sur un filet, comme une table
-   des matières, plutôt qu'une pile de cartes à icônes. */
-.cap .cap-rubriques { counter-reset: rubrique; display: flex; flex-direction: column; }
-.cap .cap-rubriques section[data-repliable] {
-  counter-increment: rubrique;
-  border-radius: 0 !important;
-  background: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  box-shadow: none !important;
-  border-top: 1px solid var(--cap-line-strong);
-}
-.cap .cap-rubriques section[data-repliable]:last-of-type { border-bottom: 1px solid var(--cap-line-strong); }
-.cap .cap-rubriques section[data-repliable] > button,
-.cap .cap-rubriques section[data-repliable] > header { padding-left: 0 !important; padding-right: 0 !important; }
-.cap .cap-rubriques section[data-repliable] > button:hover { background: none !important; }
-.cap .cap-rubriques section[data-repliable] > button h2::before {
-  content: counter(rubrique) ".";
-  font-weight: 600; color: var(--cap-amber-ink); margin-right: 0.6rem;
-}
-.cap .cap-rubriques section[data-repliable] > div { padding-left: 0 !important; padding-right: 0 !important; }
-.cap .cap-rubriques [data-aside] { display: none; }
-
-/* ── LES LEÇONS DE LA SÉRIE ──────────────────────────────────────────────
-   Le texte d'une leçon : l'essentiel en gras, et les mots des traders
-   surlignés d'ambre, comme un chiffre dans le texte. */
-.cap .cours-texte { color: var(--cap-ink-2); }
-.cap .cours-texte b, .cap .cours-texte strong { color: var(--cap-ink); font-weight: 650; }
-.cap .cours-texte .mot {
-  color: var(--cap-ink); font-weight: 600;
-  background: linear-gradient(transparent 62%, rgba(229, 168, 58, 0.32) 0);
-  padding: 0 0.1em;
-}
-.cap .cap-qr dd { color: var(--cap-ink-2); line-height: 1.7; }
-
-/* Les graphiques des leçons s'animent : les lignes se tracent (de gauche à
-   droite), les zones et les notes apparaissent en fondu, les marques arrivent
-   avec un léger rebond. Un élément nouveau, d'une étape à l'autre, rejoue son
-   entrée. Rien ne bouge avec « couper les animations » ou la préférence de
-   l'appareil. */
-@keyframes ge-etire { from { transform: scaleX(0); opacity: 0.2; } to { transform: scaleX(1); opacity: 1; } }
-@keyframes ge-fondu { from { opacity: 0; } to { opacity: 1; } }
-@keyframes ge-pop {
-  0% { opacity: 0; transform: scale(0.3); }
-  65% { opacity: 1; transform: scale(1.18); }
-  100% { opacity: 1; transform: scale(1); }
-}
-.cap .ge .ge-etire { transform-box: view-box; transform-origin: 0 0; animation: ge-etire 1.6s cubic-bezier(0.45, 0, 0.25, 1) both; }
+/* ── Ce qui bouge ────────────────────────────────────────────────────────── */
+/* Un chiffre vient de changer : un cadre passe, jamais un fond sous le texte. */
+.cap-tick { position: absolute; inset: -.2em -.36em; z-index: 0; border: 2px solid var(--cap-tick-tone, transparent); border-radius: 10px; pointer-events: none; animation: cap-tick-fade .9s ease-out forwards; }
+@keyframes cap-tick-fade { 0% { opacity: 0; transform: scale(.92) } 14% { opacity: .9; transform: scale(1) } 100% { opacity: 0; transform: scale(1.04) } }
+@keyframes cap-monte { from { opacity: 0; transform: translate3d(0, 10px, 0) } }
+@keyframes cap-barre { from { transform: scaleX(0) } }
+@keyframes cap-pop { 0% { opacity: 0; transform: scale(.3) } 60% { opacity: 1; transform: scale(1.18) } }
+.cap-apparait { animation: cap-monte .5s var(--cap-ease) both; animation-delay: var(--d, 0s); }
+.cap-pop { animation: cap-pop .5s var(--ressort) both; animation-delay: var(--d, 0s); }
+.cap-barre { transform-origin: 0 50%; transition: transform .8s var(--cap-ease); animation: cap-barre .9s var(--cap-ease) .15s both; }
+.cap-plan-seg { transform-origin: var(--o, 0%) 50%; animation: cap-barre .8s var(--cap-ease) both; animation-delay: var(--d, .2s); }
+.cap-fleche { transition: transform .35s var(--ressort); }
+:is(a, button):hover > .cap-fleche { transform: translate3d(5px, 0, 0); }
+/* Les graphiques des leçons : les lignes se tracent, les zones paraissent, les marques se posent. */
+@keyframes ge-etire { from { transform: scaleX(0); opacity: .2 } }
+@keyframes ge-fondu { from { opacity: 0 } }
+.cap .ge .ge-etire { transform-box: view-box; transform-origin: 0 0; animation: ge-etire 1.6s cubic-bezier(.45, 0, .25, 1) both; }
 .cap .ge .ge-fondu { animation: ge-fondu 1.2s ease both; }
-.cap .ge .ge-pop { transform-box: fill-box; transform-origin: center; animation: ge-pop 1s var(--cap-ease) both; }
-.cap .ge.ge-calme .ge-etire, .cap .ge.ge-calme .ge-fondu, .cap .ge.ge-calme .ge-pop { animation: none; }
+.cap .ge .ge-pop { transform-box: fill-box; transform-origin: center; animation: cap-pop 1s var(--cap-ease) both; }
+.cap .ge.ge-calme :is(.ge-etire, .ge-fondu, .ge-pop) { animation: none; }
+/* La visite guidée : un anneau autour de ce qu'elle montre. */
+[data-visite] { scroll-margin-block: 120px; }
+.vg-anneau { box-shadow: 0 0 0 4px var(--corail); }
+
+.anim-off .cap *, .anim-off .cap *::before, .anim-off .cap *::after { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .cap .ge .ge-etire, .cap .ge .ge-fondu, .cap .ge .ge-pop { animation: none; }
+  .cap *, .cap *::before, .cap *::after { animation: none !important; transition: none !important; }
 }
 
-/* La visite guidée (components/app/VisiteGuidee) : l'élément éclairé porte
-   un anneau ambre qui respire doucement, pour que l'œil le trouve tout de
-   suite. Les cibles gardent une marge en haut, sinon l'en-tête collant les
-   recouvrirait une fois la page défilée jusqu'à elles. */
-[data-visite] { scroll-margin-top: 136px; scroll-margin-bottom: 96px; }
-@keyframes vg-pouls {
-  0%, 100% { box-shadow: 0 0 0 2px var(--cap-ambre), 0 0 0 6px rgba(229, 168, 58, 0.28); }
-  50% { box-shadow: 0 0 0 2px var(--cap-ambre), 0 0 0 13px rgba(229, 168, 58, 0); }
-}
-.vg-anneau { animation: vg-pouls 2.2s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .vg-anneau { animation: none; box-shadow: 0 0 0 2px var(--cap-ambre); }
-}
+/* « Lecture confortable » (Réglages) : un cran plus grand partout. Ailleurs, la taille choisie dans Mon espace (layout.tsx). */
+html.lecture-confortable { font-size: 115%; }
 
-/* ── PAS D'ITALIQUE DANS L'INTERFACE ─────────────────────────────────────
-   Les légendes, titres d'encart et phrases de Nimbo étaient en italique de
-   la serif : joli, mais moins lisible, surtout petit et sur téléphone. Avec
-   Public Sans, tout est droit ; la hiérarchie tient à la taille, à la graisse
-   et à la couleur. Les leçons gardent leurs mots en gras surligné. */
-.cap .italic,
-.cap [style*="font-style: italic"],
-.vitrine .italic,
-.vitrine [style*="font-style: italic"] {
-  font-style: normal !important;
-}
+/* ── Les pages légales ───────────────────────────────────────────────────────
+   Leur texte ne se touche pas. Elles sont écrites avec des classes anciennes (glass-card, text-muted-foreground,
+   bg-white/10) qui lisent les variables de globals.css ; il ne reste ici que ce qui n'en lit aucune. */
+.cap-legal { font-size: 1.0625rem; line-height: 1.6; color: var(--cap-ink-2); }
+.cap-legal .glass-card { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.cap-legal h2 { font-size: clamp(1.375rem, 2vw, 1.75rem); color: var(--encre); }
+.cap-legal h3 { font-size: 1.1875rem; color: var(--encre); }
+.cap-legal :is(p, li, dd, dt, td, th):is(.text-sm, .text-xs), .cap-legal .text-sm { font-size: 1.0625rem !important; }
+.cap-legal a:not([class*="flex"]) { text-decoration: underline; text-underline-offset: 4px; }
+/* Les mêmes classes anciennes, dans les outils de l'administration (/admin/…). */
+:is(.cap-legal, .cap-ancien) [class*="bg-white/"] { background-color: var(--cap-surface-2) !important; }
+:is(.cap-legal, .cap-ancien) [class*="border-white/"] { border-color: var(--cap-line) !important; }
+.cap-ancien .text-white:not(.bg-primary, [class*="--encre)"]) { color: var(--encre) !important; }
 
-/* Les titres en gras, comme le veut la charte (Public Sans 700) : certains
-   écrans gardaient la graisse moyenne réglée pour l'ancienne serif. */
-.cap :is(h1, h2) { font-weight: 700; }
-.cap h3 { font-weight: 600; }
-
-/* La rangée d'onglets qui défile : un fondu au bord droit montre qu'il y a
-   une suite (AppChrome). */
-@media (max-width: 1023px) {
-  .cap .cap-onglets {
-    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
-    padding-right: 2rem;
-  }
-}
-
-/* ── PAS DE TEXTE MINUSCULE ──────────────────────────────────────────────
-   Les légendes, explications et badges descendaient jusqu'à 0,66 rem
-   (10 px), souvent dans le gris le plus clair : difficiles à lire sur un
-   téléphone. Une taille plancher pour tout le site (0,82 rem, environ
-   13 px), et le gris le plus pâle remonte d'un cran quand il colore du
-   texte. Les graphiques (texte SVG) ne sont pas concernés. */
-.cap [class*="text-[0.6"], .cap [class*="text-[0.7"], .cap [class*="text-[0.80rem]"], .cap [class*="text-[0.8rem]"],
-.vitrine [class*="text-[0.6"], .vitrine [class*="text-[0.7"], .vitrine [class*="text-[0.8rem]"] {
-  font-size: 0.82rem !important;
-}
-.cap :is(p, span, li, dd, dt, small, label, a, button)[style*="color: var(--cap-ink-4)"] {
-  color: var(--cap-ink-3) !important;
-}
-
-/* ── LECTURE CONFORTABLE (Réglages, lib/lecture.ts) ─────────────────────
-   La taille de base un cran plus grande : tout ce qui est en rem suit. Le
-   ciel animé s'arrête. La taille plancher des petits textes monte aussi. */
-html.lecture-confortable { font-size: 112.5%; }
-html.lecture-confortable .cap-meteo { display: none; }
-html.lecture-confortable .cap [class*="text-[0.6"], html.lecture-confortable .cap [class*="text-[0.7"],
-html.lecture-confortable .cap [class*="text-[0.8rem]"] { font-size: 0.88rem !important; }
-html.lecture-confortable .cap :is(p, li, dd) { line-height: 1.7; }
-
-/* ── Le relief au survol (essai « tableau en relief ») ─────────────────────
-   Une tuile se soulève de trois pixels et prend un peu d'ombre quand le
-   pointeur passe dessus : le geste d'un tableau « en verre », sans le verre.
-   Sur un écran tactile il n'y a pas de survol, rien ne bouge. */
-.cap .cap-tuile { transition: transform var(--cap-dur-1) var(--cap-ease), box-shadow var(--cap-dur-1) var(--cap-ease); }
-@media (hover: hover) {
-  .cap .cap-tuile:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 1px var(--cap-line-strong), 0 10px 24px rgba(11, 23, 38, 0.10); }
-}
-.anim-off .cap-tuile, .anim-off .cap-tuile:hover { transition: none; transform: none; }
-
-/* ── Connexion et inscription : la carte à volet coulissant ──────────────────
-   Une moitié pour le formulaire, l'autre pour le volet d'encre qui invite à
-   passer à l'autre formulaire. Téléphone d'abord ; côte à côte dès 1024 px.
-   Les trajets sont animés par le script (element.animate), ici seulement la
-   mise en page, le trait sous le champ actif et les points d'attente. */
-.cap.av-screen { display: flex; min-height: 100vh; min-height: 100dvh; flex-direction: column; align-items: center; padding: 0 12px calc(16px + env(safe-area-inset-bottom)); --av-inset: 8px; }
-.cap .av-top { display: flex; width: 100%; max-width: 980px; min-height: 64px; align-items: center; justify-content: space-between; padding: 0 8px; }
-.cap .av-card { position: relative; z-index: 0; display: grid; grid-template-areas: "volet" "forms"; width: 100%; max-width: 520px; margin-block: auto; padding: var(--av-inset); border-radius: 28px; }
-.cap.av-screen[data-mode="signup"] .av-card { grid-template-areas: "forms" "volet"; }
-.cap .av-card-bg { position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--cap-surface); box-shadow: inset 0 0 0 1px var(--cap-line), var(--cap-shadow-lg); transform-origin: 50% 0; }
-.cap .av-forms { grid-area: forms; min-width: 0; padding: 24px 14px 18px; }
-.cap .av-pane { width: 100%; }
-.cap .av-pane h1 { margin: 0; color: var(--cap-ink); font-family: var(--cap-font-display); font-size: clamp(1.7rem, 7vw, 2.2rem); font-weight: 700; letter-spacing: -0.01em; line-height: 1.08; }
-.cap .av-pane h1:focus-visible { outline: none; }
-.cap .av-intro { margin: 8px 0 0; color: var(--cap-ink-2); font-size: 1rem; line-height: 1.5; }
-.cap .av-form { display: grid; gap: 1.1rem; margin-top: 1.4rem; }
-/* Le trait sous le champ actif s'étire depuis le centre. */
-.cap .av-champ { position: relative; }
-.cap .av-champ::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 1px; height: 2px; border-radius: 2px; background: var(--cap-ocean); transform: scaleX(0); transition: transform .45s var(--cap-ease); pointer-events: none; }
-.cap .av-champ:focus-within::after { transform: scaleX(1); }
-/* Les trois points ambre qui sautent pendant l'envoi. */
-.cap .av-dots { position: absolute; display: none; gap: 7px; }
-.cap .av-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--cap-ambre); animation: av-point .9s ease-in-out infinite; }
-.cap .av-dots i:nth-child(2) { animation-delay: .15s; }
-.cap .av-dots i:nth-child(3) { animation-delay: .3s; }
-.cap .av-busy { cursor: progress; }
-.cap .av-busy .av-submit-label { opacity: 0; }
-.cap .av-busy .av-dots { display: inline-flex; }
-@keyframes av-point { 0%, 60%, 100% { opacity: .45; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-6px); } }
-/* Le volet : l'encre, une lueur d'océan au sol. */
-.cap .av-volet { position: relative; z-index: 2; display: grid; grid-area: volet; min-width: 0; padding: 22px 20px 20px; border-radius: 22px; color: #E8EDF1; }
-.cap .av-volet-bg { position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: radial-gradient(130% 90% at 50% 118%, rgba(21, 94, 117, 0.55) 0%, transparent 72%), var(--cap-navy); box-shadow: 0 18px 30px -18px rgba(11, 23, 38, 0.6); }
-.cap .av-volet-copy h2 { margin: 0; color: #F6F2EA; font-family: var(--cap-font-display); font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
-.cap .av-volet-copy p { margin: 6px 0 0; color: rgba(232, 237, 241, 0.74); font-size: 0.95rem; line-height: 1.5; }
-.cap .av-ghost { width: 100%; margin-top: 16px; transition: transform .25s var(--cap-ease); }
-.cap .av-ghost:active { transform: scale(.97); }
-.cap .av-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 18px; margin: 10px 0 0; font-size: 0.82rem; }
-@media (min-width: 560px) {
-  .cap.av-screen { --av-inset: 10px; padding-right: 24px; padding-left: 24px; }
-  .cap .av-forms { padding: 30px 26px 24px; }
-  .cap .av-volet { padding: 28px 28px 26px; }
-}
-@media (min-width: 1024px) {
-  .cap.av-screen { --av-inset: 12px; padding: 0 32px 20px; }
-  .cap .av-top { min-height: 84px; }
-  .cap .av-card { grid-template-columns: 1fr 1fr; grid-template-areas: "forms volet"; max-width: 980px; min-height: 620px; border-radius: 36px; }
-  .cap.av-screen[data-mode="signup"] .av-card { grid-template-areas: "volet forms"; }
-  .cap .av-forms { display: grid; align-content: center; justify-items: center; padding: 36px 44px; }
-  .cap .av-pane { max-width: 380px; }
-  .cap .av-volet { align-content: center; padding: 50px 44px; border-radius: 28px; }
-  .cap .av-volet-copy h2 { font-size: 2.2rem; line-height: 1.06; }
-  .cap .av-volet-copy p { max-width: 20em; margin-top: 14px; font-size: 1.05rem; }
-  .cap .av-ghost { width: auto; margin-top: 26px; }
-  .cap .av-ghost:hover { transform: translateY(-2px); }
-  .cap .av-legal { margin-top: 14px; }
-}
-@media (prefers-reduced-motion: reduce) { .cap .av-dots i { animation: none; } }
-.anim-off .av-dots i { animation: none; }
-.anim-off .av-champ::after { transition: none; }
-
-/* ── LA FINITION ──────────────────────────────────────────────────────────
-   Même direction, plus de soin : un ciel un peu plus lumineux, des panneaux
-   blancs qui se détachent par une ombre douce plutôt que par un filet sec,
-   des boutons qui ont du relief, des variations en pastilles teintées. */
-
-/* Le ciel : une lumière qui vient d'en haut à droite, comme le soleil du logo. */
-.cap:not(.vitrine) {
-  background-image:
-    radial-gradient(90% 60% at 85% -10%, rgba(255, 244, 222, .55), transparent 60%),
-    linear-gradient(180deg, #E4EBF3 0%, var(--cap-bg) 420px);
-  background-repeat: no-repeat;
-}
-[data-cap-theme="dark"] .cap:not(.vitrine) {
-  background-image: radial-gradient(90% 60% at 85% -10%, rgba(229, 168, 58, .07), transparent 60%);
-}
-
-/* Les panneaux : blancs, arrondis, posés sur le ciel par une ombre en deux temps. */
-.cap [data-panneau="surface"] {
-  border-radius: 20px !important;
-  background: linear-gradient(180deg, #FFFFFF 0%, #FBFCFE 100%) !important;
-  box-shadow:
-    0 0 0 1px rgba(11, 23, 38, .07),
-    0 1px 2px rgba(11, 23, 38, .04),
-    0 14px 34px -20px rgba(11, 23, 38, .28) !important;
-}
-[data-cap-theme="dark"] .cap [data-panneau="surface"] {
-  background: linear-gradient(180deg, #1F2D3D 0%, var(--cap-surface) 100%) !important;
-  box-shadow: 0 0 0 1px rgba(233, 239, 244, .08), 0 14px 34px -20px rgba(0, 0, 0, .6) !important;
-}
-
-/* Le bouton principal : l'encre, avec un reflet en haut et une ombre portée ;
-   il se soulève au survol et s'enfonce au clic. */
-.cap [data-btn="primary"] {
-  background-image: linear-gradient(180deg, #1A2B42 0%, #0B1726 100%) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 8px 18px -10px rgba(11, 23, 38, .65) !important;
-  transition: transform .2s var(--cap-ease), box-shadow .2s ease, filter .2s ease !important;
-}
-.cap [data-btn="primary"]:hover { transform: translate3d(0, -1px, 0); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 12px 24px -12px rgba(11, 23, 38, .7) !important; }
-.cap [data-btn="primary"]:active { transform: translate3d(0, 1px, 0) scale(.99); }
-[data-cap-theme="dark"] .cap [data-btn="primary"] { background-image: none !important; }
-
-/* Les variations en pastilles. */
-.cap .cap-variation { display: inline-flex; min-width: 4.6rem; justify-content: flex-end; padding: .18rem .5rem; border-radius: 999px; }
-.cap .cap-variation[data-variation="hausse"] { background: color-mix(in srgb, var(--cap-up) 11%, transparent); }
-.cap .cap-variation[data-variation="baisse"] { background: color-mix(in srgb, var(--cap-down) 10%, transparent); }
-.cap .cap-variation[data-variation="stable"] { background: var(--cap-surface-2); }
-
-/* Les lignes cliquables : un fond doux au survol, et la flèche qui avance. */
-.cap a.cap-ligne:hover, .cap .cap-liste > a:hover { background: color-mix(in srgb, var(--cap-ocean) 5%, transparent); }
-
-@media (prefers-reduced-motion: reduce) {
-  .cap [data-btn="primary"], .cap [data-btn="primary"]:hover, .cap [data-btn="primary"]:active { transform: none; transition: none !important; }
-}
+/* ── Choisir, allumer, étiqueter : partagés par les pages connectées ─────── */
+/* Une ligne qui se choisit. Le choix retenu prend un fond et une coche, pas un contour. */
+.cap .cap-choix { display: flex; width: 100%; align-items: flex-start; gap: 14px; min-height: 48px; padding: 14px 16px; border-radius: 18px; text-align: left; transition: background .2s; }
+.cap .cap-choix:hover:not(:disabled) { background: rgba(6, 34, 38, .045); }
+.cap .cap-choix:is([aria-checked="true"], [aria-pressed="true"]) { background: var(--cap-surface-2); }
+.cap .cap-choix:disabled { cursor: not-allowed; }
+.cap .cap-choix .nom { display: block; font-weight: 700; color: var(--encre); }
+.cap .cap-choix .suite { display: block; margin-top: 2px; font-size: 1rem; line-height: 1.45; color: var(--cap-ink-2); }
+.cap .cap-rond { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-top: 1px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--cap-ink-4); color: var(--ivoire); font: 700 .9375rem/1 var(--texte); }
+:is([aria-checked="true"], [aria-pressed="true"]) > .cap-rond { background: var(--encre); box-shadow: none; }
+/* Une petite pastille qui se choisit (un actif, une zone, une question toute faite). */
+.cap .cap-pastille { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 16px; border-radius: 22px; background: rgba(6, 34, 38, .07); color: var(--encre); font-size: 1rem; font-weight: 600; line-height: 1.25; text-align: left; transition: background .2s; }
+.cap .cap-pastille:hover:not(:disabled) { background: rgba(6, 34, 38, .13); }
+.cap .cap-pastille:is([aria-pressed="true"], [aria-checked="true"], [aria-current]) { background: var(--encre); color: var(--ivoire); }
+.cap .cap-pastille:is([aria-pressed="true"], [aria-checked="true"], [aria-current]) :is(span, small) { color: inherit !important; }
+/* Un interrupteur. */
+.cap .cap-interrupteur { position: relative; flex: none; width: 56px; height: 34px; border-radius: 999px; background: #8A9A9C; transition: background .2s; }
+.cap .cap-interrupteur::after { content: ""; position: absolute; left: 4px; top: 4px; width: 26px; height: 26px; border-radius: 50%; background: var(--craie); transition: transform .25s var(--ressort); }
+.cap .cap-interrupteur::before { content: ""; position: absolute; inset: -5px; }
+.cap .cap-interrupteur[aria-checked="true"] { background: var(--encre); }
+.cap .cap-interrupteur[aria-checked="true"]::after { transform: translateX(22px); }
+.cap .cap-interrupteur:disabled { opacity: .55; cursor: not-allowed; }
+/* Une étiquette : un mot sur un fond, jamais un bouton. */
+.cap .cap-puce { display: inline-flex; align-items: center; min-height: 26px; padding: 1px 11px; border-radius: 999px; background: var(--cap-surface-2); color: var(--cap-ink-2); font-size: .9375rem; font-weight: 600; line-height: 1.3; white-space: nowrap; }
+.cap .cap-puce[data-sens="haut"] { background: var(--cap-up-soft); color: #0B4F33; }
+.cap .cap-puce[data-sens="bas"] { background: var(--cap-down-soft); color: #8E1A2C; }
+.cap .cap-puce[data-fort] { background: var(--sable); color: var(--encre); }
+/* Des lignes séparées d'un filet. */
+.cap .cap-lignes > * + * { border-top: 1px solid var(--cap-line); }
+/* Un bouton d'une seule icône. */
+.cap .cap-icone { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; color: var(--encre); transition: background .2s; }
+.cap .cap-icone:hover:not(:disabled) { background: rgba(6, 34, 38, .08); }
+/* Une action discrète sous un message : icône et mot. */
+.cap .cap-action { display: inline-flex; align-items: center; gap: 7px; min-width: 44px; min-height: 44px; justify-content: center; padding: 0 12px; border-radius: 999px; color: var(--cap-ink-3); font-size: 1rem; font-weight: 600; transition: background .2s; }
+.cap .cap-action:hover { background: var(--cap-surface-2); }
+.cap .cap-action[aria-pressed="true"] { color: var(--braise); }
+.cap .bande .cap-action { color: var(--ivoire); text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1.5px; }
+.cap .bande .cap-action:hover { background: rgba(0, 0, 0, .18); }
+/* Un tableau dense (components/design-system/Tableau). */
+.cap .cap-tableau { overflow-x: auto; overscroll-behavior-x: contain; margin-inline: -8px; }
+.cap .cap-tableau table { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.3; font-variant-numeric: tabular-nums lining-nums; }
+.cap .cap-tableau :is(th, td) { padding: 0 10px; height: 46px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--cap-line); }
+.cap .cap-tableau thead :is(th, button) { color: var(--cap-ink-3); font-weight: 600; font-size: .9375rem; }
+.cap .cap-tableau thead button { min-height: 44px; min-width: 44px; text-align: inherit; }
+.cap .cap-tableau thead button:hover { color: var(--encre); text-decoration: underline; text-underline-offset: 4px; }
+.cap .cap-tableau thead [aria-sort] button { color: var(--encre); font-weight: 700; }
+.cap .cap-tableau [data-droite] { text-align: right; }
+.cap .cap-tableau tbody th { font-weight: 700; }
+.cap .cap-tableau :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--cap-surface); }
+.cap .cap-tableau tbody tr:last-child > * { border-bottom: 0; }
+.cap .cap-tableau tr[data-touche] { cursor: pointer; }
+.cap .cap-tableau tbody tr:hover > * { background: var(--cap-surface-2); }
+/* « Je trade déjà » : sur les écrans d'outils (.sans-mots), les explications et Nord s'effacent, les chiffres restent. */
+[data-niveau="2"] .sans-mots :is([data-explique], .nord-explique) { display: none; }

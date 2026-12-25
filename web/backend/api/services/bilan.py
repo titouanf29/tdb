@@ -114,7 +114,7 @@ def lire(semaine: dict, activite: dict, ouvertes: int = 0) -> dict:
         conseil = ("Vous portez une position ouverte : relisez son scénario d'entrée, et vérifiez que son stop "
                    "est au bon endroit. Le journal est là pour noter ce que vous en pensez.")
     elif not t and activite["jours"]:
-        conseil = "Prenez une petite position sur une analyse où Nimbo propose d'entrer : c'est de l'argent virtuel, l'erreur ne coûte rien."
+        conseil = "Essayez avec une petite somme fictive, sur une analyse dont les vérifications passent : ici, l'erreur ne coûte rien."
     elif not activite["jours"]:
         conseil = "Dix minutes suffisent : une analyse ou une leçon, et la série recommence."
     else:

@@ -55,7 +55,7 @@ ACTION_RULES: list[tuple[tuple[str, ...], dict]] = [
     (("scan*", "setup*", "opportunit*", "cherche*", "trouve*"), {"label": "Lancer le Scanner", "href": "/scanner"}),
     (("day trading", "daytrading", "intraday", "scalp*"), {"label": "Lancer le Scanner", "href": "/scanner"}),
     (("analys*", "actif*", "btc", "bitcoin*", "eth", "action", "actions", "crypto*", "or", "gold", "forex"), {"label": "Analyser un actif", "href": "/analysis"}),
-    (("semaine*", "swing", "long terme", "prochain*"), {"label": "Préparation de la semaine", "href": "/dashboard"}),
+    (("semaine*", "swing", "long terme", "prochain*"), {"label": "Préparation de la semaine", "href": "/semaine"}),
     # « Un cours » s'apprend ; « le cours de l'or » se lit sur un graphique.
     (("appren*", "comprend*", "formation*", "un cours", "des cours", "cours de trading", "lecon*", "debut*"), {"label": "Ouvrir la Formation", "href": "/learn"}),
     (("test*", "essay*", "virtuel*", "eur", "€", "euro", "euros", "position*"), {"label": "Trader en virtuel", "href": "/trading"}),
@@ -329,7 +329,7 @@ async def set_daily_intent(
     if used >= MAX_INTENTS_PER_DAY:
         raise HTTPException(
             status_code=429,
-            detail="Budget d'échanges du jour épuisé — place à l'action, on se retrouve demain !",
+            detail="Vous avez utilisé tous vos échanges du jour. On se retrouve demain.",
         )
 
     # Conversation context: today's previous (non-archived) exchanges

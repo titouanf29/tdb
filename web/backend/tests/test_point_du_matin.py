@@ -23,7 +23,7 @@ def test_avec_des_favoris_et_une_position():
         {"n": 2, "pnl": 34.1}, ["LVMH"], AGENDA, MARCHES, 4)
     assert titre == "LVMH +2,4 % depuis hier"
     assert message == ("Vos actifs depuis hier : LVMH +2,4 % et Or −0,8 %. Vos 2 positions ouvertes sont à +34,10 €. "
-                       "Nimbo propose un plan sur LVMH : à vous de juger. "
+                       "Toutes les vérifications passent sur LVMH : à vous de juger. "
                        "À 20 h, décision de la Fed : les cours peuvent bouger vite autour. "
                        "Série en cours : 4 jours. Une analyse aujourd'hui la prolonge.")
 
@@ -37,7 +37,7 @@ def test_sans_rien_de_suivi_les_grands_marches():
 
 def test_le_titre_suit_la_proposition_quand_rien_ne_bouge_fort():
     titre, _ = M.rediger([{"symbol": "AAPL", "nom": "Apple", "pct": 0.4}], {"n": 0}, ["Apple"], [], MARCHES, 1)
-    assert titre == "Nimbo propose un plan sur Apple"
+    assert titre == "Apple : toutes les vérifications passent"
 
 
 def test_une_seule_position_au_singulier():

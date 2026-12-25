@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Sparkles } from "lucide-react";
+import { Check } from "lucide-react";
 import { analysisAPI, type ScanIntent } from "@/lib/api";
-import { DUR, EASE, Text } from "@/components/design-system";
+import { Text, DUR, EASE } from "@/components/design-system";
 
 /**
  * Dire ce qu'on cherche, en français.
@@ -28,9 +28,9 @@ import { DUR, EASE, Text } from "@/components/design-system";
  */
 
 const EXEMPLES = [
-  "J'ai 4 h devant moi, un trade en long ou short",
-  "Une opportunité sur 4 semaines en Europe et aux US",
-  "Du short sur la crypto cette semaine",
+  "J’ai 4 h devant moi, à l’achat ou à la vente",
+  "Une opportunité sur 4 semaines en Europe et aux États-Unis",
+  "À la vente sur la crypto cette semaine",
   "Les meilleures configurations sur 3 mois",
 ];
 
@@ -79,12 +79,10 @@ export function IntentBox({
 
   return (
     <div>
-      <div className="flex items-center gap-2">
-        <Sparkles className="h-4 w-4" style={{ color: "var(--cap-amber)" }} />
-        <Text size="small" tone="ink" as="span">Dites ce que vous cherchez</Text>
-      </div>
+      <label htmlFor="scan-phrase" className="font-semibold">Dites-le en une phrase</label>
 
       <textarea
+        id="scan-phrase"
         value={texte}
         onChange={(e) => setTexte(e.target.value)}
         onKeyDown={(e) => {
@@ -92,26 +90,20 @@ export function IntentBox({
         }}
         rows={2}
         maxLength={400}
-        placeholder="J'ai 4 h devant moi, trouve-moi un trade en long ou short…"
-        className="mt-2.5 w-full resize-y rounded-[10px] px-3.5 py-3 text-[0.9rem] leading-[1.5] outline-none"
-        style={{
-          backgroundColor: "var(--cap-surface)",
-          color: "var(--cap-ink)",
-          boxShadow: "inset 0 0 0 1px var(--cap-line)",
-        }}
+        placeholder="J’ai 4 h devant moi, à l’achat ou à la vente…"
+        className="cap-champ mt-2 resize-y !py-3.5"
       />
 
       {/* Les exemples, tant que le champ est vide. Une boîte de texte libre
           sans exemple ne dit pas ce qu'elle sait lire. */}
       {!texte && (
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
+        <div className="mt-3 flex flex-wrap gap-2">
           {EXEMPLES.map((e) => (
             <button
               key={e}
               type="button"
               onClick={() => setTexte(e)}
-              className="rounded-[8px] px-2.5 py-1.5 text-[0.78rem] transition-colors hover:bg-[color:var(--cap-surface-2)]"
-              style={{ color: "var(--cap-ink-3)", boxShadow: "inset 0 0 0 1px var(--cap-line)" }}
+              className="cap-pastille"
             >
               {e}
             </button>
@@ -131,7 +123,7 @@ export function IntentBox({
             <div className="pt-3">
               {lu.recognised ? (
                 <>
-                  <Text size="caption">Ce que je comprends</Text>
+                  <Text size="small">Voici ce que je comprends :</Text>
                   <ul className="mt-1.5 space-y-1">
                     {lu.understood.map((u, i) => (
                       <motion.li
@@ -139,8 +131,7 @@ export function IntentBox({
                         initial={{ opacity: 0, x: -6 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{ duration: DUR.quick, ease: EASE, delay: i * 0.06 }}
-                        className="text-[0.86rem]"
-                        style={{ color: "var(--cap-ink-2)" }}
+                        className="font-semibold"
                       >
                         {u}
                       </motion.li>
@@ -150,19 +141,15 @@ export function IntentBox({
                     type="button"
                     onClick={valider}
                     disabled={applique}
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-[9px] px-3 py-1.5 text-[0.85rem] transition-colors disabled:opacity-60"
-                    style={{
-                      backgroundColor: applique ? "var(--cap-surface-2)" : "var(--cap-ink)",
-                      color: applique ? "var(--cap-ink-2)" : "var(--cap-surface)",
-                    }}
+                    data-btn={applique ? "secondary" : "primary"} data-taille="sm" className="mt-3"
                   >
-                    {applique ? <><Check className="h-3.5 w-3.5" /> Appliqué</> : "Appliquer ces réglages"}
+                    {applique ? <><Check className="h-5 w-5" /> Appliqué</> : "Appliquer ces réglages"}
                   </button>
                 </>
               ) : (
                 <Text size="small">
-                  Je n&apos;ai rien reconnu dans cette phrase. Précisez une durée
-                  (« sur 3 semaines »), un sens (« long », « short ») ou une zone
+                  Je n’ai rien reconnu dans cette phrase. Précisez une durée
+                  (« sur 3 semaines »), un sens (« à l’achat », « à la vente ») ou une zone
                   (« Europe », « crypto »), ou réglez directement ci-dessous.
                 </Text>
               )}

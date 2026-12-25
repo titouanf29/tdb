@@ -2,59 +2,22 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import "@/styles/capten.css";
+import "@/styles/cadre.css";
+import "@/styles/nord.css";
 import "flag-icons/css/flag-icons.min.css";
 import { AuthProvider } from "@/lib/AuthContext";
 import { SettingsProvider } from "@/lib/SettingsContext";
 import { PremiumProvider } from "@/lib/PremiumContext";
-import { LanguageProvider } from "@/lib/LanguageContext";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ServiceWorker } from "@/components/app/ServiceWorker";
 import { headers } from "next/headers";
 import { NonceProvider } from "@/lib/nonce";
 
-/*
- * POLICES HÉBERGÉES DANS LE PROJET, pas téléchargées au build.
- *
- * `next/font/google` va chercher les fichiers chez Google à chaque build.
- * Le jour où Google a répondu autrement que prévu, le déploiement entier a
- * échoué (« Cannot read properties of null (reading '1') » dans le loader)
- * pour une question de typographie. Les fichiers sont donc dans src/fonts :
- * polices variables, sous-ensemble latin (accents français, œ, € compris),
- * reprises telles quelles de Google Fonts (licence SIL Open Font).
- */
-const jetbrainsMono = localFont({
-  src: "../fonts/JetBrainsMono.woff2",
-  variable: "--font-mono",
-  display: "swap",
-  weight: "400 700",
-});
-
-/*
- * UNE SEULE POLICE, PUBLIC SANS, POUR TOUT LE SITE : TITRES, TEXTE ET CHIFFRES.
- *
- * Le site a d'abord eu une serif de presse pour les titres (Bodoni Moda,
- * puis IBM Plex Serif) et une grotesque pour le texte (Schibsted Grotesk).
- * Retour des utilisateurs : trop difficile à lire, et pas l'envie de rester.
- * Public Sans est simple, ouverte, très lisible à petite taille, avec des
- * chiffres nets ; elle n'est pas de celles qu'on retrouve sur tous les sites
- * générés (Inter, Geist, DM Sans…).
- *
- * Les fichiers sont retouchés sur un point : sa fonction « chiffres
- * tabulaires » élargissait aussi la virgule, le point et les symboles
- * monétaires, ce qui espaçait « 343,92 $ ». Seuls les chiffres sont
- * tabulaires : les cours s'alignent et ne sautent pas, la ponctuation garde
- * sa largeur.
- */
-const publicSans = localFont({
-  src: [
-    { path: "../fonts/PublicSans-normal.woff2", style: "normal" },
-    { path: "../fonts/PublicSans-italic.woff2", style: "italic" },
-  ],
-  variable: "--font-public-sans",
-  display: "swap",
-  weight: "100 900",
-});
+/* Les deux polices du site, les fichiers mêmes de la façade (src/facade/polices, licence OFL) : hébergées ici, jamais
+ * demandées à un tiers. Leurs chiffres sont tabulaires. */
+const titre = localFont({ src: "../facade/polices/titre.woff2", variable: "--font-titre", display: "swap", weight: "300 900" });
+const texte = localFont({ src: "../facade/polices/texte.woff2", variable: "--font-texte", display: "swap", weight: "300 700" });
 
 /**
  * BORD À BORD. `viewport-fit=cover` laisse la page occuper tout l'écran de
@@ -126,59 +89,27 @@ export default async function RootLayout({
 }) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    // suppressHydrationWarning : le script ci-dessous pose data-theme, style
-    // et lang sur <html> AVANT que React n'hydrate, pour éviter un premier
-    // rendu sombre chez un utilisateur en thème clair. React voyait donc des
-    // attributs qu'il n'avait pas produits et avertissait « Extra attributes
-    // from the server » dans la console de chaque page. C'est le remède prévu
-    // pour ce motif précis, et il ne porte que sur cet élément.
-    <html
-      lang="fr"
-      suppressHydrationWarning
-      className={`dark ${jetbrainsMono.variable} ${publicSans.variable}`}
-    >
+    // suppressHydrationWarning : le script pose la couleur, le foulard et la taille du texte sur <html> avant React.
+    <html lang="fr" suppressHydrationWarning className={`${titre.variable} ${texte.variable}`}>
       <head>
-        {/* Applies the cached theme / accent / language BEFORE first paint.
-            Without this, a light-theme user gets a full dark first paint on
-            every navigation while the settings GET is in flight. */}
+        {/* Avant le premier affichage : la couleur du compte (lib/teinte.ts), la lecture confortable, les animations. */}
         <script
           nonce={nonce}
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
-            __html: `
-(function(){try{
-  var s=JSON.parse(localStorage.getItem("tdb_settings")||"{}");
-  if(s.theme==="light"||s.theme==="dark")document.documentElement.setAttribute("data-theme",s.theme);
-  var l=localStorage.getItem("tdb_lang");if(l==="fr"||l==="en")document.documentElement.lang=l;
-  // La lecture confortable (lib/lecture.ts), avant le premier affichage.
-  if(localStorage.getItem("tdb_lecture")==="1")document.documentElement.classList.add("lecture-confortable");
-  // Le mode de l'interface reconstruite, posé avant le premier rendu. Sans
-  // cela, un utilisateur en sombre reçoit un éclair blanc pleine page à
-  // chaque navigation, le temps que React monte.
-  var m=localStorage.getItem("tdb_cap_theme")||"light";
-  var d=m==="dark"||(m==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.setAttribute("data-cap-theme",d?"dark":"light");
-  document.documentElement.style.colorScheme=d?"dark":"light";
-}catch(e){}})();`,
+            __html: `(function(){try{var l=localStorage,h=document.documentElement;
+if(l.getItem("tdb_lecture")==="1")h.classList.add("lecture-confortable");
+if(l.getItem("tdb_animations")==="off")h.classList.add("anim-off");
+var t=l.getItem("tdb_token")&&JSON.parse(l.getItem("tdb_teinte")||"null");
+if(t){if(/^[a-z]+$/.test(t.couleur))h.dataset.teinte=t.couleur;if(t.taille>100)h.dataset.taille=t.taille;
+if(/^#[0-9a-f]{6}$/i.test(t.foulard||""))h.style.setProperty("--foulard",t.foulard)}}catch(e){}})();`,
           }}
         />
       </head>
-      <body className="min-h-screen bg-background font-sans">
-       <NonceProvider nonce={nonce}>
-        <ServiceWorker />
-        {/* Background effects — GPU-composited layer, no blur filters */}
-        <div className="fixed inset-0 -z-10 overflow-hidden" style={{ contain: "strict", willChange: "transform" }}>
-          {/* Grid */}
-          <div className="absolute inset-0 opacity-[0.035]"
-            style={{backgroundImage: "linear-gradient(rgba(232,168,32,0.35) 1px, transparent 1px), linear-gradient(90deg, rgba(232,168,32,0.35) 1px, transparent 1px)", backgroundSize: "48px 48px"}} />
-          {/* Three static radial gradients — no blur, no animation, zero GPU cost */}
-          <div className="absolute inset-0" style={{
-            background: "radial-gradient(ellipse 70% 50% at 50% -5%, rgba(232,168,32,0.06) 0%, transparent 60%)"
-          }} />
-        </div>
-
-        <ErrorBoundary>
-          <LanguageProvider>
+      <body>
+        <NonceProvider nonce={nonce}>
+          <ServiceWorker />
+          <ErrorBoundary>
             <AuthProvider>
               <PremiumProvider>
                 <SettingsProvider>
@@ -188,9 +119,8 @@ export default async function RootLayout({
                 </SettingsProvider>
               </PremiumProvider>
             </AuthProvider>
-          </LanguageProvider>
-        </ErrorBoundary>
-       </NonceProvider>
+          </ErrorBoundary>
+        </NonceProvider>
       </body>
     </html>
   );

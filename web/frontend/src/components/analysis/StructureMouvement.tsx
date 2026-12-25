@@ -72,22 +72,22 @@ export function StructureMouvement({
     <Panel
       repliable="structure"
       title="La structure du mouvement"
-      hint="Où se situe le prix dans son dernier mouvement, une description, pas un signal : n'entre pas dans le score."
-      aside={<Move aria-hidden className="h-4 w-4" style={{ color: "var(--cap-ink-3)" }} />}
+      hint="Où se situe le prix dans son dernier mouvement, une description, pas un signal : n’entre pas dans le score."
+      aside={<Move aria-hidden className="h-5 w-5" style={{ color: "var(--cap-ink-3)" }} />}
     >
       <dl className="grid gap-4 sm:grid-cols-[10rem_1fr]">
-        <dt className="text-[0.8rem]" style={{ color: "var(--cap-ink-3)" }}>Structure</dt>
+        <dt className="text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>Structure</dt>
         <dd><Text size="small" tone="ink" as="span">{structure}</Text></dd>
 
-        <dt className="text-[0.8rem]" style={{ color: "var(--cap-ink-3)" }}>Dernier mouvement</dt>
+        <dt className="text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>Dernier mouvement</dt>
         <dd>
           <Text size="small" tone="ink" as="span">
             {hausse ? "Hausse" : "Baisse"} de {assetPrice(j.depart)} à {assetPrice(j.fin)}, {fr(j.amplitude_atr, 1)} ATR
-            sur {j.duree_bougies} bougies{j.fin_confirmee ? "" : " (encore en cours : il peut s'étendre)"}.
+            sur {j.duree_bougies} bougies{j.fin_confirmee ? "" : " (encore en cours : il peut s’étendre)"}.
           </Text>
         </dd>
 
-        <dt className="text-[0.8rem]" style={{ color: "var(--cap-ink-3)" }}>Où en est le prix</dt>
+        <dt className="text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>Où en est le prix</dt>
         <dd>
           <Text size="small" tone="ink" as="span">{position}</Text>
           {j.phase === "correction" && <Reglette retracement={j.retracement} hausse={hausse} />}
@@ -95,7 +95,7 @@ export function StructureMouvement({
 
         {(pour.length > 0 || contre.length > 0) && (
           <>
-            <dt className="text-[0.8rem]" style={{ color: "var(--cap-ink-3)" }}>Autour de cette zone</dt>
+            <dt className="text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>Autour de cette zone</dt>
             <dd className="space-y-2">
               {c?.lecture && <Text size="small" tone="ink" as="p">{c.lecture}</Text>}
               <ul className="flex flex-wrap gap-1.5">
@@ -110,8 +110,8 @@ export function StructureMouvement({
         )}
       </dl>
       <Text size="caption" className="mt-5">
-        Mesuré sur 40 actifs, en 1 h, en journalier, sur 3 jours et en hebdomadaire : ces zones n&apos;ont pas montré
-        d&apos;avantage stable pour décider d&apos;un trade. Elles décrivent le mouvement ; le verdict reste celui du moteur.
+        Mesuré sur 40 actifs, en 1 h, en journalier, sur 3 jours et en hebdomadaire : ces zones n’ont pas montré
+        d’avantage stable pour décider d’un trade. Elles décrivent le mouvement ; le verdict reste celui du moteur.
       </Text>
     </Panel>
   );
@@ -128,10 +128,10 @@ function Reglette({ retracement, hausse }: { retracement: number; hausse: boolea
         {RATIOS.map((r) => (
           <span key={r} className="absolute top-1/2 h-3 w-px -translate-y-1/2" style={{ left: `${r * 100}%`, backgroundColor: "var(--cap-line-strong)" }} />
         ))}
-        <span className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
+        <span className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full"
           style={{ left: `${pos * 100}%`, backgroundColor: "var(--cap-surface)", boxShadow: "0 0 0 2px var(--cap-ink)" }} />
       </div>
-      <div className="mt-1.5 flex justify-between text-[0.7rem]" style={{ color: "var(--cap-ink-3)" }}>
+      <div className="mt-1.5 flex justify-between text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>
         <span>{hausse ? "Sommet" : "Creux"} (0 %)</span>
         <span>38,2 – 61,8 %</span>
         <span>Départ (100 %)</span>
@@ -145,8 +145,8 @@ function Pastille({ texte, titre, ton }: { texte: string; titre?: string; ton: "
   return (
     <li
       title={titre}
-      className="rounded-full px-2.5 py-1 text-[0.75rem]"
-      style={{ color: couleur, backgroundColor: `color-mix(in srgb, ${couleur} 10%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${couleur} 30%, transparent)` }}
+      className="rounded-full px-2.5 py-1 text-[0.9375rem]"
+      style={{ color: couleur, backgroundColor: `color-mix(in srgb, ${couleur} 10%, transparent)` }}
     >
       {ton === "up" ? "+ " : "− "}{texte}
     </li>

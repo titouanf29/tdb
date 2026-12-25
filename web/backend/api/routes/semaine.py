@@ -560,7 +560,7 @@ def _a_penser(profil: dict, semaine: dict, ouvertes: list, prix: dict, agenda: d
                 "niveau": "conseil",
                 "titre": "Relisez vos pertes avant d'en prendre d'autres",
                 "texte": f"{semaine['perdants']} trades perdants cette semaine. Ouvrez-les dans le journal et cherchez "
-                         "ce qu'ils ont en commun — l'heure, l'actif, le type d'entrée. C'est rarement le hasard.",
+                         "ce qu'ils ont en commun : l'heure, l'actif, le type d'entrée. C'est rarement le hasard.",
                 "lien": "/journal",
             })
         if semaine["journal"] < semaine["trades"]:
@@ -576,8 +576,8 @@ def _a_penser(profil: dict, semaine: dict, ouvertes: list, prix: dict, agenda: d
         out.append({
             "niveau": "conseil",
             "titre": "Aucun trade cette semaine",
-            "texte": "Ce n'est pas un défaut. Profitez-en pour préparer un ou deux scénarios précis — un actif, "
-                     "une entrée, un stop, un objectif — plutôt que de chercher lundi quoi faire.",
+            "texte": "Ce n'est pas un défaut. Profitez-en pour préparer un ou deux scénarios précis (un actif, "
+                     "une entrée, un stop, un objectif), plutôt que de chercher lundi quoi faire.",
             "lien": "/analysis",
         })
 

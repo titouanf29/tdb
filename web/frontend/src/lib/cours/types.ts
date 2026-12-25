@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { ConfigGraphique } from "@/components/cours/GraphiqueEcole";
-import type { NimboHumeur } from "@/components/design-system";
+import type { NordHumeur } from "@/components/design-system";
 
 /**
  * Une leçon de la série : la même que la vidéo TikTok du même numéro, en
@@ -23,7 +23,7 @@ export type Bloc =
   | { t: "liste"; items: string[]; numerotee?: boolean }
   | { t: "exemple"; titre?: string; html: string }
   | { t: "piege"; html: string }
-  | { t: "nimbo"; texte: string; humeur?: NimboHumeur }
+  | { t: "nimbo"; texte: string; humeur?: NordHumeur }
   | { t: "graphique"; cfg: ConfigGraphique; legende?: string }
   /** Un graphique qui avance d'étape en étape, chacune avec sa phrase. */
   | { t: "scenes"; titre?: string; scenes: { legende: string; cfg: ConfigGraphique }[] }

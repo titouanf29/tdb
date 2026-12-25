@@ -87,7 +87,7 @@ export function CourbeCapital() {
       <div className="mt-1 flex flex-wrap items-center gap-2">
         {[3, 10, 25].map((k) => (
           <button key={k} type="button" onClick={() => aller(k)} aria-pressed={nb === k}
-            className="min-h-11 rounded-[10px] px-3 text-[0.95rem]"
+            className="min-h-11 rounded-[16px] px-3 text-[0.95rem]"
             style={{ color: "var(--cap-ink)", fontWeight: nb === k ? 700 : 500, textDecorationLine: nb === k ? "underline" : "none", textDecorationColor: "var(--cap-ambre)", textDecorationThickness: 2, textUnderlineOffset: 6 }}>
             {k}
           </button>

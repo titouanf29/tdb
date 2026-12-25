@@ -1298,7 +1298,7 @@ async def promote_user_to_admin(data: PromoteAdmin, admin: dict = Depends(get_ad
 #        └──────────────────────────────── rejected
 #
 # Les précisions passent par un ticket support : le client les lit et y
-# répond dans « Mes demandes », l'administrateur voit l'échange dans la ligne
+# répond dans « Écrire à l'équipe », l'administrateur voit l'échange dans la ligne
 # de la demande. « Ajouté » ne vient qu'à la fin, avec le symbole Yahoo et le
 # marché exacts, après vérification que le symbole renvoie un cours : c'est
 # là que l'actif entre réellement sur le site, et que le client est prévenu.
@@ -1392,7 +1392,7 @@ async def process_asset_request(data: AssetRequestAction, admin: dict = Depends(
                 user_id=demande["user_id"], type="asset_request",
                 title=f"Demande pour {demande['symbol']}",
                 message="Votre demande n'a pas été retenue." + (f" Raison : {note}" if note else ""),
-                link="/support",
+                link="/espace/equipe",
             )
         except Exception:
             pass
@@ -1431,7 +1431,7 @@ async def ask_asset_details(request_id: int, data: AssetQuestion, admin: dict = 
             user_id=demande["user_id"], type="asset_request",
             title=f"Une précision sur {demande['symbol']}",
             message="L'équipe a une question sur votre demande d'actif.",
-            link=f"/support?ticket={ticket_id}",
+            link=f"/espace/equipe/{ticket_id}",
         )
     except Exception:
         pass

@@ -27,7 +27,7 @@ def _fmt(v) -> str:
     try:
         v = float(v)
     except (TypeError, ValueError):
-        return "—"
+        return "n.d."
     a = abs(v)
     d = 2 if a >= 100 else 3 if a >= 1 else 5 if a >= 0.01 else 6 if a >= 0.0001 else 8
     return f"{v:,.{d}f}".replace(",", " ").replace(".", ",")
@@ -37,7 +37,7 @@ def _eur(v) -> str:
     try:
         v = float(v)
     except (TypeError, ValueError):
-        return "—"
+        return "n.d."
     return f"{v:,.2f} €".replace(",", " ").replace(".", ",")
 
 
@@ -125,7 +125,7 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
         out.append(
             f"Le cours a touché la barrière du turbo à {_fmt(exit_price)} : le produit est "
             "désactivé et ne vaut plus rien. Contrairement à un stop, la barrière ne se "
-            "déplace pas et ne se discute pas — c'est le prix du levier inclus dans le titre."
+            "déplace pas et ne se discute pas : c'est le prix du levier inclus dans le titre."
         )
     elif closed_by == "liquidation":
         lev = pos.get("leverage") or 1
@@ -133,7 +133,7 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
             f"La position a été liquidée à {_fmt(exit_price)} : avec un levier ×{lev}, "
             f"un mouvement de {100 / float(lev):.0f} % contre vous suffit à consommer toute "
             "la marge, et c'est là qu'un courtier ferme d'office. Le capital engagé est "
-            "perdu en entier — c'est le seul risque que le levier ajoute, et il ne prévient "
+            "perdu en entier : c'est le seul risque que le levier ajoute, et il ne prévient "
             "pas.".replace(".0 %", " %")
         )
 
@@ -146,7 +146,7 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
             ("Aucun stop n'était posé, et c'est la barrière qui a fini par arrêter la "
              if pos.get("instrument") == "turbo" else
              "Aucun stop n'était posé, et c'est l'appel de marge qui a fini par arrêter la ")
-            + "perte — c'est-à-dire au pire endroit possible, quand il ne restait plus rien "
+            + "perte, c'est-à-dire au pire endroit possible, quand il ne restait plus rien "
             "à perdre. Un stop, même large, aurait fermé avant."
             if closed_by == "liquidation" else
             "Aucun stop n'était posé. Cette perte n'avait pas de plancher : elle s'est "
@@ -156,7 +156,7 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
             "arrêté la perte."
             if pnl < 0 else
             "Aucun stop n'était posé. Ça s'est bien terminé cette fois, mais le résultat "
-            "ne doit rien au plan — il doit tout au marché."
+            "ne doit rien au plan : il doit tout au marché."
         )
 
     # 2. Un rapport qui ne paie pas, quel que soit le résultat.
@@ -171,7 +171,7 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
     #    c'est l'objectif lui-même qui a déclenché la sortie.
     if pnl > 0 and tp is not None and reward and closed_by != "take_profit" and moved < reward * 0.6:
         out.append(
-            f"Vous avez clôturé à {_fmt(exit_price)} alors que l'objectif était à {_fmt(tp)} — "
+            f"Vous avez clôturé à {_fmt(exit_price)} alors que l'objectif était à {_fmt(tp)}, "
             f"environ {round(moved / reward * 100)} % du chemin. Couper tôt sur les gagnants "
             "et tenir les perdants est le schéma qui vide un compte lentement."
         )
@@ -226,7 +226,7 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
     if not out:
         out.append(
             "Rien à redire sur l'exécution : niveaux posés, sortie cohérente avec le plan. "
-            "Notez ce qui vous a fait entrer — c'est cette partie-là qui se répète."
+            "Notez ce qui vous a fait entrer : c'est cette partie-là qui se répète."
             if pnl >= 0 else
             "L'exécution a suivi le plan ; c'est le plan qui n'a pas fonctionné. Une perte "
             "dans les règles est le coût normal du métier, pas une erreur."

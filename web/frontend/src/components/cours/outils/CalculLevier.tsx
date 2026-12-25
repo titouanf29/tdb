@@ -48,7 +48,7 @@ export function CalculLevier() {
         <Lien onClick={() => { avant.current = null; setLots(max); }}>Prendre tout le levier ({nb(max, 2)} lot)</Lien>
       </div>
       {refus && (
-        <p className="mt-2 border-l-[3px] pl-3 text-[0.95rem]" role="alert" style={{ color: "var(--cap-ink)", borderColor: "var(--cap-ambre)" }}>
+        <p className="mt-2 rounded-[18px] px-4 py-3" role="alert" style={{ color: "var(--cap-ink)", backgroundColor: "#FFE6DD" }}>
           Pas pour un particulier en Europe : le levier est plafonné à <b>30</b> sur les grandes paires du forex (20 sur l'or). Certains sites étrangers proposent 100 ou 500 : c'est justement ce que la règle veut éviter.
         </p>
       )}

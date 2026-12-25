@@ -16,9 +16,7 @@ export function BoutonSignal({ children, onClick, disabled, type = "button" }: {
 }) {
   return (
     <button type={type} onClick={onClick} disabled={disabled}
-      className="inline-flex h-11 items-center gap-2 rounded-[10px] px-4 text-[0.95rem] font-semibold disabled:opacity-40"
-      style={{ backgroundColor: "var(--cap-ink)", color: "var(--cap-on-inverse)" }}>
-      <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: "var(--cap-ambre)" }} />
+      data-btn="primary" data-taille="sm">
       {children}
     </button>
   );
@@ -82,9 +80,9 @@ export function ChoixSignal({ options, valeur, onChange, etat, label, disabled }
         const e = etat?.(k) ?? null;
         const trait = e === "juste" ? "var(--cap-up)" : e === "faux" ? "var(--cap-down)" : "var(--cap-ambre)";
         return (
-          <button key={o} type="button" role="radio" aria-checked={choisi} disabled={disabled}
+          <button key={o} type="button" role="radio" aria-checked={choisi} disabled={disabled} data-etat={e || undefined}
             onClick={() => onChange(k)}
-            className="relative min-h-11 rounded-[8px] px-3 py-2 text-left text-[0.97rem] transition-colors hover:bg-[color:var(--cap-surface-2)] disabled:cursor-default disabled:hover:bg-transparent"
+            className="relative min-h-11 rounded-[14px] px-3 py-2 text-left text-[0.97rem] transition-colors hover:bg-[color:var(--cap-surface-2)] disabled:cursor-default disabled:hover:bg-transparent"
             style={{ color: choisi || e ? "var(--cap-ink)" : "var(--cap-ink-2)", fontWeight: choisi || e === "juste" ? 600 : 400 }}>
             {o}
             <span aria-hidden className="absolute bottom-1 left-3 right-3 h-[2px] rounded-full transition-opacity"

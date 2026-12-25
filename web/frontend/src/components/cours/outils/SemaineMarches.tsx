@@ -87,7 +87,7 @@ export function SemaineMarches() {
       </div>
       <div className="flex flex-wrap items-center gap-x-3">
         <Lien onClick={maintenant}><Clock size={15} aria-hidden /> Maintenant</Lien>
-        {reel && <span className="text-[0.88rem] italic" style={{ color: "var(--cap-amber-ink)", fontFamily: "var(--cap-font-display)" }}>l&apos;heure réelle de Paris</span>}
+        {reel && <span className="font-semibold" style={{ color: "var(--cap-amber-ink)" }}>l&apos;heure réelle de Paris</span>}
       </div>
 
       <div className="mt-4">
@@ -124,7 +124,7 @@ export function SemaineMarches() {
         </ul>
       </div>
 
-      <div className="mt-4 rounded-[12px] px-4 py-3" style={{ backgroundColor: "var(--cap-surface-2)" }} aria-live="polite">
+      <div className="mt-4 rounded-[18px] px-4 py-3" style={{ backgroundColor: "var(--cap-surface-2)" }} aria-live="polite">
         <p className="text-[1rem] font-semibold" style={{ color: "var(--cap-ink)" }}>
           {JOURS[jour].charAt(0).toUpperCase() + JOURS[jour].slice(1)}, {heureTexte(heure)} : {ouverts.length === MARCHES.length ? "tout est ouvert" : `${ouverts.length} marché${ouverts.length > 1 ? "s" : ""} ouvert${ouverts.length > 1 ? "s" : ""} sur ${MARCHES.length}`}.
         </p>

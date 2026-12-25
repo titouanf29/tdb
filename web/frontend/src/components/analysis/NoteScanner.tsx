@@ -51,19 +51,18 @@ export function NoteScanner({
 
   return (
     <Panel
-      title="Ce que le scanner a vu"
-      hint={`Repéré ${fraicheur(at)} · ${rang}ᵉ sur ${total} retenus · balayage en ${note.timeframe}`}
-      aside={<Radar size={15} aria-hidden style={{ color: "var(--cap-ink-4)" }} />}
+      title="Ce que la recherche a vu"
+      hint={`Repéré ${fraicheur(at)}, ${rang}ᵉ sur ${total} retenus.`}
     >
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <Text size="small" tone="ink" as="span">
-          Note du scanner : <span className="cap-num">{item.score}</span> / 100
+          Note de la recherche : <span className="cap-num">{item.score}</span> / 100
         </Text>
-        <span className="text-[0.76rem]" style={{ color: couleur }}>
+        <span className="text-[0.9375rem]" style={{ color: couleur }}>
           {item.setup}
-          {item.sens === "long" ? " · plutôt à l'achat"
-            : item.sens === "short" ? " · plutôt à la vente"
-            : " · sans sens tranché"}
+          {item.sens === "long" ? ", plutôt à l’achat"
+            : item.sens === "short" ? ", plutôt à la vente"
+            : ", sans sens tranché"}
         </span>
       </div>
 
@@ -76,22 +75,22 @@ export function NoteScanner({
           {/* Le plan, en trois colonnes. Un tableau plutôt qu'une phrase :
               ce sont trois nombres qu'on compare du regard avant d'agir. */}
           <div
-            className="mt-4 grid grid-cols-3 gap-x-3 rounded-[12px] px-4 py-3.5"
-            style={{ backgroundColor: "var(--cap-bg)" }}
+            className="mt-4 grid grid-cols-3 gap-x-3 rounded-[18px] px-4 py-3.5"
+            style={{ backgroundColor: "var(--cap-surface-2)" }}
           >
             <Colonne
-              titre="Entrer"
+              titre="Entrée"
               valeur={format(plan.entree)}
               detail={plan.entree_condition}
             />
             <Colonne
-              titre="Viser"
+              titre="Objectif"
               valeur={format(plan.objectif)}
-              detail="objectif"
+              detail="prix visé"
               couleur="var(--cap-up)"
             />
             <Colonne
-              titre="Renoncer"
+              titre="Stop"
               valeur={format(plan.invalidation)}
               detail="le scénario tombe"
               couleur="var(--cap-down)"
@@ -100,14 +99,14 @@ export function NoteScanner({
 
           <Text size="caption" className="mt-2.5">
             {plan.rapport != null && (
-              <>Rapport gain / risque de 1 : {plan.rapport.toLocaleString("fr-FR")}. </>
+              <>Gain visé pour 1 risqué : {plan.rapport.toLocaleString("fr-FR")}. </>
             )}
             {plan.verdict} {plan.commentaire}
           </Text>
         </>
       ) : (
         <Text size="caption" className="mt-3">
-          Le scanner n&apos;a pas pu construire de plan sur cet actif : la structure de
+          Pas de plan calculable sur cet actif : la structure de
           prix ne donne pas de support et de résistance exploitables sur la période.
         </Text>
       )}
@@ -116,11 +115,10 @@ export function NoteScanner({
         <Text size="small" className="mt-3">{item.sens_phrase}</Text>
       )}
 
-      <Text size="caption" tone="faint" className="mt-3">
-        Ces niveaux viennent du balayage, pas de l&apos;analyse ci-dessous, les deux
-        se lisent ensemble et peuvent diverger.{" "}
-        <Link href="/scanner" className="underline underline-offset-2" style={{ color: "var(--cap-ocean)" }}>
-          Revenir au scan
+      <Text size="caption" className="mt-3">
+        Ces niveaux viennent de la recherche. Ceux de l’analyse complète peuvent différer.{" "}
+        <Link href="/scanner" className="cap-lien">
+          Revenir à la recherche
         </Link>
       </Text>
     </Panel>
@@ -140,14 +138,14 @@ function Colonne({
 }) {
   return (
     <div className="min-w-0">
-      <Text size="caption" tone="faint" as="span" className="block">{titre}</Text>
+      <Text size="caption" as="span" className="block">{titre}</Text>
       <span
-        className="cap-num mt-0.5 block text-[0.95rem]"
+        className="cap-num mt-0.5 block text-[1rem]"
         style={{ color: couleur ?? "var(--cap-ink)" }}
       >
         {valeur}
       </span>
-      <Text size="caption" tone="faint" as="span" className="mt-0.5 block leading-snug">
+      <Text size="caption" as="span" className="mt-0.5 block leading-snug">
         {detail}
       </Text>
     </div>

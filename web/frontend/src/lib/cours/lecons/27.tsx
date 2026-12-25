@@ -113,7 +113,7 @@ const lecon: LeconSerie = {
     { question: "Après une arnaque, un cabinet propose de récupérer votre argent contre 490 € de frais. Que faire ?", options: ["Payer vite, avant que le dossier soit clos", "Refuser : c'est souvent la deuxième arnaque ; porter plainte et prévenir sa banque", "Lui donner vos codes pour qu'il suive l'argent"], correct: 1, explanation: "Les arnaques à la récupération visent les victimes de la première. Ne payez rien d'avance, ne donnez jamais vos codes." },
   ],
   pratique: [
-    { texte: "Entraînez-vous sans risque, en argent fictif : vous verrez à quoi ressemblent de vrais résultats, pertes comprises.", href: "/trading", bouton: "Trader en fictif" },
+    { texte: "Entraînez-vous sans risque, en argent fictif : vous verrez à quoi ressemblent de vrais résultats, pertes comprises.", href: "/trading?from=lecon", bouton: "Trader en fictif" },
     { texte: "Relisez les mots à retenir pour reconnaître le vocabulaire des escrocs.", href: "/learn/glossaire", bouton: "Ouvrir le glossaire" },
   ],
 };

@@ -22,12 +22,12 @@ export function PlanBar({ stop, objectif, cours }: { stop: number; objectif: num
           style={{ left: pct, backgroundColor: droite, opacity: 0.85, ["--o" as string]: "0%" }} />
         {/* Deux étages : le centrage (translate) et l'apparition (scale)
             ne peuvent pas partager la même propriété transform. */}
-        <span className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2" style={{ left: pct }}>
+        <span className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2" style={{ left: pct }}>
           <span className="cap-pop block h-full w-full rounded-full"
             style={{ backgroundColor: "var(--cap-surface)", boxShadow: "0 0 0 2px var(--cap-ink), 0 2px 6px rgba(11,23,38,.25)", ["--d" as string]: ".9s" }} />
         </span>
       </div>
-      <div className="relative mt-2 flex justify-between text-[0.72rem]" style={{ color: "var(--cap-ink-3)" }}>
+      <div className="relative mt-2 flex justify-between text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>
         <span>{stopAGauche ? "Stop" : "Objectif"}</span>
         {/* Sous le point du cours, tant qu'il ne chevauche pas les bouts. */}
         {pos > 0.14 && pos < 0.86 && (

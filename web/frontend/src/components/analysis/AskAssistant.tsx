@@ -6,7 +6,7 @@ import { ArrowUp } from "lucide-react";
 import { aiAPI, type Analysis } from "@/lib/api";
 import { fraicheur } from "@/lib/seances";
 import {
-  Button, DUR, EASE, Panel, Markdown, Nimbo, Text } from "@/components/design-system";
+  Button, DUR, EASE, Panel, Markdown, Nord, Text } from "@/components/design-system";
 
 /**
  * Poser une question sur CETTE analyse.
@@ -66,14 +66,14 @@ function suggestions(a: Analysis): string[] {
     out.push("Des signaux se contredisent ici, lequel devrais-je écouter ?");
   }
   if (a.historical_edge?.enough_samples && (a.historical_edge.expectancy_net_r ?? 0) < 0) {
-    out.push("Pourquoi suivre ce verdict si l'historique ne le soutient pas ?");
+    out.push("Pourquoi suivre ce verdict si l’historique ne le soutient pas ?");
   }
   if (a.risk?.suggested_sl != null && a.price?.current) {
     const d = Math.abs((a.price.current - a.risk.suggested_sl) / a.price.current) * 100;
-    if (d < 1.5) out.push(`Le stop est à ${d.toFixed(1)} % du prix, n'est-ce pas trop serré ?`);
+    if (d < 1.5) out.push(`Le stop est à ${d.toFixed(1)} % du prix, n’est-ce pas trop serré ?`);
   }
   if (a.tradeability?.blockers?.length) {
-    out.push("Qu'est-ce qui rend ce setup inexploitable en l'état ?");
+    out.push("Qu’est-ce qui rend ce setup inexploitable en l’état ?");
   }
   out.push("Explique-moi ce verdict comme si je débutais.");
   out.push("Quel serait le principal risque sur cette position ?");
@@ -127,10 +127,10 @@ export function AskAssistant({
       const msg = err instanceof Error ? err.message : "";
       setError(
         /not configured|503/i.test(msg)
-          ? "L'assistant n'est pas disponible sur ce site pour le moment."
+          ? "L’assistant n’est pas disponible sur ce site pour le moment."
           : /limite|429/i.test(msg)
-            ? "Vous avez atteint votre nombre de questions pour aujourd'hui."
-            : "La réponse n'est pas arrivée. Réessayez dans un instant."
+            ? "Vous avez atteint votre nombre de questions pour aujourd’hui."
+            : "La réponse n’est pas arrivée. Réessayez dans un instant."
       );
       setMessages((m) => m.slice(0, -1));
     } finally {
@@ -143,8 +143,8 @@ export function AskAssistant({
   return (
     <Panel
       repliable="assistant"
-      title="Demander à l'assistant"
-      hint="Il répond à partir des chiffres de cette analyse, pas de généralités."
+      title="Poser une question"
+      hint="La réponse part des chiffres de cette analyse."
       aside={
         remaining != null ? (
           <Text size="caption" as="span">{remaining} question{remaining > 1 ? "s" : ""} restante{remaining > 1 ? "s" : ""}</Text>
@@ -153,19 +153,13 @@ export function AskAssistant({
     >
       {messages.length === 0 && (
         <div className="space-y-2">
-          {/* Nimbo montre les questions que l'écran soulève. */}
-          <div className="mb-3 flex items-end gap-3">
-            <Nimbo humeur="pointe" taille={56} />
-            <Text size="small" as="span">Une question sur cette analyse ? Je réponds à partir de ses chiffres, en voici quelques-unes pour commencer.</Text>
-          </div>
           {/* Les questions que l'écran soulève, plutôt qu'un champ vide. */}
           {hints.map((h) => (
             <button
               key={h}
               onClick={() => send(h)}
               disabled={busy}
-              className="w-full rounded-[10px] px-3.5 py-2.5 text-left text-[0.88rem] transition-colors hover:bg-[color:var(--cap-surface-2)] disabled:opacity-50"
-              style={{ color: "var(--cap-ink-2)", boxShadow: "inset 0 0 0 1px var(--cap-line)" }}
+              className="cap-pastille w-full !justify-start text-left disabled:opacity-60"
             >
               {h}
             </button>
@@ -183,11 +177,11 @@ export function AskAssistant({
               transition={{ duration: DUR.base, ease: EASE }}
               className={m.role === "user" ? "flex justify-end" : "flex items-start gap-2.5"}
             >
-              {m.role !== "user" && <Nimbo humeur="content" taille={30} mini className="mt-1" />}
+              {m.role !== "user" && <Nord humeur="content" taille={30} className="mt-1" />}
               <div
-                className="max-w-[46rem] rounded-[12px] px-4 py-3"
+                className="max-w-[46rem] rounded-[18px] px-4 py-3"
                 style={{
-                  backgroundColor: m.role === "user" ? "var(--cap-surface-2)" : "var(--cap-bg)",
+                  backgroundColor: m.role === "user" ? "color-mix(in srgb, var(--petrole-3) 14%, white)" : "var(--cap-surface-2)",
                 }}
               >
                 {/* La réponse est du markdown : l'afficher en texte brut
@@ -207,8 +201,8 @@ export function AskAssistant({
           ))}
           {busy && (
             <div className="flex items-center gap-2">
-              <Nimbo humeur="reflechit" taille={40} />
-              <Text size="caption" as="span">L&apos;assistant lit l&apos;analyse…</Text>
+              <Nord humeur="reflechit" taille={40} />
+              <Text size="caption" as="span">Lecture de l’analyse…</Text>
             </div>
           )}
           <div ref={endRef} />
@@ -227,15 +221,10 @@ export function AskAssistant({
           placeholder={`Une question sur ${analysis.symbol}…`}
           aria-label="Votre question"
           disabled={busy}
-          className="h-11 min-w-0 flex-1 rounded-[12px] px-3.5 text-[0.92rem] outline-none placeholder:text-[color:var(--cap-ink-3)]"
-          style={{
-            backgroundColor: "var(--cap-bg)",
-            color: "var(--cap-ink)",
-            boxShadow: "inset 0 0 0 1px var(--cap-line-strong)",
-          }}
+          className="cap-champ min-w-0 flex-1"
         />
         <Button type="submit" size="md" disabled={busy || !draft.trim()} aria-label="Envoyer">
-          <ArrowUp className="h-4 w-4" />
+          <ArrowUp className="h-5 w-5" />
         </Button>
       </form>
     </Panel>

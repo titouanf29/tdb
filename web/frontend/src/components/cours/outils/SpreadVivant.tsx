@@ -130,7 +130,7 @@ export function PiegeShort() {
         <svg viewBox={`0 0 ${w} ${H}`} width="100%" height={H} className="block" role="img"
           aria-label="Le bid, que montre le graphique, et l'ask, au-dessus, pendant une annonce, avec le stop d'un short à 1,1020">
           <rect x={x(ANNONCE[0]) - 4} y={8} width={x(ANNONCE[ANNONCE.length - 1]) - x(ANNONCE[0]) + 8} height={H - 16} fill="var(--cap-ink-3)" opacity="0.08" rx="4" />
-          <text x={x(26)} y={22} textAnchor="middle" fontSize="11.5" fontStyle="italic" fill="var(--cap-ink-3)">annonce</text>
+          <text x={x(26)} y={22} textAnchor="middle" fontSize="11.5" fill="var(--cap-ink-3)">annonce</text>
           <line x1={G} x2={w - D} y1={y(STOP)} y2={y(STOP)} stroke="var(--cap-down)" strokeWidth="1.6" strokeDasharray="6 4" />
           <text x={G + 4} y={y(STOP) - 6} fontSize="12" fontWeight="700" fill="var(--cap-down)" stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">Stop loss du short 1,1020</text>
           <line x1={G} x2={w - D} y1={y(ENTREE)} y2={y(ENTREE)} stroke="var(--cap-line-strong)" />

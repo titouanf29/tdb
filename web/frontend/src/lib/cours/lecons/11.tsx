@@ -176,7 +176,7 @@ const lecon: LeconSerie = {
   ],
   pratique: [
     { texte: "Tenez votre journal : après chaque trade fictif, notez ce que vous avez fait et ce que vous avez ressenti.", href: "/journal", bouton: "Ouvrir le journal" },
-    { texte: "Écrivez votre plan avant la prochaine séance : quand entrer, où sortir, combien risquer.", href: "/strategie", bouton: "Écrire ma stratégie" },
+    { texte: "Écrivez votre plan avant la prochaine séance : quand entrer, où sortir, combien risquer.", href: "/espace/regles", bouton: "Écrire ma stratégie" },
   ],
 };
 

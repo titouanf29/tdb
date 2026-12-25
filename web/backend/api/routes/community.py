@@ -57,7 +57,7 @@ ID_MAX = 2**31 - 1
 #
 # Le fil n'était fait que de messages de membres : vide, il affichait
 # « Personne n'a encore écrit » et faisait fuir. Il porte maintenant aussi la
-# note du jour de Nimbo (services/note_du_jour.py), les mots de l'équipe et
+# note du jour de Nord (services/note_du_jour.py), les mots de l'équipe et
 # les analyses partagées. Un message masqué par la modération (is_deleted = 2)
 # disparaît du fil comme un message supprimé (is_deleted = 1).
 
@@ -121,7 +121,7 @@ def _propre(m: dict) -> dict:
         m["donnees"] = None
     m["genre"] = m.get("genre") or "message"
     if m["genre"] == "note":
-        m["username"] = "Nimbo"
+        m["username"] = "Nord"
     for k in ("user_liked", "signale_par_moi"):
         m[k] = bool(m.get(k))
     return m

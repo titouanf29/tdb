@@ -180,7 +180,7 @@ const lecon: LeconSerie = {
     { question: "Vous achetez une cassure. Où placer le stop ?", options: ["Très loin, pour ne jamais être touché", "De l'autre côté du niveau cassé", "Pas de stop : la cassure est confirmée"], correct: 1, explanation: "Sous l'ancien plafond : si le prix y retourne, la cassure était fausse, et vous sortez avec une petite perte prévue." },
   ],
   pratique: [
-    { texte: "Repérez un plafond sur un graphique, et attendez une clôture nette avant d'acheter en fictif.", href: "/trading", bouton: "Prendre position" },
+    { texte: "Repérez un plafond sur un graphique, et attendez une clôture nette avant d'acheter en fictif.", href: "/trading?from=lecon", bouton: "Prendre position" },
     { texte: "Notez vos cassures dans le journal : clôture attendue ou non, résultat.", href: "/journal", bouton: "Ouvrir le journal" },
   ],
 };

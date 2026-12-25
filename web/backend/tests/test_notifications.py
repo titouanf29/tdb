@@ -52,9 +52,9 @@ def test_pas_de_doublon_et_choix_respectes():
     client.put("/api/notifications/preferences", headers=h,
                json={"categories": {"positions": {"site": False, "appareil": True}}})
     asyncio.run(N.notifier(uid, "position_closed", "Stop touché sur MSFT", "Clôturée.", "/journal", cle="position:t2"))
-    asyncio.run(N.notifier(uid, "nimbo", "Nimbo propose un achat", "Un favori.", "/analysis"))
+    asyncio.run(N.notifier(uid, "nimbo", "Nord propose un achat", "Un favori.", "/analysis"))
     titres = [n["title"] for n in _fil(h)["notifications"]]
-    assert "Stop touché sur MSFT" not in titres and "Nimbo propose un achat" in titres
+    assert "Stop touché sur MSFT" not in titres and "Nord propose un achat" in titres
 
 
 def test_heures_calmes():

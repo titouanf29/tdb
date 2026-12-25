@@ -710,7 +710,7 @@ async def get_features_comparison():
             {"icon": "rocket", "title": "Plus de positions",
              "description": "Jusqu'à 50 positions virtuelles ouvertes en même temps."},
             {"icon": "star", "title": "Plus d'actifs suivis",
-             "description": "Jusqu'à 100 favoris surveillés par Nimbo."},
+             "description": "Jusqu'à 100 favoris surveillés par Nord."},
         ]
     }
 

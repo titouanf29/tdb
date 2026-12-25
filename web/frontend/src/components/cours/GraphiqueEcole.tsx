@@ -385,8 +385,7 @@ export function GraphiqueEcole(cfg: ConfigGraphique) {
           <g>
             <rect x={finXCfg} y={8} width={G + plotW - finXCfg} height={HP - 16} fill="url(#ge-futur)" opacity="0.6" />
             {G + plotW - finXCfg > 60 && (
-              <text x={(finXCfg + G + plotW) / 2} y={26} textAnchor="middle" fontSize="12.5" fontStyle="italic" fill="var(--cap-ink-3)"
-                style={{ fontFamily: "var(--cap-font-display)" }}>la suite</text>
+              <text x={(finXCfg + G + plotW) / 2} y={26} textAnchor="middle" fontSize="12.5" fill="var(--cap-ink-3)">la suite</text>
             )}
           </g>
         )}

@@ -1,11 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { Loader2, MailCheck } from "lucide-react";
 import { passwordResetAPI } from "@/lib/api";
 import { AuthScreen } from "@/components/auth/AuthScreen";
-import { Button, CaptenLogo, Field, FormError, Text, TextInput } from "@/components/design-system";
+import { Button, Field, FormError, TextInput } from "@/components/design-system";
 
 /**
  * Mot de passe oublié — la demande de lien.
@@ -45,72 +43,26 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <AuthScreen
-      eyebrow="Mot de passe oublié"
-      title={<>Ça arrive. On vous renvoie un accès.</>}
-      lead="Indiquez l'adresse de votre compte : vous recevrez un lien pour choisir un nouveau mot de passe. Vos positions, votre historique et votre journal ne bougent pas."
-      points={[
-        "Un lien valable une heure, utilisable une seule fois",
-        "Toutes vos sessions ouvertes seront déconnectées",
-        "Rien n'est perdu sur votre compte",
-      ]}
-      footer={
-        <Text size="small" className="text-center">
-          Vous l&apos;avez retrouvé ?{" "}
-          <Link href="/login" className="font-medium underline underline-offset-2"
-                style={{ color: "var(--cap-ocean)" }}>
-            Se connecter
-          </Link>
-        </Text>
-      }
-    >
-      <div className="hidden lg:block">
-        <CaptenLogo size={22} className="text-[color:var(--cap-ink)]" />
-      </div>
-
-      <h2
-        className="mt-0 text-[1.35rem] font-semibold tracking-[-0.01em] lg:mt-7"
-        style={{ fontFamily: "var(--cap-font-display)", color: "var(--cap-ink)" }}
-      >
-        Réinitialiser le mot de passe
-      </h2>
-
+    <AuthScreen titre={message ? "Regardez vos e-mails." : "Mot de passe oublié ?"} humeur={message ? "fete" : "content"}>
       {message ? (
-        <div className="mt-7 rounded-[12px] px-4 py-4"
-             style={{ boxShadow: "inset 0 0 0 1px var(--cap-line)", backgroundColor: "var(--cap-surface-2)" }}>
-          <div className="flex items-start gap-3">
-            <MailCheck className="mt-0.5 h-5 w-5 shrink-0" style={{ color: "var(--cap-ocean)" }} aria-hidden />
-            <div>
-              <p className="text-[0.92rem]" style={{ color: "var(--cap-ink)" }}>{message}</p>
-              <Text size="caption" className="mt-2">
-                Rien reçu après quelques minutes ? Vérifiez l&apos;adresse saisie (<strong>{email.trim()}</strong>),{" "}
-                <button type="button" onClick={() => setMessage(null)}
-                        className="underline underline-offset-2" style={{ color: "var(--cap-ocean)" }}>
-                  ou recommencez
-                </button>.
-              </Text>
-            </div>
-          </div>
-        </div>
+        <>
+          <p className="mt-3 text-[1.0625rem]" role="status">{message}</p>
+          <p className="mt-4">
+            Rien reçu après quelques minutes ? Regardez dans les indésirables, ou vérifiez l’adresse : <b className="break-words">{email.trim()}</b>.
+          </p>
+          <Button variant="secondary" className="mt-5 w-full" onClick={() => setMessage(null)}>Corriger l’adresse</Button>
+        </>
       ) : (
-        <form onSubmit={envoyer} className="mt-7 space-y-5" noValidate>
-          {erreur && <FormError>{erreur}</FormError>}
-          <Field label="Adresse e-mail du compte" htmlFor="fp-email">
-            <TextInput
-              id="fp-email"
-              type="email"
-              value={email}
-              onChange={setEmail}
-              placeholder="vous@exemple.com"
-              autoComplete="email"
-              required
-              invalid={!!erreur}
-            />
-          </Field>
-          <Button type="submit" size="lg" disabled={envoi} className="w-full">
-            {envoi ? (<><Loader2 className="h-4 w-4 animate-spin" />Envoi…</>) : "Recevoir un lien"}
-          </Button>
-        </form>
+        <>
+          <p className="mt-3 text-[1.0625rem]">Nous vous envoyons un lien, valable une heure, pour en choisir un autre. Votre compte ne bouge pas.</p>
+          <form onSubmit={envoyer} className="mt-5 space-y-4" noValidate>
+            {erreur && <FormError>{erreur}</FormError>}
+            <Field label="E-mail du compte" htmlFor="fp-email">
+              <TextInput id="fp-email" type="email" value={email} onChange={setEmail} placeholder="vous@exemple.com" autoComplete="email" required invalid={!!erreur} />
+            </Field>
+            <Button type="submit" size="lg" disabled={envoi} className="w-full">{envoi ? "Un instant…" : "Recevoir le lien"}</Button>
+          </form>
+        </>
       )}
     </AuthScreen>
   );

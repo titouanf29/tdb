@@ -252,7 +252,7 @@ const lecon: LeconSerie = {
   ],
   pratique: [
     { texte: "Ouvrez l'analyse d'un actif et lisez la description de son dernier mouvement.", href: "/analysis", bouton: "Ouvrir l'analyse" },
-    { texte: "Écrivez dans votre stratégie où vous entrez, où vous placez le stop et où vous sortez.", href: "/strategie", bouton: "Ma stratégie" },
+    { texte: "Écrivez dans votre stratégie où vous entrez, où vous placez le stop et où vous sortez.", href: "/espace/regles", bouton: "Ma stratégie" },
   ],
 };
 

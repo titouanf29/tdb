@@ -39,7 +39,7 @@ export function GapStop() {
         <svg viewBox={`0 0 ${w} ${H}`} width="100%" height={H} className="block" role="img"
           aria-label={`Vendredi, clôture à ${prix(-5)}. Lundi, ouverture à ${prix(ouverture)}. Stop à 1,0980.`}>
           <rect x={x0W} y={h0} width={x1W - x0W} height={H - h0 - b0} fill="var(--cap-ink-3)" opacity="0.08" rx="4" />
-          <text x={(x0W + x1W) / 2} y={H - 9} textAnchor="middle" fontSize="11.5" fontStyle="italic" fill="var(--cap-ink-3)" style={{ fontFamily: "var(--cap-font-display)" }}>week-end</text>
+          <text x={(x0W + x1W) / 2} y={H - 9} textAnchor="middle" fontSize="11.5" fill="var(--cap-ink-3)" style={{ fontFamily: "var(--cap-font-display)" }}>week-end</text>
           <text x={xV(5)} y={H - 9} textAnchor="middle" fontSize="11.5" fill="var(--cap-ink-3)">vendredi</text>
           <text x={xL(3)} y={H - 9} textAnchor="middle" fontSize="11.5" fill="var(--cap-ink-3)">lundi</text>
 

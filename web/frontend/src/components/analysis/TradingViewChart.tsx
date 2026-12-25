@@ -69,15 +69,15 @@ export function TradingViewChart({
 
   if (accord !== true) {
     return (
-      <div className="flex w-full flex-col items-start justify-center gap-3 rounded-[12px] px-5 py-6"
-        style={{ minHeight: Math.min(height, 240), backgroundColor: "var(--cap-bg)", boxShadow: "inset 0 0 0 1px var(--cap-line)" }}>
+      <div className="flex w-full flex-col items-start justify-center gap-3 rounded-[18px] px-5 py-6"
+        style={{ minHeight: Math.min(height, 240), backgroundColor: "var(--cap-surface-2)" }}>
         <Text size="small" tone="ink" className="max-w-[40rem]">
           Ce graphique est fourni par TradingView, une société américaine. En le chargeant, votre adresse IP et
           le symbole consulté lui sont transmis. Le graphique « Commenté » juste au-dessus, lui, ne sort pas du site.
         </Text>
         {accord === false && (
           <button type="button" onClick={accepter}
-            className="inline-flex min-h-[44px] items-center gap-2.5 rounded-[12px] px-5 text-[0.95rem] font-semibold"
+            className="inline-flex min-h-[44px] items-center gap-2.5 rounded-[18px] px-5 text-[1rem] font-semibold"
             style={{ backgroundColor: "var(--cap-ink)", color: "var(--cap-on-inverse)" }}>
             <span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--cap-ambre)" }} />
             Charger le graphique TradingView
@@ -103,7 +103,7 @@ export function TradingViewChart({
   });
 
   return (
-    <div className="relative w-full overflow-hidden rounded-[12px]" style={{ height }}>
+    <div className="relative w-full overflow-hidden rounded-[18px]" style={{ height }}>
       {!loaded && (
         <div
           className="absolute inset-0 flex items-center justify-center"

@@ -13,7 +13,7 @@ def nombre_fr(x: float, decimales: int = 1, signe: bool = False) -> str:
     try:
         v = float(x)
     except (TypeError, ValueError):
-        return "—"
+        return "n.d."
     texte = f"{abs(v):,.{decimales}f}".replace(",", " ").replace(".", ",")
     if v < 0 and texte.strip("0, "):
         return "−" + texte

@@ -43,7 +43,7 @@ export function SuiteFibonacci() {
           return (
             <button key={k} type="button" role="listitem" onClick={() => setChoisi(k)} aria-pressed={actif}
               aria-label={`${nf(n)}${k >= 2 ? `, la somme de ${nf(SUITE[k - 2])} et ${nf(SUITE[k - 1])}` : ""}`}
-              className="relative min-h-11 min-w-11 rounded-[8px] px-2.5 text-[1rem] tabular-nums transition-colors hover:bg-[color:var(--cap-surface-2)]"
+              className="relative min-h-11 min-w-11 rounded-[14px] px-2.5 text-[1rem] tabular-nums transition-colors hover:bg-[color:var(--cap-surface-2)]"
               style={{
                 color: "var(--cap-ink)", fontWeight: actif ? 700 : 500,
                 animation: nouveau && !calme ? "cap-fibo-entre .45s ease-out" : undefined,

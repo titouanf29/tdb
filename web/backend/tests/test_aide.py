@@ -75,11 +75,10 @@ def test_nord_a_remplace_nimbo_dans_ce_que_lisent_les_gens():
 
 def test_chaque_destination_mene_a_un_ecran_qui_existe():
     front = Path(__file__).resolve().parents[2] / "frontend" / "src"
-    ecrans = re.search(r"const ECRANS = \{(.*?)\}", (front / "facade/espace/index.js").read_text(), re.S).group(1)
+    # les écrans toujours là, et ceux qui viennent quand on les ouvre
+    index = (front / "facade/espace/index.js").read_text()
+    ecrans = "".join(re.search(rf"const {nom} = \{{(.*?)\n?\}},", index, re.S).group(1) for nom in ("ECRANS", "TARD"))
     for libelle, cible in DESTINATIONS.values():
-        if "visite" in cible:
-            assert f'{cible["visite"]}: {{' in (front / "lib/visite.ts").read_text()
-            continue
         chemin = cible["lien"].split("?")[0]
         if chemin.startswith("/espace"):
             nom = (chemin.split("/") + ["accueil"])[2]

@@ -9,13 +9,17 @@ import { CHAPITRES, ORDRE, fiche } from "./catalogue";
 
 const titre = (n: number) => fiche(n)?.court;
 
+/** L'apostrophe courbe, et l'espace insécable devant une ponctuation double : « Lire le prix : ce qu'il dit » ne se coupe plus avant les deux-points. */
+export const soigner = (texte: string) =>
+  texte.replace(/(\p{L})'(?=[\p{L}\d«<])/gu, "$1’").replace(/ ([:;?!»%€])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
+
 function remplacer(texte: string, lien: boolean): string {
   const nom = (n: number) => {
     const t = titre(n);
     if (!t) return null;
     return lien ? `« <a href="/lecon/${n}" class="cap-lien">${t}</a> »` : `« ${t} »`;
   };
-  return texte
+  return soigner(texte
     .replace(/\bleçons (\d{1,2}) à (\d{1,2})\b/g, (m, a, b) => {
       const x = nom(Number(a)), y = nom(Number(b));
       return x && y ? `leçons ${x} à ${y}` : m;
@@ -27,7 +31,7 @@ function remplacer(texte: string, lien: boolean): string {
     .replace(/\bleçon (\d{1,2})\b/g, (m, a) => {
       const x = nom(Number(a));
       return x ? `leçon ${x}` : m;
-    });
+    }));
 }
 
 /** Pour du HTML : les renvois deviennent des liens vers la leçon. */

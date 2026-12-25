@@ -1,116 +1,65 @@
-import Link from "next/link";
-import { Scale, Shield, FileText, ShoppingCart, Home, ChevronRight } from "lucide-react";
+import { Bande, Lien } from "@/components/design-system";
 
 /**
- * Les quatre primitives des pages légales.
- *
- * Tout le reste de ces documents passe par le pont CSS `.cap-legal`, qui
- * redéfinit les variables de l'ancien thème : mille lignes de texte juridique
- * basculent sans être touchées. Ces quatre-là sont écrites en clair parce
- * qu'elles portent des choix qu'aucune équivalence automatique ne pouvait
- * faire — la hiérarchie du sommaire, la nature d'un encadré, l'alignement
- * d'une liste de définitions.
+ * Le cadre des quatre pages légales : leur bandeau, leur sommaire, leurs
+ * titres et leurs encadrés. Le texte des documents reste dans les pages, et il
+ * ne se retouche pas ici. Le reste passe par le pont CSS `.cap-legal`.
  */
 
-const pages = [
-  { href: "/mentions-legales", label: "Mentions légales", icon: Scale },
-  { href: "/politique-de-confidentialite", label: "Confidentialité", icon: Shield },
-  { href: "/cgu", label: "CGU", icon: FileText },
-  { href: "/cgv", label: "CGV", icon: ShoppingCart },
-];
+const PAGES = [
+  { href: "/mentions-legales", label: "Mentions légales" },
+  { href: "/politique-de-confidentialite", label: "Confidentialité" },
+  { href: "/cgu", label: "CGU" },
+  { href: "/cgv", label: "CGV" },
+] as const;
 
-export function LegalNav({ current }: { current: "/mentions-legales" | "/politique-de-confidentialite" | "/cgu" | "/cgv" }) {
+export function LegalEntete({ current, titre, sous, marques }: {
+  current: (typeof PAGES)[number]["href"]; titre: React.ReactNode; sous: React.ReactNode;
+  /** Le texte de référence, la version, la date. */
+  marques: React.ReactNode[];
+}) {
   return (
-    <div className="mb-8 space-y-4">
-      <div
-        className="flex items-center gap-1.5 text-[0.76rem]"
-        style={{ color: "var(--cap-ink-3)" }}
-      >
-        <Link href="/" className="flex items-center gap-1 transition-colors hover:text-[color:var(--cap-ink)]">
-          <Home className="h-3 w-3" />
-          Accueil
-        </Link>
-        <ChevronRight className="h-3 w-3" aria-hidden />
-        <span>Pages légales</span>
-        <ChevronRight className="h-3 w-3" aria-hidden />
-        <span style={{ color: "var(--cap-ink)" }}>{pages.find((p) => p.href === current)?.label}</span>
-      </div>
+    <Bande
+      fil={
+        <nav aria-label="Documents légaux" className="contents">
+          {PAGES.map((p) => <Lien key={p.href} href={p.href} aria-current={p.href === current ? "page" : undefined}>{p.label}</Lien>)}
+        </nav>
+      }
+      titre={titre}
+      sous={sous}
+    >
+      <p className="mt-3 flex flex-wrap gap-x-5 font-semibold">{marques.map((m, i) => <span key={i}>{m}</span>)}</p>
+    </Bande>
+  );
+}
 
-      <nav className="flex flex-wrap gap-2" aria-label="Documents légaux">
-        {pages.map(({ href, label, icon: Icon }) => {
-          const active = href === current;
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              className="inline-flex items-center gap-2 rounded-[10px] px-3.5 py-2 text-[0.85rem] transition-colors"
-              style={
-                active
-                  ? { backgroundColor: "var(--cap-ink)", color: "var(--cap-surface)" }
-                  : { backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-2)" }
-              }
-            >
-              <Icon className="h-3.5 w-3.5" aria-hidden />
-              {label}
-            </Link>
-          );
-        })}
-      </nav>
-    </div>
+export function LegalSommaire({ titre, toc }: { titre: React.ReactNode; toc: { id: string; label: string }[] }) {
+  return (
+    <nav className="legal-sommaire" aria-labelledby="legal-sommaire">
+      <h2 id="legal-sommaire" className="cap-encart-titre">{titre}</h2>
+      <ol>
+        {toc.map(({ id, label }, i) => (
+          <li key={id}><a href={`#${id}`} className="flex"><span className="w-7 flex-none tabular-nums">{i + 1}.</span><span>{label}</span></a></li>
+        ))}
+      </ol>
+    </nav>
   );
 }
 
 export function LegalSectionTitle({ num, title, id }: { num: string; title: string; id: string }) {
   return (
-    <h2
-      id={id}
-      className="flex scroll-mt-6 items-center gap-3 text-[1.02rem] font-semibold"
-      style={{ color: "var(--cap-ink)" }}
-    >
-      {/* Le numéro dans une pastille pleine : ces documents se parcourent en
-          sautant d'une section à l'autre depuis le sommaire, et un repère
-          qu'on retrouve d'un coup d'œil vaut mieux qu'un titre de plus. */}
-      <span
-        className="flex h-7 w-7 flex-none items-center justify-center rounded-[9px] text-[0.75rem] font-semibold tabular-nums"
-        style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-2)" }}
-      >
-        {num}
-      </span>
-      {title}
+    <h2 id={id} className="flex scroll-mt-28 gap-3">
+      <span className="flex-none tabular-nums" style={{ color: "var(--cap-amber-ink)" }}>{num}</span>
+      <span>{title}</span>
     </h2>
   );
 }
 
-export function InfoBox({
-  children,
-  variant = "info",
-}: {
-  children: React.ReactNode;
-  variant?: "info" | "warning" | "success" | "danger";
-}) {
-  /* Fond très dilué, filet plus franc, encre normale. Le texte d'un encadré
-     légal se lit en entier, le colorer entièrement, comme le faisait la
-     version sombre, le rendait pénible sur les paragraphes longs. */
-  const teinte = {
-    info: "21, 94, 117",
-    warning: "229, 168, 58",
-    success: "9, 114, 65",
-    danger: "197, 27, 15",
-  }[variant];
+/** Un encadré : fond dilué, encre pleine. Il se lit en entier, sa couleur dit seulement de quoi il parle. */
+const FONDS = { info: "#DDECEA", warning: "#FBE7C2", success: "#DDEFE4", danger: "#FBE3E5" };
 
-  return (
-    <div
-      className="rounded-[12px] px-4 py-3.5 text-[0.82rem] leading-relaxed"
-      style={{
-        backgroundColor: `rgba(${teinte}, 0.07)`,
-        boxShadow: `inset 0 0 0 1px rgba(${teinte}, 0.28)`,
-        color: "var(--cap-ink-2)",
-      }}
-    >
-      {children}
-    </div>
-  );
+export function InfoBox({ children, variant = "info" }: { children: React.ReactNode; variant?: keyof typeof FONDS }) {
+  return <div className="rounded-[22px] px-5 py-4" style={{ backgroundColor: FONDS[variant], color: "var(--cap-ink)" }}>{children}</div>;
 }
 
 export function Dl({ items }: { items: { label: string; value: React.ReactNode }[] }) {

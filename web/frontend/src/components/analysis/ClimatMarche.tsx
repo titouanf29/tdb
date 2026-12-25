@@ -25,8 +25,8 @@ export function ClimatMarche({ climat }: { climat: Analysis["climat_marche"] }) 
     <Panel
       repliable="climat"
       title="Le climat des marchés"
-      hint="Contexte à lire, n'entre pas dans le score : mesuré, il n'améliorait pas les signaux de façon stable."
-      aside={<Gauge aria-hidden className="h-4 w-4" style={{ color: "var(--cap-ink-3)" }} />}
+      hint="Contexte à lire, n’entre pas dans le score : mesuré, il n’améliorait pas les signaux de façon stable."
+      aside={<Gauge aria-hidden className="h-5 w-5" style={{ color: "var(--cap-ink-3)" }} />}
     >
       <div className="cap-liste grid gap-6 sm:grid-cols-2">
         {climat.vix && (
@@ -40,7 +40,7 @@ export function ClimatMarche({ climat }: { climat: Analysis["climat_marche"] }) 
         )}
         {climat.taux_10ans && (
           <Tuile
-            titre="Le prix de l'argent, taux US 10 ans"
+            titre="Le prix de l’argent, taux US 10 ans"
             m={climat.taux_10ans}
             valeur={`${fr(climat.taux_10ans.niveau, 2)} %`}
             variation={`${(climat.taux_10ans.variation_20_pb ?? 0) >= 0 ? "+" : ""}${climat.taux_10ans.variation_20_pb ?? 0} pb sur un mois`}
@@ -58,13 +58,13 @@ function Tuile({ titre, m, valeur, variation, etat }: {
   const pos = m.position_1an;
   return (
     <div className="min-w-0">
-      <div className="text-[0.75rem] uppercase tracking-[0.12em]" style={{ color: "var(--cap-ink-3)" }}>
+      <div className="text-[1rem] font-semibold" style={{ color: "var(--cap-ink-3)" }}>
         {titre}
       </div>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <Num className="text-[1.6rem] font-medium leading-none">{valeur}</Num>
-        <span className="rounded-full px-2 py-0.5 text-[0.75rem] font-medium"
-          style={{ color: "var(--cap-ink-2)", boxShadow: "inset 0 0 0 1px var(--cap-line-strong)" }}>
+        <span className="rounded-full px-2 py-0.5 text-[0.9375rem] font-medium"
+          style={{ color: "var(--cap-ink-2)" }}>
           {etat}
         </span>
       </div>
@@ -77,14 +77,14 @@ function Tuile({ titre, m, valeur, variation, etat }: {
           <div className="relative h-[4px] rounded-full" style={{ backgroundColor: "var(--cap-line)" }}>
             <span className="cap-barre absolute inset-y-0 left-0 w-full origin-left rounded-full"
               style={{ transform: `scaleX(${pos})`, backgroundColor: "var(--cap-ink-4)" }} />
-            <span className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2" style={{ left: `${pos * 100}%` }}>
+            <span className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2" style={{ left: `${pos * 100}%` }}>
               <span className="cap-pop block h-full w-full rounded-full"
                 style={{ backgroundColor: "var(--cap-surface)", boxShadow: "0 0 0 2px var(--cap-ink)", ["--d" as string]: ".6s" }} />
             </span>
           </div>
-          <div className="mt-1.5 flex justify-between text-[0.72rem]" style={{ color: "var(--cap-ink-3)" }}>
-            <span>Plus bas 1 an · {fr(m.bas_1an, 2)}</span>
-            <span>{fr(m.haut_1an, 2)} · plus haut 1 an</span>
+          <div className="mt-1.5 flex justify-between text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>
+            <span>Plus bas 1 an : {fr(m.bas_1an, 2)}</span>
+            <span>Plus haut 1 an : {fr(m.haut_1an, 2)}</span>
           </div>
         </div>
       )}

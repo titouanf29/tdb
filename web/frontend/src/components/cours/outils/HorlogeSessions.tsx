@@ -63,7 +63,7 @@ function attente(jour: Jour, h: number, s: ReturnType<typeof sessions>): { titre
 const C = 150;
 const pt = (h: number, r: number) => {
   const a = ((h / 24) * 360 - 90) * (Math.PI / 180);
-  return [C + r * Math.cos(a), C + r * Math.sin(a)];
+  return [Math.round((C + r * Math.cos(a)) * 100) / 100, Math.round((C + r * Math.sin(a)) * 100) / 100]; // arrondi : le serveur et le navigateur écrivent le même tracé
 };
 function arc(h0: number, h1: number, r: number) {
   const [x0, y0] = pt(h0, r);
@@ -185,7 +185,7 @@ export function HorlogeSessions() {
             </li>
           </ul>
 
-          <div className="mt-4 rounded-[12px] px-4 py-3" style={{ backgroundColor: "var(--cap-surface-2)" }} aria-live="polite">
+          <div className="mt-4 rounded-[18px] px-4 py-3" style={{ backgroundColor: "var(--cap-surface-2)" }} aria-live="polite">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[1.08rem] font-semibold" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>{a.titre}</p>
               <span className="flex items-center gap-2 text-[0.85rem]" style={{ color: "var(--cap-ink-3)" }}>

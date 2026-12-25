@@ -221,7 +221,7 @@ const lecon: LeconSerie = {
   ],
   pratique: [
     { texte: "Cherchez un double sommet ou un double creux sur le graphique d'un actif, et tracez sa ligne de cou.", href: "/analysis", bouton: "Ouvrir l'analyse" },
-    { texte: "Sur une figure confirmée, placez un trade fictif avec son stop loss au bon endroit.", href: "/trading", bouton: "Prendre position" },
+    { texte: "Sur une figure confirmée, placez un trade fictif avec son stop loss au bon endroit.", href: "/trading?from=lecon", bouton: "Prendre position" },
   ],
 };
 

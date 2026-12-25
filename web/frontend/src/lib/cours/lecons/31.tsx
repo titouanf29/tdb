@@ -171,8 +171,8 @@ const lecon: LeconSerie = {
     { question: "Le prix a cassé et file sans revenir. Que faire ?", options: ["Courir après, avant qu'il soit trop tard", "Ne pas courir après : une autre occasion viendra", "Vendre pour se venger"], correct: 1, explanation: "Acheter loin du niveau, c'est un stop très loin ou mal placé. Le trade raté n'est pas une perte : il y aura d'autres pullbacks." },
   ],
   pratique: [
-    { texte: "Placez un achat fictif sur le retour d'un niveau cassé, avec son stop sous la mèche et un objectif à deux fois le risque.", href: "/trading", bouton: "Prendre position" },
-    { texte: "Écrivez vos règles du pullback dans votre stratégie : le signal, le stop, l'objectif, et quand ne pas entrer.", href: "/strategie", bouton: "Ma stratégie" },
+    { texte: "Placez un achat fictif sur le retour d'un niveau cassé, avec son stop sous la mèche et un objectif à deux fois le risque.", href: "/trading?from=lecon", bouton: "Prendre position" },
+    { texte: "Écrivez vos règles du pullback dans votre stratégie : le signal, le stop, l'objectif, et quand ne pas entrer.", href: "/espace/regles", bouton: "Ma stratégie" },
   ],
 };
 

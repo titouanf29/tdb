@@ -140,8 +140,8 @@ const lecon: LeconSerie = {
     { question: "Pourquoi risquer seulement 1 % par trade ?", options: ["Parce que les pertes arrivent en série, et qu'il faut pouvoir les encaisser", "Parce qu'on gagne plus souvent avec une petite mise", "Parce que c'est obligatoire"], correct: 0, explanation: "La taille ne change pas la probabilité de gagner. Elle change ce que coûte une mauvaise série : dix pertes à 1 % coûtent environ 10 %, à 10 % environ 65 %." },
   ],
   pratique: [
-    { texte: "Réglez l'objectif en multiple du risque et lisez combien de fois il faudra avoir raison.", href: "/strategie", bouton: "Ouvrir Ma stratégie" },
-    { texte: "Prenez une position fictive avec un stop sous le dernier creux et un take profit sur le dernier sommet.", href: "/trading", bouton: "Prendre position" },
+    { texte: "Réglez l'objectif en multiple du risque et lisez combien de fois il faudra avoir raison.", href: "/espace/regles", bouton: "Ouvrir Ma stratégie" },
+    { texte: "Prenez une position fictive avec un stop sous le dernier creux et un take profit sur le dernier sommet.", href: "/trading?from=lecon", bouton: "Prendre position" },
   ],
 };
 

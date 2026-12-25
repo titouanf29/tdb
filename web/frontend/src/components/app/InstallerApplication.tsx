@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Smartphone, X } from "lucide-react";
-import { Button, Nimbo, Text } from "@/components/design-system";
+import { Button, Nord, Text } from "@/components/design-system";
 import { missionsAPI } from "@/lib/api";
 import { dejaInstalle, estIos, installationPossible, installer, surChangement } from "@/lib/installation";
 
@@ -49,7 +49,7 @@ export function InstallerApplication() {
   return (
     <div className="cap-apparait flex items-start gap-3 rounded-[var(--cap-r-lg)] p-4"
       style={{ backgroundColor: "color-mix(in srgb, var(--cap-ocean) 7%, var(--cap-surface))", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--cap-ocean) 25%, transparent)" }}>
-      <Nimbo humeur="cap" taille={56} className="-my-1 shrink-0" />
+      <Nord humeur="cap" taille={56} className="-my-1 shrink-0" />
       <div className="min-w-0 flex-1">
         <p className="text-[0.98rem] font-semibold" style={{ color: "var(--cap-ink)" }}>
           {serie} jours d&apos;affilée. Gardez CaptenTDB sur votre écran d&apos;accueil.

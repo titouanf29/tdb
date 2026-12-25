@@ -1,9 +1,11 @@
 "use client";
 
+import type { Colonne } from "@/components/design-system";
+import { useTeinte } from "@/lib/teinte";
+import { sommeSignee } from "@/lib/typo";
 import { getAssetName } from "@/lib/assetInfo";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { Plus } from "lucide-react";
 import {
   walletAPI,
@@ -11,9 +13,8 @@ import {
 } from "@/lib/api";
 import { fr, frResultat, useSettings, convertCurrency, useFormatAssetPrice } from "@/lib/SettingsContext";
 import {
-  Button, CloudCurtain, EmptyState, Field, FormError, Heading, LiveNum, Modal, Num,
-  Panel, SegmentedControl, Text, TextInput, WeatherBackdrop,
-  conditionFromChange, useAnimationsEnabled,
+  Attente, Bande, Button, EmptyState, Field, FormError, TextInput, LiveNum, Modal, Panel, SegmentedControl,
+  Tableau, Heading, Num, Text,
 } from "@/components/design-system";
 import { CourbeCapital } from "@/components/wallet/CourbeCapital";
 import { noterGeste } from "@/lib/parcours";
@@ -49,19 +50,26 @@ function Repartition({ engage, disponible, money }: Readonly<{ engage: number; d
     <div className="mt-7">
       <div className="flex h-2.5 overflow-hidden rounded-full" style={{ backgroundColor: "var(--cap-surface-2)" }} role="img"
         aria-label={`${part} % du compte engagé dans des positions`}>
-        <div className="cap-barre h-full rounded-full" style={{ width: `${Math.max(part, part > 0 ? 2 : 0)}%`, background: "linear-gradient(90deg, var(--cap-ocean), #2A7F99)" }} />
+        <div className="cap-barre h-full rounded-full" style={{ width: `${Math.max(part, part > 0 ? 2 : 0)}%`, backgroundColor: "var(--petrole-3)" }} />
       </div>
-      <div className="mt-2.5 flex flex-wrap justify-between gap-x-6 gap-y-1 text-[0.88rem]" style={{ color: "var(--cap-ink-2)" }}>
-        <span><span className="font-semibold" style={{ color: "var(--cap-ocean)" }}>{part} %</span> engagés dans vos positions · {money(engage)}</span>
+      <div className="mt-2.5 flex flex-wrap justify-between gap-x-6 gap-y-1 text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>
+        <span><span className="font-bold" style={{ color: "var(--cap-ink)" }}>{part} %</span> engagés dans vos positions, {money(engage)}</span>
         <span>{money(disponible)} disponibles</span>
       </div>
     </div>
   );
 }
 
+/** « 185,50 » comme « 185.50 » ; vide = pas de niveau. */
+function nombreFr(t: string): number | null {
+  const n = Number(t.replace(/\s/g, "").replace(",", "."));
+  return t.trim() === "" || !Number.isFinite(n) ? null : n;
+}
+const ecrireNiveau = (v?: number | null) => (v == null ? "" : String(v).replace(".", ","));
+
 export default function WalletPage() {
+  const niveau = useTeinte()?.niveau ?? 1;
   const { settings, eurUsd } = useSettings();
-  const [animOn] = useAnimationsEnabled();
 
   const [balance, setBalance] = useState<WalletBalance | null>(null);
   const [stats, setStats] = useState<TradingStats | null>(null);
@@ -222,8 +230,8 @@ export default function WalletPage() {
     setError("");
     try {
       await walletAPI.updatePosition(editing.id, {
-        stop_loss: sl === "" ? null : Number(sl),
-        take_profit: tp === "" ? null : Number(tp),
+        stop_loss: nombreFr(sl),
+        take_profit: nombreFr(tp),
       });
       setEditing(null);
       await load();
@@ -302,6 +310,34 @@ export default function WalletPage() {
     }
   };
 
+  const nomDe = (p: Position) => p.name || getAssetName(p.symbol);
+  const sensDe = (p: Position) => `${p.instrument === "turbo" ? "Turbo " : ""}${p.direction === "LONG" ? "Achat" : "Vente"}${p.leverage > 1 ? ` ×${fr(p.levier_actuel ?? p.leverage, p.instrument === "turbo" ? 1 : 0)}` : ""}`;
+  const ton = (v?: number | null) => (v == null || v === 0 ? "ink" : v > 0 ? "up" : "down") as "ink" | "up" | "down";
+  const pctDe = (p: Position, v?: number | null) => (v != null && p.amount ? (v / coutEntree(p)) * 100 : null);
+  const prixDe = (v: number | null | undefined, p: Position) => (v == null ? "aucun" : assetPrice(v, p.symbol));
+  const communes: Colonne<Position>[] = [
+    { cle: "actif", titre: "Actif", rendu: (p) => <span className="font-bold">{nomDe(p)}</span>, valeur: nomDe },
+    { cle: "sens", titre: "Sens", rendu: sensDe, valeur: sensDe },
+    { cle: "engage", titre: "Engagé", droite: true, rendu: (p) => money(p.amount), valeur: (p) => p.amount },
+    { cle: "entree", titre: "Entrée", droite: true, rendu: (p) => assetPrice(p.entry_price, p.symbol), valeur: (p) => p.entry_price },
+  ];
+  const colonnesOuvertes: Colonne<Position>[] = [
+    ...communes,
+    { cle: "cours", titre: "Cours", droite: true, rendu: (p) => (p.current_price != null ? assetPrice(p.current_price, p.symbol) : "n.d."), valeur: (p) => p.current_price ?? 0 },
+    { cle: "pnl", titre: "Résultat", droite: true, rendu: (p) => (p.unrealized_pnl == null ? "n.d." : <Num tone={ton(p.unrealized_pnl)}>{sommeSignee(p.unrealized_pnl, money)}</Num>), valeur: (p) => p.unrealized_pnl ?? 0 },
+    { cle: "pct", titre: "%", droite: true, rendu: (p) => { const v = pctDe(p, p.unrealized_pnl); return v == null ? "n.d." : <Num tone={ton(v)}>{frResultat(v)}</Num>; }, valeur: (p) => pctDe(p, p.unrealized_pnl) ?? 0 },
+    { cle: "stop", titre: "Stop", droite: true, rendu: (p) => prixDe(p.stop_loss, p), valeur: (p) => p.stop_loss ?? 0 },
+    { cle: "objectif", titre: "Objectif", droite: true, rendu: (p) => prixDe(p.take_profit, p), valeur: (p) => p.take_profit ?? 0 },
+  ];
+  const colonnesFermees: Colonne<Position>[] = [
+    { cle: "date", titre: "Clôture", rendu: (p) => (p.closed_at ? new Date(p.closed_at).toLocaleDateString("fr-FR") : "n.d."), valeur: (p) => (p.closed_at ? new Date(p.closed_at).getTime() : 0) },
+    ...communes,
+    { cle: "sortie", titre: "Sortie", droite: true, rendu: (p) => (p.exit_price != null ? assetPrice(p.exit_price, p.symbol) : "n.d."), valeur: (p) => p.exit_price ?? 0 },
+    { cle: "frais", titre: "Frais", droite: true, rendu: (p) => money(p.frais_payes ?? 0), valeur: (p) => p.frais_payes ?? 0 },
+    { cle: "pnl", titre: "Résultat", droite: true, rendu: (p) => (p.realized_pnl == null ? "n.d." : <Num tone={ton(p.realized_pnl)}>{sommeSignee(p.realized_pnl, money)}</Num>), valeur: (p) => p.realized_pnl ?? 0 },
+    { cle: "pct", titre: "%", droite: true, rendu: (p) => { const v = pctDe(p, p.realized_pnl); return v == null ? "n.d." : <Num tone={ton(v)}>{frResultat(v)}</Num>; }, valeur: (p) => pctDe(p, p.realized_pnl) ?? 0 },
+  ];
+
   const equity = balance ? (balance.total_equity ?? balance.balance + balance.positions_value) : 0;
   const avgChange = useMemo(() => {
     if (open.length === 0) return null;
@@ -311,48 +347,33 @@ export default function WalletPage() {
     ) / open.length;
   }, [open]);
 
-  if (loading) return <CloudCurtain active label="Chargement de votre compte" />;
+  if (loading) return <Attente label="Chargement de votre compte" />;
 
   const list = tab === "open" ? open : history;
 
   return (
     <>
-      <WeatherBackdrop condition={conditionFromChange(avgChange)} enabled={animOn} />
 
-      <div className="relative space-y-8">
-        <header className="flex flex-wrap items-end justify-between gap-5 pt-2">
-          <div>
-            <Heading level={1}>Wallet de simulation</Heading>
-            <Text className="mt-2.5 max-w-[36rem]">
-              Votre compte d&apos;entraînement. Tout y est virtuel, c&apos;est
-              exactement ce qui permet de se tromper utilement.
-            </Text>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <button
-            type="button"
-            onClick={() => { setResetting(true); setError(""); }}
-            className="min-h-[44px] px-1.5 text-[0.85rem] underline decoration-[color:var(--cap-line-strong)] underline-offset-[6px] transition-colors hover:text-[color:var(--cap-down)] hover:decoration-[color:var(--cap-down)]"
-            style={{ color: "var(--cap-ink-3)" }}
-          >
-            Recommencer
-          </button>
-          <Button variant="secondary" size="md" onClick={() => { setFunding(true); setError(""); }}>
-            <Plus className="h-4 w-4" />
-            Ajuster le solde
-          </Button>
-          </div>
-        </header>
-
+      <Bande
+        titre="Compte d’entraînement"
+        sous={niveau === 0 ? "De l’argent fictif, de vrais prix. Rien ici ne vous coûte." : "Argent fictif, vrais prix, frais compris."}
+      >
+        <div className="mt-5 flex flex-wrap items-center gap-2.5">
+          <Button size="md" href="/trading?from=menu"><Plus className="h-5 w-5" />Ouvrir une position</Button>
+          <button type="button" className="cap-action" onClick={() => { setFunding(true); setError(""); }}>Ajuster le solde</button>
+          <button type="button" className="cap-action" onClick={() => { setResetting(true); setError(""); }}>Recommencer</button>
+        </div>
+      </Bande>
+      <div className="sans-mots relative space-y-6">
         <div data-visite="wallet-compte">
-        <Panel title="Votre compte">
+        <Panel title="Votre argent fictif">
           {soldeIndisponible && !balance && (
             <FormError>
-              Le solde ne s&apos;est pas chargé : le serveur n&apos;a pas répondu. Votre compte n&apos;a pas changé.{" "}
-              <button type="button" onClick={() => { load(); }} className="font-semibold underline underline-offset-2">Réessayer</button>
+              Le solde ne s’est pas chargé : le serveur n’a pas répondu. Votre compte n’a pas changé.{" "}
+              <button type="button" onClick={() => { load(); }} className="cap-lien">Réessayer</button>
             </FormError>
           )}
-          <div className={`flex flex-wrap items-end gap-x-12 gap-y-7${soldeIndisponible && !balance ? " hidden" : ""}`}>
+          <div className={`flex flex-wrap items-end gap-x-9 gap-y-6 [&>:first-child]:max-sm:w-full${soldeIndisponible && !balance ? " hidden" : ""}`}>
             {/* Les trois chiffres vivants du compte. Ils défilent d'une valeur
                 à l'autre au lieu d'être remplacés : c'est le seul endroit de
                 l'écran où l'on voit son argent bouger, autant que ça se voie. */}
@@ -360,7 +381,7 @@ export default function WalletPage() {
               <LiveNum
                 value={equity}
                 format={money}
-                className="text-[clamp(1.9rem,4vw,2.5rem)] font-medium leading-none"
+                className="text-[clamp(2.25rem,4vw,3rem)] font-extrabold leading-none"
               />
               <Text size="caption" className="mt-2">Valeur totale</Text>
             </div>
@@ -368,31 +389,31 @@ export default function WalletPage() {
               <LiveNum
                 value={balance?.balance ?? 0}
                 format={money}
-                className="text-[1.4rem] font-medium leading-none"
+                className="text-[1.5rem] font-bold leading-none"
               />
               <Text size="caption" className="mt-2">Disponible</Text>
             </div>
             <div>
               <LiveNum
                 value={balance?.total_pnl ?? 0}
-                format={(v) => `${v >= 0 ? "+" : ""}${money(v)}`}
-                tone={(balance?.total_pnl ?? 0) >= 0 ? "up" : "down"}
-                className="text-[1.4rem] font-medium leading-none"
+                format={(v) => `${sommeSignee(v, money)}`}
+                tone={ton(balance?.total_pnl)}
+                className="text-[1.5rem] font-bold leading-none"
               />
               {/* « Résultat total » était faux, et le bilan par actif l'a
                   rendu visible : ce chiffre est le gain LATENT des positions
                   encore ouvertes, et il s'affichait en vert à côté d'un
                   historique intégralement perdant. Un lecteur y lisait son
                   résultat global. */}
-              <Text size="caption" className="mt-2">Latent sur vos positions</Text>
+              <Text size="caption" className="mt-2">{niveau === 0 ? "En cours" : "Latent"}</Text>
             </div>
             {stats && stats.total_trades > 0 && (
               <div>
-                <Num className="text-[1.4rem] font-medium leading-none">
-                  {stats.win_rate.toFixed(0)} %
+                <Num className="text-[1.5rem] font-bold leading-none">
+                  {fr(stats.win_rate, 0)} %
                 </Num>
                 <Text size="caption" className="mt-2">
-                  de réussite sur {stats.total_trades} trades
+                  de réussite sur {stats.total_trades} trade{stats.total_trades > 1 ? "s" : ""}
                 </Text>
               </div>
             )}
@@ -403,21 +424,21 @@ export default function WalletPage() {
               ne disaient pas la proportion ; une barre la montre. */}
           {balance && equity > 0 && <Repartition engage={Math.max(0, equity - balance.balance)} disponible={balance.balance} money={money} />}
 
-          {stats && stats.total_trades > 0 && (
+          {niveau > 0 && stats && stats.total_trades > 0 && (
             <div
               className="mt-6 flex flex-wrap gap-x-10 gap-y-3 border-t pt-5"
               style={{ borderColor: "var(--cap-line)" }}
             >
               <Text size="small" as="span">
-                Meilleur trade <Num tone={stats.best_trade >= 0 ? "up" : "down"}>{stats.best_trade > 0 ? "+" : ""}{money(stats.best_trade)}</Num>
+                Meilleur trade <Num tone={stats.best_trade >= 0 ? "up" : "down"}>{sommeSignee(stats.best_trade, money)}</Num>
               </Text>
               <Text size="small" as="span">
-                Pire trade <Num tone="down">{money(stats.worst_trade)}</Num>
+                Pire trade <Num tone={stats.worst_trade >= 0 ? "up" : "down"}>{sommeSignee(stats.worst_trade, money)}</Num>
               </Text>
               <Text size="small" as="span">
                 Moyenne{" "}
                 <Num tone={stats.avg_pnl >= 0 ? "up" : "down"}>
-                  {stats.avg_pnl >= 0 ? "+" : ""}{money(stats.avg_pnl)}
+                  {sommeSignee(stats.avg_pnl, money)}
                 </Num>
               </Text>
             </div>
@@ -425,16 +446,16 @@ export default function WalletPage() {
         </Panel>
         </div>
 
-        {courbe && courbe.trades > 0 && <CourbeCapital c={courbe} money={money} />}
+        {niveau > 0 && courbe && courbe.trades > 0 && <CourbeCapital c={courbe} money={money} />}
 
         <Panel
           title="Vos positions"
           hint={list.length === 0 ? undefined
             : tab === "open"
-              ? `Cliquez sur un actif pour la fiche complète de la position.${retard ? ` Les cours ont jusqu'à ${retard} min de retard.` : ""}`
-              : "Cliquez sur un trade pour son récap et sa note de journal."}
+              ? `Touchez un actif pour sa fiche complète.${retard ? ` Les cours ont jusqu’à ${retard} min de retard.` : ""}`
+              : "Touchez une ligne pour son récapitulatif et sa note de journal."}
           aside={
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               {tab === "open" && (
                 <RefreshTimer
                   remaining={remaining}
@@ -456,20 +477,27 @@ export default function WalletPage() {
             />
             </div>
           }
-          action={tab === "open" ? { label: "Ouvrir une position", href: "/trading" } : undefined}
         >
           {list.length === 0 ? (
             <EmptyState
               title={tab === "open" ? "Aucune position en cours" : "Aucun trade passé"}
               description={
                 tab === "open"
-                  ? "Ouvrez une position pour tester un scénario sans rien risquer."
+                  ? "Une position ouverte ici suit le vrai prix, avec de l’argent fictif."
                   : "Vos trades clôturés apparaîtront ici avec leur résultat."
               }
-              action={tab === "open" ? { label: "Ouvrir une position", href: "/trading" } : undefined}
+              action={tab === "open" ? { label: "Ouvrir une position", href: "/trading?from=menu" } : undefined}
+            />
+          ) : niveau === 2 ? (
+            <Tableau
+              colonnes={tab === "open" ? colonnesOuvertes : colonnesFermees}
+              lignes={list}
+              cleLigne={(p) => p.id}
+              legende={tab === "open" ? "Positions en cours" : "Historique des positions"}
+              onLigne={(p) => { if (p.status === "closed") setClosedSheet(p); else { setSheet(p); noterGeste("suivi"); } }}
             />
           ) : (
-            <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+            <ul className="cap-lignes">
               {list.map((p) => (
                 <li key={p.id} className="py-4 first:pt-0 last:pb-0">
                   <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
@@ -485,18 +513,16 @@ export default function WalletPage() {
                             if (p.status === "closed") setClosedSheet(p);
                             else { setSheet(p); noterGeste("suivi"); }
                           }}
-                          className="text-[0.98rem] font-medium transition-colors hover:underline"
-                          style={{ color: "var(--cap-ink)" }}
+                          className="min-h-[44px] text-left text-[1.125rem] font-bold hover:underline"
                         >
                           {/* Le nom, le code à côté : « LVMH », pas « MC.PA ». */}
                           {p.name || getAssetName(p.symbol)}
                           {(p.name || getAssetName(p.symbol)) !== p.symbol && (
-                            <span className="ml-1.5 text-[0.8rem] font-normal" style={{ color: "var(--cap-ink-3)" }}>{p.symbol}</span>
+                            <span className="ml-1.5 text-[0.9375rem] font-normal" style={{ color: "var(--cap-ink-3)" }}>{p.symbol}</span>
                           )}
                         </button>
                         <span
-                          className="rounded-[6px] px-1.5 py-0.5 text-[0.7rem]"
-                          style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-3)" }}
+                          className="cap-puce"
                         >
                           {p.instrument === "turbo"
                             ? `Turbo ${p.direction === "LONG" ? "long" : "short"} ×${fr(p.levier_actuel ?? p.leverage, 1)}`
@@ -507,24 +533,24 @@ export default function WalletPage() {
                         {p.instrument === "turbo" && p.unites
                           ? <>{p.unites} titres à {fr(p.prix_unitaire ?? 0, (p.prix_unitaire ?? 0) < 1 ? 3 : 2)} €
                               {p.status !== "closed" && p.prix_titre_actuel != null && <> (maintenant {fr(p.prix_titre_actuel, p.prix_titre_actuel < 1 ? 3 : 2)} €)</>}
-                              {" · "}barrière {assetPrice(p.barriere ?? 0, p.symbol)}
+                              {", "}barrière {assetPrice(p.barriere ?? 0, p.symbol)}
                               {p.status !== "closed" && p.distance_barriere_pct != null && <> à {fr(p.distance_barriere_pct, 1)} %</>}
-                              {" · "}</>
+                              {", "}</>
                           : null}
-                        {money(p.amount)} · entrée {assetPrice(p.entry_price, p.symbol)}
-                        {p.frais_payes ? ` · frais ${money(p.frais_payes)}` : ""}
-                        {p.status === "closed" ? "" : p.stop_loss ? ` · stop ${assetPrice(p.stop_loss, p.symbol)}` : ""}
-                        {p.status === "closed" ? "" : p.take_profit ? ` · objectif ${assetPrice(p.take_profit, p.symbol)}` : ""}
+                        {money(p.amount)}, entrée {assetPrice(p.entry_price, p.symbol)}
+                        {p.frais_payes ? `, frais ${money(p.frais_payes)}` : ""}
+                        {p.status === "closed" ? "" : p.stop_loss ? `, stop ${assetPrice(p.stop_loss, p.symbol)}` : ""}
+                        {p.status === "closed" ? "" : p.take_profit ? `, objectif ${assetPrice(p.take_profit, p.symbol)}` : ""}
                       </Text>
                     </div>
 
-                    <div className="flex items-center gap-5">
+                    <div className="flex items-center gap-x-5 gap-y-2 max-sm:w-full max-sm:flex-wrap">
                       {/* Trois états, pas deux. Une position qui n'a pas bougé
                           et une position dont on n'a pas le cours affichaient
                           exactement la même chose, « 0,00 € · 0,0 % », et
                           l'utilisateur ne pouvait pas savoir laquelle il
                           regardait. Le troisième état le dit. */}
-                      <div className="text-right">
+                      <div className="max-sm:flex max-sm:w-full max-sm:flex-wrap max-sm:items-baseline max-sm:gap-x-3 sm:text-right">
                         {/* UN TRADE CLÔTURÉ A UN RÉSULTAT, PAS UNE VARIATION.
                             L'historique affichait ces lignes avec la logique
                             des positions ouvertes : il lisait unrealized_pnl,
@@ -538,11 +564,11 @@ export default function WalletPage() {
                             {p.realized_pnl != null ? (
                               <Num
                                 tone={p.realized_pnl > 0 ? "up" : p.realized_pnl < 0 ? "down" : "ink"}
-                                className="block text-[0.95rem]"
+                                className="block text-[1rem]"
                               >
-                                {p.realized_pnl >= 0 ? "+" : ""}{money(p.realized_pnl)}
+                                {sommeSignee(p.realized_pnl, money)}
                                 {p.amount
-                                  ? ` · ${frResultat((p.realized_pnl / coutEntree(p)) * 100)}`
+                                  ? `, ${frResultat((p.realized_pnl / coutEntree(p)) * 100)}`
                                   : ""}
                               </Num>
                             ) : (
@@ -569,7 +595,7 @@ export default function WalletPage() {
                               <LiveNum
                                 value={p.current_price}
                                 format={(v: number) => assetPrice(v, p.symbol)}
-                                className="block text-[0.92rem]"
+                                className="block text-[1rem]"
                               />
                             )}
                             {p.unrealized_pnl != null && (
@@ -581,9 +607,9 @@ export default function WalletPage() {
                                 // la position part de zéro. Sans cette ligne,
                                 // le zéro ressemble à une panne.
                                 <Text size="caption" as="span" className="mt-0.5 block">
-                                  Inchangé depuis l&apos;entrée
+                                  Inchangé depuis l’entrée
                                   {p.day_change_percent != null && p.day_change_percent !== 0
-                                    ? ` · séance ${p.day_change_percent > 0 ? "+" : ""}${p.day_change_percent.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
+                                    ? `, séance ${p.day_change_percent > 0 ? "+" : ""}${p.day_change_percent.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
                                     : ""}
                                 </Text>
                               ) : (
@@ -600,12 +626,12 @@ export default function WalletPage() {
                                   format={(v) => {
                                     const pct = p.amount ? (v / coutEntree(p)) * 100 : null;
                                     return (
-                                      `${v >= 0 ? "+" : ""}${money(v)}` +
-                                      (pct != null ? ` · ${frResultat(pct)}` : "")
+                                      `${sommeSignee(v, money)}` +
+                                      (pct != null ? `, ${frResultat(pct)}` : "")
                                     );
                                   }}
                                   tone={p.unrealized_pnl >= 0 ? "up" : "down"}
-                                  className="mt-0.5 block text-[0.82rem]"
+                                  className="mt-0.5 block text-[0.9375rem]"
                                 />
                               )
                             )}
@@ -620,8 +646,8 @@ export default function WalletPage() {
                             size="sm"
                             onClick={() => {
                               setEditing(p);
-                              setSl(p.stop_loss?.toString() ?? "");
-                              setTp(p.take_profit?.toString() ?? "");
+                              setSl(ecrireNiveau(p.stop_loss));
+                              setTp(ecrireNiveau(p.take_profit));
                               setError("");
                             }}
                           >
@@ -665,8 +691,8 @@ export default function WalletPage() {
         onEditLevels={(p) => {
           setSheet(null);
           setEditing(p);
-          setSl(p.stop_loss?.toString() ?? "");
-          setTp(p.take_profit?.toString() ?? "");
+          setSl(ecrireNiveau(p.stop_loss));
+          setTp(ecrireNiveau(p.take_profit));
           setError("");
         }}
         onClosePosition={(p) => { setSheet(null); setClosing(p); setError(""); }}
@@ -675,7 +701,7 @@ export default function WalletPage() {
       />
 
       <Modal open={!!closing} onClose={() => setClosing(null)} title="Clôturer">
-        <Heading level={3}>Clôturer {closing?.symbol} ?</Heading>
+        <Heading level={3}>Clôturer {closing?.name || getAssetName(closing?.symbol ?? "")} ?</Heading>
         <Text size="small" className="mt-2">
           La position sera fermée au prix du marché et le résultat crédité sur
           votre solde.
@@ -684,9 +710,9 @@ export default function WalletPage() {
           <div className="mt-4">
             <Num
               tone={resultatEstime >= 0 ? "up" : "down"}
-              className="text-[1.4rem] font-medium"
+              className="text-[1.5rem] font-bold"
             >
-              {resultatEstime >= 0 ? "+" : ""}{money(resultatEstime)}
+              {sommeSignee(resultatEstime, money)}
             </Num>
             <Text size="caption" className="mt-1">
               Résultat estimé{fraisDeSortie > 0 && <>, après {money(fraisDeSortie)} de frais de clôture</>}
@@ -719,10 +745,10 @@ export default function WalletPage() {
         <form onSubmit={saveLevels} className="mt-6 space-y-4" noValidate>
           {error && <FormError>{error}</FormError>}
           <Field label="Stop de protection" htmlFor="w-sl" hint={editing ? effetNiveau(editing, sl, "stop", money) : undefined}>
-            <TextInput id="w-sl" value={sl} onChange={setSl} placeholder="0.00" />
+            <TextInput id="w-sl" value={sl} onChange={setSl} placeholder="0,00" />
           </Field>
           <Field label="Objectif de gain" htmlFor="w-tp" hint={editing ? effetNiveau(editing, tp, "objectif", money) : undefined}>
-            <TextInput id="w-tp" value={tp} onChange={setTp} placeholder="0.00" />
+            <TextInput id="w-tp" value={tp} onChange={setTp} placeholder="0,00" />
           </Field>
           <div className="flex gap-2">
             <Button type="submit" size="md" disabled={busy} className="flex-1">
@@ -741,8 +767,8 @@ export default function WalletPage() {
         <Text size="small" className="mt-2">
           Le solde repart du capital de départ et vos positions en cours sont
           refermées. Vos trades passés ne sont pas supprimés : ils sortent des
-          écrans et des statistiques, parce que leurs montants n&apos;ont plus
-          de rapport avec le nouveau compte. Le journal, lui, n&apos;est pas
+          écrans et des statistiques, parce que leurs montants n’ont plus
+          de rapport avec le nouveau compte. Le journal, lui, n’est pas
           touché, vos notes restent.
         </Text>
         {error && <div className="mt-4"><FormError>{error}</FormError></div>}
@@ -760,8 +786,7 @@ export default function WalletPage() {
       <Modal open={funding} onClose={() => setFunding(false)} title="Ajuster le solde">
         <Heading level={3}>Ajuster le solde</Heading>
         <Text size="small" className="mt-2">
-          De l&apos;argent virtuel, pour continuer à s&apos;entraîner. Cela
-          n&apos;a aucun effet en dehors de la plateforme.{" "}
+          De l’argent fictif, pour continuer à s’entraîner.{" "}
           <strong>Un montant négatif retire</strong> : « −500 » enlève 500 €.
         </Text>
         <form onSubmit={addFunds} className="mt-6 space-y-4" noValidate>
@@ -777,10 +802,9 @@ export default function WalletPage() {
                 key={v}
                 type="button"
                 onClick={() => { setFundAmount(v); setError(""); }}
-                className="rounded-[9px] px-2.5 py-1.5 text-[0.82rem] transition-colors"
-                style={{ color: "var(--cap-ink-2)", boxShadow: "inset 0 0 0 1px var(--cap-line)" }}
+                className="cap-pastille"
               >
-                {v.startsWith("-") ? `−${v.slice(1)} €` : `+${v} €`}
+                {v.startsWith("-") ? "−" : "+"}{Number(v.replace("-", "")).toLocaleString("fr-FR")} €
               </button>
             ))}
           </div>
@@ -803,13 +827,13 @@ export default function WalletPage() {
             type="button"
             onClick={retourAuDepart}
             disabled={busy}
-            className="text-[0.85rem] underline underline-offset-4 disabled:opacity-40"
+            className="text-[0.9375rem] underline underline-offset-4 disabled:opacity-40"
             style={{ color: "var(--cap-ink-2)" }}
           >
             Remettre le solde au capital de départ
           </button>
           <Text size="caption" className="mt-1.5">
-            Les positions en cours et l&apos;historique ne bougent pas, seul le solde
+            Les positions en cours et l’historique ne bougent pas, seul le solde
             revient à son point de départ.
           </Text>
         </div>
@@ -838,7 +862,7 @@ function effetNiveau(p: Position, saisie: string, quoi: "stop" | "objectif", mon
   const rappel = quoi === "stop" ? "un stop se place du côté de la perte" : "un objectif se place du côté du gain";
   if (mauvaisCote || niveau === cours) return `${d} : ${rappel}, il se déclencherait tout de suite.`;
   // Plus loin que la liquidation, ou que la barrière d'un turbo.
-  if (gain <= -coutEntree(p)) return `${d} : la position serait fermée d'office avant, avec toute la mise perdue (${money(gain)}).`;
+  if (gain <= -coutEntree(p)) return `${d} : la position serait fermée d’office avant, avec toute la mise perdue (${money(gain)}).`;
   const compris = [p.leverage > 1 && `levier ×${p.leverage.toLocaleString("fr-FR")}`, p.frais_ordre && "frais"].filter(Boolean).join(" et ");
-  return `${d}, ${gain >= 0 ? "+" : ""}${money(gain)} si ce niveau est touché${compris ? ` (${compris} compris)` : ""}.`;
+  return `${d}, ${sommeSignee(gain, money)} si ce niveau est touché${compris ? ` (${compris} compris)` : ""}.`;
 }

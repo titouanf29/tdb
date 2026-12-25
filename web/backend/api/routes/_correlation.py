@@ -9,7 +9,7 @@ On le mesure simplement : la corrélation des rendements journaliers sur les
 90 dernières séances communes. Au-dessus de 0,7 (même sens) — ou sous −0,7
 quand l'une des positions est une vente — les deux positions gagnent et
 perdent ensemble. Ce n'est pas un signal sur le marché, seulement une
-arithmétique du portefeuille : le moteur ne change pas son verdict, Nimbo le
+arithmétique du portefeuille : le moteur ne change pas son verdict, Nord le
 dit.
 """
 from __future__ import annotations

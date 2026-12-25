@@ -170,8 +170,8 @@ const lecon: LeconSerie = {
     { question: "Une bougie dépasse le plafond avec une mèche, puis clôture dans le range. Que conclure ?", options: ["Le range est fini, j'achète", "Rien : une mèche dehors n'est pas une sortie", "Il faut vendre tout de suite"], correct: 1, explanation: "On juge à la clôture. Une mèche dehors suivie d'une clôture dedans est souvent une fausse cassure : le range tient." },
   ],
   pratique: [
-    { texte: "Écrivez votre règle de range : contacts, entrée au bord, stop de l'autre côté, jamais au milieu.", href: "/strategie", bouton: "Ma stratégie" },
-    { texte: "Repérez un actif en range et placez un achat fictif près du plancher, avec un stop sous la zone.", href: "/trading", bouton: "Prendre position" },
+    { texte: "Écrivez votre règle de range : contacts, entrée au bord, stop de l'autre côté, jamais au milieu.", href: "/espace/regles", bouton: "Ma stratégie" },
+    { texte: "Repérez un actif en range et placez un achat fictif près du plancher, avec un stop sous la zone.", href: "/trading?from=lecon", bouton: "Prendre position" },
   ],
 };
 

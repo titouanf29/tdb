@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Button, FormError, Panel, Text } from "@/components/design-system";
+import { soigner } from "@/lib/cours/liens";
 import { notificationsAPI, pushAPI, type AppareilPush, type PreferencesNotif } from "@/lib/api";
 import { etatPush, type EtatPush } from "@/lib/push";
 
@@ -25,7 +26,7 @@ export function PreferencesNotifications() {
   const [appareil, setAppareil] = useState<EtatPush | null>(null);
 
   useEffect(() => {
-    notificationsAPI.preferences().then(setPrefs).catch(() => setErreur("Vos choix n'ont pas pu être chargés. Rechargez la page."));
+    notificationsAPI.preferences().then(setPrefs).catch(() => setErreur("Vos choix n’ont pas pu être chargés. Rechargez la page."));
     const lire = () => etatPush().then(setAppareil).catch(() => setAppareil("indisponible"));
     lire();
     window.addEventListener(EVT_PUSH, lire);
@@ -57,30 +58,32 @@ export function PreferencesNotifications() {
 
   return (
     <>
+    <HeuresCalmes calme={prefs.calme} onChange={(calme) => enregistrer({ ...prefs, calme }, prefs)} />
     <Panel
+      className="lg:col-span-2"
       title="Ce que vous recevez"
-      hint="Dans le site : la cloche, en haut de l'écran. Sur vos appareils : une notification sur le téléphone ou l'ordinateur, même site fermé."
+      hint="Dans le site : la cloche, en haut de l’écran. Sur vos appareils : une notification sur le téléphone ou l’ordinateur, même site fermé."
     >
       {erreur && <div className="mb-4"><FormError>{erreur}</FormError></div>}
       {appareil && appareil !== "actif" && appareil !== "non_configure" && (
         <Text size="caption" className="mb-4">
           Cet appareil ne reçoit pas encore de notifications : activez-les plus haut pour que la colonne
-          « Sur vos appareils » s&apos;applique ici.
+          « Sur vos appareils » s’applique ici.
         </Text>
       )}
 
       <div className="hidden grid-cols-[minmax(0,1fr)_7rem_7rem] items-end gap-x-4 pb-2 sm:grid">
         <span />
-        <span className="text-center text-[0.8rem] italic" style={{ color: "var(--cap-ink-3)", fontFamily: "var(--cap-font-display)" }}>Dans le site</span>
-        <span className="text-center text-[0.8rem] italic" style={{ color: "var(--cap-ink-3)", fontFamily: "var(--cap-font-display)" }}>Sur vos appareils</span>
+        <span className="text-center text-[1rem] font-semibold" style={{ color: "var(--cap-ink-3)" }}>Dans le site</span>
+        <span className="text-center text-[1rem] font-semibold" style={{ color: "var(--cap-ink-3)" }}>Sur vos appareils</span>
       </div>
 
-      <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+      <ul className="cap-lignes">
         {prefs.categories.map((c) => (
           <li key={c.id} className="grid gap-x-4 gap-y-3 py-3.5 sm:grid-cols-[minmax(0,1fr)_7rem_7rem] sm:items-center">
             <div className="min-w-0">
-              <span className="block text-[0.93rem] font-medium" style={{ color: "var(--cap-ink)" }}>{c.label}</span>
-              <Text size="caption" className="mt-0.5">{c.detail}</Text>
+              <span className="block font-bold">{c.label}</span>
+              <Text size="caption" className="mt-0.5">{soigner(c.detail)}</Text>
             </div>
             <div className="flex gap-6 sm:contents">
               <Interrupteur
@@ -104,13 +107,12 @@ export function PreferencesNotifications() {
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <Text size="caption" as="span" aria-live="polite">{enregistre ? "Enregistré : la prochaine notification suit ces choix." : ""}</Text>
         {!appareilsMuets && (
-          <button type="button" onClick={toutCouper} className="cap-lien text-[0.86rem]">
+          <button type="button" onClick={toutCouper} className="cap-lien text-[0.9375rem]">
             Couper toutes les notifications sur mes appareils
           </button>
         )}
       </div>
     </Panel>
-    <HeuresCalmes calme={prefs.calme} onChange={(calme) => enregistrer({ ...prefs, calme }, prefs)} />
     </>
   );
 }
@@ -120,24 +122,21 @@ const HEURES = Array.from({ length: 24 }, (_, h) => h);
 /** Les heures calmes : les appareils se taisent, la cloche garde tout. */
 function HeuresCalmes({ calme, onChange }: { calme: PreferencesNotif["calme"]; onChange: (c: PreferencesNotif["calme"]) => void }) {
   const enregistrer = onChange;
-  const champ = {
-    backgroundColor: "var(--cap-surface)", color: "var(--cap-ink)", boxShadow: "inset 0 0 0 1px var(--cap-line-strong)",
-  };
 
   return (
     <Panel title="Heures calmes" hint="Pendant ces heures, rien ne sonne sur vos appareils. Les notifications vous attendent dans le site.">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2 text-[0.93rem]" style={{ color: "var(--cap-ink)" }}>
+        <div className="flex flex-wrap items-center gap-2 text-[1rem]" style={{ color: "var(--cap-ink)" }}>
           <span>De</span>
           <select aria-label="Début des heures calmes" value={calme.debut} disabled={!calme.actif}
             onChange={(e) => enregistrer({ ...calme, debut: Number(e.target.value) })}
-            className="h-10 rounded-[10px] px-2.5 text-[0.93rem] disabled:opacity-50" style={champ}>
+            className="cap-champ !w-auto">
             {HEURES.map((h) => <option key={h} value={h}>{h} h</option>)}
           </select>
           <span>à</span>
           <select aria-label="Fin des heures calmes" value={calme.fin} disabled={!calme.actif}
             onChange={(e) => enregistrer({ ...calme, fin: Number(e.target.value) })}
-            className="h-10 rounded-[10px] px-2.5 text-[0.93rem] disabled:opacity-50" style={champ}>
+            className="cap-champ !w-auto">
             {HEURES.map((h) => <option key={h} value={h}>{h} h</option>)}
           </select>
           <span style={{ color: "var(--cap-ink-3)" }}>(heure de Paris)</span>
@@ -183,16 +182,16 @@ export function MesAppareils() {
   };
 
   return (
-    <Panel title="Vos appareils" hint="Ceux qui reçoivent les notifications de ce compte. Se déconnecter d'un appareil le retire aussi.">
-      <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+    <Panel title="Vos appareils" hint="Ceux qui reçoivent les notifications de ce compte. Se déconnecter d’un appareil le retire aussi.">
+      <ul className="cap-lignes">
         {liste.map((a) => (
           <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
             <div className="min-w-0">
-              <span className="block text-[0.93rem] font-medium" style={{ color: "var(--cap-ink)" }}>{a.nom}</span>
+              <span className="block font-bold">{a.nom}</span>
               <Text size="caption" className="mt-0.5">
                 Depuis le {quand(a.depuis)}.{" "}
-                {a.dernier_envoi ? `Dernière notification reçue le ${quand(a.dernier_envoi)}.` : "Aucune notification reçue pour l'instant."}
-                {a.echecs > 0 && ` ${a.echecs} envoi${a.echecs > 1 ? "s" : ""} refusé${a.echecs > 1 ? "s" : ""} récemment : si rien n'arrive, réactivez les notifications sur cet appareil.`}
+                {a.dernier_envoi ? `Dernière notification reçue le ${quand(a.dernier_envoi)}.` : "Aucune notification reçue pour l’instant."}
+                {a.echecs > 0 && ` ${a.echecs} envoi${a.echecs > 1 ? "s" : ""} refusé${a.echecs > 1 ? "s" : ""} récemment : si rien n’arrive, réactivez les notifications sur cet appareil.`}
               </Text>
             </div>
             <Button size="sm" variant="secondary" onClick={() => retirer(a.id)} disabled={retrait === a.id}>
@@ -218,15 +217,9 @@ function Interrupteur({ legende, label, checked, onChange, disabled }: {
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className="relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-        style={{ backgroundColor: checked ? "var(--cap-ocean)" : "var(--cap-surface-3)" }}
-      >
-        <span
-          className="absolute top-[3px] h-[18px] w-[18px] rounded-full transition-[left] duration-200"
-          style={{ left: checked ? "calc(100% - 21px)" : "3px", backgroundColor: "var(--cap-surface)" }}
-        />
-      </button>
-      {legende && <span className="text-[0.82rem] sm:hidden" style={{ color: "var(--cap-ink-3)" }}>{legende}</span>}
+        className="cap-interrupteur"
+      />
+      {legende && <span className="text-[0.9375rem] sm:hidden" style={{ color: "var(--cap-ink-3)" }}>{legende}</span>}
     </label>
   );
 }

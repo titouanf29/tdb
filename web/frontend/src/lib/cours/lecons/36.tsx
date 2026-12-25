@@ -113,7 +113,7 @@ const lecon: LeconSerie = {
     { question: "Quelle est la meilleure protection contre l'appel de marge ?", options: ["Prendre tout le levier", "Déposer de l'argent quand il arrive", "Un stop loss posé à l'avance, avec une taille raisonnable"], correct: 2, explanation: "Un stop coupe la perte bien avant : dans l'exemple, à 1 % de baisse, le niveau de marge est encore à 270 %." },
   ],
   pratique: [
-    { texte: "Ouvrez une position fictive de taille raisonnable, avec un stop posé avant de cliquer.", href: "/trading", bouton: "Prendre position" },
+    { texte: "Ouvrez une position fictive de taille raisonnable, avec un stop posé avant de cliquer.", href: "/trading?from=lecon", bouton: "Prendre position" },
     { texte: "Notez dans votre journal la taille, le stop et la perte maximale de chaque trade.", href: "/journal", bouton: "Ouvrir le journal" },
   ],
 };

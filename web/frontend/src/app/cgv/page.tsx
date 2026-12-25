@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ShoppingCart, ExternalLink } from "lucide-react";
-import { LegalNav, LegalSectionTitle, InfoBox, Dl } from "@/components/legal/LegalNav";
+import { Lien } from "@/components/design-system";
+import { ExternalLink } from "lucide-react";
+import { LegalEntete, LegalSommaire, LegalSectionTitle, InfoBox, Dl } from "@/components/legal/LegalNav";
 import { lireEditeur, ligneVendeur, prixTexte } from "@/lib/legal-serveur";
 
 export const metadata = {
-  title: "Conditions Générales de Vente, CaptenTDB",
+  title: { absolute: "Conditions Générales de Vente, CaptenTDB" },
   description: "Conditions générales de vente de l'abonnement Premium CaptenTDB, conformément au code de la consommation français.",
 };
 
@@ -44,25 +45,14 @@ export default async function CgvPage() {
     : <span>via la plateforme (section « Communauté » → « Contacter Admin »)</span>;
 
   return (
-    <div className="cap-legal space-y-6">
-      <LegalNav current="/cgv" />
-
-      <div className="glass-card p-8 space-y-4">
-        <div className="flex items-start gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-primary/20 flex items-center justify-center shrink-0">
-            <ShoppingCart className="w-7 h-7 text-primary" />
-          </div>
-          <div className="flex-1">
-            <div className="flex flex-wrap gap-2 mb-2">
-              <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-semibold">Code de la consommation</span>
-              <span className="px-2 py-0.5 rounded-md bg-white/10 text-muted-foreground text-xs">Version {e.cgv_version}</span>
-              <span className="px-2 py-0.5 rounded-md bg-white/10 text-muted-foreground text-xs">Octobre 2026</span>
-            </div>
-            <h1 className="text-2xl font-bold">Conditions Générales de Vente</h1>
-            <p className="text-sm text-muted-foreground mt-1">Abonnement Premium CaptenTDB</p>
-          </div>
-        </div>
-      </div>
+    <>
+      <LegalEntete
+        current="/cgv"
+        titre={<>Conditions Générales de Vente</>}
+        sous={<>Abonnement Premium CaptenTDB</>}
+        marques={[<>Code de la consommation</>, <>Version {e.cgv_version}</>, <>Octobre 2026</>]}
+      />
+      <div className="cap-legal page-legale">
 
       {!e.offre_ouverte && (
         <div className="glass-card p-6">
@@ -77,19 +67,7 @@ export default async function CgvPage() {
         </div>
       )}
 
-      <div className="glass-card p-5">
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Sommaire</p>
-        <ol className="grid grid-cols-1 sm:grid-cols-2 gap-1">
-          {TOC.map(({ id, label }, i) => (
-            <li key={id}>
-              <a href={`#${id}`} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors py-0.5">
-                <span className="text-primary/50 text-xs w-5 text-right shrink-0">{i + 1}.</span>
-                {label}
-              </a>
-            </li>
-          ))}
-        </ol>
-      </div>
+      <LegalSommaire titre={<>Sommaire</>} toc={TOC} />
 
       <div className="space-y-5 text-sm leading-relaxed">
 
@@ -291,8 +269,9 @@ export default async function CgvPage() {
         <span>·</span>
         <Link href="/politique-de-confidentialite" className="hover:text-primary hover:underline">Politique de confidentialité</Link>
         <span>·</span>
-        <Link href="/" className="hover:text-primary hover:underline">Retour à l&apos;accueil</Link>
+        <Lien href="/">Retour à l&apos;accueil</Lien>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

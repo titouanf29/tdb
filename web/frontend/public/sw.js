@@ -14,7 +14,7 @@ self.addEventListener("push", (e) => {
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
       lang: "fr",
-      data: { lien: d.lien || "/dashboard" },
+      data: { lien: d.lien || "/espace" },
     }),
     // Les pages ouvertes rechargent leur cloche tout de suite, au lieu
     // d'attendre leur prochain passage.
@@ -25,7 +25,7 @@ self.addEventListener("push", (e) => {
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const lien = (e.notification.data && e.notification.data.lien) || "/dashboard";
+  const lien = (e.notification.data && e.notification.data.lien) || "/espace";
   e.waitUntil((async () => {
     const fenetres = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const f of fenetres) {

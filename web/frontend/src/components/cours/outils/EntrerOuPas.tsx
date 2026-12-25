@@ -42,11 +42,11 @@ export function EntrerOuPas() {
 
   return (
     <div>
-      <div className="mb-3 rounded-[12px] px-4 py-3 text-[0.92rem]" style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-2)" }}>
+      <div className="mb-3 rounded-[18px] px-4 py-3 text-[0.92rem]" style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-2)" }}>
         <b style={{ color: "var(--cap-ink)" }}>Le plan :</b> euro-dollar, de 14 h à 17 h (heure de Paris) ; setup : retour sur un support et bougie qui le rejette ;
         stop juste sous le support ; 1 % au plus (20 $ sur 2 000 $) ; sortie au dernier sommet ; jamais avant une annonce forte, jamais de stop reculé.
       </div>
-      <p className="text-[0.88rem] italic" style={{ color: "var(--cap-amber-ink)", fontFamily: "var(--cap-font-display)" }}>Situation {k + 1} sur {SITUATIONS.length}</p>
+      <p className="font-semibold" style={{ color: "var(--cap-amber-ink)" }}>Situation {k + 1} sur {SITUATIONS.length}</p>
       <p className="mt-1 text-[1.02rem] leading-relaxed" style={{ color: "var(--cap-ink)" }}>{s.texte}</p>
       <div className="mt-3">
         <ChoixInd label="Votre décision" valeur={rep} onChange={repondre} desactive={rep != null}

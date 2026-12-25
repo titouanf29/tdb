@@ -21,14 +21,14 @@ function construireAlertes(d: Aujourdhui, ia: AdminAIHealth | null): Alerte[] {
   const out: Alerte[] = [];
   // La maintenance en premier : elle coupe le site pour tout le monde, et
   // c'est le réglage qu'on oublie d'avoir activé.
-  if (d.site.maintenance) out.push({ cle: "maintenance", urgent: true, titre: "Le site est en maintenance", detail: "Personne d'autre que vous ne peut entrer.", vers: "operations" });
+  if (d.site.maintenance) out.push({ cle: "maintenance", urgent: true, titre: "Le site est en maintenance", detail: "Personne d’autre que vous ne peut entrer.", vers: "operations" });
   const m = d.messages.sans_reponse;
   if (m > 0) out.push({ cle: "messages", titre: `${pluriel(m, "personne attend", "personnes attendent")} votre réponse`, detail: "Elles vous ont écrit.", vers: "support" });
   const s = d.signalements.a_traiter;
   if (s > 0) out.push({ cle: "signalements", titre: `${pluriel(s, "message signalé", "messages signalés")} dans la communauté`, detail: "À garder, à masquer ou à supprimer.", vers: "support" });
   if (d.actifs_demandes > 0) out.push({ cle: "actifs", titre: pluriel(d.actifs_demandes, "actif demandé", "actifs demandés"), detail: "Des gens cherchent un actif absent du site.", vers: "support" });
   if (d.site.erreurs_24h > 0) out.push({ cle: "erreurs", titre: `${pluriel(d.site.erreurs_24h, "erreur")} du site en 24 heures`, detail: `La dernière : ${quand(d.site.derniere_erreur)}.`, vers: "operations" });
-  if (ia && !ia.ok) out.push({ cle: "ia", titre: "L'assistant ne répond pas", detail: "À voir dans « Le site », puis « Réglages techniques ».", vers: "operations" });
+  if (ia && !ia.ok) out.push({ cle: "ia", titre: "L’assistant ne répond pas", detail: "À voir dans « Le site », puis « Réglages techniques ».", vers: "operations" });
   if (!d.site.inscriptions_ouvertes) out.push({ cle: "inscriptions", titre: "Les inscriptions sont fermées", detail: "Aucun nouveau compte ne peut être créé.", vers: "operations" });
   return out;
 }
@@ -44,9 +44,9 @@ function evolution(v: AvecAvant, avant: string): { texte: string; ton: "up" | "d
 function Nombre({ titre, valeur, note, ton = "ink" }: Readonly<{ titre: string; valeur: number; note: string; ton?: "up" | "down" | "ink" }>) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-t py-3 first:border-t-0 sm:block sm:border-t-0 sm:py-0" style={{ borderColor: "var(--cap-line)" }}>
-      <div className="text-[0.95rem]" style={{ color: "var(--cap-ink)" }}>{titre}</div>
+      <div className="text-[1rem]" style={{ color: "var(--cap-ink)" }}>{titre}</div>
       <Num className="row-span-2 text-[1.9rem] font-semibold leading-none sm:my-2 sm:block sm:text-[2.2rem]">{valeur.toLocaleString("fr-FR")}</Num>
-      <div className="text-[0.88rem]" style={{ color: ton === "ink" ? "var(--cap-ink-2)" : `var(--cap-${ton})` }}>{note}</div>
+      <div className="text-[0.9375rem]" style={{ color: ton === "ink" ? "var(--cap-ink-2)" : `var(--cap-${ton})` }}>{note}</div>
     </div>
   );
 }
@@ -56,9 +56,9 @@ function Periodes({ d }: Readonly<{ d: TroisPeriodes }>) {
     <div className="sm:grid sm:grid-cols-3 sm:gap-6">
       {/* La journée n'est pas finie : la comparer à hier en vert ou en rouge
           annoncerait chaque matin une mauvaise nouvelle. */}
-      <Nombre titre="Aujourd'hui" valeur={d.aujourdhui.n}
+      <Nombre titre="Aujourd’hui" valeur={d.aujourdhui.n}
         note={d.aujourdhui.avant == null ? "Pas encore de comparaison" : `${d.aujourdhui.avant.toLocaleString("fr-FR")} hier, sur toute la journée`} />
-      {([["7 derniers jours", d.jours_7, "les 7 jours d'avant"], ["30 derniers jours", d.jours_30, "les 30 jours d'avant"]] as const).map(([t, v, a]) => {
+      {([["7 derniers jours", d.jours_7, "les 7 jours d’avant"], ["30 derniers jours", d.jours_30, "les 30 jours d’avant"]] as const).map(([t, v, a]) => {
         const e = evolution(v, a);
         return <Nombre key={t} titre={t} valeur={v.n} note={e.texte} ton={e.ton} />;
       })}
@@ -74,22 +74,22 @@ export function Overview({ d, onGo }: Readonly<{ d: Aujourdhui | null; onGo: (se
   if (!d) return <Panel><Text size="small">Chargement…</Text></Panel>;
   const alertes = construireAlertes(d, ia);
   const recus = (v: { recus_7j: number; recus_7j_avant: number }) =>
-    `${v.recus_7j.toLocaleString("fr-FR")} en 7 jours, ${v.recus_7j_avant.toLocaleString("fr-FR")} les 7 jours d'avant`;
+    `${v.recus_7j.toLocaleString("fr-FR")} en 7 jours, ${v.recus_7j_avant.toLocaleString("fr-FR")} les 7 jours d’avant`;
 
   return (
     <div className="space-y-6">
       {alertes.length > 0 ? (
         <Panel title="À faire">
-          <ul className="-my-2 [&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+          <ul className="-my-2 cap-lignes">
             {alertes.map((a) => (
               <li key={a.cle}>
                 <button type="button" onClick={() => onGo(a.vers)} className="flex min-h-[44px] w-full items-start gap-3 py-3.5 text-left">
                   <AlertTriangle aria-hidden className="mt-0.5 h-5 w-5 shrink-0" style={{ color: a.urgent ? "var(--cap-down)" : "var(--cap-amber-ink)" }} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[1rem] font-semibold" style={{ color: "var(--cap-ink)" }}>{a.titre}</span>
-                    <span className="mt-0.5 block text-[0.9rem] leading-[1.5]" style={{ color: "var(--cap-ink-2)" }}>{a.detail}</span>
+                    <span className="mt-0.5 block text-[0.9375rem] leading-[1.5]" style={{ color: "var(--cap-ink-2)" }}>{a.detail}</span>
                   </span>
-                  <ArrowRight aria-hidden className="mt-1 h-4 w-4 shrink-0" style={{ color: "var(--cap-ink-3)" }} />
+                  <ArrowRight aria-hidden className="mt-1 h-5 w-5 shrink-0" style={{ color: "var(--cap-ink-3)" }} />
                 </button>
               </li>
             ))}
@@ -99,12 +99,12 @@ export function Overview({ d, onGo }: Readonly<{ d: Aujourdhui | null; onGo: (se
         <Panel>
           <p className="flex items-center gap-2.5 text-[1rem]" style={{ color: "var(--cap-ink)" }}>
             <Check aria-hidden className="h-5 w-5 shrink-0" style={{ color: "var(--cap-up)" }} />
-            Rien à faire : personne n&apos;attend de réponse, et le site est ouvert.
+            Rien à faire : personne n’attend de réponse, et le site est ouvert.
           </p>
         </Panel>
       )}
 
-      <Panel title="Qui est venu" hint={d.mesure_depuis ? `Les personnes ayant un compte, sans l'équipe. Compté depuis le ${leJour(d.mesure_depuis)}.` : "Les personnes ayant un compte, sans l'équipe."}>
+      <Panel title="Qui est venu" hint={d.mesure_depuis ? `Les personnes ayant un compte, sans l’équipe. Compté depuis le ${leJour(d.mesure_depuis)}.` : "Les personnes ayant un compte, sans l’équipe."}>
         <Periodes d={d.venus} />
       </Panel>
       <Panel title="Nouveaux comptes" hint={`${pluriel(d.comptes, "compte")} en tout.`}>
@@ -129,8 +129,8 @@ export function Overview({ d, onGo }: Readonly<{ d: Aujourdhui | null; onGo: (se
           ] as const).map(([bien, oui, non]) => {
             const Icone = bien ? Check : AlertTriangle;
             return (
-              <li key={oui} className="flex items-center gap-2.5 text-[0.95rem]" style={{ color: "var(--cap-ink)" }}>
-                <Icone aria-hidden className="h-4 w-4 shrink-0" style={{ color: bien ? "var(--cap-up)" : "var(--cap-amber-ink)" }} />
+              <li key={oui} className="flex items-center gap-2.5 text-[1rem]" style={{ color: "var(--cap-ink)" }}>
+                <Icone aria-hidden className="h-5 w-5 shrink-0" style={{ color: bien ? "var(--cap-up)" : "var(--cap-amber-ink)" }} />
                 {bien ? oui : non}
               </li>
             );

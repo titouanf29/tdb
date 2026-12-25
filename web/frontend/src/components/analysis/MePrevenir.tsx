@@ -9,7 +9,7 @@ import { alertsAPI, type PriceAlert } from "@/lib/api";
 import { etatPush } from "@/lib/push";
 
 /**
- * « Me prévenir à un prix », sous l'avis de Nimbo.
+ * « Me prévenir à un prix », sous l'avis de Nord.
  *
  * Le serveur surveillait déjà les alertes toutes les trois minutes, même site
  * fermé, et la notification était prête : il manquait le bouton pour en
@@ -79,7 +79,7 @@ export function MePrevenir({ symbol, nom, cours, assetPrice, reperes }: {
       setSaisie(""); setNote("");
       charger();
     } catch (err) {
-      setErreur(err instanceof Error ? err.message : "L'alerte n'a pas pu être créée. Réessayez dans un instant.");
+      setErreur(err instanceof Error ? err.message : "L’alerte n’a pas pu être créée. Réessayez dans un instant.");
     } finally { setOccupe(false); }
   };
 
@@ -90,7 +90,7 @@ export function MePrevenir({ symbol, nom, cours, assetPrice, reperes }: {
 
   const sensTexte = (d: "above" | "below") => (d === "above" ? "au-dessus de" : "en dessous de");
   const champ = {
-    backgroundColor: "var(--cap-bg)", color: "var(--cap-ink)", boxShadow: "inset 0 0 0 1px var(--cap-line-strong)",
+    backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink)",
   };
 
   return (
@@ -101,21 +101,20 @@ export function MePrevenir({ symbol, nom, cours, assetPrice, reperes }: {
           onClick={() => setOuvert((v) => !v)}
           aria-expanded={ouvert}
           aria-controls="me-prevenir"
-          className="inline-flex min-h-[44px] items-center gap-2 text-[0.95rem] font-medium underline decoration-[color:var(--cap-ambre)] decoration-2 underline-offset-[6px]"
-          style={{ color: "var(--cap-ink)" }}
+          className="cap-lien inline-flex min-h-[44px] items-center gap-2"
         >
-          <BellPlus className="h-4 w-4" aria-hidden style={{ color: "var(--cap-ocean)" }} />
+          <BellPlus className="h-5 w-5" aria-hidden />
           Me prévenir à un prix
         </button>
         {miennes.length > 0 && (
           <ul className="flex flex-wrap gap-2" aria-label={`Vos alertes sur ${nom}`}>
             {miennes.map((a) => (
-              <li key={a.id} className="inline-flex items-center gap-1 rounded-full py-1 pl-3 pr-1 text-[0.82rem]"
-                style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-2)" }}>
+              <li key={a.id} className="inline-flex items-center gap-1 rounded-full py-1 pl-3 pr-1 text-[0.9375rem]"
+                style={{ backgroundColor: "var(--cap-surface)", color: "var(--cap-ink-2)" }}>
                 {a.direction === "above" ? "Au-dessus de" : "En dessous de"} <span className="cap-num" style={{ color: "var(--cap-ink)" }}>{assetPrice(a.target)}</span>
-                <button type="button" onClick={() => supprimer(a)} aria-label={`Supprimer l'alerte ${sensTexte(a.direction)} ${assetPrice(a.target)}`}
-                  className="flex h-7 w-7 items-center justify-center rounded-full transition-colors hover:bg-[color:var(--cap-surface-3)]">
-                  <X className="h-3.5 w-3.5" />
+                <button type="button" onClick={() => supprimer(a)} aria-label={`Supprimer l’alerte ${sensTexte(a.direction)} ${assetPrice(a.target)}`}
+                  className="cap-icone">
+                  <X className="h-5 w-5" />
                 </button>
               </li>
             ))}
@@ -134,15 +133,15 @@ export function MePrevenir({ symbol, nom, cours, assetPrice, reperes }: {
             className="overflow-hidden"
           >
             {cree ? (
-              <div className="mt-3 rounded-[12px] px-4 py-3.5" style={{ backgroundColor: "var(--cap-surface-2)" }} role="status">
-                <p className="text-[0.95rem] font-medium" style={{ color: "var(--cap-ink)" }}>
-                  C&apos;est noté : je vous préviens quand {nom} passera {sensTexte(cree.direction)} {assetPrice(cree.target)}.
+              <div className="mt-3 cap-encart !bg-[color:var(--cap-surface)]" role="status">
+                <p className="font-bold" style={{ color: "var(--cap-ink)" }}>
+                  C’est noté : vous serez prévenu quand {nom} passera {sensTexte(cree.direction)} {assetPrice(cree.target)}.
                 </p>
                 <Text size="small" className="mt-1">
-                  Je vérifie le cours toutes les trois minutes, même quand le site est fermé.
+                  Le cours est vérifié toutes les trois minutes, même quand le site est fermé.
                   {!pushActif && <> Pour être prévenu sur votre téléphone, <Link href="/settings?section=notifications" className="cap-lien">activez les notifications</Link>.</>}
                 </Text>
-                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[0.88rem]">
+                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[0.9375rem]">
                   <button type="button" onClick={() => setCree(null)} className="cap-lien">Créer une autre alerte</button>
                   <Link href="/settings?section=notifications" className="cap-lien">Gérer mes alertes</Link>
                 </div>
@@ -157,13 +156,8 @@ export function MePrevenir({ symbol, nom, cours, assetPrice, reperes }: {
                         <button key={r.libelle} type="button"
                           onClick={() => setSaisie(String(Number(r.prix.toPrecision(8))).replace(".", ","))}
                           aria-pressed={actif}
-                          className="rounded-[10px] px-3 py-2 text-left text-[0.85rem] transition-colors"
-                          style={{
-                            backgroundColor: actif ? "var(--cap-surface-2)" : "transparent",
-                            boxShadow: `inset 0 0 0 1px ${actif ? "var(--cap-ocean)" : "var(--cap-line-strong)"}`,
-                            color: "var(--cap-ink)",
-                          }}>
-                          <span style={{ color: "var(--cap-ink-3)" }}>{r.libelle}</span>{" "}
+                          className="cap-pastille">
+                          {r.libelle}{" "}
                           <span className="cap-num font-medium">{assetPrice(r.prix)}</span>
                         </button>
                       );
@@ -171,7 +165,7 @@ export function MePrevenir({ symbol, nom, cours, assetPrice, reperes }: {
                   </div>
                 )}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                  <label className="flex min-w-0 flex-col gap-1 text-[0.85rem]" style={{ color: "var(--cap-ink-2)" }}>
+                  <label className="flex min-w-0 flex-col gap-1 text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>
                     Prix
                     <input
                       id={`alerte-prix-${symbol}`}
@@ -179,11 +173,10 @@ export function MePrevenir({ symbol, nom, cours, assetPrice, reperes }: {
                       value={saisie}
                       onChange={(e) => setSaisie(e.target.value)}
                       placeholder={assetPrice(cours).replace(/[^\d,.\s ]/g, "").trim()}
-                      className="h-11 w-full rounded-[10px] px-3 sm:w-40 text-[0.95rem] outline-none focus:shadow-[inset_0_0_0_2px_var(--cap-ocean)]"
-                      style={champ}
+                      className="cap-champ sm:!w-44"
                     />
                   </label>
-                  <label className="flex min-w-0 flex-1 flex-col gap-1 text-[0.85rem]" style={{ color: "var(--cap-ink-2)" }}>
+                  <label className="flex min-w-0 flex-1 flex-col gap-1 text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>
                     Pourquoi (facultatif)
                     <input
                       id={`alerte-note-${symbol}`}
@@ -191,15 +184,14 @@ export function MePrevenir({ symbol, nom, cours, assetPrice, reperes }: {
                       maxLength={140}
                       onChange={(e) => setNote(e.target.value)}
                       placeholder="Cassure de la résistance, entrée possible…"
-                      className="h-11 w-full min-w-0 rounded-[10px] px-3 text-[0.95rem] outline-none focus:shadow-[inset_0_0_0_2px_var(--cap-ocean)]"
-                      style={champ}
+                      className="cap-champ"
                     />
                   </label>
-                  <Button type="submit" size="md" disabled={occupe} className="w-full sm:w-auto">{occupe ? "Création…" : "Créer l'alerte"}</Button>
+                  <Button type="submit" size="md" disabled={occupe} className="w-full sm:w-auto">{occupe ? "Création…" : "Créer l’alerte"}</Button>
                 </div>
-                <p className="text-[0.82rem] leading-relaxed" style={{ color: "var(--cap-ink-3)" }} aria-live="polite">
+                <p className="text-[0.9375rem] leading-relaxed" style={{ color: "var(--cap-ink-3)" }} aria-live="polite">
                   {sens && ecart != null
-                    ? <>Je vous préviendrai quand {nom} passera {sensTexte(sens)} {assetPrice(prix!)}, à {Math.abs(ecart).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} % {ecart > 0 ? "au-dessus" : "en dessous"} du cours actuel ({assetPrice(cours)}).</>
+                    ? <>Vous serez prévenu quand {nom} passera {sensTexte(sens)} {assetPrice(prix!)}, à {Math.abs(ecart).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} % {ecart > 0 ? "au-dessus" : "en dessous"} du cours actuel ({assetPrice(cours)}).</>
                     : <>Choisissez un prix proposé ou tapez le vôtre. Le cours actuel est de {assetPrice(cours)}.</>}
                 </p>
                 {erreur && <FormError>{erreur}</FormError>}

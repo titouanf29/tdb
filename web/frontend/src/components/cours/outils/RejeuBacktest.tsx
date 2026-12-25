@@ -105,7 +105,7 @@ export function RejeuBacktest({ bougies, zoneBas, zoneHaut, depart = 5, stop = 2
 
   return (
     <div>
-      <div className="mb-3 rounded-[12px] px-4 py-3 text-[0.93rem] leading-relaxed" style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-2)" }}>
+      <div className="mb-3 rounded-[18px] px-4 py-3 text-[0.93rem] leading-relaxed" style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-2)" }}>
         <p className="mb-1 italic" style={{ fontFamily: "var(--cap-font-display)", color: "var(--cap-amber-ink)" }}>Mes règles, écrites avant de regarder</p>
         <ol className="list-decimal space-y-0.5 pl-5">
           <li><b style={{ color: "var(--cap-ink)" }}>Setup</b> : une bougie touche la zone de support ({fmt(zoneBas, 4)} à {fmt(zoneHaut, 4)}) et <b style={{ color: "var(--cap-ink)" }}>clôture au-dessus de {fmt(zoneHaut, 4)}</b>. J'achète à sa clôture.</li>
@@ -125,7 +125,7 @@ export function RejeuBacktest({ bougies, zoneBas, zoneHaut, depart = 5, stop = 2
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <BoutonTenir onClick={() => avancer(1)} disabled={fini}>Une bougie de plus</BoutonTenir>
         <button type="button" onClick={acheter} disabled={fini || !!ouverte}
-          className="inline-flex min-h-11 items-center rounded-[10px] px-4 text-[0.95rem] font-semibold disabled:opacity-40"
+          className="inline-flex min-h-11 items-center rounded-[16px] px-4 text-[0.95rem] font-semibold disabled:opacity-40"
           style={{ color: "var(--cap-up)", boxShadow: "inset 0 0 0 1.5px var(--cap-up)" }}>
           Acheter (setup)
         </button>

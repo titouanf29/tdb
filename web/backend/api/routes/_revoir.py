@@ -1,4 +1,4 @@
-"""Quand Nimbo ne propose rien : quand revenir voir.
+"""Quand Nord ne propose rien : quand revenir voir.
 
 « Je ne propose pas de position » ne suffit pas. La personne veut savoir si
 c'est une affaire de minutes, d'heures, ou si cet actif ne se prêtera pas à
@@ -89,8 +89,8 @@ def quand_revenir(blocage: Optional[str], timeframe: str, symbol: str,
     b = blocage
 
     if b.startswith("Intraday"):
-        return {"texte": "Rien à attendre ici : en intraday, Nimbo ne propose pas de position. "
-                         "Passez en Swing, c'est l'horizon où ses signaux ont gagné.", "a": None}
+        return {"texte": "Rien à attendre ici : sur des mouvements aussi courts, les frais mangent le gain. "
+                         "L'horizon Swing est celui où les signaux mesurés ont gagné.", "a": None}
 
     if (b.startswith("Ce plan a déjà perdu") or "liquidit" in b.lower() or b.startswith("Confiance des données")
             or b.startswith("Seulement") or "qualit" in b.lower() or "source" in b.lower()):
@@ -117,7 +117,7 @@ def quand_revenir(blocage: Optional[str], timeframe: str, symbol: str,
         c = _prochaine_bougie(timeframe, s, t)
         quand, a = _dire(c, t), c.astimezone(timezone.utc).isoformat()
     if b.startswith("Score bas"):
-        return {"texte": "Nimbo ne vend pas à découvert sur ce signal : mesurées, ces ventes ont perdu. "
+        return {"texte": "Pas de vente à découvert sur ce signal : mesurées, ces ventes ont perdu. "
                          f"Le score se relit à chaque bougie {unite} : revenez {quand}.", "a": a}
     return {"texte": f"La configuration se relit à chaque nouvelle bougie {unite} : revenez {quand}"
                      f"{', à sa clôture' if a else ''}.", "a": a}

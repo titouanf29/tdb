@@ -36,7 +36,7 @@ export function Choice<T extends string>({
   name: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={name} className="space-y-2">
+    <div role="radiogroup" aria-label={name} className="-mx-2 space-y-1.5">
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -46,31 +46,12 @@ export function Choice<T extends string>({
             aria-checked={active}
             disabled={disabled}
             onClick={() => onChange(o.value)}
-            className="flex w-full items-start gap-3 rounded-[12px] p-3.5 text-left transition-colors disabled:opacity-50"
-            style={{
-              backgroundColor: active ? "var(--cap-surface-2)" : "transparent",
-              boxShadow: active
-                ? "inset 0 0 0 1px var(--cap-ocean)"
-                : "inset 0 0 0 1px var(--cap-line)",
-            }}
+            className="cap-choix"
           >
-            <span
-              aria-hidden
-              className="mt-[0.15em] flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full"
-              style={{
-                backgroundColor: active ? "var(--cap-ocean)" : "transparent",
-                boxShadow: active ? "none" : "inset 0 0 0 1px var(--cap-line-strong)",
-              }}
-            >
-              {active && <Check className="h-3 w-3" style={{ color: "var(--cap-surface)" }} />}
-            </span>
+            <span aria-hidden className="cap-rond">{active && <Check className="h-4 w-4" strokeWidth={3.5} />}</span>
             <span className="min-w-0">
-              <span className="block text-[0.93rem] font-medium" style={{ color: "var(--cap-ink)" }}>
-                {o.label}
-              </span>
-              <span className="mt-0.5 block text-[0.8rem] leading-snug" style={{ color: "var(--cap-ink-3)" }}>
-                {o.detail}
-              </span>
+              <span className="nom">{o.label}</span>
+              <span className="suite">{o.detail}</span>
             </span>
           </button>
         );
@@ -102,10 +83,10 @@ export function Toggle({
   return (
     <div className="flex items-start justify-between gap-5 py-1">
       <div className="min-w-0">
-        <span className="block text-[0.93rem] font-medium" style={{ color: "var(--cap-ink)" }}>
+        <span className="block font-bold">
           {label}
         </span>
-        <Text size="caption" className="mt-1">{detail}</Text>
+        <Text size="small" className="mt-1">{detail}</Text>
       </div>
       <button
         role="switch"
@@ -113,19 +94,8 @@ export function Toggle({
         aria-label={label}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50"
-        style={{
-          backgroundColor: checked ? "var(--cap-ocean)" : "var(--cap-surface-3)",
-        }}
-      >
-        <span
-          className="absolute top-[3px] h-[18px] w-[18px] rounded-full transition-[left] duration-200"
-          style={{
-            left: checked ? "calc(100% - 21px)" : "3px",
-            backgroundColor: "var(--cap-surface)",
-          }}
-        />
-      </button>
+        className="cap-interrupteur"
+      />
     </div>
   );
 }

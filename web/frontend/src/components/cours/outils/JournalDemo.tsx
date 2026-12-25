@@ -9,7 +9,7 @@ import { BoutonInd, ChoixInd, LectureInd, LienInd, RecommencerInd, nf } from "./
  * calcule tout seul. Puis relire une semaine entière et trouver l'erreur qui
  * revient. Rien n'est enregistré.
  */
-const champ = "w-full rounded-[10px] px-3 py-2.5 text-[1rem] outline-none focus:ring-2";
+const champ = "w-full rounded-[16px] px-3 py-2.5 text-[1rem] outline-none focus:ring-2";
 const styleChamp = { backgroundColor: "var(--cap-surface)", color: "var(--cap-ink)", boxShadow: "inset 0 0 0 1px var(--cap-line-strong)", ["--tw-ring-color" as string]: "var(--cap-ambre)" };
 
 function Etiquette({ htmlFor, children }: { htmlFor: string; children: React.ReactNode }) {
@@ -81,7 +81,7 @@ export function FicheJournal({ compte = 2000 }: { compte?: number }) {
         </form>
       ) : (
         <div>
-          <div className="rounded-[12px] px-5 py-4" style={{ backgroundColor: "var(--cap-surface-2)" }}>
+          <div className="rounded-[18px] px-5 py-4" style={{ backgroundColor: "var(--cap-surface-2)" }}>
             <p className="text-[1.1rem] font-semibold" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>
               {sens === "achat" ? "Achat" : "Vente"} {actif || "(actif ?)"}
             </p>

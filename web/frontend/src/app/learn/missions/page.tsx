@@ -2,11 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Check } from "lucide-react";
+import { typo } from "@/lib/typo";
 import { missionsAPI, type Mission, type UserProgress } from "@/lib/api";
-import {
-  CloudCurtain, EmptyState, Heading, Num, Panel, Progress, SegmentedControl,
-  Text, WeatherBackdrop, useAnimationsEnabled,
-} from "@/components/design-system";
+import { Attente, Bande, EmptyState, Panel, Progress, SegmentedControl, Num, Text } from "@/components/design-system";
 
 /**
  * Missions — short objectives that turn reading into practice.
@@ -24,7 +22,6 @@ import {
 type Filter = "todo" | "done" | "all";
 
 export default function MissionsPage() {
-  const [animOn] = useAnimationsEnabled();
   const [missions, setMissions] = useState<Mission[]>([]);
   const [progress, setProgress] = useState<UserProgress | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,44 +49,36 @@ export default function MissionsPage() {
 
   const done = missions.filter((m) => m.status === "completed").length;
 
-  if (loading) return <CloudCurtain active label="Chargement de vos missions" />;
+  if (loading) return <Attente label="Chargement de vos missions" />;
 
   return (
     <>
-      <WeatherBackdrop condition="fair" enabled={animOn} />
 
-      <div className="relative space-y-8">
-        <header className="pt-2">
-          <Heading level={1}>Missions</Heading>
-          <Text className="mt-2.5 max-w-[36rem]">
-            Des objectifs courts, faits pour être terminés en une séance. Rien
-            n&apos;est obligatoire, rien n&apos;expire.
-          </Text>
-        </header>
-
+      <Bande titre="Missions" sous="Des objectifs courts, à terminer en une séance. Rien n’est obligatoire, rien n’expire." />
+      <div className="relative space-y-6">
         {progress && (
           <Panel title="Où vous en êtes">
             <div className="flex flex-wrap items-end gap-x-12 gap-y-6">
               <div>
-                <Num className="text-[1.9rem] font-medium leading-none">
+                <Num className="text-[2.25rem] font-extrabold leading-none">
                   Niveau {progress.level}
                 </Num>
                 <Text size="caption" className="mt-2">
-                  {progress.xp} points d&apos;expérience
+                  {progress.xp} points d’expérience
                 </Text>
               </div>
               <div>
-                <Num className="text-[1.3rem] font-medium leading-none">
+                <Num className="text-[1.5rem] font-bold leading-none">
                   {done} / {missions.length}
                 </Num>
                 <Text size="caption" className="mt-2">missions terminées</Text>
               </div>
               {progress.streak_days > 0 && (
                 <div>
-                  <Num className="text-[1.3rem] font-medium leading-none">
-                    {progress.streak_days} j
+                  <Num className="text-[1.5rem] font-bold leading-none">
+                    {progress.streak_days}
                   </Num>
-                  <Text size="caption" className="mt-2">jours consécutifs</Text>
+                  <Text size="caption" className="mt-2">{progress.streak_days > 1 ? "jours de suite" : "jour de suite"}</Text>
                 </div>
               )}
             </div>
@@ -129,7 +118,7 @@ export default function MissionsPage() {
         >
           {shown.length === 0 ? (
             <EmptyState
-              title={filter === "done" ? "Aucune mission terminée" : "Rien à faire pour l'instant"}
+              title={filter === "done" ? "Aucune mission terminée" : "Tout est fait pour l’instant"}
               description={
                 filter === "done"
                   ? "Elles apparaîtront ici au fur et à mesure."
@@ -137,7 +126,7 @@ export default function MissionsPage() {
               }
             />
           ) : (
-            <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+            <ul className="cap-lignes">
               {shown.map((m) => (
                 <MissionRow key={m.id} mission={m} />
               ))}
@@ -157,28 +146,28 @@ function MissionRow({ mission: m }: { mission: Mission }) {
     <li className="flex items-start gap-4 py-4 first:pt-0 last:pb-0">
       <span
         aria-hidden
-        className="mt-[3px] flex h-[20px] w-[20px] shrink-0 items-center justify-center rounded-full"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
         style={{
-          backgroundColor: completed ? "var(--cap-ocean)" : "transparent",
-          boxShadow: completed ? "none" : "inset 0 0 0 1.5px var(--cap-line-strong)",
+          backgroundColor: completed ? "var(--petrole-3)" : "transparent",
+          boxShadow: completed ? "none" : "inset 0 0 0 2px var(--cap-ink-4)",
         }}
       >
-        {completed && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
+        {completed && <Check className="h-5 w-5 text-white" strokeWidth={3} />}
       </span>
 
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-4">
           <span
-            className="text-[0.95rem] font-medium"
+            className="font-bold"
             style={{
               color: completed ? "var(--cap-ink-3)" : "var(--cap-ink)",
               textDecoration: completed ? "line-through" : undefined,
             }}
           >
-            {m.title}
+            {typo(m.title)}
           </span>
-          <Num tone="muted" className="shrink-0 text-[0.8rem]">
-            +{m.xp}
+          <Num tone="muted" className="shrink-0 text-[0.9375rem]">
+            +{m.xp} XP
           </Num>
         </div>
 

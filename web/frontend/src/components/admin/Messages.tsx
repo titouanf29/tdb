@@ -31,7 +31,7 @@ export function Messages({ avec, onOuvrir, onFiche, onChange }: Readonly<{
       const d = await adminAPI.boite(filtre, q.trim());
       if (moi === demande.current) { setLignes(d.conversations); setErreur(""); }
     } catch (e) {
-      if (moi === demande.current) setErreur(e instanceof Error ? e.message : "Les messages n'ont pas pu être chargés.");
+      if (moi === demande.current) setErreur(e instanceof Error ? e.message : "Les messages n’ont pas pu être chargés.");
     }
   }, [filtre, q]);
 
@@ -46,9 +46,9 @@ export function Messages({ avec, onOuvrir, onFiche, onChange }: Readonly<{
       <div className={avec ? "hidden xl:block" : ""}>
         <Panel title="Messages">
           <div className="relative">
-            <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2" style={{ color: "var(--cap-ink-2)" }} />
+            <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2" style={{ color: "var(--cap-ink-2)" }} />
             <input type="search" aria-label="Chercher dans les messages" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Un nom ou un mot"
-              className="h-12 w-full rounded-[10px] pl-10 pr-3.5 text-[1rem] placeholder:text-[color:var(--cap-ink-2)]" style={zoneTexte} />
+              className="h-12 w-full rounded-[18px] pl-10 pr-3.5 text-[1rem] placeholder:text-[color:var(--cap-ink-2)]" style={zoneTexte} />
           </div>
           <SegmentedControl className="mt-3" aria-label="Quels messages" value={filtre} onChange={setFiltre}
             options={[{ value: "toutes", label: "Tous" }, { value: "sans_reponse", label: "Sans réponse" }]} />
@@ -56,24 +56,24 @@ export function Messages({ avec, onOuvrir, onFiche, onChange }: Readonly<{
             {erreur ? <FormError>{erreur}</FormError>
               : !lignes ? <Text size="small">Chargement…</Text>
               : lignes.length === 0 ? (
-                <EmptyState title={q ? "Rien trouvé" : filtre === "sans_reponse" ? "Personne n'attend" : "Aucun message"}
-                  description={q ? "Essayez un autre mot." : "Pour écrire à quelqu'un, ouvrez sa fiche dans « Comptes »."} />
+                <EmptyState title={q ? "Rien trouvé" : filtre === "sans_reponse" ? "Personne n’attend" : "Aucun message"}
+                  description={q ? "Essayez un autre mot." : "Pour écrire à quelqu’un, ouvrez sa fiche dans « Comptes »."} />
               ) : (
-                <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+                <ul className="cap-lignes">
                   {lignes.map((c) => (
                     <li key={c.user_id}>
                       <button type="button" onClick={() => onOuvrir(c.user_id)} aria-current={c.user_id === avec ? "true" : undefined}
-                        className="block w-full rounded-[8px] px-2 py-3 text-left transition-colors hover:bg-[color:var(--cap-surface-2)]"
+                        className="block w-full rounded-[18px] px-3 py-3 text-left transition-colors hover:bg-[color:var(--cap-surface-2)]"
                         style={{ backgroundColor: c.user_id === avec ? "var(--cap-surface-2)" : undefined }}>
                         <span className="flex items-baseline justify-between gap-3">
                           <span className="truncate text-[1rem] font-semibold" style={{ color: "var(--cap-ink)" }}>{c.prenom || c.email}</span>
-                          <span className="shrink-0 text-[0.85rem]" style={{ color: "var(--cap-ink-2)" }}>{depuis(c.dernier.le)}</span>
+                          <span className="shrink-0 text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>{depuis(c.dernier.le)}</span>
                         </span>
-                        <span className="mt-0.5 block truncate text-[0.92rem]" style={{ color: "var(--cap-ink-2)" }}>
+                        <span className="mt-0.5 block truncate text-[1rem]" style={{ color: "var(--cap-ink-2)" }}>
                           {c.dernier.de === "equipe" ? "Vous : " : ""}{c.dernier.texte}
                         </span>
                         {(c.attend || c.suspendu) && (
-                          <span className="mt-1 flex items-center gap-2 text-[0.85rem] font-semibold" style={{ color: "var(--cap-amber-ink)" }}>
+                          <span className="mt-1 flex items-center gap-2 text-[0.9375rem] font-semibold" style={{ color: "var(--cap-amber-ink)" }}>
                             {c.attend && <><span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--cap-ambre)" }} />Attend votre réponse</>}
                             {c.suspendu && <span style={{ color: "var(--cap-down)" }}>Compte suspendu</span>}
                           </span>
@@ -90,7 +90,7 @@ export function Messages({ avec, onOuvrir, onFiche, onChange }: Readonly<{
       {avec ? (
         <Fil key={avec} id={avec} onRetour={() => onOuvrir(null)} onFiche={onFiche} onChange={() => { charger(); onChange(); }} />
       ) : (
-        <div className="hidden xl:block"><Panel><EmptyState title="Choisissez une personne" description="Votre conversation s'affichera ici." /></Panel></div>
+        <div className="hidden xl:block"><Panel><EmptyState title="Choisissez une personne" description="Votre conversation s’affichera ici." /></Panel></div>
       )}
     </div>
   );
@@ -123,7 +123,7 @@ function Fil({ id, onRetour, onFiche, onChange }: Readonly<{ id: number; onRetou
   const faire = async (geste: () => Promise<unknown>) => {
     setOccupe(true); setErreur("");
     try { await geste(); await charger(); onChange(); return true; }
-    catch (e) { setErreur(e instanceof Error ? e.message : "Cela n'a pas abouti. Réessayez."); return false; }
+    catch (e) { setErreur(e instanceof Error ? e.message : "Cela n’a pas abouti. Réessayez."); return false; }
     finally { setOccupe(false); }
   };
   const envoyer = async (e: React.FormEvent) => {
@@ -135,8 +135,8 @@ function Fil({ id, onRetour, onFiche, onChange }: Readonly<{ id: number; onRetou
   const p = fil?.personne, qui = p?.prenom || p?.email || "";
   return (
     <div>
-      <button type="button" onClick={onRetour} className="mb-2 flex min-h-[44px] items-center gap-2 text-[0.95rem] font-semibold xl:hidden" style={{ color: "var(--cap-ink)" }}>
-        <ArrowLeft aria-hidden className="h-4 w-4" />Tous les messages
+      <button type="button" onClick={onRetour} className="mb-2 flex min-h-[44px] items-center gap-2 text-[1rem] font-semibold xl:hidden" style={{ color: "var(--cap-ink)" }}>
+        <ArrowLeft aria-hidden className="h-5 w-5" />Tous les messages
       </button>
       <Panel title={qui || "Conversation"} hint={p ? `${p.email}. Dernière venue : ${depuis(p.vu_le)}.${p.suspendu ? " Compte suspendu." : ""}` : undefined}>
         {!fil ? (erreur ? <FormError>{erreur}</FormError> : <Text size="small">Chargement…</Text>) : (
@@ -145,18 +145,18 @@ function Fil({ id, onRetour, onFiche, onChange }: Readonly<{ id: number; onRetou
               <div ref={boite} role="region" aria-label={`Messages avec ${qui}`} tabIndex={0} className="max-h-[55vh] space-y-6 overflow-y-auto pr-1">
                 {conversations.map((c) => (
                   <section key={c.id}>
-                    <h3 className="text-[0.95rem] font-semibold" style={{ color: "var(--cap-ink)" }}>
+                    <h3 className="text-[1rem] font-semibold" style={{ color: "var(--cap-ink)" }}>
                       {c.sujet}{c.etat === "fermee" && <span className="font-normal" style={{ color: "var(--cap-ink-2)" }}>, réglé</span>}
                     </h3>
                     <ol className="mt-3 flex flex-col gap-4">
                       {c.messages.map((m) => (
                         <li key={m.id} className={m.de === "equipe" ? "self-end" : "self-start"} style={{ maxWidth: "min(34rem, 90%)" }}>
-                          <p className={`text-[0.85rem] ${m.de === "equipe" ? "text-right" : ""}`} style={{ color: "var(--cap-ink-2)" }}>
+                          <p className={`text-[0.9375rem] ${m.de === "equipe" ? "text-right" : ""}`} style={{ color: "var(--cap-ink-2)" }}>
                             {m.de === "equipe" ? "Vous" : qui}, {quand(m.le)}
                           </p>
-                          <div className="mt-1 whitespace-pre-wrap break-words rounded-[14px] px-4 py-3 text-[1rem] leading-[1.55]"
+                          <div className="mt-1 whitespace-pre-wrap break-words rounded-[18px] px-4 py-3 text-[1rem] leading-[1.55]"
                             style={{ color: "var(--cap-ink)", backgroundColor: m.de === "equipe" ? "var(--cap-surface-2)" : "var(--cap-surface)",
-                              boxShadow: m.de === "equipe" ? undefined : "inset 3px 0 0 var(--cap-ambre), inset 0 0 0 1px var(--cap-line-strong)" }}>
+                              border: 0 }}>
                             {m.texte}
                           </div>
                         </li>
@@ -177,7 +177,7 @@ function Fil({ id, onRetour, onFiche, onChange }: Readonly<{ id: number; onRetou
               {erreur && <FormError>{erreur}</FormError>}
               <div className="flex flex-wrap gap-2.5">
                 <Button type="submit" disabled={occupe || !texte.trim()}>{occupe ? "Un instant…" : "Envoyer"}</Button>
-                {ouverte && <Button variant="secondary" disabled={occupe} onClick={() => faire(() => adminAPI.regler(id))}>C&apos;est réglé</Button>}
+                {ouverte && <Button variant="secondary" disabled={occupe} onClick={() => faire(() => adminAPI.regler(id))}>C’est réglé</Button>}
                 <Button variant="secondary" onClick={() => onFiche(id)}>Voir sa fiche</Button>
               </div>
             </form>

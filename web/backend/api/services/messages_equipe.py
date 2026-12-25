@@ -1,7 +1,7 @@
 """Les messages entre une personne et l'équipe.
 
 Un seul endroit pour écrire, lire et compter, que la demande vienne de la
-nouvelle façade, de l'ancien écran « Mes demandes » ou de l'administration.
+nouvelle façade, de l'espace ou de l'administration.
 Les tables sont celles du support (`admin_tickets`, une conversation, et
 `admin_ticket_messages`), avec une colonne de plus : `lu_personne`, le numéro
 du dernier message que la personne a vu.
@@ -245,8 +245,8 @@ async def marquer_lu(uid: int, ticket_id: int, jusqu_a: int | None = None) -> No
                         (dernier, ticket_id, dernier))
     # La cloche suit : l'annonce de cette réponse n'a plus rien à annoncer.
     await execute_write(
-        "UPDATE user_notifications SET is_read = 1 WHERE user_id = ? AND type = 'ticket_reply' AND link = ?",
-        (uid, f"/support?ticket={ticket_id}"))
+        "UPDATE user_notifications SET is_read = 1 WHERE user_id = ? AND type = 'ticket_reply' AND link IN (?, ?)",
+        (uid, f"/espace/equipe/{ticket_id}", f"/support?ticket={ticket_id}"))  # la seconde : l'adresse d'avant
 
 
 # ── Côté équipe ──────────────────────────────────────────────────────────────
@@ -260,7 +260,7 @@ async def ecrire_a(admin_id: int, uid: int, texte: str, sujet: str | None = None
     ticket, neuf = await _ecrire(uid, admin_id, texte, sujet, ticket_id, equipe=True)
     if neuf:
         await notifier(uid, "ticket_reply", "L'équipe vous a écrit", f"À propos de : {ticket['subject']}",
-                       f"/support?ticket={ticket['id']}")
+                       f"/espace/equipe/{ticket['id']}")
     return await _un_fil(ticket["id"])
 
 

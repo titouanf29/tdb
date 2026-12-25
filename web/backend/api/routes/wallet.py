@@ -1147,20 +1147,20 @@ def _validate_levels(direction: str, reference_price: float,
     if stop_loss is not None:
         if d == "LONG" and stop_loss >= reference_price:
             raise HTTPException(status_code=400, detail=(
-                f"Stop loss à {stop_loss} au-dessus du {ref_label} ({round(reference_price, 2)}) — "
+                f"Stop loss à {stop_loss} au-dessus du {ref_label} ({round(reference_price, 2)}) : "
                 "sur un achat, le stop se place en dessous."))
         if d == "SHORT" and stop_loss <= reference_price:
             raise HTTPException(status_code=400, detail=(
-                f"Stop loss à {stop_loss} en dessous du {ref_label} ({round(reference_price, 2)}) — "
+                f"Stop loss à {stop_loss} en dessous du {ref_label} ({round(reference_price, 2)}) : "
                 "sur une vente, le stop se place au-dessus."))
     if take_profit is not None:
         if d == "LONG" and take_profit <= reference_price:
             raise HTTPException(status_code=400, detail=(
-                f"Objectif à {take_profit} en dessous du {ref_label} ({round(reference_price, 2)}) — "
+                f"Objectif à {take_profit} en dessous du {ref_label} ({round(reference_price, 2)}) : "
                 "sur un achat, l'objectif se place au-dessus."))
         if d == "SHORT" and take_profit >= reference_price:
             raise HTTPException(status_code=400, detail=(
-                f"Objectif à {take_profit} au-dessus du {ref_label} ({round(reference_price, 2)}) — "
+                f"Objectif à {take_profit} au-dessus du {ref_label} ({round(reference_price, 2)}) : "
                 "sur une vente, l'objectif se place en dessous."))
 
 
@@ -1315,7 +1315,7 @@ async def set_balance(request: SetBalanceRequest,
         plafond = f"{SOLDE_MAX:,.0f}".replace(",", "\u202f")
         raise HTTPException(
             status_code=400,
-            detail=f"Maximum {plafond} $ — au-delà, les montants affichés "
+            detail=f"Maximum {plafond} $ : au-delà, les montants affichés "
                    "deviennent illisibles.",
         )
 
@@ -1423,7 +1423,7 @@ async def courbe_de_capital(current_user: dict = Depends(get_current_user)):
     La sortie n'est pas enregistrée : elle se déduit du cours de sortie —
     égal au stop, c'est le stop ; égal à l'objectif, c'est l'objectif ;
     ailleurs, une sortie à la main. Les mêmes trois issues que les dix
-    points de Nimbo (objectif, stop, échéance) — la sortie à la main tient
+    points de Nord (objectif, stop, échéance) — la sortie à la main tient
     le rôle de l'échéance.
     """
     from ._calibrage import CALIBRAGE, sur_dix

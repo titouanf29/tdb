@@ -37,7 +37,7 @@ def test_le_conseil_le_plus_utile_d_abord():
     assert "journal" in B.lire(_semaine(journal=1), ACTIF)["conseil"]
     sans_trade = B.lire(_semaine(trades=0, resultat=0, gagnants=0, journal=0, meilleur=None), ACTIF)
     assert sans_trade["titre"].startswith("Pas de trade fermé cette semaine : 4 jours sur le site")
-    assert "petite position" in sans_trade["conseil"]
+    assert "petite somme" in sans_trade["conseil"]
     calme = B.lire(_semaine(trades=0, resultat=0, gagnants=0, journal=0, meilleur=None),
                    {"jours": 0, "analyses": 0, "lecons": 0, "serie": 0})
     assert "pas passé" in calme["titre"]

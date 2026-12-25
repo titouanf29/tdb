@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Bande, Lien } from "@/components/design-system";
 import { listeActifs } from "@/lib/actifs-serveur";
 
 export const metadata: Metadata = {
@@ -21,35 +21,32 @@ export default async function Page() {
   const rubriques = ORDRE.map((c) => ({ c, actifs: liste.filter((a) => a.categorie === c) })).filter((r) => r.actifs.length);
 
   return (
-    <article className="mx-auto max-w-[46rem] py-10 sm:py-14">
-      <h1 className="text-[clamp(2rem,6vw,2.9rem)] font-bold leading-[1.08] tracking-[-0.018em]" style={{ color: "var(--cap-ink)" }}>
-        Les analyses du jour
-      </h1>
-      <p className="mt-4 text-[1.1rem] leading-relaxed" style={{ color: "var(--cap-ink-2)" }}>
-        Pour chaque actif, la lecture du moteur de CaptenTDB sur les vrais cours : tendance, élan, volumes, support et
-        résistance, expliqués simplement. Mis à jour toutes les dix minutes. Une lecture pédagogique, jamais un conseil.
-      </p>
+    <article>
+      <Bande
+        titre="Les analyses du jour"
+        sous="Ce que notre moteur lit sur les vrais cours : tendance, élan, volumes, support et résistance, expliqués simplement. Mis à jour toutes les dix minutes."
+        nord="pointe"
+      />
 
       {rubriques.length === 0 ? (
-        <p className="mt-8" style={{ color: "var(--cap-ink-2)" }}>La liste est momentanément indisponible. Revenez dans quelques minutes.</p>
-      ) : rubriques.map((r) => (
-        <section key={r.c} className="mt-10" aria-labelledby={`r-${r.c}`}>
-          <h2 id={`r-${r.c}`} className="text-[1.3rem] font-bold" style={{ color: "var(--cap-ink)" }}>{r.c}</h2>
-          <ul className="mt-2 grid gap-x-6 sm:grid-cols-2">
+        <p className="text-[1.125rem]">La liste ne répond pas pour le moment. Revenez dans quelques minutes.</p>
+      ) : rubriques.map((r, i) => (
+        <section key={r.c} className="chapitre" aria-labelledby={`r-${i}`}>
+          <h2 id={`r-${i}`} className="chapitre-tete">{r.c}</h2>
+          <ul className="grid min-w-0 gap-x-10 sm:grid-cols-2 lg:-mt-2">
             {r.actifs.map((a) => (
-              <li key={a.id}>
-                <Link href={`/actif/${a.id}`} className="flex min-h-[48px] items-center justify-between gap-3 border-b text-[1.02rem]"
-                  style={{ borderColor: "var(--cap-line)", color: "var(--cap-ink)" }}>
-                  <span>{a.nom}</span>
-                  <span className="text-[0.88rem]" style={{ color: "var(--cap-ink-3)" }}>{a.symbole}</span>
-                </Link>
+              <li key={a.id} className="border-b" style={{ borderColor: "var(--cap-line)" }}>
+                <Lien href={`/actif/${a.id}`} className="cap-ligne -mx-3 flex min-h-[54px] items-center justify-between gap-3 rounded-[14px] px-3">
+                  <span className="cap-encart-titre">{a.nom}</span>
+                  <span style={{ color: "var(--cap-ink-3)" }}>{a.symbole}</span>
+                </Lien>
               </li>
             ))}
           </ul>
         </section>
       ))}
 
-      <p className="mt-10 text-[0.9rem] leading-relaxed" style={{ color: "var(--cap-ink-3)" }}>
+      <p className="mt-10 max-w-[46rem]" style={{ color: "var(--cap-ink-2)" }}>
         Contenu pédagogique, pas un conseil en investissement. Investir comporte un risque de perte en capital.
       </p>
     </article>

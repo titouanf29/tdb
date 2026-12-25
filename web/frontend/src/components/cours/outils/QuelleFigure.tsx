@@ -28,7 +28,7 @@ export function QuelleFigure({ questions }: { questions: QuestionFigure[] }) {
     return (
       <div>
         <ResultatTenir>
-          <p className="text-[1.6rem] font-medium" style={{ fontFamily: "var(--cap-font-display)", color: "var(--cap-ink)" }}>
+          <p className="text-[1.6rem] font-black" style={{ fontFamily: "var(--cap-font-display)", color: "var(--cap-ink)" }}>
             {score} sur {questions.length}
           </p>
           <p className="mt-1">

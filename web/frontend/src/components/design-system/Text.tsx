@@ -1,6 +1,13 @@
 "use client";
 
+import { Children } from "react";
 import { cn } from "@/lib/utils";
+
+/** L'espace devant « : ; ? ! » ne se coupe jamais ; l'apostrophe des phrases du serveur devient « ’ ». */
+export function insecables(n: React.ReactNode): React.ReactNode {
+  if (typeof n === "string") return n.replace(/ ([:;?!»%€])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/([a-zà-ÿA-Z])'(?=[a-zà-ÿA-Z])/g, "$1’");
+  return Array.isArray(n) ? Children.map(n, (c) => (typeof c === "string" ? insecables(c) : c)) : n;
+}
 
 /**
  * Type scale.
@@ -11,13 +18,11 @@ import { cn } from "@/lib/utils";
  */
 
 const HEADING = {
-  // Capped at 4rem: past that a two-line headline breaks in the wrong place on
-  // a laptop, and the sentence stops reading as one thought.
-  display: "text-[clamp(2.4rem,5.2vw,4rem)] leading-[1.06] tracking-[-0.02em] font-bold",
-  1: "text-[clamp(2rem,4.2vw,3.25rem)] leading-[1.08] tracking-[-0.018em] font-bold",
-  2: "text-[clamp(1.5rem,2.8vw,2.25rem)] leading-[1.15] tracking-[-0.012em] font-bold",
-  3: "text-[clamp(1.125rem,1.7vw,1.4rem)] leading-[1.3] tracking-[-0.004em] font-semibold",
-  4: "text-[0.95rem] leading-[1.4] tracking-[0em] font-semibold",
+  display: "text-[clamp(2.4rem,5.2vw,4rem)] leading-[1]",
+  1: "text-[clamp(2.125rem,3.7vw,3.375rem)] leading-[1.02]",
+  2: "text-[clamp(1.5rem,2.1vw,2rem)] leading-[1.05]",
+  3: "text-[1.3125rem] leading-[1.2]",
+  4: "text-[1.0625rem] leading-[1.3]",
 } as const;
 
 export function Heading({
@@ -36,25 +41,24 @@ export function Heading({
   const Tag = as ?? (level === "display" ? "h1" : (`h${level}` as "h2"));
   return (
     <Tag
-      className={cn(HEADING[level], "text-balance", className)}
+      className={cn("cap-titre", HEADING[level], className)}
       style={{
-        fontFamily: "var(--cap-font-display)",
         color:
           tone === "muted" ? "var(--cap-ink-2)"
           : tone === "accent" ? "var(--cap-ocean)"
           : "var(--cap-ink)",
       }}
     >
-      {children}
+      {insecables(children)}
     </Tag>
   );
 }
 
 const TEXT = {
-  lead: "text-[clamp(1.05rem,1.6vw,1.3rem)] leading-[1.6]",
-  body: "text-[1rem] leading-[1.65]",
-  small: "text-[0.9rem] leading-[1.55]",
-  caption: "text-[0.82rem] leading-[1.45]",
+  lead: "text-[1.125rem] leading-[1.5]",
+  body: "text-[1.0625rem] leading-[1.55]",
+  small: "text-[1rem] leading-[1.5]",
+  caption: "text-[0.9375rem] leading-[1.45]",
 } as const;
 
 export function Text({
@@ -82,7 +86,7 @@ export function Text({
 
   return (
     <Tag className={cn(TEXT[size], "text-pretty", className)} style={{ color }}>
-      {children}
+      {insecables(children)}
     </Tag>
   );
 }
@@ -101,15 +105,14 @@ export function Eyebrow({
   return (
     <p
       data-eyebrow
-      className={cn("text-[0.75rem] font-medium tracking-[0.14em] uppercase", className)}
-      style={{ color: "var(--cap-ocean)" }}
+      className={className}
     >
-      {children}
+      {insecables(children)}
     </p>
   );
 }
 
-/** Figures. The only place the monospace is allowed. */
+/** Un chiffre : toujours la même largeur, pour s'aligner et ne pas sauter. */
 export function Num({
   children,
   className,
@@ -128,7 +131,7 @@ export function Num({
   }[tone];
   return (
     <span className={cn("cap-num", className)} style={{ color }}>
-      {children}
+      {insecables(children)}
     </span>
   );
 }

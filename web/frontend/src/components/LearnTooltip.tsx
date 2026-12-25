@@ -20,77 +20,77 @@ export const TRADING_TOOLTIPS: Record<string, TooltipDefinition> = {
     standard: "Le RSI (Relative Strength Index) est un oscillateur de momentum (14 périodes par défaut). RSI > 70 = surachat, RSI < 30 = survente.",
     technical: "RSI = 100 − 100/(1 + RS), où RS = moyenne des gains / moyenne des pertes sur N périodes. Divergences RSI/prix = signal de retournement prioritaire.",
     example: "RSI à 75 sur BTC → signal de surachat, prudence sur nouveaux achats.",
-    learnLink: "/learn",
+    learnLink: "/espace/apprendre",
   },
   MACD: {
     simple: "Un indicateur qui montre quand une tendance commence ou se termine, en comparant deux moyennes mobiles.",
-    standard: "MACD = EMA(12) − EMA(26). Signal = EMA(9) du MACD. Croisement MACD/Signal = signal d'entrée/sortie.",
+    standard: "MACD = EMA(12) − EMA(26). Signal = EMA(9) du MACD. Croisement MACD/Signal = signal d’entrée/sortie.",
     technical: "Convergence/Divergence des Moyennes Mobiles. Histogramme = MACD − Signal. Zero-cross + divergence = confirmation de tendance.",
     example: "MACD croise au-dessus de la ligne signal → signal haussier.",
-    learnLink: "/learn",
+    learnLink: "/espace/apprendre",
   },
   EMA: {
-    simple: "Une moyenne des prix récents qui donne plus d'importance aux prix récents. Permet de voir la tendance.",
+    simple: "Une moyenne des prix récents qui donne plus d’importance aux prix récents. Permet de voir la tendance.",
     standard: "Moyenne Mobile Exponentielle. Réagit plus vite aux changements de prix que la SMA. EMA 20/50/200 = repères clés.",
     technical: "EMAₜ = Priceₜ × k + EMAₜ₋₁ × (1−k), k = 2/(N+1). Croisements dorés (EMA 50 > EMA 200) et croisements de la mort.",
-    example: "Prix au-dessus de l'EMA 200 → tendance haussière long terme.",
-    learnLink: "/learn",
+    example: "Prix au-dessus de l’EMA 200 → tendance haussière long terme.",
+    learnLink: "/espace/apprendre",
   },
   support: {
     simple: "Un niveau de prix où les acheteurs arrivent souvent et empêchent le prix de descendre plus bas.",
-    standard: "Zone de support = niveau où la demande dépasse l'offre. Plus un support est testé, plus il devient important (et fragile).",
+    standard: "Zone de support = niveau où la demande dépasse l’offre. Plus un support est testé, plus il devient important (et fragile).",
     technical: "Support statique (niveau horizontal) vs dynamique (EMA, trendline). Pullback post-cassure = retest du support en résistance.",
     example: "BTC revient sur 60 000$ pour la 3e fois → support majeur à surveiller.",
-    learnLink: "/learn",
+    learnLink: "/espace/apprendre",
   },
   resistance: {
     simple: "Un niveau de prix où les vendeurs arrivent souvent et empêchent le prix de monter plus haut.",
-    standard: "Zone de résistance = niveau où l'offre dépasse la demande. Une résistance cassée devient souvent un support.",
+    standard: "Zone de résistance = niveau où l’offre dépasse la demande. Une résistance cassée devient souvent un support.",
     technical: "Résistance = ancien support + rejet répété + volumes vendeurs élevés au niveau. Breakout = cassure avec volume confirmé.",
-    example: "L'or bloque à 2 500$/oz depuis 3 semaines → résistance majeure.",
-    learnLink: "/learn",
+    example: "L’or bloque à 2 500$/oz depuis 3 semaines → résistance majeure.",
+    learnLink: "/espace/apprendre",
   },
   stopLoss: {
     simple: "Un ordre automatique qui ferme votre position si le prix va dans le mauvais sens, pour limiter vos pertes.",
     standard: "Stop Loss = ordre de vente déclenché si le prix atteint un seuil défini. Protège le capital en cas de mouvement adverse.",
     technical: "Placement optimal : au-delà de la structure (support/résistance) pour éviter les faux signaux. ATR × 1.5 = méthode dynamique courante.",
     example: "Achat BTC à 60k, SL à 58k → perte maximale de 3.3% du capital engagé.",
-    learnLink: "/learn",
+    learnLink: "/espace/apprendre",
   },
   takeProfit: {
     simple: "Un ordre automatique qui ferme votre position quand vous avez atteint votre objectif de gain.",
     standard: "Take Profit = ordre de clôture à un niveau de gain défini. Permet de sécuriser les profits sans surveiller en permanence.",
     technical: "TP placement : niveau de résistance suivant, extension de Fibonacci (1.618x), ou ratio R/R ≥ 2:1 par rapport au SL.",
     example: "SL à -50$, TP à +100$ → ratio risque/récompense de 1:2.",
-    learnLink: "/learn",
+    learnLink: "/espace/apprendre",
   },
   Bollinger: {
-    simple: "Des bandes autour du prix qui s'élargissent quand le marché est agité et se resserrent quand il est calme.",
+    simple: "Des bandes autour du prix qui s’élargissent quand le marché est agité et se resserrent quand il est calme.",
     standard: "Bandes de Bollinger = EMA(20) ± 2×écart-type. Squeeze (bandes serrées) précède souvent une explosion de volatilité.",
     technical: "Calcul : Bande sup = SMA(20) + 2σ, Bande inf = SMA(20) − 2σ. %B = (Prix − Bande inf) / (Bande sup − Bande inf). Marcheurs sur bande = tendance forte.",
-    example: "Squeeze Bollinger sur EUR/USD → attente d'un breakout imminent.",
-    learnLink: "/learn",
+    example: "Squeeze Bollinger sur EUR/USD → attente d’un breakout imminent.",
+    learnLink: "/espace/apprendre",
   },
   Stochastique: {
     simple: "Un indicateur qui compare le prix actuel au range des derniers prix pour détecter des retournements.",
     standard: "Stochastique (14,3,3) : %K = (Fermeture − Bas min) / (Haut max − Bas min) × 100. >80 = surachat, <20 = survente.",
     technical: "Stochastique lent vs rapide. Signal : croisement %K/%D en zone extrême + divergence avec le prix = setup haute probabilité.",
     example: "Stochastique sous 20 avec divergence haussière → potentiel rebond.",
-    learnLink: "/learn",
+    learnLink: "/espace/apprendre",
   },
   ATR: {
-    simple: "Un indicateur qui mesure l'amplitude des mouvements de prix. Élevé = marché agité, faible = marché calme.",
+    simple: "Un indicateur qui mesure l’amplitude des mouvements de prix. Élevé = marché agité, faible = marché calme.",
     standard: "Average True Range : moyenne des True Range (max-min, max-clôt préc., min-clôt préc.) sur N périodes. Utilisé pour calibrer les SL.",
     technical: "ATR = EMA(TR, 14). TR = max(H−L, |H−C prev|, |L−C prev|). Stop ATR : SL = entrée − 1.5×ATR(14). Non directionnel.",
     example: "ATR BTC à 2 000$ → SL minimum de 3 000$ pour éviter le bruit.",
-    learnLink: "/learn",
+    learnLink: "/espace/apprendre",
   },
   Ichimoku: {
-    simple: "Un système d'analyse complet qui montre la tendance, le support, la résistance et le momentum en un seul coup d'œil.",
+    simple: "Un système d’analyse complet qui montre la tendance, le support, la résistance et le momentum en un seul coup d'œil.",
     standard: "5 lignes : Tenkan (9), Kijun (26), Chikou, Senkou A&B. Le Kumo (nuage) = zone de support/résistance principale.",
     technical: "TK-cross, Kijun bounce, breakout kumo = 3 signaux classiques. Lagging span (Chikou) confirme. Kumo twist = alerte retournement.",
     example: "Prix au-dessus du Kumo + TK haussier + Chikou libre = tendance haussière confirmée.",
-    learnLink: "/learn",
+    learnLink: "/espace/apprendre",
   },
 };
 
@@ -159,7 +159,7 @@ export function LearnTooltip({ term, children, className, position = "top" }: Le
             <p className="text-gray-300 leading-relaxed">{text}</p>
 
             {definition.example && (
-              <div className="mt-2 rounded-lg bg-white/5 border border-white/5 p-2 text-gray-400 text-xs italic">
+              <div className="mt-2 rounded-lg bg-white/5 border border-white/5 p-2 text-gray-400 text-[0.9375rem]">
                 {definition.example}
               </div>
             )}
@@ -167,7 +167,7 @@ export function LearnTooltip({ term, children, className, position = "top" }: Le
             {definition.learnLink && (
               <a
                 href={definition.learnLink}
-                className="mt-2 inline-flex items-center gap-1 text-xs text-primary hover:text-primary transition-colors"
+                className="mt-2 inline-flex items-center gap-1 text-[0.9375rem] text-primary hover:text-primary transition-colors"
                 onClick={() => setOpen(false)}
               >
                 <BookOpen className="w-3 h-3" />
@@ -177,7 +177,7 @@ export function LearnTooltip({ term, children, className, position = "top" }: Le
 
             {/* vocabulary mode label */}
             <div className="mt-2 pt-2 border-t border-white/5 flex items-center justify-between">
-              <span className="text-xs text-gray-600 capitalize">{vocabularyMode}</span>
+              <span className="text-[0.9375rem] text-gray-600 capitalize">{vocabularyMode}</span>
               <div className="flex gap-0.5">
                 {(["simple", "standard", "technical"] as VocabularyMode[]).map((m) => (
                   <div

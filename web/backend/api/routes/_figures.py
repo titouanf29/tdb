@@ -619,7 +619,7 @@ def verdict(cle: str, sens: str) -> dict:
     corps = (
         f"Sur {st['n']} cas mesurés, le prix est allé dans le sens annoncé "
         f"{_fr(st['sens_20'])} % du temps à 20 séances, contre {_fr(repere)} % par simple "
-        f"tendance du marché — un écart de {_fr_signe(st['ecart'])} point(s), avec une marge d'erreur "
+        f"tendance du marché, soit un écart de {_fr_signe(st['ecart'])} point(s), avec une marge d'erreur "
         f"de ±{_fr(2 * st['erreur_type'])}. Sur deux périodes séparées, l'écart vaut "
         f"{_fr_signe(st['ecart_A'])} puis {_fr_signe(st['ecart_B'])} point(s)."
     )
@@ -732,10 +732,10 @@ def appliquer_figures(score: float, df: pd.DataFrame, timeframe: str,
         if poids > 0:
             if f["sens"] == "haussier":
                 score = min(100.0, score + poids)
-                hausse.append(f"{f['nom']} ({_age(f['i_connu'], n)}) — avantage mesuré, +{poids:g} pts")
+                hausse.append(f"{f['nom']} ({_age(f['i_connu'], n)}) : avantage mesuré, +{poids:g} pts")
             else:
                 score = max(0.0, score - poids)
-                baisse.append(f"{f['nom']} ({_age(f['i_connu'], n)}) — avantage mesuré, −{poids:g} pts")
+                baisse.append(f"{f['nom']} ({_age(f['i_connu'], n)}) : avantage mesuré, −{poids:g} pts")
 
         bloc.append({
             "cle": f["cle"], "nom": f["nom"], "sens": f["sens"],

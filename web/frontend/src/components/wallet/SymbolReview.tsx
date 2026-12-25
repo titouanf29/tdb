@@ -1,9 +1,10 @@
 "use client";
 
+import { sommeSignee } from "@/lib/typo";
 import { useMemo } from "react";
 import type { SymbolSummary } from "@/lib/api";
 import { fr } from "@/lib/SettingsContext";
-import { LiveNum, Num, Panel, Text } from "@/components/design-system";
+import { LiveNum, Panel, Num, Text } from "@/components/design-system";
 
 /**
  * Le bilan de chaque actif, sous l'historique.
@@ -25,7 +26,7 @@ import { LiveNum, Num, Panel, Text } from "@/components/design-system";
  */
 
 function duration(min: number | null): string {
-  if (min == null) return "—";
+  if (min == null) return "n.d.";
   if (min < 60) return `${Math.round(min)} min`;
   if (min < 1440) return `${Math.round(min / 60)} h`;
   return `${Math.round(min / 1440)} j`;
@@ -55,12 +56,12 @@ export function SymbolReview({
       hint={
         perdants > 0
           ? perdants > 1
-            ? `${perdants} actifs vous coûtent de l'argent, ils sont en haut.`
-            : "Un actif vous coûte de l'argent, il est en haut."
+            ? `${perdants} actifs vous coûtent de l’argent, ils sont en haut.`
+            : "Un actif vous coûte de l’argent, il est en haut."
           : "Chaque actif que vous avez tradé, du moins rentable au plus rentable."
       }
     >
-      <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+      <ul className="cap-lignes">
         {rows.map((r) => {
           const gain = r.pnl >= 0;
           const largeur = (Math.abs(r.pnl) / max) * 100;
@@ -68,16 +69,16 @@ export function SymbolReview({
             <li key={r.symbol} className="py-3.5 first:pt-0 last:pb-0">
               <div className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1">
                 <span
-                  className="text-[0.95rem] font-medium"
+                  className="font-bold"
                   style={{ color: "var(--cap-ink)" }}
                 >
                   {r.symbol}
                 </span>
                 <LiveNum
                   value={r.pnl}
-                  format={(v) => `${v >= 0 ? "+" : ""}${money(v)}`}
+                  format={(v) => `${sommeSignee(v, money)}`}
                   tone={gain ? "up" : "down"}
-                  className="text-[0.95rem]"
+                  className="text-[1rem]"
                 />
               </div>
 
@@ -97,9 +98,9 @@ export function SymbolReview({
 
               <Text size="caption" className="mt-2">
                 {r.trades} trade{r.trades > 1 ? "s" : ""}
-                {r.win_rate != null ? ` · ${fr(r.win_rate, 0)} % de réussite` : ""}
-                {r.return_pct != null ? ` · ${fr(r.return_pct, 1)} % du capital engagé` : ""}
-                {r.avg_held_minutes != null ? ` · ${duration(r.avg_held_minutes)} en moyenne` : ""}
+                {r.win_rate != null ? `, ${fr(r.win_rate, 0)} % de réussite` : ""}
+                {r.return_pct != null ? `, ${fr(r.return_pct, 1)} % du capital engagé` : ""}
+                {r.avg_held_minutes != null ? `, ${duration(r.avg_held_minutes)} en moyenne` : ""}
               </Text>
 
               {/* Le détail qui explique le cumul : un gros gagnant qui masque
@@ -111,13 +112,13 @@ export function SymbolReview({
                       meilleur <Num tone="up">+{money(r.best)}</Num>
                     </>
                   )}
-                  {r.best != null && r.worst != null && " · "}
+                  {r.best != null && r.worst != null && ", "}
                   {r.worst != null && (
                     <>
                       pire <Num tone="down">{money(r.worst)}</Num>
                     </>
                   )}
-                  {r.short > 0 && ` · ${r.long} achat${r.long > 1 ? "s" : ""}, ${r.short} vente${r.short > 1 ? "s" : ""}`}
+                  {r.short > 0 && `, ${r.long} achat${r.long > 1 ? "s" : ""}, ${r.short} vente${r.short > 1 ? "s" : ""}`}
                 </Text>
               )}
             </li>

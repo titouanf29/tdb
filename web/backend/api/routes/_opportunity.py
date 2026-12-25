@@ -117,7 +117,7 @@ def describe(
         family = "cassure"
         headline = (
             "Les bandes de Bollinger se resserrent : la volatilité est au plus bas, "
-            "et ces phases se terminent par un mouvement franc — dans un sens ou dans l'autre."
+            "et ces phases se terminent par un mouvement franc, dans un sens ou dans l'autre."
         )
 
     # 3. Le rebond : survendu, et près d'un support.
@@ -131,11 +131,11 @@ def describe(
         # une chute libre, et le lecteur a besoin de savoir laquelle il regarde.
         contexte = ""
         if above20 and above50:
-            contexte = " — une respiration dans une tendance encore haussière"
+            contexte = ", une respiration dans une tendance encore haussière"
         elif not above20 and not above50 and chg_1m < -5:
-            contexte = f" — mais l'actif perd {_pct(abs(chg_1m))} % sur le mois : une survente peut durer"
+            contexte = f", mais l'actif perd {_pct(abs(chg_1m))} % sur le mois : une survente peut durer"
         elif volume_ratio >= 1.5:
-            contexte = f" — sur un volume {_pct(volume_ratio)} fois la moyenne, donc des vendeurs pressés"
+            contexte = f", sur un volume {_pct(volume_ratio)} fois la moyenne, donc des vendeurs pressés"
         headline = (
             f"RSI à {_pct(rsi, 0)}, en zone de survente"
             + (f", et le cours revient sur son support à {_fmt(support)}" if near_sup else "")
@@ -148,7 +148,7 @@ def describe(
         setup = "croisement"
         family = "rebond"
         headline = (
-            "Le MACD vient de croiser à la hausse — le rythme change, "
+            "Le MACD vient de croiser à la hausse : le rythme change, "
             f"après {'une semaine en baisse' if chg_1w < 0 else 'une consolidation'}."
         )
 
@@ -181,12 +181,12 @@ def describe(
             if not above20 and not above50 and ema50:
                 ecart50 = (price / ema50 - 1) * 100
                 headline = (
-                    f"Le cours est passé sous ses moyennes 20 et 50 — {_pct(abs(ecart50))} % "
-                    f"sous la moyenne 50 — et n'est jamais revenu les tester."
+                    f"Le cours est passé sous ses moyennes 20 et 50, à {_pct(abs(ecart50))} % "
+                    f"sous la moyenne 50, et n'est jamais revenu les tester."
                 )
             elif chg_1m < 0 and chg_1w > 0:
                 headline = (
-                    f"Baisse de fond — {_pct(chg_1m)} % sur le mois — avec un sursaut de "
+                    f"Baisse de fond ({_pct(chg_1m)} % sur le mois), avec un sursaut de "
                     f"{_pct(chg_1w)} % cette semaine : le genre de rebond qui sert à sortir, "
                     "pas à entrer."
                 )
@@ -197,7 +197,7 @@ def describe(
                 )
             elif volume_ratio < 0.8:
                 headline = (
-                    f"Orientation négative et volume atone — {_pct(volume_ratio)} fois la "
+                    f"Orientation négative et volume atone : {_pct(volume_ratio)} fois la "
                     "moyenne : personne ne défend le titre, mais personne ne le vend en masse non plus."
                 )
             else:
@@ -223,7 +223,7 @@ def describe(
                 )
             elif abs(chg_1m) < 2 and abs(chg_1w) < 1.5:
                 headline = (
-                    f"L'actif fait du surplace — {_pct(chg_1m)} % sur le mois — avec des "
+                    f"L'actif fait du surplace ({_pct(chg_1m)} % sur le mois), avec des "
                     "signaux bien orientés. Rien à jouer tant qu'il ne sort pas de sa zone."
                 )
             else:
@@ -370,7 +370,7 @@ def conseiller_sens(
         return {
             "sens": "short",
             "phrase": (
-                "Score bas : ce n'est pas le moment d'acheter — cours trop étiré ou "
+                "Score bas : ce n'est pas le moment d'acheter. Cours trop étiré ou "
                 "trop faible, selon les raisons ci-dessus. Le moteur ne propose pas de "
                 "le vendre à découvert : ses signaux de vente n'ont pas payé par le "
                 "passé (−0,16 R par trade en moyenne, sur 5 ans et 40 actifs)."
@@ -425,7 +425,7 @@ def conseiller_sens(
             "phrase": (
                 "La survente n'est pas un signal d'achat ici : elle accompagne une baisse "
                 "installée, et un indicateur peut rester en zone extrême longtemps. Le "
-                f"moteur penche pour une vente — en {horizon}, n'achetez pas le creux avant "
+                f"moteur penche pour une vente. En {horizon}, mieux vaut ne pas acheter le creux avant "
                 "qu'un support tienne réellement."
             ),
         }
@@ -446,7 +446,7 @@ def conseiller_sens(
         pourquoi = (
             " Le mouvement est déjà en place : on le rejoint en cours de route."
             if not court else
-            " La tendance porte, mais vous entrez en cours de route — le stop doit en tenir compte."
+            " La tendance porte, mais vous entrez en cours de route : le stop doit en tenir compte."
         )
 
     phrase = f"Plutôt {mot} pour un profil {horizon}.{pourquoi}"
@@ -591,7 +591,7 @@ def plan_entree(
 
 # ── Le repère et le stop, d'accord entre eux ─────────────────────────────────
 #
-# La phrase actionnable est écrite avant que Nimbo ne vérifie l'opportunité
+# La phrase actionnable est écrite avant que Nord ne vérifie l'opportunité
 # avec le plan du profil. Quand il propose d'acheter, le stop qu'il affiche
 # vient de l'analyse (des multiples d'ATR), et il peut contredire le repère
 # de la phrase : « la moyenne 20 à 9,591 sert de repère : la tenir maintient
@@ -599,7 +599,7 @@ def plan_entree(
 # serait sorti avant que le scénario ne soit démenti. Un lecteur l'a relevé.
 #
 # De même, « la repasser le relancerait » (le cours est sous sa moyenne) suivi
-# de « Nimbo propose d'acheter » : l'achat repose alors sur le score, pas sur
+# de « Nord propose d'acheter » : l'achat repose alors sur le score, pas sur
 # la tendance courte, et la carte doit le dire au lieu de laisser deux phrases
 # se contredire.
 

@@ -47,9 +47,7 @@ export function heureTexte(h: number): string {
 export function Bouton({ children, onClick, disabled, fleche }: { children: ReactNode; onClick: () => void; disabled?: boolean; fleche?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled}
-      className="inline-flex min-h-11 items-center gap-2 rounded-[10px] px-4 text-[0.95rem] font-semibold transition-opacity disabled:opacity-40"
-      style={{ backgroundColor: "var(--cap-ink)", color: "var(--cap-on-inverse)" }}>
-      <span aria-hidden className="h-1.5 w-1.5 flex-none rounded-full" style={{ backgroundColor: "var(--cap-ambre)" }} />
+      data-btn="primary" data-taille="sm">
       {children}
       {fleche && <ArrowRight size={16} aria-hidden />}
     </button>
@@ -132,7 +130,7 @@ export function Pas({ label, valeur, affiche, onMoins, onPlus, moinsOff, plusOff
   const btn = "flex h-11 w-11 flex-none items-center justify-center rounded-full text-[1.3rem] leading-none transition-colors hover:bg-[color:var(--cap-surface-2)] disabled:opacity-30";
   return (
     <div>
-      <p className="text-[0.88rem] italic" style={{ color: "var(--cap-ink-3)", fontFamily: "var(--cap-font-display)" }}>{label}</p>
+      <p className="font-semibold" style={{ color: "var(--cap-ink-3)" }}>{label}</p>
       <div className="flex items-center gap-1">
         <button type="button" className={btn} onClick={onMoins} disabled={moinsOff} aria-label={`${label} : moins`}
           style={{ boxShadow: "inset 0 0 0 1px var(--cap-line-strong)", color: "var(--cap-ink)" }}>−</button>
@@ -152,26 +150,26 @@ export function Chiffre({ label, valeur, couleur, grand, note }: { label: string
     <div className="min-w-0">
       <p className="text-[0.86rem] leading-tight" style={{ color: "var(--cap-ink-3)" }}>{label}</p>
       <p className={`tabular-nums leading-tight ${grand ? "text-[1.6rem]" : "text-[1.2rem]"}`}
-        style={{ color: couleur ?? "var(--cap-ink)", fontFamily: "var(--cap-font-display)", fontWeight: 600 }}>{valeur}</p>
+        style={{ color: couleur ?? "var(--cap-ink)", fontFamily: "var(--cap-font-display)", fontWeight: 800 }}>{valeur}</p>
       {note && <p className="mt-0.5 text-[0.84rem] leading-snug" style={{ color: "var(--cap-ink-3)" }}>{note}</p>}
     </div>
   );
 }
 
-/** Le message qui dit ce qui se passe : un filet à gauche, annoncé aux lecteurs d'écran. */
+/** Le message qui dit ce qui se passe : un fond teinté, annoncé aux lecteurs d'écran. */
 export function Verdict({ children, couleur, live = true }: { children: ReactNode; couleur?: string; live?: boolean }) {
   return (
-    <div className="mt-4 border-l-[3px] py-1 pl-4 text-[1rem] leading-relaxed" aria-live={live ? "polite" : undefined}
-      style={{ borderColor: couleur ?? "var(--cap-line-strong)", color: "var(--cap-ink)" }}>
+    <div className="mt-4 rounded-[18px] px-4 py-3 leading-normal" aria-live={live ? "polite" : undefined}
+      style={{ backgroundColor: `color-mix(in srgb, ${couleur ?? "var(--cap-ink)"} 8%, var(--cap-surface))`, color: "var(--cap-ink)" }}>
       {children}
     </div>
   );
 }
 
-/** Une petite étiquette en italique serif (comme les étiquettes du site). */
+/** Une petite étiquette au-dessus d’un réglage. */
 export function Etiquette({ children, ambre }: { children: ReactNode; ambre?: boolean }) {
   return (
-    <p className="text-[0.88rem] italic" style={{ color: ambre ? "var(--cap-amber-ink)" : "var(--cap-ink-3)", fontFamily: "var(--cap-font-display)" }}>{children}</p>
+    <p className="font-semibold" style={{ color: ambre ? "var(--cap-amber-ink)" : "var(--cap-ink-3)" }}>{children}</p>
   );
 }
 

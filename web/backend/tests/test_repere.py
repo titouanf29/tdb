@@ -1,4 +1,4 @@
-"""La phrase du repère ne contredit plus le plan que Nimbo propose."""
+"""La phrase du repère ne contredit plus le plan que Nord propose."""
 
 from api.routes._opportunity import accorder_repere
 

@@ -34,22 +34,22 @@ export function OuverturePremium() {
     <Panel
       title="Ouverture du Premium"
       hint={
-        !etat ? "Lecture de l'état…"
+        !etat ? "Lecture de l’état…"
           : etat.ouverte ? "Ouvert : la vente est active, au public."
             : etat.mode_test ? "Mode test Stripe : seuls les administrateurs peuvent essayer le paiement (page Premium)."
-              : "Fermé : tous les comptes ont l'accès complet gratuitement. La vente s'ouvre quand toute la liste est verte."
+              : "Fermé : tous les comptes ont l’accès complet gratuitement. La vente s’ouvre quand toute la liste est verte."
       }
       aside={
         <button type="button" onClick={lire} disabled={charge}
-          className="flex min-h-[44px] items-center gap-1.5 rounded-[9px] px-2.5 hover:bg-[color:var(--cap-surface-2)] disabled:opacity-60">
-          <RefreshCw className={`h-3.5 w-3.5 ${charge ? "animate-spin" : ""}`} style={{ color: "var(--cap-ink-3)" }} />
+          className="flex min-h-[44px] items-center gap-1.5 rounded-full px-2.5 hover:bg-[color:var(--cap-surface-2)] disabled:opacity-60">
+          <RefreshCw className={`h-5 w-5 ${charge ? "animate-spin" : ""}`} style={{ color: "var(--cap-ink-3)" }} />
           <Text size="caption" as="span">Relire</Text>
         </button>
       }
     >
       {!etat ? (
         <div className="flex items-center gap-2">
-          <Loader2 className="h-4 w-4 animate-spin" style={{ color: "var(--cap-ink-3)" }} />
+          <Loader2 className="h-5 w-5 animate-spin" style={{ color: "var(--cap-ink-3)" }} />
           <Text size="caption" as="span">Lecture…</Text>
         </div>
       ) : (
@@ -58,14 +58,14 @@ export function OuverturePremium() {
             <div className="h-full rounded-full" style={{ width: `${total ? (faits / total) * 100 : 0}%`,
               backgroundColor: etat.ouverte ? "var(--cap-up)" : "var(--cap-ocean)" }} />
           </div>
-          <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+          <ul className="cap-lignes">
             {etat.liste.map((i) => (
               <li key={i.cle} className="flex items-start gap-3 py-2.5">
                 {i.ok
-                  ? <Check className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "var(--cap-up)" }} aria-label="fait" />
-                  : <X className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "var(--cap-down)" }} aria-label="à faire" />}
+                  ? <Check className="mt-0.5 h-5 w-5 shrink-0" style={{ color: "var(--cap-up)" }} aria-label="fait" />
+                  : <X className="mt-0.5 h-5 w-5 shrink-0" style={{ color: "var(--cap-down)" }} aria-label="à faire" />}
                 <div className="min-w-0">
-                  <span className="text-[0.9rem] font-medium" style={{ color: i.ok ? "var(--cap-ink-3)" : "var(--cap-ink)" }}>{i.libelle}</span>
+                  <span className="text-[0.9375rem] font-medium" style={{ color: i.ok ? "var(--cap-ink-3)" : "var(--cap-ink)" }}>{i.libelle}</span>
                   {!i.ok && <Text size="caption" className="mt-0.5">{i.comment}</Text>}
                 </div>
               </li>
@@ -80,14 +80,14 @@ export function OuverturePremium() {
             </Text>
           )}
 
-          <div className="mt-4 rounded-[12px] p-3.5" style={{ boxShadow: "inset 0 0 0 1px var(--cap-line)" }}>
+          <div className="mt-4 rounded-[18px] p-3.5" style={{ backgroundColor: "var(--cap-surface-2)" }}>
             <Text size="caption" as="p">Webhook à déclarer dans Stripe (Développeurs → Webhooks) :</Text>
             <div className="mt-1.5 flex items-center gap-2">
-              <code className="min-w-0 flex-1 truncate text-[0.82rem]" style={{ color: "var(--cap-ink)" }}>{etat.webhook_url}</code>
-              <button type="button" aria-label="Copier l'adresse du webhook"
+              <code className="min-w-0 flex-1 truncate text-[0.9375rem]" style={{ color: "var(--cap-ink)" }}>{etat.webhook_url}</code>
+              <button type="button" aria-label="Copier l’adresse du webhook"
                 onClick={() => { navigator.clipboard?.writeText(etat.webhook_url); setCopie(true); setTimeout(() => setCopie(false), 1500); }}
-                className="flex h-11 w-11 items-center justify-center rounded-[8px] hover:bg-[color:var(--cap-surface-2)]">
-                {copie ? <Check className="h-4 w-4" style={{ color: "var(--cap-up)" }} /> : <Copy className="h-4 w-4" style={{ color: "var(--cap-ink-3)" }} />}
+                className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-[color:var(--cap-surface-2)]">
+                {copie ? <Check className="h-5 w-5" style={{ color: "var(--cap-up)" }} /> : <Copy className="h-5 w-5" style={{ color: "var(--cap-ink-3)" }} />}
               </button>
             </div>
             <Text size="caption" className="mt-1.5">Événements : {etat.evenements_webhook.join(", ")}.</Text>

@@ -152,7 +152,7 @@ export function SimulateurAnnonce() {
       <Choix label="L'annonce" valeur={cle} onChange={choisirAnnonce} petit
         options={[{ v: "nfp", t: "Emploi (NFP)" }, { v: "cpi", t: "Inflation (CPI)" }, { v: "fed", t: "Taux de la Fed" }]} />
 
-      <div className="mt-3 grid grid-cols-3 gap-3 rounded-[12px] px-4 py-3" style={{ backgroundColor: "var(--cap-surface-2)" }}>
+      <div className="mt-3 grid grid-cols-3 gap-3 rounded-[18px] px-4 py-3" style={{ backgroundColor: "var(--cap-surface-2)" }}>
         <Chiffre label="Précédent" valeur={A.fmt(A.precedent)} />
         <Chiffre label="Prévu" valeur={A.fmt(A.prevu)} />
         <Chiffre label="Publié" valeur={lance ? A.fmt(publie) : "?"} couleur={lance ? "var(--cap-amber-ink)" : "var(--cap-ink-3)"} />

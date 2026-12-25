@@ -44,7 +44,7 @@ export function PromesseIntenable() {
         ))}
       </div>
       <p className="mt-4 text-[0.95rem]" style={{ color: "var(--cap-ink-3)" }}>1 000 € placés à {taux} % par semaine, gains réinvestis, pendant 52 semaines :</p>
-      <p className="mt-1 text-[2.2rem] font-medium leading-tight tabular-nums" style={{ fontFamily: "var(--cap-font-display)", color: "var(--cap-ink)" }}>
+      <p className="mt-1 text-[2.2rem] font-black leading-tight tabular-nums" style={{ fontFamily: "var(--cap-font-display)", color: "var(--cap-ink)" }}>
         {nombre(Math.round(affiche))} €
       </p>
       <ResultatTenir className="mt-2">

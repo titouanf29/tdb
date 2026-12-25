@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "./Button";
-import { Nimbo, type NimboHumeur } from "./Nimbo";
+import { Nord, type NordHumeur } from "./Nord";
 import { Heading, Text } from "./Text";
 
 /**
@@ -18,27 +18,27 @@ export function EmptyState({
   humeur = "dort",
 }: {
   title: string;
-  /** L'humeur de Nimbo : il dort par défaut — il n'y a encore rien ici. */
-  humeur?: NimboHumeur;
+  /** L'humeur de Nord : il dort par défaut — il n'y a encore rien ici. */
+  humeur?: NordHumeur;
   description?: string;
   action?: { label: string; href?: string; onClick?: () => void };
 }) {
   return (
-    <div className="mx-auto max-w-sm py-14 text-center">
-      {/* Nimbo tient compagnie à l'écran vide. Décoratif : le titre et la
+    <div className="mx-auto max-w-sm py-10 text-center">
+      {/* Nord tient compagnie à l'écran vide. Décoratif : le titre et la
           phrase disent déjà tout. */}
-      <Nimbo humeur={humeur} taille={104} className="mx-auto mb-4" />
+      <Nord humeur={humeur} taille={104} className="mx-auto mb-4" />
 
       {/* h2 : un état vide peut suivre directement le titre de la page (h1). */}
       <Heading level={3} as="h2">{title}</Heading>
       {description && (
-        <Text size="small" className="mx-auto mt-2">
+        <Text size="body" className="mx-auto mt-2">
           {description}
         </Text>
       )}
       {action && (
         <div className="mt-6">
-          <Button href={action.href} onClick={action.onClick} variant="secondary" size="md">
+          <Button href={action.href} onClick={action.onClick} variant="primary" size="md">
             {action.label}
           </Button>
         </div>

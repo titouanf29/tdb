@@ -181,13 +181,13 @@ export function Sweep({
             : <><span className="cap-num">{traites}</span> / {total}</>}
           {/* Le compteur des retenues saute un peu à chaque nouvelle (la clé
               remonte l'élément, donc rejoue l'animation). */}
-          {kept > 0 && <> · <span key={kept} className="cap-num cap-pop inline-block" style={{ color: "var(--cap-up)" }}>{kept}</span> retenue{kept > 1 ? "s" : ""}</>}
-          {elapsed > 0 && <> · {fr(elapsed, 0)} s</>}
+          {kept > 0 && <>, <span key={kept} className="cap-num cap-pop inline-block" style={{ color: "var(--cap-up)" }}>{kept}</span> retenue{kept > 1 ? "s" : ""}</>}
+          {elapsed > 0 && <>, {fr(elapsed, 0)} s</>}
         </Text>
       </div>
 
       <div
-        className="mt-2.5 h-[3px] w-full overflow-hidden rounded-full"
+        className="mt-3 h-2 w-full overflow-hidden rounded-full"
         style={{ backgroundColor: "var(--cap-surface-2)" }}
       >
         {/* En scaleX, pas en largeur : la barre avance sans recalculer la
@@ -196,7 +196,7 @@ export function Sweep({
           className="h-full w-full origin-left rounded-full"
           style={{
             transform: `scaleX(${pct / 100})`,
-            backgroundColor: "var(--cap-ocean)",
+            backgroundColor: "var(--encre)",
             transition: reduce ? "none" : "transform 320ms cubic-bezier(.22,1,.36,1)",
           }}
         />

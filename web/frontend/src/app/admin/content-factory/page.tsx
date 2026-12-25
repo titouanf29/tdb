@@ -13,16 +13,16 @@ import { cn } from "@/lib/utils";
 import { adminAPI, contentFactoryAPI, ContentPiece, LibraryItem } from "@/lib/api";
 
 const CATEGORY_LABELS: Record<string, { label: string; color: string }> = {
-  indicator: { label: "Indicateur",  color: "text-primary   bg-primary/10   border-primary/25"   },
+  indicator: { label: "Indicateur",  color: "text-[color:var(--cap-ink)]   bg-[color:var(--cap-surface-2)]   border-[color:var(--cap-line)]"   },
   concept:   { label: "Concept",     color: "text-neon-purple bg-neon-purple/10 border-neon-purple/25" },
-  strategy:  { label: "Stratégie",   color: "text-amber-400  bg-amber-400/10  border-amber-400/25"  },
-  tip:       { label: "Conseil",     color: "text-emerald-400 bg-emerald-400/10 border-emerald-400/25" },
+  strategy:  { label: "Stratégie",   color: "text-[color:var(--cap-amber-ink)]  bg-[color:color-mix(in_srgb,var(--cap-amber)_14%,white)]  border-[color:var(--cap-line)]"  },
+  tip:       { label: "Conseil",     color: "text-[color:var(--cap-up)] bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] border-[color:var(--cap-line)]" },
 };
 
 const STATUS_CONFIG: Record<string, { label: string; icon: React.ElementType; color: string }> = {
-  draft:     { label: "Brouillon",  icon: Clock,         color: "text-muted-foreground bg-white/5 border-white/15" },
-  ready:     { label: "Prêt",       icon: CheckCircle,   color: "text-emerald-400 bg-emerald-400/10 border-emerald-400/25" },
-  published: { label: "Publié",     icon: Send,          color: "text-primary bg-primary/10 border-primary/25" },
+  draft:     { label: "Brouillon",  icon: Clock,         color: "text-[color:var(--cap-ink-3)] bg-[color:var(--cap-surface-2)] border-[color:var(--cap-line)]" },
+  ready:     { label: "Prêt",       icon: CheckCircle,   color: "text-[color:var(--cap-up)] bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] border-[color:var(--cap-line)]" },
+  published: { label: "Publié",     icon: Send,          color: "text-[color:var(--cap-ink)] bg-[color:var(--cap-surface-2)] border-[color:var(--cap-line)]" },
 };
 
 export default function ContentFactoryPage() {
@@ -90,7 +90,7 @@ export default function ContentFactoryPage() {
 
   if (isChecking) return (
     <div className="flex items-center justify-center min-h-screen">
-      <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <Loader2 className="w-8 h-8 animate-spin text-[color:var(--cap-ink)]" />
     </div>
   );
   if (!isAdmin) return null;
@@ -103,23 +103,23 @@ export default function ContentFactoryPage() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
-          <Link href="/admin" className="p-2 rounded-lg hover:bg-white/10 text-muted-foreground transition-colors">
+          <Link href="/admin" aria-label="Retour" className="p-3 rounded-[14px] hover:bg-[color:var(--cap-surface-2)] text-[color:var(--cap-ink-3)] transition-colors">
             <ChevronLeft className="w-5 h-5" />
           </Link>
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-2">
-              <Film className="w-6 h-6 text-primary" />
-              Content Factory
+              <Film className="w-6 h-6 text-[color:var(--cap-ink)]" />
+              Fabrique de contenus
             </h1>
-            <p className="text-sm text-muted-foreground">Génère des packs vidéo pour TikTok, YouTube Shorts & Instagram</p>
+            <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)]">Des packs vidéo pour TikTok, YouTube Shorts et Instagram</p>
           </div>
         </div>
         <Link href="/admin/content-factory/new">
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl font-medium text-sm text-white"
-            style={{ background: "linear-gradient(135deg, rgba(232,168,32,0.9), rgba(184,134,58,0.9))", border: "1px solid rgba(232,168,32,0.4)" }}
+            className="flex items-center gap-2 px-4 py-2 rounded-[18px] font-semibold text-[0.9375rem] "
+            style={{ backgroundColor: "var(--corail)", color: "var(--encre)" }}
           >
             <Plus className="w-4 h-4" />
             Nouveau contenu
@@ -130,26 +130,26 @@ export default function ContentFactoryPage() {
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { label: "Total créés",  value: pieces.length,                                       icon: Video,        color: "text-primary"   },
-          { label: "Prêts",        value: pieces.filter(p => p.status === "ready").length,     icon: CheckCircle,  color: "text-emerald-400" },
-          { label: "Publiés",      value: pieces.filter(p => p.status === "published").length, icon: Send,         color: "text-primary"  },
-          { label: "Sujets dispo", value: library.length,                                       icon: Lightbulb,    color: "text-amber-400" },
+          { label: "Total créés",  value: pieces.length,                                       icon: Video,        color: "text-[color:var(--cap-ink)]"   },
+          { label: "Prêts",        value: pieces.filter(p => p.status === "ready").length,     icon: CheckCircle,  color: "text-[color:var(--cap-up)]" },
+          { label: "Publiés",      value: pieces.filter(p => p.status === "published").length, icon: Send,         color: "text-[color:var(--cap-ink)]"  },
+          { label: "Sujets dispo", value: library.length,                                       icon: Lightbulb,    color: "text-[color:var(--cap-amber-ink)]" },
         ].map(stat => (
           <div key={stat.label} className="glass-card p-4 flex items-center gap-3">
             <stat.icon className={cn("w-5 h-5", stat.color)} />
             <div>
               <p className="text-xl font-bold">{stat.value}</p>
-              <p className="text-xs text-muted-foreground">{stat.label}</p>
+              <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)]">{stat.label}</p>
             </div>
           </div>
         ))}
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 p-3 bg-loss/10 border border-loss/25 rounded-xl text-sm text-loss">
+        <div className="flex items-center gap-2 p-3 bg-[color:color-mix(in_srgb,var(--cap-down)_8%,white)] border border-loss/25 rounded-[18px] text-[0.9375rem] text-loss">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           {error}
-          <button onClick={() => setError(null)} className="ml-auto text-xs underline">Fermer</button>
+          <button onClick={() => setError(null)} className="ml-auto text-[0.9375rem] underline">Fermer</button>
         </div>
       )}
 
@@ -160,10 +160,10 @@ export default function ContentFactoryPage() {
             key={f}
             onClick={() => setFilter(f)}
             className={cn(
-              "px-3 py-1.5 rounded-full text-xs font-medium border transition-colors",
+              "px-3 py-1.5 rounded-full text-[0.9375rem] font-semibold border transition-colors",
               filter === f
-                ? "bg-primary/20 border-primary/40 text-primary"
-                : "bg-white/5 border-white/10 text-muted-foreground hover:text-foreground"
+                ? "bg-[color:var(--cap-surface-2)] border-[color:var(--cap-line)] text-[color:var(--cap-ink)]"
+                : "bg-[color:var(--cap-surface-2)] border-[color:var(--cap-line)] text-[color:var(--cap-ink-3)] hover:text-[color:var(--cap-ink)]"
             )}
           >
             {f === "all" ? "Tous" : CATEGORY_LABELS[f]?.label ?? f}
@@ -174,7 +174,7 @@ export default function ContentFactoryPage() {
       {/* Existing pieces */}
       {pieces.length > 0 && (
         <div>
-          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Contenus créés</h2>
+          <h2 className="text-[0.9375rem] font-semibold text-[color:var(--cap-ink-3)] mb-3">Contenus créés</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             <AnimatePresence>
               {pieces.filter(p => filter === "all" || p.category === filter).map(piece => {
@@ -191,40 +191,40 @@ export default function ContentFactoryPage() {
                   >
                     <div className="flex items-start justify-between">
                       <div>
-                        <p className="font-semibold text-sm">{piece.title || piece.topic}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">
+                        <p className="font-semibold text-[0.9375rem]">{piece.title || piece.topic}</p>
+                        <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)] mt-0.5">
                           {new Date(piece.created_at).toLocaleDateString("fr-FR")}
                         </p>
                       </div>
-                      <span className={cn("text-[10px] px-2 py-0.5 rounded-full border font-medium", cat?.color ?? "text-muted-foreground bg-white/5 border-white/10")}>
+                      <span className={cn("text-[0.9375rem] px-2 py-0.5 rounded-full border font-semibold", cat?.color ?? "text-[color:var(--cap-ink-3)] bg-[color:var(--cap-surface-2)] border-[color:var(--cap-line)]")}>
                         {cat?.label ?? piece.category}
                       </span>
                     </div>
-                    <div className={cn("flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg border w-fit", st.color)}>
-                      <StIcon className="w-3 h-3" />
+                    <div className={cn("flex items-center gap-1.5 text-[0.9375rem] px-2 py-1 rounded-[14px] border w-fit", st.color)}>
+                      <StIcon className="w-5 h-5" />
                       {st.label}
                     </div>
                     <div className="flex gap-2 mt-auto">
                       <Link href={`/admin/content-factory/${piece.id}`} className="flex-1">
-                        <button className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs transition-colors">
-                          <Pencil className="w-3 h-3" />
+                        <button className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[14px] bg-[color:var(--cap-surface-2)] hover:bg-[color:var(--cap-surface-2)] text-[0.9375rem] transition-colors">
+                          <Pencil className="w-5 h-5" />
                           Éditer
                         </button>
                       </Link>
                       <button
                         onClick={() => handleExport(piece)}
                         disabled={exporting === piece.id}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs transition-colors disabled:opacity-50"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-[14px] bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] hover:bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] text-[color:var(--cap-up)] text-[0.9375rem] transition-colors disabled:opacity-50"
                       >
-                        {exporting === piece.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
+                        {exporting === piece.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
                         ZIP
                       </button>
                       <button
                         onClick={() => handleDelete(piece.id)}
                         disabled={deletingId === piece.id}
-                        className="p-1.5 rounded-lg bg-loss/10 hover:bg-loss/20 text-loss text-xs transition-colors disabled:opacity-50"
+                        className="p-3 rounded-[14px] bg-[color:color-mix(in_srgb,var(--cap-down)_8%,white)] hover:bg-[color:color-mix(in_srgb,var(--cap-down)_8%,white)] text-loss text-[0.9375rem] transition-colors disabled:opacity-50"
                       >
-                        {deletingId === piece.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Trash2 className="w-3 h-3" />}
+                        {deletingId === piece.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <Trash2 className="w-5 h-5" />}
                       </button>
                     </div>
                   </motion.div>
@@ -235,13 +235,13 @@ export default function ContentFactoryPage() {
         </div>
       )}
 
-      {/* Library — topics not yet created */}
+      {/* Library, topics not yet created */}
       <div>
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+        <h2 className="text-[0.9375rem] font-semibold text-[color:var(--cap-ink-3)] mb-3">
           Bibliothèque de sujets
         </h2>
         {isLoading ? (
-          <div className="flex items-center gap-2 text-muted-foreground text-sm py-8 justify-center">
+          <div className="flex items-center gap-2 text-[color:var(--cap-ink-3)] text-[0.9375rem] py-8 justify-center">
             <Loader2 className="w-4 h-4 animate-spin" /> Chargement…
           </div>
         ) : (
@@ -256,26 +256,26 @@ export default function ContentFactoryPage() {
                   whileHover={{ y: -2 }}
                   className={cn(
                     "glass-card p-3 flex flex-col gap-2 cursor-pointer transition-all",
-                    existing ? "opacity-60" : "hover:border-primary/30"
+                    existing ? "opacity-60" : "hover:border-[color:var(--cap-line)]"
                   )}
                 >
                   <div className="flex items-center justify-between">
-                    <CatIcon className={cn("w-4 h-4", cat?.color?.split(" ")[0] ?? "text-muted-foreground")} />
-                    <span className={cn("text-[9px] px-1.5 py-0.5 rounded-full border font-medium", cat?.color ?? "")}>
+                    <CatIcon className={cn("w-4 h-4", cat?.color?.split(" ")[0] ?? "text-[color:var(--cap-ink-3)]")} />
+                    <span className={cn("text-[0.9375rem] px-1.5 py-0.5 rounded-full border font-semibold", cat?.color ?? "")}>
                       {cat?.label ?? item.category}
                     </span>
                   </div>
-                  <p className="font-semibold text-sm leading-tight">{item.topic}</p>
+                  <p className="font-semibold text-[0.9375rem] leading-tight">{item.topic}</p>
                   {existing ? (
                     <Link href={`/admin/content-factory/${existing.id}`}>
-                      <span className="text-[10px] text-muted-foreground flex items-center gap-1 hover:text-foreground transition-colors">
-                        <CheckCircle className="w-3 h-3 text-emerald-400" /> Déjà créé
+                      <span className="text-[0.9375rem] text-[color:var(--cap-ink-3)] flex items-center gap-1 hover:text-[color:var(--cap-ink)] transition-colors">
+                        <CheckCircle className="w-5 h-5 text-[color:var(--cap-up)]" /> Déjà créé
                       </span>
                     </Link>
                   ) : (
                     <Link href={`/admin/content-factory/new?topic=${encodeURIComponent(item.topic)}&category=${item.category}`}>
-                      <span className="text-[10px] text-primary flex items-center gap-1 hover:underline">
-                        <Plus className="w-3 h-3" /> Créer
+                      <span className="text-[0.9375rem] text-[color:var(--cap-ink)] flex items-center gap-1 hover:underline">
+                        <Plus className="w-5 h-5" /> Créer
                       </span>
                     </Link>
                   )}

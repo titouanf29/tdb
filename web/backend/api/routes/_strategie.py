@@ -4,7 +4,7 @@ Une stratégie, c'est ce qu'un débutant sait dire avec des mots simples :
 « j'achète quand le prix est au-dessus de sa moyenne 200 et que le RSI
 repasse au-dessus de 30 ; je sors à mon stop ou à mon objectif, au plus
 tard après 20 séances ; je risque 1 % par trade ». Ce module en fait des
-règles exactes, les vérifie comme Nimbo le ferait (et dit ce qui n'a pas de
+règles exactes, les vérifie comme Nord le ferait (et dit ce qui n'a pas de
 sens), les rejoue sur des années de cours, et dit si elles se déclenchent
 aujourd'hui sur un actif.
 
@@ -291,7 +291,7 @@ def _avis(niveau: str, cle: str, texte: str) -> dict:
 
 
 def verifier(s: dict) -> list[dict]:
-    """Ce que Nimbo relève dans la stratégie, avant tout test.
+    """Ce que Nord relève dans la stratégie, avant tout test.
 
     « erreur » empêche le test (la stratégie ne peut pas fonctionner),
     « attention » le permet mais dit le risque, « conseil » éclaire.
@@ -724,7 +724,7 @@ def rejouer(hist: pd.DataFrame, s: dict, symbol: str = "") -> dict:
         debut = 60
     ouvertures = op if op is not None else np.full(n, np.nan)
     trades = []
-    refus = []  # tout était réuni, sauf le score de Nimbo
+    refus = []  # tout était réuni, sauf le score de Nord
     t = debut + 1 if atelier else debut
     while t < (n if atelier else n - 1):
         # La bougie t-1 vient de clôturer : on regarde si tout y est réuni.
@@ -851,7 +851,7 @@ def film(hist: pd.DataFrame, s: dict, symbol: str = "") -> dict:
         m = r["masques"].get(f"{i}:{t}")
         conditions.append({
             "texte": decrire_condition(cd), "type": t, "valeur": cle_valeur,
-            # Le score de Nimbo coûte cher : il n'est calculé que les jours où
+            # Le score de Nord coûte cher : il n'est calculé que les jours où
             # le reste est réuni (voir `refus`).
             "masque": "".join("1" if x else "0" for x in m.to_numpy()) if m is not None else None,
         })
@@ -880,7 +880,7 @@ def _drawdown_r(rs: list[float]) -> float:
 
 
 def synthese(resultats: list[dict], s: dict) -> dict:
-    """Les chiffres de tous les actifs réunis, et la lecture qu'en fait Nimbo."""
+    """Les chiffres de tous les actifs réunis, et la lecture qu'en fait Nord."""
     trades = sorted([t for r in resultats for t in r.get("trades", [])], key=lambda t: t["sortie_le"])
     tous = trades
     # Un essai encore ouvert au dernier jour n'a pas de résultat.
@@ -928,7 +928,7 @@ def synthese(resultats: list[dict], s: dict) -> dict:
         if conserve:
             stats["achat_conserve_pct"] = round(float(sum(conserve) / len(conserve)), 1)
 
-        # La lecture de Nimbo : ce que les chiffres veulent dire, simplement.
+        # La lecture de Nord : ce que les chiffres veulent dire, simplement.
         rm = total / n
         if n < 20:
             lecture.append(_avis("attention", "peu_de_trades",

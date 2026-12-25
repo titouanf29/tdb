@@ -118,7 +118,7 @@ export function DetecteurArnaque() {
     return (
       <div>
         <ResultatTenir>
-          <p className="text-[1.5rem] font-medium" style={{ fontFamily: "var(--cap-font-display)", color: "var(--cap-ink)" }}>{score.verdicts} verdicts justes sur {MESSAGES.length}</p>
+          <p className="text-[1.5rem] font-black" style={{ fontFamily: "var(--cap-font-display)", color: "var(--cap-ink)" }}>{score.verdicts} verdicts justes sur {MESSAGES.length}</p>
           <p className="mt-1">Vous avez repéré {score.trouves} signaux sur {score.signaux}{score.fausses > 0 ? `, et soupçonné ${score.fausses} phrase${score.fausses > 1 ? "s" : ""} innocente${score.fausses > 1 ? "s" : ""}` : ""}. Une seule chose compte vraiment : au moindre signal, on ne confie pas un euro avant d'avoir vérifié.</p>
         </ResultatTenir>
         <div className="mt-2"><LienTenir onClick={() => { setK(0); setTouches(new Set()); setVerdict(null); setScore({ verdicts: 0, trouves: 0, signaux: 0, fausses: 0 }); }}>Recommencer</LienTenir></div>

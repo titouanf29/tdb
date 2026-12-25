@@ -18,8 +18,8 @@ function CopyButton({ text }: { text: string }) {
     setTimeout(() => setCopied(false), 2000);
   };
   return (
-    <button onClick={copy} className="p-1.5 rounded-lg hover:bg-white/10 text-muted-foreground hover:text-foreground transition-colors">
-      {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+    <button onClick={copy} className="p-3 rounded-[14px] hover:bg-[color:var(--cap-surface-2)] text-[color:var(--cap-ink-3)] hover:text-[color:var(--cap-ink)] transition-colors">
+      {copied ? <Check className="w-5 h-5 text-[color:var(--cap-up)]" /> : <Copy className="w-5 h-5" />}
     </button>
   );
 }
@@ -251,7 +251,7 @@ export default function EditContentPage() {
 
   if (isChecking || isLoading) return (
     <div className="flex items-center justify-center min-h-screen">
-      <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <Loader2 className="w-8 h-8 animate-spin text-[color:var(--cap-ink)]" />
     </div>
   );
   if (!isAdmin) return null;
@@ -260,53 +260,53 @@ export default function EditContentPage() {
     <div className="space-y-6 p-6 max-w-6xl mx-auto">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Link href="/admin/content-factory" className="p-2 rounded-lg hover:bg-white/10 text-muted-foreground transition-colors">
+          <Link href="/admin/content-factory" aria-label="Retour" className="p-3 rounded-[14px] hover:bg-[color:var(--cap-surface-2)] text-[color:var(--cap-ink-3)] transition-colors">
             <ChevronLeft className="w-5 h-5" />
           </Link>
           <div>
             <h1 className="text-xl font-bold flex items-center gap-2">
-              <Film className="w-5 h-5 text-primary" />
+              <Film className="w-5 h-5 text-[color:var(--cap-ink)]" />
               {piece?.title || topic || "Éditer le contenu"}
             </h1>
-            <p className="text-sm text-muted-foreground">Modifier et exporter le pack</p>
+            <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)]">Modifier et exporter le pack</p>
           </div>
         </div>
         <button
           onClick={handleDelete}
           disabled={isDeleting}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 text-sm transition-colors disabled:opacity-50"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-[14px] bg-[color:color-mix(in_srgb,var(--cap-down)_8%,white)] hover:bg-[color:color-mix(in_srgb,var(--cap-down)_8%,white)] text-[color:var(--cap-down)] text-[0.9375rem] transition-colors disabled:opacity-50"
         >
-          {isDeleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+          {isDeleting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Trash2 className="w-5 h-5" />}
           Supprimer
         </button>
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/25 rounded-xl text-sm text-red-400">
+        <div className="flex items-center gap-2 p-3 bg-[color:color-mix(in_srgb,var(--cap-down)_8%,white)] border border-[color:var(--cap-line)] rounded-[18px] text-[0.9375rem] text-[color:var(--cap-down)]">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />{error}
-          <button onClick={() => setError(null)} className="ml-auto text-xs underline">Fermer</button>
+          <button onClick={() => setError(null)} className="ml-auto text-[0.9375rem] underline">Fermer</button>
         </div>
       )}
       {saved && (
-        <div className="p-3 bg-emerald-500/10 border border-emerald-500/25 rounded-xl text-sm text-emerald-400">
-          ✅ Modifications sauvegardées
+        <div className="p-3 bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] border border-[color:var(--cap-line)] rounded-[18px] text-[0.9375rem] text-[color:var(--cap-up)]">
+          Modifications sauvegardées
         </div>
       )}
 
       {/* Config */}
       <div className="glass-card p-5">
-        <h2 className="font-semibold mb-4 text-sm">Configuration</h2>
+        <h2 className="font-semibold mb-4 text-[0.9375rem]">Configuration</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Sujet</label>
-            <input value={topic} onChange={e => setTopic(e.target.value)}
-              className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-foreground focus:outline-none focus:border-primary/50" />
+            <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] mb-1 block">Sujet</label>
+            <input aria-label="Sujet" value={topic} onChange={e => setTopic(e.target.value)}
+              className="cap-champ text-[color:var(--cap-ink)] focus:outline-none focus:border-[color:var(--cap-line)]" />
           </div>
           <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Catégorie</label>
-            <select value={category} onChange={e => setCategory(e.target.value)}
-              className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-foreground focus:outline-none focus:border-primary/50"
-              style={{ colorScheme: "dark" }}>
+            <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] mb-1 block">Catégorie</label>
+            <select aria-label="Catégorie" value={category} onChange={e => setCategory(e.target.value)}
+              className="cap-champ text-[color:var(--cap-ink)] focus:outline-none focus:border-[color:var(--cap-line)]"
+              style={{ colorScheme: "light" }}>
               <option value="indicator">Indicateur</option>
               <option value="concept">Concept</option>
               <option value="strategy">Stratégie</option>
@@ -314,10 +314,10 @@ export default function EditContentPage() {
             </select>
           </div>
           <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Statut</label>
-            <select value={status} onChange={e => setStatus(e.target.value as any)}
-              className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-foreground focus:outline-none focus:border-primary/50"
-              style={{ colorScheme: "dark" }}>
+            <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] mb-1 block">Statut</label>
+            <select aria-label="Statut" value={status} onChange={e => setStatus(e.target.value as any)}
+              className="cap-champ text-[color:var(--cap-ink)] focus:outline-none focus:border-[color:var(--cap-line)]"
+              style={{ colorScheme: "light" }}>
               <option value="draft">Brouillon</option>
               <option value="ready">Prêt</option>
               <option value="published">Publié</option>
@@ -329,150 +329,150 @@ export default function EditContentPage() {
             whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
             onClick={handleGenerate}
             disabled={isGenerating}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm text-white disabled:opacity-50"
-            style={{ background: "linear-gradient(135deg, rgba(184,134,58,0.9), rgba(232,168,32,0.9))", border: "1px solid rgba(184,134,58,0.4)" }}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-[18px] font-semibold text-[0.9375rem] text-white disabled:opacity-50"
+            style={{ backgroundColor: "var(--corail)", color: "var(--encre)" }}
           >
             {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
             {isGenerating ? "Régénération…" : "Régénérer avec l'IA"}
           </motion.button>
-          {source && <span className="text-xs text-muted-foreground">Source : {source === "groq" ? "🤖 Groq" : source === "mistral" ? "🤖 Mistral" : "📄 Template"}</span>}
+          {source && <span className="text-[0.9375rem] text-[color:var(--cap-ink-3)]">Source : {source === "groq" || source === "mistral" ? "rédigé par l’IA" : "modèle"}</span>}
         </div>
       </div>
 
       {/* Visual Assets */}
       <div className="glass-card p-5">
-        <h2 className="font-semibold mb-4 text-sm flex items-center gap-2">
-          🎨 Visuels
-          <span className="text-xs text-muted-foreground font-normal">— générez les assets à inclure dans le ZIP</span>
+        <h2 className="font-semibold mb-4 text-[0.9375rem] flex items-center gap-2">
+          Visuels
+          <span className="text-[0.9375rem] text-[color:var(--cap-ink-3)] font-normal">générez les assets à inclure dans le ZIP</span>
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
 
           {/* Chart */}
-          <div className="bg-white/3 border border-white/8 rounded-xl p-4 flex flex-col gap-3">
+          <div className="bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[18px] p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">📈 Graphique</span>
+              <span className="text-[0.9375rem] font-semibold">Graphique</span>
               {visualChart && (
-                <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                <label className="flex items-center gap-1.5 text-[0.9375rem] text-[color:var(--cap-ink-3)] cursor-pointer">
                   <input type="checkbox" checked={includeChart} onChange={e => setIncludeChart(e.target.checked)} className="accent-primary" />
                   ZIP
                 </label>
               )}
             </div>
             {/* Static / Animated toggle */}
-            <div className="flex rounded-lg overflow-hidden border border-white/10 text-xs">
+            <div className="flex rounded-[14px] overflow-hidden border border-[color:var(--cap-line)] text-[0.9375rem]">
               <button
                 onClick={() => setAnimatedMode(false)}
-                className={`flex-1 py-1.5 transition-colors ${!animatedMode ? "bg-primary/20 text-primary font-medium" : "text-muted-foreground hover:bg-white/5"}`}
+                className={`flex-1 py-1.5 transition-colors ${!animatedMode ? "bg-[color:var(--encre)] text-white border-transparent font-semibold" : "text-[color:var(--cap-ink-3)] hover:bg-[color:var(--cap-surface-2)]"}`}
               >
-                📊 Statique
+                Statique
               </button>
               <button
                 onClick={() => setAnimatedMode(true)}
-                className={`flex-1 py-1.5 transition-colors ${animatedMode ? "bg-primary/20 text-primary font-medium" : "text-muted-foreground hover:bg-white/5"}`}
+                className={`flex-1 py-1.5 transition-colors ${animatedMode ? "bg-[color:var(--encre)] text-white border-transparent font-semibold" : "text-[color:var(--cap-ink-3)] hover:bg-[color:var(--cap-surface-2)]"}`}
               >
-                🎞️ Animé (GIF)
+                Animé (GIF)
               </button>
             </div>
             {visualChart
-              ? <img src={visualChart} alt="chart" className="w-full rounded-lg object-cover" />
-              : <div className="h-28 bg-white/3 rounded-lg flex items-center justify-center text-xs text-muted-foreground">Aucun visuel</div>
+              ? <img src={visualChart} alt="chart" className="w-full rounded-[14px] object-cover" />
+              : <div className="h-28 bg-[color:var(--cap-surface-2)] rounded-[14px] flex items-center justify-center text-[0.9375rem] text-[color:var(--cap-ink-3)]">Aucun visuel</div>
             }
-            {visualErrors.chart && <p className="text-xs text-red-400">{visualErrors.chart}</p>}
+            {visualErrors.chart && <p className="text-[0.9375rem] text-[color:var(--cap-down)]">{visualErrors.chart}</p>}
             <button
               onClick={handleGenChart}
               disabled={isGenChart}
-              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-primary/15 hover:bg-primary/25 text-primary text-xs font-medium transition-colors disabled:opacity-50"
+              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-[14px] bg-[color:var(--cap-surface-2)] hover:bg-[color:var(--cap-surface-2)] text-[color:var(--cap-ink)] text-[0.9375rem] font-semibold transition-colors disabled:opacity-50"
             >
-              {isGenChart ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+              {isGenChart ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
               {isGenChart ? (animatedMode ? "Animation…" : "Génération…") : visualChart ? "Régénérer" : "Générer"}
             </button>
           </div>
 
           {/* Screenshot */}
-          <div className="bg-white/3 border border-white/8 rounded-xl p-4 flex flex-col gap-3">
+          <div className="bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[18px] p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">📷 Screenshot</span>
+              <span className="text-[0.9375rem] font-semibold">Screenshot</span>
               {visualScreenshot && (
-                <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                <label className="flex items-center gap-1.5 text-[0.9375rem] text-[color:var(--cap-ink-3)] cursor-pointer">
                   <input type="checkbox" checked={includeScreenshot} onChange={e => setIncludeScreenshot(e.target.checked)} className="accent-primary" />
                   ZIP
                 </label>
               )}
             </div>
             {visualScreenshot
-              ? <img src={visualScreenshot} alt="screenshot" className="w-full rounded-lg object-cover" />
-              : <div className="h-28 bg-white/3 rounded-lg flex items-center justify-center text-xs text-muted-foreground">Aucun visuel</div>
+              ? <img src={visualScreenshot} alt="screenshot" className="w-full rounded-[14px] object-cover" />
+              : <div className="h-28 bg-[color:var(--cap-surface-2)] rounded-[14px] flex items-center justify-center text-[0.9375rem] text-[color:var(--cap-ink-3)]">Aucun visuel</div>
             }
-            {visualErrors.screenshot && <p className="text-xs text-red-400">{visualErrors.screenshot}</p>}
+            {visualErrors.screenshot && <p className="text-[0.9375rem] text-[color:var(--cap-down)]">{visualErrors.screenshot}</p>}
             <button
               onClick={handleGenScreenshot}
               disabled={isGenScreenshot}
-              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-neon-purple/15 hover:bg-neon-purple/25 text-neon-purple text-xs font-medium transition-colors disabled:opacity-50"
+              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-[14px] bg-neon-purple/15 hover:bg-neon-purple/25 text-neon-purple text-[0.9375rem] font-semibold transition-colors disabled:opacity-50"
             >
-              {isGenScreenshot ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+              {isGenScreenshot ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
               {isGenScreenshot ? "Capture…" : visualScreenshot ? "Recapturer" : "Capturer"}
             </button>
           </div>
 
           {/* Stock Photos */}
-          <div className="bg-white/3 border border-white/8 rounded-xl p-4 flex flex-col gap-3">
+          <div className="bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[18px] p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">🖼️ Stock Photo</span>
+              <span className="text-[0.9375rem] font-semibold">Stock Photo</span>
               {selectedStockPhoto && (
-                <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                <label className="flex items-center gap-1.5 text-[0.9375rem] text-[color:var(--cap-ink-3)] cursor-pointer">
                   <input type="checkbox" checked={includeStockPhoto} onChange={e => setIncludeStockPhoto(e.target.checked)} className="accent-primary" />
                   ZIP
                 </label>
               )}
             </div>
             {selectedStockPhoto
-              ? <img src={selectedStockPhoto.thumb} alt="stock" className="w-full rounded-lg object-cover" />
-              : <div className="h-28 bg-white/3 rounded-lg flex items-center justify-center text-xs text-muted-foreground">Aucune sélection</div>
+              ? <img src={selectedStockPhoto.thumb} alt="stock" className="w-full rounded-[14px] object-cover" />
+              : <div className="h-28 bg-[color:var(--cap-surface-2)] rounded-[14px] flex items-center justify-center text-[0.9375rem] text-[color:var(--cap-ink-3)]">Aucune sélection</div>
             }
             {visualStockPhotos.length > 0 && (
               <div className="grid grid-cols-3 gap-1">
                 {visualStockPhotos.map(p => (
                   <button key={p.id} onClick={() => { setSelectedStockPhoto(p); setIncludeStockPhoto(true); }}
-                    className={`aspect-square rounded overflow-hidden border-2 transition-colors ${selectedStockPhoto?.id === p.id ? "border-primary" : "border-transparent hover:border-white/30"}`}
+                    className={`aspect-square rounded overflow-hidden border-2 transition-colors ${selectedStockPhoto?.id === p.id ? "border-primary" : "border-transparent hover:border-[color:var(--cap-line)]"}`}
                   >
                     <img src={p.thumb} alt={p.credit} className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>
             )}
-            {visualErrors.stock && <p className="text-xs text-red-400">{visualErrors.stock}</p>}
+            {visualErrors.stock && <p className="text-[0.9375rem] text-[color:var(--cap-down)]">{visualErrors.stock}</p>}
             <button
               onClick={handleGenStockPhotos}
               disabled={isGenStockPhotos}
-              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-xs font-medium transition-colors disabled:opacity-50"
+              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-[14px] bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] hover:bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] text-[color:var(--cap-up)] text-[0.9375rem] font-semibold transition-colors disabled:opacity-50"
             >
-              {isGenStockPhotos ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+              {isGenStockPhotos ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
               {isGenStockPhotos ? "Recherche…" : "Chercher"}
             </button>
           </div>
 
           {/* AI Image */}
-          <div className="bg-white/3 border border-white/8 rounded-xl p-4 flex flex-col gap-3">
+          <div className="bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[18px] p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">🤖 Image IA</span>
+              <span className="text-[0.9375rem] font-semibold">Image IA</span>
               {visualAIImage && (
-                <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
+                <label className="flex items-center gap-1.5 text-[0.9375rem] text-[color:var(--cap-ink-3)] cursor-pointer">
                   <input type="checkbox" checked={includeAIImage} onChange={e => setIncludeAIImage(e.target.checked)} className="accent-primary" />
                   ZIP
                 </label>
               )}
             </div>
             {visualAIImage
-              ? <img src={visualAIImage} alt="ai" className="w-full rounded-lg object-cover" />
-              : <div className="h-28 bg-white/3 rounded-lg flex items-center justify-center text-xs text-muted-foreground">Aucun visuel</div>
+              ? <img src={visualAIImage} alt="ai" className="w-full rounded-[14px] object-cover" />
+              : <div className="h-28 bg-[color:var(--cap-surface-2)] rounded-[14px] flex items-center justify-center text-[0.9375rem] text-[color:var(--cap-ink-3)]">Aucun visuel</div>
             }
-            {visualErrors.ai && <p className="text-xs text-red-400">{visualErrors.ai}</p>}
+            {visualErrors.ai && <p className="text-[0.9375rem] text-[color:var(--cap-down)]">{visualErrors.ai}</p>}
             <button
               onClick={handleGenAIImage}
               disabled={isGenAIImage}
-              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-orange-500/15 hover:bg-orange-500/25 text-orange-400 text-xs font-medium transition-colors disabled:opacity-50"
+              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-[14px] bg-orange-500/15 hover:bg-orange-500/25 text-orange-400 text-[0.9375rem] font-semibold transition-colors disabled:opacity-50"
             >
-              {isGenAIImage ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+              {isGenAIImage ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
               {isGenAIImage ? "Génération…" : visualAIImage ? "Régénérer" : "Générer (DALL-E)"}
             </button>
           </div>
@@ -480,47 +480,47 @@ export default function EditContentPage() {
         </div>
 
         {/* Filming Guide */}
-        <div className="mt-4 bg-white/3 border border-white/8 rounded-xl p-4 flex flex-col gap-4">
+        <div className="mt-4 bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[18px] p-4 flex flex-col gap-4">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">🎬 Guide de tournage</span>
+            <span className="text-[0.9375rem] font-semibold">Guide de tournage</span>
             <button
               onClick={handleGetFilmingGuide}
               disabled={isGenFilmingGuide}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-neon-cyan/15 hover:bg-neon-cyan/25 text-neon-cyan text-xs font-medium transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-[14px] bg-neon-cyan/15 hover:bg-neon-cyan/25 text-neon-cyan text-[0.9375rem] font-semibold transition-colors disabled:opacity-50"
             >
-              {isGenFilmingGuide ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+              {isGenFilmingGuide ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
               {isGenFilmingGuide ? "Chargement…" : filmingGuide ? "Actualiser" : "Générer le guide"}
             </button>
           </div>
 
           {!filmingGuide ? (
-            <div className="h-16 bg-white/3 rounded-lg flex items-center justify-center text-xs text-muted-foreground">
+            <div className="h-16 bg-[color:var(--cap-surface-2)] rounded-[14px] flex items-center justify-center text-[0.9375rem] text-[color:var(--cap-ink-3)]">
               Guide de tournage personnalisé plan-par-plan, cliquez pour générer
             </div>
           ) : (
             <div className="space-y-4">
               {/* Concept + Duration */}
-              <div className="p-3 bg-white/3 rounded-lg flex items-start gap-3">
+              <div className="p-3 bg-[color:var(--cap-surface-2)] rounded-[14px] flex items-start gap-3">
                 <div className="flex-1">
-                  <p className="text-xs font-medium text-foreground">{filmingGuide.concept}</p>
-                  <p className="text-xs text-muted-foreground mt-1">⏱ {filmingGuide.duree_totale}</p>
+                  <p className="text-[0.9375rem] font-semibold text-[color:var(--cap-ink)]">{filmingGuide.concept}</p>
+                  <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)] mt-1">⏱ {filmingGuide.duree_totale}</p>
                 </div>
               </div>
 
               {/* Shot list */}
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2">
                 {filmingGuide.plans?.map(plan => (
-                  <div key={plan.n} className="p-3 bg-white/3 rounded-lg border border-white/5">
+                  <div key={plan.n} className="p-3 bg-[color:var(--cap-surface-2)] rounded-[14px] border border-[color:var(--cap-line)]">
                     <div className="flex items-start gap-2">
                       <span className="text-xl leading-none">{plan.emoji}</span>
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                          <span className="text-xs font-semibold text-foreground">Plan {plan.n}</span>
-                          <span className="text-[10px] text-muted-foreground">{plan.duree}</span>
-                          <span className="text-[10px] text-primary/80 bg-primary/10 px-1.5 py-px rounded-full">{plan.type}</span>
+                          <span className="text-[0.9375rem] font-semibold text-[color:var(--cap-ink)]">Plan {plan.n}</span>
+                          <span className="text-[0.9375rem] text-[color:var(--cap-ink-3)]">{plan.duree}</span>
+                          <span className="text-[0.9375rem] text-[color:var(--cap-ink)] bg-[color:var(--cap-surface-2)] px-1.5 py-px rounded-full">{plan.type}</span>
                         </div>
-                        <p className="text-xs text-foreground/90 leading-snug">{plan.action}</p>
-                        <p className="text-[11px] text-muted-foreground italic mt-1 leading-snug">{plan.conseil}</p>
+                        <p className="text-[0.9375rem] text-[color:var(--cap-ink)] leading-snug">{plan.action}</p>
+                        <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)] italic mt-1 leading-snug">{plan.conseil}</p>
                       </div>
                     </div>
                   </div>
@@ -529,37 +529,37 @@ export default function EditContentPage() {
 
               {/* Apps + Equipment */}
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 bg-white/3 rounded-lg">
-                  <p className="text-[11px] font-semibold text-muted-foreground mb-2">📱 Apps</p>
+                <div className="p-3 bg-[color:var(--cap-surface-2)] rounded-[14px]">
+                  <p className="text-[0.9375rem] font-semibold text-[color:var(--cap-ink-3)] mb-2">Apps</p>
                   <ul className="space-y-0.5">
                     {filmingGuide.apps?.map((app, i) => (
-                      <li key={i} className="text-xs text-foreground/80">{app}</li>
+                      <li key={i} className="text-[0.9375rem] text-[color:var(--cap-ink)]">{app}</li>
                     ))}
                   </ul>
                 </div>
-                <div className="p-3 bg-white/3 rounded-lg">
-                  <p className="text-[11px] font-semibold text-muted-foreground mb-2">🎯 Équipement</p>
+                <div className="p-3 bg-[color:var(--cap-surface-2)] rounded-[14px]">
+                  <p className="text-[0.9375rem] font-semibold text-[color:var(--cap-ink-3)] mb-2">Équipement</p>
                   <ul className="space-y-0.5">
                     {filmingGuide.equipement?.map((eq, i) => (
-                      <li key={i} className="text-xs text-foreground/80">{eq}</li>
+                      <li key={i} className="text-[0.9375rem] text-[color:var(--cap-ink)]">{eq}</li>
                     ))}
                   </ul>
                 </div>
               </div>
 
               {/* Ambiance */}
-              <div className="p-2.5 bg-yellow-500/8 rounded-lg border border-yellow-500/15">
-                <p className="text-xs text-yellow-400/90">🎵 {filmingGuide.ambiance}</p>
+              <div className="p-2.5 bg-[color:color-mix(in_srgb,var(--cap-amber)_14%,white)] rounded-[14px] border border-[color:var(--cap-line)]">
+                <p className="text-[0.9375rem] text-[color:var(--cap-amber-ink)]">{filmingGuide.ambiance}</p>
               </div>
 
               {/* Pro tips */}
               {filmingGuide.tips?.length > 0 && (
-                <div className="p-3 bg-emerald-500/5 rounded-lg border border-emerald-500/15">
-                  <p className="text-[11px] font-semibold text-emerald-400/80 mb-2">💡 Pro Tips</p>
+                <div className="p-3 bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] rounded-[14px] border border-[color:var(--cap-line)]">
+                  <p className="text-[0.9375rem] font-semibold text-[color:var(--cap-up)] mb-2">Pro Tips</p>
                   <ul className="space-y-1">
                     {filmingGuide.tips?.map((tip, i) => (
-                      <li key={i} className="text-xs text-foreground/80 flex items-start gap-1.5">
-                        <span className="text-emerald-400 mt-0.5 flex-shrink-0">•</span>
+                      <li key={i} className="text-[0.9375rem] text-[color:var(--cap-ink)] flex items-start gap-1.5">
+                        <span className="text-[color:var(--cap-up)] mt-0.5 flex-shrink-0">•</span>
                         <span>{tip}</span>
                       </li>
                     ))}
@@ -577,30 +577,30 @@ export default function EditContentPage() {
         <div className="space-y-4">
           <div className="glass-card p-5">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-semibold text-sm">Script vocal</h2>
+              <h2 className="font-semibold text-[0.9375rem]">Script vocal</h2>
               <CopyButton text={script} />
             </div>
             <textarea
               value={script}
               onChange={e => setScript(e.target.value)}
               rows={14}
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm font-mono resize-none focus:outline-none focus:border-primary/50 text-foreground/90 leading-relaxed"
+              className="w-full bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[18px] px-3.5 py-2.5 text-[0.9375rem] resize-none focus:outline-none focus:border-[color:var(--cap-line)] text-[color:var(--cap-ink)] leading-relaxed"
             />
           </div>
           <div className="glass-card p-4 space-y-3">
             <div>
-              <label className="text-xs text-muted-foreground block mb-1">Hook</label>
+              <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] block mb-1">Hook</label>
               <div className="flex gap-2">
                 <input value={hook} onChange={e => setHook(e.target.value)}
-                  className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary/50" />
+                  className="flex-1 bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[14px] px-3 py-2 text-[0.9375rem] focus:outline-none focus:border-[color:var(--cap-line)]" />
                 <CopyButton text={hook} />
               </div>
             </div>
             <div>
-              <label className="text-xs text-muted-foreground block mb-1">CTA</label>
+              <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] block mb-1">CTA</label>
               <div className="flex gap-2">
                 <input value={cta} onChange={e => setCta(e.target.value)}
-                  className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary/50" />
+                  className="flex-1 bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[14px] px-3 py-2 text-[0.9375rem] focus:outline-none focus:border-[color:var(--cap-line)]" />
                 <CopyButton text={cta} />
               </div>
             </div>
@@ -608,26 +608,26 @@ export default function EditContentPage() {
         </div>
         <div className="space-y-4">
           {[
-            { key: "tt", label: "🎵 TikTok",         descVal: descTt, setDesc: setDescTt, tagsSep: "espace" },
+            { key: "tt", label: "TikTok",         descVal: descTt, setDesc: setDescTt, tagsSep: "espace" },
             { key: "yt", label: "▶️ YouTube Shorts",  descVal: descYt, setDesc: setDescYt, tagsSep: "virgule" },
-            { key: "ig", label: "📸 Instagram Reels", descVal: descIg, setDesc: setDescIg, tagsSep: "espace" },
+            { key: "ig", label: "Instagram Reels", descVal: descIg, setDesc: setDescIg, tagsSep: "espace" },
           ].map(({ key, label, descVal, setDesc, tagsSep }) => (
             <div key={key} className="glass-card p-4 space-y-3">
-              <h3 className="font-semibold text-sm">{label}</h3>
+              <h3 className="font-semibold text-[0.9375rem]">{label}</h3>
               <div>
-                <label className="text-xs text-muted-foreground block mb-1">Description</label>
+                <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] block mb-1">Description</label>
                 <div className="flex gap-2">
                   <textarea value={descVal} onChange={e => setDesc(e.target.value)} rows={3}
-                    className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:border-primary/50" />
+                    className="flex-1 bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[14px] px-3 py-2 text-[0.9375rem] resize-none focus:outline-none focus:border-[color:var(--cap-line)]" />
                   <CopyButton text={descVal} />
                 </div>
               </div>
               <div>
-                <label className="text-xs text-muted-foreground block mb-1">Hashtags (séparés par {tagsSep})</label>
+                <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] block mb-1">Hashtags (séparés par {tagsSep})</label>
                 <div className="flex gap-2">
                   <input value={tagsInput[key as keyof typeof tagsInput]}
                     onChange={e => setTagsInput(prev => ({ ...prev, [key]: e.target.value }))}
-                    className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-primary/50"
+                    className="flex-1 bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[14px] px-3 py-2 text-[0.9375rem] focus:outline-none focus:border-[color:var(--cap-line)]"
                     placeholder={key === "yt" ? "tag1, tag2" : "#trading #captentdb"} />
                   <CopyButton text={tagsInput[key as keyof typeof tagsInput]} />
                 </div>
@@ -643,8 +643,8 @@ export default function EditContentPage() {
           whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
           onClick={handleSave}
           disabled={isSaving}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm text-white disabled:opacity-50"
-          style={{ background: "linear-gradient(135deg, rgba(232,168,32,0.9), rgba(184,134,58,0.9))", border: "1px solid rgba(232,168,32,0.4)" }}
+          className="flex items-center gap-2 px-5 py-2.5 rounded-[18px] font-semibold text-[0.9375rem] text-white disabled:opacity-50"
+          style={{ backgroundColor: "var(--corail)", color: "var(--encre)" }}
         >
           {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Sauvegarder
@@ -653,7 +653,7 @@ export default function EditContentPage() {
           whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
           onClick={handleExport}
           disabled={isExporting}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm text-emerald-400 disabled:opacity-50"
+          className="flex items-center gap-2 px-5 py-2.5 rounded-[18px] font-semibold text-[0.9375rem] text-[color:var(--cap-up)] disabled:opacity-50"
           style={{ background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.3)" }}
         >
           {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}

@@ -443,8 +443,8 @@ def compute_score(high, low, close, volume, current_price=None, partial_last=Fal
     if obv_trend == "bullish" and obv_slope > 0: bullish_signals.append("OBV en tendance haussière")
     elif obv_trend == "bearish" and obv_slope < 0: bearish_signals.append("OBV en tendance baissière")
 
-    if current_cmf > 0.15:   bullish_signals.append(f"CMF positif ({nombre_fr(current_cmf, 2)}) — afflux d'argent")
-    elif current_cmf < -0.15: bearish_signals.append(f"CMF négatif ({nombre_fr(current_cmf, 2)}) — sortie d'argent")
+    if current_cmf > 0.15:   bullish_signals.append(f"CMF positif ({nombre_fr(current_cmf, 2)}) : afflux d'argent")
+    elif current_cmf < -0.15: bearish_signals.append(f"CMF négatif ({nombre_fr(current_cmf, 2)}) : sortie d'argent")
 
     if rsi_divergence == "bullish":  bullish_signals.append("Divergence haussière RSI/Prix")
     elif rsi_divergence == "bearish": bearish_signals.append("Divergence baissière RSI/Prix")
@@ -687,11 +687,11 @@ def compute_score(high, low, close, volume, current_price=None, partial_last=Fal
             final_score = max(0, min(100, final_score))
             if extension_atr <= EXTENSION_REPLI:
                 bullish_signals.append(
-                    f"Cours à {nombre_fr(abs(extension_atr), 1)} ATR sous sa moyenne 200 — repli marqué, "
+                    f"Cours à {nombre_fr(abs(extension_atr), 1)} ATR sous sa moyenne 200 : repli marqué, "
                     "historiquement suivi d'une reprise")
             elif extension_atr >= EXTENSION_ETIRE:
                 bearish_signals.append(
-                    f"Cours étiré à {nombre_fr(extension_atr, 1)} ATR au-dessus de sa moyenne 200 — "
+                    f"Cours étiré à {nombre_fr(extension_atr, 1)} ATR au-dessus de sa moyenne 200 : "
                     "historiquement, la suite a été plus faible")
     except Exception:
         extension_atr = extension_score = None

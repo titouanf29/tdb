@@ -1,4 +1,4 @@
-"""Le suivi RÉEL des propositions de Nimbo.
+"""Le suivi RÉEL des propositions de Nord.
 
 « Sur 10 achats comparables, 2 atteignent l'objectif » vient d'un rejeu sur
 le passé (_calibrage.py). Un rejeu peut mentir sans le vouloir : un biais
@@ -103,7 +103,7 @@ async def noter(symbol: str, timeframe: str, direction: str, score: float, entre
 
 async def _prevenir_favoris(symbol: str, direction: str, entree: float, stop: float, objectif: float,
                             auteur: int | None = None) -> None:
-    """« Nimbo propose un achat sur un de vos favoris » — dans le site, et sur
+    """« Apple : toutes les vérifications passent, à l'achat », dans le site et sur
     les appareils abonnés (database.create_user_notification s'en charge).
     Pas à celui qui a l'analyse sous les yeux : il le voit déjà."""
     from ..database import create_user_notification
@@ -117,9 +117,9 @@ async def _prevenir_favoris(symbol: str, direction: str, entree: float, stop: fl
     achat = direction != "SHORT"
     gain = abs(objectif - entree) / entree * 100 if entree else 0
     risque = abs(entree - stop) / entree * 100 if entree else 0
-    titre = f"Nimbo propose {'un achat' if achat else 'une vente'} sur {nom}"
+    titre = f"{nom} : toutes les vérifications passent, {'à l’achat' if achat else 'à la vente'}"
     message = (f"Un de vos favoris : objectif à +{gain:.1f} %, stop à −{risque:.1f} %. "
-               "Argent virtuel — à vous de décider.").replace(".", ",", 2)
+               "Argent fictif, à vous de décider.").replace(".", ",", 2)
     for r in rows:
         if auteur is not None and int(r["user_id"]) == auteur:
             continue
@@ -134,7 +134,7 @@ async def veiller_favoris() -> int:
     """Analyse les favoris des personnes abonnées aux notifications.
 
     Une proposition n'existe que si quelqu'un ouvre l'analyse ; sans cette
-    veille, « Nimbo propose un achat sur un de vos favoris » n'arriverait que
+    veille, « toutes les vérifications passent » sur un favori n'arriverait que
     par hasard. L'analyse passe par l'API elle-même, au nom d'un des abonnés
     qui suivent l'actif : c'est le même moteur, les mêmes portes, la même
     proposition que l'écran — et `noter` prévient tous ceux qui le suivent.
@@ -250,7 +250,7 @@ def _bilan(rows: list[dict], cle: str) -> dict:
 
 @router.get("")
 async def suivi():
-    """Le bilan des propositions de Nimbo, horizon par horizon, et les dernières."""
+    """Le bilan des propositions de Nord, horizon par horizon, et les dernières."""
     await init()
     try:
         await mettre_a_jour()

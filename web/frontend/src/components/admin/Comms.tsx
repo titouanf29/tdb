@@ -93,7 +93,7 @@ export function Comms() {
         title="Publier"
         hint={canal === "annonce"
           ? "Un bandeau visible immédiatement par tous. Pour le temporaire : maintenance, incident."
-          : "Une note qui s'ajoute à l'historique des versions. Pour le permanent : ce qui a changé."}
+          : "Une note qui s’ajoute à l’historique des versions. Pour le permanent : ce qui a changé."}
         aside={
           <SegmentedControl
             size="md"
@@ -126,7 +126,7 @@ export function Comms() {
                 ]}
                 value={type}
                 onChange={setType}
-                aria-label="Ton de l'annonce"
+                aria-label="Ton de l’annonce"
               />
             </div>
           </div>
@@ -148,7 +148,7 @@ export function Comms() {
 
         <div className="mt-5">
           <Button size="md" onClick={publier} disabled={occupe}>
-            {occupe ? "Publication…" : canal === "annonce" ? "Diffuser l'annonce" : "Publier la note"}
+            {occupe ? "Publication…" : canal === "annonce" ? "Diffuser l’annonce" : "Publier la note"}
           </Button>
         </div>
       </Panel>
@@ -157,29 +157,29 @@ export function Comms() {
         {liste.length === 0 ? (
           <EmptyState
             title={canal === "annonce" ? "Aucune annonce" : "Aucune note"}
-            description="Rien n'a encore été publié sur ce canal."
+            description="Rien n’a encore été publié sur ce canal."
           />
         ) : (
-          <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+          <ul className="cap-lignes">
             {liste.map((item) => {
               const estAnnonce = "message" in item;
               return (
                 <li key={item.id} className="flex items-start justify-between gap-5 py-3.5 first:pt-0 last:pb-0">
                   <div className="min-w-0">
-                    <span className="block text-[0.9rem]" style={{ color: "var(--cap-ink)" }}>
+                    <span className="block text-[0.9375rem]" style={{ color: "var(--cap-ink)" }}>
                       {estAnnonce
                         ? (item as AdminBroadcast).message
                         : (item as AdminChangelog).title}
                     </span>
                     {!estAnnonce && (
-                      <span className="mt-0.5 block text-[0.84rem] leading-[1.5]" style={{ color: "var(--cap-ink-2)" }}>
+                      <span className="mt-0.5 block text-[0.9375rem] leading-[1.5]" style={{ color: "var(--cap-ink-2)" }}>
                         {(item as AdminChangelog).content}
                       </span>
                     )}
                     <Text size="caption" className="mt-1">
                       {quand(item.created_at)}
                       {!estAnnonce && (item as AdminChangelog).version
-                        ? ` · version ${(item as AdminChangelog).version}`
+                        ? `, version ${(item as AdminChangelog).version}`
                         : ""}
                     </Text>
                   </div>
@@ -187,10 +187,10 @@ export function Comms() {
                     type="button"
                     onClick={() => supprimer(item.id)}
                     aria-label="Supprimer"
-                    className="shrink-0 rounded-[8px] p-1.5 transition-colors hover:bg-[color:var(--cap-surface-2)]"
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-[color:var(--cap-surface-2)]"
                     style={{ color: "var(--cap-ink-3)" }}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-5 w-5" />
                   </button>
                 </li>
               );

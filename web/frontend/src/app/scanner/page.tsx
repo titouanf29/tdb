@@ -8,12 +8,13 @@ import {
   type ScanEvent, type ScanIntent, type ScanQuota, type ScanResultItem, type ScanUniverse,
 } from "@/lib/api";
 import { fr, useSettings } from "@/lib/SettingsContext";
+import { formatCours } from "@/lib/devise";
 import { TRADING_STYLE_IDS, TRADING_STYLES, useTradingStyle } from "@/lib/tradingStyle";
 import { NIVEAUX_RISQUE, RISQUE, niveauRisque } from "@/lib/risque";
 import { useUserLevel } from "@/hooks/useUserLevel";
+import type { Colonne } from "@/components/design-system";
 import {
-  Button, EmptyState, FormError, Heading, Panel, SegmentedControl, Text,
-  WeatherBackdrop, useAnimationsEnabled, DUR, EASE,
+  Bande, Lien, Button, EmptyState, FormError, Panel, SegmentedControl, Tableau, Num, Text, DUR, EASE,
 } from "@/components/design-system";
 import { UniversePicker, SELECTION_VIDE, type Selection } from "@/components/scanner/UniversePicker";
 import { IntentBox } from "@/components/scanner/IntentBox";
@@ -23,35 +24,19 @@ import { avertissementSeance } from "@/components/scanner/horaires";
 import { enregistrerScan } from "@/lib/scanNote";
 
 /**
- * Le scanner.
+ * Chercher une idée (« le scanner »).
  *
- * L'outil le plus utilisé du site, et celui qui tenait le moins ses
- * promesses. Trois choses le bridaient, toutes corrigées ici et dans le
- * moteur :
- *
- *   – IL NE VISAIT QU'UN MARCHÉ. « Uniquement Paris », « tout sauf la
- *     crypto », « les actions européennes et l'or » n'étaient pas
- *     exprimables. L'univers se compose maintenant sur deux axes ;
- *   – IL RENDAIT UN TABLEAU DE CHIFFRES. Des colonnes se comparent bien et ne
- *     s'expliquent pas : il fallait déjà savoir ce qu'on cherchait. Chaque
- *     opportunité tient désormais en deux phrases, dont celle qui donne le
- *     niveau d'invalidation ;
- *   – IL ATTENDAIT EN SILENCE. Plusieurs minutes de sablier sur l'univers
- *     complet. Le scan est diffusé au fil de l'eau et l'écran montre le
- *     balayage réel.
- *
- * Les résultats sont rangés PAR FAMILLE, pas par score. Une cassure imminente
- * et un rebond sur support ne se tradent pas au même moment ; un classement
- * unique trié par score les mélange en permanence et place toujours le même
- * type de configuration en tête.
+ * L'univers se compose sur deux axes, le balayage est diffusé au fil de l'eau et l'écran montre ce qui se passe vraiment.
+ * Débutant : un marché, un bouton, trois actifs par famille. Bases : la phrase libre, les réglages, les raisons. « Je trade
+ * déjà » : un tableau, qui se trie. Les familles ne se mélangent pas : une cassure et un rebond ne se jouent pas pareil.
  */
 
 type Famille = "cassure" | "rebond" | "tendance";
 
 const FAMILLES: { key: Famille; titre: string; quoi: string }[] = [
-  { key: "cassure", titre: "Cassures", quoi: "Le cours bute sur un plafond ou sort d'une compression. Ça a une échéance." },
-  { key: "rebond", titre: "Rebonds", quoi: "Le cours revient sur un support, ou le rythme vient de changer." },
-  { key: "tendance", titre: "Tendances établies", quoi: "Rien d'imminent : un mouvement déjà en place, qu'on rejoint en cours de route." },
+  { key: "cassure", titre: "Près d’une cassure", quoi: "Le prix bute sur un plafond, ou sort d’une période calme." },
+  { key: "rebond", titre: "Rebonds", quoi: "Le prix revient sur un support, ou le rythme vient de changer." },
+  { key: "tendance", titre: "Tendances établies", quoi: "Un mouvement déjà en place, rien d’imminent." },
 ];
 
 const CLE_SELECTION = "tdb_scan_selection";
@@ -66,11 +51,10 @@ const UNITE_FR: Record<string, string> = {
 const uniteFr = (tf: string) => UNITE_FR[tf] ?? tf;
 
 export default function ScannerPage() {
-  const [animOn] = useAnimationsEnabled();
   const style = useTradingStyle();
   const { settings, saveSettings } = useSettings();
   const level = useUserLevel();
-  const expert = level.level === "expert";
+  const expert = level.level === "expert", debute = level.level === "beginner";
 
   const [universe, setUniverse] = useState<ScanUniverse | null>(null);
   const [sel, setSel] = useState<Selection>(SELECTION_VIDE);
@@ -90,7 +74,7 @@ export default function ScannerPage() {
   const [fini, setFini] = useState(false);
   const [elapsed, setElapsed] = useState(0);
 
-  /* LE PROFIL, CHANGEABLE ICI. Nimbo vérifie chaque opportunité avec
+  /* LE PROFIL, CHANGEABLE ICI. Nord vérifie chaque opportunité avec
      l'horizon et le risque enregistrés : les changer change ce qu'il
      propose. On enregistre d'abord (le serveur relit le profil au moment du
      scan), puis on efface les résultats, qui ne valent plus pour ce profil.
@@ -107,7 +91,7 @@ export default function ScannerPage() {
       setFini(false);
       setProfilChange(true);
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : "Le profil n'a pas pu être enregistré.");
+      setErreur(e instanceof Error ? e.message : "Le profil n’a pas pu être enregistré.");
     } finally {
       setProfilEnCours(false);
     }
@@ -236,7 +220,7 @@ export default function ScannerPage() {
           minScore,
           direction,
           // 24 et non 40 : chaque opportunité retenue est vérifiée par
-          // Nimbo avec le moteur complet, et l'écran n'en montre au plus
+          // Nord avec le moteur complet, et l'écran n'en montre au plus
           // qu'une douzaine par famille. Quarante vérifications pour en
           // afficher vingt, c'était le gros de l'attente.
           limit: 24,
@@ -247,10 +231,10 @@ export default function ScannerPage() {
             setSweep({ symbols: e.symbols, done: new Map() });
           } else if (e.type === "phase") {
             setPhase(e.phase === "nimbo" && e.total
-              ? `Nimbo vérifie chaque opportunité, ${e.deja ?? 0} sur ${e.total}` : e.label);
+              ? `Nord vérifie chaque opportunité, ${e.deja ?? 0} sur ${e.total}` : e.label);
           } else if (e.type === "nimbo") {
             // L'avis arrive carte par carte, dès le balayage : celles que
-            // Nimbo propose montent dans « Nimbo vous propose » aussitôt.
+            // Nord propose montent dans « Nord vous propose » aussitôt.
             setResults((rs) => {
               const i = rs.findIndex((r) => r.symbol === e.item.symbol);
               if (i < 0) return [...rs, e.item];
@@ -300,7 +284,7 @@ export default function ScannerPage() {
 
   useEffect(() => () => abort.current?.abort(), []);
 
-  /* Ce que Nimbo propose passe en tête, dans sa propre section : c'est ce
+  /* Ce que Nord propose passe en tête, dans sa propre section : c'est ce
      qu'on vient chercher. Les familles ne gardent que le reste. */
   const proposes = useMemo(
     () => results.filter((r) => r.nimbo?.propose).sort((a, b) => b.score - a.score),
@@ -315,97 +299,65 @@ export default function ScannerPage() {
 
   /* Le niveau déclaré décide de la profondeur, comme partout ailleurs. Un
      débutant qui reçoit quarante opportunités n'en lit aucune. */
-  const parFamilleMax = expert ? 12 : level.level === "intermediate" ? 6 : 3;
+  const parFamilleMax = debute ? 3 : 6;
+  const [tout, setTout] = useState<Famille[]>([]);
   const traites = sweep.done.size;
 
   return (
     <>
-      <WeatherBackdrop condition="fair" enabled={animOn} />
 
-      <div className="relative space-y-8">
-        <header className="flex flex-wrap items-end justify-between gap-5 pt-2">
-          <div>
-            <Heading level={1}>Scanner</Heading>
-            <Text className="mt-2.5 max-w-[38rem]">
-              Choisissez ce que vous voulez balayer, et l&apos;outil vous dit où
-              quelque chose se prépare, avec le niveau qui le confirme et celui
-              qui l&apos;annule.
-            </Text>
-          </div>
-          {quota && !quota.is_premium && quota.daily_limit > 0 && (
-            <Text size="caption">
-              {quota.remaining} scan{quota.remaining > 1 ? "s" : ""} restant
-              {quota.remaining > 1 ? "s" : ""} aujourd&apos;hui
-            </Text>
-          )}
-        </header>
-
-        {/* Le bandeau du profil : ce avec quoi Nimbo juge chaque opportunité. */}
-        <section
-          aria-label="Votre profil"
-          className="flex flex-wrap items-end gap-x-10 gap-y-4 border-y py-4"
-          style={{ borderColor: "var(--cap-line-strong)", opacity: profilEnCours ? 0.6 : 1 }}
-        >
-          <p className="cap-dateline !border-0 !pb-0 self-center" style={{ fontSize: "1.02rem" }}>
-            <time>Votre profil.</time> Nimbo juge chaque opportunité avec lui.
-          </p>
-          <div>
-            <Text size="caption" className="mb-1">Horizon</Text>
-            <SegmentedControl
-              size="sm"
-              options={TRADING_STYLE_IDS.map((id) => ({ value: id, label: TRADING_STYLES[id].label.fr }))}
-              value={style.id}
-              onChange={(v) => { if (v !== style.id) changerProfil({ tradingStyle: v }); }}
-              aria-label="Horizon de trading"
-            />
-          </div>
-          <div>
-            <Text size="caption" className="mb-1">Risque par trade</Text>
-            <SegmentedControl
-              size="sm"
-              options={NIVEAUX_RISQUE.map((n) => ({ value: n, label: `${RISQUE[n].label} ${fr(RISQUE[n].pct, 1)} %` }))}
-              value={niveauRisque(settings.riskLevel)}
-              onChange={(v) => { if (v !== settings.riskLevel) changerProfil({ riskLevel: v }); }}
-              aria-label="Risque par trade"
-            />
-          </div>
-          {(style.id === "scalp" || style.id === "day") && (
-            <Text size="caption" className="basis-full italic">
-              En {style.label.fr.toLowerCase()}, l&apos;analyse se fait en intraday : Nimbo lit le marché mais ne
-              propose pas de position, ses signaux n&apos;y ont pas gagné après frais. Les propositions se font en Swing
-              ou en Long terme.
-            </Text>
-          )}
-          {profilChange && !busy && results.length === 0 && (
-            <Text size="caption" tone="ink" className="basis-full">
-              Profil enregistré : relancez le scan pour voir ce que Nimbo propose avec lui.
-            </Text>
-          )}
-        </section>
+      <Bande
+        titre="Chercher une idée"
+        sous={debute ? "Choisissez un marché. Je le passe en revue et je vous montre où quelque chose se passe." : "Un marché entier passé en revue : où quelque chose se prépare, à quel prix ça se confirme, à quel prix ça s’annule."}
+        nord={debute ? "reflechit" : undefined}
+      >
+        {quota && !quota.is_premium && quota.daily_limit > 0 && (
+          <p className="mt-3 font-semibold">{quota.remaining > 1 ? `${quota.remaining} recherches restantes` : quota.remaining === 1 ? "Une recherche restante" : "Plus de recherche"} aujourd’hui</p>
+        )}
+      </Bande>
+      <div className="space-y-6">
 
         <Panel
-          title="Ce que vous cherchez"
-          hint={
-            horizonScan
-              ? `Horizon posé par votre phrase, le scan et l'analyse se feront en ${uniteFr(horizonScan)}.`
-              : `Horizon ${style.label.fr}, l'analyse se fera en ${style.defaultTimeframe}, comme le scan.`
-          }
+          title={debute ? "Quel marché ?" : "Ce que vous cherchez"}
+          hint={debute ? undefined : `Horizon ${style.label.fr.toLowerCase()}, bougies en ${uniteFr(horizonScan ?? style.defaultTimeframe)}${horizonScan ? ", d’après votre phrase" : ""}.`}
         >
-          <IntentBox onApply={appliquerIntention} />
+          {!debute && <IntentBox onApply={appliquerIntention} />}
 
-          <div className="mt-6 border-t pt-5" style={{ borderColor: "var(--cap-line)" }}>
+          <div className={debute ? "" : "mt-6 border-t pt-5"} style={{ borderColor: "var(--cap-line)" }}>
           <UniversePicker
             universe={universe}
             value={sel}
             onChange={choisir}
             count={compte}
+            simple={debute}
           />
 
           </div>
 
           <div className="mt-6 flex flex-wrap items-end justify-between gap-4 border-t pt-5"
                style={{ borderColor: "var(--cap-line)" }}>
-            <div className="flex flex-wrap gap-6">
+            <div className={debute ? "hidden" : "flex flex-wrap gap-6"}>
+            {/* L'horizon et le risque du compte : le moteur vérifie chaque actif avec eux. Les changer ici les enregistre. */}
+            <div>
+              <Text size="caption" className="mb-2">Horizon</Text>
+              <SegmentedControl
+                size="sm"
+                options={TRADING_STYLE_IDS.map((id) => ({ value: id, label: TRADING_STYLES[id].label.fr }))}
+                value={style.id}
+                onChange={(v) => { if (v !== style.id && !profilEnCours) changerProfil({ tradingStyle: v }); }}
+                aria-label="Horizon de trading"
+              />
+            </div>
+            <div>
+              <Text size="caption" className="mb-2">Risque par trade</Text>
+              <SegmentedControl
+                size="sm"
+                options={NIVEAUX_RISQUE.map((n) => ({ value: n, label: `${RISQUE[n].label} ${fr(RISQUE[n].pct, 1)} %` }))}
+                value={niveauRisque(settings.riskLevel)}
+                onChange={(v) => { if (v !== settings.riskLevel && !profilEnCours) changerProfil({ riskLevel: v }); }}
+                aria-label="Risque par trade"
+              />
+            </div>
             <div>
               {/* Le sens n'est pas un filtre d'affichage : le score du moteur
                   est orienté à la hausse, donc chercher à la vente se fait de
@@ -453,7 +405,7 @@ export default function ScannerPage() {
                 {busy ? (
                   <>
                     <Radar className="h-4 w-4 animate-spin" />
-                    Balayage…
+                    En cours…
                   </>
                 ) : fini ? (
                   <>
@@ -463,12 +415,22 @@ export default function ScannerPage() {
                 ) : (
                   <>
                     <Radar className="h-4 w-4" />
-                    Lancer le scan
+                    {debute ? "Chercher" : "Lancer la recherche"}
                   </>
                 )}
               </Button>
             </div>
           </div>
+
+          {!debute && (style.id === "scalp" || style.id === "day") && (
+            <Text size="small" className="mt-4">
+              En {style.label.fr.toLowerCase()}, la page décrit ce qu’elle voit sans proposer de plan : nos essais n’y ont
+              rien gagné après frais. Les plans se calculent en swing ou en long terme.
+            </Text>
+          )}
+          {profilChange && !busy && results.length === 0 && (
+            <Text size="small" tone="ink" className="mt-3">Réglage enregistré. Relancez la recherche pour en tenir compte.</Text>
+          )}
 
           {/* LA SÉANCE, DITE AVANT DE LANCER. Le scanner acceptait de balayer
               l'Europe un dimanche sans un mot : les résultats étaient corrects
@@ -477,8 +439,7 @@ export default function ScannerPage() {
               c'est une condition à annoncer. */}
           {seance && (
             <div
-              className="mt-4 flex items-start gap-2.5 rounded-[10px] px-3.5 py-3"
-              style={{ backgroundColor: "var(--cap-bg)" }}
+              className="cap-encart mt-4 flex items-start gap-3"
             >
               <Moon
                 className="mt-[0.2rem] h-4 w-4 shrink-0"
@@ -492,7 +453,7 @@ export default function ScannerPage() {
           {quota?.remaining === 0 && (
             <div className="mt-4">
               <Text size="small">
-                Vous avez utilisé vos scans du jour. Le compteur repart demain.
+                Vous avez utilisé vos recherches du jour. Le compteur repart demain.
               </Text>
             </div>
           )}
@@ -522,39 +483,35 @@ export default function ScannerPage() {
           )}
         </AnimatePresence>
 
-        {proposes.length > 0 && (
+        {expert && results.length > 0 && (
+          <Panel className="cap-apparait" title={`${results.length} actif${results.length > 1 ? "s" : ""}`}>
+            <TableauScan lignes={results} tf={horizonScan ?? style.defaultTimeframe} />
+          </Panel>
+        )}
+
+        {!expert && proposes.length > 0 && (
           <Panel
             className="cap-apparait"
-            title="Nimbo vous propose"
-            hint={`Vérifiées avec le moteur de l'analyse, à votre profil ${style.label.fr.toLowerCase()} : le même plan vous attend au clic.`}
-            aside={
-              <Text size="caption" as="span">
-                {proposes.length} position{proposes.length > 1 ? "s" : ""}
-              </Text>
-            }
+            title={debute ? "Là où il se passe quelque chose" : "Toutes les vérifications passent"}
+            hint={debute ? undefined : `Le moteur de l’analyse, à votre horizon (${style.label.fr.toLowerCase()}) : le même plan vous attend au clic. Un constat, pas un conseil.`}
           >
-            <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+            <ul className="cap-lignes">
               {proposes.map((item, i) => (
-                <Opportunity key={item.symbol} item={item} index={i} detailed={expert} timeframe={horizonScan ?? style.defaultTimeframe} />
+                <Opportunity key={item.symbol} item={item} index={i} simple={debute} timeframe={horizonScan ?? style.defaultTimeframe} />
               ))}
             </ul>
           </Panel>
         )}
-        {fini && results.length > 0 && proposes.length === 0 && (
-          <Panel className="cap-apparait" title="Nimbo ne propose rien sur ce scan">
-            <Text size="small">
-              Aucune des opportunités ci-dessous ne passe toutes ses vérifications pour l&apos;instant. Chaque carte dit
-              pourquoi, et quand revenir voir.
-            </Text>
-          </Panel>
+        {!expert && !debute && fini && results.length > 0 && proposes.length === 0 && (
+          <Text>Aucun de ces actifs ne passe toutes les vérifications pour l’instant. Chaque ligne dit pourquoi, et quand revenir voir.</Text>
         )}
 
         {/* Les opportunités, rangées par famille. */}
-        {results.length > 0 &&
+        {!expert && results.length > 0 &&
           FAMILLES.map(({ key, titre, quoi }) => {
             const lot = parFamille[key];
             if (lot.length === 0) return null;
-            const montres = lot.slice(0, parFamilleMax);
+            const montres = tout.includes(key) ? lot : lot.slice(0, parFamilleMax);
             return (
               <Panel
                 key={key}
@@ -569,17 +526,13 @@ export default function ScannerPage() {
                   </Text>
                 }
               >
-                <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+                <ul className="cap-lignes">
                   {montres.map((item, i) => (
-                    <Opportunity key={item.symbol} item={item} index={i} detailed={expert} timeframe={horizonScan ?? style.defaultTimeframe} />
+                    <Opportunity key={item.symbol} item={item} index={i} simple={debute} timeframe={horizonScan ?? style.defaultTimeframe} />
                   ))}
                 </ul>
                 {lot.length > montres.length && (
-                  <Text size="caption" className="mt-4">
-                    {lot.length - montres.length} autre
-                    {lot.length - montres.length > 1 ? "s" : ""} dans cette famille,
-                    passez au niveau supérieur dans les réglages pour les voir.
-                  </Text>
+                  <Button variant="quiet" className="mt-2" onClick={() => setTout((t) => [...t, key])}>Voir les {lot.length} actifs</Button>
                 )}
               </Panel>
             );
@@ -587,26 +540,52 @@ export default function ScannerPage() {
 
         {fini && results.length === 0 && (
           <EmptyState
-            title="Rien ne ressort sur cet univers"
+            title="Rien ne ressort sur ce marché"
             description={
               minScore > 50
-                ? "Aucun actif n'atteint l'exigence demandée. Baissez-la, ou élargissez les places et les types d'actifs."
-                : "Aucun actif ne ressort, même à l'exigence la plus large. C'est une information : le marché sélectionné ne propose rien en ce moment."
+                ? "Aucun actif n’atteint l’exigence demandée. Baissez-la, ou élargissez les places et les types d’actifs."
+                : "Aucun actif ne ressort, même à l’exigence la plus large. C’est une information : le marché sélectionné ne propose rien en ce moment."
             }
           />
         )}
 
         {!busy && !fini && results.length === 0 && (
           <EmptyState
-            title="Rien n'est encore balayé"
+            title={debute ? "Prêt quand vous l’êtes" : "Rien n’a encore été cherché"}
             description={
               compte
-                ? `Lancez le scan pour passer ${fr(compte, 0)} actifs en revue. Comptez quelques secondes par dizaine d'actifs.`
-                : "Choisissez au moins une place ou un type d'actif."
+                ? `${fr(compte, 0)} actifs à passer en revue, quelques secondes par dizaine.`
+                : "Choisissez au moins une place ou un type d’actif."
             }
           />
         )}
       </div>
     </>
   );
+}
+
+const signe = (n: number | null | undefined, d = 1) => (n == null ? "n.d." : `${n > 0 ? "+" : n < 0 ? "−" : ""}${fr(Math.abs(n), d)}`);
+const Var = ({ v }: { v: number | null | undefined }) => <Num tone={!v ? "muted" : v > 0 ? "up" : "down"}>{signe(v)}{v != null && " %"}</Num>;
+
+/** Tout, d'un coup, pour qui sait lire : une ligne par actif, chaque colonne se trie. */
+function TableauScan({ lignes, tf }: { lignes: ScanResultItem[]; tf: string }) {
+  const cours = (v: number | null | undefined, l: ScanResultItem) => (v == null ? "n.d." : formatCours(v, l.symbol));
+  const plan = (l: ScanResultItem) => (l.nimbo?.propose ? { stop: l.nimbo.stop, objectif: l.nimbo.objectif, rr: l.nimbo.rr } : null);
+  const col: Colonne<ScanResultItem>[] = [
+    { cle: "nom", titre: "Actif", valeur: (l) => l.name || l.symbol, rendu: (l) => <Lien className="inline-flex min-h-[44px] max-w-[11rem] items-center hover:underline" href={`/analysis?symbol=${encodeURIComponent(l.symbol)}&tf=${tf}`}><span className="truncate">{l.name || l.symbol}</span></Lien> },
+    { cle: "score", titre: "Note", droite: true, valeur: (l) => l.score, rendu: (l) => l.score },
+    { cle: "setup", titre: "Configuration", valeur: (l) => l.setup ?? l.family, rendu: (l) => l.setup ?? l.family ?? "n.d." },
+    { cle: "prix", titre: "Prix", droite: true, valeur: (l) => l.price, rendu: (l) => cours(l.price, l) },
+    { cle: "jour", titre: "Jour", droite: true, valeur: (l) => l.change, rendu: (l) => <Var v={l.change} /> },
+    { cle: "sem", titre: "Sem.", droite: true, valeur: (l) => l.change_1w, rendu: (l) => <Var v={l.change_1w} /> },
+    { cle: "mois", titre: "Mois", droite: true, valeur: (l) => l.change_1m, rendu: (l) => <Var v={l.change_1m} /> },
+    { cle: "rsi", titre: "RSI", droite: true, valeur: (l) => l.rsi, rendu: (l) => fr(l.rsi, 0) },
+    { cle: "vol", titre: "Vol. rel.", droite: true, valeur: (l) => l.volume_ratio, rendu: (l) => `×${fr(l.volume_ratio, 1)}` },
+    { cle: "force", titre: "Force rel.", droite: true, valeur: (l) => l.relative_strength, rendu: (l) => signe(l.relative_strength) },
+    { cle: "sens", titre: "Sens", valeur: (l) => l.sens, rendu: (l) => (l.sens === "long" ? "achat" : l.sens === "short" ? "vente" : "aucun") },
+    { cle: "stop", titre: "Stop", droite: true, rendu: (l) => (plan(l) ? cours(plan(l)!.stop, l) : "") },
+    { cle: "obj", titre: "Objectif", droite: true, rendu: (l) => (plan(l) ? cours(plan(l)!.objectif, l) : "") },
+    { cle: "rr", titre: "R", droite: true, valeur: (l) => plan(l)?.rr, rendu: (l) => (plan(l)?.rr != null ? fr(plan(l)!.rr!, 1) : "") },
+  ];
+  return <Tableau colonnes={col} lignes={lignes} cleLigne={(l) => l.symbol} tri="score" legende="Les actifs retenus, triables par colonne" />;
 }

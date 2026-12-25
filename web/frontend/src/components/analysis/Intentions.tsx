@@ -69,7 +69,7 @@ const QUESTIONS: Question[] = [
       { valeur: 500, label: "500 €" },
       { valeur: 1000, label: "1 000 €" },
       { valeur: 5000, label: "5 000 €" },
-      { valeur: 0, label: "Rien pour l'instant, je viens apprendre", suite: "Le plan restera en prix, sans traduction en euros. L'argent du site est fictif de toute façon." },
+      { valeur: 0, label: "Rien pour l’instant, je viens apprendre", suite: "Le plan restera en prix, sans traduction en euros. L’argent du site est fictif de toute façon." },
     ],
     libre: { unite: "€", placeholder: "Un autre montant" },
   },
@@ -77,7 +77,7 @@ const QUESTIONS: Question[] = [
     cle: "perte_max_pct",
     titre: "Quelle perte acceptez-vous sur une position ?",
     pourquoi:
-      "Pour la comparer à ce que le stop du plan exige réellement. Quand le plan demande plus que votre limite, vous devez le savoir avant d'ouvrir, pas après.",
+      "Pour la comparer à ce que le stop du plan exige réellement. Quand le plan demande plus que votre limite, vous devez le savoir avant d’ouvrir, pas après.",
     choix: [
       { valeur: 2, label: "2 %", suite: "Serré. Beaucoup de plans dépasseront cette limite." },
       { valeur: 5, label: "5 %" },
@@ -89,9 +89,9 @@ const QUESTIONS: Question[] = [
     cle: "disponibilite",
     titre: "Quand pouvez-vous vraiment regarder les marchés ?",
     pourquoi:
-      "Pour vérifier que le mouvement attendu dure plus longtemps que l'intervalle entre deux de vos passages. Sinon l'objectif comme le stop sont franchis sans vous.",
+      "Pour vérifier que le mouvement attendu dure plus longtemps que l’intervalle entre deux de vos passages. Sinon l’objectif comme le stop sont franchis sans vous.",
     choix: [
-      { valeur: "continu", label: "En continu, devant l'écran" },
+      { valeur: "continu", label: "En continu, devant l’écran" },
       { valeur: "quotidien", label: "Quelques fois par jour" },
       { valeur: "soir", label: "Le soir seulement" },
       { valeur: "weekend", label: "Le week-end" },
@@ -101,20 +101,20 @@ const QUESTIONS: Question[] = [
     cle: "reaction",
     titre: "Votre position perd 15 %. Vous faites quoi ?",
     pourquoi:
-      "Un plan n'existe que s'il est tenu. Répondez ce que vous FAITES, pas ce qu'il faudrait faire, c'est le seul moyen que l'écran vous signale un plan que vous ne jouerez pas.",
+      "Un plan n’existe que s’il est tenu. Répondez ce que vous FAITES, pas ce qu’il faudrait faire, c’est le seul moyen que l’écran vous signale un plan que vous ne jouerez pas.",
     choix: [
       { valeur: "coupe", label: "Je coupe" },
-      { valeur: "attend", label: "J'attends que ça remonte" },
+      { valeur: "attend", label: "J’attends que ça remonte" },
       { valeur: "renforce", label: "Je renforce" },
       { valeur: "inconnu", label: "Je ne sais pas encore" },
     ],
   },
   {
     cle: "lecture",
-    titre: "Qu'attendez-vous de l'écran d'analyse ?",
-    pourquoi: "Pour l'ouvrir au bon niveau plutôt que de vous faire redescendre à chaque actif.",
+    titre: "Qu’attendez-vous de l’écran d’analyse ?",
+    pourquoi: "Pour l’ouvrir au bon niveau plutôt que de vous faire redescendre à chaque actif.",
     choix: [
-      { valeur: "verdict", label: "Le verdict, c'est tout" },
+      { valeur: "verdict", label: "Le verdict, c’est tout" },
       { valeur: "raisons", label: "Le verdict et les raisons" },
       { valeur: "detail", label: "Tout le détail, indicateur par indicateur" },
     ],
@@ -123,7 +123,7 @@ const QUESTIONS: Question[] = [
     cle: "connait",
     titre: "Lesquels connaissez-vous déjà ?",
     pourquoi:
-      "Ceux que vous cochez ne seront plus expliqués, l'écran garde la place pour ce qu'ils disent aujourd'hui, sur cet actif.",
+      "Ceux que vous cochez ne seront plus expliqués, l’écran garde la place pour ce qu’ils disent aujourd’hui, sur cet actif.",
     multiple: true,
     choix: [
       { valeur: "rsi", label: "RSI" },
@@ -258,15 +258,10 @@ export function Intentions({
               type="button"
               onClick={() => choisir(c.valeur)}
               aria-pressed={actif}
-              className="flex min-h-[48px] items-center justify-between gap-3 rounded-[11px] px-3.5 py-2.5 text-left text-[0.92rem] transition-colors"
-              style={{
-                color: "var(--cap-ink)",
-                backgroundColor: actif ? "var(--cap-surface-2)" : "transparent",
-                boxShadow: `inset 0 0 0 1px ${actif ? "var(--cap-ocean)" : "var(--cap-line)"}`,
-              }}
+              className="cap-choix !justify-between"
             >
               <span>{c.label}</span>
-              {actif && <Check className="h-4 w-4 shrink-0" style={{ color: "var(--cap-ocean)" }} />}
+              {actif && <Check className="h-5 w-5 shrink-0" />}
             </button>
           );
         })}
@@ -283,12 +278,7 @@ export function Intentions({
             inputMode="decimal"
             placeholder={q.libre.placeholder}
             aria-label={q.libre.placeholder}
-            className="h-11 w-full rounded-[11px] px-3.5 text-[0.92rem] outline-none placeholder:text-[color:var(--cap-ink-4)]"
-            style={{
-              backgroundColor: "var(--cap-bg)",
-              color: "var(--cap-ink)",
-              boxShadow: "inset 0 0 0 1px var(--cap-line)",
-            }}
+            className="cap-champ"
           />
           <Text size="caption" as="span">{q.libre.unite}</Text>
         </div>
@@ -301,7 +291,7 @@ export function Intentions({
         <button
           type="button"
           onClick={() => (etape === 0 ? onClose() : setEtape((e) => e - 1))}
-          className="rounded-[9px] px-2 py-1.5 text-[0.85rem] underline underline-offset-4"
+          className="rounded-full px-2 py-1.5 text-[0.9375rem] underline underline-offset-4"
           style={{ color: "var(--cap-ink-3)" }}
         >
           {etape === 0 ? "Plus tard" : "Retour"}
@@ -314,7 +304,7 @@ export function Intentions({
             <button
               type="button"
               onClick={() => setEtape((e) => e + 1)}
-              className="rounded-[9px] px-3 py-2 text-[0.88rem]"
+              className="rounded-full px-3 py-2 text-[0.9375rem]"
               style={{ color: "var(--cap-ink-3)" }}
             >
               Passer
@@ -324,7 +314,7 @@ export function Intentions({
             onClick={derniere ? enregistrer : () => setEtape((e) => e + 1)}
             disabled={envoi}
           >
-            {envoi ? <Loader2 className="h-4 w-4 animate-spin" /> : derniere ? "Enregistrer" : "Suivant"}
+            {envoi ? <Loader2 className="h-5 w-5 animate-spin" /> : derniere ? "Enregistrer" : "Suivant"}
           </Button>
         </div>
       </div>

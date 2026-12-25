@@ -1,11 +1,12 @@
 "use client";
 
+import { sommeSignee } from "@/lib/typo";
 import { getAssetName } from "@/lib/assetInfo";
 
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { Position } from "@/lib/api";
-import { Button, Drawer, Heading, LiveNum, Num, Text } from "@/components/design-system";
+import { Button, LiveNum, Drawer, Heading, Num, Text } from "@/components/design-system";
 import { PlanBar } from "@/components/analysis/PlanBar";
 import { estOuvert, placesDe } from "@/lib/seances";
 import { frResultat } from "@/lib/SettingsContext";
@@ -42,18 +43,18 @@ function Line({
   return (
     <div className="flex items-start justify-between gap-5 py-3">
       <div className="min-w-0">
-        <span className="block text-[0.88rem]" style={{ color: "var(--cap-ink-2)" }}>
+        <span className="block text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>
           {label}
         </span>
         {hint && (
-          <span className="mt-0.5 block text-[0.78rem]" style={{ color: "var(--cap-ink-3)" }}>
+          <span className="mt-0.5 block text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>
             {hint}
           </span>
         )}
       </div>
       <div className="shrink-0 text-right">
         {typeof value === "string" || typeof value === "number" ? (
-          <Num tone={tone} className="text-[0.95rem]">{value}</Num>
+          <Num tone={tone} className="text-[1rem]">{value}</Num>
         ) : (
           value
         )}
@@ -70,7 +71,7 @@ const pc = (v: number) =>
 /** « il y a 3 jours », « il y a 4 h ». */
 function since(iso: string): string {
   const ms = Date.now() - new Date(iso).getTime();
-  if (!Number.isFinite(ms) || ms < 0) return "—";
+  if (!Number.isFinite(ms) || ms < 0) return "n.d.";
   const min = ms / 60000;
   if (min < 60) return `il y a ${Math.round(min)} min`;
   const h = min / 60;
@@ -122,10 +123,10 @@ export function PositionSheet({
     <Drawer open onClose={onClose} title={`Position ${p.name || getAssetName(p.symbol)}`}>
       <div className="flex items-start justify-between gap-4 pr-10">
         <div className="min-w-0">
-          <Heading level={3}>{p.name || getAssetName(p.symbol)}{(p.name || getAssetName(p.symbol)) !== p.symbol ? <span className="ml-2 text-[0.85rem] font-normal" style={{ color: "var(--cap-ink-3)" }}>{p.symbol}</span> : null}</Heading>
+          <Heading level={3}>{p.name || getAssetName(p.symbol)}{(p.name || getAssetName(p.symbol)) !== p.symbol ? <span className="ml-2 text-[0.9375rem] font-normal" style={{ color: "var(--cap-ink-3)" }}>{p.symbol}</span> : null}</Heading>
           <Text size="caption" className="mt-1">
             {long ? "Achat" : "Vente à découvert"}
-            {p.leverage > 1 ? ` · levier ×${p.leverage.toLocaleString("fr-FR")}` : ""} · ouverte {since(p.created_at)}
+            {p.leverage > 1 ? `, levier ×${p.leverage.toLocaleString("fr-FR")}` : ""}, ouverte {since(p.created_at)}
           </Text>
         </div>
         {pnl != null && (
@@ -136,7 +137,7 @@ export function PositionSheet({
                 changer d'un coup sous le curseur. */}
             <LiveNum
               value={pnl}
-              format={(v) => `${v >= 0 ? "+" : ""}${money(v)}`}
+              format={(v) => `${sommeSignee(v, money)}`}
               tone={pnl >= 0 ? "up" : "down"}
               className="block text-[1.3rem]"
             />
@@ -145,17 +146,17 @@ export function PositionSheet({
                 value={pct}
                 format={frResultat}
                 tone={pnl >= 0 ? "up" : "down"}
-                className="block text-[0.85rem]"
+                className="block text-[0.9375rem]"
               />
             )}
           </div>
         )}
       </div>
 
-      <div className="mt-6 [&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+      <div className="mt-6 cap-lignes">
         <Line label="Somme engagée" value={money(p.amount)} />
         <Line
-          label="Prix d'entrée"
+          label="Prix d’entrée"
           value={priceFmt(p.entry_price)}
           hint={`${p.quantity.toLocaleString("fr-FR", { maximumFractionDigits: 6 })} unités`}
         />
@@ -166,14 +167,14 @@ export function PositionSheet({
               value={price}
               format={priceFmt}
               tone={chemin > 0 ? "up" : chemin < 0 ? "down" : "ink"}
-              className="text-[0.95rem]"
+              className="text-[1rem]"
             />
           }
           hint={price == null ? "Cours indisponible pour cet actif" : undefined}
         />
         {!!p.frais_payes && (
           <Line
-            label="Frais d'ouverture"
+            label="Frais d’ouverture"
             value={money(p.frais_payes)}
             hint="Déjà comptés dans le résultat. La clôture en coûtera autant."
           />
@@ -184,7 +185,7 @@ export function PositionSheet({
             <LiveNum
               value={valeurRendue(p)}
               format={money}
-              className="text-[0.95rem]"
+              className="text-[1rem]"
             />
           }
           hint="Ce que vous récupérez en clôturant maintenant"
@@ -193,13 +194,13 @@ export function PositionSheet({
 
       <div className="mt-6">
         <Text size="caption">Le plan</Text>
-        <div className="mt-1 [&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+        <div className="mt-1 cap-lignes">
           <Line
             label="Stop"
             value={p.stop_loss != null ? priceFmt(p.stop_loss) : "Aucun"}
             hint={
               p.stop_loss == null
-                ? "Sans stop, rien n'arrête la perte automatiquement."
+                ? "Sans stop, rien n’arrête la perte automatiquement."
                 : dStop != null
                   ? `${pc(dStop)} % ${dStop < 0 ? "sous le" : "au-dessus du"} cours`
                   : undefined
@@ -218,7 +219,7 @@ export function PositionSheet({
           />
           <Line
             label="Rapport gain / risque"
-            value={rr != null ? `1 : ${rr.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}` : "—"}
+            value={rr != null ? `${rr.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} pour 1` : "n.d."}
             hint={
               rr == null
                 ? "Il faut un stop ET un objectif pour le calculer."
@@ -230,7 +231,7 @@ export function PositionSheet({
         </div>
       </div>
 
-      {/* OÙ EN EST LA POSITION, EN UNE PHRASE. Nimbo promettait « la fiche
+      {/* OÙ EN EST LA POSITION, EN UNE PHRASE. Nord promettait « la fiche
           montre où en est le cours entre le stop et l'objectif, et ce que je
           ferais maintenant » ; la fiche alignait des chiffres et se taisait. */}
       {p.status !== "closed" && price != null && (
@@ -248,10 +249,10 @@ export function PositionSheet({
       {(p.stop_loss != null || p.take_profit != null) && (
         <Text size="caption" className="mt-5">
           {p.stop_loss != null && p.take_profit != null
-            ? "La position se clôture d'elle-même dès que l'un des deux niveaux est atteint."
+            ? "La position se clôture d’elle-même dès que l’un des deux niveaux est atteint."
             : p.stop_loss != null
-              ? "La position se clôture d'elle-même si le stop est atteint."
-              : "La position se clôture d'elle-même si l'objectif est atteint."}
+              ? "La position se clôture d’elle-même si le stop est atteint."
+              : "La position se clôture d’elle-même si l’objectif est atteint."}
         </Text>
       )}
 
@@ -265,21 +266,19 @@ export function PositionSheet({
       <div className="mt-5 border-t pt-4" style={{ borderColor: "var(--cap-line)" }}>
         <Link
           href={`/analysis?symbol=${encodeURIComponent(p.symbol)}`}
-          className="inline-flex items-center gap-1.5 text-[0.85rem]"
-          style={{ color: "var(--cap-ocean)" }}
+          className="cap-lien inline-flex min-h-[44px] items-center gap-1.5"
         >
-          Revoir l&apos;analyse de {p.name || getAssetName(p.symbol)}
-          <ArrowRight className="h-3.5 w-3.5" />
+          Revoir l’analyse de {p.name || getAssetName(p.symbol)}
+          <ArrowRight className="h-5 w-5" />
         </Link>
         {/* La leçon qui explique les mots de cette fiche, à portée de main :
             une lectrice venait de la lire et cherchait le chemin inverse. */}
         <Link
           href="/lecon/7"
-          className="mt-2 inline-flex items-center gap-1.5 text-[0.85rem]"
-          style={{ color: "var(--cap-ocean)" }}
+          className="mt-2 cap-lien inline-flex min-h-[44px] items-center gap-1.5"
         >
-          Comprendre le stop et l&apos;objectif (leçon, 14 min)
-          <ArrowRight className="h-3.5 w-3.5" />
+          Comprendre le stop et l’objectif (leçon, 14 min)
+          <ArrowRight className="h-5 w-5" />
         </Link>
       </div>
     </Drawer>
@@ -293,21 +292,21 @@ export function PositionSheet({
 function phraseStop(p: Position, dStop: number | null): string | null {
   if (p.stop_loss == null) {
     return p.instrument === "turbo" ? null
-      : "Sans stop, rien ne limite la perte : posez-en un avec « Modifier les niveaux », c'est la première chose à faire.";
+      : "Sans stop, rien ne limite la perte : « Modifier les niveaux » permet d’en poser un.";
   }
   if (dStop == null) return null;
   const long = p.direction === "LONG";
   const dessus = long ? dStop < 0 : dStop > 0;
   const d = Math.abs(dStop).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
   if (!dessus) return "Le cours a franchi votre stop : la position va se clôturer au prochain cours.";
-  if (Math.abs(dStop) < 1) return `Le cours est à ${d} % de votre stop : la position est sur le point de se fermer d'elle-même, c'est le rôle du stop.`;
+  if (Math.abs(dStop) < 1) return `Le cours est à ${d} % de votre stop : la position est sur le point de se fermer d’elle-même, c’est le rôle du stop.`;
   return `Le cours est à ${d} % ${long ? "au-dessus" : "en dessous"} de votre stop.`;
 }
 
 function phraseObjectif(p: Position, dTarget: number | null): string | null {
-  if (p.take_profit == null) return "Sans objectif, la position ne se ferme qu'au stop ou à la main : décidez à l'avance le prix où vous prendrez votre gain.";
+  if (p.take_profit == null) return "Sans objectif, la position ne se ferme qu’au stop ou à la main : « Modifier les niveaux » permet d’en fixer un.";
   if (dTarget == null) return null;
-  return `L'objectif est à ${Math.abs(dTarget).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %.`;
+  return `L’objectif est à ${Math.abs(dTarget).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %.`;
 }
 
 /** Ce qu'il y a à faire maintenant, à l'heure du marché de CET actif : le bitcoin cote le samedi. */
@@ -315,7 +314,7 @@ function phraseAFaire(p: Position, dStop: number | null, dTarget: number | null)
   if (p.stop_loss == null && p.instrument !== "turbo") return null; // poser un stop, et c'est déjà dit
   if (!estOuvert(placesDe(p.symbol))) return "Son marché est fermé : rien à faire avant la réouverture.";
   const loin = dStop != null && Math.abs(dStop) >= 2 && (dTarget == null || Math.abs(dTarget) >= 2);
-  return loin ? "Rien d'urgent : laissez le plan travailler." : null;
+  return loin ? "Rien d’urgent : laissez le plan travailler." : null;
 }
 
 function ouEnEst(p: Position, dStop: number | null, dTarget: number | null): string {

@@ -57,8 +57,8 @@ export function SimulateurLongShort() {
           aria-label={`Position ${sens === "long" ? "acheteuse" : "vendeuse"} ouverte à 4 000 dollars. Stop loss à ${nb(sl)}, take profit à ${nb(tp)}, prix actuel ${nb(p)}.`}>
           <rect x={xL} width={xR - xL} y={yGainHaut} height={yGainBas - yGainHaut} fill="var(--cap-up)" opacity="0.07" style={{ transition: calme ? undefined : "all 0.5s ease" }} />
           <rect x={xL} width={xR - xL} y={sens === "long" ? y(ENTREE) : y(hi)} height={sens === "long" ? y(lo) - y(ENTREE) : y(ENTREE) - y(hi)} fill="var(--cap-down)" opacity="0.07" style={{ transition: calme ? undefined : "all 0.5s ease" }} />
-          <text x={xR - 8} y={yGainHaut + 18} textAnchor="end" fontSize="12" fontStyle="italic" fill="var(--cap-up)">{sens === "long" ? "plus haut : gain" : "plus bas : gain"}</text>
-          <text x={xR - 8} y={(sens === "long" ? y(lo) : y(hi) + 26) - 8} textAnchor="end" fontSize="12" fontStyle="italic" fill="var(--cap-down)">{sens === "long" ? "plus bas : perte" : "plus haut : perte"}</text>
+          <text x={xR - 8} y={yGainHaut + 18} textAnchor="end" fontSize="12" fill="var(--cap-up)">{sens === "long" ? "plus haut : gain" : "plus bas : gain"}</text>
+          <text x={xR - 8} y={(sens === "long" ? y(lo) : y(hi) + 26) - 8} textAnchor="end" fontSize="12" fill="var(--cap-down)">{sens === "long" ? "plus bas : perte" : "plus haut : perte"}</text>
           <g style={{ transform: `translateY(${y(p)}px)`, transition: calme ? undefined : "transform 0.12s linear" }}>
             <line x1={xL} x2={xR} y1={0} y2={0} stroke="var(--cap-ambre)" strokeWidth={2} />
             <circle cx={(xL + xR) / 2} cy={0} r={6} fill="var(--cap-ambre)" stroke="var(--cap-surface)" strokeWidth={2} />

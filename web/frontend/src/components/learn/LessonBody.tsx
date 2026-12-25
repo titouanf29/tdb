@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useMemo } from "react";
+import { soigner } from "@/lib/cours/liens";
 import { SchemaFigure } from "./SchemaFigure";
 import { MesureFigure } from "./MesureFigure";
 
@@ -32,7 +33,7 @@ export const chiffresSoudes = (texte: string) =>
 
 /** Découpe une ligne en segments, en traitant **gras** comme du gras. */
 function inline(text: string, keyBase: string) {
-  const parts = chiffresSoudes(text).split(/(\*\*[^*]+\*\*)/g);
+  const parts = chiffresSoudes(soigner(text)).split(/(\*\*[^*]+\*\*)/g);
   return parts.map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
@@ -86,26 +87,11 @@ export function LessonBody({ content }: { content: string }) {
         ) : b.kind === "mesure" ? (
           <MesureFigure key={i} cle={b.lines[0]} />
         ) : b.kind === "ul" ? (
-          <ul key={i} className="space-y-2 pl-1">
-            {b.lines.map((line, j) => (
-              <li key={j} className="flex gap-3 text-[0.95rem] leading-relaxed" style={{ color: "var(--cap-ink-2)" }}>
-                {/* Un point, pas une puce de liste : la puce native se place
-                    mal dès que le texte passe à la ligne. */}
-                <span
-                  aria-hidden
-                  className="mt-[0.6em] h-[3px] w-[3px] shrink-0 rounded-full"
-                  style={{ backgroundColor: "var(--cap-ink-4)" }}
-                />
-                <span>{inline(line, `${i}-${j}`)}</span>
-              </li>
-            ))}
+          <ul key={i} className="list-disc space-y-2 pl-6 text-[1.125rem] leading-[1.6]" style={{ color: "var(--cap-ink-2)" }}>
+            {b.lines.map((line, j) => <li key={j}>{inline(line, `${i}-${j}`)}</li>)}
           </ul>
         ) : (
-          <p
-            key={i}
-            className="text-[0.95rem] leading-relaxed"
-            style={{ color: "var(--cap-ink-2)" }}
-          >
+          <p key={i} className="text-[1.125rem] leading-[1.65]" style={{ color: "var(--cap-ink-2)" }}>
             {b.lines.map((line, j) => (
               <Fragment key={j}>
                 {j > 0 && <br />}

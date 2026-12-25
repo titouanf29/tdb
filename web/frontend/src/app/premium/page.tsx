@@ -8,9 +8,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { premiumAPI, type PremiumFeatures, type PremiumLimits, type PremiumStatus } from "@/lib/api";
 import { usePremium } from "@/lib/PremiumContext";
 import { PHRASE_OFFRE_FERMEE } from "@/lib/legal";
-import {
-  Button, Checkbox, DUR, EASE, Heading, Nimbo, Panel, Reveal, Text,
-} from "@/components/design-system";
+import { Bande, Button, Checkbox, Nord, Panel, Reveal, Text, DUR, EASE } from "@/components/design-system";
 
 /**
  * Premium — l'offre, et la gestion de l'abonnement.
@@ -40,7 +38,7 @@ const LIGNES: {
   unite?: (v: number) => string;
 }[] = [
   { nom: "Scans du marché", lire: (l) => l.scanner_scans_per_day, unite: (v) => `${v} par jour` },
-  { nom: "Questions à l'assistant", lire: (l) => l.ai_messages_per_day, unite: (v) => `${v} par jour` },
+  { nom: "Questions à l’assistant", lire: (l) => l.ai_messages_per_day, unite: (v) => `${v} par jour` },
   { nom: "Positions ouvertes en même temps", lire: (l) => l.max_positions },
   { nom: "Actifs suivis", lire: (l) => l.max_favorites },
 ];
@@ -52,31 +50,31 @@ const jour = (iso?: string | null) =>
 const QUESTIONS_ABONNEMENT: { q: string; r: React.ReactNode }[] = [
   {
     q: "Comment résilier ?",
-    r: "Ici même : « Résilier mon abonnement », puis « Confirmer ». L'accès reste ouvert jusqu'à la fin du mois déjà payé, et plus rien n'est prélevé ensuite. Vous pouvez changer d'avis jusqu'à cette date.",
+    r: "Ici même : « Résilier mon abonnement », puis « Confirmer ». L’accès reste ouvert jusqu’à la fin du mois déjà payé, et plus rien n’est prélevé ensuite. Vous pouvez changer d’avis jusqu’à cette date.",
   },
   {
-    q: "Et si je change d'avis juste après avoir payé ?",
-    r: "Pendant 14 jours après la souscription, « Me rétracter » arrête l'abonnement et vous rembourse en entier, sans justification.",
+    q: "Et si je change d’avis juste après avoir payé ?",
+    r: "Pendant 14 jours après la souscription, « Me rétracter » arrête l’abonnement et vous rembourse en entier, sans justification.",
   },
   {
     q: "Où sont mes factures ?",
-    r: "Dans « Gérer le paiement et les factures » : c'est le portail de Stripe, notre prestataire de paiement. Vous y changez aussi de carte. CaptenTDB ne voit jamais votre numéro de carte.",
+    r: "Dans « Gérer le paiement et les factures » : c’est le portail de Stripe, notre prestataire de paiement. Vous y changez aussi de carte. CaptenTDB ne voit jamais votre numéro de carte.",
   },
 ];
 
 const QUESTIONS: { q: string; r: React.ReactNode }[] = [
   {
-    q: "L'argent du wallet est-il réel ?",
+    q: "L’argent du compte d’entraînement est-il réel ?",
     r: "Non. CaptenTDB est un simulateur : le solde, les positions et les résultats sont fictifs. Rien de ce qui se passe ici ne touche un compte bancaire ou un compte-titres.",
   },
   {
     q: "Les analyses sont-elles des conseils en investissement ?",
     r: (
       <>
-        Non, et ce n&apos;est pas une précaution de style : CaptenTDB n&apos;est pas un
-        prestataire de services d&apos;investissement et n&apos;est agréé par aucun
+        Non, et ce n’est pas une précaution de style : CaptenTDB n’est pas un
+        prestataire de services d’investissement et n’est agréé par aucun
         régulateur. Tout ce que le site produit est éducatif. Le détail est dans les{" "}
-        <Link href="/mentions-legales" className="underline underline-offset-2" style={{ color: "var(--cap-ocean)" }}>
+        <Link href="/mentions-legales" className="cap-lien">
           mentions légales
         </Link>.
       </>
@@ -84,15 +82,15 @@ const QUESTIONS: { q: string; r: React.ReactNode }[] = [
   },
   {
     q: "Que se passe-t-il si je dépasse une limite ?",
-    r: "Rien ne se casse : l'action est refusée avec un message qui dit laquelle, et le compteur repart le lendemain pour ce qui se compte par jour.",
+    r: "Rien ne se casse : l’action est refusée avec un message qui dit laquelle, et le compteur repart le lendemain pour ce qui se compte par jour.",
   },
   {
     q: "Mes données sont-elles revendues ?",
     r: (
       <>
-        Non. Aucun traceur publicitaire, aucun outil de mesure d&apos;audience, aucune
+        Non. Aucun traceur publicitaire, aucun outil de mesure d’audience, aucune
         revente. Ce qui est collecté et pourquoi est listé dans la{" "}
-        <Link href="/politique-de-confidentialite" className="underline underline-offset-2" style={{ color: "var(--cap-ocean)" }}>
+        <Link href="/politique-de-confidentialite" className="cap-lien">
           politique de confidentialité
         </Link>.
       </>
@@ -150,25 +148,16 @@ function PremiumContenu() {
 
   return (
     <div className="flex flex-col gap-8">
-      <Reveal>
-        <header className="pt-2">
-          <Heading level={1}>Premium</Heading>
-          <Text className="mt-2.5 max-w-[42rem]">
-            Un niveau d&apos;accès, pas un autre produit. Les mêmes écrans, les mêmes
-            analyses, sans les limites que le compte gratuit impose sur ce qui coûte
-            cher à calculer.
-          </Text>
-        </header>
-      </Reveal>
+      <Bande titre="Premium" sous="Un niveau d’accès, pas un autre produit : les mêmes écrans, les mêmes calculs, des limites plus larges." />
 
       {bienvenue && (
         <Reveal>
           <Panel>
             <div className="flex items-center gap-3">
-              <Nimbo humeur="fete" taille={64} className="-my-1 shrink-0" />
+              <Nord humeur="fete" taille={64} className="-my-1 shrink-0" />
               <div>
                 <Text tone="ink">
-                  {abo?.en_cours ? "Bienvenue en Premium, votre abonnement est actif." : "Paiement reçu, j'active votre accès…"}
+                  {abo?.en_cours ? "Bienvenue en Premium, votre abonnement est actif." : "Paiement reçu, votre accès s’ouvre…"}
                 </Text>
                 <Text size="caption" className="mt-1">
                   Un e-mail de confirmation vous a été envoyé, avec les conditions et le droit de rétractation.
@@ -187,14 +176,14 @@ function PremiumContenu() {
         ) : statut?.is_premium && !offre?.essai_admin ? (
           <Panel>
             <div className="flex items-start gap-3.5">
-              <Crown className="mt-0.5 h-5 w-5 shrink-0" style={{ color: "var(--cap-amber)" }} />
+              <Crown className="mt-0.5 h-5 w-5 shrink-0" style={{ color: "var(--cap-ink)" }} />
               <div>
                 <Text size="small" tone="ink">
                   {statut.is_admin
                     ? "Votre compte est administrateur : tous les accès Premium sont ouverts."
-                    : "Votre compte dispose de l'accès Premium."}
+                    : "Votre compte dispose de l’accès Premium."}
                 </Text>
-                <Text size="caption" className="mt-1">Les limites ci-dessous ne s&apos;appliquent donc pas à vous.</Text>
+                <Text size="caption" className="mt-1">Les limites ci-dessous ne s’appliquent donc pas à vous.</Text>
               </div>
             </div>
           </Panel>
@@ -202,7 +191,7 @@ function PremiumContenu() {
           <Offre prixCentimes={offre.prix_centimes} essai={!ouverte} />
         ) : (
           <Panel>
-            <Text size="small" tone="ink">L&apos;abonnement n&apos;est pas ouvert</Text>
+            <Text size="small" tone="ink">L’abonnement n’est pas ouvert</Text>
             <Text size="small" className="mt-1.5">{PHRASE_OFFRE_FERMEE}</Text>
           </Panel>
         )}
@@ -210,18 +199,18 @@ function PremiumContenu() {
 
       <Reveal delay={0.08}>
         <Panel
-          title={comparer ? "Ce qui change, ligne par ligne" : "Ce que l'accès Premium ouvrira"}
+          title={comparer ? "Ce qui change, ligne par ligne" : "Ce que l’accès Premium ouvrira"}
           hint={
             comparer
               ? "Les chiffres sont lus sur le serveur qui les fait respecter, pas recopiés ici."
-              : "Tant que l'abonnement n'est pas ouvert, ces limites ne s'appliquent à personne : tous les comptes ont l'accès complet."
+              : "Tant que l’abonnement n’est pas ouvert, ces limites ne s’appliquent à personne : tous les comptes ont l’accès complet."
           }
         >
           {charge ? (
             <Text size="small">Lecture des limites…</Text>
           ) : !features ? (
             <Text size="small">
-              Les limites n&apos;ont pas pu être lues. Elles restent celles appliquées
+              Les limites n’ont pas pu être lues. Elles restent celles appliquées
               par le moteur, qui vous préviendra si vous en atteignez une.
             </Text>
           ) : (
@@ -243,13 +232,13 @@ function PremiumContenu() {
 
       <Reveal delay={0.16}>
         <Text size="caption" tone="faint" className="text-center">
-          <Link href="/mentions-legales" className="underline underline-offset-2">Mentions légales</Link>
-          {" · "}
-          <Link href="/cgu" className="underline underline-offset-2">CGU</Link>
-          {" · "}
-          <Link href="/cgv" className="underline underline-offset-2">CGV</Link>
-          {" · "}
-          <Link href="/politique-de-confidentialite" className="underline underline-offset-2">Confidentialité</Link>
+          <Link href="/mentions-legales" className="cap-lien inline-flex min-h-[44px] items-center">Mentions légales</Link>
+          {", "}
+          <Link href="/cgu" className="cap-lien inline-flex min-h-[44px] items-center">CGU</Link>
+          {", "}
+          <Link href="/cgv" className="cap-lien inline-flex min-h-[44px] items-center">CGV</Link>
+          {", "}
+          <Link href="/politique-de-confidentialite" className="cap-lien inline-flex min-h-[44px] items-center">Confidentialité</Link>
         </Text>
       </Reveal>
     </div>
@@ -276,7 +265,7 @@ function Offre({ prixCentimes, essai }: { prixCentimes: number; essai: boolean }
       const { url } = await premiumAPI.createCheckout(cgv);
       window.location.href = url;
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : "Le paiement n'a pas pu s'ouvrir.");
+      setErreur(e instanceof Error ? e.message : "Le paiement n’a pas pu s’ouvrir.");
       setOccupe(false);
     }
   };
@@ -284,28 +273,27 @@ function Offre({ prixCentimes, essai }: { prixCentimes: number; essai: boolean }
   return (
     <Panel>
       {essai && (
-        <p className="mb-4 rounded-[10px] px-3 py-2 text-[0.8rem]"
-          style={{ backgroundColor: "color-mix(in srgb, var(--cap-amber) 12%, transparent)", color: "var(--cap-ink)" }}>
+        <p className="cap-encart mb-4">
           Mode test Stripe, visible par les administrateurs seulement. Aucun paiement réel : utilisez la carte
-          4242 4242 4242 4242, une date future et n&apos;importe quel code.
+          4242 4242 4242 4242, une date future et n’importe quel code.
         </p>
       )}
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <p className="cap-num text-[2rem] font-semibold leading-none" style={{ color: "var(--cap-ink)" }}>
+          <p className="cap-num text-[2.5rem] font-extrabold leading-none" style={{ color: "var(--cap-ink)" }}>
             {prix}<span className="text-[1rem] font-normal" style={{ color: "var(--cap-ink-3)" }}> TTC par mois</span>
           </p>
           <Text size="small" className="mt-2 max-w-[32rem]">
             Abonnement mensuel, renouvelé automatiquement chaque mois au même prix, sans engagement :
-            résiliable en trois clics depuis cette page, l&apos;accès reste ouvert jusqu&apos;à la fin du mois
+            résiliable en trois clics depuis cette page, l’accès reste ouvert jusqu’à la fin du mois
             payé. Rétractation possible pendant 14 jours, remboursée en entier.
           </Text>
         </div>
       </div>
       <Checkbox checked={cgv} onChange={setCgv} className="mt-5">
         <Text size="small" as="span">
-          J&apos;ai lu et j&apos;accepte les{" "}
-          <Link href="/cgv" target="_blank" className="underline underline-offset-2" style={{ color: "var(--cap-ocean)" }}>
+          J’ai lu et j’accepte les{" "}
+          <Link href="/cgv" target="_blank" className="cap-lien">
             conditions générales de vente
           </Link>.
         </Text>
@@ -314,7 +302,7 @@ function Offre({ prixCentimes, essai }: { prixCentimes: number; essai: boolean }
         <Button size="lg" onClick={souscrire} disabled={!cgv || occupe}>
           {occupe ? "Ouverture du paiement…" : `Commande avec obligation de paiement : ${prix} par mois`}
         </Button>
-        <Text size="caption" as="span">Paiement sécurisé par Stripe. Votre carte n&apos;est jamais vue par CaptenTDB.</Text>
+        <Text size="caption" as="span">Paiement sécurisé par Stripe. Votre carte n’est jamais vue par CaptenTDB.</Text>
       </div>
       {erreur && <Text size="caption" tone="down" className="mt-3">{erreur}</Text>}
     </Panel>
@@ -332,32 +320,32 @@ function GestionAbonnement({ statut, relire }: { statut: PremiumStatus; relire: 
   const agir = async (f: () => Promise<unknown>, ok: string) => {
     setOccupe(true); setErreur(""); setMessage("");
     try { await f(); setMessage(ok); setConfirmer(null); await relire(); }
-    catch (e) { setErreur(e instanceof Error ? e.message : "L'action a échoué. Réessayez."); }
+    catch (e) { setErreur(e instanceof Error ? e.message : "L’action a échoué. Réessayez."); }
     finally { setOccupe(false); }
   };
   const portail = async () => {
     setOccupe(true); setErreur("");
     try { const { url } = await premiumAPI.portail(); window.location.href = url; }
-    catch (e) { setErreur(e instanceof Error ? e.message : "Le portail n'a pas pu s'ouvrir."); setOccupe(false); }
+    catch (e) { setErreur(e instanceof Error ? e.message : "Le portail n’a pas pu s’ouvrir."); setOccupe(false); }
   };
 
   const etat =
     abo.statut === "annulation_programmee"
-      ? { titre: "Résiliation programmée", texte: `Votre accès Premium reste ouvert jusqu'au ${jour(abo.fin_periode)}. Plus rien ne sera prélevé.`, ton: "var(--cap-amber)" }
+      ? { titre: "Résiliation programmée", texte: `Votre accès Premium reste ouvert jusqu’au ${jour(abo.fin_periode)}. Plus rien ne sera prélevé.`, ton: "var(--cap-amber)" }
       : abo.statut === "impaye"
-        ? { titre: "Le dernier paiement a échoué", texte: "Stripe va réessayer dans les prochains jours. Mettez à jour votre carte pour garder l'accès.", ton: "var(--cap-down)" }
+        ? { titre: "Le dernier paiement a échoué", texte: "Stripe va réessayer dans les prochains jours. Mettez à jour votre carte pour garder l’accès.", ton: "var(--cap-down)" }
         : { titre: "Abonnement actif", texte: abo.fin_periode ? `Prochain renouvellement le ${jour(abo.fin_periode)}.` : "Renouvelé automatiquement chaque mois.", ton: "var(--cap-up)" };
 
   return (
     <Panel title="Votre abonnement">
       <div className="flex items-start gap-3.5">
-        <Crown className="mt-0.5 h-5 w-5 shrink-0" style={{ color: "var(--cap-amber)" }} />
+        <Crown className="mt-0.5 h-5 w-5 shrink-0" style={{ color: "var(--cap-ink)" }} />
         <div className="min-w-0">
-          <Text tone="ink"><span style={{ color: etat.ton }}>●</span> {etat.titre}</Text>
+          <Text tone="ink">{etat.titre}</Text>
           <Text size="small" className="mt-1">{etat.texte}</Text>
           {abo.retractation_possible && abo.retractation_jusquau && (
             <Text size="caption" className="mt-1">
-              Vous pouvez encore vous rétracter, remboursé en entier, jusqu&apos;au {jour(abo.retractation_jusquau)}.
+              Vous pouvez encore vous rétracter, remboursé en entier, jusqu’au {jour(abo.retractation_jusquau)}.
             </Text>
           )}
         </div>
@@ -380,16 +368,16 @@ function GestionAbonnement({ statut, relire }: { statut: PremiumStatus; relire: 
       </div>
 
       {confirmer && (
-        <div className="mt-4 rounded-[12px] p-4" style={{ boxShadow: "inset 0 0 0 1px var(--cap-line-strong)" }}>
+        <div className="cap-encart mt-4">
           <Text size="small" tone="ink">
             {confirmer === "resilier"
-              ? `Résilier ? Vous gardez l'accès jusqu'au ${jour(abo.fin_periode) || "terme du mois payé"}, puis plus rien n'est prélevé. Vous pourrez revenir sur votre décision d'ici là.`
-              : "Se rétracter ? L'abonnement s'arrête tout de suite et vous êtes remboursé en entier, sur la carte utilisée (quelques jours selon la banque)."}
+              ? `Résilier ? Vous gardez l’accès jusqu’au ${jour(abo.fin_periode) || "terme du mois payé"}, puis plus rien n’est prélevé. Vous pourrez revenir sur votre décision d’ici là.`
+              : "Se rétracter ? L’abonnement s’arrête tout de suite et vous êtes remboursé en entier, sur la carte utilisée (quelques jours selon la banque)."}
           </Text>
           <div className="mt-3 flex flex-wrap gap-2.5">
             <Button size="md" disabled={occupe}
               onClick={() => confirmer === "resilier"
-                ? agir(premiumAPI.resilier, "C'est noté : votre abonnement s'arrêtera à la fin du mois payé.")
+                ? agir(premiumAPI.resilier, "C’est noté : votre abonnement s’arrêtera à la fin du mois payé.")
                 : agir(premiumAPI.retractation, "Rétractation enregistrée : le remboursement est lancé.")}>
               {occupe ? "…" : confirmer === "resilier" ? "Confirmer la résiliation" : "Confirmer la rétractation"}
             </Button>
@@ -433,7 +421,7 @@ function Comparatif({
           <Text size="caption" tone="faint" as="span" className="text-center">Gratuit</Text>
         )}
         <Text size="caption" as="span" className="text-center">
-          <span style={{ color: "var(--cap-amber)" }}>Premium</span>
+          <span className="font-bold" style={{ color: "var(--cap-ink)" }}>Premium</span>
         </Text>
       </div>
 
@@ -460,13 +448,13 @@ function Comparatif({
 
 function Valeur({ v, fort }: { v: string | boolean; fort?: boolean }) {
   if (v === true) {
-    return <Check className="mx-auto h-4 w-4" style={{ color: "var(--cap-up)" }} aria-label="inclus" />;
+    return <Check className="mx-auto h-5 w-5" style={{ color: "var(--cap-up)" }} aria-label="inclus" />;
   }
   if (v === false) {
     /* Un tiret, pas une croix rouge. Une absence dans la formule gratuite
        n'est pas une erreur, et le rouge est réservé à la direction des
        marchés partout ailleurs sur ce site. */
-    return <Minus className="mx-auto h-4 w-4" style={{ color: "var(--cap-ink-4)" }} aria-label="non inclus" />;
+    return <Minus className="mx-auto h-5 w-5" style={{ color: "var(--cap-ink-4)" }} aria-label="non inclus" />;
   }
   return (
     <Text size="small" as="span" tone={fort ? "ink" : "muted"}>{v}</Text>
@@ -481,11 +469,11 @@ function Question({ q, r }: { q: string; r: React.ReactNode }) {
         type="button"
         onClick={() => setOuvert((v) => !v)}
         aria-expanded={ouvert}
-        className="flex w-full items-center justify-between gap-4 py-3 text-left"
+        className="flex w-full items-center justify-between gap-4 py-3 min-h-[52px] text-left font-semibold"
       >
         <Text size="small" tone="ink" as="span">{q}</Text>
         <ChevronDown
-          className="h-4 w-4 shrink-0 transition-transform duration-200"
+          className="h-5 w-5 shrink-0 transition-transform duration-200"
           style={{ color: "var(--cap-ink-4)", transform: ouvert ? "rotate(180deg)" : undefined }}
         />
       </button>

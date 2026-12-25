@@ -14,7 +14,7 @@ import {
  * « Soitec », c'est SOI.PA à Paris, et c'est au client qu'on le demande quand
  * on doute.
  *
- *   1. Demander une précision : la question part dans « Mes demandes » du
+ *   1. Demander une précision : la question part dans « Écrire à l'équipe » du
  *      client, qui y répond ; l'échange se lit ici, dans la ligne.
  *   2. Accepter : la demande passe « en cours d'ajout ».
  *   3. Ajouté : le symbole Yahoo, le nom et le marché exacts. Le serveur
@@ -47,13 +47,12 @@ const MARCHES = [
 const champ = {
   backgroundColor: "var(--cap-bg)",
   color: "var(--cap-ink)",
-  boxShadow: "inset 0 0 0 1px var(--cap-line-strong)",
 } as const;
 
 function ChoixMarche({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
   return (
     <select id={id} value={value} onChange={(e) => onChange(e.target.value)}
-      className="h-11 w-full rounded-[12px] px-3 text-[0.95rem] outline-none" style={champ}>
+      className="h-11 w-full rounded-[18px] px-3 text-[1rem] outline-none" style={champ}>
       {MARCHES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
     </select>
   );
@@ -85,10 +84,10 @@ function Ligne({ r, onFait }: { r: AdminAssetRequest; onFait: () => Promise<void
             <span className="text-[1rem] font-semibold" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>
               {r.asset_name || r.symbol}
             </span>
-            <span className="cap-num text-[0.85rem]" style={{ color: "var(--cap-ink-2)" }}>
+            <span className="cap-num text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>
               {r.symbole_final && r.symbole_final !== r.symbol ? `${r.symbol} → ${r.symbole_final}` : r.symbol}
             </span>
-            <span className="inline-flex items-center gap-1.5 text-[0.82rem]" style={{ color: "var(--cap-ink-2)" }}>
+            <span className="inline-flex items-center gap-1.5 text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>
               <span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: etat.couleur }} />
               {etat.mot}
             </span>
@@ -100,9 +99,9 @@ function Ligne({ r, onFait }: { r: AdminAssetRequest; onFait: () => Promise<void
           </Text>
           {/* L'échange de précisions, tant que la demande est en cours. */}
           {r.dernier_message && ouvert && (
-            <div className="mt-2 max-w-[44rem] rounded-[10px] px-3 py-2"
+            <div className="mt-2 max-w-[44rem] rounded-[18px] px-3 py-2"
               style={{ backgroundColor: r.dernier_de_admin ? "var(--cap-surface-2)" : "color-mix(in srgb, var(--cap-ambre) 12%, var(--cap-surface))" }}>
-              <Text size="caption" className="italic">
+              <Text size="caption">
                 {r.dernier_de_admin ? "Votre question, en attente de réponse :" : "Le client a répondu :"}
               </Text>
               <Text size="small" tone="ink" className="mt-0.5 whitespace-pre-wrap">{r.dernier_message}</Text>
@@ -133,7 +132,7 @@ function Ligne({ r, onFait }: { r: AdminAssetRequest; onFait: () => Promise<void
         {mode && (
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
             transition={{ duration: DUR.base, ease: EASE }} style={{ overflow: "hidden" }}>
-            <div className="mt-3 rounded-[14px] p-4" style={{ backgroundColor: "var(--cap-bg)", boxShadow: "inset 0 0 0 1px var(--cap-line)" }}>
+            <div className="mt-3 rounded-[18px] p-4" style={{ backgroundColor: "var(--cap-surface-2)" }}>
               {mode === "ajout" ? (
                 <form className="grid gap-3 sm:grid-cols-3" onSubmit={(e) => {
                   e.preventDefault();
@@ -152,7 +151,7 @@ function Ligne({ r, onFait }: { r: AdminAssetRequest; onFait: () => Promise<void
                     <Button type="submit" size="md" disabled={occupe || !symbole.trim()}>
                       {occupe ? "Vérification du cours…" : "Ajouter et prévenir le client"}
                     </Button>
-                    <Text size="caption">Le symbole doit renvoyer un cours, sinon rien n&apos;est ajouté.</Text>
+                    <Text size="caption">Le symbole doit renvoyer un cours, sinon rien n’est ajouté.</Text>
                   </div>
                 </form>
               ) : (
@@ -163,14 +162,14 @@ function Ligne({ r, onFait }: { r: AdminAssetRequest; onFait: () => Promise<void
                     ? adminAPI.assetRequestQuestion(r.id, texte.trim())
                     : adminAPI.assetRequestAction(r.id, "reject", texte.trim()));
                 }}>
-                  <label htmlFor={`q-${r.id}`} className="block text-[0.85rem] font-medium" style={{ color: "var(--cap-ink)" }}>
+                  <label htmlFor={`q-${r.id}`} className="block text-[0.9375rem] font-medium" style={{ color: "var(--cap-ink)" }}>
                     {mode === "question" ? "Votre question au client" : "La raison du refus (le client la lira)"}
                   </label>
                   <textarea id={`q-${r.id}`} rows={3} value={texte} onChange={(e) => setTexte(e.target.value)}
-                    className="w-full resize-y rounded-[12px] px-3.5 py-3 text-[0.95rem] outline-none" style={champ}
+                    className="w-full resize-y rounded-[18px] px-3.5 py-3 text-[1rem] outline-none" style={champ}
                     placeholder={mode === "question"
-                      ? "Bonjour, s'agit-il bien de Soitec coté à Paris (SOI.PA) ?"
-                      : "Cet actif n'a pas assez d'échanges pour une analyse fiable."} />
+                      ? "Bonjour, s’agit-il bien de Soitec coté à Paris (SOI.PA) ?"
+                      : "Cet actif n’a pas assez d’échanges pour une analyse fiable."} />
                   <Button type="submit" size="md" disabled={occupe || !texte.trim()}>
                     {mode === "question" ? "Envoyer la question" : "Refuser la demande"}
                   </Button>
@@ -245,16 +244,16 @@ export function AssetRequests() {
   return (
     <div className="space-y-8">
       <Panel
-        title="Demandes d'actifs"
-        hint="Demander une précision, accepter, puis « Ajouté » quand l'actif est sur le site : le client est prévenu à chaque étape utile."
+        title="Demandes d’actifs"
+        hint="Demander une précision, accepter, puis « Ajouté » quand l’actif est sur le site : le client est prévenu à chaque étape utile."
         aside={aTraiter > 0 ? <Text size="caption" as="span">{aTraiter} à traiter</Text> : undefined}
       >
         {charge ? (
           <Text size="caption">Chargement…</Text>
         ) : triees.length === 0 ? (
-          <EmptyState title="Aucune demande" description="Personne n'a encore réclamé d'actif absent." />
+          <EmptyState title="Aucune demande" description="Personne n’a encore réclamé d’actif absent." />
         ) : (
-          <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+          <ul className="cap-lignes">
             {triees.map((r) => <Ligne key={r.id} r={r} onFait={charger} />)}
           </ul>
         )}
@@ -262,15 +261,15 @@ export function AssetRequests() {
 
       <Panel
         title="Ajouter un actif"
-        hint="Pour un actif demandé hors du site. Le symbole est vérifié auprès des cours avant d'être ajouté."
+        hint="Pour un actif demandé hors du site. Le symbole est vérifié auprès des cours avant d’être ajouté."
       >
         <AjoutDirect onFait={charger} />
         {ajoutes.length > 0 && (
           <div className="mt-6 border-t pt-4" style={{ borderColor: "var(--cap-line)" }}>
-            <Text size="caption" className="mb-2">Déjà ajoutés depuis l&apos;administration</Text>
+            <Text size="caption" className="mb-2">Déjà ajoutés depuis l’administration</Text>
             <ul className="flex flex-wrap gap-x-5 gap-y-1.5">
               {ajoutes.map((a) => (
-                <li key={a.symbol} className="text-[0.9rem]" style={{ color: "var(--cap-ink)" }}>
+                <li key={a.symbol} className="text-[0.9375rem]" style={{ color: "var(--cap-ink)" }}>
                   {a.nom || a.symbol} <span className="cap-num" style={{ color: "var(--cap-ink-3)" }}>{a.symbol}</span>
                 </li>
               ))}

@@ -127,7 +127,7 @@ const lecon: LeconSerie = {
     { question: "Être long, c'est :", options: ["Garder une position longtemps", "Acheter pour revendre plus haut", "Vendre pour racheter plus bas"], correct: 1, explanation: "Long ne parle pas de durée mais de sens : c'est une position acheteuse, qui gagne quand le prix monte." },
   ],
   pratique: [
-    { texte: "Ouvrez un short fictif, avec le stop loss au-dessus de l'entrée et le take profit en dessous.", href: "/trading", bouton: "Prendre position" },
+    { texte: "Ouvrez un short fictif, avec le stop loss au-dessus de l'entrée et le take profit en dessous.", href: "/trading?from=lecon", bouton: "Prendre position" },
     { texte: "Regardez l'analyse d'un actif : la tendance vous dit plutôt long, ou plutôt short ?", href: "/analysis", bouton: "Ouvrir l'analyse" },
   ],
 };

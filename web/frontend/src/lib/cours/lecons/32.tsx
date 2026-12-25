@@ -200,7 +200,7 @@ const lecon: LeconSerie = {
     { question: "Où placer le stop après un achat sur un marteau ?", options: ["Au-dessus du haut de la bougie", "Sous la pointe de la mèche", "Au milieu du corps"], correct: 1, explanation: "Sous la pointe de la mèche : si le prix y retourne, le refus n'a pas tenu, et votre idée était fausse." },
   ],
   pratique: [
-    { texte: "Cherchez une pin bar sur un niveau, en 4 heures ou en journalier, et posez un achat fictif au-dessus de son haut.", href: "/trading", bouton: "Prendre position" },
+    { texte: "Cherchez une pin bar sur un niveau, en 4 heures ou en journalier, et posez un achat fictif au-dessus de son haut.", href: "/trading?from=lecon", bouton: "Prendre position" },
     { texte: "Notez dans le journal le niveau de chaque pin bar que vous tradez.", href: "/journal", bouton: "Ouvrir le journal" },
   ],
 };

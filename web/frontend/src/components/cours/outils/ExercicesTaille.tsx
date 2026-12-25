@@ -64,7 +64,7 @@ export function ExercicesTaille() {
   const I = INSTRUMENTS[e.inst];
   return (
     <div>
-      <p className="text-[0.9rem] italic" style={{ color: "var(--cap-ink-3)", fontFamily: "var(--cap-font-display)" }}>
+      <p className="font-semibold" style={{ color: "var(--cap-ink-3)" }}>
         Exercice {k + 1} sur {EXOS.length}
       </p>
       <p className="mt-1 text-[1.05rem] leading-relaxed" style={{ color: "var(--cap-ink)" }}>

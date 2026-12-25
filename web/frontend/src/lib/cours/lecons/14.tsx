@@ -153,7 +153,7 @@ const lecon: LeconSerie = {
     { question: "Pourquoi placer un buy stop au-dessus du prix actuel ?", options: ["Pour acheter moins cher", "Pour n'acheter que si le prix casse un niveau", "Pour couper une perte"], correct: 1, explanation: "On accepte de payer un peu plus cher pour n'acheter que si le prix franchit un plafond : c'est l'ordre des cassures." },
   ],
   pratique: [
-    { texte: "Ouvrez une position fictive avec un stop loss et un take profit posés avant de cliquer.", href: "/trading", bouton: "Prendre position" },
+    { texte: "Ouvrez une position fictive avec un stop loss et un take profit posés avant de cliquer.", href: "/trading?from=lecon", bouton: "Prendre position" },
     { texte: "Retrouvez tous les mots des ordres dans le glossaire.", href: "/learn/glossaire", bouton: "Ouvrir le glossaire" },
   ],
 };

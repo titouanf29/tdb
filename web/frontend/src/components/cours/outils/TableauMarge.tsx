@@ -77,7 +77,7 @@ export function TableauMarge() {
             <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm align-middle" style={{ backgroundColor: "var(--cap-down-fill)", opacity: 0.55 }} />perdu</span>
           </span>
         </div>
-        <div className="relative mt-1.5 h-9 overflow-hidden rounded-[8px]" style={{ backgroundColor: "var(--cap-surface-2)" }}>
+        <div className="relative mt-1.5 h-9 overflow-hidden rounded-[14px]" style={{ backgroundColor: "var(--cap-surface-2)" }}>
           <span className="absolute inset-y-0 left-0" style={{ width: pc(Math.min(e.valeur, e.marge)), backgroundColor: "var(--cap-ink)", transition: trans }} />
           <span className="absolute inset-y-0" style={{ left: pc(Math.min(e.valeur, e.marge)), width: pc(Math.max(0, e.libre)), backgroundColor: "var(--cap-ocean)", transition: trans }} />
           <span className="absolute inset-y-0" style={{ left: pc(e.valeur), width: pc(e.perte), backgroundColor: "var(--cap-down-fill)", opacity: 0.55, transition: trans }} />
@@ -86,7 +86,7 @@ export function TableauMarge() {
 
       {/* Le niveau de marge, sur une règle de 0 à 300 %. */}
       <div className="mt-5">
-        <p className="text-[0.88rem] italic" style={{ color: "var(--cap-ink-3)", fontFamily: "var(--cap-font-display)" }}>Le niveau de marge : la valeur du compte ÷ la marge bloquée</p>
+        <p className="font-semibold" style={{ color: "var(--cap-ink-3)" }}>Le niveau de marge : la valeur du compte ÷ la marge bloquée</p>
         <div className="relative mt-6 h-2.5 rounded-full" style={{ backgroundColor: "var(--cap-surface-2)" }}>
           {[{ v: 50, t: "50 % : clôture forcée", c: "var(--cap-down)" }, { v: 100, t: "100 % : appel de marge", c: "var(--cap-amber-ink)" }].map((m) => (
             <span key={m.v} className="absolute -top-1 bottom-[-4px] w-[2px]" style={{ left: `${(m.v / 320) * 100}%`, backgroundColor: m.c }}>

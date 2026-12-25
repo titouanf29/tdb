@@ -136,7 +136,7 @@ const lecon: LeconSerie = {
     { question: "Votre backtest est positif sur soixante positions, frais compris. Quelle est l'étape suivante ?", options: ["Tout miser en réel", "L'essayer d'abord en démo", "Ne plus jamais le vérifier"], correct: 1, explanation: "Même un bon backtest ne promet rien : le marché de demain n'est pas celui d'hier. La démo vérifie l'idée dans les conditions du direct, sans risque." },
   ],
   pratique: [
-    { texte: "Écrivez vos règles dans Ma stratégie et lancez un backtest sur des années de cours, frais compris.", href: "/strategie", bouton: "Tester ma stratégie" },
+    { texte: "Écrivez vos règles dans Ma stratégie et lancez un backtest sur des années de cours, frais compris.", href: "/espace/regles", bouton: "Tester ma stratégie" },
     { texte: "Si elle passe, essayez-la en compte fictif et notez chaque position dans votre journal.", href: "/journal", bouton: "Ouvrir le journal" },
   ],
 };

@@ -74,7 +74,7 @@ export function SlippageDirect() {
 
       <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div>
-          <p className="text-[0.88rem] italic" style={{ color: "var(--cap-ink-3)", fontFamily: "var(--cap-font-display)" }}>Prix affiché à l'achat</p>
+          <p className="font-semibold" style={{ color: "var(--cap-ink-3)" }}>Prix affiché à l'achat</p>
           <p className="text-[2rem] font-semibold leading-tight tabular-nums" style={{ fontFamily: "var(--cap-font-display)", color: "var(--cap-ink)" }}>1,1000</p>
         </div>
         <Bouton onClick={acheter} disabled={envoi}>{envoi ? "Ordre envoyé…" : "Acheter 0,10 lot"}</Bouton>
@@ -94,7 +94,7 @@ export function SlippageDirect() {
 
       {histo.length > 0 && (
         <div className="mt-4">
-          <p className="text-[0.9rem] italic" style={{ color: "var(--cap-ink-3)", fontFamily: "var(--cap-font-display)" }}>Vos derniers ordres</p>
+          <p className="font-semibold" style={{ color: "var(--cap-ink-3)" }}>Vos derniers ordres</p>
           <ul className="mt-1 grid gap-1 text-[0.9rem] tabular-nums sm:grid-cols-2" style={{ color: "var(--cap-ink-2)" }}>
             {histo.map((e, i) => (
               <li key={histo.length - i}>

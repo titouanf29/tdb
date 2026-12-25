@@ -111,7 +111,7 @@ export function ComparateurMarches() {
                 </li>
               ))}
             </ol>
-            <p className="mt-4 border-l-[3px] pl-4 text-[0.95rem] leading-relaxed" style={{ borderColor: "var(--cap-line-strong)", color: "var(--cap-ink-2)" }}>
+            <p className="mt-4 rounded-[18px] px-4 py-3 leading-normal" style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink)" }}>
               Une aide pour réfléchir, pas un conseil. Quel que soit le marché, commencez en démo, avec une petite taille, et souvenez-vous qu&apos;aucun ne garantit de gain.
             </p>
             <div className="mt-2"><Recommencer onClick={() => { setLibre(null); setTemps(null); setRisque(null); }} label="Recommencer" /></div>

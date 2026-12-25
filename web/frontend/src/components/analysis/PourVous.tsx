@@ -35,12 +35,7 @@ export function PourVous({
       <Panel>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-[16rem] flex-1">
-            <span
-              className="text-[0.75rem] uppercase tracking-[0.14em]"
-              style={{ color: "var(--cap-ink-3)" }}
-            >
-              Pour vous
-            </span>
+            <h2 className="text-[1.3125rem]">Avec vos montants</h2>
             <Text size="small" className="mt-2">
               Cette analyse est calculée sur votre horizon, mais elle ne sait rien de ce que
               vous engagez, de ce que vous acceptez de perdre, ni du moment où vous pouvez
@@ -48,7 +43,7 @@ export function PourVous({
             </Text>
           </div>
           <Button variant="secondary" size="md" onClick={onOuvrirQuestions}>
-            <SlidersHorizontal className="h-4 w-4" />
+            <SlidersHorizontal className="h-5 w-5" />
             Adapter à ma façon de faire
           </Button>
         </div>
@@ -61,17 +56,11 @@ export function PourVous({
   return (
     <Panel>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <span
-          className="text-[0.75rem] uppercase tracking-[0.14em]"
-          style={{ color: "var(--cap-ink-3)" }}
-        >
-          Pour vous
-        </span>
+        <h2 className="text-[1.3125rem]">Avec vos montants</h2>
         <button
           type="button"
           onClick={onOuvrirQuestions}
-          className="rounded-[9px] text-[0.82rem] underline underline-offset-4"
-          style={{ color: "var(--cap-ink-3)" }}
+          className="cap-lien min-h-[44px]"
         >
           Modifier mes réponses
         </button>
@@ -116,24 +105,16 @@ export function PourVous({
             return (
               <div
                 key={c.cle}
-                className="rounded-[12px] px-4 py-3.5"
-                style={{
-                  backgroundColor: alerte
-                    ? "rgba(229, 168, 58, 0.07)"
-                    : "rgba(21, 94, 117, 0.06)",
-                  boxShadow: `inset 0 0 0 1px ${alerte
-                    ? "rgba(229, 168, 58, 0.28)"
-                    : "rgba(21, 94, 117, 0.22)"}`,
-                }}
+                className="cap-encart"
               >
                 <div className="flex items-start gap-2.5">
                   <Icone
-                    className="mt-0.5 h-4 w-4 shrink-0"
+                    className="mt-0.5 h-5 w-5 shrink-0"
                     style={{ color: alerte ? "var(--cap-amber-ink)" : "var(--cap-ocean)" }}
                     aria-hidden
                   />
                   <div className="min-w-0">
-                    <p className="text-[0.9rem] font-semibold" style={{ color: "var(--cap-ink)" }}>
+                    <p className="text-[0.9375rem] font-semibold" style={{ color: "var(--cap-ink)" }}>
                       {c.titre}
                     </p>
                     <Text size="small" className="mt-1">{c.texte}</Text>
@@ -144,11 +125,7 @@ export function PourVous({
                       <button
                         type="button"
                         onClick={() => onChangerHorizon(c.suggerer_horizon!)}
-                        className="mt-2.5 rounded-[9px] px-3 py-1.5 text-[0.83rem] transition-colors"
-                        style={{
-                          color: "var(--cap-ink)",
-                          boxShadow: "inset 0 0 0 1px var(--cap-line)",
-                        }}
+                        className="cap-lien mt-1 min-h-[44px]"
                       >
                         Passer en {HORIZON_MOT[c.suggerer_horizon] ?? c.suggerer_horizon}
                       </button>
@@ -164,7 +141,7 @@ export function PourVous({
       {!taille && constats.length === 0 && (
         <Text size="small" className="mt-3">
           Rien à signaler entre ce plan et ce que vous avez indiqué. Les indicateurs que vous
-          n&apos;avez pas cochés restent expliqués plus bas.
+          n’avez pas cochés restent expliqués plus bas.
         </Text>
       )}
     </Panel>
@@ -191,10 +168,10 @@ function Chiffre({
 }) {
   return (
     <div>
-      <span className="block text-[0.75rem]" style={{ color: "var(--cap-ink-3)" }}>{label}</span>
-      <Num tone={tone} className="mt-0.5 block text-[1.02rem]">{valeur}</Num>
+      <span className="block text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>{label}</span>
+      <Num tone={tone} className="mt-0.5 block text-[1.1875rem] font-bold">{valeur}</Num>
       {appoint && (
-        <span className="mt-0.5 block text-[0.75rem]" style={{ color: "var(--cap-ink-3)" }}>
+        <span className="mt-0.5 block text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>
           {appoint}
         </span>
       )}

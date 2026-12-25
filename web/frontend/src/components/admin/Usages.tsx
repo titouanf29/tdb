@@ -20,7 +20,7 @@ export function Usages() {
   const max = Math.max(1, ...rangee.map((u) => u[periode].personnes));
 
   return (
-    <Panel title="Ce que font les gens" hint="Sans l'équipe. Des nombres seulement, jamais ce qu'une personne a écrit, cherché ou acheté.">
+    <Panel title="Ce que font les gens" hint="Sans l’équipe. Des nombres seulement, jamais ce qu’une personne a écrit, cherché ou acheté.">
       <SegmentedControl aria-label="Période" value={periode} onChange={setPeriode}
         options={[{ value: "jours_7", label: "7 derniers jours" }, { value: "jours_30", label: "30 derniers jours" }]} />
       <ul className="mt-6 space-y-5">
@@ -30,7 +30,7 @@ export function Usages() {
             <li key={u.cle}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-4" style={{ color: "var(--cap-ink)" }}>
                 <span className="text-[1rem] font-semibold">{u.libelle}</span>
-                <span className="cap-num text-[0.95rem]">
+                <span className="cap-num text-[1rem]">
                   {v.personnes ? `${pluriel(v.personnes, "personne")}, ${v.fois.toLocaleString("fr-FR")} fois` : "personne"}
                 </span>
               </div>

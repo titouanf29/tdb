@@ -9,7 +9,7 @@ raconte ce qui a changé :
     personne a ajouté ou retiré elle-même) ;
   · les positions fermées entre-temps, par un stop, un objectif ou à la main ;
   · les notifications arrivées pendant l'absence (stop touché, alerte,
-    proposition de Nimbo, réponse de l'équipe), pour ne pas les rater ;
+    proposition de Nord, réponse de l'équipe), pour ne pas les rater ;
   · les favoris qui ont le plus bougé ;
   · la série de jours d'affilée.
 

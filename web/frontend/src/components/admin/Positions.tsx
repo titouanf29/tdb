@@ -1,5 +1,6 @@
 "use client";
 
+import { sommeSignee } from "@/lib/typo";
 import { useCallback, useEffect, useState } from "react";
 import { adminAPI, type AdminPosition } from "@/lib/api";
 import { fr } from "@/lib/SettingsContext";
@@ -58,7 +59,7 @@ export function Positions({ money }: { money: (v: number) => string }) {
       setAFermer(null);
       await charger();
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : "La position n'a pas pu être fermée.");
+      setErreur(e instanceof Error ? e.message : "La position n’a pas pu être fermée.");
     } finally {
       setOccupe(false);
     }
@@ -91,45 +92,45 @@ export function Positions({ money }: { money: (v: number) => string }) {
           <EmptyState
             title="Aucune position"
             description={statut === "open"
-              ? "Personne n'a de position ouverte en ce moment."
+              ? "Personne n’a de position ouverte en ce moment."
               : "Rien à afficher pour ce filtre."}
           />
         ) : (
-          <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+          <ul className="cap-lignes">
             {rows.map((p) => {
               const levierFort = (p.leverage ?? 1) >= 10;
               return (
                 <li key={p.id} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 py-3.5 first:pt-0 last:pb-0">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[0.95rem] font-medium" style={{ color: "var(--cap-ink)" }}>
+                      <span className="font-bold" style={{ color: "var(--cap-ink)" }}>
                         {p.symbol}
                       </span>
-                      <span className="rounded-[6px] px-1.5 py-0.5 text-[0.82rem]"
+                      <span className="rounded-full px-2.5 py-0.5 text-[0.9375rem]"
                             style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-3)" }}>
                         {p.direction === "LONG" ? "Achat" : "Vente"}
                       </span>
                       {/* Le levier n'est signalé que lorsqu'il est extrême :
                           l'afficher sur chaque ligne le rendrait invisible. */}
                       {levierFort && (
-                        <span className="rounded-[6px] px-1.5 py-0.5 text-[0.82rem]"
+                        <span className="rounded-full px-2.5 py-0.5 text-[0.9375rem]"
                               style={{ backgroundColor: "var(--cap-down-soft)", color: "var(--cap-ink)" }}>
                           levier ×{p.leverage}
                         </span>
                       )}
                     </div>
                     <Text size="caption" className="mt-1">
-                      {leJour(p.created_at)} · {money(p.amount)} engagés
-                      {!levierFort && (p.leverage ?? 1) > 1 ? ` · levier ×${p.leverage}` : ""}
-                      {" · entrée "}{fr(p.entry_price, p.entry_price >= 100 ? 2 : 5)}
+                      {leJour(p.created_at)}, {money(p.amount)} engagés
+                      {!levierFort && (p.leverage ?? 1) > 1 ? `, levier ×${p.leverage}` : ""}
+                      {", entrée "}{fr(p.entry_price, p.entry_price >= 100 ? 2 : 5)}
                     </Text>
                   </div>
 
                   <div className="flex items-center gap-4">
                     {p.status === "closed" ? (
-                      <Num tone={(p.realized_pnl ?? 0) >= 0 ? "up" : "down"} className="text-[0.9rem]">
+                      <Num tone={(p.realized_pnl ?? 0) >= 0 ? "up" : "down"} className="text-[0.9375rem]">
                         {p.realized_pnl != null
-                          ? `${p.realized_pnl >= 0 ? "+" : ""}${money(p.realized_pnl)}`
+                          ? `${sommeSignee(p.realized_pnl, money)}`
                           : ""}
                       </Num>
                     ) : (
@@ -152,7 +153,7 @@ export function Positions({ money }: { money: (v: number) => string }) {
                 « Êtes-vous sûr ? » ne fait que demander de recliquer. */}
             <Text size="small" tone="ink">
               La position {aFermer.symbol} ouverte le {leJour(aFermer.created_at)} sera fermée sans gain ni
-              perte, et l&apos;argent engagé rendu. La personne n&apos;en sera pas avertie.
+              perte, et l’argent engagé rendu. La personne n’en sera pas avertie.
             </Text>
             <Text size="caption" className="mt-2">
               {money(aFermer.amount)} engagés

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { ScanUniverse } from "@/lib/api";
-import { DUR, EASE, Text } from "@/components/design-system";
+import { Text, DUR, EASE } from "@/components/design-system";
 import { etatPlace, etatZone, type EtatZone } from "./horaires";
 
 /**
@@ -65,26 +65,14 @@ function Chip({
         seance?.ouvert == null
           ? undefined
           : seance.ouvert
-            ? `${label} · marché ouvert`
-            : `${label} · marché fermé${seance.quand ? ` · ${seance.quand.toLowerCase()}` : ""}`
+            ? `${label}, marché ouvert`
+            : `${label}, marché fermé${seance.quand ? `, ${seance.quand.toLowerCase()}` : ""}`
       }
-      className={
-        "inline-flex items-center gap-1.5 rounded-[9px] transition-all duration-200 " +
-        (size === "md" ? "px-3.5 py-2 text-[0.9rem]" : "px-3 py-1.5 text-[0.82rem]")
-      }
-      style={{
-        backgroundColor: active ? "var(--cap-ink)" : "var(--cap-surface-2)",
-        color: active ? "var(--cap-surface)" : "var(--cap-ink-2)",
-      }}
+      className={size === "md" ? "cap-pastille" : "cap-pastille !px-3.5"}
     >
       {/* La coche pousse le libellé au lieu de le recouvrir : un chip qui
           change de largeur en changeant d'état se remarque, ce qui est le but. */}
-      <span
-        className="grid overflow-hidden transition-all duration-200"
-        style={{ width: active ? "0.9rem" : 0, opacity: active ? 1 : 0 }}
-      >
-        <Check className="h-3.5 w-3.5" />
-      </span>
+      {active && <Check aria-hidden className="h-4 w-4" strokeWidth={3} />}
       {label}
       {/* La pastille de séance. Elle n'apparaît que sur les zones FERMÉES :
           marquer aussi les ouvertes ferait cinq points verts en permanence,
@@ -101,7 +89,7 @@ function Chip({
         />
       )}
       {count != null && (
-        <span className="cap-num text-[0.75rem] tabular-nums" style={{ opacity: 0.85 }}>
+        <span className="cap-num font-medium">
           {count}
         </span>
       )}
@@ -114,15 +102,18 @@ export function UniversePicker({
   value,
   onChange,
   count,
+  simple,
 }: {
   universe: ScanUniverse | null;
   value: Selection;
   onChange: (s: Selection) => void;
   count: number | null;
+  /** Débutant : les zones, et rien d'autre. */
+  simple?: boolean;
 }) {
   const [affiner, setAffiner] = useState(false);
 
-  if (!universe) return <Text size="caption">Chargement de l&apos;univers…</Text>;
+  if (!universe) return <Text size="caption">Chargement de l’univers…</Text>;
 
   const zones = universe.zones ?? [];
   const fin = value.places.length > 0 || value.classes.length > 0;
@@ -167,8 +158,7 @@ export function UniversePicker({
             <button
               type="button"
               onClick={() => onChange(SELECTION_VIDE)}
-              className="rounded-[9px] px-3 py-2 text-[0.85rem] transition-colors hover:bg-[color:var(--cap-surface-2)]"
-              style={{ color: "var(--cap-ink-3)" }}
+              className="cap-action"
             >
               Tout effacer
             </button>
@@ -176,9 +166,9 @@ export function UniversePicker({
         </div>
         <Text size="caption" className="mt-2">
           {value.zones.length > 1
-            ? "Les zones s'additionnent."
+            ? "Les zones s’additionnent."
             : value.zones.length === 0 && !fin
-              ? "Aucune zone cochée : l'univers entier sera balayé."
+              ? "Rien de coché : tout est passé en revue."
               : ""}
         </Text>
       </div>
@@ -186,16 +176,15 @@ export function UniversePicker({
       {/* Le mode fin, replié. Il existe pour qui veut exactement ses places ;
           le montrer d'emblée ferait porter le choix le plus précis à
           quelqu'un qui n'a pas encore choisi le terrain. */}
-      <div className="border-t pt-4" style={{ borderColor: "var(--cap-line)" }}>
+      <div className={simple ? "hidden" : "border-t pt-3"} style={{ borderColor: "var(--cap-line)" }}>
         <button
           type="button"
           onClick={() => setAffiner((v) => !v)}
-          className="inline-flex items-center gap-1.5 text-[0.85rem] transition-colors"
-          style={{ color: "var(--cap-ocean)" }}
+          className="inline-flex min-h-[44px] items-center gap-2 font-semibold"
           aria-expanded={affiner}
         >
           <ChevronDown
-            className="h-4 w-4 transition-transform duration-200"
+            className="h-5 w-5 transition-transform duration-200"
             style={{ transform: affiner ? "rotate(180deg)" : "none" }}
           />
           Affiner place par place
@@ -213,11 +202,11 @@ export function UniversePicker({
               <div className="space-y-4 pt-4">
                 <Text size="caption">
                   Ce mode remplace les zones : ici les critères se croisent au
-                  lieu de s&apos;additionner.
+                  lieu de s’additionner.
                 </Text>
                 <div>
                   <Text size="caption" className="mb-2">
-                    Places {value.places.length === 0 && "— toutes"}
+                    Places {value.places.length === 0 && "(toutes)"}
                   </Text>
                   <div className="flex flex-wrap gap-1.5">
                     {universe.places.map((pl) => (
@@ -235,7 +224,7 @@ export function UniversePicker({
                 </div>
                 <div>
                   <Text size="caption" className="mb-2">
-                    Types d&apos;actifs {value.classes.length === 0 && "— tous"}
+                    Types d’actifs {value.classes.length === 0 && "(tous)"}
                   </Text>
                   <div className="flex flex-wrap gap-1.5">
                     {universe.classes.map((c) => (

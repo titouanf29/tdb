@@ -184,7 +184,7 @@ def _stop_contre_perte_acceptee(profil: dict, stop_pct: Optional[float],
     if not accepte or stop_pct is None:
         return None
 
-    euros = (f" — soit {_fr(taille['risque_eur'], 0)} € sur {_fr(taille['mise_eur'], 0)} €"
+    euros = (f", soit {_fr(taille['risque_eur'], 0)} € sur {_fr(taille['mise_eur'], 0)} €"
              if taille else "")
     if stop_pct > accepte * 1.15:
         return {
@@ -206,7 +206,7 @@ def _stop_contre_perte_acceptee(profil: dict, stop_pct: Optional[float],
             "titre": f"Ce stop ne demande que {_fr(stop_pct)} % de votre limite de {accepte} %",
             "texte": (
                 f"Le plan risque {_fr(stop_pct)} % là où vous acceptez {accepte} %{euros}. "
-                "Rien à corriger — c'est seulement une position confortable au regard de "
+                "Rien à corriger : c'est seulement une position confortable au regard de "
                 "ce que vous vous êtes fixé."
             ),
         }
@@ -241,7 +241,7 @@ def _fenetre_contre_disponibilite(profil: dict, fenetre: Optional[dict],
             f"Vous avez indiqué ouvrir l'écran {DISPONIBILITE_MOT[dispo]} : entre deux de vos "
             f"passages, l'objectif comme le stop auront eu le temps d'être franchis sans que "
             f"vous puissiez agir. Soit l'ordre part avec son stop et son objectif posés "
-            f"d'avance, soit c'est l'horizon qu'il faut allonger — pas la position qu'il faut "
+            f"d'avance, soit c'est l'horizon qu'il faut allonger, pas la position qu'il faut "
             f"surveiller."
         ),
         "suggerer_horizon": _horizon_pour(ecart, style_horizon),
@@ -292,7 +292,7 @@ def _reaction_contre_plan(profil: dict, stop_pct: Optional[float]) -> Optional[d
             "texte": (
                 "Vous avez répondu que vous coupez quand une position part contre vous. "
                 f"Ce plan place son invalidation à {_fr(stop_pct)} % : vous serez sorti bien avant "
-                "qu'elle soit atteinte, à un prix que le plan n'a pas prévu — et sur lequel "
+                "qu'elle soit atteinte, à un prix que le plan n'a pas prévu, et sur lequel "
                 "l'historique affiché ici ne dit donc rien. Un horizon plus court porte des "
                 "stops plus proches, et correspondrait mieux à ce que vous faites vraiment."
             ),

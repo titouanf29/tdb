@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { ActionResult } from "./api";
 
 /**
- * Les réussites que Nimbo vient annoncer : une position ouverte, une mission
+ * Les réussites que Nord vient annoncer : une position ouverte, une mission
  * terminée, un badge, un niveau.
  *
  * Un événement de fenêtre plutôt qu'un contexte React : ceux qui annoncent

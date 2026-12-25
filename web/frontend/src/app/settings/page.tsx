@@ -6,62 +6,43 @@ import { Download, Loader2, LogOut, Trash2 } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import {
   useSettings, BROKERS, BROKER_PRESETS,
-  type Broker, type Currency, type OrderMode, type RecapFrequency,
+  type Broker, type Currency, type OrderMode,
 } from "@/lib/SettingsContext";
 import { TRADING_STYLES, TRADING_STYLE_IDS, type TradingStyleId } from "@/lib/tradingStyle";
 import { TAUX_MOYEN, TAUX_MOYEN_SERRE, coutMoyenApplique } from "@/lib/frais";
 import { accountAPI, alertsAPI, type PriceAlert } from "@/lib/api";
 import { logout as fermerLaSession, setToken, type TradingLevel } from "@/lib/auth";
 import {
-  Button, CloudCurtain, EmptyState, Field, FormError, Heading, Modal, Num,
-  Panel, SegmentedControl, Text, TextInput, WeatherBackdrop, useAnimationsEnabled,
+  Attente, Bande, Lien, Button, EmptyState, Field, FormError, TextInput, Modal, Panel, SegmentedControl, Heading,
+  Num, Text, useAnimationsEnabled,
 } from "@/components/design-system";
 import { Choice, Toggle, type Option } from "@/components/settings/Choice";
 import { useLectureConfortable } from "@/lib/lecture";
 import { useFelicitations } from "@/lib/reussite";
-import { useCapTheme, type CapTheme } from "@/lib/capTheme";
-import { useProfile } from "@/lib/useProfile";
 import { NotificationsAppareil } from "@/components/app/NotificationsAppareil";
 import { MesAppareils, PreferencesNotifications } from "@/components/settings/ReglagesNotifications";
-import { GOALS, MARKETS, TIMES } from "@/lib/profileQuestions";
+import { relireTeinte, useTeinte } from "@/lib/teinte";
 
 /**
- * Les paramètres — cinq sections, et chaque réglage dit ce qu'il change.
+ * Les réglages : cinq sections, et chaque réglage dit ce qu'il change vraiment.
  *
- * L'ancien écran faisait 944 lignes réparties en cinq onglets, sombre, et
- * affichait des choix muets : « Modéré », « Agressif », « Très agressif », sans
- * dire ce que le mot déclenchait. Un réglage dont on ne voit pas l'effet n'est
- * pas un réglage — l'utilisateur clique, ne constate rien, et n'y revient pas.
- *
- * Deux règles ici, et elles s'appliquent à chaque ligne de l'écran :
- *
- *   1. chaque option porte une conséquence réelle, vérifiable dans le code.
- *      Le style de trading change l'horizon du graphique, la distance du stop
- *      et le poids des fondamentaux ; le niveau réordonne le Parcours et règle
- *      le détail par défaut de l'Analyse et des Marchés. Ce sont ces
- *      phrases-là qui sont écrites, pas des adjectifs ;
- *   2. rien n'affiche « enregistré » avant que le serveur l'ait confirmé.
- *      saveSettings écrit de façon optimiste PUIS réconcilie, et rejette en
- *      cas d'échec ; l'écran attend donc la promesse au lieu de la lancer.
- *
- * Le thème et la couleur d'accent restent proposés parce que huit écrans ne
- * sont pas encore reconstruits et les lisent vraiment. C'est dit à l'endroit
- * où ils sont proposés, plutôt que de laisser croire qu'ils agissent partout.
+ * Ce qui façonne l'espace (couleur, marchés, but, rythme) vit dans « Mon espace » (façade) : le proposer aux deux
+ * endroits ferait croire à deux réglages. Rien n'affiche « enregistré » avant que le serveur l'ait confirmé.
  */
 
 type Section = "profil" | "experience" | "trading" | "notifications" | "apparence";
 
 const SECTIONS: { value: Section; label: string }[] = [
-  { value: "profil", label: "Mon profil" },
-  { value: "experience", label: "Mon expérience" },
-  { value: "trading", label: "Trading" },
+  { value: "profil", label: "Mon compte" },
+  { value: "experience", label: "Mon niveau" },
+  { value: "trading", label: "Mes ordres" },
   { value: "notifications", label: "Notifications" },
-  { value: "apparence", label: "Apparence" },
+  { value: "apparence", label: "Affichage" },
 ];
 
 export default function SettingsPage() {
   return (
-    <Suspense fallback={<CloudCurtain active label="Chargement des paramètres" />}>
+    <Suspense fallback={<Attente label="Chargement des paramètres" />}>
       <SettingsScreen />
     </Suspense>
   );
@@ -70,40 +51,28 @@ export default function SettingsPage() {
 function SettingsScreen() {
   const router = useRouter();
   const params = useSearchParams();
-  const [animOn] = useAnimationsEnabled();
+  
+  const debute = useTeinte()?.niveau === 0;
 
+  // L'adresse garde ses anciens mots (« profil », « experience ») : des e-mails et la façade y mènent.
   const raw = params.get("section");
-  const section: Section =
-    SECTIONS.some((s) => s.value === raw) ? (raw as Section) : "profil";
+  const section: Section = SECTIONS.some((s) => s.value === raw) ? (raw as Section) : "profil";
+  // Levier, courtier, horizon : à qui débute, on ne les propose pas ; l'adresse directe marche toujours.
+  const sections = SECTIONS.filter((s) => !debute || s.value !== "trading" || section === "trading");
 
   const go = (s: Section) => router.replace(`/settings?section=${s}`, { scroll: false });
 
   return (
     <>
-      <WeatherBackdrop condition="cloudy" enabled={animOn} />
+      <Bande titre="Réglages">
+        <p className="sous">
+          Votre couleur, vos marchés et votre rythme se changent dans <Lien href="/espace/moi" className="cap-lien">Mon espace</Lien>.
+        </p>
+      </Bande>
 
-      <div className="relative space-y-6">
-        <header className="pt-2">
-          <Heading level={1}>Paramètres</Heading>
-          <Text className="mt-2.5 max-w-[36rem]">
-            Chaque réglage indique ce qu&apos;il change. Tout est enregistré sur
-            votre compte et vous suit d&apos;un appareil à l&apos;autre.
-          </Text>
-        </header>
+      <SegmentedControl options={sections} value={section} onChange={go} aria-label="Section des réglages" />
 
-        {/* Un seul contrôle de navigation, qui défile horizontalement sur
-            mobile plutôt que de se replier en menu déroulant : cinq entrées
-            visibles valent mieux qu'une liste cachée derrière un clic. */}
-        <div className="-mx-1 overflow-x-auto px-1 pb-1">
-          <SegmentedControl
-            size="sm"
-            options={SECTIONS}
-            value={section}
-            onChange={go}
-            aria-label="Section des paramètres"
-          />
-        </div>
-
+      <div className="reglages mt-7 grid items-start gap-6 lg:grid-cols-2">
         {section === "profil" && <ProfileSection />}
         {section === "experience" && <ExperienceSection />}
         {section === "trading" && <TradingSection />}
@@ -195,7 +164,7 @@ function ProfileSection() {
 
   return (
     <>
-      <Panel title="Identité" hint="Le nom qui apparaît dans la communauté et sur votre profil.">
+      <Panel title="Votre nom" hint={`Celui que Nord emploie.${user?.username ? ` Dans la communauté, les autres lisent « ${user.username} ».` : ""}`}>
         <form onSubmit={saveName} className="space-y-4" noValidate>
           {nameError && <FormError>{nameError}</FormError>}
           <Field label="Nom affiché" htmlFor="set-name">
@@ -212,11 +181,11 @@ function ProfileSection() {
         <div className="mt-6 border-t pt-5" style={{ borderColor: "var(--cap-line)" }}>
           <Text size="caption">Adresse e-mail</Text>
           <Text size="small" className="mt-1">
-            {user?.email || "—"}
-            {user?.email_verified === false && " · non vérifiée"}
+            {user?.email || "n.d."}
+            {user?.email_verified === false && ", pas encore confirmée"}
           </Text>
           <Text size="caption" className="mt-2">
-            L&apos;adresse sert à vous connecter et ne peut pas être changée ici.
+            L’adresse sert à vous connecter et ne peut pas être changée ici.
           </Text>
         </div>
       </Panel>
@@ -241,12 +210,12 @@ function ProfileSection() {
 
       <Panel
         title="Vos données"
-        hint="Tout ce que le site détient sur vous, et comment le récupérer ou l'effacer."
+        className="lg:col-span-2"
       >
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0">
-              <span className="block text-[0.93rem] font-medium" style={{ color: "var(--cap-ink)" }}>
+              <span className="block font-bold" style={{ color: "var(--cap-ink)" }}>
                 Exporter mes données
               </span>
               <Text size="caption" className="mt-1">
@@ -264,7 +233,7 @@ function ProfileSection() {
             style={{ borderColor: "var(--cap-line)" }}
           >
             <div className="min-w-0">
-              <span className="block text-[0.93rem] font-medium" style={{ color: "var(--cap-ink)" }}>
+              <span className="block font-bold" style={{ color: "var(--cap-ink)" }}>
                 Se déconnecter
               </span>
               <Text size="caption" className="mt-1">Sur cet appareil uniquement.</Text>
@@ -272,7 +241,7 @@ function ProfileSection() {
             <Button
               variant="secondary"
               size="md"
-              onClick={async () => { await logout(); router.push("/login"); }}
+              onClick={async () => { await logout(); location.assign("/login"); }}
             >
               <LogOut className="h-4 w-4" />
               Déconnexion
@@ -284,14 +253,14 @@ function ProfileSection() {
             style={{ borderColor: "var(--cap-line)" }}
           >
             <div className="min-w-0">
-              <span className="block text-[0.93rem] font-medium" style={{ color: "var(--cap-down)" }}>
+              <span className="block font-bold" style={{ color: "var(--cap-ink)" }}>
                 Supprimer mon compte
               </span>
               <Text size="caption" className="mt-1">
                 Définitif. Positions, journal, progression et favoris sont effacés.
               </Text>
             </div>
-            <Button variant="secondary" size="md" onClick={() => setDeleteOpen(true)}>
+            <Button variant="danger" size="md" onClick={() => setDeleteOpen(true)}>
               <Trash2 className="h-4 w-4" />
               Supprimer
             </Button>
@@ -354,6 +323,7 @@ function DeleteAccountModal({ open, onClose }: { open: boolean; onClose: () => v
             type="submit"
             size="md"
             disabled={busy || confirm !== WORD || !password}
+            variant="danger"
             className="flex-1"
           >
             {busy ? "Suppression…" : "Supprimer définitivement"}
@@ -371,17 +341,17 @@ const LEVELS: Option<TradingLevel>[] = [
   {
     value: "beginner",
     label: "Je débute",
-    detail: "Chaque chiffre vient avec une phrase qui l'explique. L'Analyse s'ouvre sur le verdict, pas sur les indicateurs. Le Parcours commence par les fondations.",
+    detail: "Une idée par écran, les mots expliqués, Nord à vos côtés.",
   },
   {
     value: "intermediate",
-    label: "Je m'y connais un peu",
-    detail: "Les facteurs derrière le verdict sont affichés d'emblée, les Marchés montrent les mouvements du jour et le tri par variation.",
+    label: "J’ai les bases",
+    detail: "Les vrais mots du métier, expliqués quand on les touche.",
   },
   {
     value: "expert",
     label: "Je trade déjà",
-    detail: "Indicateurs bruts et edge historique dépliés par défaut, volume et fréquence d'actualisation accessibles, aucune infobulle.",
+    detail: "Des chiffres, des tableaux, des listes serrées. Sans explication.",
   },
 ];
 
@@ -400,10 +370,11 @@ function ExperienceSection() {
     setBusy(true);
     try {
       await setTradingLevel(v);
+      void relireTeinte();
       setDone(true);
       setTimeout(() => setDone(false), 2500);
     } catch {
-      setError("Impossible d'enregistrer. Réessayez dans un instant.");
+      setError("Impossible d’enregistrer. Réessayez dans un instant.");
     } finally {
       setBusy(false);
     }
@@ -413,13 +384,14 @@ function ExperienceSection() {
     <>
     <Panel
       title="Votre niveau"
-      hint="Il règle la quantité d'information affichée, jamais sa véracité. Tous les niveaux voient les mêmes chiffres."
+      hint="Il change ce que chaque page montre. Les prix, eux, sont les mêmes pour tous."
+      className="lg:col-span-2"
       aside={done ? <Text size="caption" as="span" tone="up">Enregistré.</Text> : undefined}
     >
       {error && <div className="mb-4"><FormError>{error}</FormError></div>}
       {level == null && (
         <Text size="small" className="mb-4">
-          Vous n&apos;avez pas encore répondu. En attendant, le site se comporte
+          Vous n’avez pas encore répondu. En attendant, le site se comporte
           comme pour un débutant.
         </Text>
       )}
@@ -430,126 +402,9 @@ function ExperienceSection() {
         onChange={choose}
         disabled={busy}
       />
-      <Text size="caption" className="mt-4">
-        Modifiable autant de fois que vous voulez. Rien n&apos;est verrouillé :
-        un débutant peut ouvrir une leçon avancée, elle est simplement rangée
-        après.
-      </Text>
+<Text size="small" className="mt-4">Rien n’est verrouillé : toutes les leçons et tous les marchés restent ouverts, à chaque niveau.</Text>
     </Panel>
 
-    <ProfilePanels />
-    </>
-  );
-}
-
-/**
- * Les trois questions du profil, exactement comme à l'inscription.
- *
- * Mêmes libellés, mêmes conséquences affichées : posées différemment ici, on
- * croirait à deux réglages distincts. Elles sont donc définies une seule fois,
- * dans lib/profileQuestions, et lues aux deux endroits.
- */
-function ProfilePanels() {
-  const { profile, save } = useProfile();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  const patch = async (p: Parameters<typeof save>[0]) => {
-    setError("");
-    setBusy(true);
-    try {
-      await save(p);
-    } catch {
-      setError("Enregistrement impossible. Votre choix précédent est conservé.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const toggleMarket = (v: string) => {
-    const next = profile.markets.includes(v)
-      ? profile.markets.filter((x) => x !== v)
-      : [...profile.markets, v];
-    patch({ markets: next });
-  };
-
-  return (
-    <>
-      {error && <FormError>{error}</FormError>}
-
-      <Panel
-        title="Ce qui vous amène"
-        hint="Décide de ce que votre accueil met en avant."
-      >
-        <Choice
-          name="Objectif"
-          options={GOALS.map((g) => ({ value: g.value, label: g.label, detail: g.effect }))}
-          value={profile.goal ?? ""}
-          onChange={(v) => patch({ goal: v })}
-          disabled={busy}
-        />
-      </Panel>
-
-      <Panel
-        title="Ce que vous suivez"
-        hint="Plusieurs réponses. Le premier de la liste est la place que l'écran Marchés ouvre par défaut."
-      >
-        <div className="space-y-2">
-          {MARKETS.map((m) => {
-            const rank = profile.markets.indexOf(m.value) + 1;
-            return (
-              <button
-                key={m.value}
-                onClick={() => toggleMarket(m.value)}
-                disabled={busy}
-                aria-pressed={rank > 0}
-                className="flex w-full items-center justify-between gap-3 rounded-[12px] p-3.5 text-left transition-colors disabled:opacity-50"
-                style={{
-                  backgroundColor: rank > 0 ? "var(--cap-surface-2)" : "transparent",
-                  boxShadow: rank > 0
-                    ? "inset 0 0 0 1px var(--cap-ocean)"
-                    : "inset 0 0 0 1px var(--cap-line)",
-                }}
-              >
-                <span className="min-w-0">
-                  <span className="block text-[0.93rem] font-medium" style={{ color: "var(--cap-ink)" }}>
-                    {m.label}
-                  </span>
-                  <span className="mt-0.5 block text-[0.8rem]" style={{ color: "var(--cap-ink-3)" }}>
-                    {m.effect}
-                  </span>
-                </span>
-                {rank > 0 && (
-                  <span
-                    className="cap-num shrink-0 rounded-full px-2 py-0.5 text-[0.75rem]"
-                    style={{ backgroundColor: "var(--cap-ocean)", color: "var(--cap-on-inverse)" }}
-                  >
-                    {rank}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-        <Text size="caption" className="mt-4">
-          {profile.markets.length === 0
-            ? "Sans réponse, les Marchés ouvrent sur la première place de la liste."
-            : `Les Marchés ouvriront sur ${MARKETS.find((m) => m.value === profile.markets[0])?.label}.`}
-        </Text>
-      </Panel>
-
-      <Panel
-        title="Le temps dont vous disposez"
-        hint="Règle le rythme proposé par le Parcours. Aucune obligation, aucun rappel."
-      >
-        <Choice
-          name="Rythme"
-          options={TIMES.map((t) => ({ value: t.value, label: t.label, detail: t.effect }))}
-          value={profile.weekly_time ?? ""}
-          onChange={(v) => patch({ weekly_time: v })}
-          disabled={busy}
-        />
-      </Panel>
     </>
   );
 }
@@ -560,8 +415,10 @@ const RISKS: Option<string>[] = [
   { value: "conservative", label: "Prudent", detail: "0,5 % du capital perdu si le stop est touché. Des positions plus petites, pour durer." },
   { value: "moderate", label: "Modéré", detail: "1 % du capital par trade, la règle la plus répandue chez les traders." },
   { value: "aggressive", label: "Agressif", detail: "2 % du capital par trade. Les séries perdantes creusent deux fois plus vite." },
-  { value: "very_aggressive", label: "Très agressif", detail: "5 % du capital par trade. Dix pertes d'affilée et il en manque 40 %. À réserver au papier." },
+  { value: "very_aggressive", label: "Très agressif", detail: "5 % du capital par trade. Dix pertes d’affilée et il en manque 40 %. À réserver à l’argent fictif." },
 ];
+
+const UNITES: Record<string, string> = { "5m": "5 minutes", "15m": "15 minutes", "30m": "30 minutes", "1h": "1 heure", "4h": "4 heures", "1d": "jours", "1wk": "semaines", "1mo": "mois" };
 
 /** Un nombre écrit à la française : 1.5 → « 1,5 », 1 → « 1 ». */
 const fr = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 });
@@ -604,7 +461,7 @@ function TradingSection() {
       // Virgule décimale : ces valeurs viennent de nombres JavaScript, qui
       // s'écrivent « 0.6 » une fois interpolés. Dans une phrase française,
       // c'est 0,6.
-      detail: `${s.horizon.fr} · graphique en ${s.defaultTimeframe} · stop à ${fr(s.atr.sl)}× l'ATR, objectif à ${fr(s.atr.tp)}×${
+      detail: `${s.horizon.fr} · graphique en ${UNITES[s.defaultTimeframe] ?? s.defaultTimeframe} · stop à ${fr(s.atr.sl)}× l’ATR, objectif à ${fr(s.atr.tp)}×${
         s.fundWeight > 0 ? ` · fondamentaux ${Math.round(s.fundWeight * 100)} % du score` : " · fondamentaux ignorés"
       }`,
     };
@@ -616,7 +473,7 @@ function TradingSection() {
 
       <Panel
         title="Votre horizon"
-        hint="Il change le graphique de l'Analyse, la distance du stop et de l'objectif, et le poids des fondamentaux dans le score."
+        hint="Il change le graphique de l’Analyse, la distance du stop et de l’objectif, et le poids des fondamentaux dans le score."
         aside={done === "style" ? <Text size="caption" as="span" tone="up">Enregistré.</Text> : undefined}
       >
         <Choice
@@ -629,8 +486,8 @@ function TradingSection() {
       </Panel>
 
       <Panel
-        title="Votre appétit pour le risque"
-        hint="La part du capital que vous acceptez de perdre si le stop est touché. Elle règle la taille des positions, jamais le stop ni l'objectif, qui dépendent de votre horizon."
+        title="Votre risque"
+        hint="Ce que vous acceptez de perdre si le stop est touché. Règle la taille des positions, pas le stop."
         aside={done === "risk" ? <Text size="caption" as="span" tone="up">Enregistré.</Text> : undefined}
       >
         <Choice
@@ -644,7 +501,8 @@ function TradingSection() {
 
       <Panel
         title="Levier par défaut"
-        hint="Proposé à l'ouverture d'une position. Modifiable à chaque trade."
+        className="lg:col-span-2"
+        hint="Proposé à l’ouverture d’une position. Modifiable à chaque trade."
         aside={done === "lev" ? <Text size="caption" as="span" tone="up">Enregistré.</Text> : undefined}
       >
         <div className="flex flex-wrap items-center gap-4">
@@ -725,12 +583,13 @@ function CourtierPanel() {
   return (
     <Panel
       title="Votre courtier"
-      hint="Le formulaire d'ordre reprend la façon dont votre courtier réel vend le levier, et ses frais."
+      className="lg:col-span-2"
+      hint="Le formulaire d’ordre reprend la façon dont votre courtier réel vend le levier, et ses frais."
       aside={msg ? <Text size="caption" as="span" tone={msg.ok ? "up" : "down"}>{msg.text}</Text> : undefined}
     >
       <div className="space-y-5">
         <div>
-          <label htmlFor="set-broker" className="mb-1.5 block text-[13px] font-medium" style={{ color: "var(--cap-ink-2)" }}>
+          <label htmlFor="set-broker" className="mb-1.5 block font-semibold">
             Courtier
           </label>
           <select
@@ -738,8 +597,7 @@ function CourtierPanel() {
             value={settings.broker}
             disabled={busy}
             onChange={(e) => choisirCourtier(e.target.value as Broker)}
-            className="h-11 w-full rounded-[10px] px-3 text-[15px] sm:max-w-sm"
-            style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink)", boxShadow: "inset 0 0 0 1px var(--cap-line)" }}
+            className="cap-champ sm:max-w-sm"
           >
             {BROKERS.map((b) => (
               <option key={b} value={b}>{BROKER_PRESETS[b].label}</option>
@@ -757,7 +615,7 @@ function CourtierPanel() {
         />
 
         <div>
-          <label htmlFor="set-fee" className="mb-1.5 block text-[13px] font-medium" style={{ color: "var(--cap-ink-2)" }}>
+          <label htmlFor="set-fee" className="mb-1.5 block font-semibold">
             Frais par ordre (€)
           </label>
           <div className="flex items-center gap-3">
@@ -769,21 +627,20 @@ function CourtierPanel() {
               onChange={(e) => setFee(e.target.value)}
               onBlur={validerFrais}
               onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
-              className="h-11 w-28 rounded-[10px] px-3 text-[15px] tabular-nums"
-              style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink)", boxShadow: "inset 0 0 0 1px var(--cap-line)" }}
+              className="cap-champ !w-28 tabular-nums"
             />
             <Text size="caption" as="span">
-              Payés à l&apos;achat et à la vente. Un turbo désactivé ne se vend pas : pas de frais de sortie.
+              Payés à l’achat et à la vente. Un turbo désactivé ne se vend pas : pas de frais de sortie.
             </Text>
           </div>
           {!(Number(settings.orderFee) > 0) && (
             <Text size="caption" className="mt-2.5 max-w-[36rem]">
               {coutMoyenApplique(settings.broker, settings.orderFee)
-                ? <>À 0, le simulateur compte un coût moyen à la place : {fr(TAUX_MOYEN * 100)} % de l&apos;exposition
-                    pour une action ou une crypto, {fr(TAUX_MOYEN_SERRE * 100)} % pour une devise, un indice, l&apos;or
-                    ou le pétrole. Votre courtier peut prendre plus, surtout en crypto. Les frais de nuit d&apos;un CFD
+                ? <>À 0, le simulateur compte un coût moyen à la place : {fr(TAUX_MOYEN * 100)} % de l’exposition
+                    pour une action ou une crypto, {fr(TAUX_MOYEN_SERRE * 100)} % pour une devise, un indice, l’or
+                    ou le pétrole. Votre courtier peut prendre plus, surtout en crypto. Les frais de nuit d’un CFD
                     ne sont pas comptés.</>
-                : <>À 0, vos ordres ne coûtent rien : les essais rapides paraîtront meilleurs qu&apos;en vrai.</>}
+                : <>À 0, vos ordres ne coûtent rien : les essais rapides paraîtront meilleurs qu’en vrai.</>}
             </Text>
           )}
         </div>
@@ -794,55 +651,12 @@ function CourtierPanel() {
 
 /* ── Notifications ──────────────────────────────────────────────────────── */
 
-const RECAPS: Option<RecapFrequency>[] = [
-  { value: "always", label: "À chaque visite", detail: "Ce qui a bougé depuis la dernière fois, dès l'ouverture de l'accueil, après au moins 30 minutes d'absence." },
-  { value: "daily", label: "Une fois par jour", detail: "Le récapitulatif n'apparaît qu'après au moins 12 heures d'absence." },
-  { value: "weekly", label: "Une fois par semaine", detail: "Un point hebdomadaire, rien entre-temps." },
-  { value: "off", label: "Jamais", detail: "Aucun récapitulatif. L'accueil s'ouvre directement sur vos données." },
-];
-
 function NotificationsSection() {
-  const { settings, saveSettings, isLoaded } = useSettings();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  const save = async (patch: Parameters<typeof saveSettings>[0]) => {
-    setError("");
-    setBusy(true);
-    try {
-      await saveSettings(patch);
-    } catch {
-      setError("Enregistrement impossible. Votre choix précédent est conservé.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (!isLoaded) return <Panel><Text size="small">Chargement…</Text></Panel>;
-
   return (
     <>
-      {error && <FormError>{error}</FormError>}
-
       <NotificationsAppareil forme="reglage" />
-
       <PreferencesNotifications />
-
       <MesAppareils />
-
-      <Panel
-        title="Récapitulatif de retour"
-        hint="Le résumé de ce qui a bougé pendant votre absence."
-      >
-        <Choice
-          name="Fréquence du récapitulatif"
-          options={RECAPS}
-          value={settings.recapFrequency}
-          onChange={(v) => save({ recapFrequency: v })}
-          disabled={busy}
-        />
-      </Panel>
-
       <ActiveAlerts />
     </>
   );
@@ -876,6 +690,7 @@ function ActiveAlerts() {
   return (
     <Panel
       title="Vos alertes"
+      className="lg:col-span-2"
       hint={active.length > 0 ? "Le serveur les vérifie toutes les trois minutes, même site fermé." : undefined}
     >
       {alerts === null ? (
@@ -883,28 +698,27 @@ function ActiveAlerts() {
       ) : active.length === 0 ? (
         <EmptyState
           title="Aucune alerte posée"
-          description="Depuis l'analyse d'un actif, vous pouvez demander à être prévenu quand il franchit un prix."
+          description="Depuis l’analyse d’un actif, vous pouvez demander à être prévenu quand il franchit un prix."
         />
       ) : (
-        <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+        <ul className="cap-lignes">
           {active.map((a) => (
             <li key={a.id} className="flex items-center justify-between gap-4 py-3.5">
               <div className="min-w-0">
-                <span className="block text-[0.93rem] font-medium" style={{ color: "var(--cap-ink)" }}>
+                <span className="block font-bold" style={{ color: "var(--cap-ink)" }}>
                   {a.symbol}
                 </span>
                 <Text size="caption" className="mt-0.5">
                   {a.direction === "above" ? "Au-dessus de" : "En dessous de"}{" "}
-                  <Num className="text-[0.78rem]">{a.target.toLocaleString("fr-FR", { maximumFractionDigits: a.target >= 1 ? 2 : 6 })}</Num>
+                  <Num className="text-[0.9375rem]">{a.target.toLocaleString("fr-FR", { maximumFractionDigits: a.target >= 1 ? 2 : 6 })}</Num>
                   {a.note ? ` · ${a.note}` : ""}
                 </Text>
               </div>
               <button
                 onClick={() => remove(a.id)}
                 disabled={removing === a.id}
-                aria-label={`Supprimer l'alerte sur ${a.symbol}`}
-                className="shrink-0 rounded-[9px] p-2 transition-colors hover:bg-[color:var(--cap-surface-2)] disabled:opacity-40"
-                style={{ color: "var(--cap-ink-4)" }}
+                aria-label={`Supprimer l’alerte sur ${a.symbol}`}
+                className="cap-icone"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -923,7 +737,6 @@ function AppearanceSection() {
   const [animOn, setAnimOn] = useAnimationsEnabled();
   const [lecture, setLecture] = useLectureConfortable();
   const [felicitations, setFelicitations] = useFelicitations();
-  const { theme: capTheme, resolved, setTheme: setCapTheme } = useCapTheme();
   const [error, setError] = useState("");
 
   const save = async (patch: Parameters<typeof saveSettings>[0]) => {
@@ -942,8 +755,9 @@ function AppearanceSection() {
       {error && <FormError>{error}</FormError>}
 
       <Panel
-        title="Devise d'affichage"
-        hint="Soldes, montants et résultats s'affichent dans cette devise. Les cours restent dans leur devise de cotation (dollars pour Apple, euros pour LVMH), comme chez un courtier ; les indices et les paires de devises en valeur nue."
+        title="Devise d’affichage"
+        className="lg:col-span-2"
+        hint="Soldes, montants et résultats s’affichent dans cette devise. Les cours restent dans leur devise de cotation (dollars pour Apple, euros pour LVMH), comme chez un courtier ; les indices et les paires de devises en valeur nue."
       >
         <SegmentedControl
           size="md"
@@ -957,42 +771,20 @@ function AppearanceSection() {
         />
       </Panel>
 
-      <Panel
-        title="Clair ou sombre"
-        hint="Tout le site suit ce réglage. Le mode sombre reprend exactement la même interface, sous un ciel d'avant-orage."
-      >
-        <SegmentedControl
-          size="md"
-          options={[
-            { value: "light", label: "Clair" },
-            { value: "dark", label: "Sombre" },
-            { value: "system", label: "Système" },
-          ]}
-          value={capTheme}
-          onChange={(v) => setCapTheme(v as CapTheme)}
-          aria-label="Mode d'affichage"
-        />
-        <Text size="caption" className="mt-4">
-          {capTheme === "system"
-            ? `Suit le réglage de votre appareil, actuellement ${resolved === "dark" ? "sombre" : "clair"}. Il basculera tout seul si votre système le fait.`
-            : "S'applique à l'ensemble du site, y compris aux écrans pas encore reconstruits."}
-        </Text>
-      </Panel>
-
       <Panel title="Lecture confortable" hint="Pour lire sur un petit écran, ou quand les yeux fatiguent.">
         <Toggle
-          label="Agrandir le texte et calmer l'écran"
-          detail="Tout le texte du site passe un cran plus grand, et le ciel animé s'arrête. Le reste de l'interface ne change pas."
+          label="Agrandir le texte et calmer l’écran"
+          detail="Le texte passe un cran plus grand, et plus rien ne bouge à l’écran."
           checked={lecture}
           onChange={(v) => { setLecture(v); if (v && animOn) setAnimOn(false); }}
         />
         <Text size="caption" className="mt-4">Ce réglage est propre à ce navigateur.</Text>
       </Panel>
 
-      <Panel title="Animations" hint="Le ciel de fond et les transitions entre écrans.">
+      <Panel title="Animations" hint="Nord, les chiffres et les passages d’une page à l’autre.">
         <Toggle
-          label="Afficher le ciel animé"
-          detail="Des nuages traversent l'arrière-plan et la météo suit l'état du marché. Coupez-les si vous préférez une surface calme, l'information reste lisible sans."
+          label="Laisser bouger"
+          detail="Coupez-les si vous préférez un écran calme : rien ne manque sans elles."
           checked={animOn}
           onChange={setAnimOn}
         />
@@ -1002,7 +794,7 @@ function AppearanceSection() {
         </Text>
       </Panel>
 
-      <Panel title="Les félicitations de Nimbo" hint="Les cartes qui apparaissent en bas de l'écran quand une mission est accomplie, un badge gagné ou un niveau passé.">
+      <Panel title="Les félicitations de Nord" hint="Les cartes qui apparaissent en bas de l’écran quand une mission est accomplie, un badge gagné ou un niveau passé.">
         <Toggle
           label="Afficher les cartes"
           detail="Coupez-les si elles vous dérangent. Les points et les badges continuent de compter, et restent visibles dans le parcours."

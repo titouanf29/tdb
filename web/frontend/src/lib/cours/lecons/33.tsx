@@ -126,8 +126,8 @@ const lecon: LeconSerie = {
     { question: "Vous achetez sur un support. Où placer le stop ?", options: ["Juste au-dessus de votre prix d'achat", "Au milieu de la zone", "Sous la zone, là où le support serait vraiment cassé"], correct: 2, explanation: "Sous la zone : là où votre idée devient fausse. Collé au niveau, la moindre mèche vous sortirait." },
   ],
   pratique: [
-    { texte: "Ouvrez l'analyse d'un actif et comparez vos niveaux à ceux que trace Nimbo.", href: "/analysis", bouton: "Ouvrir l'analyse" },
-    { texte: "Placez un achat fictif sur un support, avec un stop sous la zone.", href: "/trading", bouton: "Prendre position" },
+    { texte: "Ouvrez l'analyse d'un actif et comparez vos niveaux à ceux que trace Nord.", href: "/analysis", bouton: "Ouvrir l'analyse" },
+    { texte: "Placez un achat fictif sur un support, avec un stop sous la zone.", href: "/trading?from=lecon", bouton: "Prendre position" },
   ],
 };
 

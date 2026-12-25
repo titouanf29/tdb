@@ -1,18 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { learnAPI } from "@/lib/api";
 import { MODULE_SERIE, chapitreDe, cleLecon, fiche, voisines } from "@/lib/cours/catalogue";
 import type { LeconSerie } from "@/lib/cours/types";
-import { Button, Text } from "@/components/design-system";
+import { Bande, Button, Lien, Nord } from "@/components/design-system";
+import { useTeinte } from "@/lib/teinte";
 import { Quiz } from "@/components/learn/Quiz";
 import { Blocs } from "./Blocs";
-import { lier, nommer, place } from "@/lib/cours/liens";
+import { lier, nommer, place, soigner } from "@/lib/cours/liens";
 
-const ROMAINS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
+const titres = "text-[clamp(1.625rem,2.4vw,2.125rem)]";
 
 /**
  * Une leçon de la série, en entier : l'accroche de la vidéo, les parties, les
@@ -49,164 +49,122 @@ export function LeconVue({ lecon }: { lecon: LeconSerie }) {
     learnAPI.complete(MODULE_SERIE, cleLecon(lecon.numero), s).then(() => setFaite(true)).catch(() => {});
   };
 
+  const brut = useTeinte()?.niveau === 2; // « je trade déjà » : le texte, sans Nord
   const plusieurs = lecon.parties.length > 1;
   const ancres = [
     ...lecon.parties.map((p, i) => ({ id: `partie-${i + 1}`, titre: p.titre || "La leçon" })),
-    { id: "mots", titre: "Les mots des traders" },
     { id: "retenir", titre: "À retenir" },
+    { id: "mots", titre: "Les mots des traders" },
     { id: "quiz", titre: "Vérifier" },
   ];
 
   return (
-    <article className="mx-auto w-full max-w-[1120px] px-4 pb-24 pt-6 sm:px-6">
-      <nav className="mb-6 text-[0.92rem]" aria-label="Fil d'Ariane">
-        <Link href="/learn" className="cap-lien">Apprendre</Link>
-        {ch && <span style={{ color: "var(--cap-ink-3)" }}> › {ch.titre}</span>}
-      </nav>
-
-      <header className="max-w-[760px]">
-        <p className="text-[1rem] italic" style={{ color: "var(--cap-ink-3)", fontFamily: "var(--cap-font-display)" }}>
-          {pl ? <>Chapitre <span style={{ color: "var(--cap-amber-ink)" }}>{ROMAINS[pl.chapitre]}</span>, leçon {pl.rang} sur {pl.total}, </> : null}{f.duree} de lecture
-          {faite && <span style={{ color: "var(--cap-up)" }}>, terminée{score != null ? `, quiz ${score} %` : ""}</span>}
+    <article>
+      <Bande
+        fil={<>{!isAuthenticated && <Lien href="/cours">Les leçons</Lien>}{ch && <span>{ch.titre}{pl ? `, leçon ${pl.rang} sur ${pl.total}` : ""}</span>}</>}
+        titre={soigner(f.titre)}
+        sous={nommer(lecon.accroche)}
+        nord={brut ? undefined : "pointe"}
+      >
+        <p className="mt-3 font-semibold">
+          {f.duree} de lecture{faite && <> · Terminée{score != null ? `, quiz ${score} %` : ""}</>}
         </p>
-        <h1 className="mt-1 text-[clamp(1.9rem,4.4vw,2.9rem)] font-medium leading-[1.08]" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)", letterSpacing: "-0.01em" }}>
-          {f.titre}
-        </h1>
-        <p className="mt-4 text-[1.2rem] italic leading-snug" style={{ color: "var(--cap-ink-2)", fontFamily: "var(--cap-font-display)" }}>{nommer(lecon.accroche)}</p>
-        <p className="mt-3 text-[1.05rem] leading-relaxed" style={{ color: "var(--cap-ink-2)" }}>{nommer(lecon.promesse)}</p>
-      </header>
+      </Bande>
 
-      <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,760px)_minmax(0,1fr)]">
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,44rem)_minmax(0,1fr)] lg:gap-20">
         <div className="min-w-0">
+          <p className="text-[1.25rem] font-semibold leading-normal">{nommer(lecon.promesse)}</p>
           {lecon.parties.map((p, i) => (
             <section key={i} id={`partie-${i + 1}`} className="scroll-mt-28">
-              {plusieurs && (
-                <h2 className="mb-2 mt-12 border-t pt-8 text-[1.75rem] font-medium leading-tight first:mt-0" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)", borderColor: "var(--cap-line-strong)" }}>
-                  <span className="mr-3 italic" style={{ color: "var(--cap-amber-ink)" }}>{["I", "II", "III", "IV", "V"][i]}.</span>{p.titre}
-                </h2>
-              )}
-              <Blocs blocs={p.blocs} niveau={plusieurs ? 3 : 2} />
+              {plusieurs && <h2 className={`mb-2 mt-14 ${titres}`}>{p.titre}</h2>}
+              <Blocs blocs={p.blocs} niveau={plusieurs ? 3 : 2} sansNord={brut} />
             </section>
           ))}
 
-          <section id="mots" className="mt-14 scroll-mt-28 border-t pt-8" style={{ borderColor: "var(--cap-line-strong)" }}>
-            <h2 className="text-[1.6rem] font-medium" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>Les mots des traders</h2>
-            <Text size="small" className="mt-1">Ceux que vous entendrez partout, en français et en anglais.</Text>
-            <dl className="mt-5 [&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
-              {lecon.mots.map((m) => (
-                <div key={m.terme} className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[13rem_minmax(0,1fr)]">
-                  <dt>
-                    <span className="text-[1.05rem] font-semibold" style={{ color: "var(--cap-ink)" }}>{m.terme}</span>
-                    {m.en && <span className="block text-[0.92rem] italic" style={{ color: "var(--cap-ink-3)" }}>{m.en}</span>}
-                  </dt>
-                  <dd className="text-[1rem] leading-relaxed" style={{ color: "var(--cap-ink-2)" }}>{nommer(m.def)}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          <section id="retenir" className="mt-14 scroll-mt-28 rounded-[16px] p-5 sm:p-7" style={{ backgroundColor: "var(--cap-surface-2)" }}>
-            <h2 className="text-[1.6rem] font-medium" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>À retenir</h2>
+          <section id="retenir" className="mt-14 scroll-mt-28 rounded-[30px] bg-[color:var(--petrole)] p-6 text-[color:var(--ivoire)] sm:p-8">
+            <h2 className={titres}>À retenir</h2>
             <ul className="mt-4 space-y-3">
               {lecon.retenir.map((r, i) => (
-                <li key={i} className="flex gap-3 text-[1.05rem] leading-relaxed" style={{ color: "var(--cap-ink)" }}>
-                  <Check className="mt-[0.3em] h-4 w-4 flex-none" style={{ color: "var(--cap-up)" }} />
+                <li key={i} className="flex gap-3 text-[1.125rem] leading-normal">
+                  <Check aria-hidden className="mt-[0.2em] h-5 w-5 flex-none text-[color:var(--corail)]" strokeWidth={3} />
                   <span dangerouslySetInnerHTML={{ __html: lier(r) }} />
                 </li>
               ))}
             </ul>
           </section>
 
-          <section id="quiz" className="mt-14 scroll-mt-28">
-            <h2 className="text-[1.6rem] font-medium" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>Vérifier que c&apos;est clair</h2>
-            <Text size="small" className="mt-1 mb-5">
-              {lecon.quiz.length} questions. L&apos;explication s&apos;affiche dès votre réponse, juste ou fausse.
-              {!isAuthenticated && " Avec un compte gratuit, votre progression est gardée."}
-            </Text>
-            <Quiz questions={quiz} onDone={(s) => terminer(s)} />
+          <section id="mots" className="mt-14 scroll-mt-28">
+            <h2 className={titres}>Les mots des traders</h2>
+            <dl className="mt-3 [&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+              {lecon.mots.map((m) => (
+                <div key={m.terme} className="grid gap-x-6 gap-y-1 py-3.5 sm:grid-cols-[13rem_minmax(0,1fr)]">
+                  <dt className="font-bold">{m.terme}{m.en && <span className="block font-medium" style={{ color: "var(--cap-ink-3)" }} lang="en">{m.en}</span>}</dt>
+                  <dd style={{ color: "var(--cap-ink-2)" }}>{nommer(m.def)}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <section id="quiz" className="mt-14 scroll-mt-28 rounded-[30px] bg-[color:var(--craie)] p-5 sm:p-8">
+            <h2 className={titres}>Vérifier que c’est clair</h2>
+            {!isAuthenticated && <p className="mt-2" style={{ color: "var(--cap-ink-2)" }}>Avec un compte gratuit, votre progression est gardée.</p>}
+            <div className="mt-5"><Quiz questions={quiz} onDone={(s) => terminer(s)} /></div>
           </section>
 
           {isAuthenticated && aPratique && (
-            <section className="mt-14 border-t pt-8" style={{ borderColor: "var(--cap-line-strong)" }}>
-              <h2 className="text-[1.6rem] font-medium" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>Mettre en pratique</h2>
-              <ul className="mt-4 space-y-4">
+            <section className="mt-14">
+              <h2 className={titres}>Mettre en pratique</h2>
+              <ul className="mt-3 [&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
                 {(lecon.pratique ?? []).map((p) => (
-                  <li key={p.href} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <span className="min-w-0 flex-1 text-[1.02rem]" style={{ color: "var(--cap-ink-2)" }}>{nommer(p.texte)}</span>
-                    <Button href={p.href} size="md">{p.bouton}</Button>
+                  <li key={p.href} className="flex flex-col items-start gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+                    <span className="min-w-0 flex-1">{nommer(p.texte)}</span>
+                    <Button href={p.href} variant="secondary">{p.bouton}</Button>
                   </li>
                 ))}
               </ul>
             </section>
           )}
 
-          {/* La fin de chaque leçon mène à la pratique : un lecteur venu de
-              Google ou de TikTok apprend ici qu'il peut essayer sur un vrai
-              actif, avec de l'argent fictif. Connecté, il a les exercices de
-              la leçon ci-dessus. */}
-          {!(isAuthenticated && aPratique) && (
-            <section className="mt-14 rounded-[16px] px-5 py-6 sm:px-7" style={{ backgroundColor: "var(--cap-navy)", color: "#E8EDF1" }}
-              aria-labelledby="essayer-titre">
-              <h2 id="essayer-titre" className="text-[1.45rem] font-medium" style={{ fontFamily: "var(--cap-font-display)" }}>
-                Essayez sur un vrai actif
-              </h2>
-              <p className="mt-2 max-w-[38rem] text-[0.98rem] leading-relaxed" style={{ color: "rgba(232,237,241,0.78)" }}>
-                {isAuthenticated
-                  ? "Ouvrez l'analyse d'un actif que vous connaissez et retrouvez ce que vous venez d'apprendre, sur les vrais cours."
-                  : "10 000 € fictifs, les vrais cours du marché, et Nimbo pour vous expliquer chaque décision. Gratuit, sans carte bancaire."}
-              </p>
-              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-                <Link href={isAuthenticated ? "/analysis" : "/register"}
-                  className="inline-flex h-11 items-center gap-2.5 rounded-[12px] px-5 text-[0.95rem] font-semibold"
-                  style={{ backgroundColor: "#F6F2EA", color: "var(--cap-navy)" }}>
-                  <span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--cap-ambre)" }} />
-                  {isAuthenticated ? "Analyser un actif" : "Créer mon compte gratuit"}
-                  <ArrowRight size={16} style={{ color: "#c98a1e" }} />
-                </Link>
-                {!isAuthenticated && (
-                  <Link href="/#demo" className="text-[0.92rem] underline decoration-[color:var(--cap-ambre)] underline-offset-[5px]">
-                    Voir une analyse d&apos;exemple
-                  </Link>
-                )}
+          {/* La plupart arrivent ici depuis une vidéo ou un moteur de recherche : la suite, pour qui n'a pas de compte. */}
+          {!isAuthenticated && (
+            <section className="mt-14 flex flex-wrap items-center gap-x-8 gap-y-4" aria-labelledby="essayer-titre">
+              <Nord humeur="salue" taille={120} />
+              <div className="min-w-[15rem] flex-1">
+                <h2 id="essayer-titre" className={titres}>Essayez-le sur de vrais prix.</h2>
+                <p className="mt-2">Un compte gratuit, 10 000 € fictifs, et je vous explique ce que vous voyez.</p>
+                <Button href="/register" className="mt-4">Créer mon compte</Button>
               </div>
             </section>
           )}
 
-          <nav className="mt-14 grid gap-4 border-t pt-6 sm:grid-cols-2" style={{ borderColor: "var(--cap-line-strong)" }} aria-label="Leçons voisines">
-            {avant ? (
-              <Link href={`/lecon/${avant.numero}`} className="group rounded-[14px] p-4 transition-colors hover:bg-[color:var(--cap-surface-2)]">
-                <span className="flex items-center gap-1.5 text-[0.88rem]" style={{ color: "var(--cap-ink-3)" }}><ArrowLeft size={14} /> Avant</span>
-                <span className="mt-1 block text-[1.08rem] font-semibold" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>{avant.court}</span>
-              </Link>
-            ) : <span />}
-            {apres && (
-              <Link href={`/lecon/${apres.numero}`} className="group rounded-[14px] p-4 text-right transition-colors hover:bg-[color:var(--cap-surface-2)]">
-                <span className="flex items-center justify-end gap-1.5 text-[0.88rem]" style={{ color: "var(--cap-ink-3)" }}>Ensuite <ArrowRight size={14} /></span>
-                <span className="mt-1 block text-[1.08rem] font-semibold" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>{apres.court}</span>
-              </Link>
-            )}
+          <nav className="mt-14 grid gap-3 sm:grid-cols-2" aria-label="Leçons voisines">
+            {avant ? <Voisine href={`/lecon/${avant.numero}`} mot="Avant" titre={soigner(avant.court)} /> : <span className="hidden sm:block" />}
+            {apres && <Voisine href={`/lecon/${apres.numero}`} mot="Ensuite" titre={soigner(apres.court)} suite />}
           </nav>
         </div>
 
         <aside className="hidden lg:block">
-          <div className="sticky top-28">
-            <p className="text-[0.95rem] italic" style={{ color: "var(--cap-ink-3)", fontFamily: "var(--cap-font-display)" }}>Dans cette leçon</p>
-            <ol className="mt-3 space-y-2 border-l pl-4" style={{ borderColor: "var(--cap-line-strong)" }}>
-              {ancres.map((a) => (
-                <li key={a.id}><a href={`#${a.id}`} className="text-[0.95rem] leading-snug hover:underline" style={{ color: "var(--cap-ink-2)" }}>{a.titre}</a></li>
-              ))}
+          <nav className="sticky top-28" aria-labelledby="dans-lecon">
+            <h2 id="dans-lecon" className="cap-encart-titre">Dans cette leçon</h2>
+            <ol className="mt-2">
+              {ancres.map((a) => <li key={a.id}><a href={`#${a.id}`} className="flex min-h-[44px] items-center py-1.5 leading-snug underline-offset-4 hover:underline" style={{ color: "var(--cap-ink-2)" }}>{a.titre}</a></li>)}
             </ol>
-            {!isAuthenticated && (
-              <div className="mt-8 rounded-[14px] p-4" style={{ backgroundColor: "var(--cap-surface-2)" }}>
-                <p className="text-[0.98rem]" style={{ color: "var(--cap-ink)" }}>
-                  Passez à la pratique avec 10 000 € fictifs, sur les vrais cours, avec Nimbo pour vous guider.
-                </p>
-                <Button href="/register" size="md" className="mt-3">Créer un compte gratuit</Button>
-              </div>
-            )}
-          </div>
+          </nav>
         </aside>
       </div>
     </article>
+  );
+}
+
+function Voisine({ href, mot, titre, suite }: { href: string; mot: string; titre: string; suite?: boolean }) {
+  return (
+    <Lien href={href} className={`flex items-center gap-4 rounded-[22px] bg-[color:var(--craie)] px-5 py-4 transition-colors hover:bg-[color:var(--cap-surface-3)] ${suite ? "justify-between text-right sm:flex-row" : ""}`}>
+      {!suite && <ArrowLeft aria-hidden className="h-5 w-5 flex-none" />}
+      <span className={suite ? "ml-auto" : ""}>
+        <span className="block" style={{ color: "var(--cap-ink-3)" }}>{mot}</span>
+        <span className="cap-encart-titre block">{titre}</span>
+      </span>
+      {suite && <ArrowRight aria-hidden className="cap-fleche h-5 w-5 flex-none" />}
+    </Lien>
   );
 }

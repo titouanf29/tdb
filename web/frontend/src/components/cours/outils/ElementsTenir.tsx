@@ -15,9 +15,7 @@ export function BoutonTenir({ children, onClick, disabled, type = "button", labe
 }) {
   return (
     <button type={type} onClick={onClick} disabled={disabled} aria-label={label}
-      className="inline-flex min-h-11 items-center gap-2 rounded-[10px] px-4 py-2 text-left text-[0.95rem] font-semibold disabled:opacity-40"
-      style={{ backgroundColor: "var(--cap-ink)", color: "var(--cap-on-inverse)" }}>
-      <span aria-hidden className="h-1.5 w-1.5 flex-none rounded-full" style={{ backgroundColor: "var(--cap-ambre)" }} />
+      data-btn="primary" data-taille="sm">
       {children}
     </button>
   );
@@ -43,7 +41,7 @@ export function ChoixTenir({ children, etat = "neutre", onClick, disabled, press
   const fond = etat === "juste" ? "var(--cap-up-fill)" : etat === "faux" ? "var(--cap-down-fill)" : null;
   return (
     <button type="button" onClick={onClick} disabled={disabled} aria-pressed={presse}
-      className="relative min-h-11 w-full rounded-[10px] px-4 py-2.5 text-left text-[0.97rem] leading-snug transition-colors disabled:cursor-default"
+      className="relative min-h-11 w-full rounded-[16px] px-4 py-2.5 text-left text-[0.97rem] leading-snug transition-colors disabled:cursor-default"
       style={{
         color: "var(--cap-ink)",
         backgroundColor: fond ? `color-mix(in srgb, ${fond} 12%, var(--cap-surface))` : etat === "choisi" ? "var(--cap-surface-2)" : "var(--cap-surface)",
@@ -71,7 +69,7 @@ export function ResultatTenir({ children, className = "" }: { children: ReactNod
 export function ChiffreTenir({ valeur, legende, couleur }: { valeur: string; legende: string; couleur?: string }) {
   return (
     <div className="min-w-0">
-      <p className="text-[1.5rem] font-medium leading-none tabular-nums" style={{ fontFamily: "var(--cap-font-display)", color: couleur ?? "var(--cap-ink)" }}>{valeur}</p>
+      <p className="text-[1.5rem] font-black leading-none tabular-nums" style={{ fontFamily: "var(--cap-font-display)", color: couleur ?? "var(--cap-ink)" }}>{valeur}</p>
       <p className="mt-1 text-[0.85rem]" style={{ color: "var(--cap-ink-3)" }}>{legende}</p>
     </div>
   );

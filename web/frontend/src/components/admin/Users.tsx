@@ -64,10 +64,10 @@ export function Users({ money, ouvrirId, onOuvrir, onEcrire }: Readonly<{
     <>
       <Panel title="Les comptes" hint="Touchez une personne pour ouvrir sa fiche.">
         <div className="relative">
-          <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2" style={{ color: "var(--cap-ink-2)" }} />
+          <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2" style={{ color: "var(--cap-ink-2)" }} />
           <input type="search" aria-label="Chercher un compte" value={q} onChange={(e) => setQ(e.target.value)}
             placeholder="Prénom, pseudo ou e-mail"
-            className="h-12 w-full rounded-[10px] pl-10 pr-3.5 text-[1rem] placeholder:text-[color:var(--cap-ink-2)]" style={zoneTexte} />
+            className="h-12 w-full rounded-[18px] pl-10 pr-3.5 text-[1rem] placeholder:text-[color:var(--cap-ink-2)]" style={zoneTexte} />
         </div>
         <SegmentedControl className="mt-3 gap-x-0" aria-label="Ordre de la liste" value={vue} onChange={setVue} options={[
           { value: "venue", label: "Derniers vus" }, { value: "inscription", label: "Nouveaux" }, { value: "suspendus", label: "Suspendus" },
@@ -75,23 +75,23 @@ export function Users({ money, ouvrirId, onOuvrir, onEcrire }: Readonly<{
 
         <div className="mt-4" aria-live="polite">
           {etat === "charge" ? <Text size="small">Chargement…</Text>
-            : etat === "erreur" ? <FormError>La liste n&apos;a pas pu être chargée. Réessayez dans un instant.</FormError>
+            : etat === "erreur" ? <FormError>La liste n’a pas pu être chargée. Réessayez dans un instant.</FormError>
             : rows.length === 0 ? (
               <EmptyState title={vue === "suspendus" ? "Aucun compte suspendu" : "Aucun compte trouvé"}
-                description={q ? "Essayez une autre orthographe, ou une partie de l'adresse." : ""} />
+                description={q ? "Essayez une autre orthographe, ou une partie de l’adresse." : ""} />
             ) : (
               <>
                 <Text size="small">{pluriel(total, "compte")}</Text>
-                <ul className="mt-1 [&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+                <ul className="mt-1 cap-lignes">
                   {rows.map((u) => (
                     <li key={u.id}>
                       <button type="button" onClick={() => onOuvrir(u.id)}
                         className="grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3 text-left transition-colors hover:bg-[color:var(--cap-surface-2)]">
                         <span className="min-w-0">
                           <span className="block truncate text-[1rem] font-semibold" style={{ color: "var(--cap-ink)" }}>{nom(u)}</span>
-                          <span className="block truncate text-[0.88rem]" style={{ color: "var(--cap-ink-2)" }}>{u.email}</span>
+                          <span className="block truncate text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>{u.email}</span>
                         </span>
-                        <span className="text-right text-[0.88rem]" style={{ color: "var(--cap-ink-2)" }}>
+                        <span className="text-right text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>
                           {vue === "inscription" ? leJour(u.created_at) : depuis(u.vu_le)}
                           {u.suspendu && <span className="block font-semibold" style={{ color: "var(--cap-down)" }}>Suspendu</span>}
                           {u.is_admin ? <span className="block font-semibold" style={{ color: "var(--cap-amber-ink)" }}>Équipe</span> : null}
@@ -140,7 +140,7 @@ function Lignes({ lignes }: Readonly<{ lignes: [string, string][] }>) {
   return (
     <dl>
       {lignes.map(([t, v]) => (
-        <div key={t} className="flex items-baseline justify-between gap-4 py-1.5 text-[0.95rem]">
+        <div key={t} className="flex items-baseline justify-between gap-4 py-1.5 text-[1rem]">
           <dt style={{ color: "var(--cap-ink-2)" }}>{t}</dt>
           <dd className="cap-num text-right" style={{ color: "var(--cap-ink)" }}>{v}</dd>
         </div>
@@ -201,21 +201,21 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
       onChange();
       await charger();
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : "Le geste n'a pas abouti.");
+      setErreur(e instanceof Error ? e.message : "Le geste n’a pas abouti.");
     } finally { setOccupe(false); }
   };
 
   const EXPLICATION: Record<Geste, string> = {
-    suspendre: `${qui} n'aura plus accès au site, tout de suite et sur tous ses appareils, sauf pour vous écrire et lire vos réponses.`,
+    suspendre: `${qui} n’aura plus accès au site, tout de suite et sur tous ses appareils, sauf pour vous écrire et lire vos réponses.`,
     rouvrir: `${qui} pourra revenir tout de suite.`,
-    solde: `L'argent fictif de ${qui} change du montant écrit ici.`,
-    zero: `L'argent fictif de ${qui} revient à 10 000 €, et ses achats en cours sont fermés. Ce n'est pas réversible.`,
-    equipe: u.is_admin ? `${qui} n'aura plus accès à cet espace.` : `${qui} aura accès à tout cet espace : les comptes, les messages, les réglages.`,
-    supprimer: `Le compte de ${qui} et toutes ses données seront effacés. Un abonnement en cours est d'abord arrêté. C'est définitif.`,
+    solde: `L’argent fictif de ${qui} change du montant écrit ici.`,
+    zero: `L’argent fictif de ${qui} revient à 10 000 €, et ses achats en cours sont fermés. Ce n’est pas réversible.`,
+    equipe: u.is_admin ? `${qui} n’aura plus accès à cet espace.` : `${qui} aura accès à tout cet espace : les comptes, les messages, les réglages.`,
+    supprimer: `Le compte de ${qui} et toutes ses données seront effacés. Un abonnement en cours est d’abord arrêté. C’est définitif.`,
   };
   const VALIDER: Record<Geste, string> = {
     suspendre: "Suspendre ce compte", rouvrir: "Rouvrir ce compte", solde: "Changer le montant", zero: "Remettre à 10 000 €",
-    equipe: u.is_admin ? "Retirer de l'équipe" : "Ajouter à l'équipe", supprimer: "Supprimer définitivement",
+    equipe: u.is_admin ? "Retirer de l’équipe" : "Ajouter à l’équipe", supprimer: "Supprimer définitivement",
   };
   const marches = d.profil.marches.map((m) => MARKETS.find((x) => x.value === m)?.label).filter(Boolean).join(", ");
   const faits = (a?.usages ?? []).filter((x) => x.fois > 0);
@@ -228,9 +228,9 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
       </div>
 
       {u.suspension && (
-        <div className="mt-4 rounded-[12px] p-4 text-[0.95rem]" style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink)" }}>
+        <div className="mt-4 rounded-[18px] p-4 text-[1rem]" style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink)" }}>
           <strong style={{ color: "var(--cap-down)" }}>
-            {u.suspension.jusqu_au ? `Suspendu jusqu'au ${quand(u.suspension.jusqu_au)}` : "Suspendu, sans date de fin"}
+            {u.suspension.jusqu_au ? `Suspendu jusqu’au ${quand(u.suspension.jusqu_au)}` : "Suspendu, sans date de fin"}
           </strong>
           <p className="mt-1">Motif montré : {u.suspension.motif}</p>
         </div>
@@ -245,7 +245,7 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
       </div>
 
       {geste ? (
-        <form className="mt-5 rounded-[12px] p-4" style={{ backgroundColor: "var(--cap-surface-2)" }}
+        <form className="mt-5 rounded-[18px] p-4" style={{ backgroundColor: "var(--cap-surface-2)" }}
           onSubmit={(e) => { e.preventDefault(); if (pret && !occupe) agir(); }} noValidate>
           <Text size="small" tone="ink">{EXPLICATION[geste]}</Text>
           {geste === "suspendre" && (
@@ -255,9 +255,9 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
                   className={CLASSE_ZONE} style={zoneTexte} placeholder="Des insultes dans la communauté" />
               </Field>
               <fieldset className="mt-4">
-                <legend className="text-[0.85rem] font-medium" style={{ color: "var(--cap-ink)" }}>Pendant combien de temps</legend>
+                <legend className="text-[0.9375rem] font-medium" style={{ color: "var(--cap-ink)" }}>Pendant combien de temps</legend>
                 {DUREES.map(([v, t]) => (
-                  <label key={v} className="flex min-h-[44px] cursor-pointer items-center gap-3 text-[0.95rem]" style={{ color: "var(--cap-ink)" }}>
+                  <label key={v} className="flex min-h-[44px] cursor-pointer items-center gap-3 text-[1rem]" style={{ color: "var(--cap-ink)" }}>
                     <input type="radio" name="duree" value={v} checked={duree === v} onChange={() => setDuree(v)}
                       className="h-5 w-5" style={{ accentColor: "var(--cap-ocean)" }} />
                     {t}
@@ -293,7 +293,7 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
       <Bloc titre="À quoi lui sert le site">
         {!a ? <Text size="small">Indisponible pour le moment.</Text>
           : faits.length ? <Lignes lignes={faits.map((x) => [x.libelle, `${x.fois} fois, dont ${x.fois_30j} en 30 jours`])} />
-          : <Text size="small">Rien de compté pour l&apos;instant.</Text>}
+          : <Text size="small">Rien de compté pour l’instant.</Text>}
       </Bloc>
 
       <Bloc titre="Le profil choisi">
@@ -305,7 +305,7 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
         ]} />
       </Bloc>
 
-      <Bloc titre="L'argent fictif">
+      <Bloc titre="L’argent fictif">
         <Lignes lignes={[
           ["Disponible", d.wallet ? money(d.wallet.balance) : "Pas encore ouvert"],
           ["Achats en cours", String(d.totaux.positions_ouvertes)],
@@ -315,13 +315,13 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
 
       {!geste && (
         <details className="mt-7 border-t pt-2" style={{ borderColor: "var(--cap-line)" }}>
-          <summary className="flex min-h-[44px] cursor-pointer items-center text-[0.95rem] font-semibold" style={{ color: "var(--cap-ink)" }}>Autres gestes</summary>
+          <summary className="flex min-h-[44px] cursor-pointer items-center text-[1rem] font-semibold" style={{ color: "var(--cap-ink)" }}>Autres gestes</summary>
           <div className="mt-2 flex flex-col items-start gap-2.5">
             {d.wallet && <Button variant="secondary" onClick={() => choisir("solde")}>Changer son argent fictif</Button>}
             {d.wallet && <Button variant="secondary" onClick={() => choisir("zero")}>Remettre à 10 000 €</Button>}
-            {!u.suspendu && <Button variant="secondary" onClick={() => choisir("equipe")}>{u.is_admin ? "Retirer de l'équipe" : "Ajouter à l'équipe"}</Button>}
+            {!u.suspendu && <Button variant="secondary" onClick={() => choisir("equipe")}>{u.is_admin ? "Retirer de l’équipe" : "Ajouter à l’équipe"}</Button>}
             {!u.is_admin && (
-              <button type="button" onClick={() => choisir("supprimer")} className="min-h-[44px] px-1 text-[0.95rem] font-medium underline underline-offset-[6px]" style={{ color: "var(--cap-down)" }}>
+              <button type="button" onClick={() => choisir("supprimer")} className="min-h-[44px] px-1 font-bold underline underline-offset-[6px]" style={{ color: "var(--cap-down)" }}>
                 Supprimer le compte
               </button>
             )}

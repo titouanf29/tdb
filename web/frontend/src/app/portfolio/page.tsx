@@ -1,5 +1,8 @@
 "use client";
 
+import type { Colonne } from "@/components/design-system";
+import { useTeinte } from "@/lib/teinte";
+import { sommeSignee } from "@/lib/typo";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getAssetName } from "@/lib/assetInfo";
 import { lireNombre, ecrireNombre, lireDate, dureeDetention } from "@/lib/saisie";
@@ -12,9 +15,8 @@ import {
 } from "@/lib/api";
 import { fr, useSettings, convertCurrency } from "@/lib/SettingsContext";
 import {
-  Button, Checkbox, CloudCurtain, EmptyState, Field, FormError, Heading, Modal,
-  Num, Panel, SegmentedControl, Text, TextInput, WeatherBackdrop,
-  conditionFromChange, useAnimationsEnabled,
+  Attente, Bande, Button, EmptyState, Field, FormError, TextInput, Modal, Panel, SegmentedControl, Tableau,
+  Heading, Num, Text,
 } from "@/components/design-system";
 
 /**
@@ -44,15 +46,15 @@ const EMPTY_FORM: CreatePositionData = {
 };
 
 /** « +47,0 % » en vert, « −3,2 % » en rouge : la couleur suit le signe, pas la place dans le classement. */
-function pctSigne(v: number): string { return `${v > 0 ? "+" : ""}${fr(v, 1)} %`; }
-function tonPct(v: number): "up" | "down" { return v >= 0 ? "up" : "down"; }
+function pctSigne(v: number): string { return `${v > 0 ? "+" : v < 0 ? "−" : ""}${fr(Math.abs(v), 1)} %`; }
+function tonPct(v: number): "up" | "down" | "ink" { return v > 0 ? "up" : v < 0 ? "down" : "ink"; }
 
 type SaisieLue = { symbole: string; quantite: number; prix: number; date: string } | { erreur: string };
 
 /** Les champs du formulaire, lus à la française, ou le premier problème en clair. */
 function lireSaisie(x: { symbole: string; choisi: string | null; qteTexte: string; prixTexte: string; dateTexte: string }): SaisieLue {
   const tape = x.symbole.trim();
-  if (!tape) return { erreur: "Indiquez l'actif : son nom ou son code." };
+  if (!tape) return { erreur: "Indiquez l’actif : son nom ou son code." };
   // Un nom tapé sans choisir dans la liste : la première proposition.
   // Un code s'écrit en capitales (AI.PA) ; des minuscules disent un nom (Air Liquide).
   const codeProbable = /^[A-Z0-9.^=-]{1,15}$/.test(tape);
@@ -61,16 +63,25 @@ function lireSaisie(x: { symbole: string; choisi: string | null; qteTexte: strin
   const quantite = lireNombre(x.qteTexte);
   if (quantite == null || quantite <= 0) return { erreur: "La quantité : un nombre plus grand que zéro, par exemple 60 ou 2,5." };
   const prix = lireNombre(x.prixTexte);
-  if (prix == null || prix <= 0) return { erreur: "Le prix d'achat : un nombre plus grand que zéro, avec une virgule ou un point, par exemple 131,50." };
+  if (prix == null || prix <= 0) return { erreur: "Le prix d’achat : un nombre plus grand que zéro, avec une virgule ou un point, par exemple 131,50." };
   const date = lireDate(x.dateTexte);
-  if (!date) return { erreur: "La date d'achat : choisissez-la dans le calendrier, ou écrivez-la comme 20/03/2020." };
-  if (date > new Date().toISOString().slice(0, 10)) return { erreur: "La date d'achat ne peut pas être dans le futur." };
+  if (!date) return { erreur: "La date d’achat : choisissez-la dans le calendrier, ou écrivez-la comme 20/03/2020." };
+  if (date > new Date().toISOString().slice(0, 10)) return { erreur: "La date d’achat ne peut pas être dans le futur." };
   return { symbole, quantite, prix, date };
 }
 
+/** Le résultat d'une ligne, ouverte (cours du moment) ou fermée (prix de sortie). */
+function resultatDe(p: RealPosition): { pnl: number | null; pct: number | null } {
+  if (p.status === "open") return { pnl: p.unrealized_pnl ?? null, pct: p.pnl_percent ?? null };
+  if (p.exit_price == null) return { pnl: null, pct: null };
+  const sens = p.position_type === "long" ? 1 : -1;
+  const ecart = (p.exit_price - p.entry_price) * sens;
+  return { pnl: ecart * p.quantity, pct: p.entry_price ? (ecart / p.entry_price) * 100 : null };
+}
+
 export default function PortfolioPage() {
+  const niveau = useTeinte()?.niveau ?? 1;
   const { settings, eurUsd } = useSettings();
-  const [animOn] = useAnimationsEnabled();
 
   const [summary, setSummary] = useState<PortfolioSummary | null>(null);
   const [open, setOpen] = useState<RealPosition[]>([]);
@@ -204,66 +215,66 @@ export default function PortfolioPage() {
     return open.reduce((a, p) => a + (p.pnl_percent ?? 0), 0) / open.length;
   }, [open]);
 
-  if (loading) return <CloudCurtain active label="Chargement de votre portefeuille" />;
+  if (loading) return <Attente label="Chargement de votre portefeuille" />;
 
   const list = tab === "open" ? open : closed;
 
+  const colonnes: Colonne<RealPosition>[] = [
+    { cle: "actif", titre: "Actif", rendu: (p) => <Link href={`/analysis?symbol=${encodeURIComponent(p.symbol)}`} className="inline-flex min-h-[44px] items-center font-bold hover:underline">{getAssetName(p.symbol)}</Link>, valeur: (p) => getAssetName(p.symbol) },
+    { cle: "sens", titre: "Sens", rendu: (p) => (p.position_type === "long" ? "Achat" : "Vente"), valeur: (p) => p.position_type },
+    { cle: "qte", titre: "Quantité", droite: true, rendu: (p) => p.quantity.toLocaleString("fr-FR", { maximumFractionDigits: 6 }), valeur: (p) => p.quantity },
+    { cle: "entree", titre: "Entrée", droite: true, rendu: (p) => money(p.entry_price), valeur: (p) => p.entry_price },
+    { cle: "cours", titre: tab === "open" ? "Cours" : "Sortie", droite: true, rendu: (p) => { const v = tab === "open" ? p.current_price : p.exit_price; return v == null ? "n.d." : money(v); }, valeur: (p) => (tab === "open" ? p.current_price : p.exit_price) ?? 0 },
+    { cle: "pnl", titre: "Résultat", droite: true, rendu: (p) => { const { pnl } = resultatDe(p); return pnl == null ? "n.d." : <Num tone={tonPct(pnl)}>{sommeSignee(pnl, money)}</Num>; }, valeur: (p) => resultatDe(p).pnl ?? 0 },
+    { cle: "pct", titre: "%", droite: true, rendu: (p) => { const { pct } = resultatDe(p); return pct == null ? "n.d." : <Num tone={tonPct(pct)}>{pctSigne(pct)}</Num>; }, valeur: (p) => resultatDe(p).pct ?? 0 },
+    { cle: "courtier", titre: "Courtier", rendu: (p) => p.broker || "n.d.", valeur: (p) => p.broker ?? "" },
+    { cle: "gestes", titre: "Gestes", rendu: (p) => (
+      <span className="flex">
+        {p.status === "open" && <button type="button" className="cap-lien min-h-[44px] pr-2" onClick={() => { setClosingPos(p); setExitPrice(String(p.current_price ?? "")); setError(""); }}>Clôturer</button>}
+        <button type="button" className="cap-icone" aria-label={`Modifier ${p.symbol}`} onClick={() => startEdit(p)}><Pencil className="h-5 w-5" /></button>
+        <button type="button" className="cap-icone" aria-label={`Supprimer ${p.symbol}`} onClick={() => remove(p)}><Trash2 className="h-5 w-5" /></button>
+      </span>
+    ) },
+  ];
+
   return (
     <>
-      <WeatherBackdrop condition={conditionFromChange(avgChange)} enabled={animOn} />
 
-      <div className="relative space-y-8">
-        <header className="flex flex-wrap items-end justify-between gap-5 pt-2">
-          <div>
-            {/* Le titre porte la distinction. « Portefeuille » seul, à côté
-                d'un « Wallet », c'est le même mot dans deux langues pour deux
-                choses opposées : un registre de placements réels et un compte
-                de simulation. */}
-            <Heading level={1}>Mes placements hors site</Heading>
-            <Text className="mt-2.5 max-w-[36rem]">
-              Vos positions réelles, celles que vous détenez chez votre courtier.
-              Rien n&apos;est exécuté ici, c&apos;est un registre que vous
-              tenez.
-            </Text>
-          </div>
-          <Button onClick={startCreate} size="md">
-            <Plus className="h-4 w-4" />
-            Ajouter une position
-          </Button>
-        </header>
-
+      <Bande titre="Placements hors du site" sous="Un registre de ce que vous détenez chez votre courtier. Rien n’est exécuté ici.">
+        <div className="mt-5"><Button onClick={startCreate} size="md"><Plus className="h-5 w-5" />Ajouter une position</Button></div>
+      </Bande>
+      <div className="relative space-y-6">
         {summary && (
           <Panel title="Où ça en est">
             <div className="flex flex-wrap items-end gap-x-12 gap-y-7">
               <div>
-                <Num className="text-[clamp(1.9rem,4vw,2.5rem)] font-medium leading-none">
+                <Num className="text-[clamp(2.25rem,4vw,3rem)] font-extrabold leading-none">
                   {money(summary.total_current_value)}
                 </Num>
                 <Text size="caption" className="mt-2">Valeur actuelle</Text>
               </div>
               <div>
                 <Num
-                  tone={summary.unrealized_pnl >= 0 ? "up" : "down"}
-                  className="text-[1.4rem] font-medium leading-none"
+                  tone={tonPct(summary.unrealized_pnl)}
+                  className="text-[1.5rem] font-bold leading-none"
                 >
-                  {summary.unrealized_pnl >= 0 ? "+" : ""}{money(summary.unrealized_pnl)}
+                  {sommeSignee(summary.unrealized_pnl, money)}
                 </Num>
                 <Text size="caption" className="mt-2">
-                  Latent · {summary.unrealized_pnl_pct >= 0 ? "+" : ""}
-                  {summary.unrealized_pnl_pct.toFixed(1)} %
+                  Latent, {pctSigne(summary.unrealized_pnl_pct)}
                 </Text>
               </div>
               <div>
                 <Num
-                  tone={summary.realized_pnl >= 0 ? "up" : "down"}
-                  className="text-[1.4rem] font-medium leading-none"
+                  tone={tonPct(summary.realized_pnl)}
+                  className="text-[1.5rem] font-bold leading-none"
                 >
-                  {summary.realized_pnl >= 0 ? "+" : ""}{money(summary.realized_pnl)}
+                  {sommeSignee(summary.realized_pnl, money)}
                 </Num>
                 <Text size="caption" className="mt-2">Réalisé</Text>
               </div>
               <div>
-                <Num className="text-[1.4rem] font-medium leading-none">
+                <Num className="text-[1.5rem] font-bold leading-none">
                   {money(summary.total_invested)}
                 </Num>
                 <Text size="caption" className="mt-2">Investi</Text>
@@ -319,8 +330,10 @@ export default function PortfolioPage() {
               }
               action={tab === "open" ? { label: "Ajouter une position", onClick: startCreate } : undefined}
             />
+          ) : niveau === 2 ? (
+            <Tableau colonnes={colonnes} lignes={list} cleLigne={(p) => p.id} legende="Placements hors du site" />
           ) : (
-            <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+            <ul className="cap-lignes">
               {list.map((p) => (
                 <PositionRow
                   key={p.id}
@@ -370,7 +383,7 @@ export default function PortfolioPage() {
           </Field>
 
           <div>
-            <span className="mb-1.5 block text-[0.85rem] font-medium" style={{ color: "var(--cap-ink)" }}>
+            <span className="mb-2 block font-semibold">
               Sens
             </span>
             <SegmentedControl
@@ -395,7 +408,7 @@ export default function PortfolioPage() {
                 required
               />
             </Field>
-            <Field label="Prix d'entrée" htmlFor="pf-entry">
+            <Field label="Prix d’entrée" htmlFor="pf-entry">
               <TextInput
                 id="pf-entry"
                 value={prixTexte}
@@ -407,7 +420,7 @@ export default function PortfolioPage() {
             </Field>
           </div>
 
-          <Field label="Date d'achat" htmlFor="pf-date" hint="Le calendrier, ou au clavier : 20/03/2020.">
+          <Field label="Date d’achat" htmlFor="pf-date" hint="Le calendrier, ou au clavier : 20/03/2020.">
             <TextInput
               id="pf-date"
               type="date"
@@ -483,12 +496,7 @@ function PositionRow({
   onDelete: () => void;
 }) {
   const isOpen = p.status === "open";
-  const pnl = isOpen ? p.unrealized_pnl : (p.exit_price != null
-    ? (p.exit_price - p.entry_price) * p.quantity * (p.position_type === "long" ? 1 : -1)
-    : null);
-  const pct = isOpen ? p.pnl_percent : (p.exit_price != null && p.entry_price
-    ? ((p.exit_price - p.entry_price) / p.entry_price) * 100 * (p.position_type === "long" ? 1 : -1)
-    : null);
+  const { pnl, pct } = resultatDe(p);
 
   return (
     <li className="py-4 first:pt-0 last:pb-0">
@@ -497,41 +505,39 @@ function PositionRow({
           <div className="flex items-center gap-2.5">
             <Link
               href={`/analysis?symbol=${encodeURIComponent(p.symbol)}`}
-              className="text-[0.98rem] font-medium transition-colors hover:underline"
-              style={{ color: "var(--cap-ink)" }}
+              className="inline-flex min-h-[44px] items-center text-[1.125rem] font-bold hover:underline"
             >
               {/* Le nom d'abord : « Air Liquide » se lit, « AI.PA » se décode. */}
               {getAssetName(p.symbol)}
             </Link>
             {getAssetName(p.symbol) !== p.symbol && (
-              <span className="text-[0.82rem]" style={{ color: "var(--cap-ink-3)" }}>{p.symbol}</span>
+              <span className="text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>{p.symbol}</span>
             )}
             <span
-              className="rounded-[6px] px-1.5 py-0.5 text-[0.7rem]"
-              style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-3)" }}
+              className="cap-puce"
             >
               {p.position_type === "long" ? "Achat" : "Vente"}
             </span>
           </div>
           <Text size="caption" className="mt-1">
             {p.quantity} × {money(p.entry_price)}
-            {p.broker ? ` · ${p.broker}` : ""}
-            {p.days_held != null ? ` · depuis ${dureeDetention(p.days_held)}` : ""}
+            {p.broker ? `, ${p.broker}` : ""}
+            {p.days_held != null ? `, depuis ${dureeDetention(p.days_held)}` : ""}
           </Text>
         </div>
 
-        <div className="flex items-center gap-5">
-          <div className="text-right">
+        <div className="flex items-center gap-x-5 gap-y-2 max-sm:w-full max-sm:flex-wrap">
+          <div className="max-sm:flex max-sm:w-full max-sm:flex-wrap max-sm:items-baseline max-sm:gap-x-3 sm:text-right">
             {isOpen && p.current_price != null && (
-              <Num className="block text-[0.92rem]">{money(p.current_price)}</Num>
+              <Num className="block text-[1rem]">{money(p.current_price)}</Num>
             )}
             {!isOpen && p.exit_price != null && (
-              <Num className="block text-[0.92rem]">{money(p.exit_price)}</Num>
+              <Num className="block text-[1rem]">{money(p.exit_price)}</Num>
             )}
             {pnl != null && (
-              <Num tone={pnl >= 0 ? "up" : "down"} className="mt-0.5 block text-[0.82rem]">
-                {pnl >= 0 ? "+" : ""}{money(pnl)}
-                {pct != null && ` · ${pct >= 0 ? "+" : ""}${pct.toFixed(1)} %`}
+              <Num tone={pnl >= 0 ? "up" : "down"} className="mt-0.5 block text-[0.9375rem]">
+                {sommeSignee(pnl, money)}
+                {pct != null && `, ${pctSigne(pct)}`}
               </Num>
             )}
           </div>
@@ -545,18 +551,16 @@ function PositionRow({
             <button
               onClick={onEdit}
               aria-label={`Modifier ${p.symbol}`}
-              className="rounded-[9px] p-2 transition-colors hover:bg-[color:var(--cap-surface-2)]"
-              style={{ color: "var(--cap-ink-4)" }}
+              className="cap-icone"
             >
-              <Pencil className="h-4 w-4" />
+              <Pencil className="h-5 w-5" />
             </button>
             <button
               onClick={onDelete}
               aria-label={`Supprimer ${p.symbol}`}
-              className="rounded-[9px] p-2 transition-colors hover:bg-[color:var(--cap-surface-2)]"
-              style={{ color: "var(--cap-ink-4)" }}
+              className="cap-icone"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-5 w-5" />
             </button>
           </div>
         </div>

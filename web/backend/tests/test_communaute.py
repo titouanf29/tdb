@@ -104,7 +104,7 @@ def test_la_note_du_jour_une_fois_les_matins_de_semaine(monkeypatch):
     assert asyncio.run(note_du_jour.publier_si_besoin(mardi)) is False
     assert asyncio.run(note_du_jour.publier_si_besoin(datetime(2026, 10, 31, 9, 0, tzinfo=PARIS))) is False
     note = next(x for x in client.get("/api/community/messages", headers=h).json()["messages"] if x["genre"] == "note")
-    assert note["username"] == "Nimbo" and note["content"].startswith("Bonjour. Hier, le CAC 40 a terminé à +0,8 %")
+    assert note["username"] == "Nord" and note["content"].startswith("Bonjour. Hier, le CAC 40 a terminé à +0,8 %")
 
 
 def test_les_mots_de_l_equipe_vont_dans_le_fil():

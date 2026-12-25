@@ -1,35 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
-import { Bell, Check, Settings2, X } from "lucide-react";
+import { Bell, X } from "lucide-react";
 import { communityAPI, type UserNotification } from "@/lib/api";
-import { DUR, EASE, Text } from "@/components/design-system";
+import { Lien } from "./Lien";
 
-/**
- * Les notifications, dans la nouvelle coque.
- *
- * Elles existaient — la table, les routes, le fil — mais la cloche vivait
- * UNIQUEMENT dans l'ancien en-tête. Tous les écrans refaits, wallet compris,
- * n'en avaient aucune. On écrivait donc des notifications que personne ne
- * pouvait voir : une position fermée par son stop pendant la nuit déposait
- * bien son message, et l'utilisateur ne le croisait jamais.
- *
- * Le rythme est volontairement lent. Ce ne sont pas des messages temps réel :
- * une clôture automatique n'a pas besoin d'arriver à la seconde, et un
- * sondage toutes les trente secondes sur chaque onglet ouvert coûte plus
- * qu'il ne rapporte. L'onglet caché ne sonde pas du tout — un onglet oublié
- * une nuit interrogerait l'API des milliers de fois pour personne.
- */
-
+/** La cloche. Relue toutes les 90 secondes quand l'onglet est visible, et tout de suite quand l'appareil en reçoit une. */
 const PERIODE_MS = 90_000;
 
 function depuis(iso: string): string {
   const ms = Date.now() - new Date(iso).getTime();
   if (!Number.isFinite(ms) || ms < 0) return "";
   const min = ms / 60000;
-  if (min < 1) return "à l'instant";
+  if (min < 1) return "à l’instant";
   if (min < 60) return `il y a ${Math.round(min)} min`;
   const h = min / 60;
   if (h < 24) return `il y a ${Math.round(h)} h`;
@@ -121,172 +104,58 @@ export function Notifications() {
       <button
         type="button"
         onClick={() => setOuvert((v) => !v)}
-        aria-label={nonLus ? `${nonLus} notification${nonLus > 1 ? "s" : ""} non lue${nonLus > 1 ? "s" : ""}` : "Notifications"}
+        aria-label={nonLus ? `Notifications, ${nonLus} non lue${nonLus > 1 ? "s" : ""}` : "Notifications"}
         aria-expanded={ouvert}
-        className="relative rounded-[9px] p-2 transition-colors hover:bg-[color:var(--cap-surface-2)]"
-        style={{ color: "var(--cap-ink-3)" }}
+        className="rond"
       >
-        <Bell className="h-[18px] w-[18px]" />
-        {nonLus > 0 && (
-          <motion.span
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: DUR.quick, ease: EASE }}
-            className="cap-num absolute -right-0.5 -top-0.5 grid h-[17px] min-w-[17px] place-items-center rounded-full px-1 text-[0.75rem] font-semibold"
-            style={{ backgroundColor: "var(--cap-down)", color: "#fff" }}
-          >
-            {nonLus > 9 ? "9+" : nonLus}
-          </motion.span>
-        )}
+        <Bell aria-hidden />
+        {nonLus > 0 && <span className="compte-nb" aria-hidden>{nonLus > 9 ? "9+" : nonLus}</span>}
       </button>
 
-      <AnimatePresence>
-        {ouvert && (
-          <motion.div
-            initial={{ opacity: 0, y: -6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.98 }}
-            transition={{ duration: DUR.quick, ease: EASE }}
-            role="dialog"
-            aria-label="Notifications"
-            className="absolute right-0 z-50 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[14px]"
-            style={{
-              backgroundColor: "var(--cap-surface)",
-              boxShadow: "0 18px 48px rgba(11,23,38,0.16), inset 0 0 0 1px var(--cap-line)",
-            }}
-          >
-            <div
-              className="flex items-center justify-between px-4 py-3"
-              style={{ borderBottom: "1px solid var(--cap-line)" }}
-            >
-              <Text size="small" tone="ink" as="span">Notifications</Text>
-              <div className="flex items-center gap-1">
-                {nonLus > 0 && (
-                  <button
-                    type="button"
-                    onClick={toutLire}
-                    className="px-1.5 py-1 text-[0.78rem] transition-colors"
-                    style={{ color: "var(--cap-ocean)" }}
-                  >
-                    Tout marquer comme lu
-                  </button>
-                )}
-                {/* Le contrôle à un geste : ce qu'on reçoit se règle d'ici. */}
-                <Link
-                  href="/settings?section=notifications"
-                  onClick={() => setOuvert(false)}
-                  aria-label="Choisir ce que je reçois"
-                  title="Choisir ce que je reçois"
-                  className="flex h-9 w-9 items-center justify-center rounded-full transition-colors hover:bg-[color:var(--cap-surface-2)]"
-                  style={{ color: "var(--cap-ink-3)" }}
-                >
-                  <Settings2 className="h-4 w-4" />
-                </Link>
-              </div>
-            </div>
-
-            <div className="max-h-[22rem] overflow-y-auto">
-              {items.length === 0 ? (
-                <div className="px-4 py-6">
-                  <Text size="caption">
-                    Rien pour le moment. Vous êtes prévenu ici quand un stop ou un objectif
-                    ferme une position, quand une alerte de prix se déclenche, ou quand
-                    l&apos;équipe vous répond. Vous choisissez quoi dans les{" "}
-                    <Link href="/settings?section=notifications" onClick={() => setOuvert(false)} className="cap-lien">réglages</Link>.
-                  </Text>
-                </div>
-              ) : (
-                <ul>
-                  {items.map((n) => {
-                    const corps = (
-                      <>
-                        <div className="flex items-start gap-2">
-                          {!n.is_read && (
-                            <span
-                              aria-hidden
-                              className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full"
-                              style={{ backgroundColor: "var(--cap-ocean)" }}
-                            />
-                          )}
-                          <div className={`min-w-0 pr-8 ${n.is_read ? "pl-3.5" : ""}`}>
-                            <span
-                              className="block text-[0.86rem] font-medium"
-                              style={{ color: "var(--cap-ink)" }}
-                            >
-                              {n.title}
-                            </span>
-                            <span
-                              className="mt-0.5 block text-[0.82rem] leading-[1.45]"
-                              style={{ color: "var(--cap-ink-2)" }}
-                            >
-                              {n.message}
-                            </span>
-                            <span
-                              className="mt-1 block text-[0.75rem]"
-                              style={{ color: "var(--cap-ink-3)" }}
-                            >
-                              {depuis(n.created_at)}
-                            </span>
-                          </div>
-                        </div>
-                      </>
-                    );
-                    return (
-                      <li key={n.id} className="relative" style={{ borderTop: "1px solid var(--cap-line)" }}>
-                        {n.link ? (
-                          <Link
-                            href={n.link}
-                            onClick={() => { lire(n); setOuvert(false); }}
-                            className="block px-4 py-3 transition-colors hover:bg-[color:var(--cap-surface-2)]"
-                          >
-                            {corps}
-                          </Link>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => lire(n)}
-                            className="block w-full px-4 py-3 text-left transition-colors hover:bg-[color:var(--cap-surface-2)]"
-                          >
-                            {corps}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => effacer(n)}
-                          aria-label={`Effacer : ${n.title}`}
-                          className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-[color:var(--cap-surface-2)]"
-                          style={{ color: "var(--cap-ink-4)" }}
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-
-            {items.length > 0 && (
-              <div
-                className="flex items-center justify-between gap-3 px-4 py-2.5"
-                style={{ borderTop: "1px solid var(--cap-line)" }}
-              >
-                {nonLus === 0 ? (
-                  <span className="flex items-center gap-1.5">
-                    <Check className="h-3.5 w-3.5" style={{ color: "var(--cap-up)" }} />
-                    <Text size="caption" as="span">Tout est lu.</Text>
-                  </span>
-                ) : <span />}
-                {items.some((n) => n.is_read) && (
-                  <button type="button" onClick={effacerLues} className="cap-lien text-[0.78rem]">
-                    Effacer les notifications lues
-                  </button>
-                )}
-              </div>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {ouvert && (
+        <div role="dialog" aria-label="Notifications" className="volet cap-apparait">
+          <div className="flex items-center justify-between gap-3 px-5 pt-4">
+            <h2 className="text-[1.375rem]">Notifications</h2>
+            {nonLus > 0 && <button type="button" onClick={toutLire} className="cap-lien min-h-[44px]">Tout marquer comme lu</button>}
+          </div>
+          {items.length === 0 ? (
+            <p className="px-5 pb-2 pt-3" style={{ color: "var(--cap-ink-2)" }}>
+              Rien pour le moment. La cloche sonne quand une alerte de prix se déclenche, quand une position se ferme toute seule, ou quand l’équipe vous répond.
+            </p>
+          ) : (
+            <ul className="mt-2">
+              {items.map((n) => {
+                const corps = (
+                  <>
+                    <span className="flex items-baseline gap-2">
+                      {!n.is_read && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: "var(--corail)" }} />}
+                      <b>{n.title}{!n.is_read && <span className="sr-only"> (non lue)</span>}</b>
+                    </span>
+                    <span className="mt-0.5 block leading-snug" style={{ color: "var(--cap-ink-2)" }}>{n.message}</span>
+                    <span className="mt-1 block text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>{depuis(n.created_at)}</span>
+                  </>
+                );
+                const classe = "block w-full py-3 pl-5 pr-14 text-left transition-colors hover:bg-[color:var(--cap-surface-2)]";
+                return (
+                  <li key={n.id} className="relative" style={{ borderTop: "1px solid var(--cap-line)" }}>
+                    {n.link
+                      ? <Lien href={n.link} onClick={() => { lire(n); setOuvert(false); }} className={classe}>{corps}</Lien>
+                      : <button type="button" onClick={() => lire(n)} className={classe}>{corps}</button>}
+                    <button type="button" onClick={() => effacer(n)} aria-label={`Effacer : ${n.title}`}
+                      className="absolute right-1.5 top-1.5 grid h-11 w-11 place-items-center rounded-full transition-colors hover:bg-[color:var(--cap-surface-3)]" style={{ color: "var(--cap-ink-3)" }}>
+                      <X aria-hidden className="h-5 w-5" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <div className="flex flex-wrap items-center gap-x-6 px-5 pb-3 pt-1" style={items.length ? { borderTop: "1px solid var(--cap-line)" } : undefined}>
+            <Lien href="/settings?section=notifications" onClick={() => setOuvert(false)} className="cap-lien inline-flex min-h-[44px] items-center">Choisir ce que je reçois</Lien>
+            {items.some((n) => n.is_read) && <button type="button" onClick={effacerLues} className="cap-lien min-h-[44px]">Effacer les lues</button>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

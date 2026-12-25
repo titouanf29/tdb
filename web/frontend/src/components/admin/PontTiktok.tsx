@@ -57,7 +57,7 @@ export function PontTiktok() {
 
   return (
     <Panel title="Apprendre et le TikTok"
-      hint="Les leçons de la série, ce que le Studio dit de leur publication, et si chacune a sa leçon complète sur le site. Aucun chiffre TikTok n'est repris sur le site.">
+      hint="Les leçons de la série, ce que le Studio dit de leur publication, et si chacune a sa leçon complète sur le site. Aucun chiffre TikTok n’est repris sur le site.">
       {erreur && <Text size="small" tone="down">{erreur}</Text>}
       {etat && !etat.configure && (
         <Text size="small" className="mb-4">
@@ -66,30 +66,30 @@ export function PontTiktok() {
         </Text>
       )}
       {etat && etat.configure && !etat.maj && (
-        <EmptyState title="Rien reçu du Studio pour l'instant" description="Dès que le Studio aura envoyé la série, les leçons apparaîtront ici." />
+        <EmptyState title="Rien reçu du Studio pour l’instant" description="Dès que le Studio aura envoyé la série, les leçons apparaîtront ici." />
       )}
       {etat && etat.maj && (
         <>
-          <p className="text-[0.95rem]" style={{ color: "var(--cap-ink-2)" }}>
+          <p className="text-[1rem]" style={{ color: "var(--cap-ink-2)" }}>
             <b style={{ color: "var(--cap-ink)" }}>{publiees.length}</b> leçon{publiees.length > 1 ? "s" : ""} publiée{publiees.length > 1 ? "s" : ""} sur TikTok ;{" "}
             <b style={{ color: aEcrire.length ? "var(--cap-down)" : "var(--cap-up)" }}>{aEcrire.length}</b> sans leçon complète dans Apprendre.
-            <span className="ml-2 text-[0.82rem]" style={{ color: "var(--cap-ink-4)" }}>
+            <span className="ml-2 text-[0.9375rem]" style={{ color: "var(--cap-ink-4)" }}>
               Reçu du Studio le {new Date(etat.maj).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
             </span>
           </p>
-          <ul className="mt-4 [&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+          <ul className="mt-4 cap-lignes">
             {triees.map((l) => (
               <li key={l.n} className="grid gap-x-4 gap-y-1 py-2.5 sm:grid-cols-[3rem_minmax(0,1fr)_10rem_minmax(0,16rem)]">
-                <span className="text-[1rem] italic" style={{ color: "var(--cap-amber-ink)", fontFamily: "var(--cap-font-display)" }}>{l.n}</span>
-                <span className="min-w-0 text-[0.95rem] font-medium" style={{ color: "var(--cap-ink)" }}>
+                <span className="text-[1rem]" style={{ color: "var(--cap-amber-ink)" }}>{l.n}</span>
+                <span className="min-w-0 font-bold" style={{ color: "var(--cap-ink)" }}>
                   {l.titre}{l.parties > 1 && !/partie/i.test(l.titre) ? ` (${l.parties} parties)` : ""}
                 </span>
-                <span className="text-[0.86rem]" style={{ color: l.statut === "publiee" ? "var(--cap-ink)" : "var(--cap-ink-3)" }}>
+                <span className="text-[0.9375rem]" style={{ color: l.statut === "publiee" ? "var(--cap-ink)" : "var(--cap-ink-3)" }}>
                   {l.statut === "publiee" ? `Publiée${l.date ? ` le ${dateCourte(l.date)}` : ""}`
                     : l.statut === "programmee" ? `Prévue le ${dateCourte(l.date)}`
                     : l.statut === "prete" ? "Prête, pas programmée" : "À tourner"}
                 </span>
-                <span className="text-[0.86rem]" style={{ color: l.manque === "ok" ? "var(--cap-up)" : l.manque === "partielle" ? "var(--cap-amber-ink)" : l.statut === "publiee" ? "var(--cap-down)" : "var(--cap-ink-3)" }}>
+                <span className="text-[0.9375rem]" style={{ color: l.manque === "ok" ? "var(--cap-up)" : l.manque === "partielle" ? "var(--cap-amber-ink)" : l.statut === "publiee" ? "var(--cap-down)" : "var(--cap-ink-3)" }}>
                   {l.manque === "ok" ? <Link href={`/lecon/${l.n}`} className="cap-lien">Leçon {l.n} sur le site</Link>
                     : l.manque === "partielle" ? "Au sommaire, pas encore écrite"
                     : "À ajouter au site (catalogue et leçon)"}

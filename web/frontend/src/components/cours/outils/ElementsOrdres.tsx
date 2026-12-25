@@ -32,9 +32,7 @@ export const ton = (x: number) => (x > 1e-9 ? "var(--cap-up)" : x < -1e-9 ? "var
 export function Bouton({ children, onClick, disabled, fleche }: { children: ReactNode; onClick: () => void; disabled?: boolean; fleche?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled}
-      className="inline-flex min-h-11 items-center gap-2 rounded-[10px] px-4 text-[0.95rem] font-semibold transition-opacity disabled:opacity-40"
-      style={{ backgroundColor: "var(--cap-ink)", color: "var(--cap-on-inverse)" }}>
-      <span aria-hidden className="h-1.5 w-1.5 flex-none rounded-full" style={{ backgroundColor: "var(--cap-ambre)" }} />
+      data-btn="primary" data-taille="sm">
       {children}
       {fleche && <ArrowRight size={16} aria-hidden />}
     </button>
@@ -120,17 +118,17 @@ export function Chiffre({ label, valeur, couleur, grand, note }: { label: string
     <div className="min-w-0">
       <p className="text-[0.86rem] leading-tight" style={{ color: "var(--cap-ink-3)" }}>{label}</p>
       <p className={`tabular-nums leading-tight ${grand ? "text-[1.6rem]" : "text-[1.2rem]"}`}
-        style={{ color: couleur ?? "var(--cap-ink)", fontFamily: "var(--cap-font-display)", fontWeight: 600 }}>{valeur}</p>
+        style={{ color: couleur ?? "var(--cap-ink)", fontFamily: "var(--cap-font-display)", fontWeight: 800 }}>{valeur}</p>
       {note && <p className="mt-0.5 text-[0.84rem] leading-snug" style={{ color: "var(--cap-ink-3)" }}>{note}</p>}
     </div>
   );
 }
 
-/** Le message qui dit ce qui se passe : un filet à gauche, annoncé aux lecteurs d'écran. */
+/** Le message qui dit ce qui se passe : un fond teinté, annoncé aux lecteurs d'écran. */
 export function Verdict({ children, couleur }: { children: ReactNode; couleur?: string }) {
   return (
-    <div className="mt-4 border-l-[3px] py-1 pl-4 text-[1rem] leading-relaxed" aria-live="polite"
-      style={{ borderColor: couleur ?? "var(--cap-line-strong)", color: "var(--cap-ink)" }}>
+    <div className="mt-4 rounded-[18px] px-4 py-3 leading-normal" aria-live="polite"
+      style={{ backgroundColor: `color-mix(in srgb, ${couleur ?? "var(--cap-ink)"} 8%, var(--cap-surface))`, color: "var(--cap-ink)" }}>
       {children}
     </div>
   );
@@ -236,7 +234,7 @@ export function Situations({ items, titreFin = "Toutes les situations sont faite
           return (
             <button key={j} type="button" onClick={() => repondre(j)} disabled={montre && !choisi && !juste}
               aria-pressed={choisi}
-              className="min-h-11 rounded-[10px] px-4 py-2 text-left text-[0.97rem] transition-colors disabled:opacity-50"
+              className="min-h-11 rounded-[16px] px-4 py-2 text-left text-[0.97rem] transition-colors disabled:opacity-50"
               style={{ boxShadow: `inset 0 0 0 ${montre && (juste || choisi) ? 2 : 1}px ${bord}`, color: "var(--cap-ink)", backgroundColor: "var(--cap-surface)" }}>
               {o}{montre && juste ? " : oui" : montre && choisi ? " : non" : ""}
             </button>

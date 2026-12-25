@@ -15,12 +15,12 @@ function contenu(liste: Erreur[] | null) {
         <li key={i} className="py-2.5">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4">
             <span className="font-semibold" style={{ color: "var(--cap-ink)" }}>{e.route}</span>
-            <span className="cap-num text-[0.85rem]" style={{ color: "var(--cap-ink-3)" }}>
+            <span className="cap-num text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>
               {new Date(e.a).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })}
             </span>
           </div>
-          <div className="mt-0.5 text-[0.88rem]" style={{ color: "var(--cap-down)" }}>{e.erreur}</div>
-          {e.detail && <div className="mt-0.5 break-words text-[0.85rem]" style={{ color: "var(--cap-ink-2)" }}>{e.detail}</div>}
+          <div className="mt-0.5 text-[0.9375rem]" style={{ color: "var(--cap-down)" }}>{e.erreur}</div>
+          {e.detail && <div className="mt-0.5 break-words text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>{e.detail}</div>}
         </li>
       ))}
     </ul>

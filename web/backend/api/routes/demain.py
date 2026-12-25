@@ -7,7 +7,7 @@ prend l'habitude de revenir le matin.
 
 Un seul écran, lu par le tableau de bord : la prochaine séance et ses
 horaires, les annonces économiques de ce jour-là qui touchent ses marchés,
-les plans de Nimbo encore ouverts sur ses favoris, et ses positions qui
+les plans de Nord encore ouverts sur ses favoris, et ses positions qui
 passeraient la nuit sans stop. Tout vient de la base et des règles d'ici ;
 rien n'est rédigé par un modèle de langage.
 """
@@ -91,7 +91,7 @@ async def _agenda(user: dict, j: date) -> list[dict]:
 
 
 async def _plans(user_id: int, noms) -> list[dict]:
-    """Les plans de Nimbo encore ouverts sur les favoris de la personne."""
+    """Les plans de Nord encore ouverts sur les favoris de la personne."""
     favs = await execute_query("SELECT symbol FROM web_favorites WHERE user_id = ?", (user_id,)) or []
     voulus = {str(f["symbol"]).upper() for f in favs}
     if not voulus:

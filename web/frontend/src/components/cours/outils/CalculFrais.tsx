@@ -64,7 +64,7 @@ export function CalculFrais() {
             const nuit = j >= ouvre && j < ferme;
             return (
               <div key={j} className="relative">
-                <div className="rounded-[8px] py-2 text-center text-[0.88rem] font-semibold"
+                <div className="rounded-[14px] py-2 text-center text-[0.88rem] font-semibold"
                   style={{
                     backgroundColor: dedans ? "var(--cap-surface-2)" : "transparent",
                     color: dedans ? "var(--cap-ink)" : "var(--cap-ink-4)",

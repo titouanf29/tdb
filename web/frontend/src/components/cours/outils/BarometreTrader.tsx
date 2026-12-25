@@ -30,7 +30,7 @@ export function BarometreTrader() {
     <div>
       <ul className="grid gap-2">
         {QUESTIONS.map((q, i) => (
-          <li key={i} className="flex flex-col gap-2 rounded-[10px] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between" style={{ backgroundColor: "var(--cap-surface-2)" }}>
+          <li key={i} className="flex flex-col gap-2 rounded-[16px] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between" style={{ backgroundColor: "var(--cap-surface-2)" }}>
             <span className="text-[0.97rem] leading-snug" style={{ color: "var(--cap-ink)" }} id={`baro-${i}`}>{q.q}</span>
             <span role="group" aria-labelledby={`baro-${i}`} className="flex flex-none gap-1">
               {[true, false].map((v) => {
@@ -38,7 +38,7 @@ export function BarometreTrader() {
                 return (
                   <button key={String(v)} type="button" aria-pressed={actif}
                     onClick={() => setRep((r) => r.map((x, j) => (j === i ? v : x)))}
-                    className="h-11 min-w-[64px] rounded-[10px] px-3 text-[0.95rem] font-semibold"
+                    className="h-11 min-w-[64px] rounded-[16px] px-3 text-[0.95rem] font-semibold"
                     style={{
                       backgroundColor: actif ? "var(--cap-ink)" : "var(--cap-surface)",
                       color: actif ? "var(--cap-on-inverse)" : "var(--cap-ink-2)",

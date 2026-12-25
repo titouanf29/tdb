@@ -116,7 +116,7 @@ async def retirer_appareil(aid: int, current_user: dict = Depends(get_current_us
 @limiter.limit("3/minute")
 async def essai(request: Request, current_user: dict = Depends(get_current_user)):
     """Une notification d'essai sur ses propres appareils."""
-    n = await push.envoyer(current_user["id"], "Nimbo est là",
+    n = await push.envoyer(current_user["id"], "Nord est là",
                            "Les notifications fonctionnent sur cet appareil. Vous choisissez ce que vous "
                            "recevez dans Réglages, Notifications.", "/settings?section=notifications")
     return {"envoyees": n}

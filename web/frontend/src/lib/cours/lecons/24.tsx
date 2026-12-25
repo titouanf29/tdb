@@ -109,7 +109,7 @@ const lecon: LeconSerie = {
     { question: "Votre stop vous semble trop près, en pleine position. Que faire ?", options: ["Le reculer un peu", "Fermer et rouvrir plus gros", "Suivre le plan, et en reparler à froid le week-end"], correct: 2, explanation: "On ne change pas son plan en position. On le corrige à froid, journal en main." },
   ],
   pratique: [
-    { texte: "Écrivez vos règles sur la page Ma stratégie, et testez-les.", href: "/strategie", bouton: "Ouvrir Ma stratégie" },
+    { texte: "Écrivez vos règles sur la page Ma stratégie, et testez-les.", href: "/espace/regles", bouton: "Ouvrir Ma stratégie" },
     { texte: "Essayez votre plan sur le compte d'entraînement, et notez chaque position.", href: "/journal", bouton: "Ouvrir le journal" },
   ],
 };

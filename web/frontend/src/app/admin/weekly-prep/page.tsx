@@ -1,24 +1,19 @@
 "use client";
 
+import { Bande } from "@/components/design-system";
+
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Sparkles, RefreshCw, Save, Eye, Code2, Loader2,
-  AlertTriangle, CheckCircle, ChevronRight, ChevronDown,
-  TrendingUp, TrendingDown, Minus, Calendar, BarChart2,
-  Globe, Clock, Zap, Shield, Upload, Target, BookOpen,
-  Lightbulb, ArrowRight, ArrowUpRight, ArrowDownRight,
-  BellOff, Bell,
-} from "lucide-react";
+import { Sparkles, RefreshCw, Save, Eye, Code2, Loader2, AlertTriangle, CheckCircle, ChevronRight, ChevronDown, TrendingUp, TrendingDown, Minus, Calendar, BarChart2, Globe, Clock, Zap, Shield, Upload, Target, BookOpen, Lightbulb, ArrowRight, BellOff, Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { weeklyPrepAPI, WeeklyBriefing, WeeklyTradingIdea } from "@/lib/api";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
 function KeyZones({ zones }: { zones: string }) {
-  if (!zones || zones === "—" || zones === "Données non disponibles") return (
-    <span className="text-xs text-muted-foreground">—</span>
+  if (!zones || zones === "n.d." || zones === "Données non disponibles") return (
+    <span className="text-[0.9375rem] text-[color:var(--cap-ink-3)]">n.d.</span>
   );
   const parts = zones.split(/,\s*/).filter(Boolean);
   return (
@@ -28,13 +23,13 @@ function KeyZones({ zones }: { zones: string }) {
         const isRes = lower.includes("résistance") || lower.includes("resistance");
         const isSup = lower.includes("support");
         const cls = isRes
-          ? "bg-red-500/15 text-red-400 border-red-500/25"
+          ? "bg-[color:color-mix(in_srgb,var(--cap-down)_8%,white)] text-[color:var(--cap-down)] border-[color:var(--cap-line)]"
           : isSup
-          ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/25"
-          : "bg-primary/15 text-primary border-primary/25";
+          ? "bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] text-[color:var(--cap-up)] border-[color:var(--cap-line)]"
+          : "bg-[color:var(--cap-surface-2)] text-[color:var(--cap-ink)] border-[color:var(--cap-line)]";
         const dot = isRes ? "bg-red-400" : isSup ? "bg-emerald-400" : "bg-primary";
         return (
-          <span key={i} className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${cls}`}>
+          <span key={i} className={`inline-flex items-center gap-1 text-[0.9375rem] font-semibold px-2 py-0.5 rounded-full border ${cls}`}>
             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dot}`} />
             {part.trim()}
           </span>
@@ -45,16 +40,16 @@ function KeyZones({ zones }: { zones: string }) {
 }
 
 const TREND = {
-  bullish: { color: "text-emerald-400", bg: "bg-emerald-500/10 border-emerald-500/30", label: "Haussier", icon: TrendingUp },
-  bearish: { color: "text-red-400",     bg: "bg-red-500/10 border-red-500/30",         label: "Baissier", icon: TrendingDown },
-  neutral: { color: "text-yellow-400",  bg: "bg-yellow-500/10 border-yellow-500/30",   label: "Neutre",   icon: Minus },
+  bullish: { color: "text-[color:var(--cap-up)]", bg: "bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] border-[color:var(--cap-line)]", label: "Haussier", icon: TrendingUp },
+  bearish: { color: "text-[color:var(--cap-down)]",     bg: "bg-[color:color-mix(in_srgb,var(--cap-down)_8%,white)] border-[color:var(--cap-line)]",         label: "Baissier", icon: TrendingDown },
+  neutral: { color: "text-[color:var(--cap-amber-ink)]",  bg: "bg-[color:color-mix(in_srgb,var(--cap-amber)_14%,white)] border-[color:var(--cap-line)]",   label: "Neutre",   icon: Minus },
 };
 
 function TrendBadge({ trend }: { trend: "bullish" | "bearish" | "neutral" }) {
   const { color, bg, label, icon: Icon } = TREND[trend] ?? TREND.neutral;
   return (
-    <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-xs font-semibold", bg, color)}>
-      <Icon className="w-3 h-3" />
+    <span className={cn("inline-flex items-center gap-1 px-2 py-0.5 rounded-[14px] border text-[0.9375rem] font-semibold", bg, color)}>
+      <Icon className="w-5 h-5" />
       {label}
     </span>
   );
@@ -68,17 +63,17 @@ function Collapsible({ title, icon: Icon, children, defaultOpen = false }: {
 }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="border border-white/10 rounded-xl overflow-hidden">
+    <div className="border border-[color:var(--cap-line)] rounded-[18px] overflow-hidden">
       <button
         onClick={() => setOpen(v => !v)}
-        className="w-full flex items-center justify-between px-4 py-3 hover:bg-white/5 transition-colors"
+        className="w-full flex items-center justify-between px-4 py-3 hover:bg-[color:var(--cap-surface-2)] transition-colors"
       >
-        <span className="flex items-center gap-2 font-semibold text-sm">
-          <Icon className="w-4 h-4 text-primary" />
+        <span className="flex items-center gap-2 font-semibold text-[0.9375rem]">
+          <Icon className="w-4 h-4 text-[color:var(--cap-ink)]" />
           {title}
         </span>
         <motion.div animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.2 }}>
-          <ChevronDown className="w-4 h-4 text-muted-foreground" />
+          <ChevronDown className="w-4 h-4 text-[color:var(--cap-ink-3)]" />
         </motion.div>
       </button>
       <AnimatePresence initial={false}>
@@ -107,11 +102,11 @@ const MARKET_NAME_TO_KEY: Record<string, string> = {
 };
 
 const WATCHLIST_TABS = [
-  { key: "US",                 label: "Actions US",         icon: "🇺🇸" },
-  { key: "EU",                 label: "Actions Europe",     icon: "🇪🇺" },
+  { key: "US",                 label: "Actions US",         icon: "" },
+  { key: "EU",                 label: "Actions Europe",     icon: "" },
   { key: "Crypto",             label: "Crypto",             icon: "₿"   },
-  { key: "Matières premières", label: "Matières",           icon: "🛢️" },
-  { key: "Forex",              label: "Forex",              icon: "💱"  },
+  { key: "Matières premières", label: "Matières",           icon: "" },
+  { key: "Forex",              label: "Forex",              icon: ""  },
 ];
 
 function AdminWatchlistByMarket({ watchlist }: { watchlist: WeeklyBriefing["watchlist"] }) {
@@ -130,19 +125,19 @@ function AdminWatchlistByMarket({ watchlist }: { watchlist: WeeklyBriefing["watc
     <Collapsible title={`Watchlist (${unique.length})`} icon={TrendingUp}>
       <div className="flex gap-1.5 flex-wrap mb-3">
         <button onClick={() => setActive("tous")}
-          className={cn("px-2.5 py-1 rounded-lg text-xs font-medium transition-all border",
-            active === "tous" ? "bg-primary/20 border-primary/40 text-primary" : "bg-white/5 border-white/10 hover:border-white/20")}>
+          className={cn("px-2.5 py-1 rounded-[14px] text-[0.9375rem] font-semibold transition-all border",
+            active === "tous" ? "bg-[color:var(--encre)] text-white border-transparent" : "bg-[color:var(--cap-surface-2)] border-[color:var(--cap-line)] hover:border-[color:var(--cap-line)]")}>
           Tous ({unique.length})
         </button>
         {activeTabs.map(tab => {
           const count = unique.filter(w => w.market === tab.key).length;
           return (
             <button key={tab.key} onClick={() => setActive(tab.key)}
-              className={cn("px-2.5 py-1 rounded-lg text-xs font-medium transition-all border",
-                active === tab.key ? "bg-primary/20 border-primary/40 text-primary" : "bg-white/5 border-white/10 hover:border-white/20")}>
+              className={cn("px-2.5 py-1 rounded-[14px] text-[0.9375rem] font-semibold transition-all border",
+                active === tab.key ? "bg-[color:var(--encre)] text-white border-transparent" : "bg-[color:var(--cap-surface-2)] border-[color:var(--cap-line)] hover:border-[color:var(--cap-line)]")}>
               {tab.icon} {tab.label}
-              <span className={cn("ml-1 text-[9px] font-bold px-1 py-0.5 rounded-full",
-                active === tab.key ? "bg-primary/30 text-primary" : "bg-white/10 text-muted-foreground"
+              <span className={cn("ml-1 text-[0.9375rem] font-bold px-1 py-0.5 rounded-full",
+                active === tab.key ? "bg-[color:var(--encre)] text-white border-transparent" : "bg-[color:var(--cap-surface-2)] text-[color:var(--cap-ink-3)]"
               )}>{count}</span>
             </button>
           );
@@ -152,43 +147,43 @@ function AdminWatchlistByMarket({ watchlist }: { watchlist: WeeklyBriefing["watc
         {displayed.map((item, i) => {
           const meta = TREND[item.direction] ?? TREND.neutral;
           return (
-            <div key={i} className="bg-white/5 rounded-xl overflow-hidden">
+            <div key={i} className="bg-[color:var(--cap-surface-2)] rounded-[18px] overflow-hidden">
               <div className="flex items-center justify-between px-3 pt-3 pb-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className={cn("px-2 py-0.5 rounded-lg text-xs font-mono font-bold border shrink-0", meta.bg, meta.color)}>{item.symbol}</span>
-                  <span className="text-sm font-semibold truncate">{item.name}</span>
-                  {item.market && <span className="text-[10px] text-muted-foreground bg-white/5 px-1.5 py-0.5 rounded shrink-0">{item.market}</span>}
+                  <span className={cn("px-2 py-0.5 rounded-[14px] text-[0.9375rem] font-bold border shrink-0", meta.bg, meta.color)}>{item.symbol}</span>
+                  <span className="text-[0.9375rem] font-semibold truncate">{item.name}</span>
+                  {item.market && <span className="text-[0.9375rem] text-[color:var(--cap-ink-3)] bg-[color:var(--cap-surface-2)] px-1.5 py-0.5 rounded shrink-0">{item.market}</span>}
                 </div>
                 <TrendBadge trend={item.direction} />
               </div>
               <div className="px-3 pb-3 space-y-2">
-                <div className="bg-primary/5 border border-primary/10 rounded-lg p-2.5">
-                  <p className="text-[10px] text-primary font-semibold uppercase tracking-wide mb-1">🔍 Pourquoi cette semaine ?</p>
-                  <p className="text-xs text-foreground/80 leading-relaxed">{item.why}</p>
+                <div className="bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[14px] p-2.5">
+                  <p className="text-[0.9375rem] text-[color:var(--cap-ink)] font-semibold mb-1">Pourquoi cette semaine ?</p>
+                  <p className="text-[0.9375rem] text-[color:var(--cap-ink)] leading-relaxed">{item.why}</p>
                 </div>
-                <div className="bg-yellow-500/5 border border-yellow-500/10 rounded-lg p-2.5">
-                  <p className="text-[10px] text-yellow-400 font-semibold uppercase tracking-wide mb-1">📈 Scénario anticipé</p>
-                  <p className="text-xs text-foreground/80 leading-relaxed">{item.scenario}</p>
+                <div className="bg-[color:color-mix(in_srgb,var(--cap-amber)_14%,white)] border border-[color:var(--cap-line)] rounded-[14px] p-2.5">
+                  <p className="text-[0.9375rem] text-[color:var(--cap-amber-ink)] font-semibold mb-1">Scénario anticipé</p>
+                  <p className="text-[0.9375rem] text-[color:var(--cap-ink)] leading-relaxed">{item.scenario}</p>
                 </div>
                 {item.technical_setup && (
-                  <div className="bg-primary/5 border border-primary/10 rounded-lg p-2.5">
-                    <p className="text-[10px] text-primary font-semibold uppercase tracking-wide mb-1">📊 Setup technique</p>
-                    <p className="text-xs text-foreground/70">{item.technical_setup}</p>
+                  <div className="bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[14px] p-2.5">
+                    <p className="text-[0.9375rem] text-[color:var(--cap-ink)] font-semibold mb-1">Setup technique</p>
+                    <p className="text-[0.9375rem] text-[color:var(--cap-ink)]">{item.technical_setup}</p>
                   </div>
                 )}
                 {(item.entry_zone || item.target || item.stop_loss) && (
                   <div className="grid grid-cols-3 gap-1.5">
-                    {item.entry_zone && <div className="bg-primary/8 border border-primary/15 rounded-lg p-1.5 text-center">
-                      <p className="text-[9px] text-primary/80 font-semibold uppercase mb-0.5">Zone entrée</p>
-                      <p className="text-[11px] font-mono font-bold text-primary">{item.entry_zone}</p>
+                    {item.entry_zone && <div className="bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[14px] p-1.5 text-center">
+                      <p className="text-[0.9375rem] text-[color:var(--cap-ink)] font-semibold mb-0.5">Zone entrée</p>
+                      <p className="text-[0.9375rem] font-bold text-[color:var(--cap-ink)]">{item.entry_zone}</p>
                     </div>}
-                    {item.target && <div className="bg-emerald-500/8 border border-emerald-500/15 rounded-lg p-1.5 text-center">
-                      <p className="text-[9px] text-emerald-400/80 font-semibold uppercase mb-0.5">Objectif</p>
-                      <p className="text-[11px] font-mono font-bold text-emerald-300">{item.target}</p>
+                    {item.target && <div className="bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] border border-[color:var(--cap-line)] rounded-[14px] p-1.5 text-center">
+                      <p className="text-[0.9375rem] text-[color:var(--cap-up)] font-semibold mb-0.5">Objectif</p>
+                      <p className="text-[0.9375rem] font-bold text-[color:var(--cap-up)]">{item.target}</p>
                     </div>}
-                    {item.stop_loss && <div className="bg-red-500/8 border border-red-500/15 rounded-lg p-1.5 text-center">
-                      <p className="text-[9px] text-red-400/80 font-semibold uppercase mb-0.5">Stop-loss</p>
-                      <p className="text-[11px] font-mono font-bold text-red-300">{item.stop_loss}</p>
+                    {item.stop_loss && <div className="bg-[color:color-mix(in_srgb,var(--cap-down)_8%,white)] border border-[color:var(--cap-line)] rounded-[14px] p-1.5 text-center">
+                      <p className="text-[0.9375rem] text-[color:var(--cap-down)] font-semibold mb-0.5">Stop-loss</p>
+                      <p className="text-[0.9375rem] font-bold text-[color:var(--cap-down)]">{item.stop_loss}</p>
                     </div>}
                   </div>
                 )}
@@ -197,7 +192,7 @@ function AdminWatchlistByMarket({ watchlist }: { watchlist: WeeklyBriefing["watc
           );
         })}
         {displayed.length === 0 && (
-          <p className="text-xs text-muted-foreground text-center py-4 italic">Aucun actif dans cette catégorie.</p>
+          <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)] text-center py-4">Aucun actif dans cette catégorie.</p>
         )}
       </div>
     </Collapsible>
@@ -215,46 +210,45 @@ function BriefingPreview({ briefing }: { briefing: WeeklyBriefing }) {
     <div className="space-y-4">
       {/* Admin note */}
       {briefing.admin_note && (
-        <div className="flex items-start gap-2.5 px-3.5 py-3 bg-amber-500/10 border border-amber-500/25 rounded-xl">
-          <span className="text-base leading-none mt-0.5 shrink-0">📌</span>
+        <div className="flex items-start gap-2.5 px-3.5 py-3 bg-[color:color-mix(in_srgb,var(--cap-amber)_14%,white)] border border-[color:var(--cap-line)] rounded-[18px]">
           <div>
-            <p className="text-[10px] text-amber-400 font-semibold uppercase tracking-wide mb-1">Note de la semaine</p>
-            <p className="text-sm text-foreground/90 leading-relaxed whitespace-pre-wrap">{briefing.admin_note}</p>
+            <p className="text-[0.9375rem] text-[color:var(--cap-amber-ink)] font-semibold mb-1">Note de la semaine</p>
+            <p className="text-[0.9375rem] text-[color:var(--cap-ink)] leading-relaxed whitespace-pre-wrap">{briefing.admin_note}</p>
           </div>
         </div>
       )}
 
       {/* Macro */}
-      <div className={cn("p-4 rounded-xl border", macroMeta.bg)}>
+      <div className={cn("p-4 rounded-[18px] border", macroMeta.bg)}>
         <div className="flex items-center gap-2 mb-2">
           <MacroIcon className={cn("w-4 h-4", macroMeta.color)} />
-          <span className={cn("text-sm font-semibold", macroMeta.color)}>
+          <span className={cn("text-[0.9375rem] font-semibold", macroMeta.color)}>
             Sentiment macro, {macroMeta.label}
           </span>
         </div>
-        <p className="text-sm leading-relaxed font-medium">{briefing.macro?.summary}</p>
+        <p className="text-[0.9375rem] leading-relaxed font-semibold">{briefing.macro?.summary}</p>
         {briefing.macro?.detailed_analysis && (
-          <p className="text-xs text-foreground/60 leading-relaxed mt-2 border-t border-white/10 pt-2">
+          <p className="text-[0.9375rem] text-[color:var(--cap-ink)] leading-relaxed mt-2 border-t border-[color:var(--cap-line)] pt-2">
             {briefing.macro.detailed_analysis}
           </p>
         )}
         <ul className="mt-3 space-y-1">
           {(briefing.macro?.key_points ?? []).map((pt, i) => (
-            <li key={i} className="text-xs text-foreground/70 flex items-start gap-2">
-              <ChevronRight className="w-3 h-3 mt-0.5 shrink-0 text-primary" />
+            <li key={i} className="text-[0.9375rem] text-[color:var(--cap-ink)] flex items-start gap-2">
+              <ChevronRight className="w-5 h-5 mt-0.5 shrink-0 text-[color:var(--cap-ink)]" />
               {pt}
             </li>
           ))}
         </ul>
       </div>
 
-      {/* Markets — analysis only */}
+      {/* Markets, analysis only */}
       <Collapsible title={`Marchés (${briefing.markets?.length ?? 0})`} icon={BarChart2} defaultOpen>
         <div className="flex gap-1.5 flex-wrap mb-3">
           {(briefing.markets ?? []).map((m, i) => (
             <button key={i} onClick={() => setActiveMarket(i)}
-              className={cn("px-2.5 py-1 rounded-lg text-xs font-medium transition-all border",
-                activeMarket === i ? "bg-primary/20 border-primary/40 text-primary" : "bg-white/5 border-white/10 hover:border-white/20"
+              className={cn("px-2.5 py-1 rounded-[14px] text-[0.9375rem] font-semibold transition-all border",
+                activeMarket === i ? "bg-[color:var(--encre)] text-white border-transparent" : "bg-[color:var(--cap-surface-2)] border-[color:var(--cap-line)] hover:border-[color:var(--cap-line)]"
               )}>
               {m.icon} {m.name}
             </button>
@@ -263,44 +257,44 @@ function BriefingPreview({ briefing }: { briefing: WeeklyBriefing }) {
         {briefing.markets?.[activeMarket] && (() => {
           const m = briefing.markets[activeMarket];
           return (
-            <div className="bg-white/5 rounded-xl p-3 space-y-3">
+            <div className="bg-[color:var(--cap-surface-2)] rounded-[18px] p-3 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="font-semibold text-sm">{m.icon} {m.name}</span>
+                <span className="font-semibold text-[0.9375rem]">{m.icon} {m.name}</span>
                 <TrendBadge trend={m.trend} />
               </div>
-              <p className="text-sm text-foreground/80">{m.summary}</p>
+              <p className="text-[0.9375rem] text-[color:var(--cap-ink)]">{m.summary}</p>
               {m.detailed_analysis && (
-                <p className="text-xs text-foreground/60 leading-relaxed border-l-2 border-primary/30 pl-3">{m.detailed_analysis}</p>
+                <p className="text-[0.9375rem] text-[color:var(--cap-ink)] leading-relaxed ">{m.detailed_analysis}</p>
               )}
               <div className="space-y-2">
-                <div className="bg-white/5 rounded-lg p-2.5">
-                  <p className="text-xs text-muted-foreground mb-1 font-medium">Zones clés</p>
+                <div className="bg-[color:var(--cap-surface-2)] rounded-[14px] p-2.5">
+                  <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)] mb-1 font-semibold">Zones clés</p>
                   <KeyZones zones={m.key_zones} />
-                  <p className="text-[10px] text-muted-foreground/50 mt-1.5">🟢 Support = plancher d'achat · 🔴 Résistance = plafond de vente</p>
+                  <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)] mt-1.5">Support = plancher d’achat, Résistance = plafond de vente</p>
                 </div>
-                <div className="bg-red-500/5 border border-red-500/10 rounded-lg p-2.5">
-                  <p className="text-xs text-red-400 mb-0.5 flex items-center gap-1 font-medium">
-                    <AlertTriangle className="w-2.5 h-2.5" /> Risque
+                <div className="bg-[color:color-mix(in_srgb,var(--cap-down)_8%,white)] border border-[color:var(--cap-line)] rounded-[14px] p-2.5">
+                  <p className="text-[0.9375rem] text-[color:var(--cap-down)] mb-0.5 flex items-center gap-1 font-semibold">
+                    <AlertTriangle className="w-5 h-5" /> Risque
                   </p>
-                  <p className="text-xs">{m.risk}</p>
+                  <p className="text-[0.9375rem]">{m.risk}</p>
                 </div>
               </div>
               {m.opportunities && m.opportunities.length > 0 && (
-                <div className="bg-emerald-500/5 border border-emerald-500/10 rounded-lg p-2 space-y-1">
-                  <p className="text-xs text-emerald-400 font-semibold mb-1">Opportunités</p>
+                <div className="bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] border border-[color:var(--cap-line)] rounded-[14px] p-2 space-y-1">
+                  <p className="text-[0.9375rem] text-[color:var(--cap-up)] font-semibold mb-1">Opportunités</p>
                   {m.opportunities.map((op, i) => (
-                    <p key={i} className="text-xs text-foreground/70 flex items-start gap-1.5">
-                      <ArrowRight className="w-3 h-3 mt-0.5 shrink-0 text-emerald-400" />{op}
+                    <p key={i} className="text-[0.9375rem] text-[color:var(--cap-ink)] flex items-start gap-1.5">
+                      <ArrowRight className="w-5 h-5 mt-0.5 shrink-0 text-[color:var(--cap-up)]" />{op}
                     </p>
                   ))}
                 </div>
               )}
               {m.sectors_watch && m.sectors_watch.length > 0 && (
                 <div className="space-y-1">
-                  <p className="text-xs text-muted-foreground font-semibold">Secteurs à surveiller</p>
+                  <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)] font-semibold">Secteurs à surveiller</p>
                   {m.sectors_watch.map((s, i) => (
-                    <p key={i} className="text-xs text-foreground/70 flex items-start gap-1.5">
-                      <ChevronRight className="w-3 h-3 mt-0.5 shrink-0 text-primary/60" />{s}
+                    <p key={i} className="text-[0.9375rem] text-[color:var(--cap-ink)] flex items-start gap-1.5">
+                      <ChevronRight className="w-5 h-5 mt-0.5 shrink-0 text-[color:var(--cap-ink)]" />{s}
                     </p>
                   ))}
                 </div>
@@ -310,29 +304,29 @@ function BriefingPreview({ briefing }: { briefing: WeeklyBriefing }) {
         })()}
       </Collapsible>
 
-      {/* Watchlist — separate section with market tabs */}
+      {/* Watchlist, separate section with market tabs */}
       <AdminWatchlistByMarket watchlist={briefing.watchlist ?? []} />
 
       {/* Events */}
       <Collapsible title={`Événements (${briefing.events?.length ?? 0})`} icon={Calendar}>
         <div>
           {(briefing.events ?? []).map((ev, i) => (
-            <div key={i} className="flex items-start gap-3 py-2 border-b border-white/5 last:border-0">
+            <div key={i} className="flex items-start gap-3 py-2 border-b border-[color:var(--cap-line)] last:border-0">
               <div className={cn("w-2 h-2 rounded-full mt-1.5 shrink-0",
                 ev.importance === "high" ? "bg-red-400" : ev.importance === "medium" ? "bg-yellow-400" : "bg-emerald-400"
               )} />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs text-muted-foreground">{ev.country} {ev.day}</span>
-                  <span className="text-xs bg-white/5 px-1.5 py-0.5 rounded font-mono">{ev.time}</span>
+                  <span className="text-[0.9375rem] text-[color:var(--cap-ink-3)]">{ev.country} {ev.day}</span>
+                  <span className="text-[0.9375rem] bg-[color:var(--cap-surface-2)] px-1.5 py-0.5 rounded font-mono">{ev.time}</span>
                 </div>
-                <p className="text-sm font-medium mt-0.5">{ev.event}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{ev.impact}</p>
+                <p className="text-[0.9375rem] font-semibold mt-0.5">{ev.event}</p>
+                <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)] mt-0.5">{ev.impact}</p>
               </div>
-              <span className={cn("text-xs px-1.5 py-0.5 rounded shrink-0",
-                ev.importance === "high"   ? "bg-red-500/10 text-red-400" :
-                ev.importance === "medium" ? "bg-yellow-500/10 text-yellow-400" :
-                "bg-emerald-500/10 text-emerald-400"
+              <span className={cn("text-[0.9375rem] px-1.5 py-0.5 rounded shrink-0",
+                ev.importance === "high"   ? "bg-[color:color-mix(in_srgb,var(--cap-down)_8%,white)] text-[color:var(--cap-down)]" :
+                ev.importance === "medium" ? "bg-[color:color-mix(in_srgb,var(--cap-amber)_14%,white)] text-[color:var(--cap-amber-ink)]" :
+                "bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] text-[color:var(--cap-up)]"
               )}>
                 {ev.importance === "high" ? "Élevé" : ev.importance === "medium" ? "Moyen" : "Faible"}
               </span>
@@ -348,39 +342,39 @@ function BriefingPreview({ briefing }: { briefing: WeeklyBriefing }) {
             {briefing.trading_ideas.map((idea, i) => {
               const meta = TREND[idea.direction] ?? TREND.neutral;
               return (
-                <div key={i} className={cn("rounded-xl p-3 space-y-2.5 border", meta.bg)}>
+                <div key={i} className={cn("rounded-[18px] p-3 space-y-2.5 border", meta.bg)}>
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-semibold text-sm">{idea.title}</p>
+                      <p className="font-semibold text-[0.9375rem]">{idea.title}</p>
                       <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className={cn("text-xs font-mono font-bold px-1.5 py-0.5 rounded border", meta.bg, meta.color)}>
+                        <span className={cn("text-[0.9375rem] font-bold px-1.5 py-0.5 rounded border", meta.bg, meta.color)}>
                           {idea.symbol}
                         </span>
                         {idea.timeframe && (
-                          <span className="text-[10px] text-muted-foreground bg-white/5 px-1.5 py-0.5 rounded capitalize">{idea.timeframe}</span>
+                          <span className="text-[0.9375rem] text-[color:var(--cap-ink-3)] bg-[color:var(--cap-surface-2)] px-1.5 py-0.5 rounded capitalize">{idea.timeframe}</span>
                         )}
                       </div>
                     </div>
-                    <span className={cn("text-xs font-semibold shrink-0", meta.color)}>R/R {idea.rr}</span>
+                    <span className={cn("text-[0.9375rem] font-semibold shrink-0", meta.color)}>R/R {idea.rr}</span>
                   </div>
-                  <p className="text-xs text-foreground/70 leading-relaxed">{idea.setup}</p>
+                  <p className="text-[0.9375rem] text-[color:var(--cap-ink)] leading-relaxed">{idea.setup}</p>
                   <div className="grid grid-cols-3 gap-1.5">
-                    <div className="bg-black/20 rounded-lg p-1.5 text-center">
-                      <p className="text-[9px] text-primary/80 font-semibold uppercase mb-0.5">Entrée</p>
-                      <p className="text-[10px] font-mono text-primary break-all">{idea.entry}</p>
+                    <div className="bg-black/20 rounded-[14px] p-1.5 text-center">
+                      <p className="text-[0.9375rem] text-[color:var(--cap-ink)] font-semibold mb-0.5">Entrée</p>
+                      <p className="text-[0.9375rem] text-[color:var(--cap-ink)] break-all">{idea.entry}</p>
                     </div>
-                    <div className="bg-black/20 rounded-lg p-1.5 text-center">
-                      <p className="text-[9px] text-emerald-400/80 font-semibold uppercase mb-0.5">Cible</p>
-                      <p className="text-[10px] font-mono text-emerald-300 break-all">{idea.target}</p>
+                    <div className="bg-black/20 rounded-[14px] p-1.5 text-center">
+                      <p className="text-[0.9375rem] text-[color:var(--cap-up)] font-semibold mb-0.5">Cible</p>
+                      <p className="text-[0.9375rem] text-[color:var(--cap-up)] break-all">{idea.target}</p>
                     </div>
-                    <div className="bg-black/20 rounded-lg p-1.5 text-center">
-                      <p className="text-[9px] text-red-400/80 font-semibold uppercase mb-0.5">Stop</p>
-                      <p className="text-[10px] font-mono text-red-300 break-all">{idea.stop}</p>
+                    <div className="bg-black/20 rounded-[14px] p-1.5 text-center">
+                      <p className="text-[0.9375rem] text-[color:var(--cap-down)] font-semibold mb-0.5">Stop</p>
+                      <p className="text-[0.9375rem] text-[color:var(--cap-down)] break-all">{idea.stop}</p>
                     </div>
                   </div>
                   {idea.conditions && (
-                    <p className="text-[10px] text-muted-foreground flex items-start gap-1.5 border-t border-white/5 pt-2">
-                      <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0 text-yellow-400" />
+                    <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)] flex items-start gap-1.5 border-t border-[color:var(--cap-line)] pt-2">
+                      <AlertTriangle className="w-5 h-5 mt-0.5 shrink-0 text-[color:var(--cap-amber-ink)]" />
                       {idea.conditions}
                     </p>
                   )}
@@ -396,34 +390,34 @@ function BriefingPreview({ briefing }: { briefing: WeeklyBriefing }) {
         <Collapsible title="Conseil de la semaine" icon={BookOpen}>
           <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-yellow-500/10 flex items-center justify-center shrink-0">
-                <Lightbulb className="w-4 h-4 text-yellow-400" />
+              <div className="w-8 h-8 rounded-[18px] bg-[color:color-mix(in_srgb,var(--cap-amber)_14%,white)] flex items-center justify-center shrink-0">
+                <Lightbulb className="w-4 h-4 text-[color:var(--cap-amber-ink)]" />
               </div>
-              <p className="font-semibold text-sm text-yellow-400">{briefing.educational_tip.concept}</p>
+              <p className="font-semibold text-[0.9375rem] text-[color:var(--cap-amber-ink)]">{briefing.educational_tip.concept}</p>
             </div>
-            <p className="text-xs text-foreground/70 leading-relaxed">{briefing.educational_tip.explanation}</p>
-            <div className="bg-white/5 rounded-lg p-3 border border-white/10">
-              <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wide mb-1">Exemple concret</p>
-              <p className="text-xs text-foreground/70 leading-relaxed">{briefing.educational_tip.example}</p>
+            <p className="text-[0.9375rem] text-[color:var(--cap-ink)] leading-relaxed">{briefing.educational_tip.explanation}</p>
+            <div className="bg-[color:var(--cap-surface-2)] rounded-[14px] p-3 border border-[color:var(--cap-line)]">
+              <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)] font-semibold mb-1">Exemple concret</p>
+              <p className="text-[0.9375rem] text-[color:var(--cap-ink)] leading-relaxed">{briefing.educational_tip.example}</p>
             </div>
-            <div className="bg-yellow-500/8 border border-yellow-500/20 rounded-lg p-3">
-              <p className="text-[10px] text-yellow-400/80 font-semibold uppercase tracking-wide mb-1">À retenir</p>
-              <p className="text-xs text-foreground/80 font-medium">{briefing.educational_tip.takeaway}</p>
+            <div className="bg-[color:color-mix(in_srgb,var(--cap-amber)_14%,white)] border border-[color:var(--cap-line)] rounded-[14px] p-3">
+              <p className="text-[0.9375rem] text-[color:var(--cap-amber-ink)] font-semibold mb-1">À retenir</p>
+              <p className="text-[0.9375rem] text-[color:var(--cap-ink)] font-semibold">{briefing.educational_tip.takeaway}</p>
             </div>
           </div>
         </Collapsible>
       )}
 
       {/* Conclusion */}
-      <div className="p-4 bg-primary/5 border border-primary/20 rounded-xl">
-        <p className="text-xs text-primary font-semibold mb-1.5 flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5" /> Conclusion stratégique
+      <div className="p-4 bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[18px]">
+        <p className="text-[0.9375rem] text-[color:var(--cap-ink)] font-semibold mb-1.5 flex items-center gap-1.5">
+          <Sparkles className="w-5 h-5" /> Conclusion stratégique
         </p>
-        <p className="text-sm leading-relaxed text-foreground/80">{briefing.conclusion}</p>
+        <p className="text-[0.9375rem] leading-relaxed text-[color:var(--cap-ink)]">{briefing.conclusion}</p>
       </div>
 
-      <p className="text-xs text-muted-foreground text-center">
-        ⚠️ Informations à titre éducatif uniquement. Pas de conseil en investissement.
+      <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)] text-center">
+        Informations à titre éducatif uniquement. Pas de conseil en investissement.
       </p>
     </div>
   );
@@ -473,7 +467,7 @@ export default function AdminWeeklyPrepPage() {
         return;
       } catch (adminErr: any) {
         if (adminErr?.status === 403) { router.push("/admin"); return; }
-        // Endpoint not deployed yet — fallback
+        // Endpoint not deployed yet, fallback
       }
 
       // Fallback: status only, do NOT auto-generate via get()
@@ -485,7 +479,7 @@ export default function AdminWeeklyPrepPage() {
         const briefingData = await weeklyPrepAPI.get();
         applyBasic(briefingData.briefing, statusData);
       } catch {
-        // No cache this week — user can click Régénérer to create one
+        // No cache this week, user can click Régénérer to create one
       }
     } catch (e: any) {
       if (e?.status === 403) {
@@ -610,42 +604,35 @@ export default function AdminWeeklyPrepPage() {
 
   if (loading) return (
     <div className="flex items-center justify-center min-h-[50vh]">
-      <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <Loader2 className="w-8 h-8 animate-spin text-[color:var(--cap-ink)]" />
     </div>
   );
 
   return (
+    <><Bande titre="Préparation de la semaine" />
     <div className="min-h-screen p-4 md:p-6 space-y-6">
       {/* Header */}
       <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="glass-card p-5 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none" />
         <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <h1 className="text-2xl font-bold flex items-center gap-2">
-              <Sparkles className="w-6 h-6 text-primary" />
-              Préparation de Semaine
-              <span className="text-xs font-normal px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 ml-1">
-                ADMIN ONLY
-              </span>
-            </h1>
-            <div className="flex items-center gap-3 flex-wrap text-sm text-muted-foreground">
+            <div className="flex items-center gap-3 flex-wrap text-[0.9375rem] text-[color:var(--cap-ink-3)]">
               {meta && (
                 <>
                   <span className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" />
+                    <Clock className="w-5 h-5" />
                     {meta.week_key}
                   </span>
                   <span className={cn(
-                    "flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-semibold",
+                    "flex items-center gap-1 px-2 py-0.5 rounded-full border text-[0.9375rem] font-semibold",
                     meta.visible
-                      ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/25"
-                      : "bg-white/5 text-muted-foreground border-white/10"
+                      ? "bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] text-[color:var(--cap-up)] border-[color:var(--cap-line)]"
+                      : "bg-[color:var(--cap-surface-2)] text-[color:var(--cap-ink-3)] border-[color:var(--cap-line)]"
                   )}>
-                    <Globe className="w-3 h-3" />
+                    <Globe className="w-5 h-5" />
                     {meta.visible ? "Visible utilisateurs" : "Masqué (hors fenêtre)"}
                   </span>
                   {meta.cached && (
-                    <span className="text-xs text-muted-foreground/60">
+                    <span className="text-[0.9375rem] text-[color:var(--cap-ink-3)]">
                       Généré le {new Date(meta.generated_at).toLocaleString("fr-FR")}
                     </span>
                   )}
@@ -659,12 +646,12 @@ export default function AdminWeeklyPrepPage() {
               onClick={handleToggleSkip}
               disabled={skipToggling}
               className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all border disabled:opacity-50",
+                "flex items-center gap-2 px-4 py-2 rounded-[14px] text-[0.9375rem] font-semibold transition-all border disabled:opacity-50",
                 skipSend
-                  ? "bg-red-500/15 text-red-400 border-red-500/30 hover:bg-red-500/25"
-                  : "bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25"
+                  ? "bg-[color:color-mix(in_srgb,var(--cap-down)_8%,white)] text-[color:var(--cap-down)] border-[color:var(--cap-line)] hover:bg-[color:color-mix(in_srgb,var(--cap-down)_8%,white)]"
+                  : "bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] text-[color:var(--cap-up)] border-[color:var(--cap-line)] hover:bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)]"
               )}
-              title={skipSend ? "Réactiver l'envoi automatique du dimanche" : "Désactiver l'envoi automatique de cette semaine"}
+              title={skipSend ? "Réactiver l’envoi automatique du dimanche" : "Désactiver l’envoi automatique de cette semaine"}
             >
               {skipToggling
                 ? <Loader2 className="w-4 h-4 animate-spin" />
@@ -676,7 +663,7 @@ export default function AdminWeeklyPrepPage() {
             <button
               onClick={handleRegenerate}
               disabled={regenerating}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-sm transition-colors disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 rounded-[14px] bg-[color:var(--cap-surface-2)] hover:bg-[color:var(--cap-surface-2)] text-[0.9375rem] transition-colors disabled:opacity-50"
             >
               <RefreshCw className={cn("w-4 h-4", regenerating && "animate-spin")} />
               Régénérer IA
@@ -689,10 +676,10 @@ export default function AdminWeeklyPrepPage() {
                   onClick={handleSaveDraft}
                   disabled={!!jsonError}
                   className={cn(
-                    "flex items-center gap-2 px-4 py-2 rounded-lg text-sm transition-all disabled:opacity-50 border",
+                    "flex items-center gap-2 px-4 py-2 rounded-[14px] text-[0.9375rem] transition-all disabled:opacity-50 border",
                     draftSaved
-                      ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                      : "bg-white/5 hover:bg-white/10 text-foreground border-white/10"
+                      ? "bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] text-[color:var(--cap-up)] border-[color:var(--cap-line)]"
+                      : "bg-[color:var(--cap-surface-2)] hover:bg-[color:var(--cap-surface-2)] text-[color:var(--cap-ink)] border-[color:var(--cap-line)]"
                   )}
                 >
                   {draftSaved ? <CheckCircle className="w-4 h-4" /> : <Save className="w-4 h-4" />}
@@ -704,10 +691,10 @@ export default function AdminWeeklyPrepPage() {
                   onClick={handlePublish}
                   disabled={publishing || !!jsonError}
                   className={cn(
-                    "flex items-center gap-2 px-4 py-2 rounded-lg font-semibold text-sm transition-all disabled:opacity-50",
+                    "flex items-center gap-2 px-4 py-2 rounded-[14px] font-semibold text-[0.9375rem] transition-all disabled:opacity-50",
                     publishOk
-                      ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
-                      : "bg-primary text-white hover:bg-primary/90"
+                      ? "bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] text-[color:var(--cap-up)] border border-[color:var(--cap-line)]"
+                      : "bg-primary text-white hover:bg-[color:var(--cap-surface-2)]"
                   )}
                 >
                   {publishing ? <Loader2 className="w-4 h-4 animate-spin" /> : publishOk ? <CheckCircle className="w-4 h-4" /> : <Upload className="w-4 h-4" />}
@@ -721,7 +708,7 @@ export default function AdminWeeklyPrepPage() {
 
       {/* Error */}
       {error && (
-        <div className="flex items-center gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm">
+        <div className="flex items-center gap-2 p-3 rounded-[18px] bg-[color:color-mix(in_srgb,var(--cap-down)_8%,white)] border border-[color:var(--cap-line)] text-[color:var(--cap-down)] text-[0.9375rem]">
           <AlertTriangle className="w-4 h-4 flex-shrink-0" />
           {error}
         </div>
@@ -729,13 +716,13 @@ export default function AdminWeeklyPrepPage() {
 
       {/* Visibility info */}
       {meta && !meta.visible && (
-        <div className="flex items-start gap-3 p-4 rounded-xl bg-yellow-500/8 border border-yellow-500/20 text-sm">
-          <Shield className="w-4 h-4 text-yellow-400 flex-shrink-0 mt-0.5" />
+        <div className="flex items-start gap-3 p-4 rounded-[18px] bg-[color:color-mix(in_srgb,var(--cap-amber)_14%,white)] border border-[color:var(--cap-line)] text-[0.9375rem]">
+          <Shield className="w-4 h-4 text-[color:var(--cap-amber-ink)] flex-shrink-0 mt-0.5" />
           <div>
-            <p className="font-semibold text-yellow-400">Contenu non visible pour les utilisateurs</p>
-            <p className="text-muted-foreground text-xs mt-0.5">
-              Le widget s'affiche uniquement du dimanche 13h00 UTC au lundi 14h30 UTC.
-              Tu peux prévisualiser et modifier ici à tout moment.
+            <p className="font-semibold text-[color:var(--cap-amber-ink)]">Contenu non visible pour les utilisateurs</p>
+            <p className="text-[color:var(--cap-ink-3)] text-[0.9375rem] mt-0.5">
+              Le widget s’affiche uniquement du dimanche 13h00 UTC au lundi 14h30 UTC.
+              Vous pouvez prévisualiser et modifier ici à tout moment.
             </p>
           </div>
         </div>
@@ -745,10 +732,9 @@ export default function AdminWeeklyPrepPage() {
       {briefing && (
         <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="glass-card p-4 space-y-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <p className="text-sm font-semibold flex items-center gap-2">
-              <span className="text-base">📌</span>
+            <p className="text-[0.9375rem] font-semibold flex flex-wrap items-center gap-2">
               Note de la semaine
-              <span className="text-[10px] font-normal text-muted-foreground bg-white/5 px-2 py-0.5 rounded-full border border-white/10">
+              <span className="text-[0.9375rem] font-normal text-[color:var(--cap-ink-3)] bg-[color:var(--cap-surface-2)] px-2 py-0.5 rounded-full border border-[color:var(--cap-line)]">
                 visible par tous les utilisateurs
               </span>
             </p>
@@ -758,38 +744,38 @@ export default function AdminWeeklyPrepPage() {
               onClick={handleSaveNote}
               disabled={noteSaving}
               className={cn(
-                "flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all disabled:opacity-50",
+                "flex items-center gap-2 px-3 py-1.5 rounded-[14px] text-[0.9375rem] font-semibold transition-all disabled:opacity-50",
                 noteSaved
-                  ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
-                  : "bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500/25"
+                  ? "bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] text-[color:var(--cap-up)] border border-[color:var(--cap-line)]"
+                  : "bg-[color:color-mix(in_srgb,var(--cap-amber)_14%,white)] text-[color:var(--cap-amber-ink)] border border-[color:var(--cap-line)] hover:bg-[color:color-mix(in_srgb,var(--cap-amber)_14%,white)]"
               )}
             >
-              {noteSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : noteSaved ? <CheckCircle className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
+              {noteSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : noteSaved ? <CheckCircle className="w-5 h-5" /> : <Save className="w-5 h-5" />}
               {noteSaved ? "Sauvegardée !" : "Sauvegarder la note"}
             </motion.button>
           </div>
           <textarea
             value={noteText}
             onChange={e => setNoteText(e.target.value)}
-            placeholder="Écris ici ta note personnelle pour la semaine... Elle s'affichera en haut du widget pour tous les utilisateurs."
+            placeholder="Votre note pour la semaine. Elle s’affichera en haut de l’encart pour tous les utilisateurs."
             maxLength={600}
             rows={3}
-            className="w-full bg-amber-500/5 border border-amber-500/20 rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus:border-amber-500/40 resize-none leading-relaxed"
+            className="w-full bg-[color:color-mix(in_srgb,var(--cap-amber)_14%,white)] border border-[color:var(--cap-line)] rounded-[14px] px-3 py-2.5 text-[0.9375rem] text-[color:var(--cap-ink)] placeholder:text-[color:var(--cap-ink-3)] focus:outline-none focus:border-[color:var(--cap-line)] resize-none leading-relaxed"
           />
-          <div className="flex items-center justify-between text-[10px] text-muted-foreground/50">
+          <div className="flex items-center justify-between text-[0.9375rem] text-[color:var(--cap-ink-3)]">
             <span>{noteText.length}/600 caractères</span>
-            {!noteText && <span>Laisse vide pour ne rien afficher</span>}
+            {!noteText && <span>Laissez vide pour ne rien afficher</span>}
           </div>
         </motion.div>
       )}
 
       {/* Tabs */}
-      <div className="flex gap-2 bg-white/5 rounded-xl p-1 w-fit">
+      <div className="flex gap-2 bg-[color:var(--cap-surface-2)] rounded-[18px] p-1 w-fit">
         <button
           onClick={() => setTab("preview")}
           className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all",
-            tab === "preview" ? "bg-primary text-white shadow-glow-sm" : "text-muted-foreground hover:text-foreground"
+            "flex items-center gap-2 px-4 py-2 rounded-[14px] text-[0.9375rem] font-semibold transition-all",
+            tab === "preview" ? "bg-primary text-white shadow-glow-sm" : "text-[color:var(--cap-ink-3)] hover:text-[color:var(--cap-ink)]"
           )}
         >
           <Eye className="w-4 h-4" />
@@ -798,8 +784,8 @@ export default function AdminWeeklyPrepPage() {
         <button
           onClick={() => setTab("edit")}
           className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all",
-            tab === "edit" ? "bg-primary text-white shadow-glow-sm" : "text-muted-foreground hover:text-foreground"
+            "flex items-center gap-2 px-4 py-2 rounded-[14px] text-[0.9375rem] font-semibold transition-all",
+            tab === "edit" ? "bg-primary text-white shadow-glow-sm" : "text-[color:var(--cap-ink-3)] hover:text-[color:var(--cap-ink)]"
           )}
         >
           <Code2 className="w-4 h-4" />
@@ -819,23 +805,23 @@ export default function AdminWeeklyPrepPage() {
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
           <div className="glass-card p-4 space-y-2">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <p className="text-sm font-semibold flex items-center gap-2">
-                <Code2 className="w-4 h-4 text-primary" />
+              <p className="text-[0.9375rem] font-semibold flex items-center gap-2">
+                <Code2 className="w-4 h-4 text-[color:var(--cap-ink)]" />
                 Édition JSON du briefing
               </p>
               <div className="flex items-center gap-2">
                 {jsonError ? (
-                  <span className="text-xs text-red-400 flex items-center gap-1">
-                    <AlertTriangle className="w-3 h-3" /> {jsonError}
+                  <span className="text-[0.9375rem] text-[color:var(--cap-down)] flex items-center gap-1">
+                    <AlertTriangle className="w-5 h-5" /> {jsonError}
                   </span>
                 ) : (
-                  <span className="text-xs text-emerald-400 flex items-center gap-1">
-                    <CheckCircle className="w-3 h-3" /> JSON valide
+                  <span className="text-[0.9375rem] text-[color:var(--cap-up)] flex items-center gap-1">
+                    <CheckCircle className="w-5 h-5" /> JSON valide
                   </span>
                 )}
                 <button
                   onClick={() => briefing && setJsonText(JSON.stringify(briefing, null, 2))}
-                  className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                  className="text-[0.9375rem] text-[color:var(--cap-ink-3)] hover:text-[color:var(--cap-ink)] transition-colors"
                 >
                   ↺ Réinitialiser
                 </button>
@@ -845,17 +831,17 @@ export default function AdminWeeklyPrepPage() {
               value={jsonText}
               onChange={(e) => handleJsonChange(e.target.value)}
               className={cn(
-                "w-full bg-white/5 border rounded-lg px-3 py-3 text-xs font-mono resize-none focus:outline-none text-foreground leading-relaxed",
-                jsonError ? "border-red-500/40 focus:border-red-500/60" : "border-white/10 focus:border-primary"
+                "w-full bg-[color:var(--cap-surface-2)] border rounded-[14px] px-3 py-3 text-[0.9375rem] resize-none focus:outline-none text-[color:var(--cap-ink)] leading-relaxed",
+                jsonError ? "border-[color:var(--cap-line)] focus:border-[color:var(--cap-line)]" : "border-[color:var(--cap-line)] focus:border-primary"
               )}
               rows={32}
               spellCheck={false}
             />
-            <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-              <span>{jsonText.split("\n").length} lignes · {jsonText.length} caractères</span>
+            <div className="flex items-center justify-between text-[0.9375rem] text-[color:var(--cap-ink-3)]">
+              <span>{jsonText.split("\n").length} lignes, {jsonText.length} caractères</span>
               <span className="flex items-center gap-1">
-                <Zap className="w-3 h-3 text-yellow-500" />
-                Brouillon = local uniquement · Publier = sauvegarde en base
+                <Zap className="w-5 h-5 text-[color:var(--cap-amber-ink)]" />
+                Brouillon = local uniquement, Publier = sauvegarde en base
               </span>
             </div>
           </div>
@@ -868,10 +854,10 @@ export default function AdminWeeklyPrepPage() {
               onClick={handleSaveDraft}
               disabled={!!jsonError}
               className={cn(
-                "flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm transition-all disabled:opacity-50 border",
+                "flex items-center gap-2 px-5 py-2.5 rounded-[14px] text-[0.9375rem] transition-all disabled:opacity-50 border",
                 draftSaved
-                  ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                  : "bg-white/5 hover:bg-white/10 text-foreground border-white/10"
+                  ? "bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] text-[color:var(--cap-up)] border-[color:var(--cap-line)]"
+                  : "bg-[color:var(--cap-surface-2)] hover:bg-[color:var(--cap-surface-2)] text-[color:var(--cap-ink)] border-[color:var(--cap-line)]"
               )}
             >
               {draftSaved ? <CheckCircle className="w-4 h-4" /> : <Save className="w-4 h-4" />}
@@ -883,10 +869,10 @@ export default function AdminWeeklyPrepPage() {
               onClick={handlePublish}
               disabled={publishing || !!jsonError}
               className={cn(
-                "flex items-center gap-2 px-5 py-2.5 rounded-lg font-semibold text-sm transition-all disabled:opacity-50",
+                "flex items-center gap-2 px-5 py-2.5 rounded-[14px] font-semibold text-[0.9375rem] transition-all disabled:opacity-50",
                 publishOk
-                  ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
-                  : "bg-primary text-white hover:bg-primary/90"
+                  ? "bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] text-[color:var(--cap-up)] border border-[color:var(--cap-line)]"
+                  : "bg-primary text-white hover:bg-[color:var(--cap-surface-2)]"
               )}
             >
               {publishing ? <Loader2 className="w-4 h-4 animate-spin" /> : publishOk ? <CheckCircle className="w-4 h-4" /> : <Upload className="w-4 h-4" />}
@@ -899,15 +885,15 @@ export default function AdminWeeklyPrepPage() {
       {/* Empty */}
       {!briefing && !loading && !error && (
         <div className="glass-card p-12 text-center space-y-4">
-          <Sparkles className="w-12 h-12 text-primary/40 mx-auto" />
+          <Sparkles className="w-12 h-12 text-[color:var(--cap-ink)] mx-auto" />
           <div>
             <p className="font-semibold text-lg">Aucun briefing pour cette semaine</p>
-            <p className="text-muted-foreground text-sm mt-2">
-              Clique sur <strong>Régénérer IA</strong> pour créer le briefing de la semaine.
+            <p className="text-[color:var(--cap-ink-3)] text-[0.9375rem] mt-2">
+              Cliquez sur <strong>Régénérer IA</strong> pour créer le briefing de la semaine.
             </p>
           </div>
         </div>
       )}
-    </div>
+    </div></>
   );
 }

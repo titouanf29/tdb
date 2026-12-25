@@ -17,9 +17,7 @@ export function BoutonLire({ children, onClick, disabled, type = "button" }: {
 }) {
   return (
     <button type={type} onClick={onClick} disabled={disabled}
-      className="inline-flex min-h-11 items-center gap-2 rounded-[10px] px-4 text-[0.95rem] font-semibold disabled:opacity-40"
-      style={{ backgroundColor: "var(--cap-ink)", color: "var(--cap-on-inverse)" }}>
-      <span aria-hidden className="h-1.5 w-1.5 flex-none rounded-full" style={{ backgroundColor: "var(--cap-ambre)" }} />
+      data-btn="primary" data-taille="sm">
       {children}
     </button>
   );
@@ -64,9 +62,9 @@ export function ChoixLire<T extends string | number>({ options, valeur, onChange
         const e = etat?.(o.v) ?? null;
         const couleur = e === "juste" ? "var(--cap-up)" : e === "faux" ? "var(--cap-down)" : choisi ? "var(--cap-ink)" : "var(--cap-ink-2)";
         return (
-          <button key={String(o.v)} type="button" role="radio" aria-checked={choisi} disabled={desactive}
+          <button key={String(o.v)} type="button" role="radio" aria-checked={choisi} disabled={desactive} data-etat={e || undefined}
             onClick={() => onChange(o.v)}
-            className="relative min-h-11 rounded-[8px] px-3 text-[0.95rem] transition-colors hover:bg-[color:var(--cap-surface-2)] disabled:cursor-default disabled:hover:bg-transparent"
+            className="relative min-h-11 rounded-[14px] px-3 text-[0.95rem] transition-colors hover:bg-[color:var(--cap-surface-2)] disabled:cursor-default disabled:hover:bg-transparent"
             style={{ color: couleur, fontWeight: choisi || e ? 650 : 500 }}>
             {o.texte}
             <span aria-hidden className="absolute bottom-1 left-3 right-3 h-[2px] rounded-full transition-opacity"

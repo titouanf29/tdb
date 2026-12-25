@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { FileText, AlertTriangle } from "lucide-react";
-import { LegalNav, LegalSectionTitle, InfoBox, Dl } from "@/components/legal/LegalNav";
+import { Lien } from "@/components/design-system";
+import { AlertTriangle } from "lucide-react";
+import { LegalEntete, LegalSommaire, LegalSectionTitle, InfoBox, Dl } from "@/components/legal/LegalNav";
 import { VERSION_CGU } from "@/lib/legal";
 import { lireEditeur } from "@/lib/legal-serveur";
 
 export const metadata = {
-  title: "Conditions Générales d'Utilisation, CaptenTDB",
+  title: { absolute: "Conditions Générales d'Utilisation, CaptenTDB" },
   description: "CGU de CaptenTDB, Conditions générales d'utilisation de la plateforme éducative de paper trading.",
 };
 
@@ -35,29 +36,14 @@ export default async function CguPage() {
   const e = await lireEditeur();
   const OFFRE_PAYANTE_OUVERTE = e.offre_ouverte;
   return (
-    <div className="cap-legal space-y-6">
-      <LegalNav current="/cgu" />
-
-      {/* Header */}
-      <div className="glass-card p-8 space-y-4">
-        <div className="flex items-start gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-primary/20 flex items-center justify-center shrink-0">
-            <FileText className="w-7 h-7 text-primary" />
-          </div>
-          <div className="flex-1">
-            <div className="flex flex-wrap gap-2 mb-2">
-              <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-semibold">Droit français</span>
-              <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-semibold">Dir. 2011/83/UE</span>
-              <span className="px-2 py-0.5 rounded-md bg-white/10 text-muted-foreground text-xs">Version {VERSION_CGU}</span>
-              <span className="px-2 py-0.5 rounded-md bg-white/10 text-muted-foreground text-xs">Mai 2026</span>
-            </div>
-            <h1 className="text-2xl font-bold">Conditions Générales d'Utilisation</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              En utilisant CaptenTDB, vous acceptez pleinement et sans réserve les présentes CGU.
-            </p>
-          </div>
-        </div>
-      </div>
+    <>
+      <LegalEntete
+        current="/cgu"
+        titre={<>Conditions Générales d'Utilisation</>}
+        sous={<>En utilisant CaptenTDB, vous acceptez pleinement et sans réserve les présentes CGU.</>}
+        marques={[<>Droit français</>, <>Dir. 2011/83/UE</>, <>Version {VERSION_CGU}</>, <>Mai 2026</>]}
+      />
+      <div className="cap-legal page-legale">
 
       {/* Avertissement AMF.
           Il était écrit en `text-yellow-300/80`, hérité du thème sombre : sur
@@ -80,19 +66,7 @@ export default async function CguPage() {
       </InfoBox>
 
       {/* TOC */}
-      <div className="glass-card p-5">
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Sommaire, {TOC.length} articles</p>
-        <ol className="grid grid-cols-1 sm:grid-cols-2 gap-1">
-          {TOC.map(({ id, label }, i) => (
-            <li key={id}>
-              <a href={`#${id}`} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors py-0.5">
-                <span className="text-primary/50 text-xs w-5 text-right shrink-0">{i + 1}.</span>
-                {label}
-              </a>
-            </li>
-          ))}
-        </ol>
-      </div>
+      <LegalSommaire titre={<>Sommaire, {TOC.length} articles</>} toc={TOC} />
 
       <div className="space-y-5 text-sm leading-relaxed">
 
@@ -359,8 +333,9 @@ export default async function CguPage() {
         <span>·</span>
         <Link href="/politique-de-confidentialite" className="hover:text-primary hover:underline">Politique de confidentialité</Link>
         <span>·</span>
-        <Link href="/" className="hover:text-primary hover:underline">Retour à l'accueil</Link>
+        <Lien href="/">Retour à l'accueil</Lien>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

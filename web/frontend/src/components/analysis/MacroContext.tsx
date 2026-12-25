@@ -61,17 +61,17 @@ export function MacroContext({ symbol }: { symbol: string }) {
               <ul className="space-y-1.5">
                 {d.prochaines.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-3">
-                    <Link href={`/macro?e=${p.id}`} className="inline-flex min-h-[32px] items-center text-[0.88rem] hover:underline" style={{ color: "var(--cap-ink)" }}>
+                    <Link href={`/macro?e=${p.id}`} className="inline-flex min-h-[32px] items-center text-[0.9375rem] hover:underline" style={{ color: "var(--cap-ink)" }}>
                       {p.titre}
                     </Link>
-                    <Text size="caption" as="span">{p.date_longue.charAt(0).toUpperCase() + p.date_longue.slice(1)} · {p.heure}</Text>
+                    <Text size="caption" as="span">{p.date_longue.charAt(0).toUpperCase() + p.date_longue.slice(1)}, {p.heure}</Text>
                   </li>
                 ))}
               </ul>
             </div>
           )}
-          <Link href="/macro" className="mt-4 inline-block text-[0.82rem] underline underline-offset-2" style={{ color: "var(--cap-ocean)" }}>
-            Tout l&apos;agenda macro
+          <Link href="/macro" className="cap-lien mt-3 inline-flex min-h-[44px] items-center">
+            Tout l’agenda macro
           </Link>
       </>
     </Panel>
@@ -84,12 +84,12 @@ function Sensibilite({ banque, x }: { banque: "FED" | "BCE"; x: ImpactMacro }) {
   const m = x.mesure;
   const fiable = x.source === "mesure";
   return (
-    <div className="rounded-[12px] p-3.5" style={{ boxShadow: "inset 0 0 0 1px var(--cap-line)" }}>
+    <div className="rounded-[18px] p-3.5" style={{ backgroundColor: "var(--cap-surface-2)" }}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <Text size="small" tone="ink" className="font-medium" as="span">{qui} plus ferme qu&apos;attendu</Text>
+        <Text size="small" tone="ink" className="font-medium" as="span">{qui} plus ferme qu’attendu</Text>
         <Text size="caption" as="span" tone={s > 0 ? "up" : s < 0 ? "down" : "faint"}>
-          {s > 0 ? "plutôt favorable ↑" : s < 0 ? "plutôt défavorable ↓" : "pas d'effet net"}
-          {fiable ? " · mesuré" : x.conforte ? " · conforté" : s ? " · mécanisme" : ""}
+          {s > 0 ? "plutôt favorable ↑" : s < 0 ? "plutôt défavorable ↓" : "pas d’effet net"}
+          {fiable ? ", mesuré" : x.conforte ? ", conforté" : s ? ", mécanisme" : ""}
         </Text>
       </div>
       <Text size="caption" className="mt-1">{x.phrase}</Text>

@@ -25,7 +25,7 @@ export function Retention() {
   const [erreur, setErreur] = useState(false);
   useEffect(() => { adminAPI.retention().then(setD).catch(() => setErreur(true)); }, []);
 
-  if (erreur) return <Panel><EmptyState title="Chiffres indisponibles" description="Le calcul n'a pas abouti. Réessayez dans un instant." /></Panel>;
+  if (erreur) return <Panel><EmptyState title="Chiffres indisponibles" description="Le calcul n’a pas abouti. Réessayez dans un instant." /></Panel>;
   if (!d) return <Panel><Text size="small">Calcul en cours…</Text></Panel>;
   if (!d.chemin.inscrits) return (
     <Panel><EmptyState title="Pas encore de chiffres" description="Ils arriveront avec les premières inscriptions." /></Panel>
@@ -38,9 +38,9 @@ export function Retention() {
 
   return (
     <div className="space-y-6">
-      <Panel title="Qui revient" hint={`${pluriel(d.chemin.inscrits, "inscription")}${d.debut_mesure ? ` depuis le ${leJour(d.debut_mesure)}` : ""}, sans l'équipe. 120 jours au plus.`}>
-        <table className="w-full table-fixed text-[0.9rem]">
-          <caption className="sr-only">Par semaine d&apos;inscription, combien de personnes sont revenues</caption>
+      <Panel title="Qui revient" hint={`${pluriel(d.chemin.inscrits, "inscription")}${d.debut_mesure ? ` depuis le ${leJour(d.debut_mesure)}` : ""}, sans l’équipe. 120 jours au plus.`}>
+        <table className="w-full table-fixed text-[0.9375rem]">
+          <caption className="sr-only">Par semaine d’inscription, combien de personnes sont revenues</caption>
           <thead>
             <tr className="align-bottom" style={{ color: "var(--cap-ink-2)" }}>
               <th scope="col" className="w-[31%] pb-2 pr-2 text-left font-semibold">Inscrits la semaine du</th>
@@ -55,7 +55,7 @@ export function Retention() {
                 return (
                   <td key={c} className="cap-num py-3 pl-1 text-right font-semibold" style={{ color: "var(--cap-ink)" }}>
                     {dire(v)}
-                    {!v.petit && <span className="block text-[0.82rem] font-normal" style={{ color: "var(--cap-ink-2)" }}>{v.oui} sur {v.total}</span>}
+                    {!v.petit && <span className="block text-[0.9375rem] font-normal" style={{ color: "var(--cap-ink-2)" }}>{v.oui} sur {v.total}</span>}
                   </td>
                 );
               })}
@@ -64,7 +64,7 @@ export function Retention() {
               <tr key={s.debut} className="border-t" style={{ borderColor: "var(--cap-line)" }}>
                 <th scope="row" className="py-2.5 pr-2 text-left font-normal" style={{ color: "var(--cap-ink)" }}>
                   {jourSeul(s.debut, { day: "numeric", month: "short" })}
-                  <span className="block text-[0.82rem]" style={{ color: "var(--cap-ink-2)" }}>{s.inscrits ? pluriel(s.inscrits, "inscrit") : "aucun inscrit"}</span>
+                  <span className="block text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>{s.inscrits ? pluriel(s.inscrits, "inscrit") : "aucun inscrit"}</span>
                 </th>
                 {COLONNES.map(([c]) => (
                   <td key={c} className="cap-num py-2.5 pl-1 text-right" style={{ color: s[c].etat === "ok" ? "var(--cap-ink)" : "var(--cap-ink-2)" }}>{dire(s[c])}</td>
@@ -74,16 +74,16 @@ export function Retention() {
           </tbody>
         </table>
         <Text size="small" className="mt-4">
-          « Pas encore » : ces personnes viennent de s&apos;inscrire, le délai n&apos;est pas écoulé. Autour de 7 jours, on
+          « Pas encore » : ces personnes viennent de s’inscrire, le délai n’est pas écoulé. Autour de 7 jours, on
           compte du 6e au 8e jour ; autour de 30 jours, du 28e au 32e.
         </Text>
       </Panel>
 
-      <Panel title="Les premiers pas" hint="Chaque ligne compte toutes les personnes qui ont fait ce pas, dans n'importe quel ordre.">
+      <Panel title="Les premiers pas" hint="Chaque ligne compte toutes les personnes qui ont fait ce pas, dans n’importe quel ordre.">
         <ol className="space-y-4">
           {d.chemin.etapes.map((e) => (
             <li key={e.cle}>
-              <div className="flex items-baseline justify-between gap-4 text-[0.95rem]" style={{ color: "var(--cap-ink)" }}>
+              <div className="flex items-baseline justify-between gap-4 text-[1rem]" style={{ color: "var(--cap-ink)" }}>
                 <span>{e.libelle}</span>
                 <span className="cap-num shrink-0">
                   {e.cle === "inscrit" ? pluriel(e.oui, "personne")

@@ -111,10 +111,9 @@ Un fil commun : la note du jour, les mots de l'équipe, les messages. On peut r�
 Le défi de la semaine porte sur la discipline, jamais sur les gains, avec un classement facultatif sous
 pseudo. Rester correct ; 60 messages par jour au plus, 2 liens par message.
 
-# Écrire à l'équipe (page à part)
-« Nouvelle demande » : un sujet et un message (l'écran concerné, ce que vous avez fait, ce que vous
-attendiez). L'équipe répond au même endroit et une notification prévient. Une idée s'envoie de la même
-façon. « Demander un actif », sur la même page, demande l'ajout d'un actif absent du site.
+# Écrire à l'équipe (dans Mon espace)
+Un message suffit : l'écran concerné, ce que vous avez fait, ce que vous attendiez. L'équipe répond au
+même endroit et la cloche prévient. Une idée ou un actif absent du site se demandent de la même façon.
 
 # Les notifications
 - Sur le téléphone ou l'ordinateur : Compte et sécurité, Notifications, « Activer » sur cet appareil,
@@ -154,15 +153,14 @@ DESTINATIONS: dict[str, tuple[str, dict]] = {
     "mon_espace":          ("Mon espace", {"lien": "/espace/moi"}),
     "visite_site":         ("Refaire la visite", {"lien": "/espace/accueil/visite"}),
     # Les pages gardées à leur adresse.
-    "contacter":           ("Écrire à l'équipe", {"lien": "/support?nouveau=1"}),
-    "mes_demandes":        ("Mes demandes", {"lien": "/support"}),
-    "demander_actif":      ("Demander un actif", {"lien": "/support"}),
-    "visite_support":      ("Me montrer le chemin", {"visite": "support"}),
+    "contacter":           ("Écrire à l'équipe", {"lien": "/espace/equipe/nouveau"}),
+    "mes_demandes":        ("Mes messages avec l'équipe", {"lien": "/espace/equipe"}),
+    "demander_actif":      ("Demander un actif", {"lien": "/espace/equipe/nouveau"}),
     "analyse":             ("Ouvrir l'analyse complète", {"lien": "/analysis"}),
     "scanner":             ("Chercher une idée", {"lien": "/scanner"}),
     "macro":               ("L'agenda des annonces", {"lien": "/macro"}),
     "wallet":              ("Mon compte en détail", {"lien": "/wallet"}),
-    "trading":             ("Ordre avancé", {"lien": "/trading"}),
+    "trading":             ("Ordre avancé", {"lien": "/trading?from=menu"}),
     "journal":             ("Tout mon journal", {"lien": "/journal"}),
     "portefeuille_reel":   ("Mes placements hors site", {"lien": "/portfolio"}),
     "bilan_nord":          ("Le bilan de Nord", {"lien": "/nimbo"}),

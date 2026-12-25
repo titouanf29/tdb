@@ -1,16 +1,20 @@
 "use client";
 
+import type { Colonne } from "@/components/design-system";
+import { SaisieNombre } from "@/components/app/SaisieNombre";
+import { getAssetName } from "@/lib/assetInfo";
+import { useTeinte } from "@/lib/teinte";
+import { sommeSignee } from "@/lib/typo";
 import { useCallback, useEffect, useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import {
   journalAPI,
   type JournalEntry, type JournalEntryCreate, type JournalStats,
 } from "@/lib/api";
-import { useSettings, convertCurrency } from "@/lib/SettingsContext";
+import { fr, useSettings, convertCurrency, useFormatAssetPrice } from "@/lib/SettingsContext";
 import {
-  Button, CloudCurtain, EmptyState, Field, FormError, Heading, Modal, Num,
-  Panel, SegmentedControl, Text, TextInput, WeatherBackdrop,
-  useAnimationsEnabled,
+  Attente, Bande, Button, EmptyState, Field, FormError, TextInput, Modal, Panel, SegmentedControl, Tableau,
+  Heading, Num, Text,
 } from "@/components/design-system";
 
 /**
@@ -36,8 +40,9 @@ const EMPTY: JournalEntryCreate = {
 };
 
 export default function JournalPage() {
+  const niveau = useTeinte()?.niveau ?? 1;
+  const prix = useFormatAssetPrice();
   const { settings, eurUsd } = useSettings();
-  const [animOn] = useAnimationsEnabled();
 
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [stats, setStats] = useState<JournalStats | null>(null);
@@ -148,37 +153,40 @@ export default function JournalPage() {
     }
   };
 
-  if (loading) return <CloudCurtain active label="Chargement de votre journal" />;
+  if (loading) return <Attente label="Chargement de votre journal" />;
+
+  const nomDe = (e: JournalEntry) => getAssetName(e.symbol);
+  const colonnes: Colonne<JournalEntry>[] = [
+    { cle: "date", titre: "Date", rendu: (e) => { const d = e.exit_time ?? e.entry_time; return d ? new Date(d).toLocaleDateString("fr-FR") : "n.d."; }, valeur: (e) => new Date(e.exit_time ?? e.entry_time ?? 0).getTime() },
+    { cle: "actif", titre: "Actif", rendu: (e) => <span className="font-bold">{nomDe(e)}</span>, valeur: nomDe },
+    { cle: "sens", titre: "Sens", rendu: (e) => (e.direction === "LONG" ? "Achat" : "Vente"), valeur: (e) => e.direction ?? "" },
+    { cle: "entree", titre: "Entrée", droite: true, rendu: (e) => (e.entry_price ? prix(e.entry_price, e.symbol) : "n.d."), valeur: (e) => e.entry_price ?? 0 },
+    { cle: "sortie", titre: "Sortie", droite: true, rendu: (e) => (e.exit_price ? prix(e.exit_price, e.symbol) : "n.d."), valeur: (e) => e.exit_price ?? 0 },
+    { cle: "pnl", titre: "Résultat", droite: true, rendu: (e) => (e.pnl == null ? "n.d." : <Num tone={e.pnl > 0 ? "up" : e.pnl < 0 ? "down" : "ink"}>{sommeSignee(e.pnl, money)}</Num>), valeur: (e) => e.pnl ?? 0 },
+    { cle: "duree", titre: "Durée", droite: true, rendu: (e) => duree(e.entry_time, e.exit_time) || "n.d." },
+    { cle: "supprimer", titre: "Supprimer", rendu: (e) => (
+      <button type="button" className="cap-icone" aria-label={`Supprimer l’entrée ${e.symbol}`} onClick={(ev) => { ev.stopPropagation(); remove(e); }}><Trash2 className="h-5 w-5" /></button>
+    ) },
+  ];
 
   return (
     <>
-      <WeatherBackdrop condition="cloudy" enabled={animOn} />
 
-      <div className="relative space-y-8">
-        <header className="flex flex-wrap items-end justify-between gap-5 pt-2">
-          <div>
-            <Heading level={1}>Journal</Heading>
-            <Text className="mt-2.5 max-w-[36rem]">
-              Ce que vous attendiez avant d&apos;entrer, et ce qui s&apos;est
-              réellement passé. L&apos;écart entre les deux est là où on
-              apprend.
-            </Text>
-          </div>
-          <Button onClick={startCreate} size="md">
-            <Plus className="h-4 w-4" />
-            Nouvelle entrée
-          </Button>
-        </header>
-
+      <Bande
+        titre="Journal"
+        sous={niveau === 0 ? "Ce que vous attendiez, et ce qui s’est passé." : "Ce que vous attendiez avant d’entrer, et ce qui s’est réellement passé."}
+      >
+        <div className="mt-5"><Button onClick={startCreate} size="md"><Plus className="h-5 w-5" />Nouvelle entrée</Button></div>
+      </Bande>
+      <div className="relative space-y-6">
         {apres && (
-          <div role="status" className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
-            style={{ borderRadius: "var(--cap-r-md)", backgroundColor: "var(--cap-surface)", boxShadow: "inset 0 0 0 1px var(--cap-line)" }}>
+          <div role="status" className="cap-encart flex flex-col gap-4 !bg-[color:var(--cap-surface)] sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
               <Text tone="ink" className="font-medium">Entrée {apres.symbole} enregistrée.</Text>
               <Text size="small" className="mt-1">
                 {apres.complet
-                  ? "Relisez-la dans une semaine : c'est là qu'elle sert. En attendant, voyez où en sont vos positions."
-                  : "Une fois la position fermée, revenez écrire ce qui s'est passé : l'écart avec votre plan est la leçon."}
+                  ? "Relisez-la dans une semaine : c’est là qu’elle sert. En attendant, voyez où en sont vos positions."
+                  : "Une fois la position fermée, revenez écrire ce qui s’est passé : l’écart avec votre plan est la leçon."}
               </Text>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2.5">
@@ -194,8 +202,8 @@ export default function JournalPage() {
           <Panel title="Ce que disent vos trades">
             <div className="flex flex-wrap items-end gap-x-12 gap-y-7">
               <div>
-                <Num className="text-[1.8rem] font-medium leading-none">
-                  {stats.win_rate.toFixed(0)} %
+                <Num className="text-[2.25rem] font-extrabold leading-none">
+                  {fr(stats.win_rate, 0)} %
                 </Num>
                 <Text size="caption" className="mt-2">
                   de réussite sur {stats.total} trade{stats.total > 1 ? "s" : ""} tranché{stats.total > 1 ? "s" : ""}
@@ -204,20 +212,20 @@ export default function JournalPage() {
               <div>
                 <Num
                   tone={stats.total_pnl >= 0 ? "up" : "down"}
-                  className="text-[1.4rem] font-medium leading-none"
+                  className="text-[1.5rem] font-bold leading-none"
                 >
-                  {stats.total_pnl >= 0 ? "+" : ""}{money(stats.total_pnl)}
+                  {sommeSignee(stats.total_pnl, money)}
                 </Num>
                 <Text size="caption" className="mt-2">Résultat cumulé</Text>
               </div>
               <div>
-                <Num className="text-[1.4rem] font-medium leading-none">
-                  {stats.avg_rr ? stats.avg_rr.toFixed(2) : "—"}
+                <Num className="text-[1.5rem] font-bold leading-none">
+                  {stats.avg_rr ? fr(stats.avg_rr, 2) : "n.d."}
                 </Num>
-                <Text size="caption" className="mt-2">Risque / rendement moyen</Text>
+                <Text size="caption" className="mt-2">Gain visé pour 1 risqué</Text>
               </div>
               <div>
-                <Num className="text-[1.4rem] font-medium leading-none">
+                <Num className="text-[1.5rem] font-bold leading-none">
                   {stats.wins} / {stats.losses}
                 </Num>
                 <Text size="caption" className="mt-2">gagnants / perdants</Text>
@@ -245,11 +253,13 @@ export default function JournalPage() {
           {entries.length === 0 ? (
             <EmptyState
               title="Aucune entrée"
-              description="Notez une décision, même une que vous n'avez pas prise. Ce sont souvent les plus instructives."
+              description="Notez une décision, même une que vous n’avez pas prise."
               action={{ label: "Nouvelle entrée", onClick: startCreate }}
             />
+          ) : niveau === 2 ? (
+            <Tableau colonnes={colonnes} lignes={entries} cleLigne={(e) => e.id} legende="Entrées du journal" onLigne={startEdit} />
           ) : (
-            <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+            <ul className="cap-lignes">
               {entries.map((e) => (
                 <EntryRow
                   key={e.id}
@@ -281,7 +291,7 @@ export default function JournalPage() {
               />
             </Field>
             <div>
-              <span className="mb-1.5 block text-[0.85rem] font-medium" style={{ color: "var(--cap-ink)" }}>
+              <span className="mb-2 block font-semibold">
                 Sens
               </span>
               <SegmentedControl
@@ -298,21 +308,16 @@ export default function JournalPage() {
 
           {/* The plan comes first, because that is the order it happened in. */}
           <Field
-            label="Avant d'entrer"
+            label="Avant d’entrer"
             htmlFor="j-pre"
-            hint="Qu'attendiez-vous, et pourquoi ?"
+            hint="Qu’attendiez-vous, et pourquoi ?"
           >
             <textarea
               id="j-pre"
               value={form.pre_trade_notes ?? ""}
               onChange={(ev) => setForm({ ...form, pre_trade_notes: ev.target.value })}
               rows={3}
-              className="w-full resize-y rounded-[12px] px-3.5 py-3 text-[0.95rem] outline-none placeholder:text-[color:var(--cap-ink-3)]"
-              style={{
-                backgroundColor: "var(--cap-bg)",
-                color: "var(--cap-ink)",
-                boxShadow: "inset 0 0 0 1px var(--cap-line-strong)",
-              }}
+              className="cap-champ resize-y"
               placeholder="Tendance haussière confirmée, stop sous le dernier creux…"
             />
           </Field>
@@ -320,52 +325,35 @@ export default function JournalPage() {
           <Field
             label="Après coup"
             htmlFor="j-post"
-            hint="Ce qui s'est passé, et ce que vous en retenez."
+            hint="Ce qui s’est passé, et ce que vous en retenez."
           >
             <textarea
               id="j-post"
               value={form.post_trade_notes ?? ""}
               onChange={(ev) => setForm({ ...form, post_trade_notes: ev.target.value })}
               rows={3}
-              className="w-full resize-y rounded-[12px] px-3.5 py-3 text-[0.95rem] outline-none placeholder:text-[color:var(--cap-ink-3)]"
-              style={{
-                backgroundColor: "var(--cap-bg)",
-                color: "var(--cap-ink)",
-                boxShadow: "inset 0 0 0 1px var(--cap-line-strong)",
-              }}
-              placeholder="Sorti trop tôt par peur, le scénario s'est réalisé ensuite…"
+              className="cap-champ resize-y"
+              placeholder="Sorti trop tôt par peur, le scénario s’est réalisé ensuite…"
             />
           </Field>
 
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Entrée" htmlFor="j-in">
-              <TextInput
-                id="j-in"
-                value={form.entry_price ? String(form.entry_price) : ""}
-                onChange={(v) => setForm({ ...form, entry_price: Number(v) || undefined })}
-                placeholder="0.00"
-              />
+              <SaisieNombre id="j-in" value={form.entry_price ?? null} decimales={8}
+                onChange={(n) => setForm((v) => ({ ...v, entry_price: n ?? undefined }))} />
             </Field>
             <Field label="Sortie" htmlFor="j-out">
-              <TextInput
-                id="j-out"
-                value={form.exit_price ? String(form.exit_price) : ""}
-                onChange={(v) => setForm({ ...form, exit_price: Number(v) || undefined })}
-                placeholder="0.00"
-              />
+              <SaisieNombre id="j-out" value={form.exit_price ?? null} decimales={8}
+                onChange={(n) => setForm((v) => ({ ...v, exit_price: n ?? undefined }))} />
             </Field>
             <Field label="Résultat" htmlFor="j-pnl">
-              <TextInput
-                id="j-pnl"
-                value={form.pnl != null ? String(form.pnl) : ""}
-                onChange={(v) => setForm({ ...form, pnl: v === "" ? undefined : Number(v) })}
-                placeholder="0.00"
-              />
+              <SaisieNombre id="j-pnl" value={form.pnl ?? null} decimales={2} negatif
+                onChange={(n) => setForm((v) => ({ ...v, pnl: n ?? undefined }))} />
             </Field>
           </div>
 
           <div>
-            <span className="mb-1.5 block text-[0.85rem] font-medium" style={{ color: "var(--cap-ink)" }}>
+            <span className="mb-2 block font-semibold">
               Issue
             </span>
             <SegmentedControl
@@ -422,7 +410,7 @@ function duree(debut?: string, fin?: string): string {
    une sortie décidée avec une sortie subie. */
 function origine(setup?: string): string {
   if (setup === "stop") return "fermé automatiquement sur le stop";
-  if (setup === "objectif") return "fermé automatiquement sur l'objectif";
+  if (setup === "objectif") return "fermé automatiquement sur l’objectif";
   return "";
 }
 
@@ -442,47 +430,44 @@ function EntryRow({
 
   return (
     <li className="py-5 first:pt-0 last:pb-0">
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-        <div className="flex items-center gap-2.5">
-          <span className="text-[0.98rem] font-medium" style={{ color: "var(--cap-ink)" }}>
-            {e.symbol}
+      <div className="flex items-start justify-between gap-x-4">
+        <div className="flex min-h-[44px] flex-wrap items-center gap-x-2.5 gap-y-1">
+          <span className="font-bold" style={{ color: "var(--cap-ink)" }}>
+            {getAssetName(e.symbol)}
           </span>
           <span
-            className="rounded-[6px] px-1.5 py-0.5 text-[0.7rem]"
-            style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-3)" }}
+            className="cap-puce"
           >
             {e.direction === "LONG" ? "Achat" : "Vente"}
           </span>
           {e.result && (
-            <Num tone={tone} className="text-[0.8rem]">
+            <Num tone={tone} className="text-[0.9375rem]">
               {label}
-              {e.pnl != null && ` · ${e.pnl >= 0 ? "+" : ""}${money(e.pnl)}`}
+              {e.pnl != null && `, ${sommeSignee(e.pnl, money)}`}
             </Num>
           )}
           {/* La ligne écrite à l'ouverture, pas encore fermée. */}
           {!e.result && e.setup === "ouverture" && !e.exit_time && (
-            <span className="rounded-[6px] px-1.5 py-0.5 text-[0.7rem]" style={{ backgroundColor: "color-mix(in srgb, var(--cap-ocean) 12%, var(--cap-surface))", color: "var(--cap-ocean)" }}>
+            <span className="cap-puce">
               En cours
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center">
           <button
             onClick={onEdit}
-            aria-label={`Modifier l'entrée ${e.symbol}`}
-            className="rounded-[9px] p-2 transition-colors hover:bg-[color:var(--cap-surface-2)]"
-            style={{ color: "var(--cap-ink-4)" }}
+            aria-label={`Modifier l’entrée ${e.symbol}`}
+            className="cap-icone"
           >
-            <Pencil className="h-4 w-4" />
+            <Pencil className="h-5 w-5" />
           </button>
           <button
             onClick={onDelete}
-            aria-label={`Supprimer l'entrée ${e.symbol}`}
-            className="rounded-[9px] p-2 transition-colors hover:bg-[color:var(--cap-surface-2)]"
-            style={{ color: "var(--cap-ink-4)" }}
+            aria-label={`Supprimer l’entrée ${e.symbol}`}
+            className="cap-icone"
           >
-            <Trash2 className="h-4 w-4" />
+            <Trash2 className="h-5 w-5" />
           </button>
         </div>
       </div>
@@ -498,10 +483,10 @@ function EntryRow({
       {(e.exit_time || e.entry_time) && (
         <Text size="caption" tone="faint" className="mt-2">
           {e.exit_time && `Clôturé le ${dateHeure(e.exit_time)}`}
-          {e.exit_time && e.entry_time && " · "}
+          {e.exit_time && e.entry_time && ", "}
           {e.entry_time && `ouvert le ${dateHeure(e.entry_time)}`}
-          {duree(e.entry_time, e.exit_time) && ` · tenu ${duree(e.entry_time, e.exit_time)}`}
-          {origine(e.setup) && ` · ${origine(e.setup)}`}
+          {duree(e.entry_time, e.exit_time) && `, tenu ${duree(e.entry_time, e.exit_time)}`}
+          {origine(e.setup) && `, ${origine(e.setup)}`}
         </Text>
       )}
 
@@ -518,10 +503,9 @@ function EntryRow({
 
 function Note({ label, text }: { label: string; text: string }) {
   return (
-    <div className="border-l-2 pl-3" style={{ borderColor: "var(--cap-line-strong)" }}>
+    <div>
       <span
-        className="block text-[0.7rem] uppercase tracking-[0.12em]"
-        style={{ color: "var(--cap-ink-4)" }}
+        className="block font-semibold"
       >
         {label}
       </span>

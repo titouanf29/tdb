@@ -117,7 +117,7 @@ export function BougieQuiSeForme({ avant, niveau, scenarios, action = "Acheter m
                 stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">Vous, à {ecr(acte.prix)}</text>
             </g>
           )}
-          <text x={x(iB + 0.5)} y={H - 12} textAnchor="middle" fontSize="12" fontStyle="italic" fill="var(--cap-ink-3)"
+          <text x={x(iB + 0.5)} y={H - 12} textAnchor="middle" fontSize="12" fill="var(--cap-ink-3)"
             style={{ fontFamily: "var(--cap-font-display)" }}>
             {fini ? "fermée" : t === 0 ? "pas commencée" : `encore ${restant} min`}
           </text>

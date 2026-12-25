@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MailCheck, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { verificationAPI } from "@/lib/api";
 
@@ -34,25 +34,18 @@ export function BandeauVerification() {
   };
 
   return (
-    <div className="relative z-10 mb-5 flex items-start gap-3 rounded-[14px] px-4 py-3"
-      style={{ backgroundColor: "var(--cap-surface)", boxShadow: "inset 0 0 0 1px var(--cap-line-strong)" }} role="status">
-      <MailCheck className="mt-0.5 h-5 w-5 shrink-0" style={{ color: "var(--cap-ocean)" }} aria-hidden />
-      <p className="min-w-0 flex-1 text-[0.92rem] leading-relaxed" style={{ color: "var(--cap-ink-2)" }}>
-        <b style={{ color: "var(--cap-ink)" }}>Confirmez votre adresse e-mail.</b>{" "}
-        {etat === "envoye"
-          ? <>Un nouveau lien vient de partir vers <b style={{ color: "var(--cap-ink)" }}>{user.email}</b>. Regardez aussi dans les indésirables.</>
-          : <>Nous avons envoyé un lien à <b style={{ color: "var(--cap-ink)" }}>{user.email}</b> : il permettra de récupérer votre mot de passe si vous l&apos;oubliez.{" "}</>}
+    <div className="cap-avis" role="status">
+      <p className="min-w-0 flex-1">
+        <b>Confirmez votre adresse e-mail.</b>{" "}
+        {etat === "envoye" ? "Un nouveau lien est parti vers " : "Un lien vous attend sur "}<span className="break-words">{user.email}</span>
+        {etat === "envoye" ? ". Regardez aussi dans les indésirables." : ". Sans elle, impossible de récupérer un mot de passe oublié."}{" "}
         {etat !== "envoye" && (
-          <button type="button" onClick={renvoyer} disabled={etat === "envoi"} className="cap-lien whitespace-nowrap disabled:opacity-50">
-            {etat === "envoi" ? "Envoi…" : etat === "erreur" ? "Réessayer l'envoi" : "Renvoyer l'e-mail"}
+          <button type="button" onClick={renvoyer} disabled={etat === "envoi"} className="cap-lien whitespace-nowrap">
+            {etat === "envoi" ? "Un instant…" : etat === "erreur" ? "Réessayer" : "Renvoyer l’e-mail"}
           </button>
         )}
       </p>
-      <button type="button" onClick={fermer} aria-label="Masquer ce rappel"
-        className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[color:var(--cap-surface-2)]"
-        style={{ color: "var(--cap-ink-3)" }}>
-        <X className="h-4 w-4" />
-      </button>
+      <button type="button" onClick={fermer} aria-label="Masquer ce rappel" className="cap-avis-fermer"><X aria-hidden className="h-5 w-5" /></button>
     </div>
   );
 }

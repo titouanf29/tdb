@@ -66,7 +66,7 @@ def test_l_aller_retour_complet():
     assert [m["de"] for m in c[0]["messages"]] == ["moi", "moi", "equipe"]
     assert c[0]["messages"][0]["texte"] == "Bonjour, la page reste blanche." and c[0]["maj"] == c[0]["messages"][-1]["le"]
     note = _notes(h, "ticket_reply")[0]
-    assert note["link"] == f"/support?ticket={tid}" and not note["is_read"]
+    assert note["link"] == f"/espace/equipe/{tid}" and not note["is_read"]
     assert not any(x["user_id"] == uid for x in
                    client.get("/api/admin/messages?filtre=sans_reponse", headers=ah).json()["conversations"])
 

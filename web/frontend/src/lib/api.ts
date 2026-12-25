@@ -144,39 +144,7 @@ export const marketAPI = {
     fetchAPI<FiguresReponse>(
       `/api/market/figures/${encodeURIComponent(symbol)}?period=${period}&interval=${interval}`
     ),
-
-  requestAsset: (data: AssetRequestData) =>
-    fetchAPI<{ success: boolean; message: string }>("/api/market/request-asset", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    }),
-
-  getMyAssetRequests: () =>
-    fetchAPI<{ requests: AssetRequest[] }>("/api/market/my-requests"),
 };
-
-export interface AssetRequestData {
-  symbol: string;
-  asset_name?: string;
-  asset_type?: string;
-  reason?: string;
-}
-
-export interface AssetRequest {
-  id: number;
-  user_id: number;
-  symbol: string;
-  asset_name?: string;
-  asset_type?: string;
-  reason?: string;
-  status: string;
-  admin_notes?: string;
-  ticket_id?: number | null;
-  symbole_final?: string | null;
-  created_at: string;
-  processed_at?: string;
-}
 
 // Wallet API
 export const walletAPI = {
@@ -465,7 +433,7 @@ export const equipeAPI = {
   nouveauteLue: (id: number) => fetchAPI<{ success: boolean }>(`/api/admin/changelog/${id}/read`, { method: "POST" }),
 };
 
-// Nimbo, l'aide du site (backend routes/aide.py).
+// Nord, l'aide du site (backend routes/aide.py).
 export interface ReponseAideIA {
   reponse: string | null;
   destinations: { libelle: string; lien?: string; visite?: "decouverte" | "support" }[];
@@ -1637,7 +1605,7 @@ export interface Analysis {
   }[];
 }
 
-/** Ce que Nimbo dit de l'opportunité, vérifiée avec le moteur de l'analyse
+/** Ce que Nord dit de l'opportunité, vérifiée avec le moteur de l'analyse
  *  (backend analysis.py, `_confirmer`). La même décision qu'au clic. */
 export interface NimboAvis {
   propose: boolean;
@@ -1742,7 +1710,7 @@ export interface ScanIntent {
 export type ScanEvent =
   | { type: "start"; total: number; symbols: string[]; timeframe: string; min_score: number }
   | { type: "phase"; phase: string; label: string; total?: number; deja?: number }
-  /** Un actif retenu vient d'être vérifié par Nimbo (moteur de l'analyse),
+  /** Un actif retenu vient d'être vérifié par Nord (moteur de l'analyse),
    *  pendant le balayage ou juste après. */
   | { type: "nimbo"; item: ScanResultItem }
   | { type: "result"; done: number; item: ScanResultItem }
@@ -2077,7 +2045,7 @@ export const adminAPI = {
       body: JSON.stringify({ request_id: requestId, action, note }),
     }),
 
-  /** Une question au client : elle ouvre une conversation dans « Mes demandes ». */
+  /** Une question au client : elle ouvre une conversation dans « Écrire à l'équipe ». */
   assetRequestQuestion: (requestId: number, message: string) =>
     fetchAPI<{ success: boolean; ticket_id: number }>(`/api/admin/asset-requests/${requestId}/question`, {
       method: "POST",
@@ -2970,17 +2938,6 @@ export const communityAPI = {
       body: JSON.stringify({ subject, message }),
     }),
 
-  /** Mes conversations avec l'équipe (backend services/messages_equipe.py). */
-  messagesEquipe: () => fetchAPI<{ conversations: FilEquipe[] }>("/api/community/messages-equipe"),
-  ecrireEquipe: (m: { texte: string; sujet?: string; id?: number }) =>
-    fetchAPI<{ ok: boolean; id: number; conversation: FilEquipe }>("/api/community/messages-equipe", {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(m),
-    }),
-  messagesEquipeLus: (id: number, jusquA?: number) =>
-    fetchAPI<{ ok: boolean; non_lus: number }>(`/api/community/messages-equipe/${id}/lu`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jusqu_a: jusquA }),
-    }),
-
   // Get my tickets
   getMyTickets: () =>
     fetchAPI<{ tickets: SupportTicket[] }>("/api/community/my-tickets"),
@@ -3027,7 +2984,7 @@ export interface CommunityMessage {
   is_admin: boolean;
   likes: number;
   user_liked: boolean;
-  /** message d'un membre, note du jour de Nimbo, mot de l'équipe, analyse partagée */
+  /** message d'un membre, note du jour de Nord, mot de l'équipe, analyse partagée */
   genre: "message" | "note" | "equipe" | "partage";
   donnees: {
     titre?: string;
@@ -3530,7 +3487,7 @@ export const missionsAPI = {
   list: () => fetchAPI<{ missions: Mission[] }>("/api/learn/missions"),
   progress: () => fetchAPI<UserProgress>("/api/learn/progress"),
   aujourdhui: () => fetchAPI<Aujourdhui>("/api/learn/aujourdhui"),
-  // Chaque récompense gagnée est annoncée par Nimbo, où que l'action ait été
+  // Chaque récompense gagnée est annoncée par Nord, où que l'action ait été
   // faite : l'appelant n'a rien à afficher lui-même.
   recordAction: (action: string, value: number = 1) =>
     fetchAPI<ActionResult>("/api/learn/progress/action", {
@@ -3733,7 +3690,7 @@ export const semaineAPI = {
   synthese: () => fetchAPI<{ texte: string | null; source: string }>("/api/semaine/synthese"),
 };
 
-// ── Le suivi réel des propositions de Nimbo (backend nimbo_suivi.py) ───────
+// ── Le suivi réel des propositions de Nord (backend nimbo_suivi.py) ───────
 export interface SurDix { objectif: number; stop: number; echeance: number }
 export interface BilanHorizon {
   cle: string;

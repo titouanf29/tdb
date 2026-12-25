@@ -1180,7 +1180,7 @@ async def get_chart_figures(
             v = {**v, "ton": "inconnu",
                  "phrase": (f"Non mesurée {unite} : la mesure porte sur des bougies journalières, "
                             f"et rien ne garantit qu'elle se transpose. À titre de repère, en "
-                            f"journalier — {v['phrase'][0].lower()}{v['phrase'][1:]}")}
+                            f"journalier : {v['phrase'][0].lower()}{v['phrase'][1:]}")}
         # Chaque point porte son HORODATAGE en plus de son indice : le
         # graphique arrive par une autre requête, et si une bougie s'est
         # ajoutée entre les deux, un indice désignerait la voisine. Un

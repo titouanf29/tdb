@@ -231,7 +231,7 @@ const lecon: LeconSerie = {
     { question: "Vous venez de perdre 20 $. Que dit la méthode ?", options: ["Doubler la taille pour vous refaire", "Garder la taille calculée à 1 %, et noter le trade dans le journal", "Retirer le stop au prochain trade"], correct: 1, explanation: "Jamais de revanche : la taille se recalcule à 1 %, et le journal sert à comprendre la perte, pas à la rattraper." },
   ],
   pratique: [
-    { texte: "Ouvrez un trade fictif sur l'or avec 0,01 lot et un stop sous le dernier creux.", href: "/trading", bouton: "Ouvrir le trading" },
+    { texte: "Ouvrez un trade fictif sur l'or avec 0,01 lot et un stop sous le dernier creux.", href: "/trading?from=lecon", bouton: "Ouvrir le trading" },
     { texte: "Notez la raison, le stop et le résultat de ce trade dans votre journal.", href: "/journal", bouton: "Ouvrir le journal" },
   ],
 };

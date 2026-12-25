@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Shield, ExternalLink } from "lucide-react";
-import { LegalNav, LegalSectionTitle, InfoBox, Dl } from "@/components/legal/LegalNav";
+import { Lien } from "@/components/design-system";
+import { ExternalLink } from "lucide-react";
+import { LegalEntete, LegalSommaire, LegalSectionTitle, InfoBox, Dl } from "@/components/legal/LegalNav";
 
 export const metadata = {
-  title: "Politique de confidentialité, CaptenTDB",
+  title: { absolute: "Politique de confidentialité, CaptenTDB" },
   description: "Politique de confidentialité de CaptenTDB, conforme au RGPD (Règlement UE 2016/679) et à la loi Informatique et Libertés.",
 };
 
@@ -23,44 +24,17 @@ const TOC = [
 
 export default function PolitiqueConfidentialitePage() {
   return (
-    <div className="cap-legal space-y-6">
-      <LegalNav current="/politique-de-confidentialite" />
-
-      {/* Header */}
-      <div className="glass-card p-8 space-y-4">
-        <div className="flex items-start gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-primary/20 flex items-center justify-center shrink-0">
-            <Shield className="w-7 h-7 text-primary" />
-          </div>
-          <div className="flex-1">
-            <div className="flex flex-wrap gap-2 mb-2">
-              <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-semibold">RGPD Art. 13-22</span>
-              <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-semibold">Loi Informatique & Libertés</span>
-              <span className="px-2 py-0.5 rounded-md bg-white/10 text-muted-foreground text-xs">Version 1.1</span>
-              <span className="px-2 py-0.5 rounded-md bg-white/10 text-muted-foreground text-xs">Mai 2026</span>
-            </div>
-            <h1 className="text-2xl font-bold">Politique de confidentialité</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Règlement (UE) 2016/679 du 27 avril 2016 (RGPD), Loi n°78-17 du 6 janvier 1978 modifiée
-            </p>
-          </div>
-        </div>
-      </div>
+    <>
+      <LegalEntete
+        current="/politique-de-confidentialite"
+        titre={<>Politique de confidentialité</>}
+        sous={<>Règlement (UE) 2016/679 du 27 avril 2016 (RGPD), Loi n°78-17 du 6 janvier 1978 modifiée</>}
+        marques={[<>RGPD Art. 13-22</>, <>Loi Informatique & Libertés</>, <>Version 1.1</>, <>Mai 2026</>]}
+      />
+      <div className="cap-legal page-legale">
 
       {/* TOC */}
-      <div className="glass-card p-5">
-        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Sommaire</p>
-        <ol className="grid grid-cols-1 sm:grid-cols-2 gap-1">
-          {TOC.map(({ id, label }, i) => (
-            <li key={id}>
-              <a href={`#${id}`} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors py-0.5">
-                <span className="text-primary/50 text-xs w-5 text-right shrink-0">{i + 1}.</span>
-                {label}
-              </a>
-            </li>
-          ))}
-        </ol>
-      </div>
+      <LegalSommaire titre={<>Sommaire</>} toc={TOC} />
 
       <div className="space-y-5 text-sm leading-relaxed">
 
@@ -143,7 +117,7 @@ export default function PolitiqueConfidentialitePage() {
             <strong className="text-foreground">Votre adresse e-mail ne sert qu'à votre compte.</strong> Nous vous écrivons seulement pour confirmer l'adresse à l'inscription, vous envoyer un lien si vous oubliez votre mot de passe, et le reçu d'un abonnement Premium. Aucune newsletter, aucune prospection commerciale, aucune publicité : votre adresse n'est jamais vendue ni cédée. Elle passe seulement par notre prestataire d'envoi (Brevo), qui la traite pour notre compte et pour ces seuls messages.
           </InfoBox>
           <p className="text-muted-foreground">Conformément à l'article 6 du RGPD, chaque traitement repose sur une base légale identifiée :</p>
-          <div className="overflow-x-auto rounded-xl border border-white/10">
+          <div tabIndex={0} role="group" aria-label="Tableau" className="overflow-x-auto rounded-xl border border-white/10">
             <table className="w-full text-xs min-w-[500px]">
               <thead>
                 <tr className="border-b border-white/10 bg-white/5">
@@ -250,7 +224,7 @@ export default function PolitiqueConfidentialitePage() {
           <p className="text-muted-foreground">
             CaptenTDB dépose un seul cookie, celui qui garde votre session ouverte. Le reste (vos préférences d'affichage, ce que vous avez déjà vu) est gardé dans le <strong className="text-foreground">stockage local</strong> de votre navigateur et ne quitte pas votre appareil.
           </p>
-          <div className="overflow-x-auto rounded-xl border border-white/10">
+          <div tabIndex={0} role="group" aria-label="Tableau" className="overflow-x-auto rounded-xl border border-white/10">
             <table className="w-full text-xs min-w-[400px]">
               <thead>
                 <tr className="border-b border-white/10 bg-white/5">
@@ -405,8 +379,9 @@ export default function PolitiqueConfidentialitePage() {
         <span>·</span>
         <Link href="/cgu" className="hover:text-primary hover:underline">Conditions générales d'utilisation</Link>
         <span>·</span>
-        <Link href="/" className="hover:text-primary hover:underline">Retour à l'accueil</Link>
+        <Lien href="/">Retour à l'accueil</Lien>
       </div>
-    </div>
+      </div>
+    </>
   );
 }

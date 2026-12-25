@@ -1,43 +1,24 @@
-/**
- * CaptenTDB design system.
- *
- * Every rebuilt screen composes from here. If a screen needs something this
- * file does not export, the answer is to add it here — not to hand-roll it
- * once more in a page, which is how the previous frontend ended up with a
- * 6 000-line analysis page.
- */
-export { Atmosphere } from "./Atmosphere";
+/** Les composants communs des pages React. Un écran assemble ceux-ci ; ce qui manque s'ajoute ici, pas dans la page. */
+export { Attente } from "@/components/app/Attente";
+export { Bande } from "@/components/app/Bande";
+export { Lien } from "@/components/app/Lien";
 export { Button } from "./Button";
-export { LigneDatee } from "./LigneDatee";
-export { Card } from "./Card";
-export { CloudBank, CloudLayer, SILHOUETTES } from "./CloudLayer";
-export { CloudCurtain, useRouteCurtain } from "./CloudCurtain";
-export { ChartShell } from "./ChartShell";
-export { DataRow, DataList } from "./DataRow";
-export { Checkbox, Field, FormError, TextInput } from "./Field";
 export { EmptyState } from "./EmptyState";
-export { LiveBackdrop } from "./LiveBackdrop";
+export { Checkbox, Field, FormError, TextInput } from "./Field";
+export { LigneDatee } from "./LigneDatee";
 export { LiveNum } from "./LiveNum";
+export { CaptenLogo } from "./Logo";
 export { Markdown } from "./Markdown";
-export { CaptenLogo, CaptenMark } from "./Logo";
-export { CountUp, Metric } from "./Metric";
-export { Contours, Course, Rule, Waypoint } from "./Motif";
+export { Metric } from "./Metric";
+export { Nord, type NordHumeur } from "./Nord";
 export { Drawer, Modal } from "./Overlay";
-export { PageCourse, type CourseStop } from "./PageCourse";
-export { PathMarker } from "./PathMarker";
 export { Panel } from "./Panel";
 export { Progress } from "./Progress";
-export {
-  WEATHER_LABEL, WeatherBackdrop, conditionFromChange, useAnimationsEnabled,
-  type WeatherCondition,
-} from "./Weather";
 export { ScoreDial } from "./ScoreDial";
-export { Container, Reveal, RevealGroup, RevealItem, Section } from "./Section";
+export { Reveal } from "./Reveal";
 export { SegmentedControl } from "./SegmentedControl";
+export { Tableau, type Colonne } from "./Tableau";
 export { Eyebrow, Heading, Num, Text } from "./Text";
-export { Tooltip } from "./Tooltip";
-export { DUR, EASE, VIEWPORT, reveal, stagger, transition } from "./motion";
+export { DUR, EASE, VIEWPORT, transition } from "./motion";
+export { useAnimationsEnabled } from "./useAnimationsEnabled";
 export { useMouvementReduit } from "./useMouvementReduit";
-export { AnimationsApp, MotsApp, CSS_APP } from "./AnimationsApp";
-export { Nimbo, type NimboHumeur } from "./Nimbo";
-export { nimboSvg } from "./nimbo";

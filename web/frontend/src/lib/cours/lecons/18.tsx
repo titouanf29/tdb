@@ -106,7 +106,7 @@ const lecon: LeconSerie = {
     { question: "Comment choisir la taille de sa position ?", options: ["Avec le levier maximum disponible", "Avec la distance de son stop loss et le risque accepté", "Au hasard, puis ajuster"], correct: 1, explanation: "On part de ce qu'on accepte de perdre et de la distance du stop, et on en déduit la taille. C'est la leçon 19." },
   ],
   pratique: [
-    { texte: "Ouvrez une position fictive avec deux leviers différents, à taille égale, et comparez.", href: "/trading", bouton: "Prendre position" },
+    { texte: "Ouvrez une position fictive avec deux leviers différents, à taille égale, et comparez.", href: "/trading?from=lecon", bouton: "Prendre position" },
     { texte: "Retrouvez le levier, la marge et l'appel de marge dans le glossaire.", href: "/learn/glossaire", bouton: "Ouvrir le glossaire" },
   ],
 };

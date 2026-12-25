@@ -2,13 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { AREAS } from "./nav";
+import { PAGES, estFacade } from "./nav";
 
 /**
  * Les transitions entre les pages.
  *
- * La page changeait d'un coup, sous un rideau de nuages qui masquait le
- * changement au lieu de le montrer. Ici, le navigateur garde une image de la
+ * Le navigateur garde une image de la
  * page qu'on quitte (API View Transitions) : elle sort pendant que la
  * nouvelle entre, et le sens dit où l'on va. On avance dans le menu, la page
  * glisse vers la gauche ; on revient, elle glisse vers la droite ; ailleurs,
@@ -17,12 +16,11 @@ import { AREAS } from "./nav";
  * Le clic sur un lien interne est repris : la navigation part à l'intérieur
  * de la transition, qui se termine quand la nouvelle adresse est affichée
  * (au plus 1,2 s, pour qu'une page lente ne fige pas l'écran). Navigateur
- * sans cette API, mouvement réduit ou animations coupées : rien ne change,
- * le rideau de nuages reste le repli.
+ * sans cette API, mouvement réduit ou animations coupées : la page change d'un coup.
  */
 
 /** L'ordre des pages, celui du menu : il donne le sens du glissement. */
-const ORDRE: string[] = AREAS.flatMap((a) => (a.items.length ? a.items.map((l) => l.href) : [a.href]));
+const ORDRE: string[] = PAGES.map((p) => p.href.split("?")[0]);
 
 function rang(chemin: string): number {
   let meilleur = -1, longueur = 0;
@@ -57,6 +55,7 @@ function lienRepris(e: MouseEvent): URL | null {
   if (a.hasAttribute("download") || a.dataset.sansTransition !== undefined) return null;
   const url = new URL(a.href, location.href);
   if (url.origin !== location.origin) return null;
+  if (estFacade(url.pathname)) return null; // un écran de la façade : un vrai chargement, le navigateur fait le fondu
   if (url.pathname === location.pathname) return null; // même page : ancre ou paramètres, pas de transition
   return url;
 }

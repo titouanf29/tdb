@@ -1,17 +1,16 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, ExternalLink, Landmark, Loader2 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { soigner } from "@/lib/cours/liens";
+import { useTeinte } from "@/lib/teinte";
+import { ArrowUpRight, ExternalLink } from "lucide-react";
 import {
   macroAPI,
   type AnnonceMacro, type FicheMacro, type ImpactMacro,
 } from "@/lib/api";
 import { fr } from "@/lib/SettingsContext";
-import {
-  Checkbox, Eyebrow, Heading, Num, Panel, SegmentedControl, Text, WeatherBackdrop, useAnimationsEnabled,
-} from "@/components/design-system";
+import { Attente, Bande, Lien, Checkbox, Panel, SegmentedControl, Num, Text } from "@/components/design-system";
 
 /**
  * L'agenda macro.
@@ -33,13 +32,9 @@ export default function MacroPage() {
 
 function Macro() {
   const params = useSearchParams();
-  const [animOn] = useAnimationsEnabled();
   const e = Number(params.get("e")) || null;
   return (
-    <>
-      <WeatherBackdrop condition="cloudy" enabled={animOn} />
-      <div className="relative space-y-6">{e ? <Fiche id={e} /> : <Agenda />}</div>
-    </>
+    e ? <Fiche id={e} /> : <Agenda />
   );
 }
 
@@ -51,25 +46,20 @@ const PAYS_DRAPEAU: Record<string, string> = { USD: "us", EUR: "eu", GBP: "gb", 
 function Drapeau({ pays, nom }: { pays: string; nom?: string }) {
   const code = PAYS_DRAPEAU[pays];
   if (!code) return null;
-  return <span className={`fi fi-${code} mr-1.5 rounded-[2px] align-[-1px]`} role="img" aria-label={nom ?? pays} />;
+  return <span className={`fi fi-${code} mr-2 rounded-[3px] align-[-1px]`} role="img" aria-label={nom ?? pays} />;
 }
 
 
+/** Le vert et le rouge disent un sens de prix, et rien d'autre ; l'importance a son fond à elle. */
 function Pastille({ children, ton = "neutre" }: { children: React.ReactNode; ton?: "neutre" | "haut" | "bas" | "fort" | "info" }) {
-  const couleurs = {
-    neutre: { bg: "var(--cap-surface-2)", fg: "var(--cap-ink-2)" },
-    haut: { bg: "rgba(23,138,88,0.10)", fg: "var(--cap-up)" },
-    bas: { bg: "rgba(196,52,52,0.10)", fg: "var(--cap-down)" },
-    fort: { bg: "rgba(196,52,52,0.10)", fg: "var(--cap-down)" },
-    info: { bg: "rgba(36,99,135,0.10)", fg: "var(--cap-ocean)" },
-  }[ton];
   return (
-    <span className="inline-flex items-center whitespace-nowrap rounded-[6px] px-1.5 py-0.5 text-[0.75rem] font-medium"
-      style={{ backgroundColor: couleurs.bg, color: couleurs.fg }}>
+    <span className="cap-puce" data-sens={ton === "haut" || ton === "bas" ? ton : undefined} data-fort={ton === "fort" || ton === "info" ? "" : undefined}>
       {children}
     </span>
   );
 }
+
+const heureFr = (h: string) => h.replace(/^0(?=\d:)/, "").replace(":", " h ");
 
 function dans(quand: string): string {
   const ms = new Date(quand).getTime() - Date.now();
@@ -89,7 +79,7 @@ function Statut({ a }: { a: AnnonceMacro }) {
   // Passée depuis plus de douze heures sans lecture : un discours, ou une
   // annonce que le moteur n'a pas pu lire. « En attente » serait faux.
   return Date.now() - new Date(a.quand).getTime() > 12 * 3_600_000
-    ? <Pastille>Passé</Pastille>
+    ? null
     : <Pastille>En attente du résultat</Pastille>;
 }
 
@@ -104,6 +94,7 @@ const fleche = (s: number) => (s > 0 ? "↑" : s < 0 ? "↓" : "→");
 /* ── L'agenda ──────────────────────────────────────────────────────────── */
 
 function Agenda() {
+  const niveau = useTeinte()?.niveau ?? 1, debute = niveau === 0;
   const [importance, setImportance] = useState<"High" | "Medium">("High");
   const [toutes, setToutes] = useState(false);
   const [data, setData] = useState<{ evenements: AnnonceMacro[]; devises: string[] | null } | null>(null);
@@ -118,119 +109,117 @@ function Agenda() {
     return () => { vivant = false; };
   }, [importance, toutes]);
 
-  const jours = useMemo(() => {
-    const g: { cle: string; titre: string; passe: boolean; items: AnnonceMacro[] }[] = [];
-    for (const e of data?.evenements ?? []) {
-      const cle = e.date_longue;
-      let x = g.find((j) => j.cle === cle);
-      if (!x) {
-        x = { cle, titre: e.date_longue, passe: new Date(e.quand).getTime() < Date.now() - 12 * 3_600_000, items: [] };
-        g.push(x);
+  // D'abord ce qui arrive ; ce qui est passé suit, le plus récent en tête.
+  const [avenir, passees] = useMemo(() => {
+    const ranger = (l: AnnonceMacro[]) => {
+      const g: { cle: string; items: AnnonceMacro[] }[] = [];
+      for (const e of l) {
+        const x = g.find((j) => j.cle === e.date_longue);
+        if (x) x.items.push(e); else g.push({ cle: e.date_longue, items: [e] });
       }
-      x.items.push(e);
-    }
-    return g;
+      return g;
+    };
+    const tout = data?.evenements ?? [], limite = Date.now() - 3 * 3_600_000;
+    return [ranger(tout.filter((e) => new Date(e.quand).getTime() >= limite)), ranger(tout.filter((e) => new Date(e.quand).getTime() < limite)).reverse()];
   }, [data]);
 
   return (
     <>
-      <header className="max-w-[42rem] pt-2">
-        <Eyebrow>Analyser</Eyebrow>
-        <Heading level={1} className="mt-3">Agenda macro</Heading>
-        <Text className="mt-3">
-          Les décisions des banques centrales et les chiffres qui font bouger les marchés. Pour chacun :
-          ce que c&apos;est, ce qui a été annoncé, comment le marché l&apos;a lu, et ce que ça change pour
-          vos actifs, qui ne réagissent pas tous dans le même sens.
-        </Text>
-      </header>
+      <Bande
+        titre="Agenda des annonces"
+        sous={debute
+          ? "Certains jours, une annonce fait bouger les prix d’un coup. Voici quand."
+          : "Banques centrales et statistiques : ce qui arrive, ce qui a été dit, et l’effet sur vos actifs."}
+        nord={debute ? "pointe" : undefined}
+      />
 
-      <div className="flex flex-wrap items-center gap-4">
-        <SegmentedControl
-          size="sm"
-          options={[{ value: "High", label: "Les plus importantes" }, { value: "Medium", label: "Toutes" }]}
-          value={importance}
-          onChange={(v) => setImportance(v as "High" | "Medium")}
-          aria-label="Importance"
-        />
-        <Checkbox checked={toutes} onChange={setToutes}>Toutes les devises</Checkbox>
-        {data?.devises && !toutes && (
-          <Text size="caption" as="span">Vos marchés : {data.devises.join(", ")}</Text>
+      <div className="space-y-6">
+        {!debute && (
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <SegmentedControl
+              options={[{ value: "High", label: "Les plus importantes" }, { value: "Medium", label: "Toutes" }]}
+              value={importance}
+              onChange={(v) => setImportance(v as "High" | "Medium")}
+              aria-label="Importance"
+            />
+            <Checkbox checked={toutes} onChange={setToutes}>
+              {data?.devises && !toutes ? <>Toutes les devises (ici : {data.devises.join(", ")})</> : "Toutes les devises"}
+            </Checkbox>
+          </div>
         )}
+
+        {erreur ? (
+          <Panel><Text tone="down">{erreur}</Text></Panel>
+        ) : !data ? (
+          <Attente label="Lecture des calendriers officiels" />
+        ) : (
+          <>
+            <Panel title="À venir">
+              {avenir.length ? <Jours jours={avenir} toutes={importance === "Medium"} niveau={niveau} />
+                : <Text>Aucune annonce dans les trois mois qui viennent.</Text>}
+            </Panel>
+            {!debute && passees.length > 0 && (
+              <Panel title="Ces sept derniers jours"><Jours jours={passees} toutes={importance === "Medium"} niveau={niveau} /></Panel>
+            )}
+          </>
+        )}
+
+        <Text size="caption" tone="faint">
+          Sources : calendriers de la Réserve fédérale et de la BCE, et ForexFactory pour les statistiques (publiées
+          semaine par semaine). Heures de Paris.
+        </Text>
       </div>
-
-      {erreur ? (
-        <Panel><Text tone="down">{erreur}</Text></Panel>
-      ) : !data ? (
-        <div className="flex items-center gap-3 py-10">
-          <Loader2 className="h-5 w-5 animate-spin" style={{ color: "var(--cap-ink-3)" }} />
-          <Text>Lecture des calendriers officiels…</Text>
-        </div>
-      ) : jours.length === 0 ? (
-        <Panel><Text size="small">Aucune annonce sur la période.</Text></Panel>
-      ) : (
-        <div className="space-y-5">
-          {jours.map((j) => (
-            <section key={j.cle}>
-              <Text size="caption" tone="faint" className="mb-2">{phrase(j.titre)}</Text>
-              <ul className="space-y-2.5">
-                {j.items.map((a) => <LigneAnnonce key={a.id} a={a} />)}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
-
-      <Text size="caption" tone="faint">
-        Sources : calendriers officiels de la Réserve fédérale et de la BCE, calendrier économique ForexFactory
-        (statistiques, publié chaque semaine). Heures de Paris.
-      </Text>
     </>
   );
 }
 
-function LigneAnnonce({ a }: { a: AnnonceMacro }) {
+/** Le jour à gauche, ses annonces à droite : une liste qui se lit comme un agenda. */
+function Jours({ jours, toutes, niveau }: { jours: { cle: string; items: AnnonceMacro[] }[]; toutes: boolean; niveau: number }) {
+  // La même banque revient plusieurs fois : son explication ne se lit qu'une fois.
+  const premieres = new Map<string, number>();
+  for (const j of jours) for (const a of j.items) if (!premieres.has(a.pourquoi)) premieres.set(a.pourquoi, a.id);
+  return (
+    <div className="cap-lignes -my-3">
+      {jours.map((j) => (
+        <section key={j.cle} className="grid gap-x-8 py-3 lg:grid-cols-[13rem_minmax(0,1fr)]">
+          <h3 className="pt-3 text-[1.1875rem]">{phrase(j.cle)}</h3>
+          <ul className="cap-lignes">{j.items.map((a) => <LigneAnnonce key={a.id} a={a} toutes={toutes} niveau={niveau} expliquer={premieres.get(a.pourquoi) === a.id} />)}</ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function LigneAnnonce({ a, toutes, niveau, expliquer }: { a: AnnonceMacro; toutes: boolean; niveau: number; expliquer: boolean }) {
+  const sens = (v: NonNullable<AnnonceMacro["vos_actifs"]>[number]) => v.sens_effectif ?? v.sens_si_restrictive;
+  const hauts = (a.vos_actifs ?? []).filter((v) => sens(v) > 0), bas = (a.vos_actifs ?? []).filter((v) => sens(v) < 0);
+  const noms = (l: typeof hauts) => l.map((v) => v.nom).join(", ");
   return (
     <li>
-      <Link
-        href={`/macro?e=${a.id}`}
-        className="block rounded-[14px] p-4 transition-colors hover:bg-[color:var(--cap-surface-2)]"
-        style={{ backgroundColor: "var(--cap-surface)", boxShadow: "inset 0 0 0 1px var(--cap-line)" }}
-      >
-        <div className="flex items-start gap-3">
-          <Num tone="muted" className="w-[3rem] shrink-0 pt-[2px] text-[0.82rem]">{a.heure}</Num>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="text-[0.95rem] font-medium" style={{ color: "var(--cap-ink)" }}>
-                <Drapeau pays={a.pays} nom={a.pays_nom} />{a.titre}
-              </span>
-              {a.importance === "forte" && <Pastille ton="fort">Importance forte</Pastille>}
-              {a.officiel && <Pastille>Date officielle</Pastille>}
-              <Statut a={a} />
-            </div>
-            {a.resume ? (
-              <Text size="small" className="mt-1.5 line-clamp-2">{a.resume}</Text>
-            ) : (a.prevision || a.precedent) ? (
-              <Text size="caption" className="mt-1">
-                {a.prevision && <>attendu {a.prevision}</>}{a.prevision && a.precedent && " · "}
-                {a.precedent && <>précédent {a.precedent}</>}
-              </Text>
-            ) : null}
-            {a.vos_actifs && a.vos_actifs.length > 0 && (
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                <Text size="caption" as="span">{a.lecture ? "Pour vos actifs :" : "Si la surprise est ferme :"}</Text>
-                {a.vos_actifs.map((v) => {
-                  const s = v.sens_effectif ?? v.sens_si_restrictive;
-                  return (
-                    <Pastille key={v.symbole} ton={s > 0 ? "haut" : "bas"}>
-                      {v.nom} {fleche(s)}
-                    </Pastille>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-      </Link>
+      <Lien href={`/macro?e=${a.id}`} className="cap-ligne -mx-3 grid grid-cols-[4.2rem_minmax(0,1fr)] gap-x-3 rounded-[18px] px-3 py-3 sm:grid-cols-[4.2rem_minmax(0,1fr)_auto]">
+        <Num className="font-bold">{heureFr(a.heure)}</Num>
+        <span className="min-w-0">
+          <span className="block text-[1.0625rem] font-bold">
+            <Drapeau pays={a.pays} nom={a.pays_nom} />{soigner(a.titre)}
+            {toutes && a.importance === "forte" && <> <Pastille ton="fort">Importante</Pastille></>}
+          </span>
+          {a.resume ? <Text as="span" size="small" className="mt-1 block">{soigner(a.resume)}</Text>
+            : niveau < 2 && expliquer ? <Text as="span" size="small" className="mt-1 block">{soigner(a.pourquoi)}</Text> : null}
+          {niveau > 0 && (a.prevision || a.precedent) && (
+            <Text as="span" size="small" className="cap-num mt-1 block">
+              {[a.prevision && `attendu ${a.prevision}`, a.precedent && `précédent ${a.precedent}`].filter(Boolean).join(", ").replace(/ -(?=\d)/g, " −")}
+            </Text>
+          )}
+          {niveau > 0 && hauts.length + bas.length > 0 && (
+            <Text as="span" size="small" className="mt-1 block">
+              {a.lecture ? "Vos actifs : " : "Si c’est plus ferme que prévu : "}
+              {hauts.length > 0 && <><b style={{ color: "var(--cap-up)" }}><span aria-hidden>▲</span> plutôt en hausse</b> : {noms(hauts)}{bas.length > 0 && ". "}</>}
+              {bas.length > 0 && <><b style={{ color: "var(--cap-down)" }}><span aria-hidden>▼</span> plutôt en baisse</b> : {noms(bas)}</>}
+            </Text>
+          )}
+        </span>
+        <span className="col-start-2 mt-1.5 sm:col-start-3 sm:mt-0"><Statut a={a} /></span>
+      </Lien>
     </li>
   );
 }
@@ -238,7 +227,7 @@ function LigneAnnonce({ a }: { a: AnnonceMacro }) {
 /* ── La fiche d'une annonce ────────────────────────────────────────────── */
 
 function Fiche({ id }: { id: number }) {
-  const router = useRouter();
+  const niveau = useTeinte()?.niveau ?? 1;
   const [f, setF] = useState<FicheMacro | null>(null);
   const [erreur, setErreur] = useState("");
 
@@ -250,56 +239,39 @@ function Fiche({ id }: { id: number }) {
     return () => { vivant = false; };
   }, [id]);
 
-  const retour = (
-    <button onClick={() => router.push("/macro")}
-      className="inline-flex items-center gap-1.5 pt-2 text-[0.85rem] hover:underline" style={{ color: "var(--cap-ink-2)" }}>
-      <ArrowLeft size={14} aria-hidden /> Agenda macro
-    </button>
-  );
+  const retour = <Lien href="/macro">Agenda des annonces</Lien>;
 
-  if (erreur) return <>{retour}<Panel><Text tone="down">{erreur}</Text></Panel></>;
-  if (!f) {
-    return (
-      <>
-        {retour}
-        <div className="flex items-center gap-3 py-10">
-          <Loader2 className="h-5 w-5 animate-spin" style={{ color: "var(--cap-ink-3)" }} />
-          <Text>Calcul de l&apos;effet sur chaque actif…</Text>
-        </div>
-      </>
-    );
-  }
+  if (erreur) return <><Bande fil={retour} titre="Annonce introuvable" /><Panel><Text tone="down">{erreur}</Text></Panel></>;
+  if (!f) return <Attente label="Calcul de l’effet sur chaque actif" />;
 
   const r = f.resultat;
   const dec = r?.officiel?.decision;
 
   return (
     <>
-      {retour}
-      <header className="max-w-[44rem]">
-        <Eyebrow>{f.pays_nom}{f.famille_nom && f.famille_nom !== f.titre ? ` · ${f.famille_nom}` : ""}</Eyebrow>
-        <Heading level={1} className="mt-3"><Drapeau pays={f.pays} nom={f.pays_nom} />{f.titre}</Heading>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Text size="small" tone="ink" as="span">{phrase(f.date_longue)} · {f.heure} (Paris)</Text>
-          {f.importance === "forte" && <Pastille ton="fort">Importance forte</Pastille>}
-          {f.officiel && <Pastille>Date officielle · {f.source}</Pastille>}
+      <Bande fil={retour} titre={<><Drapeau pays={f.pays} nom={f.pays_nom} />{soigner(f.titre)}</>}>
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[1.0625rem]" data-clair>
+          <span className="font-semibold">{phrase(f.date_longue)}, {heureFr(f.heure)} à Paris</span>
+          {f.importance === "forte" && <Pastille ton="fort">Importante</Pastille>}
+          {f.officiel && <Pastille>Date officielle, {f.source}</Pastille>}
           <Statut a={f} />
         </div>
-      </header>
+      </Bande>
+      <div className="space-y-6">
 
-      <Panel title="Ce que c'est">
-        {f.explication && <Text size="small" tone="ink">{f.explication}</Text>}
+      <Panel title="Ce que c’est">
+        {f.explication && <Text tone="ink">{f.explication}</Text>}
         {f.pourquoi && f.pourquoi !== f.explication && <Text size="small" className="mt-2">{f.pourquoi}</Text>}
         {f.note && <Text size="small" className="mt-2">{f.note}</Text>}
         {f.restrictive && (
           <Text size="small" className="mt-2">
-            On parle de surprise <b>ferme</b> quand : {f.restrictive}. L&apos;inverse est une surprise <b>souple</b>.
+            On parle de surprise <b>ferme</b> quand : {f.restrictive}. L’inverse est une surprise <b>souple</b>.
           </Text>
         )}
         {(f.prevision || f.precedent) && (
           <div className="mt-3 flex flex-wrap gap-5">
-            {f.prevision && <div><Text size="caption" as="span" className="block">Attendu (consensus)</Text><Num className="text-[1.05rem]">{f.prevision}</Num></div>}
-            {f.precedent && <div><Text size="caption" as="span" className="block">Précédent</Text><Num className="text-[1.05rem]">{f.precedent}</Num></div>}
+            {f.prevision && <div><Text size="caption" as="span" className="block">Attendu (consensus)</Text><Num className="text-[1.25rem] font-bold">{f.prevision}</Num></div>}
+            {f.precedent && <div><Text size="caption" as="span" className="block">Précédent</Text><Num className="text-[1.25rem] font-bold">{f.precedent}</Num></div>}
           </div>
         )}
       </Panel>
@@ -307,8 +279,7 @@ function Fiche({ id }: { id: number }) {
       {r ? (
         <Panel
           title={r.definitif ? "Ce qui a été annoncé" : "Ce qui a été annoncé, lecture provisoire"}
-          hint={r.definitif ? undefined : "La première heure après l'annonce : la lecture se précise toutes les cinq minutes."}
-          aside={<Landmark size={15} aria-hidden style={{ color: "var(--cap-ink-4)" }} />}
+          hint={r.definitif ? undefined : "La première heure après l’annonce : la lecture se précise toutes les cinq minutes."}
         >
           <Text tone="ink">{r.resume}</Text>
 
@@ -316,37 +287,37 @@ function Fiche({ id }: { id: number }) {
             <div className="mt-4 flex flex-wrap gap-5">
               <div>
                 <Text size="caption" as="span" className="block">Décision</Text>
-                <Num className="text-[1.05rem]">
+                <Num className="text-[1.25rem] font-bold">
                   {dec.action === "hausse" ? "Hausse" : dec.action === "baisse" ? "Baisse" : "Maintien"}
                   {dec.ampleur_pb ? ` de ${dec.ampleur_pb} pb` : ""}
                 </Num>
               </div>
-              {dec.niveau && <div><Text size="caption" as="span" className="block">Nouveau niveau</Text><Num className="text-[1.05rem]">{dec.niveau}</Num></div>}
-              {dec.vote && <div><Text size="caption" as="span" className="block">Vote</Text><Num className="text-[1.05rem]">{dec.vote}</Num></div>}
+              {dec.niveau && <div><Text size="caption" as="span" className="block">Nouveau niveau</Text><Num className="text-[1.25rem] font-bold">{dec.niveau}</Num></div>}
+              {dec.vote && <div><Text size="caption" as="span" className="block">Vote</Text><Num className="text-[1.25rem] font-bold">{dec.vote}</Num></div>}
             </div>
           )}
 
           {r.resume_communique && (
-            <div className="mt-4 rounded-[12px] p-4" style={{ boxShadow: "inset 0 0 0 1px var(--cap-line)" }}>
-              <Text size="caption" tone="faint">Le communiqué, résumé en français par l&apos;IA à partir de son seul texte</Text>
+            <div className="mt-4 rounded-[18px] p-4" style={{ backgroundColor: "var(--cap-surface-2)" }}>
+              <Text size="caption" tone="faint">Le communiqué, résumé en français par l’IA à partir de son seul texte</Text>
               <Text size="small" className="mt-1.5">{r.resume_communique}</Text>
             </div>
           )}
           {r.officiel?.url && (
             <a href={r.officiel.url} target="_blank" rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center gap-1 text-[0.82rem] underline underline-offset-2" style={{ color: "var(--cap-ocean)" }}>
-              Lire le communiqué officiel <ExternalLink size={12} aria-hidden />
+              className="mt-3 inline-flex items-center gap-1.5 cap-lien min-h-[44px]">
+              Lire le communiqué officiel <ExternalLink size={18} aria-hidden />
             </a>
           )}
 
           {r.reaction.length > 0 && (
             <div className="mt-5">
-              <Text size="caption" tone="faint" className="mb-2">La réaction des marchés dans l&apos;heure qui a suivi</Text>
-              <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+              <Text size="caption" tone="faint" className="mb-2">La réaction des marchés dans l’heure qui a suivi</Text>
+              <ul className="cap-lignes">
                 {r.reaction.map((x) => (
                   <li key={x.symbole} className="flex items-baseline justify-between gap-3 py-2">
                     <Text size="small" tone="ink" as="span">{x.nom}</Text>
-                    <Num tone={x.variation > 0 ? "up" : x.variation < 0 ? "down" : "muted"} className="shrink-0 text-[0.88rem]">
+                    <Num tone={x.variation > 0 ? "up" : x.variation < 0 ? "down" : "muted"} className="shrink-0 text-[0.9375rem]">
                       {x.variation > 0 ? "+" : x.variation < 0 ? "−" : ""}{fr(Math.abs(x.variation), x.unite === "pb" ? 0 : 2)} {x.unite === "pb" ? "pb" : "%"}
                     </Num>
                   </li>
@@ -361,10 +332,10 @@ function Fiche({ id }: { id: number }) {
               <ul className="space-y-1.5">
                 {r.presse.map((p, i) => (
                   <li key={i}>
-                    <a href={p.lien} target="_blank" rel="noopener noreferrer" className="text-[0.88rem] hover:underline" style={{ color: "var(--cap-ink)" }}>
+                    <a href={p.lien} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline">
                       {p.titre}
                     </a>
-                    <Text size="caption" as="span"> · {p.source}</Text>
+                    <Text size="caption" as="span">, {p.source}</Text>
                   </li>
                 ))}
               </ul>
@@ -375,11 +346,11 @@ function Fiche({ id }: { id: number }) {
         <Panel title="Le résultat">
           <Text size="small">
             {f.statut === "a_venir" && dans(f.quand)
-              ? `L'annonce est ${dans(f.quand)}. `
-              : "L'annonce est passée ; sa lecture n'est pas encore disponible. "}
+              ? `L’annonce est ${dans(f.quand)}. `
+              : "L’annonce est passée ; sa lecture n’est pas encore disponible. "}
             Quelques minutes après sa publication, cette page affichera la décision
             {f.officiel ? " lue dans le communiqué officiel" : ""}, la réaction mesurée des marchés, et
-            l&apos;effet sur chacun des actifs ci-dessous.
+            l’effet sur chacun des actifs ci-dessous.
           </Text>
         </Panel>
       )}
@@ -393,7 +364,7 @@ function Fiche({ id }: { id: number }) {
           {f.impacts_vous.length === 0 ? (
             <Panel title="Ce que ça change pour vos actifs">
               <Text size="small">
-                Vous n&apos;avez ni position ouverte ni favori. Ajoutez des actifs en favori pour voir ici ce que
+                Vous n’avez ni position ouverte ni favori. Ajoutez des actifs en favori pour voir ici ce que
                 chaque annonce leur fait.
               </Text>
             </Panel>
@@ -401,8 +372,8 @@ function Fiche({ id }: { id: number }) {
             <Panel
               title="Ce que ça change pour vos actifs"
               hint={f.lecture != null
-                ? "Selon la lecture du marché, et ce que l'historique dit de chaque actif."
-                : "Le sens dépend de la surprise : plus ferme ou plus souple qu'attendu."}
+                ? "Selon la lecture du marché, et ce que l’historique dit de chaque actif."
+                : "Le sens dépend de la surprise : plus ferme ou plus souple qu’attendu."}
             >
               <ListeImpacts impacts={touches(f.impacts_vous)} lecture={f.lecture} />
             </Panel>
@@ -414,16 +385,17 @@ function Fiche({ id }: { id: number }) {
             </Panel>
           )}
 
-          <Methode thermometre={f.thermometre} />
+          {niveau > 0 && <Methode thermometre={f.thermometre} />}
         </>
       )}
+      </div>
     </>
   );
 }
 
 function ListeImpacts({ impacts, lecture }: { impacts: ImpactMacro[]; lecture: number | null }) {
   return (
-    <ul className="[&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+    <ul className="cap-lignes">
       {impacts.map((x) => <LigneImpact key={x.symbole} x={x} lecture={lecture} />)}
     </ul>
   );
@@ -434,13 +406,13 @@ function LigneImpact({ x, lecture }: { x: ImpactMacro; lecture: number | null })
   const s = x.sens_si_restrictive;
   const m = x.mesure;
   const fiab =
-    x.source === "mesure" ? { mot: "Mesuré · fiable", ton: "info" as const }
-      : x.conforte ? { mot: "Mécanisme conforté par l'historique", ton: "neutre" as const }
+    x.source === "mesure" ? { mot: "Mesuré, fiable", ton: "info" as const }
+      : x.conforte ? { mot: "Conforté par l’historique", ton: "neutre" as const }
           : x.source === "mecanisme" ? { mot: "Mécanisme, non vérifié", ton: "neutre" as const }
-            : { mot: "Pas d'effet net", ton: "neutre" as const };
+            : { mot: "Pas d’effet net", ton: "neutre" as const };
 
   let badge: React.ReactNode;
-  if (!s) badge = <Pastille>Pas d&apos;effet net</Pastille>;
+  if (!s) badge = <Pastille>Pas d’effet net</Pastille>;
   else if (lecture) {
     const e = s * lecture;
     badge = <Pastille ton={e > 0 ? "haut" : "bas"}>{e > 0 ? "Plutôt favorable" : "Plutôt défavorable"} {fleche(e)}</Pastille>;
@@ -459,10 +431,10 @@ function LigneImpact({ x, lecture }: { x: ImpactMacro; lecture: number | null })
     <li className="py-3">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5">
         <div className="min-w-0">
-          <Link href={`/analysis?symbol=${encodeURIComponent(x.symbole)}`} className="text-[0.92rem] font-medium hover:underline" style={{ color: "var(--cap-ink)" }}>
+          <Lien href={`/analysis?symbol=${encodeURIComponent(x.symbole)}`} className="text-[1.0625rem] font-bold hover:underline">
             {x.nom}
-          </Link>
-          {x.position && <Text size="caption" as="span"> · position {x.position === "LONG" ? "à l'achat" : "à la vente"}</Text>}
+          </Lien>
+          {x.position && <Text size="caption" as="span">, position {x.position === "LONG" ? "à l’achat" : "à la vente"}</Text>}
         </div>
         {badge}
       </div>
@@ -473,20 +445,20 @@ function LigneImpact({ x, lecture }: { x: ImpactMacro; lecture: number | null })
         <Pastille ton={fiab.ton}>{fiab.mot}</Pastille>
         {x.mesure_par_procuration && <Text size="caption" as="span">sensibilité mesurée les jours de décision de la banque centrale</Text>}
         {aDetail && (
-          <button onClick={() => setOuvert(!ouvert)} className="text-[0.78rem] underline underline-offset-2" style={{ color: "var(--cap-ocean)" }}>
+          <button onClick={() => setOuvert(!ouvert)} className="cap-lien min-h-[44px]">
             {ouvert ? "Masquer la mesure" : "Voir la mesure"}
           </button>
         )}
       </div>
       {ouvert && m && m.n ? (
-        <div className="mt-2 grid grid-cols-2 gap-3 rounded-[10px] p-3 sm:grid-cols-4" style={{ backgroundColor: "var(--cap-surface-2)" }}>
+        <div className="mt-2 grid grid-cols-2 gap-3 rounded-[18px] p-3 sm:grid-cols-4" style={{ backgroundColor: "var(--cap-surface-2)" }}>
           <Chiffre label="Décisions étudiées" valeur={String(m.n)} />
           {m.moyenne_durs != null && <Chiffre label={`Jours fermes (${m.n_durs})`} valeur={`${m.moyenne_durs > 0 ? "+" : ""}${fr(m.moyenne_durs, 2)} %`} ton={m.moyenne_durs} />}
           {m.moyenne_doux != null && <Chiffre label={`Jours souples (${m.n_doux})`} valeur={`${m.moyenne_doux > 0 ? "+" : ""}${fr(m.moyenne_doux, 2)} %`} ton={m.moyenne_doux} />}
-          {m.amplification != null && <Chiffre label="Mouvement vs jour normal" valeur={`×${fr(m.amplification, 2)}`} />}
+          {m.amplification != null && <Chiffre label="Mouvement, face à un jour normal" valeur={`×${fr(m.amplification, 2)}`} />}
           {m.t != null && <Chiffre label="Solidité (t)" valeur={fr(m.t, 1)} />}
           {m.regularite != null && <Chiffre label="Régularité" valeur={`${m.regularite} %`} />}
-          {m.decalage_jours ? <Text size="caption" className="col-span-2 sm:col-span-4">Réagit le jour de Bourse suivant : son marché est fermé au moment de l&apos;annonce.</Text> : null}
+          {m.decalage_jours ? <Text size="caption" className="col-span-2 sm:col-span-4">Réagit le jour de Bourse suivant : son marché est fermé au moment de l’annonce.</Text> : null}
         </div>
       ) : null}
     </li>
@@ -497,29 +469,29 @@ function Chiffre({ label, valeur, ton }: { label: string; valeur: string; ton?: 
   return (
     <div>
       <Text size="caption" as="span" className="block">{label}</Text>
-      <Num tone={ton == null ? "ink" : ton > 0 ? "up" : ton < 0 ? "down" : "ink"} className="text-[0.92rem]">{valeur}</Num>
+      <Num tone={ton == null ? "ink" : ton > 0 ? "up" : ton < 0 ? "down" : "ink"} className="text-[1rem]">{valeur}</Num>
     </div>
   );
 }
 
 function Methode({ thermometre }: { thermometre: string | null }) {
   return (
-    <Panel title="Comment c'est calculé">
+    <Panel title="Comment c’est calculé">
       <Text size="small">
-        Deux couches. Le <b>mécanisme</b> dit comment une surprise se transmet à chaque famille d&apos;actifs
-        (taux, devise, secteur). La <b>mesure</b> vérifie, actif par actif, ce qui s&apos;est réellement passé
+        Deux couches. Le <b>mécanisme</b> dit comment une surprise se transmet à chaque famille d’actifs
+        (taux, devise, secteur). La <b>mesure</b> vérifie, actif par actif, ce qui s’est réellement passé
         lors de chaque décision depuis 2021 pour la Fed et 2022 pour la BCE. Le marché y dit lui-même si une
-        décision a surpris : on suit {thermometre ?? "un thermomètre de marché"} le jour de l&apos;annonce,
-        s&apos;il monte, la décision a été lue comme plus ferme qu&apos;attendu.
+        décision a surpris : on suit {thermometre ?? "un thermomètre de marché"} le jour de l’annonce,
+        s’il monte, la décision a été lue comme plus ferme qu’attendu.
       </Text>
       <Text size="small" className="mt-2">
-        Une mesure n&apos;est dite <b>fiable</b> que si elle est statistiquement solide (t ≥ 2 sur au moins vingt
-        décisions). Quand elle contredit le mécanisme, c&apos;est elle qui l&apos;emporte, et c&apos;est dit.
+        Une mesure n’est dite <b>fiable</b> que si elle est statistiquement solide (t ≥ 2 sur au moins vingt
+        décisions). Quand elle contredit le mécanisme, c’est elle qui l’emporte, et c’est dit.
         Ce sont des tendances passées, pas une promesse : une décision peut surprendre autrement.
       </Text>
-      <Link href="/analysis" className="mt-3 inline-flex items-center gap-1 text-[0.82rem] underline underline-offset-2" style={{ color: "var(--cap-ocean)" }}>
-        Analyser un actif <ArrowUpRight size={12} aria-hidden />
-      </Link>
+      <Lien href="/analysis" className="mt-3 inline-flex items-center gap-1.5 cap-lien min-h-[44px]">
+        Analyser un actif <ArrowUpRight size={18} aria-hidden />
+      </Lien>
     </Panel>
   );
 }

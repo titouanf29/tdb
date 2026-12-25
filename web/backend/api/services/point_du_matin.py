@@ -2,7 +2,7 @@
 personne suit, envoyées avant l'ouverture de Paris.
 
 Le site savait prévenir quand quelque chose arrivait (un stop touché, une
-proposition de Nimbo, une annonce), et faire le bilan le vendredi. Entre les
+proposition de Nord, une annonce), et faire le bilan le vendredi. Entre les
 deux, rien ne donnait de raison de revenir UN MATIN ORDINAIRE : la plupart des
 jours, il ne se passe rien d'assez gros pour une alerte, et c'est justement
 là que l'habitude se perd. Le point du matin est ce rendez-vous : à 8 h 45
@@ -62,7 +62,7 @@ def rediger(favoris: list[dict], positions: dict, propositions: list[str], agend
     """Le titre et le message, à partir des chiffres seuls.
 
     favoris : [{nom, pct}], triés par mouvement ; positions : {n, pnl} ;
-    propositions : les noms des favoris sur lesquels Nimbo propose un plan
+    propositions : les noms des favoris sur lesquels Nord propose un plan
     aujourd'hui ; agenda : [{nom, heure}] ; marches : [(nom, pct)].
     """
     phrases: list[str] = []
@@ -81,7 +81,7 @@ def rediger(favoris: list[dict], positions: dict, propositions: list[str], agend
         phrases.append(f"{'Votre position ouverte est' if n == 1 else f'Vos {n} positions ouvertes sont'} à {_eur(pnl)}.")
 
     if propositions:
-        phrases.append(f"Nimbo propose un plan sur {_liste(propositions[:2])} : à vous de juger.")
+        phrases.append(f"Toutes les vérifications passent sur {_liste(propositions[:2])} : à vous de juger.")
 
     if agenda:
         a = agenda[0]
@@ -95,7 +95,7 @@ def rediger(favoris: list[dict], positions: dict, propositions: list[str], agend
     if favoris and abs(favoris[0]["pct"]) >= 2:
         titre = f"{favoris[0]['nom']} {_pct(favoris[0]['pct'])} depuis hier"
     elif propositions:
-        titre = f"Nimbo propose un plan sur {propositions[0]}"
+        titre = f"{propositions[0]} : toutes les vérifications passent"
     else:
         titre = "Votre point du matin"
     return titre, " ".join(phrases)
@@ -164,7 +164,7 @@ async def _positions(uid: int) -> dict:
 
 
 async def _propositions_du_jour(jour: str, symboles: list[str], noms) -> list[str]:
-    """Les favoris sur lesquels Nimbo a noté un plan aujourd'hui (horizon journalier)."""
+    """Les favoris sur lesquels Nord a noté un plan aujourd'hui (horizon journalier)."""
     if not symboles:
         return []
     try:

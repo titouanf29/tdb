@@ -97,7 +97,7 @@ export function PriceChart({
         className="flex items-center justify-center"
         style={{ height, color: "var(--cap-ink-3)" }}
       >
-        <span className="text-[0.85rem]">Données de prix indisponibles</span>
+        <span className="text-[0.9375rem]">Données de prix indisponibles</span>
       </div>
     );
   }
@@ -169,7 +169,7 @@ export function PriceChart({
         {placeLabels(levels, y, H, height).map((l) => (
           <span
             key={l.label}
-            className="absolute right-1 -translate-y-1/2 whitespace-nowrap px-1.5 text-[0.7rem]"
+            className="absolute right-1 -translate-y-1/2 whitespace-nowrap px-1.5 text-[0.9375rem]"
             style={{
               top: `${l.topPct}%`,
               color: TONE[l.tone],

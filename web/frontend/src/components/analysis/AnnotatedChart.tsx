@@ -44,7 +44,7 @@ export interface PlanDessine {
   entree: number;
   stop: number;
   objectif: number;
-  /** Nimbo le propose (trait plein) ou c'est un exemple (atténué). */
+  /** Nord le propose (trait plein) ou c'est un exemple (atténué). */
   propose: boolean;
 }
 
@@ -87,7 +87,7 @@ const DEFINITION: Record<string, string> = {
   ete_inversee: "Trois creux, celui du milieu plus bas ; confirmée par le franchissement de la ligne qui relie les deux sommets.",
   triangle_ascendant: "Un plafond plat et des creux de plus en plus hauts ; confirmé par la sortie au-dessus du plafond.",
   triangle_descendant: "Un plancher plat et des sommets de plus en plus bas ; confirmé par la sortie sous le plancher.",
-  triangle_symetrique: "Des sommets qui baissent et des creux qui montent ; c'est le côté par lequel le prix sort qui donne le sens.",
+  triangle_symetrique: "Des sommets qui baissent et des creux qui montent ; c’est le côté par lequel le prix sort qui donne le sens.",
   drapeau_haussier: "Une hausse brutale, puis une pause étroite ; confirmé par la sortie au-dessus de la pause.",
   drapeau_baissier: "Une baisse brutale, puis une pause étroite ; confirmé par la sortie sous la pause.",
 };
@@ -142,7 +142,7 @@ export function AnnotatedChart({
   figures?: Figure[];
   height?: number;
   format: (v: number) => string;
-  /** Le plan de Nimbo, dessiné à droite du dernier cours : la zone de perte
+  /** Le plan de Nord, dessiné à droite du dernier cours : la zone de perte
    *  jusqu'au stop, la zone de gain jusqu'à l'objectif. */
   plan?: PlanDessine | null;
 }) {
@@ -311,7 +311,7 @@ export function AnnotatedChart({
   if (!model) {
     return (
       <div ref={racine} className="flex items-center justify-center" style={{ height, color: "var(--cap-ink-3)" }}>
-        <span className="text-[0.85rem]">Pas assez de données pour annoter ce graphique.</span>
+        <span className="text-[0.9375rem]">Pas assez de données pour annoter ce graphique.</span>
       </div>
     );
   }
@@ -369,7 +369,7 @@ export function AnnotatedChart({
           regarde avant de regarder. La plus récente est affichée d'office. */}
       {figures.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span className="text-[0.95rem] italic" style={{ color: "var(--cap-ink-3)", fontFamily: "var(--cap-font-display)" }}>
+          <span className="text-[1rem]" style={{ color: "var(--cap-ink-3)" }}>
             Figures repérées
           </span>
           {figures.map((f, k) => {
@@ -383,7 +383,7 @@ export function AnnotatedChart({
                 aria-pressed={actif}
                 // Un mot souligné de sa couleur quand il est choisi, comme les
                 // onglets du site, plutôt qu'une pastille bordée.
-                className="inline-flex min-h-[36px] items-center gap-1.5 text-[0.88rem] underline-offset-[6px] transition-colors"
+                className="inline-flex min-h-[36px] items-center gap-1.5 text-[0.9375rem] underline-offset-[6px] transition-colors"
                 style={{
                   color: actif ? c : "var(--cap-ink-2)",
                   textDecoration: actif ? `underline 2px ${c}` : "none",
@@ -392,7 +392,7 @@ export function AnnotatedChart({
               >
                 <span aria-hidden>{NUMERO[k] ?? ""}</span>
                 {f.nom}
-                {f.statut === "annulee" && <span className="text-[0.78rem]" style={{ color: "var(--cap-ink-3)" }}>(annulée)</span>}
+                {f.statut === "annulee" && <span className="text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>(annulée)</span>}
               </button>
             );
           })}
@@ -400,7 +400,7 @@ export function AnnotatedChart({
             type="button"
             onClick={() => setChoix(null)}
             aria-pressed={choix === null}
-            className="min-h-[36px] text-[0.88rem] underline-offset-[6px]"
+            className="min-h-[36px] text-[0.9375rem] underline-offset-[6px]"
             style={{
               color: choix === null ? "var(--cap-ink)" : "var(--cap-ink-3)",
               textDecoration: choix === null ? "underline 2px var(--cap-ambre)" : "none",
@@ -413,9 +413,9 @@ export function AnnotatedChart({
             <button
               type="button"
               onClick={zoomerSurFigure}
-              className="cap-lien ml-auto inline-flex min-h-[36px] items-center gap-1.5 text-[0.86rem]"
+              className="cap-lien ml-auto inline-flex min-h-[36px] items-center gap-1.5 text-[0.9375rem]"
             >
-              <Maximize2 className="h-3 w-3" aria-hidden />
+              <Maximize2 className="h-5 w-5" aria-hidden />
               Zoomer sur la figure
             </button>
           )}
@@ -659,21 +659,21 @@ export function AnnotatedChart({
               <>
                 {/* Au-dessus des zones, ou dessous quand elles touchent le haut du
                     cadre. Sur un téléphone, la bande est trop étroite pour un titre. */}
-                {!compact && <span className="absolute whitespace-nowrap text-[0.68rem] font-semibold uppercase tracking-[0.08em]"
+                {!compact && <span className="absolute whitespace-nowrap text-[0.9375rem] font-semibold font-semibold"
                   style={{ left: gauche, color: "var(--cap-ink-3)",
                            top: Math.min(yo, ys) / H > 0.12
                              ? `calc(${(Math.min(yo, ys) / H) * 100}% - 1.15rem)`
                              : `calc(${(Math.max(yo, ys) / H) * 100}% + 0.3rem)` }}>
-                  {plan.propose ? "Plan de Nimbo" : "Plan d'exemple"}
+                  {plan.propose ? "Plan de Nord" : "Plan d’exemple"}
                 </span>}
                 {assez(yo, ye) && (
-                  <span className="absolute -translate-y-1/2 text-[0.72rem] font-semibold"
+                  <span className="absolute -translate-y-1/2 text-[0.9375rem] font-semibold"
                     style={{ left: gauche, top: `${(((yo + ye) / 2) / H) * 100}%`, color: "var(--cap-up)" }}>
                     {pct(plan.objectif)}
                   </span>
                 )}
                 {assez(ys, ye) && (
-                  <span className="absolute -translate-y-1/2 text-[0.72rem] font-semibold"
+                  <span className="absolute -translate-y-1/2 text-[0.9375rem] font-semibold"
                     style={{ left: gauche, top: `${(((ys + ye) / 2) / H) * 100}%`, color: "var(--cap-down)" }}>
                     {pct(plan.stop)}
                   </span>
@@ -684,7 +684,7 @@ export function AnnotatedChart({
           {!focus && placed.map((l) => (
             <span
               key={l.label}
-              className="absolute right-0 -translate-y-1/2 whitespace-nowrap rounded-[5px] px-1.5 text-[0.75rem]"
+              className="absolute right-0 -translate-y-1/2 whitespace-nowrap rounded-full px-2.5 text-[0.9375rem]"
               style={{ top: `${(y(l.value) / H) * 100}%`, color: TONE[l.tone],
                        backgroundColor: compact ? "color-mix(in srgb, var(--cap-surface) 72%, transparent)" : "transparent" }}
             >
@@ -719,7 +719,7 @@ export function AnnotatedChart({
                     chevauchait celle de l'invalidation, et la pastille
                     sélectionnée juste au-dessus nomme déjà la figure. */}
                 {!compact && <span
-                  className="absolute whitespace-nowrap rounded-[6px] px-2 py-0.5 text-[0.75rem] font-semibold"
+                  className="absolute whitespace-nowrap rounded-full px-2 py-0.5 text-[0.9375rem] font-semibold"
                   style={{
                     left: `${Math.min(80, Math.max(0, cx))}%`,
                     top: `${((dessus ? haut : bas) / H) * 100}%`,
@@ -731,13 +731,13 @@ export function AnnotatedChart({
                   {NUMERO[choix ?? 0] ?? ""} {figureChoisie.nom}
                 </span>}
                 {yObj != null && (
-                  <span className="absolute right-0 -translate-y-1/2 whitespace-nowrap rounded-[5px] px-1.5 text-[0.75rem] font-medium"
+                  <span className="absolute right-0 -translate-y-1/2 whitespace-nowrap rounded-full px-2.5 text-[0.9375rem] font-medium"
                         style={{ top: `${yObj}%`, color: couleurFig, backgroundColor: fond }}>
                     Objectif {format(obj!)}
                   </span>
                 )}
                 {yInv != null && (
-                  <span className="absolute right-0 -translate-y-1/2 whitespace-nowrap rounded-[5px] px-1.5 text-[0.75rem]"
+                  <span className="absolute right-0 -translate-y-1/2 whitespace-nowrap rounded-full px-2.5 text-[0.9375rem]"
                         style={{ top: `${yInv}%`, color: "var(--cap-ink-2)", backgroundColor: fond }}>
                     Annulée {figureChoisie.sens === "haussier" ? "sous" : "au-dessus de"} {format(inv!)}
                   </span>
@@ -747,7 +747,7 @@ export function AnnotatedChart({
           })()}
           {!focus && struct.invalidation != null && (
             <span
-              className="absolute left-0 -translate-y-1/2 whitespace-nowrap rounded-[5px] px-1.5 text-[0.75rem]"
+              className="absolute left-0 -translate-y-1/2 whitespace-nowrap rounded-full px-2.5 text-[0.9375rem]"
               style={{ top: `${(y(struct.invalidation) / H) * 100}%`, color: "var(--cap-ink-2)",
                        backgroundColor: compact ? "color-mix(in srgb, var(--cap-surface) 72%, transparent)" : "transparent" }}
             >
@@ -766,7 +766,7 @@ export function AnnotatedChart({
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <Text size="caption">
           {fenetre
-            ? `${pts.length} bougies affichées · ${etiquetteDate(pts[0].timestamp, pts.length <= 40)} → ${etiquetteDate(pts[pts.length - 1].timestamp, pts.length <= 40)}`
+            ? `${pts.length} bougies affichées, ${etiquetteDate(pts[0].timestamp, pts.length <= 40)} → ${etiquetteDate(pts[pts.length - 1].timestamp, pts.length <= 40)}`
             : "Tirez sur le graphique pour zoomer sur une période, tout se recalcule dessus."}
         </Text>
         <div className="flex flex-wrap items-center gap-x-4">
@@ -776,7 +776,7 @@ export function AnnotatedChart({
                 key={n}
                 type="button"
                 onClick={() => setFenetre([complet.length - n, complet.length - 1])}
-                className="cap-lien min-h-[36px] text-[0.86rem]"
+                className="cap-lien min-h-[36px] text-[0.9375rem]"
               >
                 {n} dernières
               </button>
@@ -786,9 +786,9 @@ export function AnnotatedChart({
             <button
               type="button"
               onClick={() => setFenetre(null)}
-              className="cap-lien inline-flex min-h-[36px] items-center gap-1.5 text-[0.86rem]"
+              className="cap-lien inline-flex min-h-[36px] items-center gap-1.5 text-[0.9375rem]"
             >
-              <Maximize2 className="h-3 w-3" aria-hidden />
+              <Maximize2 className="h-5 w-5" aria-hidden />
               Tout voir
             </button>
           )}
@@ -819,13 +819,13 @@ export function AnnotatedChart({
           chiffré est à un clic, pour qu'un paragraphe de statistiques ne
           noie pas la réponse. */}
       {figureChoisie && (
-        <div className="mt-5 rounded-[12px] px-4 py-3.5"
-             style={{ boxShadow: `inset 3px 0 0 ${couleurFig}, inset 0 0 0 1px var(--cap-line)` }}>
+        <div className="mt-5 rounded-[18px] px-4 py-3.5"
+             style={{ backgroundColor: "var(--cap-surface-2)" }}>
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <span className="text-[0.92rem] font-semibold" style={{ color: couleurFig }}>
+            <span className="text-[1rem] font-semibold" style={{ color: couleurFig }}>
               {NUMERO[choix ?? 0] ?? ""} {figureChoisie.nom}
             </span>
-            <span className="text-[0.92rem] italic"
+            <span className="text-[1rem]"
                   style={{ color: TON_VERDICT[figureChoisie.verdict.ton], fontFamily: "var(--cap-font-display)" }}>
               {MOT_VERDICT[figureChoisie.verdict.ton]}
             </span>
@@ -837,17 +837,17 @@ export function AnnotatedChart({
               qui ont suivi la figure : annulée, objectif atteint, ou encore en
               cours. Une règle d'annulation écrite au futur sous un cours qui
               l'a déjà franchie se lisait comme une figure active. */}
-          <p className="mt-1.5 text-[0.84rem]" style={{ color: "var(--cap-ink-2)" }}>
+          <p className="mt-1.5 text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>
             {figureChoisie.statut === "annulee" ? (
               <>Elle annonçait une {figureChoisie.sens === "haussier" ? "hausse" : "baisse"}
                 {figureChoisie.objectif != null ? <> vers {format(figureChoisie.objectif)}</> : null}.{" "}
                 <strong style={{ color: "var(--cap-down)" }}>Elle est annulée</strong> : le prix est
                 {figureChoisie.sens === "haussier" ? " repassé sous " : " repassé au-dessus de "}
-                {figureChoisie.invalidation != null ? format(figureChoisie.invalidation) : "son niveau d'annulation"} depuis.</>
+                {figureChoisie.invalidation != null ? format(figureChoisie.invalidation) : "son niveau d’annulation"} depuis.</>
             ) : figureChoisie.statut === "objectif_atteint" ? (
               <>Elle annonçait une {figureChoisie.sens === "haussier" ? "hausse" : "baisse"}
                 {figureChoisie.objectif != null ? <> vers {format(figureChoisie.objectif)}</> : null}, et{" "}
-                <strong style={{ color: couleurFig }}>l&apos;objectif a été atteint</strong> depuis.</>
+                <strong style={{ color: couleurFig }}>l’objectif a été atteint</strong> depuis.</>
             ) : (
               <>Elle annonce une <strong style={{ color: couleurFig }}>
                   {figureChoisie.sens === "haussier" ? "hausse" : "baisse"}
@@ -859,7 +859,7 @@ export function AnnotatedChart({
                   : null}.</>
             )}
           </p>
-          <p className="mt-1.5 text-[0.84rem]" style={{ color: "var(--cap-ink-2)" }}>
+          <p className="mt-1.5 text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>
             {figureChoisie.verdict.phrase.split(/(?<=\.)\s/)[0]}{" "}
             <button type="button" onClick={() => setDetailVerdict((v) => !v)}
                     className="-my-1.5 inline-flex min-h-[32px] items-center py-1.5 underline underline-offset-4" style={{ color: "var(--cap-ink-3)" }}>
@@ -874,17 +874,15 @@ export function AnnotatedChart({
           {lessonForFigure(figureChoisie.cle) && (
             <Link
               href={lessonForFigure(figureChoisie.cle)!}
-              className="mt-1 inline-flex min-h-[32px] items-center text-[0.78rem] underline underline-offset-4"
-              style={{ color: "var(--cap-ocean)" }}
+              className="mt-1 inline-flex min-h-[32px] items-center cap-lien"
             >
               Comprendre cette figure, le cours
             </Link>
           )}
           {!fig && (
             <Text size="caption" className="mt-2">
-              Cette figure est hors de la période affichée —{" "}
-              <button type="button" onClick={zoomerSurFigure} className="underline underline-offset-4"
-                      style={{ color: "var(--cap-ocean)" }}>
+              Cette figure est hors de la période affichée,{" "}
+              <button type="button" onClick={zoomerSurFigure} className="cap-lien">
                 zoomer dessus
               </button>.
             </Text>

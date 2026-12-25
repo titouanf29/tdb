@@ -78,9 +78,7 @@ export function Bouton({ onClick, disabled, children, label }: {
 }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} aria-label={label}
-      className="inline-flex min-h-11 items-center gap-2 rounded-[10px] px-4 py-2 text-left text-[0.95rem] font-semibold transition-opacity disabled:opacity-40"
-      style={{ backgroundColor: "var(--cap-ink)", color: "var(--cap-on-inverse)" }}>
-      <span aria-hidden className="h-1.5 w-1.5 flex-none rounded-full" style={{ backgroundColor: "var(--cap-ambre)" }} />
+      data-btn="primary" data-taille="sm">
       {children}
     </button>
   );
@@ -198,17 +196,17 @@ export function Chiffre({ children }: { children: ReactNode }) {
 
 /** La phrase qui commente le résultat : lue à voix haute par les lecteurs d'écran. */
 export function Verdict({ children, ton = "neutre" }: { children: ReactNode; ton?: "neutre" | "bien" | "mal" }) {
-  const c = ton === "bien" ? "var(--cap-up)" : ton === "mal" ? "var(--cap-down)" : "var(--cap-line-strong)";
+  const c = ton === "bien" ? "var(--cap-up)" : ton === "mal" ? "var(--cap-down)" : "var(--cap-ink)";
   return (
-    <p aria-live="polite" className="mt-3 border-l-2 py-0.5 pl-3 text-[0.98rem] leading-relaxed" style={{ borderColor: c, color: "var(--cap-ink)" }}>
+    <p aria-live="polite" className="mt-3 rounded-[18px] px-4 py-3 leading-normal" style={{ backgroundColor: `color-mix(in srgb, ${c} 8%, var(--cap-surface))`, color: "var(--cap-ink)" }}>
       {children}
     </p>
   );
 }
 
-/** Un petit intitulé en italique, comme les étiquettes du site. */
+/** Un petit intitulé au-dessus d’un réglage. */
 export function Etiquette({ children }: { children: ReactNode }) {
-  return <p className="text-[0.9rem] italic" style={{ color: "var(--cap-ink-3)", fontFamily: "var(--cap-font-display)" }}>{children}</p>;
+  return <p className="font-semibold" style={{ color: "var(--cap-ink-3)" }}>{children}</p>;
 }
 
 // ── Le calcul de la taille (leçon 19) ──────────────────────────────────────

@@ -261,7 +261,7 @@ def compute_trade_window(
         adj -= 2
         warnings.append(
             f"Tendance quasi absente (ADX {nombre_fr(adx, 0)}) : marché latéral ou en consolidation, "
-            f"les faux signaux sont fréquents — duration très courte recommandée"
+            f"les faux signaux sont fréquents, et une durée très courte est plus prudente"
         )
     elif adx < 20:
         adj -= 1
@@ -275,7 +275,7 @@ def compute_trade_window(
         adj -= 2
         warnings.append(
             f"Volatilité très forte (ATR {nombre_fr(atr_pct, 1)}% du prix) : l'actif peut faire "
-            f"+/−{nombre_fr(atr_pct, 1)}% par bougie — les objectifs sont atteints (ou dépassés) très vite"
+            f"+/−{nombre_fr(atr_pct, 1)}% par bougie : les objectifs sont atteints (ou dépassés) très vite"
         )
     elif atr_pct > 2.5:
         adj -= 1
@@ -334,7 +334,7 @@ def compute_trade_window(
         reasons = [
             "Durée mesurée sur 40 actifs et 5 ans : quand l'objectif est atteint, il l'est "
             "en 11 séances en médiane (7 à 15), et les gagnants vont souvent jusqu'à 20. "
-            "Un rebond prend du temps — sortir au bout de quelques jours le coupe."
+            "Un rebond prend du temps : sortir au bout de quelques jours le coupe."
         ]
         warnings = [w for w in warnings if w.startswith("Volatilité historique")]
     # Même chose pour le profil long terme (stop 2 ATR, objectif 6 ATR, sortie
@@ -380,7 +380,7 @@ def compute_trade_window(
     if unreliable:
         warnings.append(
             "Combinaison ADX très bas + RSI extrême : aucun signal directionnel fiable. "
-            "Il est déconseillé de prendre position dans ces conditions — attendez une "
+            "Il est déconseillé de prendre position dans ces conditions. Mieux vaut attendre une "
             "confirmation de tendance (ADX > 20) avant d'entrer."
         )
 
@@ -499,7 +499,7 @@ def upcoming_risk_catalysts(symbol: str, horizon_hours: float) -> list[dict]:
     if is_us or is_us_index or is_crypto:
         for d in FOMC:
             _add(d, "Décision FOMC (Fed)", "high",
-                 "Pivot monétaire possible — impact majeur sur actions et crypto", 19)
+                 "Un changement de cap est possible : fort effet sur les actions et la crypto", 19)
 
     # ECB
     if is_europe:
@@ -804,7 +804,7 @@ def _build_scenario(edge: dict, current_regime: str | None) -> dict | None:
         "fallback_reason": (
             None if basis == "conditional"
             else ("no_regime" if not current_regime
-                  else f"{(cell or {}).get('n_trades', 0)} trades dans ce régime — sous le seuil")
+                  else f"{(cell or {}).get('n_trades', 0)} trades dans ce régime, sous le seuil")
         ),
     }
 
@@ -865,8 +865,8 @@ def _tradeability(
     if (timeframe or "") in INTRADAY_SANS_AVANTAGE:
         # Dit sans jargon : le détail chiffré est dans INTRADAY_ETUDE.
         blockers.append(
-            "Intraday : sur des mouvements aussi courts, les frais mangent le gain — mesuré, "
-            "les signaux du moteur n'y ont pas gagné d'argent. Il analyse, il ne propose pas de trade")
+            "Intraday : sur des mouvements aussi courts, les frais mangent le gain. "
+            "Mesurés, les signaux du moteur n'y ont pas gagné d'argent")
     # Hors du terrain mesuré : le moteur a été rejoué sur des actifs très
     # échangés, où les frais simulés disent la vérité (voir _liquidite.py).
     _bq, _aq = phrase_qualite(qualite, source_cours)
@@ -881,11 +881,11 @@ def _tradeability(
     if _av:
         warnings.append(_av)
     if neutre:
-        blockers.append("Verdict neutre : le moteur ne voit pas de sens assez net pour proposer un trade")
+        blockers.append("Verdict neutre : le moteur ne voit pas de sens assez net")
     if vente_non_prouvee:
         blockers.append(
-            "Score bas : ce n'est pas le moment d'acheter. Le moteur ne propose pas pour "
-            "autant de vendre à découvert — ses plans de vente ont perdu en moyenne "
+            "Score bas : ce n'est pas le moment d'acheter. Vendre à découvert "
+            "n'est pas mieux : mesurés, les plans de vente du moteur ont perdu en moyenne "
             f"({VENTE_ETUDE})."
         )
     # Mesuré (40 actifs, période A puis période jamais vue B, frais compris) :
@@ -897,9 +897,9 @@ def _tradeability(
     # dominent. L'assouplir n'y ajouterait que des trades perdants.
     if risk_reward is not None and risk_reward < 1.2:
         blockers.append(
-            f"Rapport gain/risque de {nombre_fr(risk_reward, 1)} jusqu'au premier obstacle — sous 1,2, "
-            "le setup rémunère mal le risque" if jusqua_obstacle else
-            f"Rapport gain/risque de {nombre_fr(risk_reward, 1)} — sous 1,2, le setup rémunère mal le risque")
+            f"Rapport gain/risque de {nombre_fr(risk_reward, 1)} jusqu'au premier obstacle : sous 1,2, "
+            "le risque est mal payé" if jusqua_obstacle else
+            f"Rapport gain/risque de {nombre_fr(risk_reward, 1)} : sous 1,2, le risque est mal payé")
     if data_stale:
         blockers.append("Données de marché périmées : le prix affiché ne reflète plus la séance")
     if confidence < 40:
@@ -957,9 +957,9 @@ def _tradeability(
             )
 
     if factor_agreement is not None and factor_agreement < 40:
-        warnings.append(f"Facteurs en désaccord ({factor_agreement} %) — signal fragile")
+        warnings.append(f"Facteurs en désaccord ({factor_agreement} %) : signal fragile")
     if vol_percentile is not None and 75 <= vol_percentile < 95:
-        warnings.append("Volatilité élevée pour cet actif — réduisez la taille de position")
+        warnings.append("Volatilité élevée pour cet actif : à mise égale, le risque est plus grand")
     if confidence < 70:
         warnings.append(f"Confiance des données à {confidence} %")
 
@@ -1402,12 +1402,12 @@ async def analyze_asset(
         sl_basis, tp_capped = _plan["sl_basis"], _plan["tp_capped"]
         _obstacle = _plan["obstacle"]
         if tp_capped:
-            risk_notes.append("Objectif plafonné au support — premier obstacle structurel" if is_short_setup
-                              else "Objectif plafonné à la résistance — premier obstacle structurel")
+            risk_notes.append("Objectif plafonné au support, premier obstacle sur la route" if is_short_setup
+                              else "Objectif plafonné à la résistance, premier obstacle sur la route")
         elif _obstacle:
             risk_notes.append(
                 f"Objectif au-delà {'du support' if is_short_setup else 'de la résistance'} "
-                f"({nombre_fr(_plan['tp_structure'], 2)}) — mesuré en {timeframe}, viser le multiple "
+                f"({nombre_fr(_plan['tp_structure'], 2)}) : mesuré en {timeframe}, viser le multiple "
                 "d'ATR complet a mieux payé que s'arrêter au premier obstacle")
         if is_short_setup:
             _sl_t = current_price + atr * sl_atr * 0.5
@@ -1428,8 +1428,8 @@ async def analyze_asset(
         if _rr_structure is not None and _rr_structure < 1.2:
             risk_notes.append(
                 f"R/R de {nombre_fr(_rr_structure, 1)} jusqu'{'au support' if is_short_setup else 'à la résistance'} "
-                "sous 1,2 — le setup rémunère mal le risque pris" if _obstacle and not tp_capped else
-                f"R/R de {nombre_fr(_rr_structure, 1)} sous 1,2 — le setup rémunère mal le risque pris")
+                "sous 1,2 : le risque est mal payé" if _obstacle and not tp_capped else
+                f"R/R de {nombre_fr(_rr_structure, 1)} sous 1,2 : le risque est mal payé")
 
         # Un verdict neutre n'est pas un trade (le backtest ne le compte pas
         # comme tel). Le plan reste affiché — il apprend à lire un stop et un
@@ -1452,7 +1452,7 @@ async def analyze_asset(
         )
         _vente_non_prouvee = is_short_setup and not _vente_prouvee
         if _vente_non_prouvee:
-            risk_notes.append("Plan de vente donné en exemple — historiquement, les ventes de ce moteur n'ont pas payé")
+            risk_notes.append("Plan de vente donné en exemple : par le passé, les ventes de ce moteur n'ont pas payé")
         # Pas de plan quand les niveaux n'ont pas de sens : un multiple d'ATR
         # qui dépasse le cours (horizon mensuel sur une action volatile), ou
         # un actif sans cotation réelle (ATR nul, stop égal à l'objectif).
@@ -1634,7 +1634,7 @@ async def analyze_asset(
         trade_window["catalysts"] = upcoming_risk_catalysts(symbol, catalyst_horizon)
         if data_stale:
             trade_window.setdefault("warnings", []).append(
-                "Dernière bougie ancienne — les niveaux affichés peuvent être décalés du marché actuel"
+                "Dernière bougie ancienne : les niveaux affichés peuvent être décalés du marché actuel"
             )
 
         result = {
@@ -1914,7 +1914,7 @@ async def analyze_asset(
             except Exception as e:
                 logger.warning("proposition %s non suivie : %s", symbol, e)
 
-        # ── Quand Nimbo ne propose rien : quand revenir (_revoir.py) ───────
+        # ── Quand Nord ne propose rien : quand revenir (_revoir.py) ───────
         # La même phrase sur l'analyse et dans le scanner, calculée une fois.
         _propose = (result["tradeability"]["tradable"] and not risk_block.get("illustratif")
                     and risk_block.get("suggested_sl") and risk_block.get("suggested_tp"))
@@ -2579,7 +2579,7 @@ async def scan_market(
                 lead, downs = downs[:2], []
             reason = ", ".join(lead)
             if downs and lead:
-                reason += f" — mais {downs[0].lower()}"
+                reason += f", mais {downs[0].lower()}"
             reason = (reason[:1].upper() + reason[1:] + ".") if reason else ""
 
             # Une phrase, pas une liste de cases cochées. Les niveaux passés
@@ -2640,7 +2640,7 @@ async def scan_market(
                 "macd_signal":   "HAUSSIER" if macd_above else "BAISSIER",
                 "support":       _px(recent_low),
                 "resistance":    _px(recent_high),
-                # Le repère de la phrase actionnable : Nimbo le relit face au stop
+                # Le repère de la phrase actionnable : Nord le relit face au stop
                 # qu'il propose (accorder_repere).
                 "ema20":         round(ema20_last, 6),
                 "near_breakout": near_breakout,
@@ -2745,15 +2745,15 @@ async def scan_market(
     #
     # Le scanner partageait le SCORE de l'analyse, pas sa DÉCISION. Il
     # étiquetait « long » ou « short » d'après le score et l'horizon, alors
-    # que Nimbo, sur la page d'analyse, ne propose qu'après toutes ses portes :
+    # que Nord, sur la page d'analyse, ne propose qu'après toutes ses portes :
     # rapport gain/risque jusqu'au premier obstacle, historique du plan sur
     # l'actif, liquidité, qualité des données, vente à découvert non prouvée,
-    # intraday. On cliquait sur un « long » et Nimbo ne proposait rien.
+    # intraday. On cliquait sur un « long » et Nord ne proposait rien.
     #
     # Les opportunités gardées passent donc par la fonction d'analyse
     # elle-même, aux réglages du profil (mêmes multiples d'ATR que l'écran,
     # lib/tradingStyle.ts). Le sens, le stop, l'objectif et la raison
-    # affichés sont ceux que Nimbo montrera au clic, et quand il ne propose
+    # affichés sont ceux que Nord montrera au clic, et quand il ne propose
     # rien, la carte dit pourquoi et quand revenir.
     _PLAN_STYLE = {"scalp": (4.0, 6.0, 0.0), "day": (4.0, 6.0, 0.05),
                    "swing": (1.5, 4.5, 0.2), "long": (2.0, 6.0, 0.45)}
@@ -2766,7 +2766,7 @@ async def scan_market(
     _sem_verif = asyncio.Semaphore(4)
 
     async def _verifier(r: dict) -> dict:
-        """L'avis de Nimbo sur une opportunité, posé sur la ligne elle-même."""
+        """L'avis de Nord sur une opportunité, posé sur la ligne elle-même."""
         async with _sem_verif:
             try:
                 a = await analyze_asset.__wrapped__(
@@ -2795,20 +2795,20 @@ async def scan_market(
             r.get("action") or "", ema20=r.get("ema20"), price=float(r.get("price") or 0),
             stop=r["nimbo"]["stop"], sens=n.get("sens") if n.get("propose") else None)
         if n.get("propose"):
-            r["sens_phrase"] = ("Nimbo propose de vendre à découvert" if n.get("sens") == "short"
-                                else "Nimbo propose d'acheter") + (
-                f" : vous risquez 1 pour viser {nombre_fr(rk['risk_reward'], 1)}."
+            r["sens_phrase"] = ("Toutes les vérifications passent, à la vente" if n.get("sens") == "short"
+                                else "Toutes les vérifications passent, à l'achat") + (
+                f" : 1 risqué pour {nombre_fr(rk['risk_reward'], 1)} visé."
                 if rk.get("risk_reward") else ".")
         else:
             # La première phrase de la raison : le détail chiffré est sur
             # l'analyse, la carte du scanner dit l'essentiel.
-            raison = (n.get("raison") or "le moteur ne voit pas de plan assez net").split(" — ")[0].split(". ")[0].rstrip(".")
-            r["sens_phrase"] = f"Nimbo ne propose rien pour l'instant : {raison[:1].lower() + raison[1:]}."
+            raison = (n.get("raison") or "le moteur ne voit pas de plan assez net").split(". ")[0].rstrip(".")
+            r["sens_phrase"] = f"Les vérifications ne passent pas toutes : {raison[:1].lower() + raison[1:]}."
         return r
 
     async def _confirmer(rows: list) -> None:
         await asyncio.gather(*[_verifier(r) for r in rows])
-        # Ce que Nimbo propose passe devant, puis le reste par score.
+        # Ce que Nord propose passe devant, puis le reste par score.
         rows.sort(key=lambda r: (bool((r.get("nimbo") or {}).get("propose")), r["score"]), reverse=True)
 
     gate = asyncio.Semaphore(_SCAN_CONCURRENCY)
@@ -2961,7 +2961,7 @@ async def scan_market(
             a_attendre = [verifs[r["symbol"]] for r in retenus]
             deja = sum(1 for t in a_attendre if t.done())
             yield _json.dumps({"type": "phase", "phase": "nimbo", "total": len(retenus), "deja": deja,
-                               "label": "Nimbo vérifie chaque opportunité"}) + "\n"
+                               "label": "Nord vérifie chaque opportunité"}) + "\n"
             for ligne in _vider_avis():
                 yield ligne
             faits = deja
@@ -2974,7 +2974,7 @@ async def scan_market(
                 for ligne in _vider_avis():
                     yield ligne
                 yield _json.dumps({"type": "phase", "phase": "nimbo", "total": len(retenus), "deja": faits,
-                                   "label": "Nimbo vérifie chaque opportunité"}) + "\n"
+                                   "label": "Nord vérifie chaque opportunité"}) + "\n"
             for ligne in _vider_avis():
                 yield ligne
             retenus.sort(key=lambda r: (bool((r.get("nimbo") or {}).get("propose")), r["score"]), reverse=True)
@@ -3293,5 +3293,5 @@ async def backtest_symbol(
         "period": fetch_period,
         "bars_analyzed": len(hist),
         **result,
-        "disclaimer": "Performances passées — aucune garantie sur les résultats futurs. Outil éducatif.",
+        "disclaimer": "Performances passées, sans aucune garantie sur les résultats futurs. Outil éducatif.",
     })

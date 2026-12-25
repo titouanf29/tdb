@@ -107,7 +107,7 @@ const lecon: LeconSerie = {
     { question: "Vous avez 1 lot d'or (100 onces). L'or baisse de 5 $. Combien perdez-vous ?", options: ["5 $", "50 $", "500 $"], correct: 2, explanation: "100 onces × 5 $ = 500 $. Avec 0,01 lot (1 once), ce serait 5 $." },
   ],
   pratique: [
-    { texte: "Ouvrez une position fictive en petite taille et calculez ce que vaut chaque pip.", href: "/trading", bouton: "Prendre position" },
+    { texte: "Ouvrez une position fictive en petite taille et calculez ce que vaut chaque pip.", href: "/trading?from=lecon", bouton: "Prendre position" },
     { texte: "Retrouvez le pip, la pipette et le lot dans le glossaire.", href: "/learn/glossaire", bouton: "Ouvrir le glossaire" },
   ],
 };

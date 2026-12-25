@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -22,11 +23,21 @@ function useDismiss(open: boolean, onClose: () => void) {
   }, [open, onClose]);
 }
 
+/**
+ * Au-dessus de tout, dans <body> : rendu dans la page, un dialogue restait sous l'en-tête et sous les onglets, qui sont
+ * dans une couche à part.
+ */
+function ParDessus({ children }: { children: React.ReactNode }) {
+  const [la, setLa] = useState(false);
+  useEffect(() => setLa(true), []);
+  return la ? createPortal(<div className="cap relative z-[60]">{children}</div>, document.body) : null;
+}
+
 function Scrim({ onClose }: { onClose: () => void }) {
   return (
     <motion.div
       className="fixed inset-0 z-40"
-      style={{ backgroundColor: "rgba(11,23,38,0.34)" }}
+      style={{ backgroundColor: "rgba(6,34,38,.55)" }}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -43,10 +54,9 @@ function CloseButton({ onClose, label }: { onClose: () => void; label: string })
       type="button"
       onClick={onClose}
       aria-label={label}
-      className="absolute right-4 top-4 rounded-[8px] p-2 transition-colors hover:bg-[color:var(--cap-surface-2)]"
-      style={{ color: "var(--cap-ink-3)" }}
+      className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full bg-[color:var(--cap-surface-2)] transition-colors hover:bg-[color:var(--cap-surface-3)]"
     >
-      <X className="h-4 w-4" />
+      <X aria-hidden className="h-5 w-5" />
     </button>
   );
 }
@@ -69,9 +79,9 @@ export function Modal({
 }) {
   const reduce = useMouvementReduit();
   useDismiss(open, onClose);
-  // UNE SEULE VOIX À LA FOIS. Pendant qu'un dialogue est ouvert (Nimbo qui se
+  // UNE SEULE VOIX À LA FOIS. Pendant qu'un dialogue est ouvert (Nord qui se
   // présente, les questions), les cartes de réussite attendent : à
-  // l'arrivée, la fenêtre de Nimbo, un badge et une bulle d'aide parlaient
+  // l'arrivée, la fenêtre de Nord, un badge et une bulle d'aide parlaient
   // ensemble, et trois visiteurs sur quatre l'ont relevé.
   useEffect(() => {
     if (!open) return;
@@ -86,7 +96,7 @@ export function Modal({
   }, [open]);
 
   return (
-    <AnimatePresence>
+    <ParDessus><AnimatePresence>
       {open && (
         <>
           <Scrim onClose={onClose} />
@@ -99,7 +109,6 @@ export function Modal({
               style={{
                 borderRadius: "var(--cap-r-xl)",
                 backgroundColor: "var(--cap-surface)",
-                boxShadow: "0 24px 64px rgba(11,23,38,0.16)",
               }}
               initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.985 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -112,7 +121,7 @@ export function Modal({
           </div>
         </>
       )}
-    </AnimatePresence>
+    </AnimatePresence></ParDessus>
   );
 }
 
@@ -137,7 +146,7 @@ export function Drawer({
   useDismiss(open, onClose);
 
   return (
-    <AnimatePresence>
+    <ParDessus><AnimatePresence>
       {open && (
         <>
           <Scrim onClose={onClose} />
@@ -148,7 +157,6 @@ export function Drawer({
             className="fixed inset-y-0 right-0 z-50 w-full max-w-md overflow-y-auto p-6 sm:p-8"
             style={{
               backgroundColor: "var(--cap-surface)",
-              boxShadow: "-24px 0 64px rgba(11,23,38,0.12)",
             }}
             initial={reduce ? { opacity: 0 } : { x: "100%" }}
             animate={reduce ? { opacity: 1 } : { x: 0 }}
@@ -160,6 +168,6 @@ export function Drawer({
           </motion.aside>
         </>
       )}
-    </AnimatePresence>
+    </AnimatePresence></ParDessus>
   );
 }

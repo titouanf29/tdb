@@ -12,7 +12,8 @@ from api.routes import _actifs_ajoutes, market
 from api.routes._universe import STABLECOINS
 
 client = TestClient(app)
-ECRAN = Path(__file__).resolve().parents[2] / "frontend/src/lib/marketSymbols.ts"
+# Les devises que les écrans proposent, dans la façade.
+ECRANS = [Path(__file__).resolve().parents[2] / "frontend/src/facade" / f for f in ("donnees/symboles.js", "espace/reperes.js")]
 
 
 def _ip():
@@ -91,7 +92,7 @@ def test_un_vrai_nom_pour_tous(actifs):
 
 
 def test_les_paires_de_devises_de_l_ecran_y_sont_toutes(actifs):
-    texte = ECRAN.read_text("utf8")
+    texte = "".join(f.read_text("utf8") for f in ECRANS)
     paires = set(re.findall(r"[A-Z]{6}=X", texte))
     assert len(paires) == 8 and "EURGBP=X" in paires
     assert paires <= {s for s, a in actifs.items() if a["classe"] == "devise"}

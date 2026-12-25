@@ -4,7 +4,8 @@ import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, X } from "lucide-react";
 import type { QuizQuestion } from "@/lib/learnContent";
-import { Button, DUR, EASE, Heading, Num, Text } from "@/components/design-system";
+import { Button, DUR, EASE, Nord } from "@/components/design-system";
+import { soigner } from "@/lib/cours/liens";
 import { chiffresSoudes } from "./LessonBody";
 
 /**
@@ -58,35 +59,26 @@ export function Quiz({
   if (finished) {
     const score = Math.round((correct / questions.length) * 100);
     return (
-      <div className="text-center">
-        <Num tone={score >= 70 ? "up" : "muted"} className="text-[2.4rem]">
-          {score} %
-        </Num>
-        <Heading level={3} className="mt-3">
-          {score === 100
-            ? "Sans faute."
-            : score >= 70
-              ? "C'est acquis."
-              : "À revoir, et c'est normal."}
-        </Heading>
-        <Text size="small" className="mx-auto mt-2 max-w-[28rem]">
-          {score >= 70
-            ? `${correct} bonne${correct > 1 ? "s" : ""} réponse${correct > 1 ? "s" : ""} sur ${questions.length}. La leçon est marquée comme terminée.`
-            : `${correct} sur ${questions.length}. La leçon reste marquée comme terminée : relisez-la quand vous voulez, le quiz se refait autant de fois que nécessaire.`}
-        </Text>
+      <div className="flex items-end gap-4" role="status">
+        <Nord humeur={score >= 70 ? "fete" : "reflechit"} taille={96} className="flex-none" />
+        <div className="min-w-0 pb-1">
+          <p className="text-[1.375rem]" style={{ fontFamily: "var(--cap-font-display)", fontWeight: 900, letterSpacing: "-.02em" }}>
+            {score === 100 ? "Sans faute." : score >= 70 ? "C’est acquis." : "À revoir, et c’est normal."}
+          </p>
+          <p className="mt-1">
+            {score >= 70
+              ? `${correct} bonne${correct > 1 ? "s" : ""} réponse${correct > 1 ? "s" : ""} sur ${questions.length}. La leçon est marquée comme terminée.`
+              : `${correct} sur ${questions.length}. La leçon reste marquée comme terminée : relisez-la quand vous voulez, le quiz se refait autant de fois que nécessaire.`}
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
     <div>
-      <div className="mb-4 flex items-baseline justify-between gap-4">
-        <Text size="caption" as="span">
-          Question {index + 1} sur {questions.length}
-        </Text>
-      </div>
-
-      <Heading level={4} as="h3">{chiffresSoudes(q.question)}</Heading>
+      <p className="font-semibold" style={{ color: "var(--cap-ink-3)" }}>Question {index + 1} sur {questions.length}</p>
+      <h3 className="mt-1 text-[1.25rem]">{chiffresSoudes(soigner(q.question))}</h3>
 
       <div className="mt-5 space-y-2">
         {q.options.map((opt, i) => {
@@ -109,21 +101,13 @@ export function Quiz({
               key={i}
               onClick={() => choose(i)}
               disabled={revealed}
-              className="flex w-full items-center justify-between gap-3 rounded-[10px] px-4 py-3 text-left text-[0.92rem] transition-colors disabled:cursor-default"
-              style={{
-                color: "var(--cap-ink)",
-                backgroundColor:
-                  tone === "good" ? "var(--cap-up-soft)"
-                  : tone === "bad" ? "var(--cap-down-soft)"
-                  : "var(--cap-bg)",
-                boxShadow: `inset 0 0 0 1px ${
-                  tone === "idle" ? "var(--cap-line-strong)" : "transparent"
-                }`,
-              }}
+              className={`flex min-h-[54px] w-full items-center justify-between gap-3 rounded-[18px] px-5 py-3 text-left font-semibold leading-snug transition-colors disabled:cursor-default ${
+                tone === "good" ? "bg-[color:var(--cap-up-soft)]" : tone === "bad" ? "bg-[color:var(--cap-down-soft)]" : revealed ? "bg-[color:var(--cap-surface-2)]" : "bg-[color:var(--cap-surface-2)] hover:bg-[color:var(--cap-surface-3)]"
+              }`}
             >
-              <span>{opt}</span>
-              {tone === "good" && <Check className="h-4 w-4 shrink-0" style={{ color: "var(--cap-up)" }} />}
-              {tone === "bad" && <X className="h-4 w-4 shrink-0" style={{ color: "var(--cap-down)" }} />}
+              <span>{soigner(opt)}</span>
+              {tone === "good" && <><span className="sr-only">Bonne réponse</span><Check aria-hidden className="h-5 w-5 shrink-0" strokeWidth={3} style={{ color: "var(--cap-up)" }} /></>}
+              {tone === "bad" && <><span className="sr-only">Votre réponse, fausse</span><X aria-hidden className="h-5 w-5 shrink-0" strokeWidth={3} style={{ color: "var(--cap-down)" }} /></>}
             </button>
           );
         })}
@@ -136,12 +120,7 @@ export function Quiz({
           transition={{ duration: DUR.base, ease: EASE }}
           className="mt-5"
         >
-          <div
-            className="rounded-[12px] p-4"
-            style={{ backgroundColor: "var(--cap-bg)" }}
-          >
-            <Text size="small">{chiffresSoudes(q.explanation)}</Text>
-          </div>
+          <p aria-live="polite">{chiffresSoudes(soigner(q.explanation))}</p>
           <div className="mt-4 flex justify-end">
             <Button size="md" onClick={next}>
               {last ? "Voir mon score" : "Question suivante"}

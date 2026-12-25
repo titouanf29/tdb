@@ -5,10 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
 import { ALL_TERMS, type TooltipDefinition } from "@/lib/glossary";
 import { useUserLevel, type VocabularyMode } from "@/hooks/useUserLevel";
-import {
-  EmptyState, Heading, Panel, SegmentedControl, Text, WeatherBackdrop,
-  useAnimationsEnabled,
-} from "@/components/design-system";
+import { Bande, EmptyState, Panel, SegmentedControl, Text } from "@/components/design-system";
 
 /**
  * Every term, defined at the depth you ask for.
@@ -38,7 +35,6 @@ const fold = (s: string) =>
 
 export default function GlossairePage() {
   const { vocabularyMode } = useUserLevel();
-  const [animOn] = useAnimationsEnabled();
   const [mode, setMode] = useState<VocabularyMode>(vocabularyMode);
   const [query, setQuery] = useState("");
 
@@ -66,17 +62,9 @@ export default function GlossairePage() {
 
   return (
     <>
-      <WeatherBackdrop condition="fair" enabled={animOn} />
 
-      <div className="relative space-y-8">
-        <header className="pt-2">
-          <Heading level={1}>Glossaire</Heading>
-          <Text className="mt-2.5 max-w-[36rem]">
-            {Object.keys(ALL_TERMS).length} termes, définis au niveau de détail
-            que vous choisissez. Aucun n&apos;est supposé connu.
-          </Text>
-        </header>
-
+      <Bande titre="Glossaire" sous={`${Object.keys(ALL_TERMS).length} termes, expliqués simplement ou en détail.`} />
+      <div className="relative space-y-6">
         <Panel
           title="Chercher un terme"
           aside={
@@ -91,7 +79,7 @@ export default function GlossairePage() {
         >
           <div className="relative">
             <Search
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2"
+              className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2"
               style={{ color: "var(--cap-ink-4)" }}
             />
             <input
@@ -99,12 +87,7 @@ export default function GlossairePage() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="RSI, volatilité, levier…"
               aria-label="Chercher un terme"
-              className="h-12 w-full rounded-[12px] pl-10 pr-3.5 text-[0.95rem] outline-none placeholder:text-[color:var(--cap-ink-4)]"
-              style={{
-                backgroundColor: "var(--cap-bg)",
-                color: "var(--cap-ink)",
-                boxShadow: "inset 0 0 0 1px var(--cap-line-strong)",
-              }}
+              className="cap-champ !pl-12"
             />
           </div>
         </Panel>
@@ -113,7 +96,7 @@ export default function GlossairePage() {
           <Panel>
             <EmptyState
               title="Aucun terme ne correspond"
-              description="Essayez le nom d'un indicateur, d'un type d'ordre ou d'une notion de risque."
+              description="Essayez le nom d’un indicateur, d’un type d’ordre ou d’une notion de risque."
               action={{ label: "Tout afficher", onClick: () => setQuery("") }}
             />
           </Panel>
@@ -121,12 +104,11 @@ export default function GlossairePage() {
           <div className="space-y-5">
             {groups.map(([letter, items]) => (
               <Panel key={letter} title={letter}>
-                <dl className="[&>*+*]:mt-0 [&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+                <dl className="[&>*+*]:mt-0 cap-lignes">
                   {items.map(([term, def]: Entry) => (
                     <div key={term} className="py-4 first:pt-0 last:pb-0">
                       <dt
-                        className="text-[0.98rem] font-semibold"
-                        style={{ fontFamily: "var(--cap-font-display)", color: "var(--cap-ink)" }}
+                        className="text-[1.125rem] font-bold"
                       >
                         {term}
                       </dt>
@@ -134,8 +116,7 @@ export default function GlossairePage() {
                         <Text size="small">{def[mode]}</Text>
                         {def.example && (
                           <p
-                            className="mt-2 border-l-2 pl-3 text-[0.82rem] leading-relaxed"
-                            style={{ borderColor: "var(--cap-line-strong)", color: "var(--cap-ink-3)" }}
+                            className="cap-encart mt-2"
                           >
                             {def.example}
                           </p>
@@ -143,11 +124,10 @@ export default function GlossairePage() {
                         {def.learnLink && (
                           <Link
                             href={def.learnLink}
-                            className="mt-2.5 inline-flex items-center gap-1.5 text-[0.82rem] transition-colors hover:text-[color:var(--cap-ink)]"
-                            style={{ color: "var(--cap-ocean)" }}
+                            className="cap-lien mt-1 inline-flex min-h-[44px] items-center gap-1.5"
                           >
                             En savoir plus
-                            <ArrowRight className="h-3.5 w-3.5" />
+                            <ArrowRight className="h-5 w-5" />
                           </Link>
                         )}
                       </dd>

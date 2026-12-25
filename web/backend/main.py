@@ -99,7 +99,7 @@ async def lifespan(app: FastAPI):
     _macro_tache = _asyncio.create_task(_macro_boucle())
 
     # La veille des favoris : en semaine, de 9 h à 18 h (Paris), toutes les
-    # trois heures — Nimbo prévient quand il propose un achat sur un favori.
+    # trois heures — Nord prévient quand il propose un achat sur un favori.
     # Ne fait rien tant que les clés VAPID ne sont pas posées.
     async def _veille_boucle():
         from datetime import datetime as _dt
@@ -167,7 +167,7 @@ async def lifespan(app: FastAPI):
             await _asyncio.sleep(600)
     _matin_tache = _asyncio.create_task(_matin_boucle())
 
-    # La Communauté : la note du jour de Nimbo (matins de semaine) et les
+    # La Communauté : la note du jour de Nord (matins de semaine) et les
     # réussites du défi de la semaine, toutes les quinze minutes.
     async def _communaute_boucle():
         from api.services import note_du_jour, defi
@@ -540,7 +540,7 @@ app.include_router(temps.router, prefix="/api/temps", tags=["Remonter le temps"]
 app.include_router(wallet.router, prefix="/api/wallet", tags=["Wallet"])
 app.include_router(espace.router, prefix="/api/espace", tags=["Espace"])
 app.include_router(analysis.router, prefix="/api/analysis", tags=["Analysis"])
-app.include_router(nimbo_suivi.router, prefix="/api/nimbo/suivi", tags=["Suivi de Nimbo"])
+app.include_router(nimbo_suivi.router, prefix="/api/nimbo/suivi", tags=["Suivi de Nord"])
 app.include_router(push.router, prefix="/api/push", tags=["Notifications push"])
 app.include_router(notifications.router, prefix="/api/notifications", tags=["Notifications"])
 app.include_router(aide.router, prefix="/api/aide", tags=["Aide du site"])

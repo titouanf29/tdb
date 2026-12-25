@@ -25,10 +25,24 @@ const nextConfig = {
     ignoreDuringBuilds: true,
   },
   // Les anciennes adresses, écrites dans des e-mails, des notifications et des favoris : elles mènent au nouvel espace.
+  // Next recopie les paramètres de l'adresse demandée dans la nouvelle.
   async redirects() {
     const vers = (source, destination, plus = {}) => ({ source, destination, permanent: false, ...plus });
+    const sans = (...cles) => ({ missing: cles.map((key) => ({ type: 'query', key })) }), avec = (key, value) => ({ has: [{ type: 'query', key, value }] });
     return [
       vers('/dashboard', '/espace'),
+      vers('/markets', '/espace/marches'),
+      vers('/favorites', '/espace/marche/suivis'),
+      vers('/assistant', '/espace/nord'),
+      vers('/strategie', '/espace/regles'),
+      vers('/learn', '/espace/apprendre', sans('lecon')),
+      // Le formulaire d'ordre reste une page : il s'ouvre avec un actif, ou quand on vient le chercher (?from=menu).
+      vers('/trading', '/espace/jouer', sans('symbol', 'from')),
+      // Les messages à l'équipe : l'adresse des anciennes notifications ouvre la bonne conversation.
+      vers('/support', '/espace/equipe/:id', avec('ticket', '(?<id>\\d+)')),
+      vers('/support', '/espace/equipe/nouveau/:actif', avec('actif', '(?<actif>.+)')),
+      vers('/support', '/espace/equipe/nouveau', avec('nouveau')),
+      vers('/support', '/espace/equipe'),
     ];
   },
   async headers() {

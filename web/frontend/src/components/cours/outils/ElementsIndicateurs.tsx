@@ -63,9 +63,7 @@ export function BoutonInd({ children, onClick, disabled, type = "button" }: {
 }) {
   return (
     <button type={type} onClick={onClick} disabled={disabled}
-      className="inline-flex min-h-11 items-center gap-2 rounded-[10px] px-4 text-[0.95rem] font-semibold disabled:opacity-40"
-      style={{ backgroundColor: "var(--cap-ink)", color: "var(--cap-on-inverse)" }}>
-      <span aria-hidden className="h-1.5 w-1.5 flex-none rounded-full" style={{ backgroundColor: "var(--cap-ambre)" }} />
+      data-btn="primary" data-taille="sm">
       {children}
     </button>
   );
@@ -109,9 +107,9 @@ export function ChoixInd<T extends string | number>({ options, valeur, onChange,
         const e = etat?.(o.v) ?? null;
         const couleur = e === "juste" ? "var(--cap-up)" : e === "faux" ? "var(--cap-down)" : choisi ? "var(--cap-ink)" : "var(--cap-ink-2)";
         return (
-          <button key={String(o.v)} type="button" role="radio" aria-checked={choisi} disabled={desactive}
+          <button key={String(o.v)} type="button" role="radio" aria-checked={choisi} disabled={desactive} data-etat={e || undefined}
             onClick={() => onChange(o.v)}
-            className={`relative min-h-11 rounded-[8px] px-3 py-2 text-[0.95rem] leading-snug transition-colors hover:bg-[color:var(--cap-surface-2)] disabled:cursor-default disabled:hover:bg-transparent ${colonne ? "text-left" : ""}`}
+            className={`relative min-h-11 rounded-[14px] px-3 py-2 text-[0.95rem] leading-snug transition-colors hover:bg-[color:var(--cap-surface-2)] disabled:cursor-default disabled:hover:bg-transparent ${colonne ? "text-left" : ""}`}
             style={{ color: couleur, fontWeight: choisi || e ? 650 : 500 }}>
             {o.texte}
             <span aria-hidden className="absolute bottom-1 left-3 right-3 h-[2px] rounded-full transition-opacity"
@@ -145,8 +143,8 @@ export function CurseurInd({ label, valeur, min, max, pas = 1, onChange, ecrire,
 export function LectureInd({ children, ton = "neutre" }: { children: ReactNode; ton?: "neutre" | "juste" | "faux" }) {
   const bord = ton === "juste" ? "var(--cap-up)" : ton === "faux" ? "var(--cap-down)" : "var(--cap-ambre)";
   return (
-    <div aria-live="polite" className="rounded-[12px] border-l-[3px] px-4 py-3 text-[0.98rem] leading-relaxed"
-      style={{ borderColor: bord, backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-2)" }}>
+    <div aria-live="polite" className="rounded-[18px] px-4 py-3 leading-normal"
+      style={{ backgroundColor: ton === "neutre" ? "var(--cap-surface-2)" : `color-mix(in srgb, ${bord} 10%, var(--cap-surface))`, color: "var(--cap-ink)" }}>
       {children}
     </div>
   );

@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
-import { DUR, EASE, Nimbo, useAnimationsEnabled } from "@/components/design-system";
+import { DUR, EASE, Nord, useAnimationsEnabled } from "@/components/design-system";
 import { EVENEMENT_REUSSITE, brancherHote, type Reussite } from "@/lib/reussite";
 
 const DUREE_MS = 6000;
 const MAX_VISIBLES = 3;
 
 /**
- * Nimbo vient féliciter : une carte en bas de l'écran, au-dessus de la barre
+ * Nord vient féliciter : une carte en bas de l'écran, au-dessus de la barre
  * d'onglets sur téléphone, qui survit à la navigation (une position ouverte
  * redirige vers le portefeuille juste après). Elle part seule au bout de six
  * secondes — sauf pendant qu'on la survole ou qu'elle a le focus — et se ferme
@@ -55,11 +55,8 @@ export function ReussiteNimbo() {
   return (
     <div
       aria-live="polite"
-      // SUR TÉLÉPHONE, JUSTE AU-DESSUS DE LA BARRE DU BAS, à gauche du bouton
-      // de Nimbo : au milieu de l'écran, la carte cachait le verdict qu'on
-      // était en train de lire. Sur ordinateur, au-dessus du bouton, dans le
-      // coin.
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(4.6rem+env(safe-area-inset-bottom,0px))] z-50 flex flex-col items-start gap-3 pl-3 pr-[5.25rem] sm:inset-x-auto sm:right-6 sm:items-end sm:px-0 lg:bottom-24"
+      // Sur un téléphone, juste au-dessus des onglets.
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(86px+env(safe-area-inset-bottom,0px))] z-50 flex flex-col items-center gap-3 px-3 min-[821px]:inset-x-auto min-[821px]:bottom-7 min-[821px]:right-7 min-[821px]:items-end min-[821px]:px-0"
     >
       <AnimatePresence initial={false}>
         {/* Sur téléphone, une seule carte à la fois — la plus récente : trois
@@ -96,22 +93,21 @@ function Carte({
       onMouseLeave={() => setEnPause(false)}
       onFocus={() => setEnPause(true)}
       onBlur={() => setEnPause(false)}
-      className={`pointer-events-auto w-full ${masqueMobile ? "hidden sm:flex" : "flex"} max-w-[24rem] items-center gap-2.5 rounded-[var(--cap-r-lg)] border py-1.5 pl-2 pr-1 sm:gap-3 sm:py-2.5 sm:pr-1.5`}
+      className={`pointer-events-auto w-full ${masqueMobile ? "hidden sm:flex" : "flex"} max-w-[24rem] items-center gap-2.5 rounded-[24px] py-2 pl-2 pr-1 sm:gap-3 sm:py-2.5 sm:pr-1.5`}
       style={{
         backgroundColor: "var(--cap-surface)",
-        borderColor: "var(--cap-line)",
         boxShadow: "var(--cap-shadow-lg)",
         color: "var(--cap-ink)",
       }}
       role="status"
     >
       {/* Plus petit sur téléphone : la carte tient sur deux lignes. */}
-      <Nimbo humeur="fete" taille={40} className="sm:hidden" />
-      <Nimbo humeur="fete" taille={56} className="hidden sm:inline-flex" />
+      <Nord humeur="fete" taille={40} className="sm:hidden" />
+      <Nord humeur="fete" taille={56} className="hidden sm:inline-flex" />
       <div className="min-w-0 flex-1">
-        <p className="text-[0.95rem] font-semibold leading-snug">{r.titre}</p>
+        <p className="text-[1.0625rem] font-bold leading-snug">{r.titre}</p>
         {r.detail && (
-          <p className="mt-0.5 text-[0.85rem] leading-snug" style={{ color: "var(--cap-ink-2)" }}>
+          <p className="mt-0.5 text-[1rem] leading-snug" style={{ color: "var(--cap-ink-2)" }}>
             {r.detail}
           </p>
         )}
@@ -123,7 +119,7 @@ function Carte({
         className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-[color:var(--cap-surface-2)]"
         style={{ color: "var(--cap-ink-3)" }}
       >
-        <X className="h-4 w-4" aria-hidden />
+        <X className="h-5 w-5" aria-hidden />
       </button>
     </motion.div>
   );

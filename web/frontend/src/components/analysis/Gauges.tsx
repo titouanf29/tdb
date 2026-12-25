@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import { DUR, EASE, Num, Text } from "@/components/design-system";
+import { fr } from "@/lib/SettingsContext";
 
 /**
  * Two small pictures that replace two lists.
@@ -37,11 +38,11 @@ export function FactorBars({ directions }: { directions: Record<string, number> 
         return (
           <div key={key}>
             <div className="mb-1.5 flex items-baseline justify-between gap-4">
-              <span className="text-[0.85rem]" style={{ color: "var(--cap-ink-2)" }}>
+              <span className="text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>
                 {FACTOR_LABELS[key] ?? key}
               </span>
-              <Num tone={v > 0.1 ? "up" : v < -0.1 ? "down" : "muted"} className="text-[0.82rem]">
-                {v >= 0 ? "+" : ""}{v.toFixed(2)}
+              <Num tone={v > 0.1 ? "up" : v < -0.1 ? "down" : "muted"} className="text-[0.9375rem]">
+                {v > 0 ? "+" : v < 0 ? "−" : ""}{fr(Math.abs(v), 2)}
               </Num>
             </div>
 
@@ -150,23 +151,23 @@ export function LevelScale({
 
       <div className="flex items-baseline justify-between gap-4">
         <div>
-          <Num tone="up" className="block text-[0.9rem]">{format(support)}</Num>
-          <span className="text-[0.75rem]" style={{ color: "var(--cap-ink-3)" }}>Support</span>
+          <Num tone="up" className="block text-[0.9375rem]">{format(support)}</Num>
+          <span className="text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>Support</span>
         </div>
         <div className="text-center">
-          <Num className="block text-[0.9rem]">{format(price)}</Num>
-          <span className="text-[0.75rem]" style={{ color: "var(--cap-ink-3)" }}>Prix</span>
+          <Num className="block text-[0.9375rem]">{format(price)}</Num>
+          <span className="text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>Prix</span>
         </div>
         <div className="text-right">
-          <Num tone="down" className="block text-[0.9rem]">{format(resistance)}</Num>
-          <span className="text-[0.75rem]" style={{ color: "var(--cap-ink-3)" }}>Résistance</span>
+          <Num tone="down" className="block text-[0.9375rem]">{format(resistance)}</Num>
+          <span className="text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>Résistance</span>
         </div>
       </div>
 
       <Text size="caption" className="mt-4">
         {toRes < toSup
-          ? `La résistance est plus proche : ${toRes.toFixed(1)} % au-dessus, contre ${toSup.toFixed(1)} % jusqu'au support.`
-          : `Le support est plus proche : ${toSup.toFixed(1)} % en dessous, contre ${toRes.toFixed(1)} % jusqu'à la résistance.`}
+          ? `La résistance est plus proche : ${fr(Math.max(0, toRes), 1)} % au-dessus, contre ${fr(Math.max(0, toSup), 1)} % jusqu’au support.`
+          : `Le support est plus proche : ${fr(Math.max(0, toSup), 1)} % en dessous, contre ${fr(Math.max(0, toRes), 1)} % jusqu’à la résistance.`}
       </Text>
     </div>
   );

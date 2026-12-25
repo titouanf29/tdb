@@ -1,74 +1,57 @@
-# L'identité de CaptenTDB
+# L’identité de CaptenTDB
 
-**Une publication sous les nuages.** Le site se lit comme un journal
-financier sérieux, écrit en français, posé dans un ciel clair. Il ne
-ressemble pas à un modèle de site : chaque élément ci-dessous remplace un
-réflexe de modèle générique, et c'est cette liste qui fait l'identité.
+À lire avant de toucher à un écran. Les valeurs vivent dans `frontend/src/styles/` : `capten.css` (jetons, boutons, champs, cartes), `cadre.css` (en-tête, bandeau, feuille, pied, leçons, pages légales), `nord.css` (Nord). La façade (`/`, `/espace`, `/visite`, `/login`, `/register`) a les mêmes dans `frontend/src/facade/style.css` et `espace.css`. Une valeur qui change ici change là-bas.
 
-Les règles vivent dans le code : `web/frontend/src/styles/capten.css` (tout le
-site, sous `.cap`) et `src/components/landing/vitrine.css` (page de
-présentation seulement).
+## En deux lignes
 
----
+Une page est peinte de la couleur choisie par la personne. Son titre est posé dessus, puis une grande feuille d’ivoire arrondie porte le contenu. Nord, le petit personnage ambré au foulard, se tient sur le bord de la feuille.
+
+## Les couleurs
+
+| Rôle | Valeur |
+| --- | --- |
+| Pétrole, pied de page et aplats sombres | `#06282C` |
+| Ivoire, la feuille et le texte sur la couleur | `#F5F2EA` |
+| Craie, une carte | `#FFFFFF` |
+| Corail, ce qui se touche | `#FF6B45` (survol `#FF8A66`), toujours avec de l’encre dessus |
+| Braise, le corail quand il écrit | `#A83612` |
+| Encre, les titres et le texte | `#062226` ; texte long `#2B4246` ; précision `#455A5D` |
+| Hausse et baisse | texte `#0B6B47` et `#B4233A` ; bougies `#1C8A5E` et `#D1435A` |
+| Creux dans une carte, choix discret | `#F3EFE4`, `#E9DFCB` |
+
+- Un seul thème, clair.
+- Le vert et le rouge disent le sens d’un prix, ou si une réponse est juste. Rien d’autre, et jamais seuls : un signe ou un mot les accompagne.
+- Le fond du bandeau suit la couleur du compte (`data-teinte` sur `<html>`) : crypto, europe, usa, or, devises, prune, ardoise. Un visiteur voit le pétrole. On ne pose jamais une de ces couleurs en dur : `--m0`, `--m1`, `--m2`.
+- Contraste 4,5:1 au moins pour tout texte.
+
+## Les lettres
+
+- **Red Hat Display** pour les titres et les grands nombres : 900 (`h1`, `h2`), 800 (`h3`), resserrés de 0,02 à 0,03 em.
+- **Red Hat Text** pour le reste : 500, 600 pour ce qui se touche, 700 pour ce qui compte.
+- Jamais sous 15 px. Texte courant 17 px, leçons 18 px. Tailles en `rem` : la personne peut choisir 115 ou 130 %.
+- Pas d’italique, pas de capitales espacées. Les chiffres alignés sont en `tabular-nums`.
+
+## Les formes
+
+- Feuille : 36 px en haut. Carte : 26 px. Encart : 18 ou 22 px. Bouton, pastille, onglet : ronds.
+- Pas d’ombre sous une carte ni de contour autour : elle se détache par sa couleur. L’ombre est pour ce qui flotte (volet, barre du bas).
+- Une liste est faite de lignes séparées d’un filet, pas de boîtes.
+- Cible de 44 px au moins ; un bouton en fait 50.
+
+## Nord
+
+Il parle à la première personne, vouvoie, dit quand il ne sait pas, ne dit jamais quoi acheter ou vendre. Ses humeurs : content, salue, pointe, cap, réfléchit, fête, surpris, prudent, triste, dort. Une par écran, choisie pour ce qui se passe. Dans le code, les identifiants gardent son ancien nom (`nimbo`) ; personne ne doit le lire à l’écran. À « je trade déjà », il se fait discret.
 
 ## La voix
 
-| Élément | La règle | À la place de |
-|---|---|---|
-| Titres | **Public Sans** en gras (700), la même police que le texte : la hiérarchie tient à la taille et à la graisse | une serif de presse (IBM Plex Serif, Bodoni) : jugée difficile à lire par les utilisateurs ; Fraunces, Playfair, Instrument Serif |
-| Texte | **Public Sans**, simple et très lisible, 1 rem au minimum pour le texte courant, 0,82 rem pour les légendes | Inter, Plus Jakarta Sans, DM Sans, Geist, Space Grotesk |
-| Chiffres | Public Sans en chiffres tabulaires (seuls les chiffres sont tabulaires, la virgule, le point et les symboles monétaires gardent leur chasse : fichiers retouchés dans `src/fonts`) | une police de terminal |
-| Étiquettes | droites, graisse 600, précédées d'un trait ambre (ou du numéro de chapitre sur la page de présentation) ; pas d'italique dans l'interface | petites capitales espacées ; l'italique, moins lisible petit et sur téléphone |
-| Ponctuation | virgule, deux-points ou point ; décimales à la virgule ; espace fine avant les milliers | tirets cadratins ; « 1.42 % » |
-| Lisibilité | panneaux opaques (le texte ne repose jamais sur les nuages) ; ciel limité au haut de l'écran ; aucun texte sous 0,82 rem ; contraste d'au moins 4,5:1 pour tout texte, couleurs de hausse et de baisse comprises ; réglage « Lecture confortable » (texte un cran plus grand, ciel coupé) | voiles translucides derrière du texte, légendes de 10 px en gris pâle |
+Français simple, phrases courtes, vouvoiement. Pas d’émoji, pas de tiret cadratin, pas de mot anglais évitable. Apostrophe courbe, espace insécable avant « : ; ? ! % € » (`soigner()` dans `lib/cours/liens.ts`). « 10 000 € », « 1,25 % », « 6 h 10 ». Rien d’inventé : un chiffre absent s’écrit « n.d. ». Pas de slogan, pas de sous-titre qui répète le titre.
 
-## La couleur
+## Ce qu’on ne fait pas
 
-- **L'encre** (`--cap-navy`, `--cap-ink`) : le texte et le bouton principal.
-- **Le ciel** : des fonds clairs, les nuages, des feuilles légèrement
-  translucides qui les laissent passer.
-- **L'ambre** (`--cap-ambre`, `#e5a83a`) : le soleil du logo. Il sert à une
-  seule chose, **marquer** : le point du bouton principal, le trait sous
-  l'option choisie, le soulignement d'un lien, un chiffre mis en avant. Jamais
-  en aplat, jamais en fond de bouton.
-- Vert et rouge : seulement pour une hausse ou une baisse.
-
-## Les éléments signature
-
-1. **La ligne datée** (`<LigneDatee />` dans un `.cap-dateline`) : « Samedi
-   17 octobre, 18 h 21. Paris et New York sont fermés, la crypto cote. » Elle
-   ouvre la page de présentation et l'accueil connecté, comme la date en tête
-   d'un journal.
-2. **Le bouton principal** : encre, point ambre à gauche, flèche. Le
-   secondaire n'est pas une boîte : un lien souligné d'ambre.
-3. **Le trait ambre** sous ce qui est choisi : onglets, sélecteurs, menu. Pas
-   de pastille grise.
-4. **Les chapitres** : sur la page de présentation, chaque section porte son
-   numéro en chiffres romains.
-5. **Le sommaire** (`.cap-sommaire`) : une liste de parties s'écrit comme une
-   table des matières (numéro ambre, titre, points de conduite, texte).
-   Pas de grille d'icônes dans des carrés arrondis.
-6. **Les questions-réponses** (`.cap-qr`) : composées comme un entretien,
-   « Q. » en ambre, réponses visibles. Pas d'accordéon à « + ».
-7. **Les chiffres dans le texte** (`.cap-chiffre`) : écrits dans une phrase,
-   surlignés d'ambre, plutôt qu'un bandeau de cases.
-8. **Nimbo** : un guide discret, qui explique. Petit, jamais une mascotte qui
-   occupe l'écran.
-
-## Ce qu'on ne fait pas
-
-- Badge pilule au-dessus d'un titre, rangée de coches « Gratuit · Sans carte ·
-  … », triade séparée par des points médians.
-- Cartes blanches identiques avec ombre portée, partout.
-- Grille de fonctionnalités à icônes, FAQ en accordéon.
-- Boutons secondaires bordés de gris avec une icône.
-- Le même gabarit (étiquette, titre en deux lignes, paragraphe, widget à
-  droite) répété de section en section.
-- Un ton enjoué ou des emojis : le site reste sérieux.
+Trois cartes identiques en rangée, un filet de couleur à gauche d’un encart, une icône décorative par ligne, un texte gris clair, un dégradé pour faire joli, un compteur ou une série pour faire revenir.
 
 ## Avant de livrer un écran
 
-- Lire la page à voix haute : est-ce qu'elle sonne comme un journal, ou comme
-  un modèle ?
-- L'ambre marque-t-il quelque chose de précis, et seulement ça ?
-- Aucun tiret cadratin, des nombres à la française.
+1. Regardé à 390 et à 1280 px, avec un vrai compte de chaque niveau (découverte, bases, « je trade déjà ») et en visiteur si la page est publique.
+2. Aucune erreur de console, aucun débordement, axe sans faute, texte à 130 % sans rien couper.
+3. Au clavier : tout s’atteint, l’anneau se voit. Avec « réduire les animations » : tout est là, immobile.

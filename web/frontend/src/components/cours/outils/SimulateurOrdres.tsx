@@ -165,7 +165,7 @@ export function SimulateurOrdres() {
           {Array.from(new Set([sim.sl, sim.tp, sim.entreeVisee])).filter((p) => Math.abs(p) > 2).map((p) => <text key={p} x={w - D + 6} y={y(p) + 4} fontSize="11.5" fill="var(--cap-ink-3)">{prix(p)}</text>)}
           <path d={d} fill="none" stroke="var(--cap-ink)" strokeWidth="2" strokeLinejoin="round" />
           {Array.from(sim.sauts).filter((i) => i <= k).map((i) => (
-            <text key={i} x={x(i)} y={y(Math.max(sim.ch[i], sim.ch[i - 1])) - 10} textAnchor="middle" fontSize="11.5" fontStyle="italic" fill="var(--cap-ink-3)">saut</text>
+            <text key={i} x={x(i)} y={y(Math.max(sim.ch[i], sim.ch[i - 1])) - 10} textAnchor="middle" fontSize="11.5" fill="var(--cap-ink-3)">saut</text>
           ))}
           {sim.entree && sim.entree.i <= k && (
             <path d={`M${x(sim.entree.i)},${y(sim.entree.p) + 5} l6,10 h-12 z`} fill="var(--cap-up)" />
@@ -189,7 +189,7 @@ export function SimulateurOrdres() {
       </div>
 
       <div className="mt-4">
-        <p className="text-[0.88rem] italic" style={{ color: "var(--cap-ink-3)", fontFamily: "var(--cap-font-display)" }}>Le journal</p>
+        <p className="font-semibold" style={{ color: "var(--cap-ink-3)" }}>Le journal</p>
         <ol className="mt-1 space-y-1.5" aria-live="polite">
           {visibles.map((e, j) => (
             <li key={j} className="flex gap-3 text-[0.97rem] leading-snug" style={{ color: "var(--cap-ink-2)" }}>

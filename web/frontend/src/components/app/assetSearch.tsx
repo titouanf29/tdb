@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { Lien } from "@/components/app/Lien";
 import { motion } from "framer-motion";
 import { marketAPI, type AssetHit } from "@/lib/api";
 import { DUR, EASE } from "@/components/design-system";
@@ -101,7 +101,12 @@ export function ListeSuggestions({
   className,
   style,
   requete,
+  id,
+  dansUnVolet,
 }: {
+  id?: string;
+  /** Déjà posée dans un panneau blanc : ni fond ni ombre à elle. */
+  dansUnVolet?: boolean;
   /** Ce qui a été tapé : sans résultat, on propose d'en demander l'ajout. */
   requete?: string;
   hits: AssetHit[];
@@ -114,12 +119,13 @@ export function ListeSuggestions({
 }) {
   return (
     <motion.div
+      id={id}
       role="listbox"
       className={className}
       style={{
         borderRadius: "var(--cap-r-lg)",
         backgroundColor: "var(--cap-surface)",
-        boxShadow: "inset 0 0 0 1px var(--cap-line), var(--cap-shadow-lg)",
+        boxShadow: dansUnVolet ? "none" : "var(--cap-shadow-lg)",
         ...style,
       }}
       initial={{ opacity: 0, y: -6 }}
@@ -128,16 +134,15 @@ export function ListeSuggestions({
       transition={{ duration: DUR.quick, ease: EASE }}
     >
       {hits.length === 0 ? (
-        <div className="px-3 py-2.5 text-[0.82rem]" style={{ color: "var(--cap-ink-3)" }}>
+        <div className="px-3 py-2.5 text-[1rem]" style={{ color: "var(--cap-ink-2)" }}>
           {cherche ? "Recherche…" : "Aucun actif de ce nom dans le catalogue."}
           {!cherche && requete && requete.trim().length >= 2 && (
-            <Link
-              href={`/support?actif=${encodeURIComponent(requete.trim())}`}
-              className="mt-1.5 block font-medium underline decoration-[color:var(--cap-ambre)] decoration-2 underline-offset-4"
-              style={{ color: "var(--cap-ink)" }}
+            <Lien
+              href={`/espace/equipe/nouveau/${encodeURIComponent(requete.trim())}`}
+              className="cap-lien mt-1 flex min-h-[44px] items-center"
             >
               Demander l&apos;ajout de « {requete.trim()} »
-            </Link>
+            </Lien>
           )}
         </div>
       ) : (
@@ -149,20 +154,16 @@ export function ListeSuggestions({
             aria-selected={i === actif}
             onMouseEnter={() => onSurvol(i)}
             onClick={() => onChoisir(h.symbol)}
-            className="flex w-full items-baseline gap-2.5 rounded-[9px] px-3 py-2 text-left transition-colors"
+            className="flex min-h-[48px] w-full items-center gap-3 rounded-[14px] px-3 py-2 text-left transition-colors"
             style={{ backgroundColor: i === actif ? "var(--cap-surface-2)" : "transparent" }}
           >
-            <span className="cap-num shrink-0 text-[0.78rem]" style={{ color: "var(--cap-ink-3)" }}>
-              {h.symbol}
-            </span>
-            <span className="min-w-0 flex-1 truncate text-[0.88rem]" style={{ color: "var(--cap-ink)" }}>
-              {h.name}
-            </span>
+            <span className="min-w-0 flex-1 truncate text-[1rem] font-semibold">{h.name}</span>
+            <span className="cap-num shrink-0 text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>{h.symbol}</span>
             {/* Quand la correspondance vient d'un rattrapage de faute, on le
                 signale : le lecteur doit savoir qu'on a interprété ce qu'il a
                 tapé plutôt que de le prendre au mot. */}
             {h.score < 0.62 && (
-              <span className="shrink-0 text-[0.7rem]" style={{ color: "var(--cap-ink-4)" }}>
+              <span className="shrink-0 text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>
                 approchant
               </span>
             )}

@@ -87,7 +87,7 @@ export function PyramidePonzi() {
                 ))}
               </g>
             )}
-            {k === 0 && <text x={W / 2} y={60} textAnchor="middle" fontSize="13" fontStyle="italic" fill="var(--cap-ink-3)">Personne encore.</text>}
+            {k === 0 && <text x={W / 2} y={60} textAnchor="middle" fontSize="13" fill="var(--cap-ink-3)">Personne encore.</text>}
           </svg>
           {k > 0 && <p className="mt-1 text-center text-[0.85rem]" style={{ color: "var(--cap-ink-3)" }}>En haut, les premiers arrivés ; dessous, les nouveaux de chaque mois. À droite, les pièces montent des nouveaux vers les premiers.</p>}
         </div>

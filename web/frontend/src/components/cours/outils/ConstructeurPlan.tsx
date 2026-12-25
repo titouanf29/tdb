@@ -25,7 +25,7 @@ const QUESTIONS: Q[] = [
     exemples: ["Entrer juste avant une annonce forte (leçon « Les annonces économiques »)", "Reculer mon stop", "Rentrer tout de suite pour me refaire après une perte", "Entrer le vendredi soir"] },
 ];
 
-const champ = "w-full rounded-[10px] px-3 py-2.5 text-[1rem] outline-none focus:ring-2";
+const champ = "w-full rounded-[16px] px-3 py-2.5 text-[1rem] outline-none focus:ring-2";
 const styleChamp = { backgroundColor: "var(--cap-surface)", color: "var(--cap-ink)", boxShadow: "inset 0 0 0 1px var(--cap-line-strong)", ["--tw-ring-color" as string]: "var(--cap-ambre)" };
 
 export function ConstructeurPlan() {
@@ -80,7 +80,7 @@ export function ConstructeurPlan() {
         {QUESTIONS.map((q, i) => (
           <li key={q.id}>
             <p className="text-[1.02rem] font-semibold" style={{ color: "var(--cap-ink)" }}>
-              <span className="mr-1.5 italic font-medium" style={{ color: "var(--cap-amber-ink)", fontFamily: "var(--cap-font-display)" }}>{i + 1}.</span>{q.titre}
+              <span className="mr-1.5 font-extrabold" style={{ color: "var(--cap-amber-ink)", fontFamily: "var(--cap-font-display)" }}>{i + 1}.</span>{q.titre}
             </p>
             <p className="mb-1.5 text-[0.9rem]" style={{ color: "var(--cap-ink-3)" }}>{q.aide}</p>
             {q.id === "risque" ? (
@@ -95,7 +95,7 @@ export function ConstructeurPlan() {
                   <div role="radiogroup" aria-label="Risque par position" className="flex gap-1">
                     {[0.5, 1].map((v) => (
                       <button key={v} type="button" role="radio" aria-checked={pct === v} onClick={() => setPct(v)}
-                        className="relative min-h-11 rounded-[8px] px-3 text-[0.95rem] transition-colors hover:bg-[color:var(--cap-surface-2)]"
+                        className="relative min-h-11 rounded-[14px] px-3 text-[0.95rem] transition-colors hover:bg-[color:var(--cap-surface-2)]"
                         style={{ color: pct === v ? "var(--cap-ink)" : "var(--cap-ink-2)", fontWeight: pct === v ? 650 : 500 }}>
                         {nf(v, v % 1 ? 1 : 0)} %
                         <span aria-hidden className="absolute bottom-1 left-3 right-3 h-[2px] rounded-full" style={{ backgroundColor: "var(--cap-ambre)", opacity: pct === v ? 1 : 0 }} />
@@ -117,7 +117,7 @@ export function ConstructeurPlan() {
                         onClick={() => q.id === "jamais"
                           ? setJamais((j) => (j.includes(ex) ? j.filter((x) => x !== ex) : [...j, ex]))
                           : setRep((r) => ({ ...r, [q.id]: r[q.id] === ex ? "" : ex }))}
-                        className="inline-flex min-h-11 items-start gap-2 rounded-[8px] px-2.5 py-2 text-left text-[0.93rem] leading-snug transition-colors hover:bg-[color:var(--cap-surface-2)]"
+                        className="inline-flex min-h-11 items-start gap-2 rounded-[14px] px-2.5 py-2 text-left text-[0.93rem] leading-snug transition-colors hover:bg-[color:var(--cap-surface-2)]"
                         style={{ color: choisi ? "var(--cap-ink)" : "var(--cap-ink-2)", fontWeight: choisi ? 650 : 500 }}>
                         <span aria-hidden className={`mt-[3px] h-3.5 w-3.5 flex-none ${q.id === "jamais" ? "rounded-[3px]" : "rounded-full"}`}
                           style={{ boxShadow: choisi ? "inset 0 0 0 4px var(--cap-ambre)" : "inset 0 0 0 1.5px var(--cap-ink-3)", transition: transitionInd(calme, "box-shadow", 180) }} />

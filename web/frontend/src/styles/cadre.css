@@ -1,0 +1,195 @@
+/*
+ * Le cadre des pages React : l'en-tête, le bandeau de couleur, la feuille d'ivoire, le pied.
+ * Mêmes mesures que l'espace (src/facade/espace.css et espace-petit.css).
+ */
+:root {
+  --m0: #11686E; --m1: #0F5A60; --m2: #0A434A; --mf: #0A3B40;   /* Pétrole : un visiteur, et le premier rendu */
+  --bord: 36px;
+  --goutte: max(5vw, 18px, env(safe-area-inset-left, 0px), (100vw - 1440px) / 2);
+  --goutte-d: max(5vw, 18px, env(safe-area-inset-right, 0px), (100vw - 1440px) / 2);
+}
+/* La couleur choisie dans « Mon espace » (lib/teinte.ts). Le foulard de Nord la suit, sauf s'il a la sienne. */
+[data-teinte="crypto"]  { --m0: #3B52C1; --m1: #2C3FAC; --m2: #1A2A86; --mf: #16246F; --foulard: #2D46C9; }
+[data-teinte="europe"]  { --m0: #11686E; --m1: #0F5A60; --m2: #0A434A; --mf: #0A3B40; --foulard: #0F6A70; }
+[data-teinte="usa"]     { --m0: #A03348; --m1: #8E2A3C; --m2: #661A2B; --mf: #5E1626; --foulard: #A8324A; }
+[data-teinte="or"]      { --m0: #845100; --m1: #80500A; --m2: #5C3705; --mf: #523004; --foulard: #935C08; }
+[data-teinte="devises"] { --m0: #206B46; --m1: #1D6443; --m2: #144A31; --mf: #0F3E28; --foulard: #24784F; }
+[data-teinte="prune"]   { --m0: #9456B8; --m1: #6E388E; --m2: #4C2466; --mf: #3C1A52; --foulard: #7A3E9D; }
+[data-teinte="ardoise"] { --m0: #4F6D88; --m1: #425C76; --m2: #2E4256; --mf: #1E2D3B; --foulard: #46607A; }
+html[data-taille="115"] { font-size: 115%; }
+html[data-taille="130"] { font-size: 130%; }
+
+/* La page entière est peinte de la couleur ; la feuille d'ivoire vient par-dessus, de main ou de <Bande>. */
+.cap.cadre { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; overflow-x: clip; background: radial-gradient(56vmax 50vmax at 74% min(46%, 330px), var(--m0) 0, var(--m1) 46%, var(--m2) 100%) no-repeat 0 0 / 100% 100vh var(--m2); --anneau: var(--encre); }
+.cadre-haut { position: relative; padding: calc(env(safe-area-inset-top, 0px) + 92px) var(--goutte-d) 0 var(--goutte); color: var(--ivoire); --anneau: var(--corail); }
+
+/* L'en-tête */
+.tete { position: fixed; inset: 0 0 auto; z-index: 40; display: flex; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 14px) var(--goutte-d) 14px var(--goutte); color: var(--ivoire); --anneau: var(--corail); transition: background .3s; }
+.tete[data-posee] { background: var(--m2); }
+.tete .logo { flex: none; display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; }
+.tete .rond, .cap .rond { position: relative; flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: rgba(6, 34, 38, .2); color: inherit; transition: background .25s, transform .35s var(--ressort); }
+.tete .rond:hover { background: rgba(6, 34, 38, .36); }
+.tete .rond svg { width: 22px; height: 22px; }
+.tete .avatar { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--ivoire); color: var(--mf); font: 900 21px/1 var(--titre); text-decoration: none; transition: transform .35s var(--ressort); }
+.tete .avatar:hover { transform: scale(1.06); }
+.tete .compte-nb { position: absolute; right: -2px; top: -2px; display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--corail); color: var(--encre); font: 700 13px/1 var(--texte); }
+.tete .porte { display: flex; align-items: center; min-height: 50px; padding: 0 18px; border-radius: 999px; font: 600 16px/1.1 var(--texte); color: inherit; text-decoration: none; white-space: nowrap; transition: background .25s; }
+.tete .porte:hover { background: rgba(6, 34, 38, .2); }
+.tete .porte.forte { background: var(--corail); color: var(--encre); font-weight: 700; }
+.tete .porte.forte:hover { background: var(--corail-2); }
+
+/* Les cinq onglets : en haut sur un ordinateur, une barre qui flotte en bas sur un téléphone */
+.onglets { position: relative; display: flex; margin-inline: auto; padding: 5px; border-radius: 999px; background: rgba(6, 34, 38, .2); color: var(--ivoire); --anneau: var(--corail); }
+.onglets a { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 20px; border-radius: 999px; font: 600 16px/1 var(--texte); color: inherit; text-decoration: none; white-space: nowrap; transition: background .25s, color .25s; }
+.onglets a:hover { background: rgba(6, 34, 38, .2); }
+.onglets a > svg { display: none; }
+.onglets [aria-current] { background: var(--ivoire); color: var(--encre); }
+.onglets .o-nord { padding: 0 18px 0 8px; }
+.onglets .o-nord .nord-plat { width: 42px; height: 42px; margin-block: -4px; transition: transform .4s var(--ressort); }
+.onglets a:hover .nord-plat { transform: scale(1.12); }
+.tete .tete-fin { display: flex; align-items: center; gap: 10px; }
+
+/* Les pages sœurs, sous l'en-tête */
+.soeurs { display: flex; align-items: center; gap: 6px; margin: 0 calc(-1 * var(--goutte-d)) 0 calc(-1 * var(--goutte)); padding: 4px var(--goutte-d) 6px var(--goutte); overflow-x: auto; }
+.soeurs a { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; font: 600 16px/1 var(--texte); color: inherit; text-decoration: none; white-space: nowrap; transition: background .25s; }
+.soeurs a:hover { background: rgba(6, 34, 38, .2); }
+.soeurs [aria-current] { background: rgba(6, 34, 38, .28); }
+.soeurs .retour { margin-left: -10px; padding-left: 10px; }
+.soeurs .retour svg { width: 20px; height: 20px; }
+
+/* La feuille : posée par main quand la page n'a pas de bandeau à elle. */
+.feuille { position: relative; isolation: isolate; flex: 1 0 auto; overflow: clip; margin-top: 18px; padding: clamp(30px, 3.2vw, 48px) var(--goutte-d) 72px var(--goutte); border-radius: var(--bord) var(--bord) 0 0; background: var(--cap-bg); }
+.feuille:has(.bande) { margin-top: 0; border-radius: 0; background: none; padding-top: 0; }
+/* Le bandeau d'une page (components/app/Bande) : son titre est sur la couleur, la feuille commence dessous. */
+.bande { position: relative; margin: 0 calc(-1 * var(--goutte-d)) clamp(30px, 3.2vw, 48px) calc(-1 * var(--goutte)); padding: 10px var(--goutte-d) calc(var(--bord) + 30px) var(--goutte); color: var(--ivoire); --anneau: var(--corail); }
+.bande::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% - var(--bord)); height: 200000px; z-index: -1; border-radius: var(--bord) var(--bord) 0 0; background: var(--cap-bg); pointer-events: none; }
+.bande h1 { max-width: 20em; font-size: clamp(2.125rem, 3.7vw, 3.375rem); font-weight: 900; line-height: 1.02; letter-spacing: -.03em; color: inherit; }
+.bande .sous { margin-top: 12px; max-width: 36em; font-size: 1.125rem; line-height: 1.5; text-wrap: pretty; }
+.bande-deux { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 20px 40px; }
+.bande-nord { align-self: end; margin-bottom: -58px; }   /* Nord a les pieds sur le bord de la feuille */
+.cap .bande :is(.cap-dateline, .cap-dateline time, .cap-lien, p, span:not([data-clair] *)) { color: inherit !important; }
+
+/* Le pied */
+.pied { position: relative; background: var(--petrole); color: var(--ivoire); padding: 56px var(--goutte-d) calc(40px + env(safe-area-inset-bottom, 0px)) var(--goutte); font-size: 1rem; --anneau: var(--corail); }
+.feuille + .pied { margin-top: 0; }
+.pied .logo { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; }
+.pied nav { display: flex; flex-wrap: wrap; gap: 4px 26px; margin-top: 14px; }
+.pied nav a { display: flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+.pied nav a:hover { text-decoration-thickness: 2px; }
+.pied > p { max-width: 52em; margin-top: 16px; }
+.pied-pages { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 26px 40px; margin-top: 18px; padding-bottom: 26px; border-bottom: 1px solid rgba(245, 242, 234, .2); }
+.pied-pages h2 { font: 800 1.125rem/1.2 var(--titre); letter-spacing: -.02em; }
+.pied-pages nav { flex-direction: column; gap: 0; margin-top: 6px; }
+
+/* On attend : Nord réfléchit. Rien ne paraît si la réponse est immédiate. */
+.attente { display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 46vh; color: var(--cap-ink-2); font-weight: 600; text-align: center; animation: attente .3s ease .25s both; }
+@keyframes attente { from { opacity: 0 } }
+
+/* Un petit panneau qui s'ouvre sous l'en-tête (recherche, cloche) */
+.volet { position: absolute; right: 0; top: calc(100% + 10px); z-index: 50; width: min(24rem, calc(100vw - 32px)); max-height: min(34rem, calc(100vh - 120px)); overflow-y: auto; border-radius: 24px; background: var(--craie); color: var(--encre); box-shadow: var(--cap-shadow-lg); --anneau: var(--encre); }
+
+@media (min-width: 821px) and (max-width: 1240px) {
+  .tete .logo span span { display: none; }
+  .onglets a { padding: 0 15px; }
+}
+@media (min-width: 821px) and (max-width: 1000px) {
+  .onglets a { padding: 0 11px; font-size: 15px; }
+  .onglets .o-nord { padding: 0 11px 0 4px; }
+}
+@media (max-width: 820px) {
+  :root { --goutte: max(20px, env(safe-area-inset-left, 0px)); --goutte-d: max(20px, env(safe-area-inset-right, 0px)); --bord: 30px; }
+  .tete { gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px 8px 20px; }
+  .tete .logo { min-width: 44px; margin-right: auto; }
+  .tete:not([data-visiteur]) .logo span span { display: none; }
+  .tete .rond, .tete .avatar { width: 46px; height: 46px; }
+  .tete .tete-fin { gap: 8px; }
+  .tete .porte { min-height: 46px; padding: 0 16px; }
+  .tete .porte.longue { display: none; }
+  .cadre-haut { padding-top: calc(env(safe-area-inset-top, 0px) + 66px); }
+  .feuille { padding-top: 26px; padding-bottom: 40px; margin-top: 12px; }
+  .bande { padding-top: 6px; }
+  .bande-deux { grid-template-columns: minmax(0, 1fr); }
+  .bande-nord { display: none; }
+  .bande .sous { font-size: 1.0625rem; }
+  .onglets { position: fixed; left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 45; display: grid; grid-template-columns: 1fr 1fr .86fr 1.1fr 1.18fr; margin: 0; border-radius: 24px; background: var(--craie); color: var(--encre); --anneau: var(--encre); box-shadow: 0 22px 50px -18px rgba(6, 34, 38, .6), 0 2px 6px rgba(6, 34, 38, .14); }
+  .onglets a, .onglets .o-nord { flex-direction: column; justify-content: center; gap: 3px; min-height: 54px; padding: 0 2px; border-radius: 19px; font-size: 13.5px; letter-spacing: -.015em; }
+  .onglets a:hover { background: none; }
+  .onglets [aria-current], .onglets [aria-current]:hover { background: var(--sable); }
+  .onglets a > svg { display: block; width: 24px; height: 24px; }
+  .onglets .o-nord .nord-plat { width: 50px; height: 50px; margin-block: -24px -2px; }
+  .volet { position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 66px); width: auto; }
+  .pied { padding-top: 40px; }
+  .cadre:has(.onglets) .pied { padding-bottom: calc(116px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (min-width: 560px) and (max-width: 820px) { .onglets { left: 50%; right: auto; width: 560px; max-width: calc(100vw - 20px); transform: translateX(-50%); } }
+@media (max-width: 350px) { .onglets a { letter-spacing: -.045em; font-size: 12.6px; } }
+
+/* Une porte du compte (components/auth/AuthScreen) et la pause du site : une carte, Nord derrière elle. */
+.porte-page { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(env(safe-area-inset-top, 0px) + 84px) var(--goutte-d) calc(40px + env(safe-area-inset-bottom, 0px)) var(--goutte); color: var(--ivoire); --anneau: var(--corail); }
+.porte-nord { margin-bottom: -52px; }
+.porte-carte { position: relative; width: 100%; max-width: 30rem; padding: 32px 34px 34px; border-radius: 38px; background: var(--craie); color: var(--encre); --anneau: var(--encre); }
+.porte-carte h1 { font-size: clamp(1.75rem, 2.6vw, 2.125rem); }
+@media (max-width: 820px) { .porte-carte { padding: 26px 20px 24px; border-radius: 30px; } }
+/* Le nom du champ est écrit dedans, comme à la connexion. */
+.porte-carte [data-champ] { position: relative; }
+.porte-carte [data-champ] > label { position: absolute; z-index: 1; left: 20px; top: 9px; margin: 0; font-size: .9375rem; color: var(--gris); pointer-events: none; }
+.porte-carte [data-champ] .cap-champ { min-height: 64px; padding: 24px 20px 4px; }
+.porte-carte [data-champ] .cap-champ::placeholder { color: transparent; }
+
+/* Un avis sous l'en-tête (adresse à confirmer, mot de l'équipe) */
+.cap-avis { display: flex; align-items: flex-start; gap: 12px; margin-top: 10px; padding: 14px 8px 14px 20px; border-radius: 22px; background: var(--ivoire); color: var(--encre); line-height: 1.45; --anneau: var(--encre); }
+.cap-avis-fermer { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px 0; border-radius: 50%; }
+.cap-avis-fermer:hover { background: var(--sable); }
+/* Le fil au-dessus d'un titre : d'où l'on vient. */
+.bande .fil { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-bottom: 6px; font-weight: 600; }
+.bande .fil a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.bande .fil a:hover { text-decoration-thickness: 3px; }
+
+/* ── Les leçons ──────────────────────────────────────────────────────────── */
+/* Les étiquettes d'un graphique d'école : assez grandes pour se lire, droites. */
+.cap svg.ge text { font-size: 14px; font-style: normal; }
+/* Le sommaire : le chapitre à gauche, qui suit, ses leçons à droite. */
+.chapitre { display: grid; gap: 8px 56px; padding: 36px 0 28px; border-top: 1px solid var(--cap-line-strong); }
+.bande + .chapitre { border-top: 0; padding-top: 0; }
+.chapitre h2 { font-size: clamp(1.5rem, 2.2vw, 1.875rem); }
+@media (min-width: 900px) { .chapitre { grid-template-columns: minmax(0, 19rem) minmax(0, 1fr); padding: 48px 0 40px; } .chapitre-tete { position: sticky; top: 104px; align-self: start; } }
+.lecons-liste > li + li { border-top: 1px solid var(--cap-line); }
+.lecon-ligne { display: grid; grid-template-columns: 2rem minmax(0, 1fr) auto; gap: 2px 12px; padding: 14px 0; border-radius: 14px; }
+.lecon-ligne .rang { font: 800 1.125rem/1.35 var(--titre); color: var(--cap-amber-ink); font-variant-numeric: tabular-nums; }
+.lecon-ligne .nom { font: 800 1.125rem/1.35 var(--titre); letter-spacing: -.02em; }
+.lecon-ligne .duree { display: inline-flex; align-items: center; gap: 6px; color: var(--cap-ink-3); font-weight: 600; white-space: nowrap; }
+.lecon-ligne .resume { grid-column: 2 / -1; color: var(--cap-ink-2); }
+a.lecon-ligne:hover .nom { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+/* Les choix d'un exercice : des pastilles, comme partout ailleurs. L'état après correction vient de `data-etat`. */
+.cap .exo [role="radio"] { min-height: 44px; padding: 6px 16px; border-radius: 22px; background: rgba(6, 34, 38, .07); color: var(--encre) !important; font-size: 1rem; font-weight: 600 !important; line-height: 1.3; }
+.cap .exo [role="radio"]:hover:not(:disabled) { background: rgba(6, 34, 38, .13); }
+.cap .exo [role="radio"] > span.absolute { display: none; }
+.cap .exo [role="radio"][aria-checked="true"] { background: var(--encre); color: var(--ivoire) !important; }
+.cap .exo [role="radio"][data-etat="juste"] { background: var(--cap-up-soft); color: var(--encre) !important; box-shadow: inset 0 0 0 2px var(--cap-up); }
+.cap .exo [role="radio"][data-etat="faux"] { background: var(--cap-down-soft); color: var(--encre) !important; box-shadow: inset 0 0 0 2px var(--cap-down); }
+.cap .exo [role="radiogroup"]:is(.flex), .cap .exo [role="radiogroup"] > .flex { gap: 6px; }
+.cap .exo .grid > [role="radio"] { padding-inline: 2px; }
+.cap .exo svg text { font-style: normal; }
+.cap input[type="range"] { accent-color: var(--encre); }
+
+/* ── Les pages légales ───────────────────────────────────────────────────── */
+/* Le texte dans une colonne, le sommaire à côté, qui suit. Les articles se séparent par un filet, sans carte. */
+.page-legale > * + * { margin-top: 28px; }
+.page-legale.cap-legal section + section { margin-top: 40px; padding-top: 40px; border-top: 1px solid var(--cap-line-strong); }
+.page-legale section { scroll-margin-top: 90px; }
+.legal-sommaire a { min-height: 44px; align-items: center; padding: 6px 0; line-height: 1.3; }
+.cap-legal .legal-sommaire a:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (min-width: 1000px) {
+  .page-legale { display: grid; grid-template-columns: minmax(0, 46rem) minmax(0, 18rem); justify-content: space-between; column-gap: 64px; }
+  .page-legale > * { grid-column: 1; min-width: 0; }
+  .page-legale > .legal-sommaire { grid-column: 2; grid-row: 1 / span 9; align-self: start; position: sticky; top: 96px; margin-top: 0; max-height: calc(100vh - 116px); overflow-y: auto; }
+  .page-legale > :first-child { margin-top: 0; }
+}
+
+/* Au clavier, le premier arrêt : sauter l'en-tête. */
+.passer { position: fixed; left: 16px; top: -80px; z-index: 60; display: flex; align-items: center; min-height: 50px; padding: 0 22px; border-radius: 999px; background: var(--ivoire); color: var(--encre); font: 700 1.0625rem/1 var(--texte); }
+.passer:focus { top: 16px; }
+.cap main:focus { outline: none; }
+/* Dans une colonne à écarts réguliers, le bandeau ne prend pas deux fois sa marge. */
+.flex > .bande { margin-bottom: 12px; }
+.cap .bande :is(.cap-puce, .cap-puce *) { color: var(--encre) !important; }
