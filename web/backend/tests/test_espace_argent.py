@@ -309,6 +309,26 @@ def test_vendre_toute_la_ligne(cours):
     assert vendre(h, 404)["code"] == "ligne"
 
 
+def test_le_realise_compte_toutes_les_ventes(cours, monkeypatch):
+    """Le « Réalisé » de l'accueil est la somme de l'historique, pas celle des dernières lignes montrées."""
+    monkeypatch.setattr(E, "FERMEES_MONTREES", 1)
+    h, _ = compte()
+    acheter(h)
+    cours["BTC-USD"] = (110.0, 0.0)
+    assert pf(h)["realise"] == 0                     # rien n'est vendu : le gain n'est que latent
+    un = vendre(h)["gain"]
+    acheter(h)
+    cours["BTC-USD"] = (90.0, 0.0)
+    deux = vendre(h)["gain"]
+    p = pf(h)
+    assert un > 0 > deux and len(p["fermees"]) == 1  # une seule vente montrée, les deux comptées
+    assert p["realise"] == pytest.approx(un + deux)
+    assert p["realise"] == client.get("/api/wallet/stats", headers=h).json()["total_pnl"]
+    assert p["total"] == pytest.approx(p["depart"] + p["realise"])
+    # Un compte recommencé repart de zéro, comme son historique.
+    assert client.post("/api/espace/recommencer", headers=h).json()["portefeuille"]["realise"] == 0
+
+
 def test_sans_cours_rien_ne_se_vend(cours):
     h, _ = compte()
     pid = acheter(h)["ligne"]["ids"][0]

@@ -14,6 +14,7 @@ import { boutonTouches, ouvrirTouches } from './touches.js';
 import { traits, poserAlerte, vendreActif } from './marches.js';
 import { changerSorties } from './sorties.js';
 import { duJourMeme, nomDuJour } from './heures.js';
+import { pageDuSite } from '../adresses.js';
 import { filCourt } from './fil.js';
 import { vivreBloc } from './presse.js';
 import { agendaDe, lireAgenda, oublierAgenda, heureDite, jourDit, dateDite, suiteDite } from './agenda.js';
@@ -123,10 +124,13 @@ export const POSTES = {
 };
 
 /* ---------- la bande : l'argent, le risque, et rien d'autre ---------- */
-const part = (v, t) => (t ? ` <small>${nb(v / t * 100, v && v / t < .1 ? 1 : 0)}\u202f%</small>` : '');
+const part = (v, t) => (t ? `${nb(v / t * 100, v && v / t < .1 ? 1 : 0)}\u202f%, ` : '');
+/** Ce qui est gagné ou perdu pour de bon, frais compris. Chez soi, le serveur en tient la somme, celle de l'historique ; dans le compte d'exemple, c'est ce qui n'est ni le départ, ni le gain des lignes ouvertes. */
+const realise = (c, latent) => (c.vrai ? c.realise ?? null : Math.round((total(c) - 10000 - latent) * 100) / 100), gagne = (v) => [v ? signe(v) : euros(0), v ? teint(v) : ''];
 export function chiffresPoste(c) {
-  const T = total(c), place = T - c.especes, L = c.positions, g = L.reduce((s, p) => s + gain(p), 0), avec = L.filter((p) => p.stop), r = avec.reduce((s, p) => s + auStop(p), 0), sans = L.length - avec.length, une = (t, v, k = '') => `<div><dt>${t}</dt><dd class="${k}">${v}</dd></div>`;
-  return une('Disponible', euros(c.especes)) + une('Investi', `${euros(place)}${part(place, T)}`) + une('Gain latent', L.length ? signe(g) : euros(0), L.length ? teint(g) : '') + une('Au stop', avec.length ? signe(r) : L.length ? 'aucun' : euros(0)) + une('Positions', `${L.length}${sans ? ` <small>${sans} sans stop</small>` : ''}`) + une('Alertes', String(c.alertes.length));
+  const T = total(c), place = T - c.especes, L = c.positions, g = L.reduce((s, p) => s + gain(p), 0), avec = L.filter((p) => p.stop), r = avec.reduce((s, p) => s + auStop(p), 0), sans = L.length - avec.length, vendu = realise(c, g), une = (t, v, k = '', de = '') => `<div><dt>${t}</dt><dd class="${k}">${v}</dd>${de ? `<dd class="p-de">${de}</dd>` : ''}</div>`;
+  return une('Disponible', euros(c.especes)) + une('Investi', euros(place), '', L.length ? `${part(place, T)}${L.length} position${L.length > 1 ? 's' : ''}` : '') + une('Gain latent', ...gagne(g)) + une('Réalisé', ...(vendu === null ? [RIEN] : gagne(vendu)), c.vrai && c.fermees.length ? `<a class="lien-simple" href="${pageDuSite('/wallet')}">Historique</a>` : '')
+    + une('Au stop', avec.length ? signe(r) : L.length ? 'aucun' : euros(0), '', avec.length && sans ? `${sans} sans stop` : '') + une('Alertes', String(c.alertes.length));
 }
 export const bandePoste = (c, { pastilles, periodes, gestes }) => `<div class="a-mots"><h1 class="a-bonjour" tabindex="-1">Portefeuille fictif</h1><div class="pastilles" role="group" aria-label="Vos mondes">${pastilles}</div>
       <p class="a-solde"><b class="chiffres" id="a-total">${euros(total(c))}</b><span class="a-gain" id="a-gain"></span></p></div>

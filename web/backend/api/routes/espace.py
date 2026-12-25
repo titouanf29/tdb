@@ -533,7 +533,11 @@ async def _portefeuille(user: dict) -> dict:
     fermees = await execute_query(
         "SELECT * FROM positions WHERE user_id = ? AND status = 'closed' AND (archived IS NULL OR archived = 0) "
         "ORDER BY closed_at DESC, id DESC LIMIT ?", (wid, FERMEES_MONTREES)) or []
-    compte = await execute_query("SELECT COUNT(*) AS n FROM positions WHERE user_id = ?", (wid,))
+    # Tout ce qui a été vendu, et pas seulement les dernières lignes montrées : le
+    # même « total_pnl » que /wallet/stats, pour que l'accueil et l'historique s'accordent.
+    compte = await execute_query(
+        "SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN status = 'closed' AND (archived IS NULL OR archived = 0) "
+        "THEN realized_pnl ELSE 0 END), 0) AS realise FROM positions WHERE user_id = ?", (wid,))
     especes = float(solde[0]["balance"] or 0)
     total = especes + sum(float(p.get("current_value") or 0) for p in ouvertes)
     aujourdhui = aujourdhui_paris()
@@ -543,6 +547,7 @@ async def _portefeuille(user: dict) -> dict:
         "depart": await W.capital_de_depart(),
         "matin": round(total - sum(_resultat_du_jour(p, cours, aujourdhui) for p in ouvertes + vendues), 2),
         "achats": int(compte[0]["n"]) if compte else 0,
+        "realise": round(float(compte[0]["realise"] or 0), 2) if compte else 0,
         "lignes": _lignes(ouvertes),
         "fermees": [{"id": p["id"], "symbol": p["symbol"], "nom": _nom(p["symbol"]), "raison": _raison(p),
                      "gain": round(float(p.get("realized_pnl") or 0), 2), "mise": round(float(p.get("amount") or 0), 2),

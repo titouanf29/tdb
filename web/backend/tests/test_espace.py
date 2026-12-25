@@ -75,7 +75,7 @@ def test_un_compte_neuf_recoit_tout():
     assert e["profil"] == {"niveau": None, "rythme": e["profil"]["rythme"], "but": None, "mondes": [], "bienvenue_vue": False}
     assert e["reglages"] == E.defauts() and e["regle_le"] is None
     assert e["portefeuille"] == {"especes": 10000.0, "total": 10000.0, "depart": 10000.0, "matin": 10000.0,
-                                 "achats": 0, "lignes": [], "fermees": []}
+                                 "achats": 0, "realise": 0, "lignes": [], "fermees": []}
     assert e["lecons"] == {"lues": [], "cles": {}} and len(e["jour"]["semaine"]) == 7
     assert (e["suivis"], e["alertes"], e["strategies"], e["notes"]) == ([], [], [], [])
     assert e["messages"] == {"non_lus": 0}
