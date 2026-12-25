@@ -22,5 +22,5 @@ export function Endroit({ nom, voir, children }: Readonly<{ nom: string; voir: s
     gestes.forEach((g) => window.addEventListener(g, fini, { passive: true }));
     return fini;
   }, [voir, nom]);
-  return <div ref={ici} tabIndex={-1} className="scroll-mt-24 !rounded-[26px]">{children}</div>;
+  return <div ref={ici} tabIndex={-1} className="scroll-mt-24 !outline-none">{children}</div>;
 }

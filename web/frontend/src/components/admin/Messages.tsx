@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Search } from "lucide-react";
 import { adminAPI, type FilPersonne, type LigneBoite } from "@/lib/api";
 import { Button, EmptyState, Field, FormError, Panel, SegmentedControl, Text, TextInput } from "@/components/design-system";
+import { typo } from "@/lib/typo";
 import { CLASSE_ZONE, depuis, quand, zoneTexte } from "./outils";
 
 /** Les teintes que les gens voient de leur côté (src/facade/espace.css) : sans fond, leurs mots flottaient dans la carte. */
@@ -150,7 +151,7 @@ function Fil({ id, onRetour, onFiche, onChange }: Readonly<{ id: number; onRetou
                 {conversations.map((c) => (
                   <section key={c.id}>
                     <h3 className="text-[1rem] font-semibold" style={{ color: "var(--cap-ink)" }}>
-                      {c.sujet}{c.etat === "fermee" && <span className="font-normal" style={{ color: "var(--cap-ink-2)" }}>, réglé</span>}
+                      {typo(c.sujet)}{c.etat === "fermee" && <span className="font-normal" style={{ color: "var(--cap-ink-2)" }}>, réglé</span>}
                     </h3>
                     <ol className="mt-3 flex flex-col gap-4">
                       {c.messages.map((m) => (
@@ -182,6 +183,8 @@ function Fil({ id, onRetour, onFiche, onChange }: Readonly<{ id: number; onRetou
                 <Button type="submit" disabled={occupe || !texte.trim()}>{occupe ? "Un instant…" : "Envoyer"}</Button>
                 {ouverte && <Button variant="secondary" disabled={occupe} onClick={() => faire(() => adminAPI.regler(id))}>C’est réglé</Button>}
                 <Button variant="secondary" onClick={() => onFiche(id)}>Voir sa fiche</Button>
+                {/* « Un actif qui manque » : l'endroit où l'ajouter est au bout de la liste des messages. */}
+                {conversations.some((c) => c.etat === "ouverte" && /\bactif\b/i.test(c.sujet)) && <Button variant="secondary" href="/admin?section=support&voir=actifs">Ajouter un actif</Button>}
               </div>
             </form>
           </>

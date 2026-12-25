@@ -6,6 +6,7 @@ import { adminAPI, type AdminBroadcast, type AdminChangelog } from "@/lib/api";
 import { Button, Field, FormError, Panel, SegmentedControl, Text, TextInput } from "@/components/design-system";
 import { Choix } from "./Choix";
 import { Confirmer } from "./Confirmer";
+import { Fait } from "./Fait";
 import { CLASSE_ZONE, leJour, pluriel, zoneTexte } from "./outils";
 
 /**
@@ -122,7 +123,7 @@ export function Comms() {
           <Text size="small" className="mt-2">Vous la relirez avant l’envoi.</Text>
         </div>
       </form>
-      <div role="status">{fait && <Text size="small" tone="ink" className="mt-3 font-semibold">{fait}</Text>}</div>
+      <Fait className="mt-3">{fait}</Fait>
 
       {rate && <Text size="small" tone="ink" className="mt-4">Ce qui a déjà été envoyé n’a pas pu être lu.</Text>}
       {liste.length > 0 && (

@@ -25,7 +25,7 @@ function construireAlertes(d: Aujourdhui, ia: AdminAIHealth | null): Alerte[] {
   const m = d.messages.sans_reponse;
   if (m > 0) out.push({ cle: "messages", titre: `${pluriel(m, "personne attend", "personnes attendent")} votre réponse`, detail: m > 1 ? "Elles vous ont écrit." : "Elle vous a écrit.", vers: "support" });
   const s = d.signalements.a_traiter;
-  if (s > 0) out.push({ cle: "signalements", titre: `${pluriel(s, "message signalé", "messages signalés")} dans la Communauté`, detail: "À garder, à masquer ou à supprimer.", vers: "support", voir: "signalements" });
+  if (s > 0) out.push({ cle: "signalements", titre: `${pluriel(s, "message signalé", "messages signalés")} dans la Communauté`, detail: "À garder ou à supprimer.", vers: "support", voir: "signalements" });
   if (d.actifs_demandes > 0) out.push({ cle: "actifs", titre: pluriel(d.actifs_demandes, "actif demandé", "actifs demandés"), detail: "Des gens cherchent un actif absent du site.", vers: "support", voir: "actifs" });
   if (d.site.erreurs_24h > 0) out.push({ cle: "erreurs", titre: `${pluriel(d.site.erreurs_24h, "erreur")} du site en 24 heures`, detail: `La dernière\u00a0: ${quand(d.site.derniere_erreur)}.`, vers: "operations", voir: "erreurs" });
   if (ia && !ia.ok) out.push({ cle: "nord", titre: "Nord ne répond pas aux questions libres", detail: panneDeNord(ia), vers: "operations", voir: "nord" });

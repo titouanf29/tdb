@@ -1766,6 +1766,7 @@ export interface AdminAssetRequest {
   user_id: number;
   email?: string;
   username?: string;
+  first_name?: string | null;
   symbol: string;
   asset_name?: string;
   asset_type?: string;
