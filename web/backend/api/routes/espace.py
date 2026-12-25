@@ -199,7 +199,7 @@ _REGLES = {
     "graphe": _court,
     "marche": _parmi(*_MONDES, "suivis"),
     "motJour": lambda v: _entier(v, 0, 10_000),
-    "rappels": lambda v: _exiger(isinstance(v, list)) or [x for x in v if isinstance(x, str) and 0 < len(x) <= 40][:30],
+    "rappels": lambda v: _exiger(isinstance(v, list)) or [x for x in v if isinstance(x, str) and 0 < len(x) <= 40][-30:],
     "encours": _encours,
     "vus": lambda v: _exiger(isinstance(v, dict)) or dict(
         [(k, x) for k, x in v.items() if _MOT.fullmatch(k) and isinstance(x, bool)][:20]),

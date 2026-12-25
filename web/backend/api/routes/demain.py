@@ -23,7 +23,7 @@ from ..database import execute_query
 from ..limite import cle_client
 from ..temps import PARIS
 from ._fr import heure_fr
-from ._seances import HORAIRES, fermeture, prochaine_ouverture
+from ._seances import HORAIRES, fermeture, places_ouvertes, prochaine_ouverture
 from .auth import get_current_user
 
 logger = logging.getLogger(__name__)
@@ -37,15 +37,15 @@ PLACES = (("Paris", "PARIS"), ("New York", "NEWYORK"))
 
 
 def prochaine_seance(maintenant: datetime | None = None) -> date:
-    """Le prochain jour de semaine après aujourd'hui (heure de Paris)."""
+    """Le prochain jour, après aujourd'hui, où Paris ou New York cote (heure de Paris)."""
     j = (maintenant or datetime.now(timezone.utc)).astimezone(PARIS).date() + timedelta(days=1)
-    while j.weekday() > 4:
+    while not places_ouvertes(j):
         j += timedelta(days=1)
     return j
 
 
 def seances(j: date) -> list[dict]:
-    """Les deux grandes séances de ce jour-là, à l'heure de Paris.
+    """Les grandes séances de ce jour-là, à l'heure de Paris. Une place fermée (le lundi de Pâques à Paris) n'y est pas.
 
     Elles étaient écrites en dur. Or New York ouvre à 14 h 30 de Paris, et non
     à 15 h 30, les quelques semaines où les deux villes n'ont pas changé
@@ -53,7 +53,10 @@ def seances(j: date) -> list[dict]:
     """
     minuit = datetime(j.year, j.month, j.day, tzinfo=PARIS)
     out = []
+    ouvertes = places_ouvertes(j)
     for nom, place in PLACES:
+        if place not in ouvertes:
+            continue
         ouvre = prochaine_ouverture(HORAIRES[place], minuit)
         ferme = fermeture(HORAIRES[place], ouvre)
         out.append({"place": nom, "ouvre": heure_fr(ouvre.astimezone(PARIS)), "ferme": heure_fr(ferme.astimezone(PARIS))})

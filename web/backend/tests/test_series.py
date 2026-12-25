@@ -493,7 +493,7 @@ def test_l_ecriture_est_du_vrai_json():
     ("AI.PA", "2026-12-24T07:00", 23),      # avant l'ouverture : la séance d'hier
     ("AI.PA", "2026-12-24T08:00", 24),      # neuf heures à Paris
     ("AAPL", "2026-12-24T14:29", 23), ("AAPL", "2026-12-24T14:30", 24),
-    ("AI.PA", "2026-12-26T12:00", 25),      # samedi : vendredi
+    ("AI.PA", "2026-12-26T12:00", 24),      # samedi : jeudi, le vendredi était Noël
     ("GC=F", "2026-12-20T22:59", 18),       # dimanche, une minute avant l'or
     ("GC=F", "2026-12-20T23:00", 21),       # dimanche, 18 h à New York : la séance de lundi
     ("GC=F", "2026-12-21T22:30", 21), ("GC=F", "2026-12-21T23:00", 22),

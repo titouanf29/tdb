@@ -1,7 +1,7 @@
 // L'accueil de qui trade déjà : un poste de travail. Des chiffres, des tableaux, un graphique sous chaque ligne ; presque pas de phrases.
 import { $, esc, poser, typo } from './commun.js';
 import { icone } from '../cases.js';
-import { jeton, prixDe, teintes, varDe } from '../mondes.js';
+import { jeton, prixDe, prixVoulu, teintes, varDe } from '../mondes.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { lireBougies, redemander } from '../donnees/cours.js';
 import { bougeDe, jourIci, lireBouge, prixIci, seanceDe } from '../donnees/tableau.js';
@@ -79,7 +79,7 @@ const COLS_POSITIONS = [
 const optsPositions = (c, ctx) => ({ id: 'positions', nom: 'Vos positions', colonnes: COLS_POSITIONS, la: 'gain', lignes: c.positions.map((p, i) => ({ p, a: actif(p.id), i })), cle: (x) => `${x.a.id}${x.p.simple === false ? '#' + x.i : ''}`, plus: (d, x) => deplier(d, x.a, ctx, x.p) });
 
 /* ---------- les alertes ---------- */
-const COLS_ALERTES = [NOM, { id: 'px', nom: 'Niveau', tel: true, html: (x) => `${x.x.sens === 'sous' ? '≤' : '≥'}\u202f${prixDe(x.a, x.x.px)}` }, { id: 'loin', nom: 'Reste', dit: 'Ce qu’il reste à parcourir', tel: true, sens: 1, v: (x) => (x.a.prix ? Math.abs(x.x.px / x.a.prix - 1) : null), html: (x) => (x.a.prix ? pct((x.x.px / x.a.prix - 1) * 100, 1) : RIEN) }, { id: 'oter', nom: '<span class="invisible">Retirer</span>', tel: true, html: (x) => `<button type="button" class="rond-clair" data-oter="${x.i}" aria-label="Retirer l’alerte sur ${esc(x.a.n)}">${icone('croix')}</button>` }];
+const COLS_ALERTES = [NOM, { id: 'px', nom: 'Niveau', tel: true, html: (x) => `${x.x.sens === 'sous' ? '≤' : '≥'}\u202f${prixVoulu(x.a, x.x.px)}` }, { id: 'loin', nom: 'Reste', dit: 'Ce qu’il reste à parcourir', tel: true, sens: 1, v: (x) => (x.a.prix ? Math.abs(x.x.px / x.a.prix - 1) : null), html: (x) => (x.a.prix ? pct((x.x.px / x.a.prix - 1) * 100, 1) : RIEN) }, { id: 'oter', nom: '<span class="invisible">Retirer</span>', tel: true, html: (x) => `<button type="button" class="rond-clair" data-oter="${x.i}" aria-label="Retirer l’alerte sur ${esc(x.a.n)}">${icone('croix')}</button>` }];
 const optsAlertes = (c) => ({ id: 'alertes', nom: 'Vos alertes', colonnes: COLS_ALERTES, tri: ['loin', 1], lignes: c.alertes.map((x, i) => ({ x, a: actif(x.id), i })), cle: (x) => `${x.a.id}#${x.i}`, vers: (x) => `actif/${x.a.id}`, vide: 'Aucune alerte.' });
 
 /* ---------- ce qui bouge le plus, chez les actifs de ses marchés ---------- */

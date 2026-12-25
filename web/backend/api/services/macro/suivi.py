@@ -32,9 +32,12 @@ from email.utils import parsedate_to_datetime
 import httpx
 
 from ...database import USE_POSTGRES, execute_query, execute_write
+from ...routes._fr import heure_fr
+from ..notifications import notifier
 from . import calendrier
 from ._texte import nombre, pb, pct
 from .familles import FAMILLES
+from .libelles import presenter
 
 logger = logging.getLogger(__name__)
 UA = calendrier.UA
@@ -468,15 +471,59 @@ async def _deja(evid: int, uid: int, genre: str) -> bool:
 
 
 async def _notifier(uid: int, titre: str, message: str, lien: str) -> None:
-    from ..notifications import notifier
     await notifier(uid, "macro", titre, message, lien)
+
+
+async def _demandes() -> dict[int, set[int]]:
+    """Qui a touché la cloche de quelle annonce : {annonce: {personnes}}.
+
+    La page range « macro:<id> » dans les réglages de l'espace."""
+    from ...routes import espace
+    await espace.init()
+    out: dict[int, set[int]] = {}
+    for r in await execute_query("SELECT user_id, reglages FROM espace_reglages WHERE reglages LIKE ?", ("%macro:%",)) or []:
+        try:
+            liste = json.loads(r["reglages"]).get("rappels")
+        except (ValueError, TypeError, AttributeError):
+            continue  # des réglages illisibles ne privent pas les autres de leur rappel
+        for x in liste if isinstance(liste, list) else []:
+            m = re.fullmatch(r"macro:(\d{1,9})", x) if isinstance(x, str) else None
+            if m:
+                out.setdefault(int(m[1]), set()).add(int(r["user_id"]))
+    return out
+
+
+async def rappels_demandes() -> None:
+    """Dans l'heure qui précède une annonce, prévenir ceux qui ont touché sa cloche, quelle que soit son importance."""
+    await _notif_init()
+    maintenant = datetime.now(timezone.utc)
+    rows = await execute_query("SELECT * FROM macro_calendar WHERE quand > ? AND quand <= ?",
+                               (maintenant.isoformat(), (maintenant + timedelta(hours=1)).isoformat())) or []
+    voulus = await _demandes() if rows else {}
+    for ev in rows:
+        p = presenter(dict(ev))
+        if p["heure"] == "journée" or not voulus.get(ev["id"]):
+            continue
+        exposes = await _exposes(ev["banque"]) if ev.get("banque") and ev.get("importance") == "High" else {}
+        for uid in sorted(voulus[ev["id"]]):
+            if await _deja(ev["id"], uid, "demande") or await _deja(ev["id"], uid, "rappel"):
+                continue
+            siennes = ", ".join(n for _, n, _ in exposes.get(uid, [])[:3])
+            await notifier(uid, "rappel_annonce", f"À {heure_fr(datetime.fromisoformat(p['quand']))} : {p['titre']}",
+                           "Vous nous aviez demandé de vous prévenir."
+                           + (f" Vos positions exposées : {siennes}." if siennes else ""),
+                           f"/macro?e={ev['id']}", cle=f"annonce:{ev['id']}")
+            await execute_write("INSERT INTO macro_notifie (evenement_id, user_id, genre) VALUES (?, ?, 'demande')",
+                                (ev["id"], uid))
 
 
 async def rappels() -> None:
     """Une heure avant une décision de banque centrale ou un chiffre majeur,
-    prévenir ceux dont une position ouverte y est exposée."""
+    prévenir ceux dont une position ouverte y est exposée. Sauf s'ils l'avaient
+    demandé : `rappels_demandes` leur a déjà tout dit."""
     await _notif_init()
     maintenant = datetime.now(timezone.utc)
+    voulus = await _demandes()
     rows = await execute_query(
         """SELECT * FROM macro_calendar WHERE quand > ? AND quand <= ? AND importance = 'High'
            AND famille IN ('FED_DECISION', 'BCE_DECISION', 'BOE_DECISION', 'US_CPI', 'US_EMPLOI', 'EZ_INFLATION')""",
@@ -488,7 +535,7 @@ async def rappels() -> None:
         nom = FAMILLES[ev["famille"]]["nom"]
         heure = datetime.fromisoformat(ev["quand"]).astimezone(calendrier.FRANCFORT).strftime("%H:%M")
         for uid, positions in (await _exposes(banque)).items():
-            if await _deja(ev["id"], uid, "rappel"):
+            if uid in voulus.get(ev["id"], ()) or await _deja(ev["id"], uid, "rappel"):
                 continue
             liste = ", ".join(n for _, n, _ in positions[:3])
             await _notifier(uid, f"Dans une heure : {nom}",
@@ -531,6 +578,7 @@ async def tour() -> None:
                     await annoncer(ev, res)
             except Exception as exc:
                 logger.warning("macro : résolution de %s (%s)", ev.get("titre"), exc)
+        await rappels_demandes()
         await rappels()
         await prechauffer()
     except Exception as exc:

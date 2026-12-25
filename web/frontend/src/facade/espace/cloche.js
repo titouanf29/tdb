@@ -7,7 +7,7 @@ import { appeler } from '../donnees/reseau.js';
 import { epure, brut } from './simple.js';
 import { depuis, bref, hrefDe, ouvrirLien, feliciter, relireAdresse, redireAppareil } from './avis.js';
 
-const TOUR = 6e4, MARCHE = ['price_alert', 'position_closed', 'strategie', 'nimbo', 'macro', 'matin', 'bilan', 'journal'];
+const TOUR = 6e4, MARCHE = ['price_alert', 'position_closed', 'strategie', 'nimbo', 'macro', 'rappel_annonce', 'matin', 'bilan', 'journal'];
 // une réponse de l'équipe se dit toujours, même si la personne a coupé cette catégorie d'avis
 const reponse = () => (courrier.nonLus && !(avis.liste || []).some((n) => n.type === 'ticket_reply' && !n.lu) ? { id: 'e', ids: [], type: 'courrier', cle: '', titre: 'L’équipe vous a écrit', texte: '', lien: '/espace/equipe', lu: false, t: 0 } : null);
 const combien = () => avis.nonLus + (reponse() ? 1 : 0), neuf = (n) => (n.type === 'ticket_reply' && n.neufs > 1 ? `, ${n.neufs} messages` : '');

@@ -14,7 +14,7 @@ const fini = (v) => typeof v === 'number' && Number.isFinite(v), par = (l, n) =>
 /* ---------- les prix du moment ---------- */
 function poserPrix(id, q) {
   const a = actif(id); if (!a || !q || !fini(q.price) || q.price <= 0) return false; const p = q.price / (a.echelle || 1); if (a.deplus || a.monde === 'crypto') a.dec = decimales(a, p);
-  const change = a.prix !== p; a.prix = p; a.v = fini(q.change) ? q.change : null; a.jour = q.jour; a.heure = q.heure; a.muet = a.ancien = false; a.lu = Date.now(); return change;
+  const change = a.prix !== p; a.prix = p; a.v = fini(q.change) ? q.change : null; a.contrat = q.contrat === true; a.jour = q.jour; a.heure = q.heure; a.muet = a.ancien = false; a.lu = Date.now(); return change;
 }
 // frais : ce que l'on a depuis moins de ms millisecondes ne se redemande pas
 export async function lirePrix(ids, ms = 0) {
@@ -40,7 +40,7 @@ function traduire(id, b, s) {
   const e = actif(id)?.echelle || 1, d = (l) => (e === 1 ? l : l.map((v) => v / e)); let { t, seances, jours, v } = s, o = d(s.o), h = d(s.h), l = d(s.l), c = d(s.c), pas = { '5m': 5, '15m': 15, '1h': 60 }[SERIES[b][1]];
   // les deux rythmes rapides se rejouent sur un nombre de séances fixe : on garde les dernières
   const garde = { m: 20, q: 60 }[b]; if (garde && seances.length > garde) { const de = seances[seances.length - garde]; [t, o, h, l, c] = [t, o, h, l, c].map((x) => x.slice(de)); v = v && v.slice(de); jours = jours.slice(-garde); seances = seances.slice(-garde).map((x) => x - de); }
-  return { o, h, l, c, v: v && b !== 'f' && sansVolume(id) ? null : v, t, n: c.length, source: s.source, ...(pas ? { pas, debuts: seances, jours } : {}) };
+  return { o, h, l, c, v: v && b !== 'f' && sansVolume(id) ? null : v, t, n: c.length, source: s.source, ...(s.contrats ? { contrats: s.contrats } : {}), ...(pas ? { pas, debuts: seances, jours } : {}) };
 }
 const sansVolume = (id) => { const a = actif(id); return a.classe === 'indice' || a.classe === 'devise'; };
 export async function lireBougies(liste) {
@@ -52,7 +52,7 @@ export async function lireBougies(liste) {
   await Promise.all(attendre);
 }
 // Un actif sans prix du moment, mais avec ses bougies : sa dernière clôture, dite comme telle (a.ancien). On ne peut pas l'acheter à ce prix-là.
-export async function lireActif(id) { const a = actif(id); if (!a || a.prix !== null) return; if (!a.muet) await lirePrix([id], 4000); if (a.prix !== null) return; const S = recue(id, 'j') || recue(id, 'a'); if (!S || S.n < 2) return; a.prix = S.c[S.n - 1]; a.v = (a.prix / S.c[S.n - 2] - 1) * 100; a.jour = S.t[S.n - 1]; a.ancien = true; a.muet = true; if (a.deplus || a.monde === 'crypto') a.dec = decimales(a, a.prix); bouger(id); }
+export async function lireActif(id) { const a = actif(id); if (!a || a.prix !== null) return; if (!a.muet) await lirePrix([id], 4000); if (a.prix !== null) return; const S = recue(id, 'j') || recue(id, 'a'); if (!S || S.n < 2) return; a.prix = S.c[S.n - 1]; a.v = S.contrats?.includes(S.n - 1) ? null : (a.prix / S.c[S.n - 2] - 1) * 100; a.jour = S.t[S.n - 1]; a.ancien = true; a.muet = true; if (a.deplus || a.monde === 'crypto') a.dec = decimales(a, a.prix); bouger(id); }
 // « rien reçu » n'est pas définitif : on peut redemander
 export const redemander = (id, b) => { const x = SERIES[b] ? b : 'j', a = actif(id); if (a && a.muet) { a.muet = false; a.lu = 0; } age.delete(cle(id, x)); if (recue(id, x) === null) alimenter(id, x, undefined); };
 // la série dont un rythme a besoin

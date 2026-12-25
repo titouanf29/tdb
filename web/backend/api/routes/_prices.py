@@ -185,8 +185,10 @@ async def _poly_stocks(symbols: list[str], api_key: str) -> dict[str, dict]:
 
 def _yf_one(sym: str) -> tuple[str, dict] | None:
     import yfinance as yf
+    from ._contrats import change as change_de_contrat, pareil
     try:
-        fi    = yf.Ticker(sym).fast_info
+        titre = yf.Ticker(sym)
+        fi    = titre.fast_info
         price = float(fi.last_price or 0)
         # La clôture officielle de la veille. `previous_close` prend le dernier
         # échange, hors séance compris : l'or était dit à +0,1 % un jour où il
@@ -199,11 +201,22 @@ def _yf_one(sym: str) -> tuple[str, dict] | None:
         if not (np.isfinite(price) and price > 0):
             return None
         change = ((price - prev) / prev * 100) if prev else 0.0
-        return sym.upper(), {
+        lu = {
             "price":  round(price, 4),
             "change": round(change, 2),
             "volume": int(getattr(fi, "three_month_average_volume", None) or 0),
         }
+        if sym.upper().endswith("=F"):
+            # Le contrat coté a pu changer depuis hier : la source dit, avec le prix, sa vraie variation.
+            meta = getattr(titre, "history_metadata", None) or {}
+            juste = meta.get("regularMarketChangePercent")
+            if juste is None:
+                lu["non_verifie"] = True
+            elif pareil(price, meta.get("regularMarketPrice")):
+                lu["change"] = round(float(juste), 2)
+                if change_de_contrat(price, prev, meta["regularMarketPrice"], juste):
+                    lu["contrat"] = True
+        return sym.upper(), lu
     except Exception as e:
         print(f"[prices/yf] {sym}: {e}")
         return None

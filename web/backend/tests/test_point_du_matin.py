@@ -2,7 +2,7 @@
 
 import asyncio
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from fastapi.testclient import TestClient
 
@@ -52,6 +52,16 @@ def test_la_fenetre_d_envoi():
     assert M.jour_d_envoi(mardi.replace(hour=8, minute=30)) is None
     assert M.jour_d_envoi(mardi.replace(hour=10, minute=5)) is None
     assert M.jour_d_envoi(datetime(2026, 11, 7, 9, 0, tzinfo=PARIS)) is None   # samedi
+    assert M.jour_d_envoi(datetime(2026, 12, 25, 9, 0, tzinfo=PARIS)) is None   # Noël
+
+
+def test_au_retour_d_un_pont_le_message_nomme_le_dernier_jour():
+    from api.routes._seances import derniere_seance_dite
+    assert derniere_seance_dite(date(2026, 12, 23)) == "hier"
+    assert derniere_seance_dite(date(2026, 12, 21)) == "vendredi"
+    assert derniere_seance_dite(date(2026, 12, 28)) == "jeudi"   # Noël tombait un vendredi
+    titre, message = M.rediger([{"symbol": "AAPL", "nom": "Apple", "pct": 2.4}], {"n": 0}, [], [], MARCHES, 0, "jeudi")
+    assert titre.endswith("depuis jeudi") and "Vos actifs depuis jeudi" in message
 
 
 def test_envoye_une_seule_fois_a_ceux_qui_suivent_quelque_chose(monkeypatch):

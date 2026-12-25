@@ -28,6 +28,15 @@ def test_les_heures_sont_celles_de_ce_jour_la():
     assert decale[1] == {"place": "New York", "ouvre": "14 h 30", "ferme": "21 h"}
 
 
+def test_un_jour_ferie_n_est_pas_la_prochaine_seance():
+    assert D.prochaine_seance(datetime(2026, 12, 24, 20, 0, tzinfo=PARIS)).isoformat() == "2026-12-28"   # Noël est un vendredi
+    paques = D.prochaine_seance(datetime(2027, 3, 28, 20, 0, tzinfo=PARIS))
+    assert paques.isoformat() == "2027-03-29"
+    assert [s["place"] for s in D.seances(paques)] == ["New York"]
+    reveillon = D.seances(datetime(2026, 12, 24).date())
+    assert [s["ferme"] for s in reveillon] == ["14 h", "19 h"]
+
+
 def test_l_ecran_de_demain():
     n = int(time.time() * 1000)
     ip = {"X-Forwarded-For": f"10.66.{n % 250}.{(n // 250) % 250}"}
@@ -38,5 +47,5 @@ def test_l_ecran_de_demain():
     assert r.status_code == 200
     j = r.json()
     assert j["jour"]["date"] > datetime.now(PARIS).date().isoformat()
-    assert [s["place"] for s in j["seances"]] == ["Paris", "New York"]
+    assert j["seances"] and {s["place"] for s in j["seances"]} <= {"Paris", "New York"}
     assert isinstance(j["agenda"], list) and j["plans"] == [] and j["sans_stop"] == 0

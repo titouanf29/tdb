@@ -53,6 +53,10 @@ CATEGORIES: list[dict] = [
     {"id": "macro", "label": "Annonces économiques",
      "detail": "Une heure avant une décision de banque centrale qui touche vos positions, puis ce qu'elle change.",
      "types": ["macro"]},
+    # La personne a touché la cloche de CETTE annonce : couper les annonces en général n'annule pas sa demande.
+    {"id": "rappels", "label": "Les rappels que vous demandez",
+     "detail": "Dans l'heure avant une annonce de l'agenda dont vous avez touché la cloche. Ils restent toujours dans le site.",
+     "types": ["rappel_annonce"], "site_verrouille": True},
     {"id": "communaute", "label": "Communauté",
      "detail": "Quelqu'un répond à votre message ou l'aime (une fois par jour au plus), et le défi de la semaine.",
      "types": ["communaute"]},

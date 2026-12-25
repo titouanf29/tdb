@@ -16,6 +16,7 @@ from datetime import datetime, time, timedelta, timezone
 
 from ..database import execute_query
 from ..routes._fr import nombre_fr
+from ..routes._seances import derniere_seance_dite, places_ouvertes
 from ..temps import PARIS
 
 logger = logging.getLogger(__name__)
@@ -43,7 +44,7 @@ def _liste(morceaux: list[str]) -> str:
 
 def rediger(variations: dict[str, float], agenda: list[dict], maintenant: datetime) -> tuple[str, dict]:
     """Le texte de la note et ses données, à partir des chiffres seuls."""
-    veille = "vendredi" if maintenant.astimezone(PARIS).weekday() == 0 else "hier"
+    veille = derniere_seance_dite(maintenant.astimezone(PARIS).date())
     indices = [(nom, variations[s]) for s, nom in MARCHES if s in INDICES and s in variations]
     autres = [(nom, variations[s]) for s, nom in MARCHES if s not in INDICES and s in variations]
     phrases = ["Bonjour."]
@@ -104,10 +105,10 @@ async def deja_publiee(maintenant: datetime) -> bool:
 
 
 async def publier_si_besoin(maintenant: datetime | None = None) -> bool:
-    """Publie la note du jour si c'est un matin de semaine et qu'elle n'existe pas encore."""
+    """Publie la note du jour si c'est un matin de Bourse et qu'elle n'existe pas encore."""
     maintenant = maintenant or datetime.now(timezone.utc)
     paris = maintenant.astimezone(PARIS)
-    if paris.weekday() > 4 or not (8 <= paris.hour < 11):
+    if not places_ouvertes(paris.date()) or not (8 <= paris.hour < 11):
         return False
     from ..routes.community import init_communaute, publier
     from ..routes._prices import fetch_prices

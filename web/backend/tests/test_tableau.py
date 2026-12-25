@@ -113,14 +113,13 @@ def test_une_crypto_sans_sa_bougie_de_la_veille():
 
 def test_un_contrat_qui_change_d_echeance():
     b = serie(120)
-    assert not T.change_de_contrat(b)
     for k in "ohlc":
         b[k][-1] = b[k][-1] * .88
-    x = T.ligne(b, "matiere", "or", False)
-    assert x["contrat"] and x["jour"] is None
-    assert "contrat" not in T.ligne(b, "action", "usa", False)  # une action qui chute de 12 % a vraiment chuté
-    b["h"][-1] = b["c"][-2] * 1.001  # le prix est repassé par la clôture d'avant : c'est le même contrat
-    assert not T.change_de_contrat(b)
+    x = T.ligne(b, "matiere", "or", False, (True, -1.76))
+    assert x["contrat"] and x["jour"] == -1.76
+    assert T.ligne(b, "matiere", "or", False, (True, None))["jour"] is None
+    x = T.ligne(b, "matiere", "or", False)  # le même contrat : une vraie chute se dit
+    assert "contrat" not in x and x["jour"] < -11
 
 
 # ── Ce qui bouge ─────────────────────────────────────────────────────────────

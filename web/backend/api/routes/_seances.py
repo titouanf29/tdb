@@ -18,29 +18,27 @@ semaines où les deux villes n'ont pas encore changé d'heure ensemble.
 
 Vérifié sur les bougies de dix mois de cours, de février à décembre 2026.
 
-SIMPLIFICATIONS ASSUMÉES. Les jours fériés ne sont pas dans la table : ces
-jours-là, un marché fermé est dit ouvert. Le sucre, le café et le cacao ouvrent
+LES JOURS FÉRIÉS ET LES DEMI-JOURNÉES sont dans _feries.py : une séance de ces
+jours-là n'est jamais lue ici directement, toujours par `_jours_de_bourse`.
+
+SIMPLIFICATION ASSUMÉE. Le sucre, le café et le cacao ouvrent
 à l'heure de Londres et ferment à celle de New York : les quelques semaines où
 les deux villes n'ont pas changé d'heure ensemble, ils ouvrent une heure plus
 tard que ce que dit la table (avis d'ICE Futures U.S. du 25 septembre 2026).
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
+from functools import lru_cache
 from zoneinfo import ZoneInfo
 
+from ._feries import Jour, calendrier_connu, h, jour_special, veille
+from ._fr import JOURS
 from ._universe import classify
 
-
-def h(heures: int, minutes: int = 0) -> int:
-    """Une heure du jour de Bourse, en minutes depuis minuit."""
-    return heures * 60 + minutes
-
-
-def veille(heures: int, minutes: int = 0) -> int:
-    """La même, la veille au soir : la séance de lundi de l'or s'ouvre dimanche à 18 h."""
-    return h(heures, minutes) - 24 * 60
+# `h(9, 30)` : une heure du jour de Bourse, en minutes depuis minuit. `veille(18)` :
+# la même, la veille au soir (la séance de lundi de l'or s'ouvre dimanche à 18 h).
 
 
 @dataclass(frozen=True)
@@ -53,6 +51,8 @@ class Horaire:
     # donc un maximum (l'or annoncé à 30 est souvent servi avec 10). Source :
     # help.yahoo.com/kb/finance-app-for-ios/exchanges-data-delays-sln2310.html
     retard: int = 0
+    # Son nom dans la table : c'est lui qui dit quels jours sont fériés.
+    place: str = ""
 
 
 _JOURNEE = ((h(9), h(17, 30)),)
@@ -76,14 +76,14 @@ HORAIRES: dict[str, Horaire] = {
     "DUBLIN": Horaire("Europe/Dublin", ((h(8), h(16, 30)),), 15),
     # Un indice pan-européen suit la séance de Paris et de Francfort.
     "EUROPE": Horaire("Europe/Paris", _JOURNEE, 15),
-    # Tokyo, Hong Kong et Shanghai s'arrêtent pour déjeuner.
+    # Tokyo, Hong Kong, Shanghai et Singapour s'arrêtent pour déjeuner.
     "TOKYO": Horaire("Asia/Tokyo", ((h(9), h(11, 30)), (h(12, 30), h(15, 30))), 20),
     "HONGKONG": Horaire("Asia/Hong_Kong", ((h(9, 30), h(12)), (h(13), h(16))), 15),
     "SEOUL": Horaire("Asia/Seoul", ((h(9), h(15, 30)),), 20),
     "SHANGHAI": Horaire("Asia/Shanghai", ((h(9, 30), h(11, 30)), (h(13), h(15))), 30),
     "MUMBAI": Horaire("Asia/Kolkata", ((h(9, 15), h(15, 30)),), 15),
     "TAIPEI": Horaire("Asia/Taipei", ((h(9), h(13, 30)),), 20),
-    "SINGAPOUR": Horaire("Asia/Singapore", ((h(9), h(17)),), 20),
+    "SINGAPOUR": Horaire("Asia/Singapore", ((h(9), h(12)), (h(13), h(17))), 20),
     "SYDNEY": Horaire("Australia/Sydney", ((h(10), h(16)),), 20),
     # Les devises s'échangent sans pause, du dimanche au vendredi.
     "DEVISES": Horaire("America/New_York", ((veille(17), h(17)),), 0),
@@ -97,6 +97,7 @@ HORAIRES: dict[str, Horaire] = {
     "COTON": Horaire("America/New_York", ((veille(21), h(14, 20)),), 30),
     "JUS_ORANGE": Horaire("America/New_York", ((h(8), h(14)),), 30),
 }
+HORAIRES = {place: replace(x, place=place) for place, x in HORAIRES.items()}
 
 # Les contrats à terme qui ne suivent pas les heures de l'or et du pétrole.
 CONTRATS: dict[str, str] = {
@@ -169,19 +170,68 @@ def jour_de_seance(symbol: str, t: datetime) -> date:
         return la.date()
     if not symbol.upper().endswith("=X") and la.hour * 60 + la.minute < horaire.seances[0][0] + avance:
         la -= timedelta(days=1)
-    while la.weekday() > 4:
+    # Un jour férié n'a pas de bougie : celle de la veille reste la dernière.
+    while la.weekday() > 4 or ((j := jour_special(horaire.place, la.date())) and not j.seances):
         la -= timedelta(days=1)
     return la.date()
 
 
+@lru_cache(maxsize=4000)
+def _seances_du(horaire: Horaire, jour: date) -> tuple[tuple[datetime, datetime], ...]:
+    """Les séances d'un jour de Bourse, en instants. Aucune : un jour férié."""
+    special = jour_special(horaire.place, jour)
+    minuit = datetime(jour.year, jour.month, jour.day, tzinfo=ZoneInfo(horaire.fuseau))
+    return tuple((minuit + timedelta(minutes=o), minuit + timedelta(minutes=f))
+                 for o, f in (special.seances if special else horaire.seances))
+
+
 def _jours_de_bourse(horaire: Horaire, t: datetime, avant: int, apres: int):
-    """Les séances autour d'un instant : (ouverture, fermeture), dans l'ordre."""
-    fuseau = ZoneInfo(horaire.fuseau)
-    minuit = t.astimezone(fuseau).replace(hour=0, minute=0, second=0, microsecond=0)
+    """Les séances autour d'un instant : (ouverture, fermeture), dans l'ordre. Un férié n'y est pas."""
+    ici = t.astimezone(ZoneInfo(horaire.fuseau)).date()
     for ecart in range(-avant, apres + 1):
-        jour = minuit + timedelta(days=ecart)
-        if jour.weekday() < 5:
-            yield [(jour + timedelta(minutes=o), jour + timedelta(minutes=f)) for o, f in horaire.seances]
+        jour = ici + timedelta(days=ecart)
+        if jour.weekday() < 5 and (seances := _seances_du(horaire, jour)):
+            yield list(seances)
+
+
+def places_ouvertes(jour: date, places: tuple[str, ...] = ("PARIS", "NEWYORK")) -> list[str]:
+    """Lesquelles de ces places cotent ce jour-là. Aucune : un week-end, ou Noël."""
+    return [p for p in places if jour.weekday() < 5 and _seances_du(HORAIRES[p], jour)]
+
+
+def derniere_seance_dite(aujourdhui: date) -> str:
+    """Le jour de la dernière clôture de Paris avant aujourd'hui : « hier », ou « jeudi » au lendemain d'un pont."""
+    j = aujourdhui - timedelta(days=1)
+    while not places_ouvertes(j, ("PARIS",)):
+        j -= timedelta(days=1)
+    return "hier" if (aujourdhui - j).days == 1 else JOURS[j.weekday()]
+
+
+# Le plus long arrêt connu : onze jours, au Nouvel An lunaire.
+_LOIN = 20
+
+
+def _jour_de_bourse(horaire: Horaire, t: datetime) -> date:
+    """La date du jour de Bourse en cours : le soir, la séance de demain de l'or a déjà commencé."""
+    avance = max(0, -horaire.seances[0][0])
+    return (t.astimezone(ZoneInfo(horaire.fuseau)).replace(tzinfo=None) + timedelta(minutes=avance)).date()
+
+
+def jour_ferme(horaire: Horaire | None, t: datetime) -> Jour | None:
+    """La fête qui ferme cette place toute la journée. None : un jour ordinaire, raccourci, ou un week-end."""
+    j = jour_special(horaire.place, _jour_de_bourse(horaire, t)) if horaire else None
+    return j if j and not j.seances else None
+
+
+def jour_raccourci(horaire: Horaire | None, t: datetime) -> Jour | None:
+    """La veille de fête qui change les heures de cette place aujourd'hui."""
+    j = jour_special(horaire.place, _jour_de_bourse(horaire, t)) if horaire else None
+    return j if j and j.seances else None
+
+
+def feries_connus(horaire: Horaire | None, t: datetime) -> bool:
+    """Faux au-delà de la liste publiée par la place : on ne sait pas si elle sera fermée ce jour-là."""
+    return horaire is None or calendrier_connu(horaire.place, _jour_de_bourse(horaire, t))
 
 
 def ouvert(horaire: Horaire | None, t: datetime) -> bool:
@@ -192,7 +242,7 @@ def ouvert(horaire: Horaire | None, t: datetime) -> bool:
 
 
 def prochaine_ouverture(horaire: Horaire, t: datetime) -> datetime:
-    return next(o for seances in _jours_de_bourse(horaire, t, 0, 8) for o, _ in seances if o > t)
+    return next(o for seances in _jours_de_bourse(horaire, t, 0, _LOIN) for o, _ in seances if o > t)
 
 
 def fermeture(horaire: Horaire, t: datetime) -> datetime | None:
@@ -216,7 +266,7 @@ def fin_du_jour(horaire: Horaire | None, t: datetime) -> datetime:
     """La fin du jour de Bourse en cours, ou du prochain : l'instant où sa bougie se ferme."""
     if horaire is None:  # crypto : la bougie du jour se ferme à minuit UTC
         return (t.astimezone(timezone.utc) + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
-    return next(seances[-1][1] for seances in _jours_de_bourse(horaire, t, 0, 8) if seances[-1][1] > t)
+    return next(seances[-1][1] for seances in _jours_de_bourse(horaire, t, 0, _LOIN) if seances[-1][1] > t)
 
 
 def seance_ouverte(symbol: str, maintenant: datetime | None = None) -> bool:

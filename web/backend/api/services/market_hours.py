@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from ..routes._fr import heure_fr, jour_fr
-from ..routes._seances import HORAIRES, fermeture, prochaine_ouverture
+from ..routes._seances import HORAIRES, fermeture, jour_ferme, jour_raccourci, prochaine_ouverture
 
 PARIS = ZoneInfo("Europe/Paris")
 
@@ -40,13 +40,16 @@ def build_market_context(now_utc: datetime | None = None) -> str:
     lines = [f"Date et heure actuelles : {jour_fr(paris)} {paris.year}, {heure_fr(paris)} (heure de Paris).",
              "État des marchés en ce moment (heures de Paris) :"]
     for nom, place in MARCHES:
-        ferme = fermeture(HORAIRES[place], now)
-        etat = f"OUVERT, ferme {_instant(ferme)}" if ferme else \
-            f"FERMÉ, rouvre {_instant(prochaine_ouverture(HORAIRES[place], now))}"
+        horaire = HORAIRES[place]
+        ferme, fete, court = fermeture(horaire, now), jour_ferme(horaire, now), jour_raccourci(horaire, now)
+        if ferme:
+            etat = f"OUVERT, ferme {_instant(ferme)}" + (f" (journée raccourcie : {court.nom})" if court else "")
+        else:
+            etat = f"FERMÉ{f' aujourd’hui ({fete.nom})' if fete else ''}, rouvre {_instant(prochaine_ouverture(horaire, now))}"
         lines.append(f"- {nom} : {etat}")
     lines.append("- Crypto : OUVERT, jour et nuit, tous les jours")
     lines.append(
-        "Les jours fériés ne sont pas comptés dans ces horaires. "
+        "Les jours fériés et les demi-journées sont déjà comptés dans ces horaires. "
         "Utilise impérativement ces informations pour toute question sur "
         "l'ouverture/fermeture des marchés ou la date. Ne devine jamais la date."
     )

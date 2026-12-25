@@ -8,7 +8,10 @@ referme.
 """
 from contextlib import asynccontextmanager
 
+import pytest
+
 from api import database
+from api.routes import _contrats
 
 if database.USE_POSTGRES:
     class _UneConnexionParRequete:
@@ -25,3 +28,11 @@ if database.USE_POSTGRES:
         return _UneConnexionParRequete()
 
     database._get_pool = _sans_groupe
+
+
+@pytest.fixture(autouse=True)
+def _echeances_sans_reseau(monkeypatch):
+    """Les contrats à terme demandent leur échéance à la source : pas pendant les essais."""
+    async def rien(_symbols):
+        return {}
+    monkeypatch.setattr(_contrats, "_telecharger", rien)

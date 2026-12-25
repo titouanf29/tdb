@@ -27,6 +27,7 @@ from config import MARKETS
 
 from ..database import execute_query, execute_write
 from ._search import ALIAS, chercher, preparer
+from . import _contrats
 from ._seances import cadran_du_jour, horaire_de, jour_de_seance
 from ._universe import EXTRA_CRYPTO, PLACES, STABLECOINS, classify, extend_market
 from ._figures import (detecter as detecter_figures, verdict as verdict_figure,
@@ -703,10 +704,18 @@ async def get_prices(symbols: str = Query(..., description="Comma-separated symb
     lu = maintenant.isoformat(timespec="seconds")
     # `jour` : la bougie du jour à laquelle ce cours appartient, écrite comme son
     # `t` dans /series. La page ne le pose que sur celle-là, jamais sur la veille.
-    return {"prices": {s: {**p, "heure": p.get("heure") or lu,
+    return {"prices": {s: {**_sans_fausse_variation(s, p, maintenant), "heure": p.get("heure") or lu,
                            "jour": int(datetime.combine(jour_de_seance(s, maintenant), heure_du_jour.min,
                                                         timezone.utc).timestamp() * 1000)}
                        for s, p in prices.items()}}
+
+
+def _sans_fausse_variation(s: str, p: dict, maintenant: datetime) -> dict:
+    """Un contrat à terme le jour où il change d'échéance : `contrat`, et une variation juste, ou nulle."""
+    out = {k: v for k, v in p.items() if k != "non_verifie"}
+    if p.get("non_verifie") and _contrats.premier_jour(s.upper(), jour_de_seance(s, maintenant)):
+        out |= {"change": None, "contrat": True}
+    return out
 
 
 # ── Les bougies d'une liste ──────────────────────────────────────────────────
@@ -793,17 +802,20 @@ _MORCEAUX: dict[tuple, tuple[tuple, bytes | None]] = {}
 _MORCEAUX_MAX = 300
 
 
-def _ecrire_series(frames: dict, period: str, interval: str, en_trait: bool = False) -> dict[str, bytes]:
+def _ecrire_series(frames: dict, period: str, interval: str, en_trait: bool = False, cotes: dict | None = None) -> dict[str, bytes]:
     out: dict[str, bytes] = {}
     for sym, df in frames.items():
         cle = (sym, period, "trait" if en_trait else interval)
         source = df.attrs.get("source") or "yahoo"
-        empreinte = (df.attrs.get("lu"), source)
+        terme = sym.endswith("=F") and interval == "1d" and not en_trait
+        empreinte = (df.attrs.get("lu"), source, (cotes or {}).get(sym) if terme else None)
         garde = _MORCEAUX.get(cle)
         if garde and garde[0] == empreinte and empreinte[0] is not None:
             morceau = garde[1]
         else:
             b = bougies(df, sym, interval)
+            if b and terme:
+                b["contrats"] = _contrats.rangs(sym, [datetime.fromtimestamp(t / 1000, timezone.utc).date() for t in b["t"]], cotes or {})
             dit = trait(b) if b and en_trait else {**b, "source": source} if b else None
             morceau = json.dumps(dit, separators=(",", ":"), allow_nan=False).encode() if dit else None
             while len(_MORCEAUX) >= _MORCEAUX_MAX:
@@ -826,6 +838,9 @@ async def get_series(
 ):
     """Les bougies de plusieurs actifs en un appel.
 
+    `contrats` (contrats à terme, bougies du jour) : les rangs dont le prix ne se
+    compare pas au précédent, parce que l'échéance a changé (_contrats.py).
+
     Un actif sans données n'est pas une erreur : il est dans `manquants`, et les
     autres arrivent.
     """
@@ -838,8 +853,9 @@ async def get_series(
     valides = [s for s in voulus if _SYMBOL_RE.match(s)]
     periode = _periode_possible(period, interval)
     frames = await series_ohlcv(valides, periode, interval) if valides else {}
+    cotes = await _contrats.cotes() if interval == "1d" and any(s.endswith("=F") for s in frames) else {}
     # L'écriture est un calcul : dans un fil, pour ne pas arrêter le reste du site.
-    ecrites = await asyncio.get_running_loop().run_in_executor(None, _ecrire_series, frames, periode, interval)
+    ecrites = await asyncio.get_running_loop().run_in_executor(None, _ecrire_series, frames, periode, interval, False, cotes)
     corps = b",".join(json.dumps(s).encode() + b":" + ecrites[s] for s in voulus if s in ecrites)
     manquants = json.dumps([s for s in voulus if s not in ecrites]).encode()
     return Response(b'{"series":{' + corps + b'},"manquants":' + manquants + b"}",

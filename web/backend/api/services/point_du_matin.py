@@ -19,10 +19,11 @@ Chacun peut la couper dans ses réglages (catégorie « Le point du matin »).
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from ..database import execute_query
 from ..routes._fr import nombre_fr
+from ..routes._seances import derniere_seance_dite, places_ouvertes
 from ..temps import PARIS
 
 logger = logging.getLogger(__name__)
@@ -49,16 +50,16 @@ def _liste(morceaux: list[str]) -> str:
 
 
 def jour_d_envoi(maintenant: datetime | None = None) -> str | None:
-    """Pendant la fenêtre d'envoi d'un matin de semaine, le jour (ISO) ; sinon None."""
+    """Pendant la fenêtre d'envoi d'un matin de Bourse, le jour (ISO) ; sinon None. Le matin de Noël, on ne réveille personne."""
     n = (maintenant or datetime.now(timezone.utc)).astimezone(PARIS)
     h = n.hour + n.minute / 60
-    if n.weekday() > 4 or not (HEURE_DEBUT <= h < HEURE_FIN):
+    if not places_ouvertes(n.date()) or not (HEURE_DEBUT <= h < HEURE_FIN):
         return None
     return n.date().isoformat()
 
 
 def rediger(favoris: list[dict], positions: dict, propositions: list[str], agenda: list[dict],
-            marches: list[tuple[str, float]], serie: int) -> tuple[str, str]:
+            marches: list[tuple[str, float]], serie: int, veille: str = "hier") -> tuple[str, str]:
     """Le titre et le message, à partir des chiffres seuls.
 
     favoris : [{nom, pct}], triés par mouvement ; positions : {n, pnl} ;
@@ -69,10 +70,10 @@ def rediger(favoris: list[dict], positions: dict, propositions: list[str], agend
 
     if favoris:
         gros = favoris[:3]
-        phrases.append("Vos actifs depuis hier : "
+        phrases.append(f"Vos actifs depuis {veille} : "
                        + _liste([f"{f['nom']} {_pct(f['pct'])}" for f in gros]) + ".")
     elif marches:
-        phrases.append("Hier, " + _liste([f"{nom} a fini à {_pct(v)}" if i == 0 else f"{nom} à {_pct(v)}"
+        phrases.append(f"{veille.capitalize()}, " + _liste([f"{nom} a fini à {_pct(v)}" if i == 0 else f"{nom} à {_pct(v)}"
                                            for i, (nom, v) in enumerate(marches[:3])]) + ".")
 
     n = int(positions.get("n") or 0)
@@ -93,7 +94,7 @@ def rediger(favoris: list[dict], positions: dict, propositions: list[str], agend
         phrases.append("Séance calme en vue. Dix minutes pour une analyse ou une leçon, et la journée est faite.")
 
     if favoris and abs(favoris[0]["pct"]) >= 2:
-        titre = f"{favoris[0]['nom']} {_pct(favoris[0]['pct'])} depuis hier"
+        titre = f"{favoris[0]['nom']} {_pct(favoris[0]['pct'])} depuis {veille}"
     elif propositions:
         titre = f"{propositions[0]} : toutes les vérifications passent"
     else:
@@ -234,7 +235,8 @@ async def envoyer(maintenant: datetime | None = None) -> int:
             positions = await _positions(uid)
             propositions = await _propositions_du_jour(jour, [f["symbol"] for f in favoris], SYMBOL_NAMES)
             serie = await _serie(uid)
-            titre, message = rediger(favoris, positions, propositions, agenda, marches, serie)
+            titre, message = rediger(favoris, positions, propositions, agenda, marches, serie,
+                                    derniere_seance_dite(date.fromisoformat(jour)))
             if await notifier(uid, "matin", titre, message, "/dashboard", cle=f"matin:{jour}"):
                 n += 1
         except Exception as e:

@@ -76,29 +76,11 @@ def _amplitude(h: list[float], b: list[float], c: list[float], n: int = 14) -> f
     return s
 
 
-def change_de_contrat(b: dict) -> bool:
-    """La dernière bougie d'un contrat à terme vient-elle peut-être du contrat suivant ?
-
-    Un contrat s'échange presque sans arrêt : d'ordinaire, il ouvre à un ou deux
-    dixièmes de sa clôture. Quand la source passe au contrat suivant, l'écart est
-    d'un coup sans rapport avec cela, et la variation du jour ne dit plus rien.
-    Un vrai saut (une nouvelle du week-end) y ressemble : dans le doute, on ne
-    publie pas de variation. Se tromper ici retire un chiffre, jamais n'en invente.
-    """
-    o, c, h, l = b["o"], b["c"], b["h"], b["l"]
-    if len(c) < 30:
-        return False
-    sauts = [abs(o[i] / c[i - 1] - 1) for i in range(max(1, len(c) - 60), len(c) - 1)]
-    amplitude = float(np.median([(h[i] - l[i]) / c[i] for i in range(len(c) - 21, len(c) - 1)]))
-    dernier = abs(o[-1] / c[-2] - 1)
-    referme = l[-1] <= c[-2] <= h[-1]  # le prix est repassé par la clôture d'avant : c'est le même contrat
-    return not referme and dernier > .005 and dernier > 5 * float(np.median(sauts)) and dernier > .6 * amplitude
-
-
-def ligne(b: dict, classe: str, monde: str, close: bool) -> dict | None:
+def ligne(b: dict, classe: str, monde: str, close: bool, echeance: tuple = (False, None)) -> dict | None:
     """Les chiffres d'un actif. `b` : ses bougies d'un jour, sur un an, comme les rend `bougies` (market.py).
 
-    `close` : sa séance est finie, donc sa dernière bougie aussi. Ce qu'on ne
+    `close` : sa séance est finie, donc sa dernière bougie aussi. `echeance` : un
+    contrat à terme vient-il d'en changer, et sa variation juste (_contrats.py). Ce qu'on ne
     peut pas calculer vaut null, jamais zéro.
     """
     c, n = b["c"], len(b["c"]) - 1
@@ -126,8 +108,8 @@ def ligne(b: dict, classe: str, monde: str, close: bool) -> dict | None:
     # de la veille pendant quelques heures, l'ouverture du jour la remplace.
     trou = b["t"][n] - b["t"][n - 1] > (1.5 if crypto else 6) * 864e5
     jour = il_y_a(1) if not trou else (p / b["o"][n] - 1) * 100 if crypto and b["o"][n] else None
-    contrat = classe == "matiere" and change_de_contrat(b)
-    out = {"prix": p, "jour": None if contrat else jour, "p5": il_y_a(7 if crypto else 5),
+    contrat, juste = echeance
+    out = {"prix": p, "jour": juste if contrat else jour, "p5": il_y_a(7 if crypto else 5),
            "p21": il_y_a(30 if crypto else 22), "an": (p / c[depuis] - 1) * 100 if n - depuis > an - 17 else None, "rsi": _rsi(c),
            "atr": amp / p * 100 if amp else None, "m50": ecart(50), "m200": ecart(200), "vol": vol,
            "haut": max(p, *b["h"][de:]), "bas": min(p, *b["l"][de:]), "seance": b["t"][n]}
@@ -189,7 +171,8 @@ def prochains(t: datetime | None = None) -> list[str]:
     return [a["symbol"] for a in l[:PAQUET]]
 
 
-def _calculer(cadres: dict, t: datetime) -> dict[str, dict]:
+def _calculer(cadres: dict, t: datetime, cotes: dict) -> dict[str, dict]:
+    from ..routes._contrats import du_jour
     from ..routes._prices import _cloture_des_devises
     from ..routes._seances import seance_ouverte
     from ..routes.market import bougies, fiche_catalogue
@@ -198,7 +181,9 @@ def _calculer(cadres: dict, t: datetime) -> dict[str, dict]:
         with suppress(Exception):  # une série tordue ne prive pas les autres
             a = fiche_catalogue(s)
             b = bougies(_cloture_des_devises(df, s, "1d"), s, "1d")
-            x = b and ligne(b, a["classe"], a["monde"], not seance_ouverte(s, t))
+            jour = b and datetime.fromtimestamp(b["t"][-1] / 1000, timezone.utc).date()
+            x = b and ligne(b, a["classe"], a["monde"], not seance_ouverte(s, t),
+                            du_jour(s, jour, cotes) if a["classe"] == "matiere" else (False, None))
             if x:
                 out[s] = {**x, "echange": echanges(b, a["classe"], a.get("echelle", 1)),
                           "lu": t.timestamp(), "vif": _vif(s, t)}
@@ -212,7 +197,7 @@ async def lire(symbols: list[str]) -> int:
     coup en chasseraient celles que les visiteurs regardent.
     """
     global _version
-    from ..routes import _prices
+    from ..routes import _contrats, _prices
     t = _maintenant()
     cadres = {s: df for s, df in ((s, _prices._en_cache(s, "1y", "1d")) for s in symbols) if df is not None}
     # Une série gardée depuis moins de dix minutes suffit ; plus vieille, elle raterait une clôture.
@@ -220,7 +205,8 @@ async def lire(symbols: list[str]) -> int:
     reste = [s for s in symbols if s not in cadres]
     if reste:
         cadres.update(await _prices._download_ohlcv_batch(reste, "1y", "1d") or {})
-    neuves = await asyncio.get_running_loop().run_in_executor(None, _calculer, cadres, t)
+    echeances = await _contrats.cotes() if any(s.endswith("=F") for s in cadres) else {}
+    neuves = await asyncio.get_running_loop().run_in_executor(None, _calculer, cadres, t, echeances)
     for s in symbols:
         if s in neuves:
             _LIGNES[s] = neuves[s]

@@ -122,10 +122,7 @@
 .m-large b{font:800 21px/1 var(--titre);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .m-large button:hover{background:var(--sable)}
 .m-large button:focus-visible{outline-offset:-3px}
-.m-trois{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.85fr) minmax(0,.85fr);gap:16px;align-items:start;margin-top:16px}
-.brut .fe-marches .m-trois .carte{margin-top:0}
-.m-pile{display:contents}
-.m-bouge{grid-column:1/-1;container-type:inline-size}
+.m-bouge{container-type:inline-size}
 .m-etat .tete-bloc small{white-space:nowrap}
 .tete-bloc .b-quand{flex:none;white-space:nowrap}
 .p-bouge b small{font-weight:500;font-size:15px;color:var(--gris)}
@@ -136,16 +133,20 @@
 .m-seances small{display:block;font-size:15px;line-height:1.25;color:var(--gris)}
 .m-seances .etat{flex:none;text-align:right}
 .brut .m-presse p{margin:6px 0 12px;font-size:16px}
-.brut .m-pile .m-liens a{min-height:48px;padding:4px 0}
-.brut .m-pile .m-liens b{font-size:16px;font-weight:600}
-@media (max-width:1100px){.m-large{grid-template-columns:repeat(4,minmax(0,1fr))}.m-trois{grid-template-columns:1fr 1fr}.m-heures{grid-column:1/-1}}
+.brut .m-seances{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+.brut .m-seances li:nth-child(2){border-top:0}
+.m-raccourcis .m-liens{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 28px}
+.m-raccourcis .m-liens a{min-height:48px;padding:4px 0;border-top:0}
+.m-raccourcis .m-liens b{font-size:16px;font-weight:600}
+@media (max-width:1100px){.m-large{grid-template-columns:repeat(4,minmax(0,1fr))}.m-raccourcis .m-liens{grid-template-columns:1fr 1fr}}
 @media (max-width:820px){
   .brut .e-marches{display:block}.brut .e-marches>.pastilles{margin-top:12px}
   .brut .fe-marches .carte{padding:18px 16px}
-  .brut .fe-marches .carte+.carte,.m-trois{margin-top:12px}
+  .brut .fe-marches .carte+.carte{margin-top:12px}
   .m-etat .tete-bloc{flex-wrap:wrap;gap:2px 14px}
   .m-large{grid-template-columns:1fr 1fr}.m-large>*{min-height:64px;padding:9px 12px 10px}
-  .m-trois{grid-template-columns:minmax(0,1fr);gap:12px}
+  .brut .m-seances,.m-raccourcis .m-liens{grid-template-columns:minmax(0,1fr)}
+  .brut .m-seances li:nth-child(2),.m-raccourcis li+li a{border-top:1px solid #ECE7DB}
 }
 
 /* ============ LA RECHERCHE ============ */
