@@ -33,17 +33,17 @@ export function TrouveBougies({ bougies, cibles }: {
       <GraphiqueEcole bougies={bougies} sansSurvol apparition={false} marques={marques} notes={notes}
         surligne={verifie && c ? [c.i] : choix != null ? [choix] : []}
         onClic={verifie || fini ? undefined : (_, i) => setChoix(i)}
-        ariaLabel="Graphique d’exercice : touchez une bougie" />
+        ariaLabel="Graphique d’exercice&nbsp;: touchez une bougie" />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <RetourLire ton={verifie ? (juste ? "juste" : "faux") : null}>
-          {fini ? `Terminé : ${trouvees.filter(Boolean).length} sur ${cibles.length} du premier coup. Les trois sont nommées sur le graphique.` :
+          {fini ? `Terminé\u00a0: ${trouvees.filter(Boolean).length} sur ${cibles.length} du premier coup. Les trois sont nommées sur le graphique.` :
             !verifie ? (
               <span style={{ color: "var(--cap-ink)" }}>
                 <b>{k + 1}/{cibles.length}. Touchez {c.nom === "Avalement" ? "la grande bougie de l’avalement" : c.nom === "Doji" ? "le doji" : `le ${c.nom.toLowerCase()}`}.</b>{" "}
-                {choix != null ? "Bougie choisie (cadre ambre). Touchez-en une autre pour changer." : ""}
+                {choix != null ? "Bougie choisie (cadre orange). Touchez-en une autre pour changer." : ""}
               </span>
             ) : (
-              <><b>{juste ? "Trouvé." : "Pas celle-ci : la bonne est encadrée."}</b> <span style={{ color: "var(--cap-ink-2)" }}>{c.expliquer}</span></>
+              <><b>{juste ? "Trouvé." : "Pas celle-ci\u00a0: la bonne est encadrée."}</b> <span style={{ color: "var(--cap-ink-2)" }}>{c.expliquer}</span></>
             )}
         </RetourLire>
         <div className="flex items-center gap-2">

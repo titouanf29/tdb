@@ -80,7 +80,7 @@ export function EmailPanel() {
       {etat && (
         <>
           <p className="text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>
-            Voie utilisée : <strong style={{ color: etat.fournisseur === "aucun" ? "var(--cap-down)" : "var(--cap-ink)" }}>
+            Voie utilisée&nbsp;: <strong style={{ color: etat.fournisseur === "aucun" ? "var(--cap-down)" : "var(--cap-ink)" }}>
               {NOM[etat.fournisseur]}
             </strong>
             {etat.expediteur && <>, expéditeur <span className="cap-num">{etat.expediteur}</span></>}
@@ -99,7 +99,7 @@ export function EmailPanel() {
           {etat.fournisseur === "smtp" && !test && (
             <Text size="caption" className="mt-3">
               Sur Railway, le SMTP sortant est bloqué sur les forfaits Free, Trial et Hobby. Si le test
-              échoue, ajoutez une clé BREVO_API_KEY : elle passe devant le SMTP automatiquement.
+              échoue, ajoutez une clé BREVO_API_KEY&nbsp;: elle passe devant le SMTP automatiquement.
             </Text>
           )}
 
@@ -113,7 +113,7 @@ export function EmailPanel() {
                 </Text>
               ) : (
                 <>
-                  <Text size="small" tone="down">Échec : {test.erreur}</Text>
+                  <Text size="small" tone="down">Échec&nbsp;: {test.erreur}</Text>
                   {test.conseil && <Text size="caption" className="mt-1.5">{test.conseil}</Text>}
                 </>
               )}

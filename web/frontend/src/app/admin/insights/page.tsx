@@ -266,7 +266,7 @@ function BriefingView({ data, heatScore, fearGreed, news }: {
     const lines: string[] = [];
     lines.push(dblSep);
     lines.push("  BRIEFING BRUT, Géopolitique & Marchés");
-    lines.push(`  Période : ${data.period} ,  Risque : ${data.risk_level.toUpperCase()}`);
+    lines.push(`  Période\u00a0: ${data.period} ,  Risque\u00a0: ${data.risk_level.toUpperCase()}`);
     lines.push(dblSep);
     lines.push("");
     lines.push(`${data.headline}`);
@@ -277,11 +277,11 @@ function BriefingView({ data, heatScore, fearGreed, news }: {
     lines.push("");
     lines.push("CONTEXTE GÉOPOLITIQUE");
     lines.push(sep);
-    lines.push(`Événement dominant : ${data.geopolitical.dominant_event}`);
-    lines.push(`Mécanisme : ${data.geopolitical.mechanism}`);
-    lines.push(`Perspectives : ${data.geopolitical.outlook}`);
+    lines.push(`Événement dominant\u00a0: ${data.geopolitical.dominant_event}`);
+    lines.push(`Mécanisme\u00a0: ${data.geopolitical.mechanism}`);
+    lines.push(`Perspectives\u00a0: ${data.geopolitical.outlook}`);
     if (data.geopolitical.themes?.length) {
-      lines.push(`Thèmes : ${data.geopolitical.themes.join(", ")}`);
+      lines.push(`Thèmes\u00a0: ${data.geopolitical.themes.join(", ")}`);
     }
     lines.push("");
     for (const [key, meta] of Object.entries(REGION_META)) {
@@ -290,8 +290,8 @@ function BriefingView({ data, heatScore, fearGreed, news }: {
       lines.push(`${meta.flag} ${meta.label.toUpperCase()}`);
       lines.push(sep);
       lines.push(region.summary);
-      lines.push(`Sentiment : ${region.sentiment}  |  Risque : ${region.key_risk}`);
-      if (region.top_assets?.length) lines.push(`Actifs clés : ${region.top_assets.join(", ")}`);
+      lines.push(`Sentiment\u00a0: ${region.sentiment}  |  Risque\u00a0: ${region.key_risk}`);
+      if (region.top_assets?.length) lines.push(`Actifs clés\u00a0: ${region.top_assets.join(", ")}`);
       lines.push("");
     }
     lines.push("THÈMES CLÉS");
@@ -303,8 +303,8 @@ function BriefingView({ data, heatScore, fearGreed, news }: {
     lines.push(data.trade_implications);
     lines.push("");
     lines.push(dblSep);
-    lines.push(`Heat Score : ${heatScore.toFixed(1)}/10 ,  Fear & Greed : ${fearGreed.value} (${fearGreed.label})`);
-    lines.push(`Généré par : ${data.generated_by}`);
+    lines.push(`Heat Score\u00a0: ${heatScore.toFixed(1)}/10 ,  Fear & Greed\u00a0: ${fearGreed.value} (${fearGreed.label})`);
+    lines.push(`Généré par\u00a0: ${data.generated_by}`);
     lines.push(dblSep);
     return lines.join("\n");
   };
@@ -348,7 +348,7 @@ function BriefingView({ data, heatScore, fearGreed, news }: {
             )}
           >
             {copiedBrief ? <CheckCircle className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-            {copiedBrief ? "Copié !" : "Copier"}
+            {copiedBrief ? "Copié\u00a0!" : "Copier"}
           </button>
         </div>
 
@@ -595,13 +595,13 @@ export default function InsightsPage() {
       lines.push("");
 
       if (seg.geo_note) {
-        lines.push(`  Contexte : ${seg.geo_note}`);
+        lines.push(`  Contexte\u00a0: ${seg.geo_note}`);
       }
       if (seg.visual) {
-        lines.push(`  Réalisation : ${seg.visual}`);
+        lines.push(`  Réalisation\u00a0: ${seg.visual}`);
       }
       if (seg.tool_url) {
-        lines.push(`  Outil à filmer : ${seg.tool_name ? seg.tool_name + ", " : ""}${seg.tool_url}`);
+        lines.push(`  Outil à filmer\u00a0: ${seg.tool_name ? seg.tool_name + ", " : ""}${seg.tool_url}`);
       }
       lines.push("");
 
@@ -614,9 +614,9 @@ export default function InsightsPage() {
     const captentMentions = (allText.toLowerCase().match(/captentdb/g) || []).length;
 
     lines.push(dblSep);
-    lines.push(`⏱️  Durée totale : ~${script.total_duration_sec || cursor} secondes`);
-    lines.push(` Mots : ~${wordCount}`);
-    lines.push(` Mentions CaptentDB : ${captentMentions}`);
+    lines.push(`⏱️  Durée totale\u00a0: ~${script.total_duration_sec || cursor} secondes`);
+    lines.push(` Mots\u00a0: ~${wordCount}`);
+    lines.push(` Mentions CaptentDB\u00a0: ${captentMentions}`);
     lines.push(` captentdb.fr`);
     lines.push(dblSep);
 
@@ -933,7 +933,7 @@ export default function InsightsPage() {
                   )}
                 >
                   {copied ? <CheckCircle className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                  {copied ? "Copié !" : "Copier"}
+                  {copied ? "Copié\u00a0!" : "Copier"}
                 </button>
               </div>
             </div>
@@ -957,7 +957,7 @@ export default function InsightsPage() {
             {generated.script.total_duration_sec && (
               <div className="flex items-center gap-2 text-[0.9375rem] text-[color:var(--cap-ink-3)] pt-2 border-t border-[color:var(--cap-line)]">
                 <Clock className="w-5 h-5" />
-                Durée totale estimée : {generated.script.total_duration_sec}s
+                Durée totale estimée&nbsp;: {generated.script.total_duration_sec}s
               </div>
             )}
 

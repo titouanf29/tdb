@@ -123,7 +123,8 @@
 .p-bouge ul{margin:4px 0 0;padding:0;list-style:none}
 .p-bouge li+li{border-top:1px solid #ECE7DB}
 .p-bouge button{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;width:100%;min-height:48px;padding:0;border:0;background:none;font:600 16px/1.2 var(--texte);font-variant-numeric:tabular-nums;text-align:right;color:inherit}
-.p-bouge button b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font-weight:700}
+.p-bouge button b{display:flex;align-items:baseline;gap:.35em;min-width:0;text-align:left;font-weight:700}
+.p-bouge b span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .p-bouge button>span:last-child{min-width:76px}
 .p-bouge button:hover b{text-decoration:underline;text-underline-offset:4px}
 @container (max-width:620px){.p-bouge{grid-template-columns:1fr;gap:16px}}

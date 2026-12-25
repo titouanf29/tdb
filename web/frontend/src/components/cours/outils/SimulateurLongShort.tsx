@@ -49,7 +49,7 @@ export function SimulateurLongShort() {
       </div>
       <div className="mt-2 grid gap-x-6 sm:grid-cols-2">
         <Curseur label="Le prix de l’or maintenant" min={3900} max={4100} step={1} valeur={p} onChange={setP} affiche={`${nb(p)} $`} />
-        <Curseur label="Distance du stop loss" min={10} max={40} step={5} valeur={risque} onChange={setRisque} affiche={`${nb(risque)} $ (objectif : ${nb(risque * 2)} $)`} />
+        <Curseur label="Distance du stop loss" min={10} max={40} step={5} valeur={risque} onChange={setRisque} affiche={`${nb(risque)} $ (objectif\u00a0: ${nb(risque * 2)} $)`} />
       </div>
 
       <div ref={ref} className="mt-3 w-full">
@@ -57,8 +57,8 @@ export function SimulateurLongShort() {
           aria-label={`Position ${sens === "long" ? "acheteuse" : "vendeuse"} ouverte à 4 000 dollars. Stop loss à ${nb(sl)}, take profit à ${nb(tp)}, prix actuel ${nb(p)}.`}>
           <rect x={xL} width={xR - xL} y={yGainHaut} height={yGainBas - yGainHaut} fill="var(--cap-up)" opacity="0.07" style={{ transition: calme ? undefined : "all 0.5s ease" }} />
           <rect x={xL} width={xR - xL} y={sens === "long" ? y(ENTREE) : y(hi)} height={sens === "long" ? y(lo) - y(ENTREE) : y(ENTREE) - y(hi)} fill="var(--cap-down)" opacity="0.07" style={{ transition: calme ? undefined : "all 0.5s ease" }} />
-          <text x={xR - 8} y={yGainHaut + 18} textAnchor="end" fontSize="12" fill="var(--cap-up)">{sens === "long" ? "plus haut : gain" : "plus bas : gain"}</text>
-          <text x={xR - 8} y={(sens === "long" ? y(lo) : y(hi) + 26) - 8} textAnchor="end" fontSize="12" fill="var(--cap-down)">{sens === "long" ? "plus bas : perte" : "plus haut : perte"}</text>
+          <text x={xR - 8} y={yGainHaut + 18} textAnchor="end" fontSize="12" fill="var(--cap-up)">{sens === "long" ? "plus haut\u00a0: gain" : "plus bas\u00a0: gain"}</text>
+          <text x={xR - 8} y={(sens === "long" ? y(lo) : y(hi) + 26) - 8} textAnchor="end" fontSize="12" fill="var(--cap-down)">{sens === "long" ? "plus bas\u00a0: perte" : "plus haut\u00a0: perte"}</text>
           <g style={{ transform: `translateY(${y(p)}px)`, transition: calme ? undefined : "transform 0.12s linear" }}>
             <line x1={xL} x2={xR} y1={0} y2={0} stroke="var(--cap-ambre)" strokeWidth={2} />
             <circle cx={(xL + xR) / 2} cy={0} r={6} fill="var(--cap-ambre)" stroke="var(--cap-surface)" strokeWidth={2} />
@@ -76,12 +76,12 @@ export function SimulateurLongShort() {
       </div>
       <Verdict couleur={stopTouche ? "var(--cap-down)" : objectifTouche ? "var(--cap-up)" : undefined}>
         {stopTouche
-          ? <>Le prix est passé {sens === "long" ? "sous" : "au-dessus de"} votre stop loss : la position aurait été fermée à <b>{dollars(sl)}</b>, avec une perte de <b>{dollars(risque)}</b>. Sans stop, vous en seriez à {signe(res)} $.</>
+          ? <>Le prix est passé {sens === "long" ? "sous" : "au-dessus de"} votre stop loss&nbsp;: la position aurait été fermée à <b>{dollars(sl)}</b>, avec une perte de <b>{dollars(risque)}</b>. Sans stop, vous en seriez à {signe(res)} $.</>
           : objectifTouche
-            ? <>Le prix a atteint votre take profit : la position aurait été fermée à <b>{dollars(tp)}</b>, avec un gain de <b>{dollars(risque * 2)}</b>.</>
+            ? <>Le prix a atteint votre take profit&nbsp;: la position aurait été fermée à <b>{dollars(tp)}</b>, avec un gain de <b>{dollars(risque * 2)}</b>.</>
             : res === 0
-              ? <>Le prix n’a pas bougé. Faites-le monter, puis baisser, et changez de sens : {sens === "long" ? "à l’achat, vous gagnez quand ça monte" : "à la vente, vous gagnez quand ça baisse"}.</>
-              : <>{sens === "long" ? "Long" : "Short"}, et le prix {p > ENTREE ? "monte" : "baisse"} de {nb(Math.abs(p - ENTREE))} $ : vous êtes <b>{res > 0 ? "en gain" : "en perte"}</b> de {nb(Math.abs(res))} $. {sens === "short" ? "Pour un short, tout s’inverse." : ""}</>}
+              ? <>Le prix n’a pas bougé. Faites-le monter, puis baisser, et changez de sens&nbsp;: {sens === "long" ? "à l’achat, vous gagnez quand ça monte" : "à la vente, vous gagnez quand ça baisse"}.</>
+              : <>{sens === "long" ? "Long" : "Short"}, et le prix {p > ENTREE ? "monte" : "baisse"} de {nb(Math.abs(p - ENTREE))} $&nbsp;: vous êtes <b>{res > 0 ? "en gain" : "en perte"}</b> de {nb(Math.abs(res))} $. {sens === "short" ? "Pour un short, tout s’inverse." : ""}</>}
       </Verdict>
     </div>
   );
@@ -94,7 +94,7 @@ export function SimulateurLongShort() {
 export function RisqueShort() {
   const [p, setP] = useState(6000);
   const { ref, w } = useLargeur(560);
-  const H = 260, G = 54, D = 14, max = 12000;
+  const H = 260, G = 64, D = 14, max = 12000;
   const x = (v: number) => G + (v / max) * (w - G - D);
   const lo = -8000, hi = 4000;
   const y = (v: number) => 12 + (1 - (v - lo) / (hi - lo)) * (H - 40);
@@ -113,17 +113,17 @@ export function RisqueShort() {
               <text x={G - 6} y={y(g) + 4} textAnchor="end" fontSize="11.5" fill="var(--cap-ink-3)">{signe(g)} $</text>
             </g>
           ))}
-          {[0, 4000, 8000, 12000].map((v) => (
+          {(w < 420 ? [0, 6000, 12000] : [0, 4000, 8000, 12000]).map((v) => (
             <text key={v} x={x(v)} y={H - 8} textAnchor={v === 0 ? "start" : v === max ? "end" : "middle"} fontSize="11.5" fill="var(--cap-ink-3)">{nb(v)} $</text>
           ))}
-          <line x1={x(0)} y1={y(-ENTREE)} x2={x(max)} y2={y(max - ENTREE)} stroke="var(--cap-ocean)" strokeWidth="2.4" clipPath="url(#rs-clip)" />
+          <line x1={x(0)} y1={y(-ENTREE)} x2={x(max)} y2={y(max - ENTREE)} stroke="var(--cap-bleu)" strokeWidth="2.4" clipPath="url(#rs-clip)" />
           <line x1={x(0)} y1={y(ENTREE)} x2={x(max)} y2={y(ENTREE - max)} stroke="var(--cap-ink)" strokeWidth="2.4" strokeDasharray="7 4" clipPath="url(#rs-clip)" />
           <defs><clipPath id="rs-clip"><rect x={G} y={y(hi) - 2} width={w - G - D} height={y(lo) - y(hi) + 4} /></clipPath></defs>
-          <circle cx={x(0)} cy={y(-ENTREE)} r="4.5" fill="var(--cap-ocean)" />
-          <text x={x(0) + 8} y={y(-ENTREE) + 16} fontSize="12" fontWeight="700" fill="var(--cap-ocean)" stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">Achat : jamais plus de 4 000 $ de perte</text>
-          <text x={x(8600) - 8} y={y(ENTREE - 8600) + 18} textAnchor="end" fontSize="12" fontWeight="700" fill="var(--cap-ink)" stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">Vente : la perte continue</text>
+          <circle cx={x(0)} cy={y(-ENTREE)} r="4.5" fill="var(--cap-bleu)" />
+          <text x={x(0) + 8} y={y(-ENTREE) + 18} fontSize="12" fontWeight="700" fill="var(--cap-bleu)" stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">Achat&nbsp;: elle s’arrête ici</text>
+          <text x={x(8600) - 8} y={y(ENTREE - 8600) + 36} textAnchor="end" fontSize="12" fontWeight="700" fill="var(--cap-ink)" stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">Vente&nbsp;: elle continue</text>
           <line x1={x(p)} x2={x(p)} y1={8} y2={H - 26} stroke="var(--cap-ambre)" strokeWidth="2" />
-          <circle cx={x(p)} cy={y(Math.min(hi, Math.max(lo, long)))} r="5" fill="var(--cap-ocean)" stroke="var(--cap-surface)" strokeWidth="1.5" />
+          <circle cx={x(p)} cy={y(Math.min(hi, Math.max(lo, long)))} r="5" fill="var(--cap-bleu)" stroke="var(--cap-surface)" strokeWidth="1.5" />
           {short >= lo && <circle cx={x(p)} cy={y(short)} r="5" fill="var(--cap-ink)" stroke="var(--cap-surface)" strokeWidth="1.5" />}
         </svg>
       </div>
@@ -133,9 +133,9 @@ export function RisqueShort() {
       </div>
       <p className="mt-2 text-[0.95rem]" style={{ color: "var(--cap-ink-2)" }}>
         {p === 0
-          ? "Le prix est à zéro : c’est le pire pour l’acheteur, et il ne peut pas descendre plus bas."
+          ? "Le prix est à zéro\u00a0: c’est le pire pour l’acheteur, et il ne peut pas descendre plus bas."
           : p > ENTREE * 2
-            ? `L’or a plus que doublé : le vendeur perd déjà ${nb(p - ENTREE)} $ sur une seule once, et rien n’arrête la perte tant que le prix monte.`
+            ? `L’or a plus que doublé\u00a0: le vendeur perd déjà ${nb(p - ENTREE)} $ sur une seule once, et rien n’arrête la perte tant que le prix monte.`
             : "Poussez le curseur à fond à gauche, puis à fond à droite, et comparez les deux pertes."}
       </p>
     </div>

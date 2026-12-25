@@ -52,17 +52,17 @@ export function StopRecule() {
   const ton = stop > PREVU ? "mal" : stop < PREVU ? "bien" : "neutre";
   let avis = "";
   if (!joue) {
-    if (stop === PREVU) avis = `Le prix s’approche de votre stop, à ${prix(-PREVU)}. Votre risque : ${usd(PREVU)}, 1 % du compte, décidé avant d’entrer. Que faites-vous ?`;
-    else if (stop < PREVU) avis = `Vous rapprochez le stop à ${prix(-stop)} : votre risque baisse à ${usd(stop)}. C’est permis : un stop peut se rapprocher.`;
-    else avis = `Vous reculez le stop à ${prix(-stop)} : votre risque passe de ${usd(PREVU)} à ${usd(stop)}, ${(stop / PREVU).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} fois ce que vous aviez décidé. Sans l’avoir décidé à froid.`;
+    if (stop === PREVU) avis = `Le prix s’approche de votre stop, à ${prix(-PREVU)}. Votre risque\u00a0: ${usd(PREVU)}, 1\u00a0% du compte, décidé avant d’entrer. Que faites-vous\u00a0?`;
+    else if (stop < PREVU) avis = `Vous rapprochez le stop à ${prix(-stop)}\u00a0: votre risque baisse à ${usd(stop)}. C’est permis\u00a0: un stop peut se rapprocher.`;
+    else avis = `Vous reculez le stop à ${prix(-stop)}\u00a0: votre risque passe de ${usd(PREVU)} à ${usd(stop)}, ${(stop / PREVU).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} fois ce que vous aviez décidé. Sans l’avoir décidé à froid.`;
   }
   let suite = "";
   if (fini && iTouche >= 0) {
     suite = stop > PREVU
-      ? `Le prix a continué. Votre stop reculé est touché à ${prix(-stop)} : perte de ${usd(stop)} au lieu de ${usd(PREVU)}. Reculer n’a pas évité la perte, il l’a agrandie.`
+      ? `Le prix a continué. Votre stop reculé est touché à ${prix(-stop)}\u00a0: perte de ${usd(stop)} au lieu de ${usd(PREVU)}. Reculer n’a pas évité la perte, il l’a agrandie.`
       : stop === PREVU
-        ? `Le stop est touché à ${prix(-PREVU)} : perte de ${usd(PREVU)}, exactement celle que vous aviez prévue. Le prix a continué de baisser bien plus bas : vous êtes dehors.`
-        : `Le stop rapproché est touché à ${prix(-stop)} : perte de ${usd(stop)}, moins que prévu. Le prix a continué bien plus bas.`;
+        ? `Le stop est touché à ${prix(-PREVU)}\u00a0: perte de ${usd(PREVU)}, exactement celle que vous aviez prévue. Le prix a continué de baisser bien plus bas\u00a0: vous êtes dehors.`
+        : `Le stop rapproché est touché à ${prix(-stop)}\u00a0: perte de ${usd(stop)}, moins que prévu. Le prix a continué bien plus bas.`;
   }
 
   return (
@@ -82,7 +82,7 @@ export function StopRecule() {
           <line x1={g} x2={w - d} y1={Y(-stop)} y2={Y(-stop)} stroke="var(--cap-down)" strokeWidth="2" />
           <text x={w - d + 6} y={Y(-stop) + 4} fontSize="11.5" fontWeight="700" fill="var(--cap-down)">{prix(-stop)}</text>
           <text x={g + 4} y={Y(-stop) + 16} fontSize="12" fontWeight="700" fill="var(--cap-down)" stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">
-            Votre stop : {usd(stop)} de risque
+            Votre stop&nbsp;: {usd(stop)} de risque
           </text>
           <text x={w - d + 6} y={Y(-60) + 4} fontSize="11.5" fill="var(--cap-ink-3)">{prix(-60)}</text>
           <path d={trace} fill="none" stroke="var(--cap-ink)" strokeWidth="2.2" strokeLinejoin="round" />
@@ -100,7 +100,7 @@ export function StopRecule() {
       <div className="mt-2 grid gap-x-8 sm:grid-cols-2">
         <Curseur label="Votre stop, sous l’entrée" valeur={stop} texte={`${stop} pips, ${usd(stop)}`} min={13} max={60} pas={1}
           onChange={(v) => { if (!joue) setStop(v); }}
-          aide={joue ? "Le trade est joué : recommencez pour déplacer le stop." : "À gauche, vous le rapprochez ; à droite, vous le reculez."} />
+          aide={joue ? "Le trade est joué\u00a0: recommencez pour déplacer le stop." : "À gauche, vous le rapprochez\u00a0; à droite, vous le reculez."} />
         <div>
           {avis && <Verdict ton={ton}>{avis}</Verdict>}
           {suite && <Verdict ton={stop > PREVU ? "mal" : "neutre"}>{suite}</Verdict>}

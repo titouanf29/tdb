@@ -59,7 +59,7 @@ const analyses = `<div class="vue">${retour('Prix d’exemple')}<div class="f-ti
 const mission = (t, d, c) => `<div class="${c}"><span class="f-num">${svg('coche', 20)}</span><span><b>${t}</b><small>${d}</small></span></div>`;
 const missions = `<div class="vue"><small>Mardi</small><h4>Aujourd’hui</h4>
 <div class="f-serie"><strong>6</strong><span><b>jours d’affilée</b><i>${'<u></u>'.repeat(7)}</i></span></div>
-<div class="f-liste grande">${mission('Terminer une leçon', 'Gérer son risque, 14 min', 'fait')}${mission('Analyser un actif', 'Air Liquide', 'fait')}${mission('Lancer un scan', 'Le marché passé en revue', 'fait tard')}</div>
+<div class="f-liste grande">${mission('Terminer une leçon', 'Gérer son risque, 14 min', 'fait')}${mission('Analyser un actif', 'Air Liquide', 'fait')}${mission('Revoir un marché', 'Les actions européennes', 'fait tard')}</div>
 <div class="f-mot"><p><b>Niveau 4</b><b>320 sur 500</b></p><div class="f-jauge"><i></i></div><small>Plus que 180 points avant le niveau 5.</small></div></div>`;
 
 /* ---- journal ---- */

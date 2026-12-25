@@ -47,7 +47,7 @@ export function GapStop() {
           <text x={w - d + 6} y={Y(0) + 4} fontSize="11.5" fontWeight="700" fill="var(--cap-ink)">1,1000</text>
           <line x1={g} x2={w - d} y1={Y(STOP)} y2={Y(STOP)} stroke="var(--cap-down)" strokeWidth="2" />
           <text x={w - d + 6} y={Y(STOP) + 4} fontSize="11.5" fontWeight="700" fill="var(--cap-down)">1,0980</text>
-          <text x={g + 4} y={Y(STOP) + 16} fontSize="12" fontWeight="700" fill="var(--cap-down)" stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">Stop : 20 $ prévus</text>
+          <text x={g + 4} y={Y(STOP) + 16} fontSize="12" fontWeight="700" fill="var(--cap-down)" stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">Stop&nbsp;: 20 $ prévus</text>
 
           <path d={cheminV} fill="none" stroke="var(--cap-ink)" strokeWidth="2.2" strokeLinejoin="round" />
           <line x1={xV(VENDREDI.length - 1)} x2={xL(0)} y1={Y(-5)} y2={Y(ouverture)} stroke="var(--cap-ink-3)" strokeWidth="1.4" strokeDasharray="3 4" />
@@ -69,10 +69,10 @@ export function GapStop() {
         aide="Le vendredi, le marché a fermé à 1,0995. Pendant le week-end, une nouvelle est tombée." />
       <Verdict ton={touche ? "mal" : "neutre"}>
         {!touche
-          ? `Le lundi, le prix rouvre à ${prix(ouverture)}, au-dessus du stop : rien ne se passe à l’ouverture. Le stop reste en place, à 20 $.`
+          ? `Le lundi, le prix rouvre à ${prix(ouverture)}, au-dessus du stop\u00a0: rien ne se passe à l’ouverture. Le stop reste en place, à 20 $.`
           : ouverture === STOP
-            ? "Le prix rouvre pile sur le stop : il part à 1,0980, perte de 20 $, comme prévu."
-            : `Le prix rouvre à ${prix(ouverture)}, sans passer par 1,0980. Le stop part au premier prix disponible : perte de ${usd(perte)} au lieu de 20 $, soit ${usd(perte - 20)} de slippage.`}
+            ? "Le prix rouvre pile sur le stop\u00a0: il part à 1,0980, perte de 20 $, comme prévu."
+            : `Le prix rouvre à ${prix(ouverture)}, sans passer par 1,0980. Le stop part au premier prix disponible\u00a0: perte de ${usd(perte)} au lieu de 20 $, soit ${usd(perte - 20)} de slippage.`}
       </Verdict>
     </div>
   );

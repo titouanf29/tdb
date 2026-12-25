@@ -29,28 +29,28 @@ import {
 
 function contextOf(a: Analysis, assetPrice: (v: number) => string): string {
   const lines = [
-    `Actif : ${a.company?.name ?? a.symbol} (${a.symbol}), unité ${a.timeframe}`,
-    `Prix : ${assetPrice(a.price.current)} (${a.price.change >= 0 ? "+" : ""}${a.price.change.toFixed(2)} % sur la séance)`,
-    `Fraîcheur du cours : ${fraicheur(a.symbol)}`,
-    `Score du profil : ${Math.round(a.profile_score?.total ?? a.score.total)}/100, tendance lue : ${a.trend}`,
-    `Niveaux : support ${assetPrice(a.levels.support)}, résistance ${assetPrice(a.levels.resistance)}`,
+    `Actif\u00a0: ${a.company?.name ?? a.symbol} (${a.symbol}), unité ${a.timeframe}`,
+    `Prix\u00a0: ${assetPrice(a.price.current)} (${a.price.change >= 0 ? "+" : ""}${a.price.change.toFixed(2)}\u00a0% sur la séance)`,
+    `Fraîcheur du cours\u00a0: ${fraicheur(a.symbol)}`,
+    `Score du profil\u00a0: ${Math.round(a.profile_score?.total ?? a.score.total)}/100, tendance lue\u00a0: ${a.trend}`,
+    `Niveaux\u00a0: support ${assetPrice(a.levels.support)}, résistance ${assetPrice(a.levels.resistance)}`,
     a.risk?.suggested_sl != null
-      ? `Plan : stop ${assetPrice(a.risk.suggested_sl)}, objectif ${assetPrice(a.risk.suggested_tp)}, rapport ${a.risk.risk_reward?.toFixed(2)}`
+      ? `Plan\u00a0: stop ${assetPrice(a.risk.suggested_sl)}, objectif ${assetPrice(a.risk.suggested_tp)}, rapport ${a.risk.risk_reward?.toFixed(2)}`
       : "",
     a.indicators?.rsi ? `RSI ${a.indicators.rsi.value.toFixed(1)}` : "",
     a.indicators?.macd ? `MACD histogramme ${a.indicators.macd.histogram.toFixed(4)}` : "",
     a.indicators?.adx ? `ADX ${a.indicators.adx.value.toFixed(1)}` : "",
     a.indicators?.volume_ratio != null ? `Volume ${a.indicators.volume_ratio.toFixed(1)}x la moyenne` : "",
     a.conviction?.bullish_signals?.length
-      ? `Signaux haussiers : ${a.conviction.bullish_signals.join(" ; ")}`
+      ? `Signaux haussiers\u00a0: ${a.conviction.bullish_signals.join(" ; ")}`
       : "",
     a.conviction?.bearish_signals?.length
-      ? `Signaux baissiers : ${a.conviction.bearish_signals.join(" ; ")}`
+      ? `Signaux baissiers\u00a0: ${a.conviction.bearish_signals.join(" ; ")}`
       : "",
     a.historical_edge?.enough_samples && a.historical_edge.expectancy_net_r != null
-      ? `Historique : ${a.historical_edge.expectancy_net_r.toFixed(2)} R en moyenne sur ${a.historical_edge.n_trades} trades comparables`
+      ? `Historique\u00a0: ${a.historical_edge.expectancy_net_r.toFixed(2)} R en moyenne sur ${a.historical_edge.n_trades} trades comparables`
       : "",
-    a.trade_window?.label_optimal ? `Durée typique estimée : ${a.trade_window.label_optimal}` : "",
+    a.trade_window?.label_optimal ? `Durée typique estimée\u00a0: ${a.trade_window.label_optimal}` : "",
     a.market_context?.benchmark ? `Marché de référence ${a.market_context.benchmark}, régime ${a.market_context.regime}` : "",
   ];
   return lines.filter(Boolean).join("\n");
@@ -63,20 +63,20 @@ function suggestions(a: Analysis): string[] {
   const bear = a.conviction?.bearish_signals?.length ?? 0;
 
   if (bull && bear) {
-    out.push("Des signaux se contredisent ici, lequel devrais-je écouter ?");
+    out.push("Des signaux se contredisent ici, lequel devrais-je écouter\u00a0?");
   }
   if (a.historical_edge?.enough_samples && (a.historical_edge.expectancy_net_r ?? 0) < 0) {
-    out.push("Pourquoi suivre ce verdict si l’historique ne le soutient pas ?");
+    out.push("Pourquoi suivre ce verdict si l’historique ne le soutient pas\u00a0?");
   }
   if (a.risk?.suggested_sl != null && a.price?.current) {
     const d = Math.abs((a.price.current - a.risk.suggested_sl) / a.price.current) * 100;
-    if (d < 1.5) out.push(`Le stop est à ${d.toFixed(1)} % du prix, n’est-ce pas trop serré ?`);
+    if (d < 1.5) out.push(`Le stop est à ${d.toFixed(1)}\u00a0% du prix, n’est-ce pas trop serré\u00a0?`);
   }
   if (a.tradeability?.blockers?.length) {
-    out.push("Qu’est-ce qui rend ce setup inexploitable en l’état ?");
+    out.push("Qu’est-ce qui rend ce setup inexploitable en l’état\u00a0?");
   }
   out.push("Explique-moi ce verdict comme si je débutais.");
-  out.push("Quel serait le principal risque sur cette position ?");
+  out.push("Quel serait le principal risque sur cette position\u00a0?");
   return out.slice(0, 4);
 }
 

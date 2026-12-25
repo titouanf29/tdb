@@ -28,11 +28,11 @@ function moyennesWilder(x: number[], n = 14) {
 }
 
 function lecture(r: number) {
-  if (r >= 70) return { titre: "Surachat (overbought)", texte: "Les hausses dominent nettement : le prix est monté vite, il peut souffler. Ce n’est pas un ordre de vente : en forte tendance, le RSI peut rester au-dessus de 70 longtemps." };
-  if (r <= 30) return { titre: "Survente (oversold)", texte: "Les baisses dominent nettement : le prix a beaucoup baissé, un rebond devient possible. Ce n’est pas un ordre d’achat : une forte baisse peut continuer." };
-  if (r >= 55) return { titre: "Les hausses l’emportent", texte: "Entre 50 et 70 : les acheteurs ont un peu plus de force que les vendeurs, sans excès." };
-  if (r <= 45) return { titre: "Les baisses l’emportent", texte: "Entre 30 et 50 : les vendeurs ont un peu plus de force que les acheteurs, sans excès." };
-  return { titre: "L’équilibre", texte: "Autour de 50 : hausses et baisses se valent." };
+  if (r >= 70) return { titre: "Surachat (overbought)", texte: "Les hausses dominent nettement\u00a0: le prix est monté vite, il peut souffler. Ce n’est pas un ordre de vente\u00a0: en forte tendance, le RSI peut rester au-dessus de 70 longtemps." };
+  if (r <= 30) return { titre: "Survente (oversold)", texte: "Les baisses dominent nettement\u00a0: le prix a beaucoup baissé, un rebond devient possible. Ce n’est pas un ordre d’achat\u00a0: une forte baisse peut continuer." };
+  if (r >= 55) return { titre: "Les hausses l’emportent", texte: "Entre 50 et 70\u00a0: les acheteurs ont un peu plus de force que les vendeurs, sans excès." };
+  if (r <= 45) return { titre: "Les baisses l’emportent", texte: "Entre 30 et 50\u00a0: les vendeurs ont un peu plus de force que les acheteurs, sans excès." };
+  return { titre: "L’équilibre", texte: "Autour de 50\u00a0: hausses et baisses se valent." };
 }
 
 export function ExplorateurRsi({ bougies, depart, periode = 14 }: { bougies: Bougie[]; depart?: number; periode?: number }) {
@@ -58,8 +58,8 @@ export function ExplorateurRsi({ bougies, depart, periode = 14 }: { bougies: Bou
         ecrire={(v) => `bougie ${v + 1} sur ${n}`} />
       <p className="mb-2 text-[0.88rem]" style={{ color: "var(--cap-ink-3)" }}>Vous pouvez aussi glisser le doigt sur le graphique.</p>
       <MiniGraphe bougies={bougies} bande={{ i0: k - periode + 1, i1: k }} curseur={k} onIndex={(i) => setK(Math.max(periode, i))}
-        panneaux={[{ titre: `RSI (14) : ${nf(val, 1)}`, min: 0, max: 100, seuils: [30, 70], series: [{ v: r, couleur: "var(--cap-ocean)" }], points: [{ i: k, v: val, couleur: "var(--cap-ocean)" }] }]}
-        ariaLabel="Le prix et son RSI ; la bande éclaire les 14 dernières bougies" hauteur={220} etroitHauteur={170} />
+        panneaux={[{ titre: `RSI (14)\u00a0: ${nf(val, 1)}`, min: 0, max: 100, seuils: [30, 70], series: [{ v: r, couleur: "var(--cap-bleu)" }], points: [{ i: k, v: val, couleur: "var(--cap-bleu)" }] }]}
+        ariaLabel="Le prix et son RSI&nbsp;; la bande éclaire les 14 dernières bougies" hauteur={220} etroitHauteur={170} />
 
       <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
         <div>
@@ -83,7 +83,7 @@ export function ExplorateurRsi({ bougies, depart, periode = 14 }: { bougies: Bou
         </div>
         <LectureInd>
           {premiere ? (
-            <p>Première valeur : la moyenne simple des 14 variations. Hausses : {nf(g * periode, 1)} ÷ 14 = <b style={{ color: "var(--cap-up)" }}>{nf(g, 2)}</b>. Baisses : {nf(p * periode, 1)} ÷ 14 = <b style={{ color: "var(--cap-down)" }}>{nf(p, 2)}</b>.</p>
+            <p>Première valeur&nbsp;: la moyenne simple des 14 variations. Hausses&nbsp;: {nf(g * periode, 1)} ÷ 14 = <b style={{ color: "var(--cap-up)" }}>{nf(g, 2)}</b>. Baisses&nbsp;: {nf(p * periode, 1)} ÷ 14 = <b style={{ color: "var(--cap-down)" }}>{nf(p, 2)}</b>.</p>
           ) : (
             <p className="tabular-nums">
               La dernière bougie {dernier >= 0 ? "monte" : "baisse"} de <b style={{ color: "var(--cap-ink)" }}>{nf(Math.abs(dernier), 1)} $</b>. Chaque moyenne garde 13 parts de l’ancienne et prend 1 part du jour :

@@ -92,17 +92,17 @@ function Ligne({ r, onFait }: { r: AdminAssetRequest; onFait: () => Promise<void
               {etat.mot}
             </span>
           </div>
-          {r.reason && <Text size="small" className="mt-1 max-w-[44rem]">« {r.reason} »</Text>}
+          {r.reason && <Text size="small" className="mt-1 max-w-[44rem]">«&nbsp;{r.reason}&nbsp;»</Text>}
           <Text size="caption" className="mt-1">
             {r.username || r.email || `compte #${r.user_id}`}
-            {r.admin_notes ? `, note : ${r.admin_notes}` : ""}
+            {r.admin_notes ? `, note\u00a0: ${r.admin_notes}` : ""}
           </Text>
           {/* L'échange de précisions, tant que la demande est en cours. */}
           {r.dernier_message && ouvert && (
             <div className="mt-2 max-w-[44rem] rounded-[18px] px-3 py-2"
               style={{ backgroundColor: r.dernier_de_admin ? "var(--cap-surface-2)" : "color-mix(in srgb, var(--cap-ambre) 12%, var(--cap-surface))" }}>
               <Text size="caption">
-                {r.dernier_de_admin ? "Votre question, en attente de réponse :" : "Le client a répondu :"}
+                {r.dernier_de_admin ? "Votre question, en attente de réponse\u00a0:" : "Le client a répondu\u00a0:"}
               </Text>
               <Text size="small" tone="ink" className="mt-0.5 whitespace-pre-wrap">{r.dernier_message}</Text>
             </div>
@@ -168,7 +168,7 @@ function Ligne({ r, onFait }: { r: AdminAssetRequest; onFait: () => Promise<void
                   <textarea id={`q-${r.id}`} rows={3} value={texte} onChange={(e) => setTexte(e.target.value)}
                     className="w-full resize-y rounded-[18px] px-3.5 py-3 text-[1rem] outline-none" style={champ}
                     placeholder={mode === "question"
-                      ? "Bonjour, s’agit-il bien de Soitec coté à Paris (SOI.PA) ?"
+                      ? "Bonjour, s’agit-il bien de Soitec coté à Paris (SOI.PA)\u00a0?"
                       : "Cet actif n’a pas assez d’échanges pour une analyse fiable."} />
                   <Button type="submit" size="md" disabled={occupe || !texte.trim()}>
                     {mode === "question" ? "Envoyer la question" : "Refuser la demande"}
@@ -245,7 +245,7 @@ export function AssetRequests() {
     <div className="space-y-8">
       <Panel
         title="Demandes d’actifs"
-        hint="Demander une précision, accepter, puis « Ajouté » quand l’actif est sur le site : le client est prévenu à chaque étape utile."
+        hint="Demander une précision, accepter, puis «&nbsp;Ajouté&nbsp;» quand l’actif est sur le site&nbsp;: le client est prévenu à chaque étape utile."
         aside={aTraiter > 0 ? <Text size="caption" as="span">{aTraiter} à traiter</Text> : undefined}
       >
         {charge ? (

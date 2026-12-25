@@ -4,6 +4,7 @@
  */
 
 import { estOuvert, fraicheurDuGroupe, horairesEnClair, prochainChangement, type Place } from "@/lib/seances";
+import { typo } from "@/lib/typo";
 
 /** Les places dont chaque marché suit les heures. Aucune : il cote toujours. */
 export const PLACES_DU_MARCHE: Record<string, Place[]> = {
@@ -32,13 +33,13 @@ export function isMarketOpen(marketKey: string): boolean {
 /** « De 9 h 00 à 17 h 30, heure de Paris, du lundi au vendredi » */
 export function getMarketHoursDisplay(marketKey: string): string {
   const places = PLACES_DU_MARCHE[marketKey];
-  return places ? horairesEnClair(places) : "Horaires inconnus";
+  return places ? typo(horairesEnClair(places)) : "Horaires inconnus";
 }
 
 /** « Ferme dans 2 h 05 », « Ouvre demain à 9 h 00 », ou rien. */
 export function getTimeUntilChange(marketKey: string): string {
   const places = PLACES_DU_MARCHE[marketKey];
-  return places ? prochainChangement(places) : "";
+  return places ? typo(prochainChangement(places)) : "";
 }
 
 /** « en direct », « 15 à 30 min de retard », « à la dernière clôture » : de quand datent les cours de ce marché. */

@@ -12,16 +12,16 @@ type Cases = [boolean, boolean, boolean];
 const NOMS = ["Le marché, l’heure", "Le setup", "Le stop, la taille"];
 
 const SITUATIONS: { texte: string; cases: Cases; jamais?: string; pourquoi: string }[] = [
-  { texte: "Mardi, 15 h 10. L’euro-dollar revient sur son support à 1,0950. Une bougie le rejette, avec une longue mèche basse. Entrée à 1,0950, stop à 1,0930 (20 pips), 0,10 lot : 20 $ de risque sur 2 000 $.",
-    cases: [true, true, true], pourquoi: "Trois oui, aucune règle « jamais » en jeu : vous pouvez entrer. Ce qui ne garantit pas le gain : le plan dit quand entrer, pas comment ça finira." },
+  { texte: "Mardi, 15\u00a0h\u00a010. L’euro-dollar revient sur son support à 1,0950. Une bougie le rejette, avec une longue mèche basse. Entrée à 1,0950, stop à 1,0930 (20 pips), 0,10 lot\u00a0: 20 $ de risque sur 2\u00a0000 $.",
+    cases: [true, true, true], pourquoi: "Trois oui, aucune règle « jamais » en jeu\u00a0: vous pouvez entrer. Ce qui ne garantit pas le gain\u00a0: le plan dit quand entrer, pas comment ça finira." },
   { texte: "Mercredi, 11 h 30. Même support, même bougie de rejet, même stop. Le setup est parfait.",
     cases: [false, true, true], pourquoi: "Votre plan dit de 14 h à 17 h. Un beau setup en dehors de vos heures reste en dehors de votre plan." },
-  { texte: "Jeudi, 15 h 45. Le prix traverse le support sans s’arrêter. « Il va forcément rebondir », vous dites-vous.",
-    cases: [true, false, true], pourquoi: "Pas de bougie qui rejette le support : ce n’est pas votre setup. « Forcément » n’existe pas en trading." },
+  { texte: "Jeudi, 15\u00a0h\u00a045. Le prix traverse le support sans s’arrêter. « Il va forcément rebondir », vous dites-vous.",
+    cases: [true, false, true], pourquoi: "Pas de bougie qui rejette le support\u00a0: ce n’est pas votre setup. « Forcément » n’existe pas en trading." },
   { texte: "Vendredi, 14 h 20. Support touché, bougie de rejet, stop et taille prêts. À 14 h 30 tombe le chiffre de l’emploi américain.",
-    cases: [true, true, true], jamais: "Entrer juste avant une annonce forte", pourquoi: "Les trois cases sont cochées, mais votre règle 6 l’interdit : à 14 h 30, le prix peut sauter votre stop (leçon « Le slippage »)." },
-  { texte: "Lundi, 16 h. Setup présent, bonne heure. Vous avez perdu hier : vous prenez 0,30 lot « pour vous refaire ». 60 $ de risque.",
-    cases: [true, true, false], pourquoi: "60 $, c’est 3 % de 2 000 $. Votre plan dit 1 % au plus : 20 $, donc 0,10 lot avec ce stop." },
+    cases: [true, true, true], jamais: "Entrer juste avant une annonce forte", pourquoi: "Les trois cases sont cochées, mais votre règle 6 l’interdit\u00a0: à 14\u00a0h\u00a030, le prix peut sauter votre stop (leçon «\u00a0Le slippage\u00a0»)." },
+  { texte: "Lundi, 16\u00a0h. Setup présent, bonne heure. Vous avez perdu hier\u00a0: vous prenez 0,30 lot « pour vous refaire ». 60 $ de risque.",
+    cases: [true, true, false], pourquoi: "60 $, c’est 3\u00a0% de 2\u00a0000 $. Votre plan dit 1\u00a0% au plus\u00a0: 20 $, donc 0,10 lot avec ce stop." },
 ];
 
 export function EntrerOuPas() {
@@ -43,8 +43,8 @@ export function EntrerOuPas() {
   return (
     <div>
       <div className="mb-3 rounded-[18px] px-4 py-3 text-[0.92rem]" style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-2)" }}>
-        <b style={{ color: "var(--cap-ink)" }}>Le plan :</b> euro-dollar, de 14 h à 17 h (heure de Paris) ; setup : retour sur un support et bougie qui le rejette ;
-        stop juste sous le support ; 1 % au plus (20 $ sur 2 000 $) ; sortie au dernier sommet ; jamais avant une annonce forte, jamais de stop reculé.
+        <b style={{ color: "var(--cap-ink)" }}>Le plan&nbsp;:</b> euro-dollar, de 14&nbsp;h à 17&nbsp;h (heure de Paris)&nbsp;; setup&nbsp;: retour sur un support et bougie qui le rejette&nbsp;;
+        stop juste sous le support&nbsp;; 1&nbsp;% au plus (20 $ sur 2&nbsp;000 $)&nbsp;; sortie au dernier sommet&nbsp;; jamais avant une annonce forte, jamais de stop reculé.
       </div>
       <p className="font-semibold" style={{ color: "var(--cap-amber-ink)" }}>Situation {k + 1} sur {SITUATIONS.length}</p>
       <p className="mt-1 text-[1.02rem] leading-relaxed" style={{ color: "var(--cap-ink)" }}>{s.texte}</p>
@@ -64,14 +64,14 @@ export function EntrerOuPas() {
                 backgroundColor: !allume ? "var(--cap-line-strong)" : ok ? "var(--cap-up)" : "var(--cap-down)",
                 transition: transitionInd(calme, "background-color", 250), transitionDelay: calme ? undefined : `${j * 180}ms`,
               }} />
-              {nom}{allume ? (ok ? " : oui" : " : non") : ""}
+              {nom}{allume ? (ok ? "\u00a0: oui" : "\u00a0: non") : ""}
             </span>
           );
         })}
         {rep != null && s.jamais && (
           <span className="inline-flex items-center gap-2 text-[0.93rem] font-semibold" style={{ color: "var(--cap-down)" }}>
             <span aria-hidden className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[0.7rem]" style={{ boxShadow: "inset 0 0 0 2px var(--cap-down)" }}>/</span>
-            Jamais : {s.jamais.toLowerCase()}
+            Jamais&nbsp;: {s.jamais.toLowerCase()}
           </span>
         )}
       </div>
@@ -80,7 +80,7 @@ export function EntrerOuPas() {
         <div className="mt-3">
           <LectureInd ton={juste ? "juste" : "faux"}>
             <p><b style={{ color: juste ? "var(--cap-up)" : "var(--cap-down)" }}>{entrer ? "Vous pouvez entrer." : "Vous n’entrez pas."}</b> {s.pourquoi}</p>
-            {fin && <p className="mt-1.5">Bilan : {score} bonne{score > 1 ? "s" : ""} décision{score > 1 ? "s" : ""} sur {SITUATIONS.length}. Une seule de ces cinq situations permettait d’entrer : la plupart du temps, le plan dit d’attendre.</p>}
+            {fin && <p className="mt-1.5">Bilan&nbsp;: {score} bonne{score > 1 ? "s" : ""} décision{score > 1 ? "s" : ""} sur {SITUATIONS.length}. Une seule de ces cinq situations permettait d’entrer&nbsp;: la plupart du temps, le plan dit d’attendre.</p>}
           </LectureInd>
         </div>
       )}

@@ -44,29 +44,29 @@ export function CalculLevier() {
       </div>
       <div className="mt-1 flex flex-wrap items-end justify-between gap-x-6">
         <Choix label="Le levier" valeur={levier} onChange={choisirLevier}
-          options={LEVIERS.map((v) => ({ v, t: v > 30 ? "100 ?" : `${v}` }))} />
+          options={LEVIERS.map((v) => ({ v, t: v > 30 ? "100\u00a0?" : `${v}` }))} />
         <Lien onClick={() => { avant.current = null; setLots(max); }}>Prendre tout le levier ({nb(max, 2)} lot)</Lien>
       </div>
       {refus && (
         <p className="mt-2 rounded-[18px] px-4 py-3" role="alert" style={{ color: "var(--cap-ink)", backgroundColor: "#FFE6DD" }}>
-          Pas pour un particulier en Europe : le levier est plafonné à <b>30</b> sur les grandes paires du forex (20 sur l’or). Certains sites étrangers proposent 100 ou 500 : c’est justement ce que la règle veut éviter.
+          Pas pour un particulier en Europe&nbsp;: le levier est plafonné à <b>30</b> sur les grandes paires du forex (20 sur l’or). Certains sites étrangers proposent 100 ou 500&nbsp;: c’est justement ce que la règle veut éviter.
         </p>
       )}
 
       <div className="mt-4 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-3" aria-live="polite">
         <Chiffre label="Position ouverte" valeur={euros(position)} note={`${nb(position / capital, Number.isInteger(Math.round(position / capital * 10) / 10) ? 0 : 1)} fois votre capital`} />
-        <Chiffre label="Marge bloquée" valeur={euros(marge, marge < 100 ? 2 : 0)} note={`${nb((marge / capital) * 100)} % du capital`} />
+        <Chiffre label="Marge bloquée" valeur={euros(marge, marge < 100 ? 2 : 0)} note={`${nb((marge / capital) * 100)}\u00a0% du capital`} />
         <Chiffre label="Valeur d’un pip" valeur={dollars(pip, pip < 1 ? 2 : 0)} couleur="var(--cap-amber-ink)" note="Elle ne dépend que de la taille." />
-        <Chiffre label="1 % contre vous" valeur={`−${euros(unPourcent)}`} couleur="var(--cap-down)" note={`${nb((unPourcent / capital) * 100, unPourcent / capital < 0.1 ? 1 : 0)} % du capital`} />
+        <Chiffre label="1&nbsp;% contre vous" valeur={`−${euros(unPourcent)}`} couleur="var(--cap-down)" note={`${nb((unPourcent / capital) * 100, unPourcent / capital < 0.1 ? 1 : 0)}\u00a0% du capital`} />
         <Chiffre label="Un stop de 20 pips" valeur={`−${dollars(stop20)}`} couleur="var(--cap-down)" note="20 pips × la valeur du pip" />
       </div>
 
       <Verdict couleur={unPourcent / capital >= 0.1 ? "var(--cap-down)" : undefined}>
         {changeLevier
-          ? <>Vous êtes passé d’un levier de {changeLevier.levier} à {levier}. La marge bloquée passe de {euros(changeLevier.marge, changeLevier.marge < 100 ? 2 : 0)} à <b>{euros(marge, marge < 100 ? 2 : 0)}</b>. Mais la valeur du pip, elle, reste <b>{dollars(pip, pip < 1 ? 2 : 0)}</b> : pour la même taille, le même mouvement vous coûte exactement pareil.</>
+          ? <>Vous êtes passé d’un levier de {changeLevier.levier} à {levier}. La marge bloquée passe de {euros(changeLevier.marge, changeLevier.marge < 100 ? 2 : 0)} à <b>{euros(marge, marge < 100 ? 2 : 0)}</b>. Mais la valeur du pip, elle, reste <b>{dollars(pip, pip < 1 ? 2 : 0)}</b>&nbsp;: pour la même taille, le même mouvement vous coûte exactement pareil.</>
           : unPourcent / capital >= 0.1
-            ? <>Avec cette taille, un mouvement de seulement 1 % contre vous emporte <b>{nb((unPourcent / capital) * 100)} % de votre compte</b>. Le levier vous a permis d’ouvrir gros : c’est la taille qui fait le risque.</>
-            : <>Changez le levier sans toucher à la taille : regardez ce qui bouge (la marge) et ce qui ne bouge pas (la valeur du pip). Puis prenez tout le levier.</>}
+            ? <>Avec cette taille, un mouvement de seulement 1&nbsp;% contre vous emporte <b>{nb((unPourcent / capital) * 100)}&nbsp;% de votre compte</b>. Le levier vous a permis d’ouvrir gros&nbsp;: c’est la taille qui fait le risque.</>
+            : <>Changez le levier sans toucher à la taille&nbsp;: regardez ce qui bouge (la marge) et ce qui ne bouge pas (la valeur du pip). Puis prenez tout le levier.</>}
       </Verdict>
     </div>
   );

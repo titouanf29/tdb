@@ -2,6 +2,7 @@
 Missions & Quests API — adaptive educational system
 """
 import json
+import logging
 from datetime import datetime, timedelta, timezone
 from typing import Optional, List
 
@@ -13,6 +14,7 @@ from ..temps import aujourdhui_paris, jour_paris
 from .auth import get_current_user
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 # ─── Mission Definitions ──────────────────────────────────────────────────────
 
@@ -21,7 +23,7 @@ MISSIONS = [
     {
         "id": "first_login",
         "title": "Premier pas",
-        "description": "Connectez-vous pour la première fois",
+        "description": "Vous êtes entré : c’est déjà fait.",
         "icon": "👋",
         "xp": 50,
         "category": "onboarding",
@@ -32,8 +34,8 @@ MISSIONS = [
     },
     {
         "id": "complete_lesson_1",
-        "title": "Premier cours",
-        "description": "Terminez votre premier cours dans le Parcours",
+        "title": "Première leçon",
+        "description": "Finissez une leçon, celle que vous voulez.",
         "icon": "📚",
         "xp": 100,
         "category": "learn",
@@ -44,8 +46,8 @@ MISSIONS = [
     },
     {
         "id": "complete_3_lessons",
-        "title": "Élève assidu",
-        "description": "Terminez 3 cours dans le Parcours",
+        "title": "Trois leçons",
+        "description": "Finissez trois leçons, dans l’ordre qui vous plaît.",
         "icon": "🎓",
         "xp": 250,
         "category": "learn",
@@ -57,7 +59,7 @@ MISSIONS = [
     {
         "id": "first_quiz",
         "title": "Premier quiz",
-        "description": "Réussissez votre premier quiz avec ≥ 70%",
+        "description": "À la fin d’une leçon, répondez juste à quatre questions sur cinq.",
         "icon": "✅",
         "xp": 150,
         "category": "learn",
@@ -68,8 +70,8 @@ MISSIONS = [
     },
     {
         "id": "first_analysis",
-        "title": "Analyste débutant",
-        "description": "Analysez votre premier actif dans la section Analyse",
+        "title": "Première analyse",
+        "description": "Ouvrez la page d’un actif et lisez où il en est.",
         "icon": "📈",
         "xp": 100,
         "category": "analysis",
@@ -80,8 +82,8 @@ MISSIONS = [
     },
     {
         "id": "first_scanner",
-        "title": "Chasseur d'opportunités",
-        "description": "Lancez votre premier scan de marché",
+        "title": "Un marché en revue",
+        "description": "Passez tout un marché en revue, d’un seul geste.",
         "icon": "🔍",
         "xp": 100,
         "category": "scanner",
@@ -92,8 +94,8 @@ MISSIONS = [
     },
     {
         "id": "first_ai_chat",
-        "title": "Dialogue avec l'IA",
-        "description": "Posez votre première question à l'assistant IA",
+        "title": "Une question à Nord",
+        "description": "Demandez-lui un mot que vous ne comprenez pas.",
         "icon": "🤖",
         "xp": 75,
         "category": "ai",
@@ -105,8 +107,8 @@ MISSIONS = [
     # ── Intermédiaire ─────────────────────────────────────────────────────────
     {
         "id": "complete_10_lessons",
-        "title": "Parcours complet",
-        "description": "Terminez 10 cours dans le Parcours",
+        "title": "Dix leçons",
+        "description": "Finissez dix leçons : vous aurez fait le tour des bases.",
         "icon": "🏆",
         "xp": 500,
         "category": "learn",
@@ -117,8 +119,8 @@ MISSIONS = [
     },
     {
         "id": "streak_7",
-        "title": "Persévérance",
-        "description": "Connectez-vous 7 jours consécutifs",
+        "title": "Sept jours de suite",
+        "description": "Revenez sept jours d’affilée, même cinq minutes.",
         "icon": "🔥",
         "xp": 300,
         "category": "streak",
@@ -129,8 +131,8 @@ MISSIONS = [
     },
     {
         "id": "first_wallet_position",
-        "title": "Premier trade",
-        "description": "Ouvrez votre première position dans le Wallet",
+        "title": "Premier achat fictif",
+        "description": "Achetez un actif avec l’argent fictif du site.",
         "icon": "💼",
         "xp": 200,
         "category": "wallet",
@@ -145,8 +147,8 @@ MISSIONS = [
 DAILY_MISSIONS = [
     {
         "id": "daily_analysis",
-        "title": "Analyse du jour",
-        "description": "Analysez un actif aujourd'hui",
+        "title": "L’analyse du jour",
+        "description": "Lisez l’analyse d’un actif, aujourd’hui.",
         "icon": "📊",
         "xp": 25,
         "category": "daily",
@@ -158,8 +160,8 @@ DAILY_MISSIONS = [
     },
     {
         "id": "daily_lesson",
-        "title": "Leçon du jour",
-        "description": "Terminez une leçon aujourd'hui",
+        "title": "La leçon du jour",
+        "description": "Finissez une nouvelle leçon, aujourd’hui.",
         "icon": "📖",
         "xp": 40,
         "category": "daily",
@@ -171,8 +173,8 @@ DAILY_MISSIONS = [
     },
     {
         "id": "daily_scan",
-        "title": "Scan du jour",
-        "description": "Lancez un scan de marché aujourd'hui",
+        "title": "La revue du jour",
+        "description": "Passez un marché en revue, aujourd’hui.",
         "icon": "🔎",
         "xp": 20,
         "category": "daily",
@@ -188,8 +190,8 @@ ALL_MISSIONS = MISSIONS + DAILY_MISSIONS
 
 BADGES = {
     "first_step": {"icon": "🌟", "name": "Premier pas", "color": "#638CFF"},
-    "diligent_student": {"icon": "📖", "name": "Élève assidu", "color": "#00D4AA"},
-    "training_complete": {"icon": "🏆", "name": "Parcours complet", "color": "#FFD700"},
+    "diligent_student": {"icon": "📖", "name": "Trois leçons", "color": "#00D4AA"},
+    "training_complete": {"icon": "🏆", "name": "Dix leçons", "color": "#FFD700"},
     "streak_7": {"icon": "🔥", "name": "7 jours de suite", "color": "#FF4757"},
 }
 
@@ -372,6 +374,20 @@ async def _poser_mission(sql: str, params: tuple) -> bool:
     from .wallet import transaction
     async with transaction() as tx:
         return await tx.ecrire(sql, params) > 0
+
+
+async def cocher(user: dict, action: str) -> None:
+    """Une mission que le serveur valide lui-même : l’achat fictif, la question à Nord.
+
+    Une seule lecture quand elle est déjà faite, et jamais d’erreur pour le geste qui l’a déclenchée :
+    on n’annule pas un achat parce qu’une petite croix n’a pas pu être posée."""
+    try:
+        voulues = {m["id"] for m in MISSIONS if m["action"] == action}
+        faites = {r["mission_id"] for r in await _get_user_missions(user["id"]) if r["status"] == "completed"}
+        if voulues - faites:
+            await record_action(ProgressAction(action=action), user)
+    except Exception as e:
+        logger.warning("Mission « %s » non cochée (%s)", action, type(e).__name__)
 
 
 @router.post("/progress/action")

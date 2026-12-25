@@ -28,7 +28,7 @@ export function CapitalDemo() {
 
   return (
     <div>
-      <p className="mb-1 text-[0.95rem]" style={{ color: "var(--cap-ink-2)" }}>Le capital fictif du compte démo :</p>
+      <p className="mb-1 text-[0.95rem]" style={{ color: "var(--cap-ink-2)" }}>Le capital fictif du compte démo&nbsp;:</p>
       <ChoixInd label="Capital fictif du compte démo" valeur={demo} onChange={setDemo}
         options={[{ v: 100000, texte: "100 000 $" }, { v: 10000, texte: "10 000 $" }, { v: reel, texte: `${nf(reel)} $ (ce que je déposerais)` }]} />
       <div className="mt-3">
@@ -40,7 +40,7 @@ export function CapitalDemo() {
         <div className="rounded-[18px] px-4 py-3" style={{ backgroundColor: "var(--cap-surface-2)" }}>
           <p className="font-semibold" style={{ color: "var(--cap-ink-3)" }}>En démo, avec {nf(demo)} $</p>
           <p className="mt-1 text-[0.98rem] tabular-nums" style={{ color: "var(--cap-ink-2)" }}>
-            1 % = {nf(risqueDemo)} $. Stop de 20 pips à 10 $ par lot : taille = {nf(risqueDemo)} ÷ (20 × 10) =
+            1&nbsp;% = {nf(risqueDemo)} $. Stop de 20 pips à 10 $ par lot&nbsp;: taille = {nf(risqueDemo)} ÷ (20 × 10) =
           </p>
           <p className="mt-1 text-[1.5rem] font-semibold tabular-nums" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>{ecrireLots(taille)} lot{taille >= 2 ? "s" : ""}</p>
           <p className="text-[0.9rem]" style={{ color: "var(--cap-ink-3)" }}>C’est le chiffre que vos doigts apprennent à taper.</p>
@@ -48,10 +48,10 @@ export function CapitalDemo() {
         <div className="rounded-[18px] px-4 py-3" style={{ backgroundColor: "var(--cap-surface-2)" }}>
           <p className="font-semibold" style={{ color: "var(--cap-ink-3)" }}>Le même ordre, en réel, sur {nf(reel)} $</p>
           <p className="mt-1 text-[0.98rem] tabular-nums" style={{ color: "var(--cap-ink-2)" }}>
-            Si le stop est touché : {ecrireLots(taille)} × 20 × 10 = {nf(perteReel)} $, soit
+            Si le stop est touché&nbsp;: {ecrireLots(taille)} × 20 × 10 = {nf(perteReel)} $, soit
           </p>
           <p className="mt-1 text-[1.5rem] font-semibold tabular-nums" style={{ color: partReel > 1.0001 ? "var(--cap-down)" : "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>
-            {nf(partReel, partReel < 10 ? 1 : 0)} % du compte
+            {nf(partReel, partReel < 10 ? 1 : 0)}&nbsp;% du compte
           </p>
           <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--cap-line)" }} aria-hidden>
             <div className="h-full rounded-full" style={{ width: `${Math.max(1.5, largeur)}%`, backgroundColor: partReel > 1.0001 ? "var(--cap-down)" : "var(--cap-ink-2)", transition: transitionInd(calme, "width", 400) }} />
@@ -61,8 +61,8 @@ export function CapitalDemo() {
       <div className="mt-3">
         <LectureInd ton={partReel > 1.0001 ? "faux" : "juste"}>
           {partReel > 1.0001
-            ? <p>Avec {nf(demo)} $ fictifs, vous prenez l’habitude de {ecrireLots(taille)} lot{taille >= 2 ? "s" : ""}. Sur votre vrai compte, cette taille risque <b style={{ color: "var(--cap-ink)" }}>{nf(partReel, partReel < 10 ? 1 : 0)} %</b> à chaque position{partReel >= 100 ? " : un seul stop vide le compte" : ""}. La bonne taille pour {nf(reel)} $ est <b style={{ color: "var(--cap-ink)" }}>{ecrireLots(bonneTaille)} lot</b>.</p>
-            : <p>Le compte démo a la taille de votre vrai dépôt : la taille que vous apprenez (<b style={{ color: "var(--cap-ink)" }}>{ecrireLots(taille)} lot</b>), les gains et les pertes que vous voyez sont ceux que vous auriez en réel. C’est le bon réglage.</p>}
+            ? <p>Avec {nf(demo)} $ fictifs, vous prenez l’habitude de {ecrireLots(taille)} lot{taille >= 2 ? "s" : ""}. Sur votre vrai compte, cette taille risque <b style={{ color: "var(--cap-ink)" }}>{nf(partReel, partReel < 10 ? 1 : 0)}&nbsp;%</b> à chaque position{partReel >= 100 ? "\u00a0: un seul stop vide le compte" : ""}. La bonne taille pour {nf(reel)} $ est <b style={{ color: "var(--cap-ink)" }}>{ecrireLots(bonneTaille)} lot</b>.</p>
+            : <p>Le compte démo a la taille de votre vrai dépôt&nbsp;: la taille que vous apprenez (<b style={{ color: "var(--cap-ink)" }}>{ecrireLots(taille)} lot</b>), les gains et les pertes que vous voyez sont ceux que vous auriez en réel. C’est le bon réglage.</p>}
         </LectureInd>
       </div>
     </div>

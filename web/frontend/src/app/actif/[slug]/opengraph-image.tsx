@@ -9,7 +9,7 @@ import { imagePartage } from "@/lib/partage";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "L'analyse du jour sur CaptenTDB";
+export const alt = "L’analyse du jour sur CaptenTDB";
 
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -19,7 +19,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   return imagePartage({
     surtitre: connu ? a.categorie : "Analyses du jour",
     titre: connu ? a.name : "Les marchés",
-    sousTitre: "L'analyse du jour, expliquée simplement",
+    sousTitre: "L’analyse du jour, expliquée simplement",
     pied: "Gratuit, sans compte",
   });
 }

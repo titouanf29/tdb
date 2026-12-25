@@ -82,16 +82,16 @@ export function MesureFigure({ cle }: { cle: string }) {
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
         <Chiffre titre="Cas mesurés" valeur={String(st.n)} />
-        <Chiffre titre="Dans le sens annoncé" valeur={`${fr(st.sens_20, 1)} %`}
-                 note={`hasard : ${fr(base, 1)} %`} />
+        <Chiffre titre="Dans le sens annoncé" valeur={`${fr(st.sens_20, 1)}\u00a0%`}
+                 note={`hasard\u00a0: ${fr(base, 1)}\u00a0%`} />
         <Chiffre titre="Écart au hasard" valeur={`${signe(st.ecart)} pt`}
                  note={`marge ±${fr(2 * st.erreur_type, 1)}`} />
         <Chiffre titre="Deux périodes" valeur={`${signe(st.ecart_A)} / ${signe(st.ecart_B)}`}
                  note="doit tenir sur les deux" />
       </dl>
       <p className="mt-3 text-[0.85rem] leading-relaxed" style={{ color: "var(--cap-ink-2)" }}>
-        Objectif théorique atteint avant l&apos;invalidation dans <strong>{fr(st.objectif, 1)} %</strong> des
-        cas ; invalidée d&apos;abord dans <strong>{fr(st.invalide, 1)} %</strong>.
+        Objectif théorique atteint avant l&apos;invalidation dans <strong>{fr(st.objectif, 1)}&nbsp;%</strong> des
+        cas&nbsp;; invalidée d&apos;abord dans <strong>{fr(st.invalide, 1)}&nbsp;%</strong>.
       </p>
     </Cadre>
   );
@@ -136,7 +136,7 @@ function Tableau({ m }: { m: FiguresMesure }) {
                 <td className="whitespace-nowrap py-1.5 pr-3 text-right tabular-nums">
                   {signe(st.ecart)} <span style={{ color: "var(--cap-ink-3)" }}>±{fr(2 * st.erreur_type, 1)}</span>
                 </td>
-                <td className="py-1.5 pr-3 text-right tabular-nums">{fr(st.objectif, 1)} %</td>
+                <td className="py-1.5 pr-3 text-right tabular-nums">{fr(st.objectif, 1)}&nbsp;%</td>
                 <td className="py-1.5 text-right tabular-nums">{st.n}</td>
               </tr>
             ))}

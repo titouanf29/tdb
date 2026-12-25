@@ -40,16 +40,16 @@ function plages(m: Marche, j: number): [number, number][] {
 const COURTS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
 function commentaire(j: number, h: number): string {
-  if (j === 5 || (j === 6 && h < 23)) return "Le week-end : seule la crypto cote. Le forex rouvre dimanche vers 23 h.";
-  if (j === 4 && h >= 23) return "Vendredi soir : tout ferme, sauf la crypto, jusqu’à dimanche soir.";
-  if (j === 6) return "Dimanche soir : le forex rouvre, avec peu de monde et un spread souvent large.";
-  if (h >= 15.5 && h < 18) return "Londres et New York sont ouverts ensemble, Wall Street aussi : le moment le plus actif de la journée.";
-  if (h >= 14 && h < 15.5) return "New York arrive : le forex et l’or s’animent, avec les chiffres américains de 14 h 30. Wall Street ouvre à 15 h 30.";
-  if (h >= 9 && h < 14) return "L’Europe travaille : Londres mène le forex, les bourses européennes sont ouvertes.";
-  if (h >= 18 && h < 22) return "Le soir : Wall Street cote encore, le forex et l’or se calment peu à peu.";
+  if (j === 5 || (j === 6 && h < 23)) return "Le week-end\u00a0: seule la crypto cote. Le forex rouvre dimanche vers 23 h.";
+  if (j === 4 && h >= 23) return "Vendredi soir\u00a0: tout ferme, sauf la crypto, jusqu’à dimanche soir.";
+  if (j === 6) return "Dimanche soir\u00a0: le forex rouvre, avec peu de monde et un spread souvent large.";
+  if (h >= 15.5 && h < 18) return "Londres et New York sont ouverts ensemble, Wall Street aussi\u00a0: le moment le plus actif de la journée.";
+  if (h >= 14 && h < 15.5) return "New York arrive\u00a0: le forex et l’or s’animent, avec les chiffres américains de 14 h 30. Wall Street ouvre à 15 h 30.";
+  if (h >= 9 && h < 14) return "L’Europe travaille\u00a0: Londres mène le forex, les bourses européennes sont ouvertes.";
+  if (h >= 18 && h < 22) return "Le soir\u00a0: Wall Street cote encore, le forex et l’or se calment peu à peu.";
   if (h >= 22 && h < 23) return "Wall Street a fermé. Le forex et l’or vivent leur dernière heure, très calme.";
-  if (h >= 23) return "Le creux de la nuit : l’or fait sa pause quotidienne, le forex tourne au ralenti.";
-  return "La nuit : la session asiatique. Le forex et l’or cotent, souvent calmement. Les bourses sont fermées.";
+  if (h >= 23) return "Le creux de la nuit\u00a0: l’or fait sa pause quotidienne, le forex tourne au ralenti.";
+  return "La nuit\u00a0: la session asiatique. Le forex et l’or cotent, souvent calmement. Les bourses sont fermées.";
 }
 
 export function SemaineMarches() {
@@ -108,13 +108,13 @@ export function SemaineMarches() {
               <li key={m.nom} className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-x-3 sm:grid-cols-[11rem_minmax(0,1fr)]">
                 <div className="min-w-0 leading-tight">
                   <p className="text-[0.95rem] font-semibold" style={{ color: "var(--cap-ink)" }}>{m.nom}</p>
-                  <p className="truncate text-[0.8rem]" style={{ color: ok ? "var(--cap-ocean)" : "var(--cap-ink-3)" }}>
+                  <p className="truncate text-[0.8rem]" style={{ color: ok ? "var(--cap-bleu)" : "var(--cap-ink-3)" }}>
                     {ok ? "Ouvert" : enPause ? "Pause du soir" : "Fermé"}<span className="hidden sm:inline" style={{ color: "var(--cap-ink-3)" }}>, {m.detail}</span>
                   </p>
                 </div>
                 <div className="relative h-7 overflow-hidden rounded-[6px]" style={{ backgroundColor: "var(--cap-surface-2)" }} aria-hidden>
                   {plages(m, jour).map(([a, b]) => (
-                    <span key={a} className="absolute inset-y-1 rounded-[3px]" style={{ left: `${(a / 24) * 100}%`, width: `${((b - a) / 24) * 100}%`, backgroundColor: "var(--cap-ocean)", opacity: ok ? 0.85 : 0.45 }} />
+                    <span key={a} className="absolute inset-y-1 rounded-[3px]" style={{ left: `${(a / 24) * 100}%`, width: `${((b - a) / 24) * 100}%`, backgroundColor: "var(--cap-bleu)", opacity: ok ? 0.85 : 0.45 }} />
                   ))}
                   <span className="absolute inset-y-0 w-[2px]" style={{ left: `calc(${pos}% - 1px)`, backgroundColor: "var(--cap-ambre)", transition: animer ? "left .3s ease" : undefined }} />
                 </div>
@@ -126,12 +126,12 @@ export function SemaineMarches() {
 
       <div className="mt-4 rounded-[18px] px-4 py-3" style={{ backgroundColor: "var(--cap-surface-2)" }} aria-live="polite">
         <p className="text-[1rem] font-semibold" style={{ color: "var(--cap-ink)" }}>
-          {JOURS[jour].charAt(0).toUpperCase() + JOURS[jour].slice(1)}, {heureTexte(heure)} : {ouverts.length === MARCHES.length ? "tout est ouvert" : `${ouverts.length} marché${ouverts.length > 1 ? "s" : ""} ouvert${ouverts.length > 1 ? "s" : ""} sur ${MARCHES.length}`}.
+          {JOURS[jour].charAt(0).toUpperCase() + JOURS[jour].slice(1)}, {heureTexte(heure)}&nbsp;: {ouverts.length === MARCHES.length ? "tout est ouvert" : `${ouverts.length} marché${ouverts.length > 1 ? "s" : ""} ouvert${ouverts.length > 1 ? "s" : ""} sur ${MARCHES.length}`}.
         </p>
         <p className="mt-1 text-[0.97rem] leading-relaxed" style={{ color: "var(--cap-ink-2)" }}>{commentaire(jour, heure)}</p>
       </div>
       <p className="mt-2 text-[0.85rem]" style={{ color: "var(--cap-ink-3)" }}>
-        Heures de Paris, en temps normal. Les jours fériés ferment les bourses, les horaires varient un peu selon le courtier, et quelques semaines par an Wall Street ouvre à 14 h 30 pour nous (leçon « Les sessions »).
+        Heures de Paris, en temps normal. Les jours fériés ferment les bourses, les horaires varient un peu selon le courtier, et quelques semaines par an Wall Street ouvre à 14 h 30 pour nous (leçon «&nbsp;Les sessions&nbsp;»).
       </p>
     </div>
   );

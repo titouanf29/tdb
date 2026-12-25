@@ -238,7 +238,7 @@ export default function EditContentPage() {
   };
 
   const handleDelete = async () => {
-    if (!confirm(`Supprimer "${piece?.title || topic}" ?`)) return;
+    if (!confirm(`Supprimer "${piece?.title || topic}"\u00a0?`)) return;
     setIsDeleting(true);
     try {
       await contentFactoryAPI.deletePiece(pieceId);
@@ -333,9 +333,9 @@ export default function EditContentPage() {
             style={{ backgroundColor: "var(--corail)", color: "var(--encre)" }}
           >
             {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-            {isGenerating ? "Régénération…" : "Régénérer avec l'IA"}
+            {isGenerating ? "Régénération…" : "Régénérer avec l’IA"}
           </motion.button>
-          {source && <span className="text-[0.9375rem] text-[color:var(--cap-ink-3)]">Source : {source === "groq" || source === "mistral" ? "rédigé par l’IA" : "modèle"}</span>}
+          {source && <span className="text-[0.9375rem] text-[color:var(--cap-ink-3)]">Source&nbsp;: {source === "groq" || source === "mistral" ? "rédigé par l’IA" : "modèle"}</span>}
         </div>
       </div>
 

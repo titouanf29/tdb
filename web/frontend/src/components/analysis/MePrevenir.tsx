@@ -71,7 +71,7 @@ export function MePrevenir({ symbol, nom, cours, assetPrice, reperes }: {
     e.preventDefault();
     setErreur("");
     if (prix == null) return setErreur("Indiquez un prix, par exemple " + assetPrice(cours * 1.02) + ".");
-    if (!sens) return setErreur("Ce prix est le cours actuel : choisissez un prix au-dessus ou en dessous.");
+    if (!sens) return setErreur("Ce prix est le cours actuel\u00a0: choisissez un prix au-dessus ou en dessous.");
     setOccupe(true);
     try {
       const a = await alertsAPI.create(symbol, sens, prix, note.trim());
@@ -135,7 +135,7 @@ export function MePrevenir({ symbol, nom, cours, assetPrice, reperes }: {
             {cree ? (
               <div className="mt-3 cap-encart !bg-[color:var(--cap-surface)]" role="status">
                 <p className="font-bold" style={{ color: "var(--cap-ink)" }}>
-                  C’est noté : vous serez prévenu quand {nom} passera {sensTexte(cree.direction)} {assetPrice(cree.target)}.
+                  C’est noté&nbsp;: vous serez prévenu quand {nom} passera {sensTexte(cree.direction)} {assetPrice(cree.target)}.
                 </p>
                 <Text size="small" className="mt-1">
                   Le cours est vérifié toutes les trois minutes, même quand le site est fermé.
@@ -191,7 +191,7 @@ export function MePrevenir({ symbol, nom, cours, assetPrice, reperes }: {
                 </div>
                 <p className="text-[0.9375rem] leading-relaxed" style={{ color: "var(--cap-ink-3)" }} aria-live="polite">
                   {sens && ecart != null
-                    ? <>Vous serez prévenu quand {nom} passera {sensTexte(sens)} {assetPrice(prix!)}, à {Math.abs(ecart).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} % {ecart > 0 ? "au-dessus" : "en dessous"} du cours actuel ({assetPrice(cours)}).</>
+                    ? <>Vous serez prévenu quand {nom} passera {sensTexte(sens)} {assetPrice(prix!)}, à {Math.abs(ecart).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}&nbsp;% {ecart > 0 ? "au-dessus" : "en dessous"} du cours actuel ({assetPrice(cours)}).</>
                     : <>Choisissez un prix proposé ou tapez le vôtre. Le cours actuel est de {assetPrice(cours)}.</>}
                 </p>
                 {erreur && <FormError>{erreur}</FormError>}

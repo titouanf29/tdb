@@ -27,8 +27,8 @@ function construireAlertes(d: Aujourdhui, ia: AdminAIHealth | null): Alerte[] {
   const s = d.signalements.a_traiter;
   if (s > 0) out.push({ cle: "signalements", titre: `${pluriel(s, "message signalé", "messages signalés")} dans la communauté`, detail: "À garder, à masquer ou à supprimer.", vers: "support" });
   if (d.actifs_demandes > 0) out.push({ cle: "actifs", titre: pluriel(d.actifs_demandes, "actif demandé", "actifs demandés"), detail: "Des gens cherchent un actif absent du site.", vers: "support" });
-  if (d.site.erreurs_24h > 0) out.push({ cle: "erreurs", titre: `${pluriel(d.site.erreurs_24h, "erreur")} du site en 24 heures`, detail: `La dernière : ${quand(d.site.derniere_erreur)}.`, vers: "operations" });
-  if (ia && !ia.ok) out.push({ cle: "ia", titre: "L’assistant ne répond pas", detail: "À voir dans « Le site », puis « Réglages techniques ».", vers: "operations" });
+  if (d.site.erreurs_24h > 0) out.push({ cle: "erreurs", titre: `${pluriel(d.site.erreurs_24h, "erreur")} du site en 24 heures`, detail: `La dernière\u00a0: ${quand(d.site.derniere_erreur)}.`, vers: "operations" });
+  if (ia && !ia.ok) out.push({ cle: "ia", titre: "Nord ne répond plus aux questions libres", detail: "À voir dans «\u00a0Le site\u00a0», puis «\u00a0Réglages techniques\u00a0».", vers: "operations" });
   if (!d.site.inscriptions_ouvertes) out.push({ cle: "inscriptions", titre: "Les inscriptions sont fermées", detail: "Aucun nouveau compte ne peut être créé.", vers: "operations" });
   return out;
 }
@@ -99,7 +99,7 @@ export function Overview({ d, onGo }: Readonly<{ d: Aujourdhui | null; onGo: (se
         <Panel>
           <p className="flex items-center gap-2.5 text-[1rem]" style={{ color: "var(--cap-ink)" }}>
             <Check aria-hidden className="h-5 w-5 shrink-0" style={{ color: "var(--cap-up)" }} />
-            Rien à faire : personne n’attend de réponse, et le site est ouvert.
+            Rien à faire&nbsp;: personne n’attend de réponse, et le site est ouvert.
           </p>
         </Panel>
       )}
@@ -115,8 +115,8 @@ export function Overview({ d, onGo }: Readonly<{ d: Aujourdhui | null; onGo: (se
 
       <Panel title="Ce que les gens vous envoient">
         <div className="sm:grid sm:grid-cols-2 sm:gap-6">
-          <Nombre titre="Attendent une réponse" valeur={d.messages.sans_reponse} note={`Messages reçus : ${recus(d.messages)}`} />
-          <Nombre titre="Messages signalés à traiter" valeur={d.signalements.a_traiter} note={`Signalements reçus : ${recus(d.signalements)}`} />
+          <Nombre titre="Attendent une réponse" valeur={d.messages.sans_reponse} note={`Messages reçus\u00a0: ${recus(d.messages)}`} />
+          <Nombre titre="Messages signalés à traiter" valeur={d.signalements.a_traiter} note={`Signalements reçus\u00a0: ${recus(d.signalements)}`} />
         </div>
       </Panel>
 

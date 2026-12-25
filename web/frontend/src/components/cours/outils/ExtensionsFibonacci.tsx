@@ -43,12 +43,12 @@ export function ExtensionsFibonacci() {
   const X = (f: number) => G + f * iw;
   const xe = 0.56;
   const lignes: { p: number; t: string; c: string; fort?: boolean }[] = [
-    { p: T2, t: `161,8 % : ${fmt(T2, 4)}`, c: "var(--cap-up)", fort: true },
-    { p: T1, t: `127,2 % : ${fmt(T1, 4)}`, c: "var(--cap-up)", fort: true },
-    { p: SOMMET, t: `100 % : ${fmt(SOMMET, 4)}`, c: "var(--cap-ink-3)" },
+    { p: T2, t: `161,8 %\u00a0: ${fmt(T2, 4)}`, c: "var(--cap-up)", fort: true },
+    { p: T1, t: `127,2 %\u00a0: ${fmt(T1, 4)}`, c: "var(--cap-up)", fort: true },
+    { p: SOMMET, t: `100 %\u00a0: ${fmt(SOMMET, 4)}`, c: "var(--cap-ink-3)" },
     { p: entree, t: `Entrée ${fmt(entree, 4)}`, c: "var(--cap-ink)", fort: true },
     { p: stop, t: `Stop ${fmt(stop, 4)}`, c: "var(--cap-down)", fort: true },
-    { p: CREUX, t: `0 % : ${fmt(CREUX, 4)}`, c: "var(--cap-ink-3)" },
+    { p: CREUX, t: `0 %\u00a0: ${fmt(CREUX, 4)}`, c: "var(--cap-ink-3)" },
   ];
   // Des étiquettes qui ne se chevauchent pas : on les écarte de haut en bas.
   const places: number[] = [];
@@ -86,7 +86,7 @@ export function ExtensionsFibonacci() {
 
       <div className="mt-3 grid gap-x-8 gap-y-2 sm:grid-cols-2">
         <CurseurSignal label="Votre entrée" valeur={Math.round(entree * PIP)} min={11070} max={11110}
-          onChange={(v) => { setEntree(v / PIP); if (Math.round(stop * PIP) > v - 5) setStop((v - 5) / PIP); }} ecrire={(v) => fmt(v / PIP, 4)} aide="Dans la zone 50 à 61,8 % : de 1,1076 à 1,1100." />
+          onChange={(v) => { setEntree(v / PIP); if (Math.round(stop * PIP) > v - 5) setStop((v - 5) / PIP); }} ecrire={(v) => fmt(v / PIP, 4)} aide="Dans la zone 50 à 61,8 %&nbsp;: de 1,1076 à 1,1100." />
         <CurseurSignal label="Votre stop" valeur={Math.round(stop * PIP)} min={11000} max={Math.round(entree * PIP) - 5}
           onChange={(v) => setStop(v / PIP)} ecrire={(v) => fmt(v / PIP, 4)} couleur="var(--cap-down)" aide="Sous la zone, sous la mèche du signal." />
       </div>
@@ -106,17 +106,17 @@ export function ExtensionsFibonacci() {
         </div>
       </div>
 
-      <p className="mt-4 text-[0.98rem] font-semibold" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>Et ensuite ?</p>
+      <p className="mt-4 text-[0.98rem] font-semibold" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>Et ensuite&nbsp;?</p>
       <ChoixSignal label="La suite du trade" options={["Le stop est touché d’abord", "Objectif 1, puis retour à l’entrée", "Objectif 1, puis objectif 2"]} valeur={suite} onChange={setSuite} />
       <p aria-live="polite" className="mt-2 text-[0.98rem] leading-relaxed" style={{ color: "var(--cap-ink-2)" }}>
         {lot < 0.01
-          ? "Avec un stop aussi large, même 0,01 lot risque plus de 20 $ : rapprochez le stop, ou passez votre tour."
+          ? "Avec un stop aussi large, même 0,01 lot risque plus de 20 $\u00a0: rapprochez le stop, ou passez votre tour."
           : suite === 0
-            ? <>Le prix casse la zone et touche votre stop : <b style={{ color: "var(--cap-down)" }}>−{nf(perte, 2)} $</b>, la petite perte prévue à l’avance.</>
+            ? <>Le prix casse la zone et touche votre stop&nbsp;: <b style={{ color: "var(--cap-down)" }}>−{nf(perte, 2)} $</b>, la petite perte prévue à l’avance.</>
             : suite === 1
-              ? <>Vous sortez {nf(moitie, 2)} lot à l’objectif 1 : <b style={{ color: "var(--cap-up)" }}>+{nf(g1, 2)} $</b>. Le prix revient ensuite à votre entrée : le reste sort à zéro, protégé par le stop remonté. Total : <b style={{ color: "var(--cap-up)" }}>+{nf(resultat, 2)} $</b>.</>
-              : <>Vous sortez {nf(moitie, 2)} lot à l’objectif 1 (+{nf(g1, 2)} $), puis {nf(reste, 2)} lot à l’objectif 2 (+{nf(reste * 10 * o2, 2)} $). Total : <b style={{ color: "var(--cap-up)" }}>+{nf(resultat, 2)} $</b>. Le cas le plus beau, et pas le plus fréquent.</>}
-        {" "}<span style={{ color: "var(--cap-ink-3)" }}>Un lot d’euro-dollar vaut 10 $ par pip ; les plateformes n’acceptent que des centièmes de lot, d’où une « moitié » arrondie.</span>
+              ? <>Vous sortez {nf(moitie, 2)} lot à l’objectif 1&nbsp;: <b style={{ color: "var(--cap-up)" }}>+{nf(g1, 2)} $</b>. Le prix revient ensuite à votre entrée&nbsp;: le reste sort à zéro, protégé par le stop remonté. Total&nbsp;: <b style={{ color: "var(--cap-up)" }}>+{nf(resultat, 2)} $</b>.</>
+              : <>Vous sortez {nf(moitie, 2)} lot à l’objectif 1 (+{nf(g1, 2)} $), puis {nf(reste, 2)} lot à l’objectif 2 (+{nf(reste * 10 * o2, 2)} $). Total&nbsp;: <b style={{ color: "var(--cap-up)" }}>+{nf(resultat, 2)} $</b>. Le cas le plus beau, et pas le plus fréquent.</>}
+        {" "}<span style={{ color: "var(--cap-ink-3)" }}>Un lot d’euro-dollar vaut 10 $ par pip&nbsp;; les plateformes n’acceptent que des centièmes de lot, d’où une «&nbsp;moitié&nbsp;» arrondie.</span>
       </p>
     </div>
   );

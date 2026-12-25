@@ -15,7 +15,7 @@ import { jourSeul, leJour, pluriel } from "./outils";
 function dire(c: CaseRetour): string {
   if (c.etat === "pas_encore") return "pas encore";
   if (c.etat === "vide" || c.taux == null) return "";
-  return c.petit ? `${c.oui}\u00a0sur\u00a0${c.total}` : `${Math.round(c.taux)} %`;
+  return c.petit ? `${c.oui}\u00a0sur\u00a0${c.total}` : `${Math.round(c.taux)}\u00a0%`;
 }
 
 const COLONNES = [["lendemain", "Le lendemain"], ["jours_7", "7 jours après"], ["jours_30", "30 jours après"]] as const;
@@ -74,8 +74,8 @@ export function Retention() {
           </tbody>
         </table>
         <Text size="small" className="mt-4">
-          « Pas encore » : ces personnes viennent de s’inscrire, le délai n’est pas écoulé. Autour de 7 jours, on
-          compte du 6e au 8e jour ; autour de 30 jours, du 28e au 32e.
+          «&nbsp;Pas encore&nbsp;»&nbsp;: ces personnes viennent de s’inscrire, le délai n’est pas écoulé. Autour de 7 jours, on
+          compte du 6e au 8e jour&nbsp;; autour de 30 jours, du 28e au 32e.
         </Text>
       </Panel>
 
@@ -87,7 +87,7 @@ export function Retention() {
                 <span>{e.libelle}</span>
                 <span className="cap-num shrink-0">
                   {e.cle === "inscrit" ? pluriel(e.oui, "personne")
-                    : e.petit || e.taux == null ? `${e.oui} sur ${e.total}` : `${Math.round(e.taux)} % (${e.oui} sur ${e.total})`}
+                    : e.petit || e.taux == null ? `${e.oui} sur ${e.total}` : `${Math.round(e.taux)}\u00a0% (${e.oui} sur ${e.total})`}
                 </span>
               </div>
               <div aria-hidden className="mt-1.5 h-2.5 overflow-hidden rounded-r-[4px]" style={{ backgroundColor: "var(--cap-surface-2)" }}>

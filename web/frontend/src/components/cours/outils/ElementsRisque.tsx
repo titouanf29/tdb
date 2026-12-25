@@ -215,7 +215,7 @@ export type Instrument = "eurusd" | "or";
 
 export const INSTRUMENTS: Record<Instrument, { nom: string; unite: string; unites: string; parLot: number; explication: string }> = {
   eurusd: { nom: "Euro-dollar", unite: "pip", unites: "pips", parLot: 10, explication: "Sur l’euro-dollar, un pip vaut 10 $ pour un lot." },
-  or: { nom: "Or", unite: "dollar", unites: "dollars", parLot: 100, explication: "Sur l’or, un lot vaut 100 onces : 1 $ de mouvement vaut 100 $ pour un lot." },
+  or: { nom: "Or", unite: "dollar", unites: "dollars", parLot: 100, explication: "Sur l’or, un lot vaut 100 onces\u00a0: 1 $ de mouvement vaut 100 $ pour un lot." },
 };
 
 /** Les trois étapes : le risque en argent, le stop, la valeur par lot ; puis la taille, arrondie vers le bas. */

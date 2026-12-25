@@ -141,7 +141,7 @@ export function Notifications() {
                     {n.link
                       ? <Lien href={n.link} onClick={() => { lire(n); setOuvert(false); }} className={classe}>{corps}</Lien>
                       : <button type="button" onClick={() => lire(n)} className={classe}>{corps}</button>}
-                    <button type="button" onClick={() => effacer(n)} aria-label={`Effacer : ${n.title}`}
+                    <button type="button" onClick={() => effacer(n)} aria-label={`Effacer\u00a0: ${n.title}`}
                       className="absolute right-1.5 top-1.5 grid h-11 w-11 place-items-center rounded-full transition-colors hover:bg-[color:var(--cap-surface-3)]" style={{ color: "var(--cap-ink-3)" }}>
                       <X aria-hidden className="h-5 w-5" />
                     </button>

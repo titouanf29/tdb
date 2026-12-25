@@ -58,11 +58,11 @@ export function DevineFigure({ cas, options, question }: {
       </div>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <RetourLire ton={repondu ? (juste ? "juste" : "faux") : null}>
-          {!repondu ? "Choisissez une réponse : la correction se dessine sur le graphique." : (
+          {!repondu ? "Choisissez une réponse\u00a0: la correction se dessine sur le graphique." : (
             <>
-              <b>{juste ? "Juste." : `Non : ${nomBonne.toLowerCase()}.`}</b>{" "}
+              <b>{juste ? "Juste." : `Non\u00a0: ${nomBonne.toLowerCase()}.`}</b>{" "}
               <span style={{ color: "var(--cap-ink-2)" }}>{c.expliquer}</span>
-              {fini && <span style={{ color: "var(--cap-ink)" }}> Score : {score} sur {cas.length}.</span>}
+              {fini && <span style={{ color: "var(--cap-ink)" }}> Score&nbsp;: {score} sur {cas.length}.</span>}
             </>
           )}
         </RetourLire>

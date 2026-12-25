@@ -53,7 +53,7 @@ export function CarnetOrdres() {
               <div role="row" key={k} className="grid grid-cols-[4.6rem_minmax(0,1fr)_4.4rem] items-center gap-2 py-[3px] text-[0.88rem] tabular-nums">
                 <span role="cell" style={{ color: pris[k] > 0 ? "var(--cap-ink)" : "var(--cap-ink-3)", fontWeight: pris[k] > 0 ? 650 : 400 }}>{fmt(p, 4)}</span>
                 <span role="cell" className="relative block h-5">
-                  <span className="absolute inset-y-0 left-0 rounded-[3px]" style={{ width: `${echelle(q)}%`, minWidth: 3, backgroundColor: "color-mix(in srgb, var(--cap-ocean) 28%, transparent)" }} />
+                  <span className="absolute inset-y-0 left-0 rounded-[3px]" style={{ width: `${echelle(q)}%`, minWidth: 3, backgroundColor: "color-mix(in srgb, var(--cap-bleu) 28%, transparent)" }} />
                   <span className="absolute inset-y-0 left-0 rounded-[3px]" style={{ width: `${echelle(q) * part}%`, backgroundColor: "var(--cap-ink)", transition }} />
                   <span className="absolute top-0 whitespace-nowrap text-[0.78rem] leading-5" style={{ left: `calc(${Math.min(echelle(q), 82)}% + 6px)`, color: "var(--cap-ink-3)" }}>{nb(q, 2)}</span>
                 </span>
@@ -72,10 +72,10 @@ export function CarnetOrdres() {
           </Lignes>
           <Verdict ton={slip > 0.05 ? "mal" : "neutre"}>
             {reste > 0
-              ? `Il n’y a que ${lots(rempli)} à vendre jusqu’à 1,1010 : le reste de votre ordre irait chercher des vendeurs encore plus haut. Pendant une annonce, le carnet se vide.`
+              ? `Il n’y a que ${lots(rempli)} à vendre jusqu’à 1,1010\u00a0: le reste de votre ordre irait chercher des vendeurs encore plus haut. Pendant une annonce, le carnet se vide.`
               : slip < 0.05
-                ? `Assez de vendeurs à 1,1000 : votre ${lots(taille)} passe entièrement au prix affiché.`
-                : `Pas assez de vendeurs à 1,1000 : votre ordre a pris le prix suivant, puis encore le suivant, jusqu’à ${fmt(PRIX[dernierNiveau], 4)}. En moyenne, ${nb(slip, 1)} pip${slip >= 2 ? "s" : ""} de plus que le prix affiché.`}
+                ? `Assez de vendeurs à 1,1000\u00a0: votre ${lots(taille)} passe entièrement au prix affiché.`
+                : `Pas assez de vendeurs à 1,1000\u00a0: votre ordre a pris le prix suivant, puis encore le suivant, jusqu’à ${fmt(PRIX[dernierNiveau], 4)}. En moyenne, ${nb(slip, 1)} pip${slip >= 2 ? "s" : ""} de plus que le prix affiché.`}
           </Verdict>
         </div>
       </div>

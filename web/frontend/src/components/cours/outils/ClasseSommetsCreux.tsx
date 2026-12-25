@@ -47,7 +47,7 @@ export function ClasseSommetsCreux({ bougies, points, conclusion }: {
   return (
     <div>
       <GraphiqueEcole bougies={bougies} sansSurvol apparition={false} marques={marques} notes={notes} traits={traits}
-        ariaLabel="Graphique d’exercice : des sommets et des creux numérotés" />
+        ariaLabel="Graphique d’exercice&nbsp;: des sommets et des creux numérotés" />
       <div className="mt-3">
         {aClasser.map((k) => {
           const p = points[k];
@@ -67,8 +67,8 @@ export function ClasseSommetsCreux({ bougies, points, conclusion }: {
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <RetourLire ton={verifie ? (justes === aClasser.length ? "juste" : "faux") : null}>
           {!verifie
-            ? "Comparez chaque point au précédent du même genre : un sommet au sommet d’avant, un creux au creux d’avant."
-            : <><b>{justes} sur {aClasser.length}.</b> <span style={{ color: "var(--cap-ink-2)" }}>HH : sommet plus haut (higher high). HL : creux plus haut (higher low). LH : sommet plus bas (lower high). LL : creux plus bas (lower low). {conclusion}</span></>}
+            ? "Comparez chaque point au précédent du même genre\u00a0: un sommet au sommet d’avant, un creux au creux d’avant."
+            : <><b>{justes} sur {aClasser.length}.</b> <span style={{ color: "var(--cap-ink-2)" }}>HH&nbsp;: sommet plus haut (higher high). HL&nbsp;: creux plus haut (higher low). LH&nbsp;: sommet plus bas (lower high). LL&nbsp;: creux plus bas (lower low). {conclusion}</span></>}
         </RetourLire>
         <div className="flex items-center gap-2">
           {(verifie || Object.keys(rep).length > 0) && <RecommencerLire onClick={() => { setRep({}); setVerifie(false); }} />}

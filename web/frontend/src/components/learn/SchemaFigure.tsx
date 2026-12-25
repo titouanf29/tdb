@@ -133,7 +133,7 @@ export function SchemaFigure({ cle }: { cle: string }) {
       style={{ backgroundColor: "var(--cap-surface-2)" }}
     >
       <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img"
-           aria-label={`Schéma : ${s.titre}`} style={{ maxHeight: 320 }}>
+           aria-label={`Schéma\u00a0: ${s.titre}`} style={{ maxHeight: 320 }}>
         {/* Objectif et invalidation : les deux prix qui encadrent la décision. */}
         <line x1={X(0)} x2={X(100)} y1={Y(s.objectif)} y2={Y(s.objectif)}
               stroke={c} strokeWidth="0.35" strokeDasharray="1.4 1" opacity="0.7" />

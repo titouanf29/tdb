@@ -117,7 +117,7 @@ function LessonView({ module, lesson, record, onDone, nextKey }: {
         nord="pointe"
       >
         <p className="mt-3 font-semibold">
-          {lesson.duration} de lecture{record && ` · Terminée${record.quiz_score != null ? `, quiz ${record.quiz_score} %` : ""}`}
+          {lesson.duration} de lecture{record && ` · Terminée${record.quiz_score != null ? `, quiz ${record.quiz_score}\u00a0%` : ""}`}
         </p>
       </Bande>
 

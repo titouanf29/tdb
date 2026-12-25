@@ -3,142 +3,148 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
-import { ALL_TERMS, type TooltipDefinition } from "@/lib/glossary";
+import { TERMES, type Terme } from "@/lib/glossary";
+import { typo } from "@/lib/typo";
 import { useUserLevel, type VocabularyMode } from "@/hooks/useUserLevel";
-import { Bande, EmptyState, Panel, SegmentedControl, Text } from "@/components/design-system";
+import { Bande, Button, EmptyState, Panel, SegmentedControl, Text } from "@/components/design-system";
 
 /**
- * Every term, defined at the depth you ask for.
+ * Les mots du trading, dits à trois profondeurs. Le compte choisit la sienne ; on en change d'un geste.
  *
- * The same three levels as the analysis screen — simple, standard,
- * technical — because a glossary that only speaks one register is useless to
- * half its readers: a beginner bounces off the technical wording and an
- * experienced reader finds the simple one patronising. The default follows
- * the account's level, and is switchable per visit.
+ * Simple : une phrase et un exemple, et les dix mots à connaître en premier. Le reste attend derrière un bouton :
+ * soixante-dix mots d'un coup, c'est la meilleure façon de n'en lire aucun.
+ * Détaillé : la phrase, puis comment le mot se calcule ou se lit.
+ * Technique : la définition serrée, seule, pour qui trade déjà.
  *
- * Alphabetical, one column, no cards. A glossary is consulted, not browsed:
- * you arrive knowing the word you want, so search and order matter and
- * presentation does not.
+ * On vient chercher un mot qu'on a déjà en tête : la recherche passe donc devant, et regarde aussi les autres noms
+ * (« take profit » trouve « Objectif »).
  */
 
-type Entry = [string, TooltipDefinition];
-
-const LEVELS: { value: VocabularyMode; label: string }[] = [
+const NIVEAUX: { value: VocabularyMode; label: string }[] = [
   { value: "simple", label: "Simple" },
-  { value: "standard", label: "Standard" },
+  { value: "standard", label: "Détaillé" },
   { value: "technical", label: "Technique" },
 ];
 
-/** Strip accents and case so "volatilite" finds "Volatilité". */
-const fold = (s: string) =>
-  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+/** Sans accent ni majuscule : « volatilite » trouve « Volatilité ». */
+const plat = (s: string) =>
+  s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/’/g, "'").toLowerCase();
+
+/** Les mots qui portent ce nom d'abord, puis ceux dont l'explication en parle. */
+function chercher(q: string): Terme[] {
+  const noms = TERMES.filter((t) => plat(`${t.nom} ${t.aussi ?? ""}`).includes(q));
+  const textes = TERMES.filter((t) => !noms.includes(t) && plat(`${t.simple ?? ""} ${t.precis ?? ""}`).includes(q));
+  return [...noms, ...textes];
+}
 
 export default function GlossairePage() {
   const { vocabularyMode } = useUserLevel();
-  const [mode, setMode] = useState<VocabularyMode>(vocabularyMode);
-  const [query, setQuery] = useState("");
+  const [choisi, setChoisi] = useState<VocabularyMode | null>(null);
+  const [recherche, setRecherche] = useState("");
+  const [tout, setTout] = useState(false);
+  const mode = choisi ?? vocabularyMode;
+  const q = plat(recherche.trim());
 
-  const entries = useMemo(() => {
-    const all = Object.entries(ALL_TERMS).sort(([a], [b]) => a.localeCompare(b, "fr"));
-    const q = fold(query.trim());
-    if (!q) return all;
-    return all.filter(
-      ([term, def]) => fold(term).includes(q) || fold(def[mode] ?? "").includes(q)
-    );
-  }, [query, mode]);
+  const groupes = useMemo<[string, Terme[]][]>(() => {
+    if (q) {
+      const trouves = chercher(q);
+      return trouves.length ? [[trouves.length > 1 ? `${trouves.length} mots trouvés` : "Un mot trouvé", trouves]] : [];
+    }
+    // Un mot qui n'a pas de phrase simple n'est pas pour qui débute : la recherche le trouve quand même.
+    const visibles = mode === "simple" ? TERMES.filter((t) => t.simple) : TERMES;
+    const premiers: [string, Terme[]][] = mode === "simple" ? [["À connaître en premier", visibles.filter((t) => t.premier)]] : [];
+    if (mode === "simple" && !tout) return premiers;
+    const lettres = new Map<string, Terme[]>();
+    for (const t of visibles) {
+      if (mode === "simple" && t.premier) continue;
+      const lettre = plat(t.nom).charAt(0).toUpperCase();
+      lettres.set(lettre, [...(lettres.get(lettre) ?? []), t]);
+    }
+    return [...premiers, ...Array.from(lettres.entries())];
+  }, [q, mode, tout]);
 
-  // Grouped by first letter, so the list has landmarks rather than being one
-  // unbroken run of sixty entries.
-  const groups = useMemo(() => {
-    const map = new Map<string, Entry[]>();
-    entries.forEach((e) => {
-      const letter = e[0].charAt(0).toUpperCase();
-      map.set(letter, [...(map.get(letter) ?? []), e]);
-    });
-    // Array.from rather than a spread: the build targets ES5 iteration, where
-    // spreading a Map iterator needs downlevelIteration.
-    return Array.from(map.entries());
-  }, [entries]);
+  const caches = TERMES.filter((t) => t.simple && !t.premier).length;
 
   return (
     <>
-
-      <Bande titre="Glossaire" sous={`${Object.keys(ALL_TERMS).length} termes, expliqués simplement ou en détail.`} />
+      <Bande titre="Glossaire" sous="Les mots du trading, en une phrase chacun." />
       <div className="relative space-y-6">
         <Panel
-          title="Chercher un terme"
+          title="Chercher un mot"
           aside={
             <SegmentedControl
               size="sm"
-              options={LEVELS}
+              options={NIVEAUX}
               value={mode}
-              onChange={setMode}
+              onChange={setChoisi}
               aria-label="Niveau de détail"
             />
           }
         >
           <div className="relative">
             <Search
+              aria-hidden
               className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2"
               style={{ color: "var(--cap-ink-4)" }}
             />
             <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="RSI, volatilité, levier…"
-              aria-label="Chercher un terme"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              placeholder="Stop, levier, volatilité…"
+              aria-label="Chercher un mot"
               className="cap-champ !pl-12"
             />
           </div>
         </Panel>
 
-        {entries.length === 0 ? (
-          <Panel>
-            <EmptyState
-              title="Aucun terme ne correspond"
-              description="Essayez le nom d’un indicateur, d’un type d’ordre ou d’une notion de risque."
-              action={{ label: "Tout afficher", onClick: () => setQuery("") }}
-            />
-          </Panel>
-        ) : (
-          <div className="space-y-5">
-            {groups.map(([letter, items]) => (
-              <Panel key={letter} title={letter}>
-                <dl className="[&>*+*]:mt-0 cap-lignes">
-                  {items.map(([term, def]: Entry) => (
-                    <div key={term} className="py-4 first:pt-0 last:pb-0">
-                      <dt
-                        className="text-[1.125rem] font-bold"
-                      >
-                        {term}
-                      </dt>
-                      <dd className="mt-1.5">
-                        <Text size="small">{def[mode]}</Text>
-                        {def.example && (
-                          <p
-                            className="cap-encart mt-2"
-                          >
-                            {def.example}
-                          </p>
-                        )}
-                        {def.learnLink && (
-                          <Link
-                            href={def.learnLink}
-                            className="cap-lien mt-1 inline-flex min-h-[44px] items-center gap-1.5"
-                          >
-                            En savoir plus
-                            <ArrowRight className="h-5 w-5" />
-                          </Link>
-                        )}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </Panel>
-            ))}
-          </div>
-        )}
+        <div className="space-y-5" aria-live="polite">
+          {groupes.map(([titre, termes]) => (
+            <Panel key={titre} title={titre}>
+              <dl className="cap-colonnes">
+                {termes.map((t) => (
+                  <Mot key={t.nom} t={t} mode={mode} />
+                ))}
+              </dl>
+            </Panel>
+          ))}
+          {!groupes.length && (
+            <Panel>
+              <EmptyState
+                title="Ce mot n’y est pas encore"
+                description="Essayez un mot plus court, ou demandez-le à Nord&nbsp;: il connaît d’autres façons de le dire."
+                action={{ label: "Tout afficher", onClick: () => setRecherche("") }}
+              />
+            </Panel>
+          )}
+          {!q && mode === "simple" && !tout && (
+            <Button variant="secondary" onClick={() => setTout(true)}>
+              Voir les {caches} autres mots
+            </Button>
+          )}
+        </div>
       </div>
     </>
+  );
+}
+
+function Mot({ t, mode }: { t: Terme; mode: VocabularyMode }) {
+  const technique = mode === "technical";
+  const phrase = technique ? t.precis ?? t.simple : t.simple ?? t.precis;
+  return (
+    <div className="py-4">
+      <dt className="text-[1.125rem] font-bold">
+        {t.nom}
+        {t.aussi && <small className="text-[0.9375rem] font-medium" style={{ color: "var(--cap-ink-3)" }}> {t.aussi}</small>}
+      </dt>
+      <dd className="mt-1.5">
+        <Text size="small">{phrase}</Text>
+        {mode === "standard" && t.simple && t.precis && <Text size="small" className="mt-1.5">{t.precis}</Text>}
+        {!technique && t.exemple && <p className="cap-encart mt-2">{typo(t.exemple)}</p>}
+        <Link href={`/lecon/${t.lecon}`} className="cap-lien mt-1 inline-flex min-h-[44px] items-center gap-1.5">
+          Leçon {t.lecon}, {t.titreLecon}
+          <ArrowRight aria-hidden className="h-5 w-5 shrink-0" />
+        </Link>
+      </dd>
+    </div>
   );
 }

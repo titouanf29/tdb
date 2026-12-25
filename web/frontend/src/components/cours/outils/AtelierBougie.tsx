@@ -23,33 +23,33 @@ export function nommerBougie({ o, h, l, c }: Prix, ctx: Contexte) {
   const bas = Math.min(o, c) - l;
   const verte = c > o;
   const camp = verte ? "les acheteurs" : "les vendeurs";
-  if (R < 3) return { nom: "Une bougie sans relief", dit: "Le prix n’a presque pas bougé pendant la période : personne n’a pris la main. Écartez le plus haut et le plus bas pour voir une vraie bougie." };
+  if (R < 3) return { nom: "Une bougie sans relief", dit: "Le prix n’a presque pas bougé pendant la période\u00a0: personne n’a pris la main. Écartez le plus haut et le plus bas pour voir une vraie bougie." };
   if (corps <= 0.1 * R) {
     if (bas >= 0.65 * R) return { nom: "Doji libellule", dit: `L’ouverture et la clôture sont presque égales, tout en haut. Les vendeurs ont poussé le prix jusqu’à ${fmt(l, 0)} $, et les acheteurs ont tout repris. Le marché a hésité, avec un avantage aux acheteurs à la fin.` };
     if (haut >= 0.65 * R) return { nom: "Doji pierre tombale", dit: `L’ouverture et la clôture sont presque égales, tout en bas. Les acheteurs ont poussé jusqu’à ${fmt(h, 0)} $, et les vendeurs ont tout repris. Le marché a hésité, avec un avantage aux vendeurs à la fin.` };
-    return { nom: "Doji", dit: "L’ouverture et la clôture sont presque égales : ni les acheteurs ni les vendeurs n’ont gagné. Le marché hésite. Après une longue tendance, cette hésitation mérite l’attention, sans être un signal à elle seule." };
+    return { nom: "Doji", dit: "L’ouverture et la clôture sont presque égales\u00a0: ni les acheteurs ni les vendeurs n’ont gagné. Le marché hésite. Après une longue tendance, cette hésitation mérite l’attention, sans être un signal à elle seule." };
   }
   if (corps <= 0.35 * R && bas >= 2 * corps && haut <= 0.15 * R) {
     return ctx === "baisse"
-      ? { nom: "Marteau", dit: `Après une baisse, les vendeurs ont poussé le prix jusqu’à ${fmt(l, 0)} $ (${fmt(Math.min(o, c) - l, 0)} $ sous le corps), puis les acheteurs l’ont ramené près du haut. C’est un rejet du bas : les acheteurs reviennent. Un signal, pas une garantie : attendez la bougie suivante.` }
-      : { nom: "Pendu (hanging man)", dit: "La même forme qu’un marteau, mais après une hausse. Pendant la période, les vendeurs ont réussi à faire chuter le prix nettement : la hausse montre une première fatigue. Seul, ce n’est qu’un avertissement." };
+      ? { nom: "Marteau", dit: `Après une baisse, les vendeurs ont poussé le prix jusqu’à ${fmt(l, 0)} $ (${fmt(Math.min(o, c) - l, 0)} $ sous le corps), puis les acheteurs l’ont ramené près du haut. C’est un rejet du bas\u00a0: les acheteurs reviennent. Un signal, pas une garantie\u00a0: attendez la bougie suivante.` }
+      : { nom: "Pendu (hanging man)", dit: "La même forme qu’un marteau, mais après une hausse. Pendant la période, les vendeurs ont réussi à faire chuter le prix nettement\u00a0: la hausse montre une première fatigue. Seul, ce n’est qu’un avertissement." };
   }
   if (corps <= 0.35 * R && haut >= 2 * corps && bas <= 0.15 * R) {
     return ctx === "hausse"
-      ? { nom: "Étoile filante (shooting star)", dit: `Après une hausse, les acheteurs ont poussé jusqu’à ${fmt(h, 0)} $, puis les vendeurs ont repoussé le prix tout en bas. C’est un rejet du haut : les vendeurs se réveillent. À confirmer par la bougie suivante.` }
-      : { nom: "Marteau inversé", dit: "La forme d’une étoile filante, mais après une baisse : les acheteurs ont tenté une remontée, repoussée pour cette fois. Un premier essai des acheteurs, faible tant qu’il n’est pas confirmé." };
+      ? { nom: "Étoile filante (shooting star)", dit: `Après une hausse, les acheteurs ont poussé jusqu’à ${fmt(h, 0)} $, puis les vendeurs ont repoussé le prix tout en bas. C’est un rejet du haut\u00a0: les vendeurs se réveillent. À confirmer par la bougie suivante.` }
+      : { nom: "Marteau inversé", dit: "La forme d’une étoile filante, mais après une baisse\u00a0: les acheteurs ont tenté une remontée, repoussée pour cette fois. Un premier essai des acheteurs, faible tant qu’il n’est pas confirmé." };
   }
   if (corps >= 0.7 * R) {
     return verte
-      ? { nom: "Grande bougie haussière", dit: `Un grand corps vert, presque sans mèches : les acheteurs ont mené du début à la fin, de ${fmt(o, 0)} $ à ${fmt(c, 0)} $. Une période de domination nette.` }
-      : { nom: "Grande bougie baissière", dit: `Un grand corps rouge, presque sans mèches : les vendeurs ont mené du début à la fin, de ${fmt(o, 0)} $ à ${fmt(c, 0)} $. Une période de domination nette.` };
+      ? { nom: "Grande bougie haussière", dit: `Un grand corps vert, presque sans mèches\u00a0: les acheteurs ont mené du début à la fin, de ${fmt(o, 0)} $ à ${fmt(c, 0)} $. Une période de domination nette.` }
+      : { nom: "Grande bougie baissière", dit: `Un grand corps rouge, presque sans mèches\u00a0: les vendeurs ont mené du début à la fin, de ${fmt(o, 0)} $ à ${fmt(c, 0)} $. Une période de domination nette.` };
   }
   if (corps <= 0.35 * R) {
-    return { nom: "Toupie (spinning top)", dit: "Un petit corps et deux mèches : le prix est allé des deux côtés, et personne n’a gardé l’avantage. Une forme d’hésitation, plus faible qu’un doji." };
+    return { nom: "Toupie (spinning top)", dit: "Un petit corps et deux mèches\u00a0: le prix est allé des deux côtés, et personne n’a gardé l’avantage. Une forme d’hésitation, plus faible qu’un doji." };
   }
   return {
     nom: verte ? "Bougie haussière" : "Bougie baissière",
-    dit: `Le corps est ${verte ? "vert" : "rouge"} : ${camp} ont gagné la période, de ${fmt(o, 0)} $ à ${fmt(c, 0)} $.${haut > corps * 0.6 ? " La mèche du haut montre que les vendeurs ont repoussé une partie de la hausse." : ""}${bas > corps * 0.6 ? " La mèche du bas montre que les acheteurs ont repoussé une partie de la baisse." : ""} Rien de remarquable : une bougie ordinaire.`,
+    dit: `Le corps est ${verte ? "vert" : "rouge"}\u00a0: ${camp} ont gagné la période, de ${fmt(o, 0)} $ à ${fmt(c, 0)} $.${haut > corps * 0.6 ? " La mèche du haut montre que les vendeurs ont repoussé une partie de la hausse." : ""}${bas > corps * 0.6 ? " La mèche du bas montre que les acheteurs ont repoussé une partie de la baisse." : ""} Rien de remarquable\u00a0: une bougie ordinaire.`,
   };
 }
 
@@ -108,14 +108,14 @@ export function AtelierBougie() {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.92rem]" style={{ color: "var(--cap-ink-3)" }}>
-        <span>Modèles :</span>
+        <span>Modèles&nbsp;:</span>
         {MODELES.map((m) => (
           <button key={m.nom} type="button" className="cap-lien min-h-11 px-1" onClick={() => { setP(m.p); setCtx(m.ctx); }}>{m.nom}</button>
         ))}
       </div>
       <div className="mt-3 grid gap-5 md:grid-cols-[1fr_1fr]">
         <div ref={ref} className="min-w-0">
-          <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label={`${nom} : ouverture ${fmt(p.o, 0)}, plus haut ${fmt(p.h, 0)}, plus bas ${fmt(p.l, 0)}, clôture ${fmt(p.c, 0)}`}>
+          <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label={`${nom}\u00a0: ouverture ${fmt(p.o, 0)}, plus haut ${fmt(p.h, 0)}, plus bas ${fmt(p.l, 0)}, clôture ${fmt(p.c, 0)}`}>
             <line x1={cx} x2={cx} y1={y(p.h)} y2={y(p.l)} stroke={col} strokeWidth="3" />
             <rect x={cx - cw / 2} width={cw} y={yHautCorps} height={Math.max(2, yBasCorps - yHautCorps)} fill={col} rx="3" />
             {accolade(y(p.h), yHautCorps, "Mèche haute")}
@@ -136,7 +136,7 @@ export function AtelierBougie() {
           <CurseurLire label="Clôture" valeur={p.c} min={MIN} max={MAX} onChange={(v) => regler("c", v)} ecrire={(v) => `${fmt(v, 0)} $`}
             couleur={verte ? "var(--cap-up)" : "var(--cap-down)"} />
           <div className="pt-1">
-            <p className="text-[0.92rem]" style={{ color: "var(--cap-ink-2)" }}>Avant cette bougie, le prix :</p>
+            <p className="text-[0.92rem]" style={{ color: "var(--cap-ink-2)" }}>Avant cette bougie, le prix&nbsp;:</p>
             <ChoixLire label="Contexte avant la bougie" valeur={ctx} onChange={setCtx}
               options={[{ v: "baisse", texte: "baissait" }, { v: "hausse", texte: "montait" }]} />
           </div>

@@ -13,7 +13,7 @@ import { RotateCcw } from "lucide-react";
  */
 
 const COURBES = [
-  { cle: "fx", nom: "Euro-dollar", couleur: "var(--cap-ocean)", ancres: [[0, 100], [30, 100.4], [60, 99.8], [90, 100.5], [119, 100.3]] as [number, number][], bruit: 0.0006, graine: 21 },
+  { cle: "fx", nom: "Euro-dollar", couleur: "var(--cap-bleu)", ancres: [[0, 100], [30, 100.4], [60, 99.8], [90, 100.5], [119, 100.3]] as [number, number][], bruit: 0.0006, graine: 21 },
   { cle: "or", nom: "Or", couleur: "var(--cap-amber-ink)", ancres: [[0, 100], [25, 101.4], [50, 99.4], [80, 101.8], [100, 100.9], [119, 102.2]] as [number, number][], bruit: 0.0016, graine: 22 },
   { cle: "btc", nom: "Bitcoin", couleur: "var(--cap-ink)", ancres: [[0, 100], [20, 96.5], [45, 102.5], [70, 98.5], [95, 105.5], [119, 103]] as [number, number][], bruit: 0.0045, graine: 23 },
 ] as const;
@@ -59,7 +59,7 @@ export function VolatiliteComparee() {
           {[-4, -2, 0, 2, 4, 6].map((g) => (
             <g key={g}>
               <line x1={G} x2={W - D} y1={y(g)} y2={y(g)} stroke={g === 0 ? "var(--cap-line-strong)" : "var(--cap-line-chart)"} />
-              <text x={W - D + 6} y={y(g) + 4} fontSize="11.5" fill="var(--cap-ink-3)">{signe(g)} %</text>
+              <text x={W - D + 6} y={y(g) + 4} fontSize="11.5" fill="var(--cap-ink-3)">{signe(g)}&nbsp;%</text>
             </g>
           ))}
           {["Lun", "Mar", "Mer", "Jeu", "Ven"].map((j, k) => (
@@ -85,7 +85,7 @@ export function VolatiliteComparee() {
       <ul className="mt-3 grid gap-2 sm:grid-cols-3" aria-live="polite">
         {donnees.map((c) => (
           <li key={c.cle} className="border-l-[3px] pl-3 text-[0.93rem] leading-snug" style={{ borderColor: c.couleur, color: "var(--cap-ink-2)", opacity: focus !== "tous" && focus !== c.cle ? 0.45 : 1 }}>
-            <b style={{ color: "var(--cap-ink)" }}>{c.nom}</b> : <b className="tabular-nums" style={{ color: "var(--cap-ink)" }}>{nb(c.haut - c.bas, 1)} %</b> entre le plus haut et le plus bas de la semaine
+            <b style={{ color: "var(--cap-ink)" }}>{c.nom}</b>&nbsp;: <b className="tabular-nums" style={{ color: "var(--cap-ink)" }}>{nb(c.haut - c.bas, 1)}&nbsp;%</b> entre le plus haut et le plus bas de la semaine
           </li>
         ))}
       </ul>

@@ -57,37 +57,37 @@ interface Question {
 const QUESTIONS: Question[] = [
   {
     cle: "mise_eur",
-    titre: "Combien engagez-vous sur une position ?",
+    titre: "Combien engagez-vous sur une position\u00a0?",
     pourquoi:
-      "Pour traduire le plan en euros. « Stop à 327,22 $ » ne vous dit pas ce que vous perdez ; « 21 € sur les 500 € engagés », si.",
+      "Pour traduire le plan en euros. «\u00a0Stop à 327,22 $\u00a0» ne vous dit pas ce que vous perdez\u00a0; «\u00a021\u00a0€ sur les 500\u00a0€ engagés\u00a0», si.",
     // « Moins de 100 € » et « rien pour l'instant » : une étudiante avec
     // 50 € d'épargne n'a pas trouvé sa case, et en a conclu que le site
     // n'était pas pour elle.
     choix: [
-      { valeur: 50, label: "Moins de 100 €" },
-      { valeur: 100, label: "100 €" },
-      { valeur: 500, label: "500 €" },
-      { valeur: 1000, label: "1 000 €" },
-      { valeur: 5000, label: "5 000 €" },
+      { valeur: 50, label: "Moins de 100\u00a0€" },
+      { valeur: 100, label: "100\u00a0€" },
+      { valeur: 500, label: "500\u00a0€" },
+      { valeur: 1000, label: "1\u00a0000\u00a0€" },
+      { valeur: 5000, label: "5\u00a0000\u00a0€" },
       { valeur: 0, label: "Rien pour l’instant, je viens apprendre", suite: "Le plan restera en prix, sans traduction en euros. L’argent du site est fictif de toute façon." },
     ],
     libre: { unite: "€", placeholder: "Un autre montant" },
   },
   {
     cle: "perte_max_pct",
-    titre: "Quelle perte acceptez-vous sur une position ?",
+    titre: "Quelle perte acceptez-vous sur une position\u00a0?",
     pourquoi:
       "Pour la comparer à ce que le stop du plan exige réellement. Quand le plan demande plus que votre limite, vous devez le savoir avant d’ouvrir, pas après.",
     choix: [
-      { valeur: 2, label: "2 %", suite: "Serré. Beaucoup de plans dépasseront cette limite." },
-      { valeur: 5, label: "5 %" },
-      { valeur: 10, label: "10 %" },
-      { valeur: 20, label: "20 % ou plus", suite: "Large. Peu de plans vous alerteront." },
+      { valeur: 2, label: "2\u00a0%", suite: "Serré. Beaucoup de plans dépasseront cette limite." },
+      { valeur: 5, label: "5\u00a0%" },
+      { valeur: 10, label: "10\u00a0%" },
+      { valeur: 20, label: "20\u00a0% ou plus", suite: "Large. Peu de plans vous alerteront." },
     ],
   },
   {
     cle: "disponibilite",
-    titre: "Quand pouvez-vous vraiment regarder les marchés ?",
+    titre: "Quand pouvez-vous vraiment regarder les marchés\u00a0?",
     pourquoi:
       "Pour vérifier que le mouvement attendu dure plus longtemps que l’intervalle entre deux de vos passages. Sinon l’objectif comme le stop sont franchis sans vous.",
     choix: [
@@ -99,7 +99,7 @@ const QUESTIONS: Question[] = [
   },
   {
     cle: "reaction",
-    titre: "Votre position perd 15 %. Vous faites quoi ?",
+    titre: "Votre position perd 15\u00a0%. Vous faites quoi\u00a0?",
     pourquoi:
       "Un plan n’existe que s’il est tenu. Répondez ce que vous FAITES, pas ce qu’il faudrait faire, c’est le seul moyen que l’écran vous signale un plan que vous ne jouerez pas.",
     choix: [
@@ -111,7 +111,7 @@ const QUESTIONS: Question[] = [
   },
   {
     cle: "lecture",
-    titre: "Qu’attendez-vous de l’écran d’analyse ?",
+    titre: "Qu’attendez-vous de l’écran d’analyse\u00a0?",
     pourquoi: "Pour l’ouvrir au bon niveau plutôt que de vous faire redescendre à chaque actif.",
     choix: [
       { valeur: "verdict", label: "Le verdict, c’est tout" },
@@ -121,7 +121,7 @@ const QUESTIONS: Question[] = [
   },
   {
     cle: "connait",
-    titre: "Lesquels connaissez-vous déjà ?",
+    titre: "Lesquels connaissez-vous déjà\u00a0?",
     pourquoi:
       "Ceux que vous cochez ne seront plus expliqués, l’écran garde la place pour ce qu’ils disent aujourd’hui, sur cet actif.",
     multiple: true,

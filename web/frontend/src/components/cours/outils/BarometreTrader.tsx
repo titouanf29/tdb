@@ -9,12 +9,12 @@ import { LienTenir, ResultatTenir, useAnimeTenir } from "./ElementsTenir";
  */
 
 const QUESTIONS: { q: string; bon: boolean; remede: string }[] = [
-  { q: "Mon plan est écrit : quand entrer, où sortir, combien risquer.", bon: true, remede: "Écrivez votre plan avant d’ouvrir le graphique (leçon « Le plan de trading »). Sans plan, ce sont vos émotions qui décident." },
-  { q: "Je connais la somme que je risque par trade, et la perdre ne me fait pas peur.", bon: true, remede: "Baissez la taille jusqu’à ce que la perte possible vous laisse calme : 1 % du compte au plus (leçon « La taille de position »)." },
+  { q: "Mon plan est écrit\u00a0: quand entrer, où sortir, combien risquer.", bon: true, remede: "Écrivez votre plan avant d’ouvrir le graphique (leçon «\u00a0Le plan de trading\u00a0»). Sans plan, ce sont vos émotions qui décident." },
+  { q: "Je connais la somme que je risque par trade, et la perdre ne me fait pas peur.", bon: true, remede: "Baissez la taille jusqu’à ce que la perte possible vous laisse calme\u00a0: 1\u00a0% du compte au plus (leçon «\u00a0La taille de position\u00a0»)." },
   { q: "J’ai perdu récemment et j’ai envie de me refaire.", bon: false, remede: "C’est l’état exact du revenge trading. Faites une pause, relisez votre journal, revenez plus tard ou demain." },
   { q: "Je suis fatigué, énervé ou pressé.", bon: false, remede: "La fatigue et l’énervement font faire des erreurs. Un trade attend, votre lucidité non." },
-  { q: "J’ai envie d’entrer parce que « ça part sans moi ».", bon: false, remede: "C’est le FOMO. Un train parti, on le laisse partir : attendez un setup de votre plan." },
-  { q: "Je m’ennuie et je cherche quelque chose à faire.", bon: false, remede: "L’ennui mène à l’overtrading. Pas de setup, pas de trade : fermez la plateforme." },
+  { q: "J’ai envie d’entrer parce que «\u00a0ça part sans moi\u00a0».", bon: false, remede: "C’est le FOMO. Un train parti, on le laisse partir\u00a0: attendez un setup de votre plan." },
+  { q: "Je m’ennuie et je cherche quelque chose à faire.", bon: false, remede: "L’ennui mène à l’overtrading. Pas de setup, pas de trade\u00a0: fermez la plateforme." },
 ];
 
 export function BarometreTrader() {
@@ -59,7 +59,7 @@ export function BarometreTrader() {
             style={{ left: `${pos * 100}%`, backgroundColor: "var(--cap-surface)", boxShadow: "0 0 0 3px var(--cap-ink)", transition: anime ? "left .5s cubic-bezier(.3,1.3,.5,1)" : "none" }} />
         </div>
         <div className="mt-1 flex justify-between text-[0.85rem]" style={{ color: "var(--cap-ink-3)" }}>
-          <span>Tempête : ne tradez pas</span><span>Beau temps</span>
+          <span>Tempête&nbsp;: ne tradez pas</span><span>Beau temps</span>
         </div>
       </div>
 
@@ -70,7 +70,7 @@ export function BarometreTrader() {
           <p><b style={{ color: "var(--cap-up)" }}>Vous pouvez ouvrir le graphique.</b> Suivez votre plan, et rien que lui. Si l’une de ces réponses change pendant la séance, arrêtez-vous.</p>
         ) : (
           <>
-            <p><b style={{ color: "var(--cap-down)" }}>Pas maintenant.</b> {mauvaises.length === 1 ? "Une réponse suffit à fausser vos décisions :" : `${mauvaises.length} réponses vont fausser vos décisions :`}</p>
+            <p><b style={{ color: "var(--cap-down)" }}>Pas maintenant.</b> {mauvaises.length === 1 ? "Une réponse suffit à fausser vos décisions\u00a0:" : `${mauvaises.length} réponses vont fausser vos décisions\u00a0:`}</p>
             <ul className="mt-1 list-disc space-y-1 pl-5">{mauvaises.map((i) => <li key={i}>{QUESTIONS[i].remede}</li>)}</ul>
           </>
         )}

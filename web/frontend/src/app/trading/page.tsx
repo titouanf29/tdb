@@ -16,6 +16,7 @@ import { getAssetName } from "@/lib/assetInfo";
 import { RISQUE, niveauRisque } from "@/lib/risque";
 import { useTeinte } from "@/lib/teinte";
 import { fraicheur } from "@/lib/seances";
+import { typo } from "@/lib/typo";
 import {
   ORDRE_MINIMUM, enCentimes, fraisDe, fraisParOrdre, montantMaxi, montantPourRisque, resultatNet,
 } from "@/lib/frais";
@@ -178,7 +179,7 @@ export default function TradingPage() {
         }
       } catch {
         setQuote(null);
-        setQuoteError(`« ${symbol} » est introuvable.`);
+        setQuoteError(`«\u00a0${symbol}\u00a0» est introuvable.`);
       } finally {
         setLoadingQuote(false);
       }
@@ -309,12 +310,12 @@ export default function TradingPage() {
     if (!quote || price <= 0) return setError(quoteError || "Choisissez un actif valide.");
     if (erreurStop) return setError(erreurStop);
     if (erreurObjectif) return setError(erreurObjectif);
-    if (enCentimes(totalDebite) > enCentimes(balance?.balance ?? 0)) return setError(`Solde insuffisant : avec les frais, il faut ${money(totalDebite)}.`);
+    if (enCentimes(totalDebite) > enCentimes(balance?.balance ?? 0)) return setError(`Solde insuffisant\u00a0: avec les frais, il faut ${money(totalDebite)}.`);
     if (turbo) {
       if (!devis) return setError(devisError || "Le turbo n’est pas encore calculé.");
       if (unites < 1) return setError(`Il faut au moins un titre (${moneyTitre(prixTitre)} l’unité).`);
-      if (stopSousBarriere) return setError("Ce stop est au-delà de la barrière : le turbo serait désactivé avant.");
-    } else if (amount < ORDRE_MINIMUM) return setError(`Le montant minimum est de ${ORDRE_MINIMUM} €.`);
+      if (stopSousBarriere) return setError("Ce stop est au-delà de la barrière\u00a0: le turbo serait désactivé avant.");
+    } else if (amount < ORDRE_MINIMUM) return setError(`Le montant minimum est de ${ORDRE_MINIMUM}\u00a0€.`);
 
     setError("");
     setSuccess("");
@@ -383,7 +384,7 @@ export default function TradingPage() {
         {fromAnalysis && (planSl != null || planTp != null) && (
           <div className="cap-encart !bg-[color:var(--cap-surface)]">
             <Text tone="ink">
-              Plan repris de l’analyse : {direction === "LONG" ? "achat" : "vente"}
+              Plan repris de l’analyse&nbsp;: {direction === "LONG" ? "achat" : "vente"}
               {/* Un prix passé par l'URL arrive en nombre brut : le formateur des cours le rend à la française. */}
               {planSl != null && <>, stop à <Num>{assetPrice(planSl)}</Num></>}
               {planTp != null && <>, objectif à <Num>{assetPrice(planTp)}</Num></>}.
@@ -410,7 +411,7 @@ export default function TradingPage() {
                   error={quoteError || undefined}
                   hint={
                     !quoteError && quote
-                      ? `Dernier prix : ${assetPrice(price)}, ${fraicheur(symbol)}`
+                      ? `Dernier prix\u00a0: ${assetPrice(price)}, ${typo(fraicheur(symbol))}`
                       : "AAPL, BTC-USD, MC.PA…"
                   }
                 >
@@ -544,7 +545,7 @@ export default function TradingPage() {
                     {turbo && "Des titres entiers d’un produit à barrière, comme chez Trade Republic ou Boursorama."}
                     {/* Un lecteur qui achète des actions au comptant cherchait
                         sa case : c'est celle-ci, levier ×1. */}
-                    {!turbo && leverage <= 1 && "Un achat au comptant : la somme engagée achète des titres, sans levier. Montez le levier pour un CFD."}
+                    {!turbo && leverage <= 1 && "Un achat au comptant\u00a0: la somme engagée achète des titres, sans levier. Montez le levier pour un CFD."}
                     {!turbo && leverage > 1 && "Une somme multipliée par le levier, comme un CFD. Levier ×1 pour un achat au comptant."}
                     {settings.broker !== "none" && <> {BROKER_PRESETS[settings.broker].label}</>}
                     {tarif.fixe > 0 && <>, {money(tarif.fixe)} par ordre.</>}{" "}
@@ -570,16 +571,16 @@ export default function TradingPage() {
                           aria-pressed={riskPct === r}
                           className="cap-pastille"
                         >
-                          {r.toLocaleString("fr-FR")} %
+                          {r.toLocaleString("fr-FR")}&nbsp;%
                         </button>
                       ))}
                     </div>
                     {balance && (
                       <Text size="caption" className="mt-2.5">
-                        {riskPct.toLocaleString("fr-FR")} % de {money(balance.balance)} = {money(riskBudget)}
+                        {riskPct.toLocaleString("fr-FR")}&nbsp;% de {money(balance.balance)} = {money(riskBudget)}
                         {suggested != null && !tropPetite && <>, soit une taille de {money(suggested)}</>}
-                        {tropPetite && <>. C’est trop peu pour un ordre, frais compris : le minimum est de{" "}
-                          {ORDRE_MINIMUM} €, et le risque sera plus grand que celui choisi.</>}
+                        {tropPetite && <>. C’est trop peu pour un ordre, frais compris&nbsp;: le minimum est de{" "}
+                          {ORDRE_MINIMUM}&nbsp;€, et le risque sera plus grand que celui choisi.</>}
                       </Text>
                     )}
                   </div>
@@ -665,7 +666,7 @@ export default function TradingPage() {
                   label="Risque si le stop est touché"
                   value={
                     risqueStop != null && !stopSousBarriere
-                      ? `${money(risqueStop)}${risqueStopPct != null ? `, ${fr(risqueStopPct, 1)} %` : ""}`
+                      ? `${money(risqueStop)}${risqueStopPct != null ? `, ${fr(risqueStopPct, 1)}\u00a0%` : ""}`
                       : stopSousBarriere ? "stop au-delà de la barrière" : useSL ? "non défini" : "aucun stop"
                   }
                   tone={stopSousBarriere ? "down" : riskTone}
@@ -691,7 +692,7 @@ export default function TradingPage() {
                     {settings.broker === "none"
                       ? "Sans votre courtier, le simulateur compte un coût moyen"
                       : "Chez un courtier CFD, il se paie dans l’écart entre l’achat et la vente. Le simulateur en compte un moyen"}
-                    {" "}: {fr(tarif.taux * 100, 2)} % de l’exposition.{" "}
+                    &nbsp;: {fr(tarif.taux * 100, 2)}&nbsp;% de l’exposition.{" "}
                     <Link href="/settings?section=trading" className="cap-lien">
                       {settings.broker === "none" ? "Choisir mon courtier" : "Mon courtier"}
                     </Link>
@@ -702,7 +703,7 @@ export default function TradingPage() {
               {turbo && liquidation != null && (
                 <div className="mt-4">
                   <Text size="caption">
-                    Si le cours touche la barrière, le turbo est désactivé : les{" "}
+                    Si le cours touche la barrière, le turbo est désactivé&nbsp;: les{" "}
                     {money(coutTitres)} de titres ne valent plus rien, et il n’y a
                     rien à vendre. Vous ne pouvez pas perdre plus que ce que vous avez payé.
                     {devis && devis.parite < 1 && (
@@ -728,8 +729,8 @@ export default function TradingPage() {
               {risqueStopPct != null && risqueStopPct > 5 && (
                 <div className="mt-4">
                   <Text size="caption" tone="down">
-                    Plus de 5 % du capital sur une seule position. C’est
-                    beaucoup, même en fictif : l’habitude se prend ici.
+                    Plus de 5&nbsp;% du capital sur une seule position. C’est
+                    beaucoup, même en fictif&nbsp;: l’habitude se prend ici.
                   </Text>
                 </div>
               )}
@@ -817,7 +818,7 @@ function Confirmation({ fait, ouverte, money, assetPrice, encore }: Readonly<{
               {nom !== ouverte.symbole ? ` (${ouverte.symbole})` : ""} à <Num>{assetPrice(ouverte.prix)}</Num>
               {ouverte.stop != null && <>, stop à <Num>{assetPrice(ouverte.stop)}</Num></>}
               {ouverte.objectif != null && <>, objectif à <Num>{assetPrice(ouverte.objectif)}</Num></>}.
-              {ouverte.stop == null && " Sans stop : votre compte permet d’en poser un."}
+              {ouverte.stop == null && " Sans stop\u00a0: votre compte permet d’en poser un."}
             </Text>
           )}
           <div className="mt-5 flex flex-wrap gap-2.5">

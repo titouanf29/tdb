@@ -13,10 +13,10 @@ import { Bouton, Choix, Chiffre, Curseur, Lien, Verdict, dollars, nb, useCalme, 
 
 type Moment = "actif" | "nuit" | "lundi" | "annonce";
 const MOMENTS: Record<Moment, { t: string; base: number; jeu: number; texte: string }> = {
-  actif: { t: "Londres et New York", base: 1, jeu: 0, texte: "Londres et New York sont ouverts ensemble : beaucoup d’acheteurs et de vendeurs, le spread est serré." },
-  nuit: { t: "La nuit", base: 3, jeu: 1, texte: "La nuit en Europe, peu de monde échange l’euro-dollar : l’écart s’élargit." },
-  lundi: { t: "Ouverture du lundi", base: 5, jeu: 2, texte: "Le marché rouvre après le week-end : les premiers échanges sont rares, et le spread large." },
-  annonce: { t: "Pendant une annonce", base: 8, jeu: 7, texte: "Une annonce forte tombe : les teneurs de marché se protègent, le spread saute d’un instant à l’autre." },
+  actif: { t: "Londres et New York", base: 1, jeu: 0, texte: "Londres et New York sont ouverts ensemble\u00a0: beaucoup d’acheteurs et de vendeurs, le spread est serré." },
+  nuit: { t: "La nuit", base: 3, jeu: 1, texte: "La nuit en Europe, peu de monde échange l’euro-dollar\u00a0: l’écart s’élargit." },
+  lundi: { t: "Ouverture du lundi", base: 5, jeu: 2, texte: "Le marché rouvre après le week-end\u00a0: les premiers échanges sont rares, et le spread large." },
+  annonce: { t: "Pendant une annonce", base: 8, jeu: 7, texte: "Une annonce forte tombe\u00a0: les teneurs de marché se protègent, le spread saute d’un instant à l’autre." },
 };
 
 const px = (p: number) => nb(1.1 + p / 10000, 4);
@@ -76,10 +76,10 @@ export function SpreadVivant() {
       </div>
 
       <div className="mt-5">
-        <Curseur label="Combien de trades par jour ?" min={1} max={50} step={1} valeur={trades} onChange={setTrades} affiche={`${nb(trades)} trade${trades > 1 ? "s" : ""}`} />
+        <Curseur label="Combien de trades par jour&nbsp;?" min={1} max={50} step={1} valeur={trades} onChange={setTrades} affiche={`${nb(trades)} trade${trades > 1 ? "s" : ""}`} />
         <Verdict couleur={parJour * 20 >= 200 ? "var(--cap-down)" : undefined}>
           Avec ce spread, {nb(trades)} trade{trades > 1 ? "s" : ""} par jour coûtent <b>{dollars(parJour)}</b> par jour, soit <b>{dollars(parJour * 20)}</b> sur un mois de 20 jours de bourse
-          {parJour * 20 >= 200 ? <>, déjà {nb((parJour * 20) / 20)} % d’un compte de 2 000 $, avant le moindre gain.</> : "."}
+          {parJour * 20 >= 200 ? <>, déjà {nb((parJour * 20) / 20)}&nbsp;% d’un compte de 2&nbsp;000 $, avant le moindre gain.</> : "."}
         </Verdict>
       </div>
     </div>
@@ -136,13 +136,13 @@ export function PiegeShort() {
           <line x1={G} x2={w - D} y1={y(ENTREE)} y2={y(ENTREE)} stroke="var(--cap-line-strong)" />
           <text x={w - D + 6} y={y(STOP) + 4} fontSize="11.5" fill="var(--cap-ink-3)">1,1020</text>
           <text x={w - D + 6} y={y(ENTREE) + 4} fontSize="11.5" fill="var(--cap-ink-3)">1,1000</text>
-          <path d={chemin(ASK)} fill="none" stroke="var(--cap-ocean)" strokeWidth="1.8" strokeDasharray="4 3" />
+          <path d={chemin(ASK)} fill="none" stroke="var(--cap-bleu)" strokeWidth="1.8" strokeDasharray="4 3" />
           <path d={chemin(BID)} fill="none" stroke="var(--cap-ink)" strokeWidth="2.2" strokeLinejoin="round" />
           {vu >= I0 && <path d={`M${x(I0)},${y(BID[I0]) - 6} l6,-10 h-12 z`} fill="var(--cap-down)" />}
           {vu >= I0 && <text x={x(I0)} y={y(BID[I0]) - 22} textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--cap-down)" stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">Vente</text>}
           {touche && <circle cx={x(sortie)} cy={y(STOP)} r="6" fill="var(--cap-down)" stroke="var(--cap-surface)" strokeWidth="2" />}
           <text x={x(Math.min(vu, N - 1)) - 4} y={y(BID[Math.min(vu, N - 1)]) + 18} textAnchor="end" fontSize="12" fontWeight="700" fill="var(--cap-ink)" stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">bid (le graphique)</text>
-          <text x={x(Math.min(vu, N - 1)) - 4} y={y(ASK[Math.min(vu, N - 1)]) - 8} textAnchor="end" fontSize="12" fontWeight="700" fill="var(--cap-ocean)" stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">ask</text>
+          <text x={x(Math.min(vu, N - 1)) - 4} y={y(ASK[Math.min(vu, N - 1)]) - 8} textAnchor="end" fontSize="12" fontWeight="700" fill="var(--cap-bleu)" stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">ask</text>
         </svg>
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
@@ -154,8 +154,8 @@ export function PiegeShort() {
       </div>
       <Verdict couleur={sortie >= 0 ? "var(--cap-down)" : "var(--cap-up)"}>
         {sortie >= 0
-          ? <>Le graphique n’est jamais monté au-dessus de <b>{px(maxBid)}</b>, à {nb(STOP - maxBid)} pips de votre stop. Mais l’ask a touché <b>1,1020</b> : votre short a été racheté, avec <b>20 pips de perte</b>. En regardant le graphique, vous ne comprendriez pas pourquoi.</>
-          : <>Avec un spread de {nb(ecart)} pip{ecart > 1 ? "s" : ""}, l’ask monte à {px(Math.max(...ASK.slice(I0)))} : le stop tient. Élargissez le spread pour voir ce qui se passe un vrai jour d’annonce.</>}
+          ? <>Le graphique n’est jamais monté au-dessus de <b>{px(maxBid)}</b>, à {nb(STOP - maxBid)} pips de votre stop. Mais l’ask a touché <b>1,1020</b>&nbsp;: votre short a été racheté, avec <b>20 pips de perte</b>. En regardant le graphique, vous ne comprendriez pas pourquoi.</>
+          : <>Avec un spread de {nb(ecart)} pip{ecart > 1 ? "s" : ""}, l’ask monte à {px(Math.max(...ASK.slice(I0)))}&nbsp;: le stop tient. Élargissez le spread pour voir ce qui se passe un vrai jour d’annonce.</>}
       </Verdict>
     </div>
   );

@@ -143,7 +143,7 @@ export function BougieQuiSeForme({ avant, niveau, scenarios, action = "Acheter m
       <RetourSignal className="mt-2">
         {!fini
           ? acte
-            ? `C’est fait : vous avez agi à ${ecr(acte.prix)}, avec encore ${Math.round(minutes * (1 - acte.t / nPas))} minutes avant la clôture. Voyons la fin.`
+            ? `C’est fait\u00a0: vous avez agi à ${ecr(acte.prix)}, avec encore ${Math.round(minutes * (1 - acte.t / nPas))} minutes avant la clôture. Voyons la fin.`
             : t === 0
               ? "Lancez la bougie. Vous pouvez agir à tout moment, ou attendre qu’elle soit fermée."
               : `Le prix est à ${ecr(c)}, le plus haut à ${ecr(h)}. La bougie n’est pas encore fermée.`

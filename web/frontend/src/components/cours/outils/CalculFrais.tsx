@@ -42,14 +42,14 @@ export function CalculFrais() {
         <div>
           <Curseur label="Taille" valeur={taille} texte={lots(taille)} min={0.01} max={1} pas={0.01} onChange={(v) => setTaille(Math.round(v * 100) / 100)} />
           <Curseur label="Spread" valeur={spread} texte={`${nb(spread, 1)} pip`} min={0} max={3} pas={0.1} onChange={(v) => setSpread(Math.round(v * 10) / 10)}
-            aide="Payé une fois, à l’entrée (leçon « Le spread »)." />
+            aide="Payé une fois, à l’entrée (leçon «&nbsp;Le spread&nbsp;»)." />
           <Curseur label="Commission, par lot" valeur={commission} texte={`${nb(commission, 1)} $`} min={0} max={10} pas={0.5} onChange={setCommission}
-            aide={`La moitié en entrant, la moitié en sortant : ${usd(commission * taille / 2, 2)} puis ${usd(commission * taille / 2, 2)} sur ${lots(taille)}.`} />
+            aide={`La moitié en entrant, la moitié en sortant\u00a0: ${usd(commission * taille / 2, 2)} puis ${usd(commission * taille / 2, 2)} sur ${lots(taille)}.`} />
         </div>
         <div>
           <Choix label="Le sens du trade" valeur={sens} onChange={setSens} options={[{ v: "achat", texte: "Achat" }, { v: "vente", texte: "Vente" }]} />
           <p className="mb-2 text-[0.88rem] leading-snug" style={{ color: "var(--cap-ink-3)" }}>
-            Swap d’exemple : {sens === "achat" ? `l’achat paie ${usd(8)}` : `la vente reçoit ${usd(1.5, 2)}`} par lot et par nuit, soit {usd(Math.abs(swapNuit), 2)} sur {lots(taille)}. Votre plateforme affiche les vrais, ils changent.
+            Swap d’exemple&nbsp;: {sens === "achat" ? `l’achat paie ${usd(8)}` : `la vente reçoit ${usd(1.5, 2)}`} par lot et par nuit, soit {usd(Math.abs(swapNuit), 2)} sur {lots(taille)}. Votre plateforme affiche les vrais, ils changent.
           </p>
           <Choix label="Ouverture" valeur={ouvre} onChange={choisirOuvre} options={COURT.map((t, j) => ({ v: j, texte: t }))} />
           <Choix label="Fermeture" valeur={ferme} onChange={choisirFerme} options={COURT.map((t, j) => ({ v: j, texte: t }))} />
@@ -57,7 +57,7 @@ export function CalculFrais() {
       </div>
 
       {/* La semaine : les nuits payées entre l’ouverture et la fermeture */}
-      <div className="mt-4" role="img" aria-label={`${JOURS[ouvre]} à ${JOURS[ferme]} : ${nuits.length} nuit${nuits.length > 1 ? "s" : ""} passée${nuits.length > 1 ? "s" : ""}, ${nbNuits} nuit${nbNuits > 1 ? "s" : ""} de swap`}>
+      <div className="mt-4" role="img" aria-label={`${JOURS[ouvre]} à ${JOURS[ferme]}\u00a0: ${nuits.length} nuit${nuits.length > 1 ? "s" : ""} passée${nuits.length > 1 ? "s" : ""}, ${nbNuits} nuit${nbNuits > 1 ? "s" : ""} de swap`}>
         <div className="grid grid-cols-5 gap-1">
           {COURT.map((t, j) => {
             const dedans = j >= ouvre && j <= ferme;
@@ -81,7 +81,7 @@ export function CalculFrais() {
           })}
         </div>
         <p className="mt-1 text-[0.85rem]" style={{ color: "var(--cap-ink-3)" }}>
-          Le swap tombe vers 23 h, chaque soir où la position est encore ouverte. Le mercredi, il compte trois fois : le week-end est payé ce jour-là.
+          Le swap tombe vers 23&nbsp;h, chaque soir où la position est encore ouverte. Le mercredi, il compte trois fois&nbsp;: le week-end est payé ce jour-là.
         </p>
       </div>
 
@@ -94,15 +94,15 @@ export function CalculFrais() {
           <Ligne label="Frais en tout" fort valeur={total >= 0 ? usd(total, 2) : `gain de ${usd(-total, 2)}`} />
         </Lignes>
         <div>
-          <p className="text-[0.9rem]" style={{ color: "var(--cap-ink-2)" }}>Comparés au risque du trade (stop à 20 pips : {usd(risque, 2)})</p>
+          <p className="text-[0.9rem]" style={{ color: "var(--cap-ink-2)" }}>Comparés au risque du trade (stop à 20 pips&nbsp;: {usd(risque, 2)})</p>
           <div className="mt-2 h-4 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--cap-surface-2)" }}
             role="img" aria-label={`Les frais font ${pct(Math.max(0, part), 0)} du risque`}>
             <div className="h-full rounded-full" style={{ width: `${Math.min(100, Math.max(0, part))}%`, backgroundColor: "var(--cap-ambre)", transition: calme ? undefined : "width .35s ease" }} />
           </div>
           <Verdict ton={part >= 20 ? "mal" : "neutre"}>
             {total <= 0
-              ? `Ici, le swap reçu couvre les autres frais. C’est l’exception : le sens qui reçoit change avec les taux, et un swap positif reste petit.`
-              : `${usd(total, 2)} de frais, soit ${pct(part, part < 10 ? 1 : 0)} de votre risque${part >= 24 && part <= 26 ? " : un quart" : ""}. ${swap > 0.004 ? "Ici, le swap reçu compense une partie des frais. C’est l’exception : le sens qui reçoit change avec les taux, et ce qu’il reçoit reste petit." : nbNuits >= 3 ? "Ce sont surtout les nuits qui coûtent : comptez-les avant un trade de plusieurs jours." : nbNuits === 0 ? "Sans nuit, le trade ne paie que le spread et la commission." : "Chaque nuit de plus ajoute son swap."}`}
+              ? `Ici, le swap reçu couvre les autres frais. C’est l’exception\u00a0: le sens qui reçoit change avec les taux, et un swap positif reste petit.`
+              : `${usd(total, 2)} de frais, soit ${pct(part, part < 10 ? 1 : 0)} de votre risque${part >= 24 && part <= 26 ? "\u00a0: un quart" : ""}. ${swap > 0.004 ? "Ici, le swap reçu compense une partie des frais. C’est l’exception\u00a0: le sens qui reçoit change avec les taux, et ce qu’il reçoit reste petit." : nbNuits >= 3 ? "Ce sont surtout les nuits qui coûtent\u00a0: comptez-les avant un trade de plusieurs jours." : nbNuits === 0 ? "Sans nuit, le trade ne paie que le spread et la commission." : "Chaque nuit de plus ajoute son swap."}`}
           </Verdict>
         </div>
       </div>

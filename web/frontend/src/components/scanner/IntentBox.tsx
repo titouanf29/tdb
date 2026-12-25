@@ -123,7 +123,7 @@ export function IntentBox({
             <div className="pt-3">
               {lu.recognised ? (
                 <>
-                  <Text size="small">Voici ce que je comprends :</Text>
+                  <Text size="small">Voici ce que je comprends&nbsp;:</Text>
                   <ul className="mt-1.5 space-y-1">
                     {lu.understood.map((u, i) => (
                       <motion.li
@@ -149,8 +149,8 @@ export function IntentBox({
               ) : (
                 <Text size="small">
                   Je n’ai rien reconnu dans cette phrase. Précisez une durée
-                  (« sur 3 semaines »), un sens (« à l’achat », « à la vente ») ou une zone
-                  (« Europe », « crypto »), ou réglez directement ci-dessous.
+                  («&nbsp;sur 3 semaines&nbsp;»), un sens («&nbsp;à l’achat&nbsp;», «&nbsp;à la vente&nbsp;») ou une zone
+                  («&nbsp;Europe&nbsp;», «&nbsp;crypto&nbsp;»), ou réglez directement ci-dessous.
                 </Text>
               )}
             </div>

@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!f) return { title: "Leçon introuvable", robots: { index: false } };
   const p = place(f.numero);
   // Le gabarit du site ajoute « · CaptenTDB » : le titre ne le répète pas.
-  const titre = `${f.titre} : leçon de bourse gratuite`;
+  const titre = `${f.titre}\u00a0: leçon de bourse gratuite`;
   return {
     title: titre,
     description: f.resume,

@@ -38,40 +38,40 @@ const LIGNES: {
   unite?: (v: number) => string;
 }[] = [
   { nom: "Scans du marché", lire: (l) => l.scanner_scans_per_day, unite: (v) => `${v} par jour` },
-  { nom: "Questions à l’assistant", lire: (l) => l.ai_messages_per_day, unite: (v) => `${v} par jour` },
+  { nom: "Questions à Nord", lire: (l) => l.ai_messages_per_day, unite: (v) => `${v} par jour` },
   { nom: "Positions ouvertes en même temps", lire: (l) => l.max_positions },
   { nom: "Actifs suivis", lire: (l) => l.max_favorites },
 ];
 
-const euros = (c: number) => (c % 100 === 0 ? `${c / 100} €` : `${(c / 100).toFixed(2).replace(".", ",")} €`);
+const euros = (c: number) => (c % 100 === 0 ? `${c / 100}\u00a0€` : `${(c / 100).toFixed(2).replace(".", ",")}\u00a0€`);
 const jour = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "";
 
 const QUESTIONS_ABONNEMENT: { q: string; r: React.ReactNode }[] = [
   {
-    q: "Comment résilier ?",
-    r: "Ici même : « Résilier mon abonnement », puis « Confirmer ». L’accès reste ouvert jusqu’à la fin du mois déjà payé, et plus rien n’est prélevé ensuite. Vous pouvez changer d’avis jusqu’à cette date.",
+    q: "Comment résilier\u00a0?",
+    r: "Ici même\u00a0: «\u00a0Résilier mon abonnement\u00a0», puis «\u00a0Confirmer\u00a0». L’accès reste ouvert jusqu’à la fin du mois déjà payé, et plus rien n’est prélevé ensuite. Vous pouvez changer d’avis jusqu’à cette date.",
   },
   {
-    q: "Et si je change d’avis juste après avoir payé ?",
-    r: "Pendant 14 jours après la souscription, « Me rétracter » arrête l’abonnement et vous rembourse en entier, sans justification.",
+    q: "Et si je change d’avis juste après avoir payé\u00a0?",
+    r: "Pendant 14 jours après la souscription, «\u00a0Me rétracter\u00a0» arrête l’abonnement et vous rembourse en entier, sans justification.",
   },
   {
-    q: "Où sont mes factures ?",
-    r: "Dans « Gérer le paiement et les factures » : c’est le portail de Stripe, notre prestataire de paiement. Vous y changez aussi de carte. CaptenTDB ne voit jamais votre numéro de carte.",
+    q: "Où sont mes factures\u00a0?",
+    r: "Dans «\u00a0Gérer le paiement et les factures\u00a0»\u00a0: c’est le portail de Stripe, notre prestataire de paiement. Vous y changez aussi de carte. CaptenTDB ne voit jamais votre numéro de carte.",
   },
 ];
 
 const QUESTIONS: { q: string; r: React.ReactNode }[] = [
   {
-    q: "L’argent du compte d’entraînement est-il réel ?",
-    r: "Non. CaptenTDB est un simulateur : le solde, les positions et les résultats sont fictifs. Rien de ce qui se passe ici ne touche un compte bancaire ou un compte-titres.",
+    q: "L’argent du compte d’entraînement est-il réel\u00a0?",
+    r: "Non. CaptenTDB est un simulateur\u00a0: le solde, les positions et les résultats sont fictifs. Rien de ce qui se passe ici ne touche un compte bancaire ou un compte-titres.",
   },
   {
-    q: "Les analyses sont-elles des conseils en investissement ?",
+    q: "Les analyses sont-elles des conseils en investissement\u00a0?",
     r: (
       <>
-        Non, et ce n’est pas une précaution de style : CaptenTDB n’est pas un
+        Non, et ce n’est pas une précaution de style&nbsp;: CaptenTDB n’est pas un
         prestataire de services d’investissement et n’est agréé par aucun
         régulateur. Tout ce que le site produit est éducatif. Le détail est dans les{" "}
         <Link href="/mentions-legales" className="cap-lien">
@@ -81,11 +81,11 @@ const QUESTIONS: { q: string; r: React.ReactNode }[] = [
     ),
   },
   {
-    q: "Que se passe-t-il si je dépasse une limite ?",
-    r: "Rien ne se casse : l’action est refusée avec un message qui dit laquelle, et le compteur repart le lendemain pour ce qui se compte par jour.",
+    q: "Que se passe-t-il si je dépasse une limite\u00a0?",
+    r: "Rien ne se casse\u00a0: l’action est refusée avec un message qui dit laquelle, et le compteur repart le lendemain pour ce qui se compte par jour.",
   },
   {
-    q: "Mes données sont-elles revendues ?",
+    q: "Mes données sont-elles revendues\u00a0?",
     r: (
       <>
         Non. Aucun traceur publicitaire, aucun outil de mesure d’audience, aucune
@@ -148,7 +148,7 @@ function PremiumContenu() {
 
   return (
     <div className="flex flex-col gap-8">
-      <Bande titre="Premium" sous="Un niveau d’accès, pas un autre produit : les mêmes écrans, les mêmes calculs, des limites plus larges." />
+      <Bande titre="Premium" sous="Un niveau d’accès, pas un autre produit&nbsp;: les mêmes écrans, les mêmes calculs, des limites plus larges." />
 
       {bienvenue && (
         <Reveal>
@@ -180,7 +180,7 @@ function PremiumContenu() {
               <div>
                 <Text size="small" tone="ink">
                   {statut.is_admin
-                    ? "Votre compte est administrateur : tous les accès Premium sont ouverts."
+                    ? "Votre compte est administrateur\u00a0: tous les accès Premium sont ouverts."
                     : "Votre compte dispose de l’accès Premium."}
                 </Text>
                 <Text size="caption" className="mt-1">Les limites ci-dessous ne s’appliquent donc pas à vous.</Text>
@@ -190,9 +190,8 @@ function PremiumContenu() {
         ) : peutPayer && offre ? (
           <Offre prixCentimes={offre.prix_centimes} essai={!ouverte} />
         ) : (
-          <Panel>
-            <Text size="small" tone="ink">L’abonnement n’est pas ouvert</Text>
-            <Text size="small" className="mt-1.5">{PHRASE_OFFRE_FERMEE}</Text>
+          <Panel title="L’abonnement n’est pas ouvert">
+            <Text size="small">{PHRASE_OFFRE_FERMEE}</Text>
           </Panel>
         )}
       </Reveal>
@@ -203,7 +202,7 @@ function PremiumContenu() {
           hint={
             comparer
               ? "Les chiffres sont lus sur le serveur qui les fait respecter, pas recopiés ici."
-              : "Tant que l’abonnement n’est pas ouvert, ces limites ne s’appliquent à personne : tous les comptes ont l’accès complet."
+              : "Tant que l’abonnement n’est pas ouvert, ces limites ne s’appliquent à personne\u00a0: tous les comptes ont l’accès complet."
           }
         >
           {charge ? (
@@ -274,7 +273,7 @@ function Offre({ prixCentimes, essai }: { prixCentimes: number; essai: boolean }
     <Panel>
       {essai && (
         <p className="cap-encart mb-4">
-          Mode test Stripe, visible par les administrateurs seulement. Aucun paiement réel : utilisez la carte
+          Mode test Stripe, visible par les administrateurs seulement. Aucun paiement réel&nbsp;: utilisez la carte
           4242 4242 4242 4242, une date future et n’importe quel code.
         </p>
       )}
@@ -300,7 +299,7 @@ function Offre({ prixCentimes, essai }: { prixCentimes: number; essai: boolean }
       </Checkbox>
       <div className="mt-4 flex flex-wrap items-center gap-4">
         <Button size="lg" onClick={souscrire} disabled={!cgv || occupe}>
-          {occupe ? "Ouverture du paiement…" : `Commande avec obligation de paiement : ${prix} par mois`}
+          {occupe ? "Ouverture du paiement…" : `Commande avec obligation de paiement\u00a0: ${prix} par mois`}
         </Button>
         <Text size="caption" as="span">Paiement sécurisé par Stripe. Votre carte n’est jamais vue par CaptenTDB.</Text>
       </div>
@@ -356,7 +355,7 @@ function GestionAbonnement({ statut, relire }: { statut: PremiumStatus; relire: 
           <Button variant="secondary" size="md" onClick={portail} disabled={occupe}>Gérer le paiement et les factures</Button>
         )}
         {abo.statut === "annulation_programmee" ? (
-          <Button size="md" onClick={() => agir(premiumAPI.reprendre, "Votre abonnement continue : la résiliation est annulée.")} disabled={occupe}>
+          <Button size="md" onClick={() => agir(premiumAPI.reprendre, "Votre abonnement continue\u00a0: la résiliation est annulée.")} disabled={occupe}>
             Garder mon abonnement
           </Button>
         ) : (
@@ -371,14 +370,14 @@ function GestionAbonnement({ statut, relire }: { statut: PremiumStatus; relire: 
         <div className="cap-encart mt-4">
           <Text size="small" tone="ink">
             {confirmer === "resilier"
-              ? `Résilier ? Vous gardez l’accès jusqu’au ${jour(abo.fin_periode) || "terme du mois payé"}, puis plus rien n’est prélevé. Vous pourrez revenir sur votre décision d’ici là.`
-              : "Se rétracter ? L’abonnement s’arrête tout de suite et vous êtes remboursé en entier, sur la carte utilisée (quelques jours selon la banque)."}
+              ? `Résilier\u00a0? Vous gardez l’accès jusqu’au ${jour(abo.fin_periode) || "terme du mois payé"}, puis plus rien n’est prélevé. Vous pourrez revenir sur votre décision d’ici là.`
+              : "Se rétracter\u00a0? L’abonnement s’arrête tout de suite et vous êtes remboursé en entier, sur la carte utilisée (quelques jours selon la banque)."}
           </Text>
           <div className="mt-3 flex flex-wrap gap-2.5">
             <Button size="md" disabled={occupe}
               onClick={() => confirmer === "resilier"
-                ? agir(premiumAPI.resilier, "C’est noté : votre abonnement s’arrêtera à la fin du mois payé.")
-                : agir(premiumAPI.retractation, "Rétractation enregistrée : le remboursement est lancé.")}>
+                ? agir(premiumAPI.resilier, "C’est noté\u00a0: votre abonnement s’arrêtera à la fin du mois payé.")
+                : agir(premiumAPI.retractation, "Rétractation enregistrée\u00a0: le remboursement est lancé.")}>
               {occupe ? "…" : confirmer === "resilier" ? "Confirmer la résiliation" : "Confirmer la rétractation"}
             </Button>
             <Button variant="secondary" size="md" onClick={() => setConfirmer(null)} disabled={occupe}>Annuler</Button>

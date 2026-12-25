@@ -8,7 +8,7 @@ export function jours(iso: string, maintenant: number = Date.now()): number {
 
 export function ilYA(iso: string, maintenant: number = Date.now()): string {
   const j = jours(iso, maintenant);
-  if (j <= 0) return "aujourd'hui";
+  if (j <= 0) return "aujourd’hui";
   if (j === 1) return "hier";
   if (j < 14) return `il y a ${j} jours`;
   return `le ${new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`;
@@ -17,7 +17,7 @@ export function ilYA(iso: string, maintenant: number = Date.now()): string {
 /** « d'hier », « d'il y a 3 jours », « du 12 octobre » : après « votre lecture ». */
 export function deQuand(iso: string, maintenant: number = Date.now()): string {
   const j = jours(iso, maintenant);
-  if (j <= 1) return "d'hier";
-  if (j < 14) return `d'il y a ${j} jours`;
+  if (j <= 1) return "d’hier";
+  if (j < 14) return `d’il y a ${j} jours`;
   return `du ${new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`;
 }

@@ -9,10 +9,10 @@ import { ChoixInd, LectureInd, RecommencerInd } from "./ElementsIndicateurs";
  * taille : 0,01 lot.
  */
 const QUESTIONS = [
-  { q: "J’ai un plan de trading écrit (leçon « Le plan de trading »).", bon: true, pourquoi: "Sans plan écrit, il n’y a rien à suivre, donc rien à vérifier." },
-  { q: "Je l’ai suivi sur chaque position, sans exception, depuis plusieurs semaines.", bon: true, pourquoi: "Suivre son plan quand c’est facile ne prouve rien : il faut des semaines, pertes comprises." },
+  { q: "J’ai un plan de trading écrit (leçon «\u00a0Le plan de trading\u00a0»).", bon: true, pourquoi: "Sans plan écrit, il n’y a rien à suivre, donc rien à vérifier." },
+  { q: "Je l’ai suivi sur chaque position, sans exception, depuis plusieurs semaines.", bon: true, pourquoi: "Suivre son plan quand c’est facile ne prouve rien\u00a0: il faut des semaines, pertes comprises." },
   { q: "Chaque position est dans mon journal, et je le relis chaque semaine.", bon: true, pourquoi: "Le journal est la seule preuve que vous suivez vraiment votre plan." },
-  { q: "Je passe un ordre, je pose un stop et je calcule ma taille sans hésiter.", bon: true, pourquoi: "En réel, une erreur de bouton coûte de l’argent : la plateforme doit être une habitude." },
+  { q: "Je passe un ordre, je pose un stop et je calcule ma taille sans hésiter.", bon: true, pourquoi: "En réel, une erreur de bouton coûte de l’argent\u00a0: la plateforme doit être une habitude." },
   { q: "J’ai envie de passer au réel parce que je viens de faire un très bon trade.", bon: false, pourquoi: "Un bon trade est souvent de la chance. C’est la régularité qui compte, pas un coup." },
   { q: "L’argent que je mettrais, je peux me permettre de le perdre.", bon: true, pourquoi: "La plupart des particuliers perdent de l’argent sur les CFD. N’y mettez jamais l’argent du loyer." },
 ];
@@ -37,10 +37,10 @@ export function PretPourLeReel() {
       </ol>
       <div className="mt-4">
         <LectureInd ton={!fini ? "neutre" : ratees.length ? "faux" : "juste"}>
-          {!fini && <p>Répondez aux six questions, honnêtement : personne ne voit vos réponses.</p>}
+          {!fini && <p>Répondez aux six questions, honnêtement&nbsp;: personne ne voit vos réponses.</p>}
           {fini && ratees.length > 0 && (
             <>
-              <p><b style={{ color: "var(--cap-ink)" }}>Pas encore.</b> Restez en démo, ce n’est pas du temps perdu : c’est là que vos erreurs ne coûtent rien.</p>
+              <p><b style={{ color: "var(--cap-ink)" }}>Pas encore.</b> Restez en démo, ce n’est pas du temps perdu&nbsp;: c’est là que vos erreurs ne coûtent rien.</p>
               <ul className="mt-1.5 list-disc space-y-1 pl-5">
                 {ratees.map((i) => <li key={i}>{QUESTIONS[i].pourquoi}</li>)}
               </ul>
@@ -48,8 +48,8 @@ export function PretPourLeReel() {
           )}
           {fini && ratees.length === 0 && (
             <p>
-              <b style={{ color: "var(--cap-ink)" }}>Vous pouvez essayer le réel, en commençant petit.</b> Par exemple 0,01 lot : avec un stop de 20 pips sur l’euro-dollar, 2 $ de risque,
-              soit 0,1 % d’un compte de 2 000 $. Jamais plus de 1 %. Gardez le même plan et le même journal : seules les émotions changent, et rien n’est garanti.
+              <b style={{ color: "var(--cap-ink)" }}>Vous pouvez essayer le réel, en commençant petit.</b> Par exemple 0,01 lot&nbsp;: avec un stop de 20 pips sur l’euro-dollar, 2 $ de risque,
+              soit 0,1&nbsp;% d’un compte de 2&nbsp;000 $. Jamais plus de 1&nbsp;%. Gardez le même plan et le même journal&nbsp;: seules les émotions changent, et rien n’est garanti.
             </p>
           )}
         </LectureInd>

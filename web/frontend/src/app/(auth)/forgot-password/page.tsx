@@ -24,11 +24,11 @@ export default function ForgotPasswordPage() {
     e.preventDefault();
     setErreur("");
     if (!email.trim()) {
-      setErreur("Indiquez l'adresse e-mail de votre compte.");
+      setErreur("Indiquez l’adresse e-mail de votre compte.");
       return;
     }
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
-      setErreur("Cette adresse e-mail n'est pas valide (exemple : vous@exemple.com).");
+      setErreur("Cette adresse e-mail n’est pas valide (exemple\u00a0: vous@exemple.com).");
       return;
     }
     setEnvoi(true);
@@ -36,19 +36,19 @@ export default function ForgotPasswordPage() {
       const r = await passwordResetAPI.request(email.trim());
       setMessage(r.message);
     } catch (err) {
-      setErreur(err instanceof Error ? err.message : "La demande n'a pas pu partir. Réessayez.");
+      setErreur(err instanceof Error ? err.message : "La demande n’a pas pu partir. Réessayez.");
     } finally {
       setEnvoi(false);
     }
   };
 
   return (
-    <AuthScreen titre={message ? "Regardez vos e-mails." : "Mot de passe oublié ?"} humeur={message ? "fete" : "content"}>
+    <AuthScreen titre={message ? "Regardez vos e-mails." : "Mot de passe oublié\u00a0?"} humeur={message ? "fete" : "content"}>
       {message ? (
         <>
           <p className="mt-3 text-[1.0625rem]" role="status">{message}</p>
           <p className="mt-4">
-            Rien reçu après quelques minutes ? Regardez dans les indésirables, ou vérifiez l’adresse : <b className="break-words">{email.trim()}</b>.
+            Rien reçu après quelques minutes&nbsp;? Regardez dans les indésirables, ou vérifiez l’adresse&nbsp;: <b className="break-words">{email.trim()}</b>.
           </p>
           <Button variant="secondary" className="mt-5 w-full" onClick={() => setMessage(null)}>Corriger l’adresse</Button>
         </>

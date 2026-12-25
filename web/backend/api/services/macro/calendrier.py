@@ -300,6 +300,20 @@ async def _forexfactory() -> None:
             logger.warning("macro : ligne non enregistrée (%s)", exc)
 
 
+async def statistiques_jusqu_au() -> str | None:
+    """Le dernier jour dont on connaît les statistiques (« 2026-12-26 »), ou None si l'on n'a encore rien lu.
+
+    ForexFactory publie sa semaine, du dimanche au samedi à New York, dans la nuit de samedi à dimanche. Passé ce
+    samedi, une liste vide ne veut pas dire « rien de prévu » : elle veut dire « pas encore publié ».
+    """
+    lignes = await execute_query("SELECT MAX(quand) AS dernier FROM macro_calendar WHERE source = ?", ("ForexFactory",))
+    dernier = _a_dt(lignes[0]["dernier"]) if lignes else None
+    if dernier is None:
+        return None
+    jour = dernier.astimezone(NEW_YORK).date()
+    return (jour + timedelta(days=(5 - jour.weekday()) % 7)).isoformat()
+
+
 async def rafraichir() -> None:
     """Relit les trois sources si elles sont périmées. Ne lève jamais."""
     try:

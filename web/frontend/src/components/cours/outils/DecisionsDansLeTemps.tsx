@@ -82,9 +82,9 @@ export function DecisionsDansLeTemps({ bougies, decor, etapes, bilan }: {
       </FonduLire>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <RetourLire ton={r == null ? null : r === e.bonne ? "juste" : "faux"}>
-          {r == null ? "Décidez avec ce que vous voyez : la suite du graphique est cachée." : (
+          {r == null ? "Décidez avec ce que vous voyez\u00a0: la suite du graphique est cachée." : (
             <>
-              <b>{r === e.bonne ? "Bonne décision." : `Plutôt : ${e.options.find((o) => o.v === e.bonne)?.texte.toLowerCase()}.`}</b>{" "}
+              <b>{r === e.bonne ? "Bonne décision." : `Plutôt\u00a0: ${e.options.find((o) => o.v === e.bonne)?.texte.toLowerCase()}.`}</b>{" "}
               <span style={{ color: "var(--cap-ink-2)" }} dangerouslySetInnerHTML={{ __html: e.expliquer }} />
               {fini && <span style={{ color: "var(--cap-ink)" }}> {score} sur {etapes.length}. {bilan}</span>}
             </>

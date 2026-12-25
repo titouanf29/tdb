@@ -145,7 +145,7 @@ async def agenda(
         v["vos_actifs"] = concernes
         out.append(v)
     return {"evenements": out, "mes_actifs": mes, "devises": sorted(devises) if not toutes else None,
-            "maintenant": maintenant.isoformat()}
+            "maintenant": maintenant.isoformat(), "statistiques_jusqu_au": await calendrier.statistiques_jusqu_au()}
 
 
 @router.get("/evenement/{ev_id}")

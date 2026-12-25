@@ -74,7 +74,7 @@ export function PourVous({
             label="Vous risquez"
             valeur={devise(taille.risque_eur)}
             appoint={taille.risque_pct != null
-              ? `${taille.risque_pct.toLocaleString("fr-FR")} % de la mise`
+              ? `${taille.risque_pct.toLocaleString("fr-FR")}\u00a0% de la mise`
               : undefined}
             tone="down"
           />
@@ -83,7 +83,7 @@ export function PourVous({
               label="Vous visez"
               valeur={devise(taille.gain_eur)}
               appoint={taille.gain_pct != null
-                ? `${taille.gain_pct.toLocaleString("fr-FR")} % de la mise`
+                ? `${taille.gain_pct.toLocaleString("fr-FR")}\u00a0% de la mise`
                 : undefined}
               tone="up"
             />

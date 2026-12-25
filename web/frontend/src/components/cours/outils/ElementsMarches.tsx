@@ -132,11 +132,11 @@ export function Pas({ label, valeur, affiche, onMoins, onPlus, moinsOff, plusOff
     <div>
       <p className="font-semibold" style={{ color: "var(--cap-ink-3)" }}>{label}</p>
       <div className="flex items-center gap-1">
-        <button type="button" className={btn} onClick={onMoins} disabled={moinsOff} aria-label={`${label} : moins`}
+        <button type="button" className={btn} onClick={onMoins} disabled={moinsOff} aria-label={`${label}\u00a0: moins`}
           style={{ boxShadow: "inset 0 0 0 1px var(--cap-line-strong)", color: "var(--cap-ink)" }}>−</button>
         <output className="min-w-[6.5rem] px-2 text-center text-[1.25rem] font-semibold tabular-nums" aria-live="polite" data-valeur={valeur}
           style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>{affiche}</output>
-        <button type="button" className={btn} onClick={onPlus} disabled={plusOff} aria-label={`${label} : plus`}
+        <button type="button" className={btn} onClick={onPlus} disabled={plusOff} aria-label={`${label}\u00a0: plus`}
           style={{ boxShadow: "inset 0 0 0 1px var(--cap-line-strong)", color: "var(--cap-ink)" }}>+</button>
       </div>
     </div>

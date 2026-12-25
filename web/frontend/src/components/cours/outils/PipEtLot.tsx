@@ -72,7 +72,7 @@ export function ConvertisseurPip() {
         <Chiffres pipettes={prix} dec={P.dec} />
         <p className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-1 text-[0.9rem]" style={{ color: "var(--cap-ink-3)" }}>
           <span><span className="mr-1.5 inline-block h-[3px] w-4 rounded-full align-middle" style={{ backgroundColor: "var(--cap-ambre)" }} />le chiffre du pip ({paire === "eurusd" ? "4e" : "2e"} après la virgule)</span>
-          <span>en petit : la pipette</span>
+          <span>en petit&nbsp;: la pipette</span>
         </p>
       </div>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -85,7 +85,7 @@ export function ConvertisseurPip() {
       <Verdict>
         {ecart === 0
           ? <>Le prix est à <b>{ecrit(prix)}</b>. Faites-le bouger et regardez quel chiffre change.</>
-          : <>De {ecrit(P.depart)} à <b>{ecrit(prix)}</b> : le prix a bougé de <b>{signe(pips, Number.isInteger(pips) ? 0 : 1)} pip{Math.abs(pips) >= 2 ? "s" : ""}</b>, soit {nb(Math.abs(ecart))} pipette{Math.abs(ecart) > 1 ? "s" : ""}. {paire === "eurusd" ? "Sur l’euro-dollar, un pip vaut 0,0001." : "Sur le dollar-yen, un pip vaut 0,01."}</>}
+          : <>De {ecrit(P.depart)} à <b>{ecrit(prix)}</b>&nbsp;: le prix a bougé de <b>{signe(pips, Number.isInteger(pips) ? 0 : 1)} pip{Math.abs(pips) >= 2 ? "s" : ""}</b>, soit {nb(Math.abs(ecart))} pipette{Math.abs(ecart) > 1 ? "s" : ""}. {paire === "eurusd" ? "Sur l’euro-dollar, un pip vaut 0,0001." : "Sur le dollar-yen, un pip vaut 0,01."}</>}
       </Verdict>
       {ecart !== 0 && <div className="mt-1"><Recommencer onClick={() => setEcart(0)} label="Revenir au départ" /></div>}
     </div>
@@ -98,7 +98,7 @@ const NOMS: Record<number, string> = { 1: "Lot standard (1)", 0.1: "Mini-lot (0,
 
 const part = (perte: number) => {
   const pc = (perte / 2000) * 100;
-  return pc > 100 ? `${nb(pc)} % du compte : plus que le compte entier` : `${nb(pc)} % du compte`;
+  return pc > 100 ? `${nb(pc)}\u00a0% du compte\u00a0: plus que le compte entier` : `${nb(pc)}\u00a0% du compte`;
 };
 
 export function ValeurPip() {
@@ -109,7 +109,7 @@ export function ValeurPip() {
   const parUnite = (t: number) => (actif === "eurusd" ? 10 * t : 100 * t); // $ par pip, ou $ par dollar de l’or
   const total = (t: number) => parUnite(t) * mvt;
   const unite = actif === "eurusd" ? "pip" : "dollar";
-  const contenu = (t: number) => (actif === "eurusd" ? `${nb(100000 * t)} €` : `${nb(100 * t)} once${100 * t > 1 ? "s" : ""}`);
+  const contenu = (t: number) => (actif === "eurusd" ? `${nb(100000 * t)}\u00a0€` : `${nb(100 * t)} once${100 * t > 1 ? "s" : ""}`);
   const maxTotal = total(1);
 
   return (
@@ -125,7 +125,7 @@ export function ValeurPip() {
           affiche={actif === "eurusd" ? `${nb(mvt)} pip${mvt > 1 ? "s" : ""}` : `${nb(mvt)} $ (de 4 000 à ${nb(4000 + mvt)} $)`} />
       </div>
       <div className="mt-3 grid gap-x-8 gap-y-3 sm:grid-cols-3" aria-live="polite">
-        <Chiffre label="Votre position" valeur={contenu(taille)} note={actif === "eurusd" ? "de la première monnaie, l’euro" : "un lot d’or : 100 onces, le plus souvent"} />
+        <Chiffre label="Votre position" valeur={contenu(taille)} note={actif === "eurusd" ? "de la première monnaie, l’euro" : "un lot d’or\u00a0: 100 onces, le plus souvent"} />
         <Chiffre label={`Valeur d’un ${unite}`} valeur={dollars(parUnite(taille), parUnite(taille) < 1 ? 2 : 0)} />
         <Chiffre grand label={`Pour ${nb(mvt)} ${unite}${mvt > 1 ? "s" : ""} de mouvement`} valeur={dollars(total(taille), total(taille) < 10 && !Number.isInteger(total(taille)) ? 2 : 0)} couleur="var(--cap-amber-ink)" />
       </div>

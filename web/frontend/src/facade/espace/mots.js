@@ -72,6 +72,17 @@ export const MOTS = [
   ['Pin bar', 'Une bougie au petit corps et à la longue mèche : le prix a essayé d’aller quelque part, et on l’a renvoyé.', 32],
   ['Triangle', 'Des sommets qui baissent, des creux qui montent : le prix se serre. Personne ne sait de quel côté il sortira.', 35],
   ['Trade', 'Un achat puis une vente, ou l’inverse. Un aller-retour, si vous préférez.', 23],
+  // les ordres, les façons de trader, et ce que montre la page d'analyse
+  ['Ordre au marché', 'Acheter ou vendre tout de suite, au prix du moment. C’est le plus simple.', 14],
+  ['Ordre à cours limité', 'Un ordre qui ne passe qu’à votre prix, ou à un meilleur. Si le marché n’y vient pas, il ne passe jamais.', 14],
+  ['Bid et ask', 'Les deux prix d’une plateforme. Le bid : celui où vous pouvez vendre. L’ask, un peu plus haut : celui où vous pouvez acheter.', 16],
+  ['Liquidité', 'La facilité d’acheter ou de revendre sans faire bouger le prix. Quand elle manque, chaque aller-retour coûte plus cher.', 16],
+  ['Long', 'Un achat : on gagne si le prix monte. Le contraire, c’est le short, la vente à découvert.', 15],
+  ['Day trading', 'Acheter et revendre dans la même journée, sans rien garder la nuit. Les frais reviennent chaque jour.', 2],
+  ['Swing trading', 'Garder un achat quelques jours ou quelques semaines, le temps d’un mouvement. Une bougie par jour suffit.', 2],
+  ['PnL', 'Vos gains moins vos pertes. L’abréviation vient de l’anglais « profit and loss ».', 23],
+  ['Stochastique', 'Comme le RSI, une note de 0 à 100 : elle dit si le prix est plutôt près de son plus haut récent, ou de son plus bas.', 4],
+  ['Ichimoku', 'Cinq courbes tracées ensemble, dont deux dessinent un nuage. Elles montrent la tendance, et les prix où elle peut buter.', 6],
 ];
 // une lettre fausse, oubliée, en trop, ou échangée avec sa voisine : on comprend quand même
 export const presque = (a, b) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; const x = a.slice(i), y = b.slice(i); return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) || (x.length > 1 && x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2)); };
@@ -105,6 +116,13 @@ export const PRECIS = [
   [/^(la |une )?divergence( rsi)?$/, 'Divergence', 'Le prix fait un nouvel extrême, l’indicateur non. Elle peut durer longtemps : seule, elle ne date rien.', 4],
   [/^(le |un )?(break ?even|be|point mort)$/, 'Point mort', 'Prix où la position ne gagne ni ne perd, frais d’entrée et de sortie compris. Un peu au-dessus du prix d’achat, donc.', 7],
   [/^(la |une )?(correlation)$/, 'Corrélation', 'De −1 à +1, sur les rendements, pas sur les prix. Trois lignes très corrélées, c’est un seul risque, en trois fois.', 19],
+  [/^(la )?liquidite$/, 'Liquidité', 'Ce qui est disponible près du prix : profondeur du carnet, spread, impact d’un gros ordre. Elle fond la nuit, aux fêtes et juste après une annonce.', 16],
+  [/^(le |les )?(bid|ask|bid( et | et l'| ?\/ ?|-| )ask)$/, 'Bid et ask', 'On achète à l’ask, on vend au bid. Le stop d’une vente à découvert se déclenche sur l’ask : un spread qui s’élargit peut le toucher seul.', 16],
+  [/^(l'|un )?(ordre au marche|market order)$/, 'Ordre au marché', 'Exécuté tout de suite au meilleur prix disponible, sans garantie de prix. Slippage fréquent aux annonces et à l’ouverture.', 14],
+  [/^(l'|un )?(ordre a cours limite|ordre limite|limit order)$/, 'Ordre à cours limité', 'Exécuté au prix fixé ou mieux, sans garantie d’exécution. Il peut n’être servi qu’en partie.', 14],
+  [/^(le )?(pnl|p&l|p et l)$/, 'PnL', 'Réalisé sur les lignes fermées, latent sur les lignes ouvertes. Net : commissions, spread et swap déduits.', 23],
+  [/^(le )?stochastiques?$/, 'Stochastique', '(clôture − plus bas) ÷ (plus haut − plus bas), en général sur 14 périodes, lissé sur 3. Repères usuels : 20 et 80.', 4],
+  [/^(l'|le )?(nuage )?(d')?ichimoku$/, 'Ichimoku', 'Tenkan 9, Kijun 26, Senkou B 52 : des milieux entre plus haut et plus bas. Le nuage est projeté de 26 périodes, la Chikou recule d’autant.', 6],
   [/^(le |les )?(position sizing|taille de position|sizing)$/, 'Taille de position', 'Somme risquée divisée par distance au stop. 1 % de 10 000 € avec un stop à 4 % : 2 500 €.', 19],
 ];
 /** La définition serrée d'un terme demandé seul, ou rien. Attend une question déjà lue, sans « c'est quoi ». */

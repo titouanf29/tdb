@@ -69,7 +69,7 @@ export function timeAgo(date: string | Date): string {
   const diffHours = Math.floor(diffMins / 60);
   const diffDays = Math.floor(diffHours / 24);
 
-  if (diffMins < 1) return "À l'instant";
+  if (diffMins < 1) return "À l’instant";
   if (diffMins < 60) return `Il y a ${diffMins}m`;
   if (diffHours < 24) return `Il y a ${diffHours}h`;
   return `Il y a ${diffDays}j`;

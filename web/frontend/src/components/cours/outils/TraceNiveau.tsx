@@ -31,7 +31,7 @@ export function TraceNiveau({ bougies, solutions, max = 2, expliquer }: {
     <div>
       <GraphiqueEcole bougies={bougies} niveaux={niveaux} sansSurvol
         onClic={verifie ? undefined : (prix) => setPoses((ps) => (ps.length >= max ? [...ps.slice(1), prix] : [...ps, prix]))}
-        ariaLabel="Graphique d’exercice : cliquez pour poser un niveau" />
+        ariaLabel="Graphique d’exercice&nbsp;: cliquez pour poser un niveau" />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <p className="min-w-0 flex-1 text-[0.98rem]" style={{ color: "var(--cap-ink-2)" }} aria-live="polite">
           {!verifie
@@ -39,7 +39,7 @@ export function TraceNiveau({ bougies, solutions, max = 2, expliquer }: {
               ? "Cliquez sur le graphique, à la hauteur où vous voyez le niveau."
               : `Niveau posé à ${poses.map((p) => fmt(p)).join(" et ")}. Cliquez ailleurs pour le déplacer.`
             : justes === solutions.length
-              ? `Bien vu : ${justes === 1 ? "votre niveau tombe" : "vos niveaux tombent"} dans la zone. ${expliquer}`
+              ? `Bien vu\u00a0: ${justes === 1 ? "votre niveau tombe" : "vos niveaux tombent"} dans la zone. ${expliquer}`
               : `${justes} sur ${solutions.length}. La zone juste est en vert. ${expliquer}`}
         </p>
         <div className="flex items-center gap-2">

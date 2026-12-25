@@ -19,9 +19,9 @@ const NOMS: Record<Moteur, string> = { dollar: "Dollar", taux: "Taux", peur: "Pe
 const effet = (m: Moteur, e: Etat): Etat => (m === "peur" ? e : ((-e) as Etat));
 
 const POURQUOI: Record<Moteur, Record<string, string>> = {
-  dollar: { "1": "Le dollar baisse : il en faut davantage pour la même quantité d’or.", "-1": "Le dollar monte : l’or coûte plus cher pour qui paie dans une autre monnaie, la demande faiblit." },
-  taux: { "1": "Les taux baissent : garder de l’or, qui ne rapporte rien, coûte moins cher.", "-1": "Les taux montent : un placement qui rapporte devient plus attirant que l’or." },
-  peur: { "1": "La peur monte : on achète la valeur refuge.", "-1": "Le calme revient : moins besoin de refuge, certains vendent leur or." },
+  dollar: { "1": "Le dollar baisse\u00a0: il en faut davantage pour la même quantité d’or.", "-1": "Le dollar monte\u00a0: l’or coûte plus cher pour qui paie dans une autre monnaie, la demande faiblit." },
+  taux: { "1": "Les taux baissent\u00a0: garder de l’or, qui ne rapporte rien, coûte moins cher.", "-1": "Les taux montent\u00a0: un placement qui rapporte devient plus attirant que l’or." },
+  peur: { "1": "La peur monte\u00a0: on achète la valeur refuge.", "-1": "Le calme revient\u00a0: moins besoin de refuge, certains vendent leur or." },
 };
 
 const PRESETS: { nom: string; v: Record<Moteur, Etat> }[] = [
@@ -59,10 +59,10 @@ export function BalanceOr() {
   );
 
   let message: string;
-  if (!hausse.length && !baisse.length) message = "Aucun moteur ne pousse : l’or n’a pas de raison particulière de bouger. Il tourne alors souvent autour de ses niveaux.";
-  else if (hausse.length > baisse.length) message = `${hausse.length === 3 ? "Les trois moteurs poussent" : hausse.length === 2 ? "Deux moteurs poussent" : "Un moteur pousse"} vers la hausse${baisse.length ? `, ${baisse.length === 1 ? "un" : "deux"} vers la baisse` : ""} : la balance penche vers la hausse.`;
-  else if (baisse.length > hausse.length) message = `${baisse.length === 3 ? "Les trois moteurs poussent" : baisse.length === 2 ? "Deux moteurs poussent" : "Un moteur pousse"} vers la baisse${hausse.length ? `, ${hausse.length === 1 ? "un" : "deux"} vers la hausse` : ""} : la balance penche vers la baisse.`;
-  else message = "Les moteurs se contredisent : la balance reste au milieu. C’est alors celui que le marché juge le plus important ce jour-là qui l’emporte.";
+  if (!hausse.length && !baisse.length) message = "Aucun moteur ne pousse\u00a0: l’or n’a pas de raison particulière de bouger. Il tourne alors souvent autour de ses niveaux.";
+  else if (hausse.length > baisse.length) message = `${hausse.length === 3 ? "Les trois moteurs poussent" : hausse.length === 2 ? "Deux moteurs poussent" : "Un moteur pousse"} vers la hausse${baisse.length ? `, ${baisse.length === 1 ? "un" : "deux"} vers la baisse` : ""}\u00a0: la balance penche vers la hausse.`;
+  else if (baisse.length > hausse.length) message = `${baisse.length === 3 ? "Les trois moteurs poussent" : baisse.length === 2 ? "Deux moteurs poussent" : "Un moteur pousse"} vers la baisse${hausse.length ? `, ${hausse.length === 1 ? "un" : "deux"} vers la hausse` : ""}\u00a0: la balance penche vers la baisse.`;
+  else message = "Les moteurs se contredisent\u00a0: la balance reste au milieu. C’est alors celui que le marché juge le plus important ce jour-là qui l’emporte.";
 
   return (
     <div>
@@ -73,7 +73,7 @@ export function BalanceOr() {
       </div>
 
       <svg viewBox={`0 0 ${W} 180`} className="mx-auto mt-3 block w-full max-w-[420px]" role="img"
-        aria-label={`Balance : ${hausse.length} moteur(s) vers la hausse, ${baisse.length} vers la baisse`}>
+        aria-label={`Balance\u00a0: ${hausse.length} moteur(s) vers la hausse, ${baisse.length} vers la baisse`}>
         <path d={`M${C - 26},176 L${C + 26},176 L${C + 6},${Y + 6} L${C - 6},${Y + 6} Z`} fill="var(--cap-line-strong)" />
         <g style={{ transform: `rotate(${angle}deg)`, transformOrigin: `${C}px ${Y}px`, transition: animer ? "transform .6s cubic-bezier(.3,.7,.3,1)" : undefined }}>
           <line x1={C - L} y1={Y} x2={C + L} y2={Y} stroke="var(--cap-ink)" strokeWidth="4" strokeLinecap="round" />
@@ -90,7 +90,7 @@ export function BalanceOr() {
             {moteurs.filter((m) => v[m] !== 0).map((m) => <li key={m}>{POURQUOI[m][String(effet(m, v[m]))]}</li>)}
           </ul>
         )}
-        <p className="mt-2 text-[0.93rem]" style={{ color: "var(--cap-ink-3)" }}>Rien n’est mécanique : les moteurs se mélangent, le marché anticipe ce qu’il attend, et parfois l’or et le dollar montent ensemble, en pleine crise par exemple. La balance dit vers où ça pousse, pas ce que fera le prix.</p>
+        <p className="mt-2 text-[0.93rem]" style={{ color: "var(--cap-ink-3)" }}>Rien n’est mécanique&nbsp;: les moteurs se mélangent, le marché anticipe ce qu’il attend, et parfois l’or et le dollar montent ensemble, en pleine crise par exemple. La balance dit vers où ça pousse, pas ce que fera le prix.</p>
       </Verdict>
       <div className="mt-2 flex flex-wrap gap-x-4">
         {PRESETS.map((p) => <Lien key={p.nom} onClick={() => setV(p.v)}>{p.nom}</Lien>)}

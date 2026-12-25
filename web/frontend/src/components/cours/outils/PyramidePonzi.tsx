@@ -34,7 +34,7 @@ function simuler(): Mois[] {
   return out;
 }
 
-const euros = (x: number) => `${nombre(Math.round(x))} €`;
+const euros = (x: number) => `${nombre(Math.round(x))}\u00a0€`;
 
 export function PyramidePonzi() {
   const anime = useAnimeTenir();
@@ -52,7 +52,7 @@ export function PyramidePonzi() {
       <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:items-end">
         <div>
           <svg viewBox={`0 0 ${W} ${Math.max(H, 120)}`} width="100%" style={{ maxWidth: 420, display: "block", margin: "0 auto" }} role="img"
-            aria-label={k === 0 ? "La pyramide est vide" : `La pyramide après ${k} mois : ${cur!.total} personnes`}>
+            aria-label={k === 0 ? "La pyramide est vide" : `La pyramide après ${k} mois\u00a0: ${cur!.total} personnes`}>
             {/* Les premiers en haut, les nouveaux dessous : chaque étage est un mois d’arrivées. */}
             {etages.map((x, i) => {
               const larg = 92 + (x.nouveaux / maxN) * (W - 140);
@@ -69,7 +69,7 @@ export function PyramidePonzi() {
                     fill={i === 0 ? "var(--cap-ink)" : "var(--cap-surface-2)"} stroke="var(--cap-line-strong)" />
                   <text x={W / 2} y={y + HE / 2 + 4} textAnchor="middle" fontSize="11.5" fontWeight="600"
                     fill={i === 0 ? "var(--cap-on-inverse)" : "var(--cap-ink-2)"}>
-                    Mois {x.m} : {x.nouveaux}
+                    Mois {x.m}&nbsp;: {x.nouveaux}
                   </text>
                 </g>
               );
@@ -89,34 +89,34 @@ export function PyramidePonzi() {
             )}
             {k === 0 && <text x={W / 2} y={60} textAnchor="middle" fontSize="13" fill="var(--cap-ink-3)">Personne encore.</text>}
           </svg>
-          {k > 0 && <p className="mt-1 text-center text-[0.85rem]" style={{ color: "var(--cap-ink-3)" }}>En haut, les premiers arrivés ; dessous, les nouveaux de chaque mois. À droite, les pièces montent des nouveaux vers les premiers.</p>}
+          {k > 0 && <p className="mt-1 text-center text-[0.85rem]" style={{ color: "var(--cap-ink-3)" }}>En haut, les premiers arrivés&nbsp;; dessous, les nouveaux de chaque mois. À droite, les pièces montent des nouveaux vers les premiers.</p>}
         </div>
 
         <div>
           <div className="grid grid-cols-2 gap-x-6 gap-y-4">
             <ChiffreTenir valeur={cur ? nombre(cur.total) : "0"} legende="personnes dans le système" />
-            <ChiffreTenir valeur={cur ? euros(cur.verse) : "0 €"} legende="versés par les nouveaux ce mois-ci" />
-            <ChiffreTenir valeur={cur ? euros(cur.du) : "0 €"} legende="« gains » promis ce mois-ci (10 %)" />
-            <ChiffreTenir valeur={cur ? euros(cur.caisse) : "0 €"} legende="dans la caisse, après paiement" couleur={effondre ? "var(--cap-down)" : undefined} />
+            <ChiffreTenir valeur={cur ? euros(cur.verse) : "0\u00a0€"} legende="versés par les nouveaux ce mois-ci" />
+            <ChiffreTenir valeur={cur ? euros(cur.du) : "0\u00a0€"} legende="«&nbsp;gains&nbsp;» promis ce mois-ci (10&nbsp;%)" />
+            <ChiffreTenir valeur={cur ? euros(cur.caisse) : "0\u00a0€"} legende="dans la caisse, après paiement" couleur={effondre ? "var(--cap-down)" : undefined} />
           </div>
         </div>
       </div>
 
       <ResultatTenir className="mt-4">
-        {k === 0 && <p>Un organisateur promet <b style={{ color: "var(--cap-ink)" }}>10 % par mois</b> à qui lui confie 1 000 €. Il ne fait aucun trading. Faites avancer les mois.</p>}
+        {k === 0 && <p>Un organisateur promet <b style={{ color: "var(--cap-ink)" }}>10&nbsp;% par mois</b> à qui lui confie 1 000 €. Il ne fait aucun trading. Faites avancer les mois.</p>}
         {cur && !effondre && (
           <p>
-            Mois {cur.m} : {cur.nouveaux > 0 ? `${cur.nouveaux} nouveaux arrivent et versent ${euros(cur.verse)}.` : "plus aucun nouveau n’arrive."}{" "}
-            L’organisateur en garde la moitié, et paie les 10 % promis à tout le monde avec le reste : {euros(cur.du)}.
-            {" "}{cur.m <= 4 ? "Les premiers sont payés à l’heure, ils en parlent autour d’eux : la publicité est gratuite." : cur.nouveaux < (mois[k - 2]?.nouveaux ?? 0) ? <b style={{ color: "var(--cap-ink)" }}>Les nouveaux ralentissent, et la caisse commence à fondre.</b> : "La pyramide grandit vite : tout semble marcher."}
+            Mois {cur.m}&nbsp;: {cur.nouveaux > 0 ? `${cur.nouveaux} nouveaux arrivent et versent ${euros(cur.verse)}.` : "plus aucun nouveau n’arrive."}{" "}
+            L’organisateur en garde la moitié, et paie les 10&nbsp;% promis à tout le monde avec le reste&nbsp;: {euros(cur.du)}.
+            {" "}{cur.m <= 4 ? "Les premiers sont payés à l’heure, ils en parlent autour d’eux\u00a0: la publicité est gratuite." : cur.nouveaux < (mois[k - 2]?.nouveaux ?? 0) ? <b style={{ color: "var(--cap-ink)" }}>Les nouveaux ralentissent, et la caisse commence à fondre.</b> : "La pyramide grandit vite\u00a0: tout semble marcher."}
           </p>
         )}
         {effondre && cur && (
           <>
-            <p><b style={{ color: "var(--cap-down)" }}>Mois {cur.m} : effondrement.</b> Plus aucun nouveau. Il faudrait payer {euros(cur.du)}, la caisse n’en a que {euros(cur.caisse)}. Les paiements s’arrêtent, tout le monde veut récupérer sa mise en même temps, et l’organisateur disparaît.</p>
+            <p><b style={{ color: "var(--cap-down)" }}>Mois {cur.m}&nbsp;: effondrement.</b> Plus aucun nouveau. Il faudrait payer {euros(cur.du)}, la caisse n’en a que {euros(cur.caisse)}. Les paiements s’arrêtent, tout le monde veut récupérer sa mise en même temps, et l’organisateur disparaît.</p>
             <p className="mt-2">
               Au total, {nombre(cur.total)} personnes ont versé {euros(cur.total * MISE)}. Elles n’ont reçu que {euros(cur.paye)}. L’organisateur a gardé {euros(cur.garde)}.
-              {" "}Même les dix premiers n’ont touché que {euros((cur.m - 1) * MISE * PROMESSE)} pour 1 000 € versés ; les derniers arrivés, presque rien.
+              {" "}Même les dix premiers n’ont touché que {euros((cur.m - 1) * MISE * PROMESSE)} pour 1 000 € versés&nbsp;; les derniers arrivés, presque rien.
             </p>
           </>
         )}

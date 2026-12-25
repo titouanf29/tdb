@@ -44,7 +44,8 @@ export default function MissionsPage() {
       : filter === "done" ? m.status === "completed"
       : m.status !== "completed"
     );
-    return list.sort((a, b) => rank(a) - rank(b) || b.xp - a.xp);
+    // Les plus courtes d'abord : ce sont elles qu'on peut finir tout de suite.
+    return list.sort((a, b) => rank(a) - rank(b) || a.xp - b.xp);
   }, [missions, filter]);
 
   const done = missions.filter((m) => m.status === "completed").length;
@@ -167,7 +168,7 @@ function MissionRow({ mission: m }: { mission: Mission }) {
             {typo(m.title)}
           </span>
           <Num tone="muted" className="shrink-0 text-[0.9375rem]">
-            +{m.xp} XP
+            +{m.xp} points
           </Num>
         </div>
 

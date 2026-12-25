@@ -49,11 +49,11 @@ function Repartition({ engage, disponible, money }: Readonly<{ engage: number; d
   return (
     <div className="mt-7">
       <div className="flex h-2.5 overflow-hidden rounded-full" style={{ backgroundColor: "var(--cap-surface-2)" }} role="img"
-        aria-label={`${part} % du compte engagé dans des positions`}>
+        aria-label={`${part}\u00a0% du compte engagé dans des positions`}>
         <div className="cap-barre h-full rounded-full" style={{ width: `${Math.max(part, part > 0 ? 2 : 0)}%`, backgroundColor: "var(--petrole-3)" }} />
       </div>
       <div className="mt-2.5 flex flex-wrap justify-between gap-x-6 gap-y-1 text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>
-        <span><span className="font-bold" style={{ color: "var(--cap-ink)" }}>{part} %</span> engagés dans vos positions, {money(engage)}</span>
+        <span><span className="font-bold" style={{ color: "var(--cap-ink)" }}>{part}&nbsp;%</span> engagés dans vos positions, {money(engage)}</span>
         <span>{money(disponible)} disponibles</span>
       </div>
     </div>
@@ -369,7 +369,7 @@ export default function WalletPage() {
         <Panel title="Votre argent fictif">
           {soldeIndisponible && !balance && (
             <FormError>
-              Le solde ne s’est pas chargé : le serveur n’a pas répondu. Votre compte n’a pas changé.{" "}
+              Le solde ne s’est pas chargé&nbsp;: le serveur n’a pas répondu. Votre compte n’a pas changé.{" "}
               <button type="button" onClick={() => { load(); }} className="cap-lien">Réessayer</button>
             </FormError>
           )}
@@ -410,7 +410,7 @@ export default function WalletPage() {
             {stats && stats.total_trades > 0 && (
               <div>
                 <Num className="text-[1.5rem] font-bold leading-none">
-                  {fr(stats.win_rate, 0)} %
+                  {fr(stats.win_rate, 0)}&nbsp;%
                 </Num>
                 <Text size="caption" className="mt-2">
                   de réussite sur {stats.total_trades} trade{stats.total_trades > 1 ? "s" : ""}
@@ -531,10 +531,10 @@ export default function WalletPage() {
                       </div>
                       <Text size="caption" className="mt-1">
                         {p.instrument === "turbo" && p.unites
-                          ? <>{p.unites} titres à {fr(p.prix_unitaire ?? 0, (p.prix_unitaire ?? 0) < 1 ? 3 : 2)} €
-                              {p.status !== "closed" && p.prix_titre_actuel != null && <> (maintenant {fr(p.prix_titre_actuel, p.prix_titre_actuel < 1 ? 3 : 2)} €)</>}
+                          ? <>{p.unites} titres à {fr(p.prix_unitaire ?? 0, (p.prix_unitaire ?? 0) < 1 ? 3 : 2)}&nbsp;€
+                              {p.status !== "closed" && p.prix_titre_actuel != null && <> (maintenant {fr(p.prix_titre_actuel, p.prix_titre_actuel < 1 ? 3 : 2)}&nbsp;€)</>}
                               {", "}barrière {assetPrice(p.barriere ?? 0, p.symbol)}
-                              {p.status !== "closed" && p.distance_barriere_pct != null && <> à {fr(p.distance_barriere_pct, 1)} %</>}
+                              {p.status !== "closed" && p.distance_barriere_pct != null && <> à {fr(p.distance_barriere_pct, 1)}&nbsp;%</>}
                               {", "}</>
                           : null}
                         {money(p.amount)}, entrée {assetPrice(p.entry_price, p.symbol)}
@@ -609,7 +609,7 @@ export default function WalletPage() {
                                 <Text size="caption" as="span" className="mt-0.5 block">
                                   Inchangé depuis l’entrée
                                   {p.day_change_percent != null && p.day_change_percent !== 0
-                                    ? `, séance ${p.day_change_percent > 0 ? "+" : ""}${p.day_change_percent.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`
+                                    ? `, séance ${p.day_change_percent > 0 ? "+" : ""}${p.day_change_percent.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0%`
                                     : ""}
                                 </Text>
                               ) : (
@@ -701,7 +701,7 @@ export default function WalletPage() {
       />
 
       <Modal open={!!closing} onClose={() => setClosing(null)} title="Clôturer">
-        <Heading level={3}>Clôturer {closing?.name || getAssetName(closing?.symbol ?? "")} ?</Heading>
+        <Heading level={3}>Clôturer {closing?.name || getAssetName(closing?.symbol ?? "")}&nbsp;?</Heading>
         <Text size="small" className="mt-2">
           La position sera fermée au prix du marché et le résultat crédité sur
           votre solde.
@@ -766,7 +766,7 @@ export default function WalletPage() {
         <Heading level={3}>Recommencer la simulation</Heading>
         <Text size="small" className="mt-2">
           Le solde repart du capital de départ et vos positions en cours sont
-          refermées. Vos trades passés ne sont pas supprimés : ils sortent des
+          refermées. Vos trades passés ne sont pas supprimés&nbsp;: ils sortent des
           écrans et des statistiques, parce que leurs montants n’ont plus
           de rapport avec le nouveau compte. Le journal, lui, n’est pas
           touché, vos notes restent.
@@ -787,7 +787,7 @@ export default function WalletPage() {
         <Heading level={3}>Ajuster le solde</Heading>
         <Text size="small" className="mt-2">
           De l’argent fictif, pour continuer à s’entraîner.{" "}
-          <strong>Un montant négatif retire</strong> : « −500 » enlève 500 €.
+          <strong>Un montant négatif retire</strong>&nbsp;: «&nbsp;−500&nbsp;» enlève 500&nbsp;€.
         </Text>
         <form onSubmit={addFunds} className="mt-6 space-y-4" noValidate>
           {error && <FormError>{error}</FormError>}
@@ -804,7 +804,7 @@ export default function WalletPage() {
                 onClick={() => { setFundAmount(v); setError(""); }}
                 className="cap-pastille"
               >
-                {v.startsWith("-") ? "−" : "+"}{Number(v.replace("-", "")).toLocaleString("fr-FR")} €
+                {v.startsWith("-") ? "−" : "+"}{Number(v.replace("-", "")).toLocaleString("fr-FR")}&nbsp;€
               </button>
             ))}
           </div>
@@ -855,14 +855,14 @@ function effetNiveau(p: Position, saisie: string, quoi: "stop" | "objectif", mon
   const distance = ((niveau - cours) / cours) * 100;
   const gain = resultatAuCours(p, niveau);
   const sens = distance >= 0 ? "au-dessus" : "en dessous";
-  const d = `${Math.abs(distance).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} % ${sens} du cours`;
+  const d = `${Math.abs(distance).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}\u00a0% ${sens} du cours`;
   // Un stop se place du côté de la perte, un objectif du côté du gain.
   const cotePerte = long ? niveau >= cours : niveau <= cours;
   const mauvaisCote = quoi === "stop" ? cotePerte : !cotePerte && niveau !== cours;
   const rappel = quoi === "stop" ? "un stop se place du côté de la perte" : "un objectif se place du côté du gain";
-  if (mauvaisCote || niveau === cours) return `${d} : ${rappel}, il se déclencherait tout de suite.`;
+  if (mauvaisCote || niveau === cours) return `${d}\u00a0: ${rappel}, il se déclencherait tout de suite.`;
   // Plus loin que la liquidation, ou que la barrière d'un turbo.
-  if (gain <= -coutEntree(p)) return `${d} : la position serait fermée d’office avant, avec toute la mise perdue (${money(gain)}).`;
+  if (gain <= -coutEntree(p)) return `${d}\u00a0: la position serait fermée d’office avant, avec toute la mise perdue (${money(gain)}).`;
   const compris = [p.leverage > 1 && `levier ×${p.leverage.toLocaleString("fr-FR")}`, p.frais_ordre && "frais"].filter(Boolean).join(" et ");
   return `${d}, ${sommeSignee(gain, money)} si ce niveau est touché${compris ? ` (${compris} compris)` : ""}.`;
 }

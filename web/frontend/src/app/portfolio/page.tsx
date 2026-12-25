@@ -46,7 +46,7 @@ const EMPTY_FORM: CreatePositionData = {
 };
 
 /** « +47,0 % » en vert, « −3,2 % » en rouge : la couleur suit le signe, pas la place dans le classement. */
-function pctSigne(v: number): string { return `${v > 0 ? "+" : v < 0 ? "−" : ""}${fr(Math.abs(v), 1)} %`; }
+function pctSigne(v: number): string { return `${v > 0 ? "+" : v < 0 ? "−" : ""}${fr(Math.abs(v), 1)}\u00a0%`; }
 function tonPct(v: number): "up" | "down" | "ink" { return v > 0 ? "up" : v < 0 ? "down" : "ink"; }
 
 type SaisieLue = { symbole: string; quantite: number; prix: number; date: string } | { erreur: string };
@@ -54,18 +54,18 @@ type SaisieLue = { symbole: string; quantite: number; prix: number; date: string
 /** Les champs du formulaire, lus à la française, ou le premier problème en clair. */
 function lireSaisie(x: { symbole: string; choisi: string | null; qteTexte: string; prixTexte: string; dateTexte: string }): SaisieLue {
   const tape = x.symbole.trim();
-  if (!tape) return { erreur: "Indiquez l’actif : son nom ou son code." };
+  if (!tape) return { erreur: "Indiquez l’actif\u00a0: son nom ou son code." };
   // Un nom tapé sans choisir dans la liste : la première proposition.
   // Un code s'écrit en capitales (AI.PA) ; des minuscules disent un nom (Air Liquide).
   const codeProbable = /^[A-Z0-9.^=-]{1,15}$/.test(tape);
   const symbole = codeProbable ? tape.toUpperCase() : (x.choisi ?? "");
-  if (!symbole) return { erreur: `Choisissez « ${tape} » dans la liste, ou tapez son code (AI.PA pour Air Liquide).` };
+  if (!symbole) return { erreur: `Choisissez «\u00a0${tape}\u00a0» dans la liste, ou tapez son code (AI.PA pour Air Liquide).` };
   const quantite = lireNombre(x.qteTexte);
-  if (quantite == null || quantite <= 0) return { erreur: "La quantité : un nombre plus grand que zéro, par exemple 60 ou 2,5." };
+  if (quantite == null || quantite <= 0) return { erreur: "La quantité\u00a0: un nombre plus grand que zéro, par exemple 60 ou 2,5." };
   const prix = lireNombre(x.prixTexte);
-  if (prix == null || prix <= 0) return { erreur: "Le prix d’achat : un nombre plus grand que zéro, avec une virgule ou un point, par exemple 131,50." };
+  if (prix == null || prix <= 0) return { erreur: "Le prix d’achat\u00a0: un nombre plus grand que zéro, avec une virgule ou un point, par exemple 131,50." };
   const date = lireDate(x.dateTexte);
-  if (!date) return { erreur: "La date d’achat : choisissez-la dans le calendrier, ou écrivez-la comme 20/03/2020." };
+  if (!date) return { erreur: "La date d’achat\u00a0: choisissez-la dans le calendrier, ou écrivez-la comme 20/03/2020." };
   if (date > new Date().toISOString().slice(0, 10)) return { erreur: "La date d’achat ne peut pas être dans le futur." };
   return { symbole, quantite, prix, date };
 }
@@ -290,13 +290,13 @@ export default function PortfolioPage() {
               >
                 {summary.best_position && (
                   <Text size="small" as="span">
-                    Meilleure : <strong style={{ color: "var(--cap-ink)" }}>{getAssetName(summary.best_position.symbol)}</strong>{" "}
+                    Meilleure&nbsp;: <strong style={{ color: "var(--cap-ink)" }}>{getAssetName(summary.best_position.symbol)}</strong>{" "}
                     <Num tone={tonPct(summary.best_position.pnl_percent)}>{pctSigne(summary.best_position.pnl_percent)}</Num>
                   </Text>
                 )}
                 {summary.worst_position && (
                   <Text size="small" as="span">
-                    Moins bonne : <strong style={{ color: "var(--cap-ink)" }}>{getAssetName(summary.worst_position.symbol)}</strong>{" "}
+                    Moins bonne&nbsp;: <strong style={{ color: "var(--cap-ink)" }}>{getAssetName(summary.worst_position.symbol)}</strong>{" "}
                     <Num tone={tonPct(summary.worst_position.pnl_percent)}>{pctSigne(summary.worst_position.pnl_percent)}</Num>
                   </Text>
                 )}
@@ -361,7 +361,7 @@ export default function PortfolioPage() {
 
           {/* PAR SON NOM, COMME LA RECHERCHE DU BANDEAU. « Air Liquide » n'était
               pas reconnu ici alors que le reste du site le trouve. */}
-          <Field label="Actif" htmlFor="pf-symbol" hint="Son nom ou son code : Air Liquide, AI.PA.">
+          <Field label="Actif" htmlFor="pf-symbol" hint="Son nom ou son code&nbsp;: Air Liquide, AI.PA.">
             <div className="relative" onKeyDown={sugg.touche}>
               <TextInput
                 id="pf-symbol"
@@ -420,7 +420,7 @@ export default function PortfolioPage() {
             </Field>
           </div>
 
-          <Field label="Date d’achat" htmlFor="pf-date" hint="Le calendrier, ou au clavier : 20/03/2020.">
+          <Field label="Date d’achat" htmlFor="pf-date" hint="Le calendrier, ou au clavier&nbsp;: 20/03/2020.">
             <TextInput
               id="pf-date"
               type="date"
@@ -454,7 +454,7 @@ export default function PortfolioPage() {
       <Modal open={!!closingPos} onClose={() => setClosingPos(null)} title="Clôturer">
         <Heading level={3}>Clôturer {closingPos?.symbol}</Heading>
         <Text size="small" className="mt-2">
-          À quel prix avez-vous vendu ? Le résultat sera calculé à partir de là.
+          À quel prix avez-vous vendu&nbsp;? Le résultat sera calculé à partir de là.
         </Text>
 
         <form onSubmit={close} className="mt-6 space-y-4" noValidate>

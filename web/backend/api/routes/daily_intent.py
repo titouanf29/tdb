@@ -90,7 +90,7 @@ def suggest_actions(intent: str) -> list[dict]:
 ASSET_CANDIDATES: dict[str, list[tuple[str, str]]] = {
     "crypto": [("BTC-USD", "Bitcoin"), ("ETH-USD", "Ethereum"), ("SOL-USD", "Solana"), ("BNB-USD", "BNB")],
     "usa": [("AAPL", "Apple"), ("NVDA", "Nvidia"), ("MSFT", "Microsoft"), ("TSLA", "Tesla"), ("AMZN", "Amazon")],
-    "europe": [("MC.PA", "LVMH"), ("OR.PA", "L'Oréal"), ("AIR.PA", "Airbus"), ("SAP.DE", "SAP"), ("ASML.AS", "ASML")],
+    "europe": [("MC.PA", "LVMH"), ("OR.PA", "L’Oréal"), ("AIR.PA", "Airbus"), ("SAP.DE", "SAP"), ("ASML.AS", "ASML")],
     "forex": [("EURUSD=X", "EUR/USD"), ("GBPUSD=X", "GBP/USD"), ("USDJPY=X", "USD/JPY")],
     "commodities": [("GC=F", "Or"), ("SI=F", "Argent"), ("CL=F", "Pétrole WTI")],
 }

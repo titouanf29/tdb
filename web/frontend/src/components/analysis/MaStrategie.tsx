@@ -31,8 +31,8 @@ export function MaStrategie({ symbol, assetPrice, nimboPropose, nimboSens }: {
   if (!d.strategie) {
     return (
       <Text size="small">
-        Vous avez vos propres règles ?{" "}
-        <Lien href="/espace/regles" className="cap-lien">Composez votre stratégie</Lien> : cette page dira si elle se
+        Vous avez vos propres règles&nbsp;?{" "}
+        <Lien href="/espace/regles" className="cap-lien">Composez votre stratégie</Lien>&nbsp;: cette page dira si elle se
         déclenche sur chaque actif.
       </Text>
     );
@@ -41,7 +41,7 @@ export function MaStrategie({ symbol, assetPrice, nimboPropose, nimboSens }: {
   const st = d.strategie;
   if (!s?.possible) {
     return (
-      <Panel title={`Votre stratégie « ${st.nom} »`}>
+      <Panel title={`Votre stratégie «\u00a0${st.nom}\u00a0»`}>
         <Text size="small">{s?.raison ?? "Impossible de l’appliquer à cet actif."}</Text>
       </Panel>
     );
@@ -56,8 +56,8 @@ export function MaStrategie({ symbol, assetPrice, nimboPropose, nimboSens }: {
 
   return (
     <Panel
-      title={`Votre stratégie « ${st.nom} »`}
-      hint={horsTest ? `Testée sur ${st.testee_sur!.join(", ")} : sur cet actif, elle n’a pas encore été mise à l’épreuve.` : undefined}
+      title={`Votre stratégie «\u00a0${st.nom}\u00a0»`}
+      hint={horsTest ? `Testée sur ${st.testee_sur!.join(", ")}\u00a0: sur cet actif, elle n’a pas encore été mise à l’épreuve.` : undefined}
       action={{ label: "Modifier ma stratégie", href: "/espace/regles" }}
     >
       <div className="flex items-start gap-3">
@@ -66,15 +66,15 @@ export function MaStrategie({ symbol, assetPrice, nimboPropose, nimboSens }: {
           <p className="text-[1.1875rem] font-extrabold leading-snug">
             {s.reunies
               ? `Vos conditions sont réunies, ${sens === "long" ? "à l’achat" : "à la vente"}.`
-              : `Pas aujourd’hui : il manque ${s.manquantes} condition${(s.manquantes ?? 0) > 1 ? "s" : ""}.`}
+              : `Pas aujourd’hui\u00a0: il manque ${s.manquantes} condition${(s.manquantes ?? 0) > 1 ? "s" : ""}.`}
           </p>
           {s.reunies && (
             <Text size="small" className="mt-1">
               {accord
                 ? "Les vérifications du moteur passent aussi, dans le même sens."
                 : nimboPropose
-                  ? "Les vérifications du moteur passent dans l’autre sens : comparez les deux raisonnements."
-                  : "Les vérifications du moteur ne passent pas toutes : c’est votre règle qui parle, pas la sienne."}
+                  ? "Les vérifications du moteur passent dans l’autre sens\u00a0: comparez les deux raisonnements."
+                  : "Les vérifications du moteur ne passent pas toutes\u00a0: c’est votre règle qui parle, pas la sienne."}
             </Text>
           )}
         </div>
@@ -89,8 +89,8 @@ export function MaStrategie({ symbol, assetPrice, nimboPropose, nimboSens }: {
             </span>
             <span>
               {c.texte.charAt(0).toUpperCase() + c.texte.slice(1)}
-              {c.valeur != null ? ` (aujourd’hui : ${c.valeur})` : ""}
-              <span className="sr-only">{c.ok ? " : réunie" : " : pas réunie"}</span>
+              {c.valeur != null ? ` (aujourd’hui\u00a0: ${c.valeur})` : ""}
+              <span className="sr-only">{c.ok ? "\u00a0: réunie" : "\u00a0: pas réunie"}</span>
             </span>
           </li>
         ))}
@@ -99,7 +99,7 @@ export function MaStrategie({ symbol, assetPrice, nimboPropose, nimboSens }: {
       {s.reunies && plan && (
         <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
           <Text size="small" tone="ink">
-            Selon vos règles : stop à {assetPrice(plan.stop)}, objectif à {assetPrice(plan.objectif)}, vous risquez 1 pour viser{" "}
+            Selon vos règles&nbsp;: stop à {assetPrice(plan.stop)}, objectif à {assetPrice(plan.objectif)}, vous risquez 1 pour viser{" "}
             {plan.rr.toLocaleString("fr-FR")}.
           </Text>
           <Button href={href} size="md">Préparer cet ordre</Button>

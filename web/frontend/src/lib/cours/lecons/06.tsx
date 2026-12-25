@@ -19,9 +19,9 @@ const longue = serie([[0, 3980], [30, 3900], [60, 3940], [100, 3780], [140, 3700
 const plat = serie([[0, 4000], [20, 4060], [42, 3950], [65, 4050], [88, 3945], [110, 4055], [132, 3950], [155, 4045], [178, 3955], [200, 4050], [222, 3950], [245, 4055], [268, 3960], [290, 4040], [299, 3990]], { graine: 62, bruit: 0.006 });
 const courte = longue.slice(200, 330);
 
-const MA20 = { n: 20, couleur: "var(--cap-ocean)", label: "MA 20" };
+const MA20 = { n: 20, couleur: "var(--cap-bleu)", label: "MA 20" };
 const MA50 = { n: 50, couleur: "var(--cap-amber-ink)", label: "MA 50" };
-const MA200 = { n: 200, couleur: "var(--cap-ink-3)", label: "MA 200" };
+const MA200 = { n: 200, couleur: "var(--cap-gris-trait)", label: "MA 200" };
 
 const lecon: LeconSerie = {
   numero: 6,
@@ -74,7 +74,7 @@ const lecon: LeconSerie = {
       {
         t: "graphique",
         cfg: { bougies: longue, type: "ligne", moyennes: [MA20, MA50, MA200], unite: "jour" },
-        legende: "Les trois ensemble : la 20 (bleue) suit chaque mouvement, la 50 (ambre) tourne plus tard, la 200 (grise) commence à la bougie 200 et tourne lentement.",
+        legende: "Les trois ensemble : la 20 (bleue) suit chaque mouvement, la 50 (rouille) tourne plus tard, la 200 (grise) commence à la bougie 200 et tourne lentement.",
       },
       { t: "h", texte: "Au-dessus ou en dessous" },
       { t: "p", html: "La lecture la plus simple : <b>le prix est au-dessus de sa moyenne ? Tendance plutôt haussière</b>, en anglais <span class=\"mot\">bullish</span>. <b>En dessous ? Plutôt baissière</b>, <span class=\"mot\">bearish</span>. Pourquoi ? Si le prix du jour est plus haut que la moyenne des 50 derniers jours, c’est qu’il a monté en moyenne sur la période." },
@@ -93,7 +93,7 @@ const lecon: LeconSerie = {
         t: "scenes",
         titre: "Deux croisements, sur 430 jours",
         scenes: [
-          { legende: "Le prix a touché son creux et remonte. La MA 50 (ambre) est encore sous la MA 200 (grise).", cfg: { bougies: longue, type: "ligne", moyennes: [MA50, MA200], jusqua: 225, unite: "jour" } },
+          { legende: "Le prix a touché son creux et remonte. La MA 50 (rouille) est encore sous la MA 200 (grise).", cfg: { bougies: longue, type: "ligne", moyennes: [MA50, MA200], jusqua: 225, unite: "jour" } },
           { legende: "Jour 239 : la 50 passe au-dessus de la 200. <b>Golden cross</b>, un signal haussier.", cfg: { bougies: longue, type: "ligne", moyennes: [MA50, MA200], jusqua: 238, marques: [{ i: 238, type: "achat", label: "Golden cross" }], unite: "jour" } },
           { legende: "La hausse continue jusqu’à un sommet vers 4 290 $, puis le prix repart à la baisse.", cfg: { bougies: longue, type: "ligne", moyennes: [MA50, MA200], jusqua: 370, marques: [{ i: 238, type: "achat", label: "Golden cross" }], unite: "jour" } },
           { legende: "Jour 398 : la 50 repasse sous la 200. <b>Death cross</b>, un signal baissier.", cfg: { bougies: longue, type: "ligne", moyennes: [MA50, MA200], marques: [{ i: 238, type: "achat", label: "Golden cross" }, { i: 397, type: "vente", label: "Death cross" }], unite: "jour" } },
@@ -111,7 +111,7 @@ const lecon: LeconSerie = {
         t: "scenes",
         titre: "Un marché sans tendance",
         scenes: [
-          { legende: "300 jours d’or entre 3 950 et 4 050 $, avec la MA 20 (bleue) et la MA 50 (ambre).", cfg: { bougies: plat, type: "ligne", moyennes: [MA20, MA50], unite: "jour" } },
+          { legende: "300 jours d’or entre 3 950 et 4 050 $, avec la MA 20 (bleue) et la MA 50 (rouille).", cfg: { bougies: plat, type: "ligne", moyennes: [MA20, MA50], unite: "jour" } },
           { legende: "On achète chaque fois que la 20 passe au-dessus de la 50, on revend quand elle repasse dessous. Les achats tombent près du haut, vers 4 050 $…", cfg: { bougies: plat, type: "ligne", moyennes: [MA20, MA50], marques: [65, 109, 155, 199, 244].map((i) => ({ i, type: "achat" as const })), unite: "jour" } },
           { legende: "… et les ventes près du bas, vers 3 950 $. Cinq allers-retours, cinq pertes : entre 88 et 99 $ chacune, <b>469 $ par once</b> en tout.", cfg: { bougies: plat, type: "ligne", moyennes: [MA20, MA50], marques: [...[65, 109, 155, 199, 244].map((i) => ({ i, type: "achat" as const })), ...[87, 131, 177, 222, 268].map((i) => ({ i, type: "vente" as const }))], unite: "jour" } },
         ],

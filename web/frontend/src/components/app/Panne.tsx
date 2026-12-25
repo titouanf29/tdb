@@ -23,7 +23,7 @@ export function Panne({ erreur, reessayer }: { erreur?: Error; reessayer: () => 
     <div className="cap mx-auto flex min-h-[50vh] max-w-xl flex-col items-center justify-center gap-4 p-6 text-center" role="alert">
       <Nord humeur={neuve ? "content" : "triste"} taille={132} />
       <h1 className="text-[clamp(1.75rem,3vw,2.5rem)]">{neuve ? "Le site vient d’être mis à jour." : "Cette page ne répond plus."}</h1>
-      <p className="text-[1.0625rem]">{neuve ? "Je la rouvre avec la nouvelle version." : "Votre compte n’a pas changé. Réessayez ; si cela recommence, écrivez-nous."}</p>
+      <p className="text-[1.0625rem]">{neuve ? "Je la rouvre avec la nouvelle version." : "Votre compte n’a pas changé. Réessayez\u00a0; si cela recommence, écrivez-nous."}</p>
       {!neuve && (
         <div className="mt-2 flex flex-wrap justify-center gap-3">
           <Button onClick={reessayer}>Réessayer</Button>

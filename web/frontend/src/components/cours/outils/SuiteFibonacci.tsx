@@ -62,7 +62,7 @@ export function SuiteFibonacci() {
         </BoutonSignal>
         {nb > 8 && <RecommencerSignal onClick={() => { setNb(8); setChoisi(null); }} />}
         <p aria-live="polite" className="text-[0.98rem]" style={{ color: "var(--cap-ink-2)" }}>
-          {nb >= max ? "Assez : la suite continue à l’infini." : <>Le suivant : <b style={{ color: "var(--cap-ink)" }}>{nf(SUITE[nb - 2])} + {nf(SUITE[nb - 1])} = {nf(SUITE[nb])}</b></>}
+          {nb >= max ? "Assez\u00a0: la suite continue à l’infini." : <>Le suivant&nbsp;: <b style={{ color: "var(--cap-ink)" }}>{nf(SUITE[nb - 2])} + {nf(SUITE[nb - 1])} = {nf(SUITE[nb])}</b></>}
         </p>
       </div>
 
@@ -84,7 +84,7 @@ export function SuiteFibonacci() {
                 </g>
               ))}
               <line x1={G} x2={G + iw} y1={y(OR)} y2={y(OR)} stroke="var(--cap-ambre)" strokeWidth="1.5" strokeDasharray="5 4" />
-              <text x={G + iw} y={y(OR) - 6} textAnchor="end" fontSize="11.5" fontWeight="700" fill="var(--cap-amber-ink)">1,618 : le nombre d’or</text>
+              <text x={G + iw} y={y(OR) - 6} textAnchor="end" fontSize="11.5" fontWeight="700" fill="var(--cap-amber-ink)">1,618&nbsp;: le nombre d’or</text>
               <path d={rapports.map((r, k) => `${k ? "L" : "M"}${x(k).toFixed(1)},${y(r).toFixed(1)}`).join("")} fill="none" stroke="var(--cap-ink)" strokeWidth="1.8" />
               {rapports.map((r, k) => (
                 <circle key={k} cx={x(k)} cy={y(r)} r={k + 2 === sel ? 5 : 3} fill={k + 2 === sel ? "var(--cap-ambre)" : "var(--cap-ink)"} />
@@ -103,17 +103,17 @@ export function SuiteFibonacci() {
                 return (
                   <li key={d} className="flex items-baseline justify-between gap-3 border-b py-1.5" style={{ borderColor: "var(--cap-line)" }}>
                     <span>{nf(v)} ÷ {nf(SUITE[sel + d])} <span style={{ color: "var(--cap-ink-3)" }}>({d === 1 ? "le suivant" : d === 2 ? "deux plus loin" : "trois plus loin"})</span></span>
-                    <span className="whitespace-nowrap">{nf(r, 3)} : <b style={{ color: "var(--cap-amber-ink)" }}>{nf(r * 100, 1)} %</b></span>
+                    <span className="whitespace-nowrap">{nf(r, 3)}&nbsp;: <b style={{ color: "var(--cap-amber-ink)" }}>{nf(r * 100, 1)} %</b></span>
                     <span className="sr-only">proche de {cible}</span>
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <p className="mt-1 text-[0.98rem]" style={{ color: "var(--cap-ink-2)" }}>Touchez un nombre à partir de 5 : les premiers sont trop petits pour tomber juste.</p>
+            <p className="mt-1 text-[0.98rem]" style={{ color: "var(--cap-ink-2)" }}>Touchez un nombre à partir de 5&nbsp;: les premiers sont trop petits pour tomber juste.</p>
           )}
           <p className="mt-2 text-[0.92rem]" style={{ color: "var(--cap-ink-3)" }}>
-            Plus le nombre est grand, plus on tombe près de 61,8 %, 38,2 % et 23,6 %. Le 50 % n’en fait pas partie : on l’ajoute parce que beaucoup de traders surveillent la moitié du mouvement.
+            Plus le nombre est grand, plus on tombe près de 61,8 %, 38,2 % et 23,6 %. Le 50 % n’en fait pas partie&nbsp;: on l’ajoute parce que beaucoup de traders surveillent la moitié du mouvement.
           </p>
         </div>
       </div>

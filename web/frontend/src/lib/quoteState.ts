@@ -23,6 +23,7 @@ import {
   dateA, dateDeBougie, dureeDuJour, estOuvert, heureDeParis, minutesDeCotation, placesDe,
   prochainChangement, retardAnnonce,
 } from "@/lib/seances";
+import { typo } from "@/lib/typo";
 
 export interface QuoteState {
   /** Le marché est-il ouvert en ce moment ? */
@@ -73,7 +74,7 @@ export function quoteState(
   const places = placesDe(symbol);
   const maintenant = Date.now();
   const open = estOuvert(places, maintenant);
-  const until = prochainChangement(places, maintenant);
+  const until = typo(prochainChangement(places, maintenant));
   const suite = until ? ` ${until}.` : "";
 
   if (!lastBarMs) {
@@ -104,21 +105,21 @@ export function quoteState(
       : mins < 10080
         ? `dernière séance ${jour} ${quantieme} ${MOIS[mois]}`
         : mins < 43200
-          ? `dernière bougie : semaine du ${quantieme} ${MOIS[mois]}`
-          : `dernière bougie : ${MOIS[mois]} ${annee}`;
+          ? `dernière bougie\u00a0: semaine du ${quantieme} ${MOIS[mois]}`
+          : `dernière bougie\u00a0: ${MOIS[mois]} ${annee}`;
 
   const suspicious = open && minutesDeCotation(places, lastBarMs, maintenant) > tolerance(symbol, mins);
 
   const majuscule = lastQuote.charAt(0).toUpperCase() + lastQuote.slice(1);
   const attente = mins < 1440 ? retardAnnonce(symbol) : 0;
-  const retard = attente ? ` Les cours ont jusqu'à ${attente} min de retard.` : "";
+  const retard = attente ? ` Les cours ont jusqu’à ${attente} min de retard.` : "";
   const sentence = suspicious
     // Un jour férié n'est pas dans la table des séances : il se voit ici.
     ? `${majuscule}, alors que le marché devrait coter. Jour férié, actif peu échangé ou cours en retard.`
     : open
       ? `Marché ouvert, ${lastQuote}.${retard}${suite}`
       : `Marché fermé, ${lastQuote}.${suite} ` +
-        `Le graphique s'arrête là tant que les échanges n'ont pas repris.`;
+        `Le graphique s’arrête là tant que les échanges n’ont pas repris.`;
 
   return { open, until, lastQuote, suspicious, sentence };
 }

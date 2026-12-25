@@ -66,14 +66,14 @@ export function TraceLigneTendance({ bougies, fin, sens = "hausse", reference, s
       const q = point(bougies[j]);
       if (hausse ? q < v - tol : q > v + tol) coupe.push(j);
     }
-    if (hausse && pb <= pa) verdict = { ok: false, texte: `Le deuxième creux (${fmt(pb)}) n’est pas plus haut que le premier (${fmt(pa)}) : une ligne de tendance haussière monte. Choisissez deux creux, le deuxième plus haut.` };
-    else if (!hausse && pb >= pa) verdict = { ok: false, texte: `Le deuxième sommet n’est pas plus bas que le premier : une ligne de tendance baissière descend.` };
-    else if (coupe.length) verdict = { ok: false, texte: `Votre ligne coupe ${coupe.length} bougie${coupe.length > 1 ? "s" : ""} : le prix est passé ${hausse ? "dessous" : "dessus"}. Une ligne de tendance passe ${hausse ? "sous" : "au-dessus de"} toutes les bougies, sans les couper. Essayez d’autres ${hausse ? "creux" : "sommets"}.` };
+    if (hausse && pb <= pa) verdict = { ok: false, texte: `Le deuxième creux (${fmt(pb)}) n’est pas plus haut que le premier (${fmt(pa)})\u00a0: une ligne de tendance haussière monte. Choisissez deux creux, le deuxième plus haut.` };
+    else if (!hausse && pb >= pa) verdict = { ok: false, texte: `Le deuxième sommet n’est pas plus bas que le premier\u00a0: une ligne de tendance baissière descend.` };
+    else if (coupe.length) verdict = { ok: false, texte: `Votre ligne coupe ${coupe.length} bougie${coupe.length > 1 ? "s" : ""}\u00a0: le prix est passé ${hausse ? "dessous" : "dessus"}. Une ligne de tendance passe ${hausse ? "sous" : "au-dessus de"} toutes les bougies, sans les couper. Essayez d’autres ${hausse ? "creux" : "sommets"}.` };
     else {
       const memeRef = Math.abs(a - reference[0]) <= 1 && Math.abs(b - reference[1]) <= 1;
       verdict = { ok: true, texte: memeRef
-        ? `Bonne ligne : deux ${hausse ? "creux nets, le deuxième plus haut" : "sommets nets, le deuxième plus bas"}, et aucune bougie coupée. Elle est prolongée vers la droite : c’est là qu’elle va servir.`
-        : `Votre ligne tient debout, mais elle ne s’appuie pas sur les deux ${hausse ? "creux" : "sommets"} les plus nets. La ligne de référence est en vert : comparez.` };
+        ? `Bonne ligne\u00a0: deux ${hausse ? "creux nets, le deuxième plus haut" : "sommets nets, le deuxième plus bas"}, et aucune bougie coupée. Elle est prolongée vers la droite\u00a0: c’est là qu’elle va servir.`
+        : `Votre ligne tient debout, mais elle ne s’appuie pas sur les deux ${hausse ? "creux" : "sommets"} les plus nets. La ligne de référence est en vert\u00a0: comparez.` };
     }
   }
   const pRef0 = pointMeche(bougies[reference[0]]), pRef1 = pointMeche(bougies[reference[1]]);
@@ -100,11 +100,11 @@ export function TraceLigneTendance({ bougies, fin, sens = "hausse", reference, s
       </div>
       <GraphiqueEcole bougies={bougies} jusqua={jusqua} sansSurvol apparition={false} traits={traits} marques={marques}
         onClic={etape >= 0 ? undefined : (_, i) => toucher(i)}
-        ariaLabel={`Graphique d’exercice : touchez deux ${hausse ? "creux" : "sommets"} pour tracer la ligne`} />
+        ariaLabel={`Graphique d’exercice\u00a0: touchez deux ${hausse ? "creux" : "sommets"} pour tracer la ligne`} />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <RetourLire ton={etape >= 0 ? null : verdict ? (verdict.ok ? "juste" : "faux") : null}>
           {etape >= 0 ? <span style={{ color: "var(--cap-ink)" }} dangerouslySetInnerHTML={{ __html: suite[etape].legende }} />
-            : pts.length === 0 ? `Touchez un premier ${hausse ? "creux" : "sommet"} : la ligne s’accroche ${hausse ? "au plus bas" : "au plus haut"} tout proche.`
+            : pts.length === 0 ? `Touchez un premier ${hausse ? "creux" : "sommet"}\u00a0: la ligne s’accroche ${hausse ? "au plus bas" : "au plus haut"} tout proche.`
             : pts.length === 1 ? `Premier point posé à ${fmt(point(bougies[pts[0]]))}. Touchez un deuxième ${hausse ? "creux" : "sommet"}, plus à droite ou plus à gauche.`
             : verdict!.texte}
         </RetourLire>

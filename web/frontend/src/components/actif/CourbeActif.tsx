@@ -115,7 +115,7 @@ export function AnalysisVisual({
       className="absolute inset-0 h-full w-full"
       preserveAspectRatio="none"
       role="img"
-      aria-label={`${nom ? `${nom}, ` : ""}${n} dernières séances : le prix, sa tendance, un support à ${format(series.support)} et une résistance à ${format(series.resistance)}`}
+      aria-label={`${nom ? `${nom}, ` : ""}${n} dernières séances\u00a0: le prix, sa tendance, un support à ${format(series.support)} et une résistance à ${format(series.resistance)}`}
     >
       <defs>
         {/* userSpaceOnUse rather than the default. Mapped to the path's own

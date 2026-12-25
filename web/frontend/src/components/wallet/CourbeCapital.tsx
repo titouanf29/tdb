@@ -26,7 +26,7 @@ function Points({ s, label }: { s: SurDix; label: string }) {
   ];
   return (
     <div className="flex flex-wrap gap-1.5" role="img"
-      aria-label={`${label} : ${s.objectif} objectifs, ${s.stop} stops, ${s.echeance} autres sorties sur dix`}>
+      aria-label={`${label}\u00a0: ${s.objectif} objectifs, ${s.stop} stops, ${s.echeance} autres sorties sur dix`}>
       {couleurs.map((c, i) => <span key={i} className="h-5 w-5 rounded-full" style={{ backgroundColor: c }} />)}
     </div>
   );
@@ -62,13 +62,13 @@ export function CourbeCapital({ c, money }: { c: CourbeWallet; money: (v: number
         </span>
         {pctCapital != null && (
           <Text size="small" as="span">
-            soit {pctCapital >= 0 ? "+" : "−"}{fr(Math.abs(pctCapital), 1)} % du capital de départ, sur {c.trades} trade{c.trades > 1 ? "s" : ""}
+            soit {pctCapital >= 0 ? "+" : "−"}{fr(Math.abs(pctCapital), 1)}&nbsp;% du capital de départ, sur {c.trades} trade{c.trades > 1 ? "s" : ""}
           </Text>
         )}
       </div>
 
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-4 h-auto w-full" role="img"
-        aria-label={`Résultat cumulé : ${sommeSignee(fin, money)} sur ${c.trades} trades`}>
+        aria-label={`Résultat cumulé\u00a0: ${sommeSignee(fin, money)} sur ${c.trades} trades`}>
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={couleur} stopOpacity="0.18" />
@@ -81,7 +81,7 @@ export function CourbeCapital({ c, money }: { c: CourbeWallet; money: (v: number
         {c.points.map((p, i) => (
           <circle key={i} cx={dessin.x(i + 1)} cy={dessin.y(p.cumul)} r={c.points.length > 40 ? 0 : 3}
             fill={p.issue === "objectif" ? "var(--cap-up)" : p.issue === "stop" ? "var(--cap-down)" : "var(--cap-ink-3)"}>
-            <title>{`${p.symbol} : ${sommeSignee(p.pnl, money)}`}</title>
+            <title>{`${p.symbol}\u00a0: ${sommeSignee(p.pnl, money)}`}</title>
           </circle>
         ))}
       </svg>
@@ -117,7 +117,7 @@ export function CourbeCapital({ c, money }: { c: CourbeWallet; money: (v: number
       )}
       {c.trades < 10 && (
         <Text size="caption" className="mt-3">
-          Moins de 10 trades : la comparaison dit surtout le hasard pour l’instant.
+          Moins de 10 trades&nbsp;: la comparaison dit surtout le hasard pour l’instant.
         </Text>
       )}
     </Panel>

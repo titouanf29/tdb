@@ -30,10 +30,10 @@ export const BROKER_PRESETS: Record<Broker, { label: string; mode: OrderMode; fe
   // chaque ordre sur un turbo ×5 : quelqu'un qui achète des actions au
   // comptant s'est retrouvé avec un levier qu'il n'avait pas choisi. Le
   // courtier règle les frais ; le turbo se choisit sur l'ordre, à chaque fois.
-  trade_republic: { label: "Trade Republic",       mode: "cfd",   fee: "1",    note: "1 € par ordre. Turbos disponibles, à choisir sur l'ordre." },
-  boursorama:     { label: "Boursorama",           mode: "cfd",   fee: "1.99", note: "Frais selon la formule. Turbos disponibles, à choisir sur l'ordre." },
-  degiro:         { label: "DEGIRO",               mode: "cfd",   fee: "2",    note: "Frais selon la bourse. Turbos disponibles, à choisir sur l'ordre." },
-  cfd:            { label: "Courtier CFD (IG, eToro…)", mode: "cfd", fee: "0", note: "Montant × levier. Le coût est dans l'écart entre l'achat et la vente." },
+  trade_republic: { label: "Trade Republic",       mode: "cfd",   fee: "1",    note: "1\u00a0€ par ordre. Turbos disponibles, à choisir sur l’ordre." },
+  boursorama:     { label: "Boursorama",           mode: "cfd",   fee: "1.99", note: "Frais selon la formule. Turbos disponibles, à choisir sur l’ordre." },
+  degiro:         { label: "DEGIRO",               mode: "cfd",   fee: "2",    note: "Frais selon la bourse. Turbos disponibles, à choisir sur l’ordre." },
+  cfd:            { label: "Courtier CFD (IG, eToro…)", mode: "cfd", fee: "0", note: "Montant × levier. Le coût est dans l’écart entre l’achat et la vente." },
   other:          { label: "Autre",                mode: "cfd",   fee: "0",    note: "Réglez le produit et les frais vous-même." },
 };
 
@@ -412,5 +412,5 @@ export function frSigned(value: number, decimals = 2): string {
 /** Le résultat d'une position, en pour cent : une décimale, ou deux sous 0,1 %.
  *  Des frais de 0,20 € sur 1 000 € sont petits, pas nuls : « -0,0 % » ne dit rien. */
 export function frResultat(pct: number): string {
-  return `${frSigned(pct, pct !== 0 && Math.abs(pct) < 0.1 ? 2 : 1)} %`;
+  return `${frSigned(pct, pct !== 0 && Math.abs(pct) < 0.1 ? 2 : 1)}\u00a0%`;
 }

@@ -19,6 +19,7 @@
 
 import { PLACES_DU_MARCHE } from "@/lib/marketStatus";
 import { estOuvert, HORAIRES, prochainChangement, type Place } from "@/lib/seances";
+import { typo } from "@/lib/typo";
 
 /** Les clés de zone du serveur -> les places dont elles suivent les heures. */
 const ZONE_PLACES: Record<string, Place[]> = {
@@ -41,7 +42,7 @@ export interface EtatZone {
 
 function etat(places: Place[] | undefined): EtatZone {
   if (!places) return { ouvert: null, quand: "" };
-  return { ouvert: estOuvert(places), quand: prochainChangement(places) };
+  return { ouvert: estOuvert(places), quand: typo(prochainChangement(places)) };
 }
 
 export function etatZone(key: string): EtatZone {
@@ -61,9 +62,9 @@ export function etatPlace(key: string): EtatZone {
  * faut l'article, le nombre et le genre, faute de quoi l'accord du participe
  * est faux dès qu'on coche deux zones. */
 const SUJET: Record<string, { maj: string; min: string; pluriel: boolean; feminin: boolean }> = {
-  EUROPE:   { maj: "L'Europe", min: "l'Europe", pluriel: false, feminin: true },
+  EUROPE:   { maj: "L’Europe", min: "l’Europe", pluriel: false, feminin: true },
   USA:      { maj: "Les États-Unis", min: "les États-Unis", pluriel: true, feminin: false },
-  ASIE:     { maj: "L'Asie", min: "l'Asie", pluriel: false, feminin: true },
+  ASIE:     { maj: "L’Asie", min: "l’Asie", pluriel: false, feminin: true },
   MATIERES: { maj: "Les matières premières", min: "les matières premières", pluriel: true, feminin: true },
 };
 
@@ -108,8 +109,8 @@ export function avertissementSeance(
   const toutFerme = fermees.length === zones.length;
   const phrase = toutFerme
     ? `${liste} ${accord} en ce moment${reprise}. Le scan travaillera sur les ` +
-      "cours de la dernière clôture : ce qu'il trouvera restera valable, mais " +
-      "rien ne sera jouable avant l'ouverture, et le prix aura bougé d'ici là."
+      "cours de la dernière clôture\u00a0: ce qu’il trouvera restera valable, mais " +
+      "rien ne sera jouable avant l’ouverture, et le prix aura bougé d’ici là."
     : `${liste} ${accord} en ce moment${reprise}. Les résultats venant de là ` +
       "reposeront sur la dernière clôture.";
 

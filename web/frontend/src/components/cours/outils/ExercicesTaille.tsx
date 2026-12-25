@@ -36,9 +36,9 @@ export function ExercicesTaille() {
   let indice = "";
   if (vu && !juste && rep != null) {
     const haut = Math.ceil(r.brute * 100 - 1e-9) / 100;
-    if (Math.abs(rep - haut) < 0.0005 && haut !== r.taille) indice = `Vous avez arrondi vers le haut : ${lots(haut)} risquerait ${usd(haut * r.parLot)}, plus que ${usd(r.risque)}. On arrondit toujours vers le bas.`;
-    else if (Math.abs(rep - r.taille * 10) < 0.0005 || Math.abs(rep - r.taille / 10) < 0.00005) indice = "Une virgule s’est déplacée. Refaites la vérification : à votre taille, combien coûterait le stop ?";
-    else if (Math.abs(rep - r.brute) < 0.0005) indice = "Le calcul est juste, il manque l’arrondi : une taille s’écrit au centième de lot, arrondie vers le bas.";
+    if (Math.abs(rep - haut) < 0.0005 && haut !== r.taille) indice = `Vous avez arrondi vers le haut\u00a0: ${lots(haut)} risquerait ${usd(haut * r.parLot)}, plus que ${usd(r.risque)}. On arrondit toujours vers le bas.`;
+    else if (Math.abs(rep - r.taille * 10) < 0.0005 || Math.abs(rep - r.taille / 10) < 0.00005) indice = "Une virgule s’est déplacée. Refaites la vérification\u00a0: à votre taille, combien coûterait le stop\u00a0?";
+    else if (Math.abs(rep - r.brute) < 0.0005) indice = "Le calcul est juste, il manque l’arrondi\u00a0: une taille s’écrit au centième de lot, arrondie vers le bas.";
     else indice = `À ${lots(rep)}, le stop coûterait ${usd(rep * r.parLot)}, au lieu de ${usd(r.risque)}.`;
   }
 
@@ -54,7 +54,7 @@ export function ExercicesTaille() {
           {n} sur {EXOS.length}
         </p>
         <p className="mt-1 text-[0.98rem]" style={{ color: "var(--cap-ink-2)" }}>
-          {n === EXOS.length ? "Tout juste. Ce calcul vous prendra dix secondes avant chaque trade : c’est la meilleure assurance qui soit." : "Reprenez ceux qui ont coincé : la méthode est toujours la même, risque, stop, valeur par lot."}
+          {n === EXOS.length ? "Tout juste. Ce calcul vous prendra dix secondes avant chaque trade\u00a0: c’est la meilleure assurance qui soit." : "Reprenez ceux qui ont coincé\u00a0: la méthode est toujours la même, risque, stop, valeur par lot."}
         </p>
         <div className="mt-2"><BoutonLien onClick={recommencer}>Recommencer les exercices</BoutonLien></div>
       </div>
@@ -79,13 +79,13 @@ export function ExercicesTaille() {
       {vu && (
         <>
           <Verdict ton={juste ? "bien" : "mal"}>
-            {juste ? `Juste : ${lots(r.taille)}.` : `Pas tout à fait : la bonne taille est ${lots(r.taille)}. ${indice}`}
+            {juste ? `Juste\u00a0: ${lots(r.taille)}.` : `Pas tout à fait\u00a0: la bonne taille est ${lots(r.taille)}. ${indice}`}
           </Verdict>
           <ol className="mt-3 list-decimal space-y-1 pl-5 text-[0.97rem] tabular-nums" style={{ color: "var(--cap-ink-2)" }}>
-            <li>Le risque : {pct(e.risquePct)} de {usd(e.capital)} = <b style={{ color: "var(--cap-ink)" }}>{usd(r.risque)}</b>.</li>
-            <li>Le stop : {ecrireStop(e.inst, e.stop)}. {I.explication} Un lot perdrait {ecrireStop(e.inst, e.stop)} × {usd(I.parLot)} = <b style={{ color: "var(--cap-ink)" }}>{usd(r.parLot)}</b>.</li>
-            <li>La taille : {usd(r.risque)} ÷ {usd(r.parLot)} = {r.taille < r.brute - 1e-9 ? `${fmt(r.brute, 4).replace(/0+$/, "")}, arrondi vers le bas : ${lots(r.taille)}` : lots(r.taille)}.</li>
-            <li>La vérification : {lots(r.taille)} × {usd(r.parLot)} = {usd(r.reel)}{r.reel < r.risque - 1e-9 ? `, sous ${usd(r.risque)}` : `, soit ${pct(e.risquePct)}`}.</li>
+            <li>Le risque&nbsp;: {pct(e.risquePct)} de {usd(e.capital)} = <b style={{ color: "var(--cap-ink)" }}>{usd(r.risque)}</b>.</li>
+            <li>Le stop&nbsp;: {ecrireStop(e.inst, e.stop)}. {I.explication} Un lot perdrait {ecrireStop(e.inst, e.stop)} × {usd(I.parLot)} = <b style={{ color: "var(--cap-ink)" }}>{usd(r.parLot)}</b>.</li>
+            <li>La taille&nbsp;: {usd(r.risque)} ÷ {usd(r.parLot)} = {r.taille < r.brute - 1e-9 ? `${fmt(r.brute, 4).replace(/0+$/, "")}, arrondi vers le bas\u00a0: ${lots(r.taille)}` : lots(r.taille)}.</li>
+            <li>La vérification&nbsp;: {lots(r.taille)} × {usd(r.parLot)} = {usd(r.reel)}{r.reel < r.risque - 1e-9 ? `, sous ${usd(r.risque)}` : `, soit ${pct(e.risquePct)}`}.</li>
           </ol>
           <div className="mt-3"><Bouton onClick={suivant}>{k < EXOS.length - 1 ? "Exercice suivant" : "Voir mon score"}</Bouton></div>
         </>

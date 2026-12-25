@@ -60,7 +60,7 @@ export function DeuxSensOr() {
         ))}
       </div>
       <Verdict>
-        Les deux ont ouvert à <b>4 000 $</b> avec <b>0,01 lot</b>, soit une once. Le prix est à <b>{dollars(prix)}</b> : {achat === 0 ? "personne ne gagne ni ne perd (hors spread)." : <>l’acheteur est à <b style={{ color: ton(achat) }}>{signe(achat)} $</b>, le vendeur à <b style={{ color: ton(vente) }}>{signe(vente)} $</b>. Ce que l’un gagne, l’autre le perd.</>}
+        Les deux ont ouvert à <b>4 000 $</b> avec <b>0,01 lot</b>, soit une once. Le prix est à <b>{dollars(prix)}</b>&nbsp;: {achat === 0 ? "personne ne gagne ni ne perd (hors spread)." : <>l’acheteur est à <b style={{ color: ton(achat) }}>{signe(achat)} $</b>, le vendeur à <b style={{ color: ton(vente) }}>{signe(vente)} $</b>. Ce que l’un gagne, l’autre le perd.</>}
       </Verdict>
     </div>
   );

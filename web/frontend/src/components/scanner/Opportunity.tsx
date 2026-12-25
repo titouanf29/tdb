@@ -69,7 +69,7 @@ export function Opportunity({
               </span>
             )}
             <Num tone={hausse ? "up" : "down"} className="font-semibold">
-              {variation > 0 ? "+" : variation < 0 ? "−" : ""}{fr(Math.abs(variation), 2)} %
+              {variation > 0 ? "+" : variation < 0 ? "−" : ""}{fr(Math.abs(variation), 2)}&nbsp;%
             </Num>
           </div>
 

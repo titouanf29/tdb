@@ -185,8 +185,8 @@ export default function JournalPage() {
               <Text tone="ink" className="font-medium">Entrée {apres.symbole} enregistrée.</Text>
               <Text size="small" className="mt-1">
                 {apres.complet
-                  ? "Relisez-la dans une semaine : c’est là qu’elle sert. En attendant, voyez où en sont vos positions."
-                  : "Une fois la position fermée, revenez écrire ce qui s’est passé : l’écart avec votre plan est la leçon."}
+                  ? "Relisez-la dans une semaine\u00a0: c’est là qu’elle sert. En attendant, voyez où en sont vos positions."
+                  : "Une fois la position fermée, revenez écrire ce qui s’est passé\u00a0: l’écart avec votre plan est la leçon."}
               </Text>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2.5">
@@ -203,7 +203,7 @@ export default function JournalPage() {
             <div className="flex flex-wrap items-end gap-x-12 gap-y-7">
               <div>
                 <Num className="text-[2.25rem] font-extrabold leading-none">
-                  {fr(stats.win_rate, 0)} %
+                  {fr(stats.win_rate, 0)}&nbsp;%
                 </Num>
                 <Text size="caption" className="mt-2">
                   de réussite sur {stats.total} trade{stats.total > 1 ? "s" : ""} tranché{stats.total > 1 ? "s" : ""}
@@ -310,7 +310,7 @@ export default function JournalPage() {
           <Field
             label="Avant d’entrer"
             htmlFor="j-pre"
-            hint="Qu’attendiez-vous, et pourquoi ?"
+            hint="Qu’attendiez-vous, et pourquoi&nbsp;?"
           >
             <textarea
               id="j-pre"

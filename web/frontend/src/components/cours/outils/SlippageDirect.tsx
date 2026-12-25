@@ -54,10 +54,10 @@ export function SlippageDirect() {
   let avis = "";
   let ton: "neutre" | "bien" | "mal" = "neutre";
   if (dernier) {
-    if (!dernier.passe) { avis = `Le prix est passé à ${prix(dernier)}, au-dessus de votre limite de 1,1000 : l’ordre n’est pas exécuté. Il attend. Il passera si le prix revient à 1,1000 ou plus bas, peut-être jamais.`; }
-    else if (dernier.ecart > 0) { avis = `Vous avez demandé 1,1000 et obtenu ${prix(dernier)} : ${ecrireEcart(dernier.ecart)} de slippage contre vous, soit ${usd(dernier.ecart * 10 * TAILLE, 2)} sur 0,10 lot.`; ton = "mal"; }
-    else if (dernier.ecart < 0) { avis = `Obtenu ${prix(dernier)}, ${ecrireEcart(dernier.ecart)} mieux que demandé : un slippage en votre faveur, ${usd(-dernier.ecart * 10 * TAILLE, 2)} de gagnés. Ça arrive aussi.`; ton = "bien"; }
-    else avis = "Obtenu 1,10000, exactement le prix demandé : pas de slippage.";
+    if (!dernier.passe) { avis = `Le prix est passé à ${prix(dernier)}, au-dessus de votre limite de 1,1000\u00a0: l’ordre n’est pas exécuté. Il attend. Il passera si le prix revient à 1,1000 ou plus bas, peut-être jamais.`; }
+    else if (dernier.ecart > 0) { avis = `Vous avez demandé 1,1000 et obtenu ${prix(dernier)}\u00a0: ${ecrireEcart(dernier.ecart)} de slippage contre vous, soit ${usd(dernier.ecart * 10 * TAILLE, 2)} sur 0,10 lot.`; ton = "mal"; }
+    else if (dernier.ecart < 0) { avis = `Obtenu ${prix(dernier)}, ${ecrireEcart(dernier.ecart)} mieux que demandé\u00a0: un slippage en votre faveur, ${usd(-dernier.ecart * 10 * TAILLE, 2)} de gagnés. Ça arrive aussi.`; ton = "bien"; }
+    else avis = "Obtenu 1,10000, exactement le prix demandé\u00a0: pas de slippage.";
   }
 
   const passes = histo.filter((e) => e.passe);
@@ -88,7 +88,7 @@ export function SlippageDirect() {
             couleur={dernier && dernier.passe ? (dernier.ecart > 0 ? "var(--cap-down)" : dernier.ecart < 0 ? "var(--cap-up)" : undefined) : undefined} />
         </Lignes>
         <div>
-          {avis ? <Verdict ton={ton}>{avis}</Verdict> : <Verdict>{envoi ? "Entre le clic et l’exécution, il se passe un instant…" : "Cliquez sur « Acheter » plusieurs fois, au calme puis pendant une annonce."}</Verdict>}
+          {avis ? <Verdict ton={ton}>{avis}</Verdict> : <Verdict>{envoi ? "Entre le clic et l’exécution, il se passe un instant…" : "Cliquez sur «\u00a0Acheter\u00a0» plusieurs fois, au calme puis pendant une annonce."}</Verdict>}
         </div>
       </div>
 
@@ -98,7 +98,7 @@ export function SlippageDirect() {
           <ul className="mt-1 grid gap-1 text-[0.9rem] tabular-nums sm:grid-cols-2" style={{ color: "var(--cap-ink-2)" }}>
             {histo.map((e, i) => (
               <li key={histo.length - i}>
-                {e.marche === "calme" ? "Calme" : "Annonce"}, {e.ordre === "marche" ? "au marché" : "limité"} :{" "}
+                {e.marche === "calme" ? "Calme" : "Annonce"}, {e.ordre === "marche" ? "au marché" : "limité"}&nbsp;:{" "}
                 {e.passe
                   ? <span style={{ color: e.ecart > 0 ? "var(--cap-down)" : e.ecart < 0 ? "var(--cap-up)" : "var(--cap-ink)" }}>{e.ecart === 0 ? "0 pip" : `${e.ecart > 0 ? "−" : "+"}${ecrireEcart(e.ecart)}`}</span>
                   : "non exécuté"}
@@ -107,7 +107,7 @@ export function SlippageDirect() {
           </ul>
           {passes.length >= 3 && (
             <p className="mt-2 text-[0.92rem]" style={{ color: "var(--cap-ink-2)" }}>
-              En moyenne, sur vos ordres exécutés : {moyen > 0.05 ? `${ecrireEcart(moyen)} contre vous` : moyen < -0.05 ? `${ecrireEcart(moyen)} en votre faveur` : "presque rien"}.
+              En moyenne, sur vos ordres exécutés&nbsp;: {moyen > 0.05 ? `${ecrireEcart(moyen)} contre vous` : moyen < -0.05 ? `${ecrireEcart(moyen)} en votre faveur` : "presque rien"}.
             </p>
           )}
           <div className="mt-1"><BoutonLien onClick={() => { setHisto([]); setDernier(null); }}>Effacer l’historique</BoutonLien></div>

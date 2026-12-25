@@ -57,7 +57,7 @@ export function Messages({ avec, onOuvrir, onFiche, onChange }: Readonly<{
               : !lignes ? <Text size="small">Chargement…</Text>
               : lignes.length === 0 ? (
                 <EmptyState title={q ? "Rien trouvé" : filtre === "sans_reponse" ? "Personne n’attend" : "Aucun message"}
-                  description={q ? "Essayez un autre mot." : "Pour écrire à quelqu’un, ouvrez sa fiche dans « Comptes »."} />
+                  description={q ? "Essayez un autre mot." : "Pour écrire à quelqu’un, ouvrez sa fiche dans «\u00a0Comptes\u00a0»."} />
               ) : (
                 <ul className="cap-lignes">
                   {lignes.map((c) => (
@@ -70,7 +70,7 @@ export function Messages({ avec, onOuvrir, onFiche, onChange }: Readonly<{
                           <span className="shrink-0 text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>{depuis(c.dernier.le)}</span>
                         </span>
                         <span className="mt-0.5 block truncate text-[1rem]" style={{ color: "var(--cap-ink-2)" }}>
-                          {c.dernier.de === "equipe" ? "Vous : " : ""}{c.dernier.texte}
+                          {c.dernier.de === "equipe" ? "Vous\u00a0: " : ""}{c.dernier.texte}
                         </span>
                         {(c.attend || c.suspendu) && (
                           <span className="mt-1 flex items-center gap-2 text-[0.9375rem] font-semibold" style={{ color: "var(--cap-amber-ink)" }}>
@@ -138,7 +138,7 @@ function Fil({ id, onRetour, onFiche, onChange }: Readonly<{ id: number; onRetou
       <button type="button" onClick={onRetour} className="mb-2 flex min-h-[44px] items-center gap-2 text-[1rem] font-semibold xl:hidden" style={{ color: "var(--cap-ink)" }}>
         <ArrowLeft aria-hidden className="h-5 w-5" />Tous les messages
       </button>
-      <Panel title={qui || "Conversation"} hint={p ? `${p.email}. Dernière venue : ${depuis(p.vu_le)}.${p.suspendu ? " Compte suspendu." : ""}` : undefined}>
+      <Panel title={qui || "Conversation"} hint={p ? `${p.email}. Dernière venue\u00a0: ${depuis(p.vu_le)}.${p.suspendu ? " Compte suspendu." : ""}` : undefined}>
         {!fil ? (erreur ? <FormError>{erreur}</FormError> : <Text size="small">Chargement…</Text>) : (
           <>
             {nb === 0 ? <Text size="small">Vous ne vous êtes encore rien écrit.</Text> : (

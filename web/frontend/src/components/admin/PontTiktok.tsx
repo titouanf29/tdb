@@ -61,7 +61,7 @@ export function PontTiktok() {
       {erreur && <Text size="small" tone="down">{erreur}</Text>}
       {etat && !etat.configure && (
         <Text size="small" className="mb-4">
-          Le pont est fermé : ajoutez une clé PONT_TIKTOK_CLE (au moins 24 caractères) dans les variables de Railway, et la
+          Le pont est fermé&nbsp;: ajoutez une clé PONT_TIKTOK_CLE (au moins 24 caractères) dans les variables de Railway, et la
           même dans les réglages de CaptenTDB Studio.
         </Text>
       )}
@@ -71,7 +71,7 @@ export function PontTiktok() {
       {etat && etat.maj && (
         <>
           <p className="text-[1rem]" style={{ color: "var(--cap-ink-2)" }}>
-            <b style={{ color: "var(--cap-ink)" }}>{publiees.length}</b> leçon{publiees.length > 1 ? "s" : ""} publiée{publiees.length > 1 ? "s" : ""} sur TikTok ;{" "}
+            <b style={{ color: "var(--cap-ink)" }}>{publiees.length}</b> leçon{publiees.length > 1 ? "s" : ""} publiée{publiees.length > 1 ? "s" : ""} sur TikTok&nbsp;;{" "}
             <b style={{ color: aEcrire.length ? "var(--cap-down)" : "var(--cap-up)" }}>{aEcrire.length}</b> sans leçon complète dans Apprendre.
             <span className="ml-2 text-[0.9375rem]" style={{ color: "var(--cap-ink-4)" }}>
               Reçu du Studio le {new Date(etat.maj).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}

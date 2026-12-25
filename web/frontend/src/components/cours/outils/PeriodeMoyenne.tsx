@@ -9,7 +9,7 @@ import { ChoixInd, CurseurInd, LectureInd, MiniGraphe, PastilleInd, nf } from ".
  * nombre est grand, plus la ligne est lisse… et plus elle tourne tard. On lit
  * le retard en bougies, au creux et au sommet du prix.
  */
-const couleurDe = (n: number) => (n <= 30 ? "var(--cap-ocean)" : n <= 100 ? "var(--cap-amber-ink)" : "var(--cap-ink-2)");
+const couleurDe = (n: number) => (n <= 30 ? "var(--cap-bleu)" : n <= 100 ? "var(--cap-amber-ink)" : "var(--cap-ink-2)");
 
 function extreme(s: (number | null)[], a: number, b: number, bas: boolean) {
   let k = -1;
@@ -43,7 +43,7 @@ export function PeriodeMoyenne({ bougies, zoneCreux, zoneSommet }: {
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-[0.95rem]" style={{ color: "var(--cap-ink-2)" }}>Les plus suivies :</span>
+        <span className="text-[0.95rem]" style={{ color: "var(--cap-ink-2)" }}>Les plus suivies&nbsp;:</span>
         <ChoixInd label="Choisir une moyenne courante" valeur={[20, 50, 200].includes(n) ? n : null}
           options={[{ v: 20, texte: "MA 20" }, { v: 50, texte: "MA 50" }, { v: 200, texte: "MA 200" }]} onChange={setN} />
       </div>
@@ -66,9 +66,9 @@ export function PeriodeMoyenne({ bougies, zoneCreux, zoneSommet }: {
       <div className="mt-4">
         <LectureInd>
           <p>
-            La MA {n} commence à la bougie {n} : il lui faut {n} clôtures.{" "}
+            La MA {n} commence à la bougie {n}&nbsp;: il lui faut {n} clôtures.{" "}
             {creuxMoy >= 0 && (
-              <>Le prix a fait son creux à la bougie <b style={{ color: "var(--cap-ink)" }}>{creuxPrix + 1}</b> ; la moyenne a fait le sien à la bougie{" "}
+              <>Le prix a fait son creux à la bougie <b style={{ color: "var(--cap-ink)" }}>{creuxPrix + 1}</b>&nbsp;; la moyenne a fait le sien à la bougie{" "}
                 <b style={{ color: "var(--cap-ink)" }}>{creuxMoy + 1}</b>, soit <b style={{ color: "var(--cap-ink)" }}>{creuxMoy - creuxPrix} bougies de retard</b>. </>
             )}
             {sommetMoy >= 0 && sommetMoy < der
@@ -77,7 +77,7 @@ export function PeriodeMoyenne({ bougies, zoneCreux, zoneSommet }: {
           </p>
           <p className="mt-2">
             À la dernière bougie, le prix ({nf(prix)} $) est <b style={{ color: dessus ? "var(--cap-up)" : "var(--cap-down)" }}>{dessus ? "au-dessus" : "en dessous"}</b> de
-            sa MA {n} ({nf(m)} $) : sur {n} bougies, la tendance est plutôt {dessus ? "haussière" : "baissière"}.
+            sa MA {n} ({nf(m)} $)&nbsp;: sur {n} bougies, la tendance est plutôt {dessus ? "haussière" : "baissière"}.
           </p>
         </LectureInd>
       </div>

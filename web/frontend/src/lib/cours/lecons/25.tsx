@@ -152,7 +152,7 @@ const lecon: LeconSerie = {
         { t: "p", html: "Encore mieux : quand la zone tombe sur <b>un ancien niveau</b>, où le prix a déjà réagi. Ici, pendant la montée, le prix avait calé à <b>1,1092</b> : un ancien sommet, qui peut maintenant servir de plancher (leçon 33). Il tombe en plein dans la zone 50 à 61,8 %. Deux raisons au même endroit, c’est une <span class=\"mot\">confluence</span> (confluence)." },
         {
           t: "graphique",
-          cfg: { bougies: fibo, unite: "heure", jusqua: 60, niveaux: [...fibNiveaux, { prix: 1.1092, label: "Ancien sommet 1,1092", couleur: "var(--cap-ocean)", pointille: false, epaisseur: 2 }], zones: [zone], marques: [{ i: 22, type: "point", prix: 1.1092 }, { i: 53, type: "achat", prix: 1.1066 }] },
+          cfg: { bougies: fibo, unite: "heure", jusqua: 60, niveaux: [...fibNiveaux, { prix: 1.1092, label: "Ancien sommet 1,1092", couleur: "var(--cap-bleu)", pointille: false, epaisseur: 2 }], zones: [zone], marques: [{ i: 22, type: "point", prix: 1.1092 }, { i: 53, type: "achat", prix: 1.1066 }] },
           legende: "L’ancien sommet de la bougie 23 et la zone de Fibonacci se superposent : le prix a rebondi là.",
         },
         { t: "piege", html: "<b>Retracer jusqu’à trouver le niveau qui arrange.</b> Partez du petit creux à 1,1058 (bougie 28) au lieu du vrai creux à 1,1000, et tous les niveaux changent : le 61,8 % passe de 1,1076 à 1,1112. Avec assez d’essais, on finit toujours par trouver un niveau « qui marche » sur le passé. Choisissez votre mouvement <b>avant</b>, le plus net, et ne le changez plus." },

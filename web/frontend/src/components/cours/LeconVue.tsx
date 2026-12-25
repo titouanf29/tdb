@@ -52,7 +52,7 @@ export function LeconVue({ lecon }: { lecon: LeconSerie }) {
   const brut = useTeinte()?.niveau === 2; // « je trade déjà » : le texte, sans Nord
   const plusieurs = lecon.parties.length > 1;
   const ancres = [
-    ...lecon.parties.map((p, i) => ({ id: `partie-${i + 1}`, titre: p.titre || "La leçon" })),
+    ...lecon.parties.map((p, i) => ({ id: `partie-${i + 1}`, titre: nommer(p.titre || "La leçon") })),
     { id: "retenir", titre: "À retenir" },
     { id: "mots", titre: "Les mots des traders" },
     { id: "quiz", titre: "Vérifier" },
@@ -61,13 +61,13 @@ export function LeconVue({ lecon }: { lecon: LeconSerie }) {
   return (
     <article>
       <Bande
-        fil={<>{!isAuthenticated && <Lien href="/cours">Les leçons</Lien>}{ch && <span>{ch.titre}{pl ? `, leçon ${pl.rang} sur ${pl.total}` : ""}</span>}</>}
+        fil={<>{!isAuthenticated && <Lien href="/cours">Les leçons</Lien>}{ch && <span>{soigner(ch.titre)}{pl ? `, leçon ${pl.rang} sur ${pl.total}` : ""}</span>}</>}
         titre={soigner(f.titre)}
         sous={nommer(lecon.accroche)}
         nord={brut ? undefined : "pointe"}
       >
         <p className="mt-3 font-semibold">
-          {f.duree} de lecture{faite && <> · Terminée{score != null ? `, quiz ${score} %` : ""}</>}
+          {f.duree} de lecture{faite && <> · Terminée{score != null ? `, quiz ${score}\u00a0%` : ""}</>}
         </p>
       </Bande>
 
@@ -76,7 +76,7 @@ export function LeconVue({ lecon }: { lecon: LeconSerie }) {
           <p className="text-[1.25rem] font-semibold leading-normal">{nommer(lecon.promesse)}</p>
           {lecon.parties.map((p, i) => (
             <section key={i} id={`partie-${i + 1}`} className="scroll-mt-28">
-              {plusieurs && <h2 className={`mb-2 mt-14 ${titres}`}>{p.titre}</h2>}
+              {plusieurs && <h2 className={`mb-2 mt-14 ${titres}`}>{nommer(p.titre)}</h2>}
               <Blocs blocs={p.blocs} niveau={plusieurs ? 3 : 2} sansNord={brut} />
             </section>
           ))}
@@ -98,7 +98,7 @@ export function LeconVue({ lecon }: { lecon: LeconSerie }) {
             <dl className="mt-3 [&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
               {lecon.mots.map((m) => (
                 <div key={m.terme} className="grid gap-x-6 gap-y-1 py-3.5 sm:grid-cols-[13rem_minmax(0,1fr)]">
-                  <dt className="font-bold">{m.terme}{m.en && <span className="block font-medium" style={{ color: "var(--cap-ink-3)" }} lang="en">{m.en}</span>}</dt>
+                  <dt className="font-bold">{nommer(m.terme)}{m.en && <span className="block font-medium" style={{ color: "var(--cap-ink-3)" }} lang="en">{m.en}</span>}</dt>
                   <dd style={{ color: "var(--cap-ink-2)" }}>{nommer(m.def)}</dd>
                 </div>
               ))}
@@ -131,7 +131,7 @@ export function LeconVue({ lecon }: { lecon: LeconSerie }) {
               <Nord humeur="salue" taille={120} />
               <div className="min-w-[15rem] flex-1">
                 <h2 id="essayer-titre" className={titres}>Essayez-le sur de vrais prix.</h2>
-                <p className="mt-2">Un compte gratuit, 10 000 € fictifs, et je vous explique ce que vous voyez.</p>
+                <p className="mt-2">Un compte gratuit, 10&nbsp;000&nbsp;€ fictifs, et je vous explique ce que vous voyez.</p>
                 <Button href="/register" className="mt-4">Créer mon compte</Button>
               </div>
             </section>

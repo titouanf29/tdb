@@ -55,7 +55,7 @@ export function PartagerAnalyse({ symbol, nom, verdict, score }: {
               className="cap-champ resize-y" />
           </label>
           <p className="text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>
-            La carte montre {nom}, « {verdict} »{score != null ? `, la note de ${score} sur 100` : ""} et un lien vers l’analyse. Votre pseudo est affiché.
+            La carte montre {nom}, «&nbsp;{verdict}&nbsp;»{score != null ? `, la note de ${score} sur 100` : ""} et un lien vers l’analyse. Votre pseudo est affiché.
           </p>
           {erreur && <FormError>{erreur}</FormError>}
           <div><Button type="submit" size="md" disabled={occupe}>{occupe ? "Publication…" : "Publier"}</Button></div>

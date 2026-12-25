@@ -209,12 +209,12 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
     suspendre: `${qui} n’aura plus accès au site, tout de suite et sur tous ses appareils, sauf pour vous écrire et lire vos réponses.`,
     rouvrir: `${qui} pourra revenir tout de suite.`,
     solde: `L’argent fictif de ${qui} change du montant écrit ici.`,
-    zero: `L’argent fictif de ${qui} revient à 10 000 €, et ses achats en cours sont fermés. Ce n’est pas réversible.`,
-    equipe: u.is_admin ? `${qui} n’aura plus accès à cet espace.` : `${qui} aura accès à tout cet espace : les comptes, les messages, les réglages.`,
+    zero: `L’argent fictif de ${qui} revient à 10\u00a0000\u00a0€, et ses achats en cours sont fermés. Ce n’est pas réversible.`,
+    equipe: u.is_admin ? `${qui} n’aura plus accès à cet espace.` : `${qui} aura accès à tout cet espace\u00a0: les comptes, les messages, les réglages.`,
     supprimer: `Le compte de ${qui} et toutes ses données seront effacés. Un abonnement en cours est d’abord arrêté. C’est définitif.`,
   };
   const VALIDER: Record<Geste, string> = {
-    suspendre: "Suspendre ce compte", rouvrir: "Rouvrir ce compte", solde: "Changer le montant", zero: "Remettre à 10 000 €",
+    suspendre: "Suspendre ce compte", rouvrir: "Rouvrir ce compte", solde: "Changer le montant", zero: "Remettre à 10\u00a0000\u00a0€",
     equipe: u.is_admin ? "Retirer de l’équipe" : "Ajouter à l’équipe", supprimer: "Supprimer définitivement",
   };
   const marches = d.profil.marches.map((m) => MARKETS.find((x) => x.value === m)?.label).filter(Boolean).join(", ");
@@ -232,7 +232,7 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
           <strong style={{ color: "var(--cap-down)" }}>
             {u.suspension.jusqu_au ? `Suspendu jusqu’au ${quand(u.suspension.jusqu_au)}` : "Suspendu, sans date de fin"}
           </strong>
-          <p className="mt-1">Motif montré : {u.suspension.motif}</p>
+          <p className="mt-1">Motif montré&nbsp;: {u.suspension.motif}</p>
         </div>
       )}
 
@@ -318,7 +318,7 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
           <summary className="flex min-h-[44px] cursor-pointer items-center text-[1rem] font-semibold" style={{ color: "var(--cap-ink)" }}>Autres gestes</summary>
           <div className="mt-2 flex flex-col items-start gap-2.5">
             {d.wallet && <Button variant="secondary" onClick={() => choisir("solde")}>Changer son argent fictif</Button>}
-            {d.wallet && <Button variant="secondary" onClick={() => choisir("zero")}>Remettre à 10 000 €</Button>}
+            {d.wallet && <Button variant="secondary" onClick={() => choisir("zero")}>Remettre à 10&nbsp;000&nbsp;€</Button>}
             {!u.suspendu && <Button variant="secondary" onClick={() => choisir("equipe")}>{u.is_admin ? "Retirer de l’équipe" : "Ajouter à l’équipe"}</Button>}
             {!u.is_admin && (
               <button type="button" onClick={() => choisir("supprimer")} className="min-h-[44px] px-1 font-bold underline underline-offset-[6px]" style={{ color: "var(--cap-down)" }}>

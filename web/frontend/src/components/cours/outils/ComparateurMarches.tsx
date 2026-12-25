@@ -31,8 +31,8 @@ const DISPO: Record<Libre, Record<Cle, number>> = {
 };
 const DISPO_TXT: Record<Libre, Record<Cle, string>> = {
   matin: { fx: "Ouvert tôt le matin, mais calme (la session asiatique).", or: "Ouvert, souvent calme avant l’Europe.", crypto: "Ouverte, comme toujours.", eu: "Fermé avant 9 h.", us: "Fermé le matin (ouvre à 15 h 30, heure de Paris)." },
-  journee: { fx: "En pleine activité : Londres, puis le chevauchement avec New York.", or: "Actif l’après-midi, quand Londres et New York sont ouverts.", crypto: "Ouverte, assez active.", eu: "Ouvert de 9 h à 17 h 30 : vos heures.", us: "Seulement à partir de 15 h 30." },
-  soir: { fx: "Ouvert, mais plus calme après 18 h.", or: "Ouvert, plus calme le soir.", crypto: "Ouverte, comme toujours.", eu: "Fermé après 17 h 30.", us: "Ouvert jusqu’à 22 h : la séance américaine tombe sur votre soirée." },
+  journee: { fx: "En pleine activité\u00a0: Londres, puis le chevauchement avec New York.", or: "Actif l’après-midi, quand Londres et New York sont ouverts.", crypto: "Ouverte, assez active.", eu: "Ouvert de 9 h à 17 h 30\u00a0: vos heures.", us: "Seulement à partir de 15 h 30." },
+  soir: { fx: "Ouvert, mais plus calme après 18 h.", or: "Ouvert, plus calme le soir.", crypto: "Ouverte, comme toujours.", eu: "Fermé après 17 h 30.", us: "Ouvert jusqu’à 22 h\u00a0: la séance américaine tombe sur votre soirée." },
   weekend: { fx: "Fermé le week-end.", or: "Fermé le week-end.", crypto: "La seule ouverte le week-end.", eu: "Fermé le week-end.", us: "Fermé le week-end." },
 };
 // Le style que permet votre temps : court → swing, moyen → day trading, long → day trading.
@@ -42,7 +42,7 @@ const TEMPS: Record<Temps, Record<Cle, number>> = {
   long: { fx: 2, or: 2, crypto: 1, eu: 1, us: 1 },
 };
 const TEMPS_TXT: Record<Temps, Record<Cle, string>> = {
-  court: { fx: "En swing, possible, mais les mouvements sont petits sur plusieurs jours.", or: "Garder de l’or plusieurs jours sans le surveiller : les annonces peuvent le secouer fort.", crypto: "Se prête bien au swing : on vérifie une fois par jour.", eu: "Le swing sur indices et actions : un coup d’œil par jour suffit.", us: "Le swing sur indices et actions : un coup d’œil par jour suffit." },
+  court: { fx: "En swing, possible, mais les mouvements sont petits sur plusieurs jours.", or: "Garder de l’or plusieurs jours sans le surveiller\u00a0: les annonces peuvent le secouer fort.", crypto: "Se prête bien au swing\u00a0: on vérifie une fois par jour.", eu: "Le swing sur indices et actions\u00a0: un coup d’œil par jour suffit.", us: "Le swing sur indices et actions\u00a0: un coup d’œil par jour suffit." },
   moyen: { fx: "Une session de day trading, le matin de Londres ou l’après-midi.", or: "Le day trading sur l’or, l’après-midi, est très courant.", crypto: "Possible, mais elle bouge aussi quand vous n’êtes pas là.", eu: "Le day trading pendant la séance, très courant.", us: "Le day trading à l’ouverture de 15 h 30, très courant." },
   long: { fx: "Assez de temps pour suivre Londres puis New York. C’est le marché où un aller-retour coûte le moins.", or: "Assez de temps pour suivre l’or de près.", crypto: "Le temps ne manque pas, mais les écarts restent grands.", eu: "La séance ne dure que 8 h 30.", us: "La séance ne dure que 6 h 30." },
 };
@@ -53,8 +53,8 @@ const RISQUE: Record<Risque, Record<Cle, number>> = {
 };
 const RISQUE_TXT: Record<Cle, string> = {
   fx: "Le plus calme des cinq, avec le spread le plus serré.",
-  or: "Bouge fort : souvent plus de 1 % par jour, et brutal aux annonces.",
-  crypto: "Le plus nerveux : des écarts de plusieurs pour cent en une journée.",
+  or: "Bouge fort\u00a0: souvent plus de 1 % par jour, et brutal aux annonces.",
+  crypto: "Le plus nerveux\u00a0: des écarts de plusieurs pour cent en une journée.",
   eu: "Une nervosité moyenne, plus forte à l’ouverture.",
   us: "Une nervosité moyenne, plus forte à 15 h 30 et aux annonces.",
 };
@@ -76,17 +76,17 @@ export function ComparateurMarches() {
   return (
     <div>
       <div className="space-y-3">
-        <Choix label="1. Quand êtes-vous libre ?" valeur={libre} onChange={setLibre} petit
+        <Choix label="1. Quand êtes-vous libre&nbsp;?" valeur={libre} onChange={setLibre} petit
           options={[{ v: "matin", t: "Tôt le matin" }, { v: "journee", t: "En journée" }, { v: "soir", t: "Le soir" }, { v: "weekend", t: "Le week-end" }]} />
-        <Choix label="2. Combien de temps par jour ?" valeur={temps} onChange={setTemps} petit
+        <Choix label="2. Combien de temps par jour&nbsp;?" valeur={temps} onChange={setTemps} petit
           options={[{ v: "court", t: "Un coup d’œil" }, { v: "moyen", t: "Une à deux heures" }, { v: "long", t: "Plusieurs heures" }]} />
-        <Choix label="3. Votre rapport au risque ?" valeur={risque} onChange={setRisque} petit
+        <Choix label="3. Votre rapport au risque&nbsp;?" valeur={risque} onChange={setRisque} petit
           options={[{ v: "prudent", t: "Prudent" }, { v: "modere", t: "Modéré" }, { v: "fort", t: "J’accepte de gros écarts" }]} />
       </div>
 
       <div aria-live="polite">
         {!complet ? (
-          <p className="mt-4 text-[0.97rem]" style={{ color: "var(--cap-ink-3)" }}>Répondez aux trois questions : le classement apparaît ici.</p>
+          <p className="mt-4 text-[0.97rem]" style={{ color: "var(--cap-ink-3)" }}>Répondez aux trois questions&nbsp;: le classement apparaît ici.</p>
         ) : (
           <>
             <ol className="mt-5 space-y-4">

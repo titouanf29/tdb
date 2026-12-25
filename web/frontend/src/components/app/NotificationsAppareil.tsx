@@ -63,7 +63,7 @@ export function NotificationsAppareil({ forme }: { forme: "reglage" | "invitatio
         <div className="min-w-0 flex-1">
           <p className="text-[0.98rem] font-semibold" style={{ color: "var(--cap-ink)" }}>
             {matin
-              ? "Chaque matin de semaine, je peux vous envoyer le point : vos actifs depuis hier, vos positions, l’annonce du jour."
+              ? "Chaque matin de semaine, je peux vous envoyer le point\u00a0: vos actifs depuis hier, vos positions, l’annonce du jour."
               : "Vous pouvez être prévenu quand toutes les vérifications passent sur un de vos favoris."}
           </p>
           <Text size="small" className="mt-1">
@@ -87,9 +87,9 @@ export function NotificationsAppareil({ forme }: { forme: "reglage" | "invitatio
   }
 
   const texte: Record<EtatPush, string> = {
-    indisponible: "Ce navigateur ne sait pas recevoir de notifications. Sur iPhone, ajoutez d’abord CaptenTDB à l’écran d’accueil (Partager → « Sur l’écran d’accueil »), puis ouvrez-le depuis là.",
+    indisponible: "Ce navigateur ne sait pas recevoir de notifications. Sur iPhone, ajoutez d’abord CaptenTDB à l’écran d’accueil (Partager → «\u00a0Sur l’écran d’accueil\u00a0»), puis ouvrez-le depuis là.",
     non_configure: "Les notifications ne sont pas encore ouvertes sur le site.",
-    refuse: "Vous les avez refusées dans ce navigateur : pour les rétablir, autorisez les notifications pour captentdb.fr dans les réglages du navigateur.",
+    refuse: "Vous les avez refusées dans ce navigateur\u00a0: pour les rétablir, autorisez les notifications pour captentdb.fr dans les réglages du navigateur.",
     inactif: "Désactivées sur cet appareil.",
     actif: "Activées sur cet appareil.",
   };

@@ -40,6 +40,27 @@ def test_les_missions_d_analyse_de_scan_et_d_assistant_se_valident():
         assert _statut(h, mid)["status"] == "completed", mid
 
 
+def test_une_question_a_nord_coche_sa_mission_une_seule_fois():
+    """La page de Nord ne signale qu'un geste : le serveur en tire la mission."""
+    uid, h = _compte()
+    assert client.post("/api/evenements", headers=h, json={"type": "nord"}).status_code == 200
+    assert _statut(h, "first_ai_chat")["status"] == "completed"
+    points = client.get("/api/learn/progress", headers=h).json()["xp"]
+    assert points == 75
+    client.post("/api/evenements", headers=h, json={"type": "nord"})
+    client.post("/api/evenements", headers=h, json={"type": "presse"})
+    assert client.get("/api/learn/progress", headers=h).json()["xp"] == points
+
+
+def test_les_missions_se_lisent_sans_jargon():
+    """Une mission s'adresse à quelqu'un qui débute : ni scan, ni wallet, ni assistant IA."""
+    _, h = _compte()
+    for m in client.get("/api/learn/missions", headers=h).json()["missions"]:
+        texte = f"{m['title']} {m['description']}".lower()
+        for mot in ("scan", "wallet", "trade", " ia", "assistant", "parcours", "≥", "'", "position"):
+            assert mot not in texte, (m["id"], mot)
+
+
 def test_action_inconnue_et_valeur_plafonnee():
     uid, h = _compte()
     assert _action(h, "nimporte_quoi").status_code == 400

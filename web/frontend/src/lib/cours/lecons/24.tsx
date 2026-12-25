@@ -11,7 +11,7 @@ setup[30] = { o: 1.0960, h: 1.0966, l: 1.0955, c: 1.0963, v: 1000 };
 
 const SUPPORT = { prix: 1.095, zone: 0.0008, label: "Support", couleur: "var(--cap-up)" };
 const STOP = { prix: 1.094, label: "Stop 1,0940", couleur: "var(--cap-down)", pointille: false };
-const OBJECTIF = { prix: 1.103, label: "Dernier sommet 1,1030", couleur: "var(--cap-ocean)" };
+const OBJECTIF = { prix: 1.103, label: "Dernier sommet 1,1030", couleur: "var(--cap-bleu)" };
 
 const lecon: LeconSerie = {
   numero: 24,

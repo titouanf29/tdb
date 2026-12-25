@@ -40,9 +40,9 @@ export function Sommaire({ faites }: { faites?: Set<string> }) {
       <p role="status" className="mt-4">
         {trouvees && (trouvees.length === 0
           ? "Aucune leçon ne parle de ça, avec ces mots. Essayez un mot plus court."
-          : `${trouvees.length} leçon${trouvees.length > 1 ? "s" : ""} pour « ${recherche.trim()} »`)}
+          : `${trouvees.length} leçon${trouvees.length > 1 ? "s" : ""} pour «\u00a0${recherche.trim()}\u00a0»`)}
         {!trouvees && (vue === "chapitres"
-          ? "Dans l’ordre où l’on progresse. Rien n’est verrouillé : commencez où vous voulez."
+          ? "Dans l’ordre où l’on progresse. Rien n’est verrouillé\u00a0: commencez où vous voulez."
           : "Le numéro est celui de la vidéo. Le parcours, lui, suit les chapitres.")}
       </p>
 

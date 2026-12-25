@@ -92,8 +92,8 @@ export function Comms() {
       <Panel
         title="Publier"
         hint={canal === "annonce"
-          ? "Un bandeau visible immédiatement par tous. Pour le temporaire : maintenance, incident."
-          : "Une note qui s’ajoute à l’historique des versions. Pour le permanent : ce qui a changé."}
+          ? "Un bandeau visible immédiatement par tous. Pour le temporaire\u00a0: maintenance, incident."
+          : "Une note qui s’ajoute à l’historique des versions. Pour le permanent\u00a0: ce qui a changé."}
         aside={
           <SegmentedControl
             size="md"
@@ -113,7 +113,7 @@ export function Comms() {
               <TextInput value={titreAnnonce} onChange={setTitreAnnonce} placeholder="Maintenance" />
             </Field>
             <Field label="Message">
-              <TextInput value={msg} onChange={setMsg} placeholder="Maintenance prévue ce soir de 22 h à 23 h." />
+              <TextInput value={msg} onChange={setMsg} placeholder="Le site sera fermé ce soir." />
             </Field>
             <div>
               <Text size="caption" className="mb-2">Ton</Text>

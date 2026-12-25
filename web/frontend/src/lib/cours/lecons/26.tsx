@@ -73,7 +73,7 @@ const lecon: LeconSerie = {
       { t: "p", html: "Visez <b>au moins cinquante positions</b>, et prenez-les <b>sur des périodes calmes et des périodes agitées</b>. Une règle qui marche quand le marché dort peut se faire déchirer quand il s’agite, et l’inverse." },
       {
         t: "graphique",
-        cfg: { bougies: periodes, unite: "heure", zones: [{ i0: 0, i1: 40, p0: 1.0985, p1: 1.1025, couleur: "var(--cap-ocean)", label: "Calme" }, { i0: 41, i1: periodes.length - 1, p0: 1.0890, p1: 1.1070, couleur: "var(--cap-amber-ink)", label: "Agité" }] },
+        cfg: { bougies: periodes, unite: "heure", zones: [{ i0: 0, i1: 40, p0: 1.0985, p1: 1.1025, couleur: "var(--cap-bleu)", label: "Calme" }, { i0: 41, i1: periodes.length - 1, p0: 1.0890, p1: 1.1070, couleur: "var(--cap-amber-ink)", label: "Agité" }] },
         legende: "Le même euro-dollar, deux humeurs. Dans la période calme, un stop de 20 pips est rarement touché par hasard ; dans la période agitée, il saute à chaque mèche. Un backtest honnête traverse les deux.",
       },
       {

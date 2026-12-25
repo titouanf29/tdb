@@ -40,15 +40,15 @@ export function MacdCouches({ bougies, depart }: { bougies: Bougie[]; depart?: n
   }, [m, debutSignal, n]);
 
   const panneau: PanneauMini = {
-    titre: couche === 1 ? "MACD (12, 26, 9) : il arrive à la couche 2" : "MACD (12, 26, 9)",
+    titre: couche === 1 ? "MACD (12, 26, 9)\u00a0: il arrive à la couche 2" : "MACD (12, 26, 9)",
     zero: true,
     series: [
-      ...(couche >= 2 ? [{ v: m.macd, couleur: "var(--cap-ocean)", epaisseur: 2 }] : []),
+      ...(couche >= 2 ? [{ v: m.macd, couleur: "var(--cap-bleu)", epaisseur: 2 }] : []),
       ...(couche >= 3 ? [{ v: m.signal, couleur: "var(--cap-amber-ink)", epaisseur: 1.8 }] : []),
     ],
     barres: couche >= 4 ? m.histo : undefined,
     points: [
-      ...(couche >= 2 ? [{ i: kk, v: m.macd[kk]!, couleur: "var(--cap-ocean)" }] : []),
+      ...(couche >= 2 ? [{ i: kk, v: m.macd[kk]!, couleur: "var(--cap-bleu)" }] : []),
       ...(couche >= 5 ? croisements.map((c) => ({ i: c.i, v: m.macd[c.i]!, couleur: c.haut ? "var(--cap-up)" : "var(--cap-down)" })) : []),
     ],
   };
@@ -57,7 +57,7 @@ export function MacdCouches({ bougies, depart }: { bougies: Bougie[]; depart?: n
   panneau.min = -amp * 1.1; panneau.max = amp * 1.1;
 
   const pointsPrix: PointMini[] = couche < 5
-    ? [{ i: kk, v: e12[kk]!, couleur: "var(--cap-ocean)" }, { i: kk, v: e26[kk]!, couleur: "var(--cap-ink-3)" }]
+    ? [{ i: kk, v: e12[kk]!, couleur: "var(--cap-bleu)" }, { i: kk, v: e26[kk]!, couleur: "var(--cap-gris-trait)" }]
     : croisements.map((c) => ({ i: c.i, v: c.haut ? bougies[c.i].l : bougies[c.i].h, couleur: c.haut ? "var(--cap-up)" : "var(--cap-down)", label: c.haut ? "haussier" : "baissier", dessous: c.haut }));
 
   // Les chiffres affichés sont arrondis au dixième, et chaque calcul part des chiffres affichés : il tombe juste.
@@ -75,13 +75,13 @@ export function MacdCouches({ bougies, depart }: { bougies: Bougie[]; depart?: n
         <ChoixInd label="La couche du MACD" valeur={couche} options={COUCHES} onChange={setCouche} />
       </div>
       <MiniGraphe bougies={bougies} curseur={kk} onIndex={(i) => setK(i)}
-        series={[{ v: e12, couleur: "var(--cap-ocean)", epaisseur: couche === 1 ? 2.4 : 1.6 }, { v: e26, couleur: "var(--cap-ink-3)", epaisseur: couche === 1 ? 2.4 : 1.6 }]}
+        series={[{ v: e12, couleur: "var(--cap-bleu)", epaisseur: couche === 1 ? 2.4 : 1.6 }, { v: e26, couleur: "var(--cap-gris-trait)", epaisseur: couche === 1 ? 2.4 : 1.6 }]}
         points={pointsPrix} panneaux={[panneau]}
         ariaLabel="Le prix, ses moyennes exponentielles 12 et 26, et le MACD" hauteur={230} etroitHauteur={180} />
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-        <PastilleInd couleur="var(--cap-ocean)">EMA 12, la rapide</PastilleInd>
-        <PastilleInd couleur="var(--cap-ink-3)">EMA 26, la lente</PastilleInd>
-        {couche >= 2 && <PastilleInd couleur="var(--cap-ocean)">Ligne MACD</PastilleInd>}
+        <PastilleInd couleur="var(--cap-bleu)">EMA 12, la rapide</PastilleInd>
+        <PastilleInd couleur="var(--cap-gris-trait)">EMA 26, la lente</PastilleInd>
+        {couche >= 2 && <PastilleInd couleur="var(--cap-bleu)">Ligne MACD</PastilleInd>}
         {couche >= 3 && <PastilleInd couleur="var(--cap-amber-ink)">Ligne de signal</PastilleInd>}
       </div>
       <div className="mt-3">
@@ -90,30 +90,30 @@ export function MacdCouches({ bougies, depart }: { bougies: Bougie[]; depart?: n
       <div className="mt-2">
         <LectureInd>
           <p className="tabular-nums">
-            EMA 12 : <b style={{ color: "var(--cap-ink)" }}>{nf(vR, 1)} $</b>, EMA 26 : <b style={{ color: "var(--cap-ink)" }}>{nf(vL, 1)} $</b>.{" "}
-            {couche === 1 && (vR > vL ? "La rapide est au-dessus de la lente : les prix récents tirent la moyenne vers le haut." : "La rapide est sous la lente : les prix récents tirent la moyenne vers le bas.")}
+            EMA 12&nbsp;: <b style={{ color: "var(--cap-ink)" }}>{nf(vR, 1)} $</b>, EMA 26&nbsp;: <b style={{ color: "var(--cap-ink)" }}>{nf(vL, 1)} $</b>.{" "}
+            {couche === 1 && (vR > vL ? "La rapide est au-dessus de la lente\u00a0: les prix récents tirent la moyenne vers le haut." : "La rapide est sous la lente\u00a0: les prix récents tirent la moyenne vers le bas.")}
           </p>
           {couche >= 2 && (
             <p className="mt-1.5 tabular-nums">
-              MACD = {nf(vR, 1)} − {nf(vL, 1)} = <b style={{ color: "var(--cap-ocean)" }}>{nf(vM, 1)}</b> :{" "}
+              MACD = {nf(vR, 1)} − {nf(vL, 1)} = <b style={{ color: "var(--cap-bleu)" }}>{nf(vM, 1)}</b>&nbsp;:{" "}
               {vM > 0 ? "au-dessus de zéro, la rapide est au-dessus de la lente, plutôt haussier." : "en dessous de zéro, la rapide est sous la lente, plutôt baissier."}
             </p>
           )}
           {couche >= 3 && vS != null && (
             <p className="mt-1.5 tabular-nums">
-              Signal (moyenne du MACD sur 9 bougies) : <b style={{ color: "var(--cap-amber-ink)" }}>{nf(vS, 1)}</b>. Le MACD est {vM > vS ? "au-dessus" : "en dessous"} de son signal.
+              Signal (moyenne du MACD sur 9 bougies)&nbsp;: <b style={{ color: "var(--cap-amber-ink)" }}>{nf(vS, 1)}</b>. Le MACD est {vM > vS ? "au-dessus" : "en dessous"} de son signal.
             </p>
           )}
           {couche >= 4 && vH != null && (
             <p className="mt-1.5 tabular-nums">
               Histogramme = {nf(vM, 1)} − {nfp(vS!, 1)} = <b style={{ color: vH >= 0 ? "var(--cap-up)" : "var(--cap-down)" }}>{nf(vH, 1)}</b>
-              {vHp != null && vHvrai != null && (Math.abs(vHvrai) > Math.abs(vHp) ? " : la barre grandit, le mouvement prend de la force." : " : la barre rapetisse, le mouvement perd de la force.")}
+              {vHp != null && vHvrai != null && (Math.abs(vHvrai) > Math.abs(vHp) ? "\u00a0: la barre grandit, le mouvement prend de la force." : "\u00a0: la barre rapetisse, le mouvement perd de la force.")}
             </p>
           )}
           {couche >= 5 && (
             <p className="mt-1.5">
               {dernierCroisement
-                ? <>Dernier croisement avant cette bougie : bougie {dernierCroisement.i + 1}, <b style={{ color: dernierCroisement.haut ? "var(--cap-up)" : "var(--cap-down)" }}>{dernierCroisement.haut ? "signal haussier" : "signal baissier"}</b> (le MACD passe {dernierCroisement.haut ? "au-dessus" : "sous"} son signal).</>
+                ? <>Dernier croisement avant cette bougie&nbsp;: bougie {dernierCroisement.i + 1}, <b style={{ color: dernierCroisement.haut ? "var(--cap-up)" : "var(--cap-down)" }}>{dernierCroisement.haut ? "signal haussier" : "signal baissier"}</b> (le MACD passe {dernierCroisement.haut ? "au-dessus" : "sous"} son signal).</>
                 : "Pas encore de croisement à cette bougie."}
             </p>
           )}

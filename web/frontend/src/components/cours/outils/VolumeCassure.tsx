@@ -40,9 +40,9 @@ export function VolumeCassure({ bougies, ib, niveau, decimales = 0 }: {
         </div>
       </div>
       <p aria-live="polite" className="mt-3 text-[0.98rem] leading-relaxed" style={{ color: "var(--cap-ink-2)" }}>
-        {ton === "fort" && <><b style={{ color: "var(--cap-ink)" }}>Beaucoup d’échanges.</b> Il s’est échangé {nf(mult, 1)} fois plus que d’habitude pendant cette bougie : beaucoup de monde a participé à la sortie. La cassure est <b>plus crédible</b>.</>}
-        {ton === "moyen" && <><b style={{ color: "var(--cap-ink)" }}>Un volume ordinaire.</b> Ni plus ni moins que d’habitude : le volume ne confirme rien, ne dément rien. Regardez la clôture et le retour sur le niveau.</>}
-        {ton === "faible" && <><b style={{ color: "var(--cap-ink)" }}>Peu d’échanges.</b> Le prix sort, mais presque personne ne suit : moins que d’habitude. Cassure <b>à surveiller</b> : attendez une confirmation, le retour sur le niveau par exemple.</>}
+        {ton === "fort" && <><b style={{ color: "var(--cap-ink)" }}>Beaucoup d’échanges.</b> Il s’est échangé {nf(mult, 1)} fois plus que d’habitude pendant cette bougie&nbsp;: beaucoup de monde a participé à la sortie. La cassure est <b>plus crédible</b>.</>}
+        {ton === "moyen" && <><b style={{ color: "var(--cap-ink)" }}>Un volume ordinaire.</b> Ni plus ni moins que d’habitude&nbsp;: le volume ne confirme rien, ne dément rien. Regardez la clôture et le retour sur le niveau.</>}
+        {ton === "faible" && <><b style={{ color: "var(--cap-ink)" }}>Peu d’échanges.</b> Le prix sort, mais presque personne ne suit&nbsp;: moins que d’habitude. Cassure <b>à surveiller</b>&nbsp;: attendez une confirmation, le retour sur le niveau par exemple.</>}
         {" "}<span style={{ color: "var(--cap-ink-3)" }}>Dans tous les cas, un indice, pas une preuve.</span>
       </p>
     </div>

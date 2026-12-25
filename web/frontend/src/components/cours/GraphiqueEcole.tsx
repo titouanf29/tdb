@@ -42,7 +42,7 @@ export interface ConfigGraphique {
   rsiSeuils?: number[];
   /** N’affiche que les bougies 0 à jusqua (le reste est caché, comme le futur). */
   jusqua?: number;
-  /** Une bougie à mettre en avant (cadre ambre). */
+  /** Une bougie à mettre en avant (cadre corail). */
   surligne?: number[];
   hauteur?: number;
   /** Le prix sous le pointeur, au clic (pour les exercices). */
@@ -58,7 +58,9 @@ export interface ConfigGraphique {
   apparition?: boolean;
 }
 
-const COUL = ["var(--cap-ocean)", "var(--cap-amber-ink)", "var(--cap-ink-3)", "var(--cap-cyan)"];
+// Le corail et le gris font de beaux traits, mais des mots trop pâles : leur nom s’écrit plus foncé.
+const encreDe = (c: string) => (c === "var(--cap-ambre)" ? "var(--cap-amber-ink)" : c === "var(--cap-gris-trait)" ? "var(--cap-ink-3)" : c);
+const COUL = ["var(--cap-bleu)", "var(--cap-amber-ink)", "var(--cap-gris-trait)", "var(--cap-ink-2)"];
 const G = 6, D = 66;
 
 function graduations(min: number, max: number, n = 4): number[] {
@@ -209,6 +211,10 @@ export function GraphiqueEcole(cfg: ConfigGraphique) {
   const x = (i: number) => G + (i + 0.5) * slot;
   const y = (p: number) => 8 + (1 - (p - echelle.lo) / (echelle.hi - echelle.lo)) * (HP - 16);
   const corps = Math.max(1.2, slot * 0.64);
+  // Un mot reste entier dans le cadre : centré sur son point s’il y tient, sinon poussé vers l’intérieur.
+  const moitie = (texte: string) => Math.min(plotW / 2, texte.length * 3.5 + 5);
+  const tenirX = (xx: number, texte: string) => Math.min(Math.max(xx, G + moitie(texte)), G + plotW - moitie(texte));
+  const tenirY = (yy: number) => Math.min(Math.max(yy, 17), HP - 6);
   const finX = x(fin) + slot / 2;
   const finXCfg = x(finCfg) + slot / 2;
   // Un élément après l’autre, sans faire attendre plus de quelques secondes.
@@ -284,8 +290,8 @@ export function GraphiqueEcole(cfg: ConfigGraphique) {
         {introFinie && (cfg.zones ?? []).map((z, k) => (
           <g key={`${rejeu}z${z.i0}-${z.i1}-${z.p0}-${z.p1}-${z.label ?? ""}`} className="ge-fondu" style={{ animationDelay: delai(k) }}>
             <rect x={x(z.i0) - slot / 2} width={Math.max(1, x(z.i1) - x(z.i0) + slot)} y={y(Math.max(z.p0, z.p1))}
-              height={Math.abs(y(z.p0) - y(z.p1))} fill={z.couleur ?? "var(--cap-ocean)"} opacity="0.12" rx="3" />
-            {z.label && <text x={x(z.i0)} y={y(Math.max(z.p0, z.p1)) - 5} fontSize="12" fontWeight="600" fill={z.couleur ?? "var(--cap-ocean)"}>{z.label}</text>}
+              height={Math.abs(y(z.p0) - y(z.p1))} fill={z.couleur ?? "var(--cap-bleu)"} opacity="0.12" rx="3" />
+            {z.label && <text x={x(z.i0)} y={y(Math.max(z.p0, z.p1)) - 5} fontSize="12" fontWeight="600" fill={encreDe(z.couleur ?? "var(--cap-bleu)")}>{z.label}</text>}
           </g>
         ))}
         {introFinie && (cfg.niveaux ?? []).map((nv, k) => {
@@ -296,7 +302,7 @@ export function GraphiqueEcole(cfg: ConfigGraphique) {
               {nv.zone ? <rect x={G} width={plotW} y={y(nv.prix + nv.zone / 2)} height={Math.abs(y(nv.prix - nv.zone / 2) - y(nv.prix + nv.zone / 2))} fill={c} opacity="0.1" /> : null}
               <line x1={G} x2={G + plotW} y1={y(nv.prix)} y2={y(nv.prix)} stroke={c} strokeWidth={nv.epaisseur ?? 1.5} strokeDasharray={nv.pointille === false ? undefined : "6 4"} />
               {nv.label && (
-                <text x={G + 4} y={yLabel} fontSize="12" fontWeight="700" fill={c}
+                <text x={G + 4} y={yLabel} fontSize="12" fontWeight="700" fill={encreDe(c)}
                   stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">{nv.label}</text>
               )}
             </g>
@@ -307,9 +313,9 @@ export function GraphiqueEcole(cfg: ConfigGraphique) {
         {/* Bandes de Bollinger */}
         {ind.bol && (
           <g>
-            <path d={`${chemin(ind.bol.haut, y)}`} fill="none" stroke="var(--cap-ocean)" strokeWidth="1.3" opacity="0.8" />
-            <path d={`${chemin(ind.bol.bas, y)}`} fill="none" stroke="var(--cap-ocean)" strokeWidth="1.3" opacity="0.8" />
-            <path d={`${chemin(ind.bol.milieu, y)}`} fill="none" stroke="var(--cap-ocean)" strokeWidth="1.1" strokeDasharray="4 3" opacity="0.8" />
+            <path d={`${chemin(ind.bol.haut, y)}`} fill="none" stroke="var(--cap-bleu)" strokeWidth="1.3" opacity="0.8" />
+            <path d={`${chemin(ind.bol.bas, y)}`} fill="none" stroke="var(--cap-bleu)" strokeWidth="1.3" opacity="0.8" />
+            <path d={`${chemin(ind.bol.milieu, y)}`} fill="none" stroke="var(--cap-bleu)" strokeWidth="1.1" strokeDasharray="4 3" opacity="0.8" />
           </g>
         )}
 
@@ -347,7 +353,7 @@ export function GraphiqueEcole(cfg: ConfigGraphique) {
           return (
             <g key={`${rejeu}t${k}-${i0}-${p0}-${i1}-${p1}-${t.label ?? ""}`} className="ge-etire" style={{ animationDelay: delai(nbZones + nbNiveaux + k) }}>
               <line x1={x(i0)} y1={y(p0)} x2={x(iFin)} y2={y(p0 + pente * (iFin - i0))} stroke={c} strokeWidth="2" strokeDasharray={t.pointille ? "6 4" : undefined} />
-              {t.label && <text x={x(i1) + 6} y={y(p1) - 8} fontSize="12" fontWeight="700" fill={c} stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">{t.label}</text>}
+              {t.label && <text x={Math.min(x(i1) + 6, G + plotW - 2 * moitie(t.label))} y={tenirY(y(p1) - 8)} fontSize="12" fontWeight="700" fill={encreDe(c)} stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">{t.label}</text>}
             </g>
           );
         })}
@@ -364,8 +370,13 @@ export function GraphiqueEcole(cfg: ConfigGraphique) {
               {m.type === "vente" && <path d={`M${xx},${yy - 6} l6,-10 h-12 z`} fill={c} />}
               {m.type === "point" && <circle cx={xx} cy={yy} r="4.5" fill={c} stroke="var(--cap-surface)" strokeWidth="1.5" />}
               {m.type === "croix" && <path d={`M${xx - 5},${yy - 5} l10,10 M${xx + 5},${yy - 5} l-10,10`} stroke="var(--cap-down)" strokeWidth="2.4" />}
-              {m.label && (
-                <text x={xx} y={m.type === "achat" ? yy + 30 : yy - 22} textAnchor="middle" fontSize="12" fontWeight="700" fill={c}
+              {m.label && (m.type === "achat" ? yy + 30 <= HP - 4 : yy - 22 >= 14) && (
+                <text x={tenirX(xx, m.label)} y={m.type === "achat" ? yy + 30 : yy - 22} textAnchor="middle" fontSize="12" fontWeight="700" fill={c}
+                  stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">{m.label}</text>
+              )}
+              {/* Trop près du bord, au-dessus comme en dessous : le mot se met à côté du repère, là où il reste de la place. */}
+              {m.label && !(m.type === "achat" ? yy + 30 <= HP - 4 : yy - 22 >= 14) && (
+                <text x={xx > G + plotW / 2 ? xx - 12 : xx + 12} y={tenirY(m.type === "achat" ? yy + 16 : yy - 6)} textAnchor={xx > G + plotW / 2 ? "end" : "start"} fontSize="12" fontWeight="700" fill={c}
                   stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">{m.label}</text>
               )}
             </g>
@@ -373,10 +384,10 @@ export function GraphiqueEcole(cfg: ConfigGraphique) {
         })}
 
         {(cfg.notes ?? []).filter((no) => no.i <= fin && passe(no.i)).map((no, k) => {
-          const xx = Math.min(Math.max(x(no.i), G + 40), G + plotW - 40);
-          const yy = y(no.prix) + (no.dessous ? 22 : -14);
+          const xx = tenirX(x(no.i), no.texte);
+          const yy = tenirY(y(no.prix) + (no.dessous ? 22 : -14));
           return (
-            <text key={`${rejeu}o${no.i}-${no.texte}-${k}`} className="ge-fondu" x={xx} y={yy} textAnchor="middle" fontSize="12.5" fontWeight="600" fill={no.couleur ?? "var(--cap-ink)"}
+            <text key={`${rejeu}o${no.i}-${no.texte}-${k}`} className="ge-fondu" x={xx} y={yy} textAnchor="middle" fontSize="12.5" fontWeight="600" fill={encreDe(no.couleur ?? "var(--cap-ink)")}
               stroke="var(--cap-surface)" strokeWidth="4" paintOrder="stroke">{no.texte}</text>
           );
         })}
@@ -408,9 +419,9 @@ export function GraphiqueEcole(cfg: ConfigGraphique) {
           const y0 = yPan0 + k * (HPAN + 10);
           let lo = 0, hi = 100;
           let series: { s: (number | null)[]; c: string }[] = [];
-          if (p === "rsi" && ind.r) series = [{ s: ind.r, c: "var(--cap-ocean)" }];
+          if (p === "rsi" && ind.r) series = [{ s: ind.r, c: "var(--cap-bleu)" }];
           if (p === "macd" && ind.m) {
-            series = [{ s: ind.m.macd, c: "var(--cap-ocean)" }, { s: ind.m.signal, c: "var(--cap-amber-ink)" }];
+            series = [{ s: ind.m.macd, c: "var(--cap-bleu)" }, { s: ind.m.signal, c: "var(--cap-amber-ink)" }];
             const vals = [...ind.m.macd, ...ind.m.signal, ...ind.m.histo].filter((v): v is number => v != null);
             const mx = Math.max(...vals.map(Math.abs), 1e-9);
             lo = -mx; hi = mx;
@@ -422,7 +433,7 @@ export function GraphiqueEcole(cfg: ConfigGraphique) {
             <g key={p}>
               <line x1={G} x2={G + plotW} y1={y0} y2={y0} stroke="var(--cap-line)" />
               <text x={G} y={y0 + 13} fontSize="12" fontWeight="600" fill="var(--cap-ink-2)">
-                {p === "rsi" ? "RSI (14)" : p === "macd" ? "MACD (12, 26, 9)" : "Volume"}{val != null ? ` : ${p === "volume" ? Math.round(val).toLocaleString("fr-FR") : fmt(val, p === "rsi" ? 1 : 2)}` : ""}
+                {p === "rsi" ? "RSI (14)" : p === "macd" ? "MACD (12, 26, 9)" : "Volume"}{val != null ? `\u00a0: ${p === "volume" ? Math.round(val).toLocaleString("fr-FR") : fmt(val, p === "rsi" ? 1 : 2)}` : ""}
               </text>
               {p === "rsi" && (cfg.rsiSeuils ?? [30, 70]).map((s) => (
                 <g key={s}>

@@ -341,7 +341,7 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .ou-argent+.reste{margin-top:0;border-top:0;padding-top:0}
 :where(.espace) .reste b{color:var(--encre);font-variant-numeric:tabular-nums}
 .heures{position:relative;display:grid;gap:15px;margin-top:20px}
-.heures p{display:flex;justify-content:space-between;gap:10px;line-height:1.25}
+.heures p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;line-height:1.25}.heures p b{white-space:nowrap}
 .heures p span{color:var(--gris);font-size:16px}
 .heures .ouvert p span{color:var(--hausse);font-weight:600}
 .bande-heures{position:relative;height:13px;margin-top:8px;border-radius:9px;background:#EFEADE}

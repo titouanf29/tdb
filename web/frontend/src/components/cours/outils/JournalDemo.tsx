@@ -64,8 +64,8 @@ export function FicheJournal({ compte = 2000 }: { compte?: number }) {
           </div>
           <p className="text-[0.95rem] sm:col-span-2 tabular-nums" aria-live="polite" style={{ color: part != null && part > 1.0001 ? "var(--cap-down)" : "var(--cap-ink-2)" }}>
             {risque != null
-              ? <>Risque si le stop est touché : {nf(pips, pips % 1 ? 1 : 0)} pips × {nf(lots, 2)} lot × 10 $ = <b>{nf(risque, risque % 1 ? 2 : 0)} $</b>, soit {nf(part!, 1)} % d’un compte de {nf(compte)}{"\u00a0"}$.{part! > 1.0001 ? " C’est plus que 1 %." : ""}</>
-              : "Écrivez le stop et la taille : le risque se calcule tout seul (10 $ par pip pour 1 lot, comme sur l’euro-dollar)."}
+              ? <>Risque si le stop est touché&nbsp;: {nf(pips, pips % 1 ? 1 : 0)} pips × {nf(lots, 2)} lot × 10 $ = <b>{nf(risque, risque % 1 ? 2 : 0)} $</b>, soit {nf(part!, 1)}&nbsp;% d’un compte de {nf(compte)}{"\u00a0"}$.{part! > 1.0001 ? " C’est plus que 1\u00a0%." : ""}</>
+              : "Écrivez le stop et la taille\u00a0: le risque se calcule tout seul (10 $ par pip pour 1 lot, comme sur l’euro-dollar)."}
           </p>
           <div>
             <Etiquette htmlFor="fj-res">Le résultat</Etiquette>
@@ -73,7 +73,7 @@ export function FicheJournal({ compte = 2000 }: { compte?: number }) {
           </div>
           <div>
             <Etiquette htmlFor="fj-lecon">Ce que j’en retiens (facultatif)</Etiquette>
-            <input id="fj-lecon" className={champ} style={styleChamp} value={lecon} onChange={(e) => setLecon(e.target.value)} placeholder="J’ai attendu la clôture : bien." />
+            <input id="fj-lecon" className={champ} style={styleChamp} value={lecon} onChange={(e) => setLecon(e.target.value)} placeholder="J’ai attendu la clôture&nbsp;: bien." />
           </div>
           <div className="flex justify-end sm:col-span-2">
             <BoutonInd type="submit">Relire ma fiche</BoutonInd>
@@ -83,7 +83,7 @@ export function FicheJournal({ compte = 2000 }: { compte?: number }) {
         <div>
           <div className="rounded-[18px] px-5 py-4" style={{ backgroundColor: "var(--cap-surface-2)" }}>
             <p className="text-[1.1rem] font-semibold" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>
-              {sens === "achat" ? "Achat" : "Vente"} {actif || "(actif ?)"}
+              {sens === "achat" ? "Achat" : "Vente"} {actif || "(actif\u00a0?)"}
             </p>
             <dl className="mt-2 grid gap-x-4 gap-y-1.5 text-[0.98rem] sm:grid-cols-[9rem_minmax(0,1fr)]" style={{ color: "var(--cap-ink-2)" }}>
               <dt className="italic" style={{ fontFamily: "var(--cap-font-display)" }}>Pourquoi</dt><dd style={{ color: "var(--cap-ink)" }}>{raison || "rien d’écrit"}</dd>
@@ -95,9 +95,9 @@ export function FicheJournal({ compte = 2000 }: { compte?: number }) {
           </div>
           <div className="mt-3">
             <LectureInd ton={manque.length === 0 && !(part != null && part > 1.0001) ? "juste" : "faux"}>
-              {manque.length > 0 && <p>Il manque {manque.join(", ")}. Une fiche incomplète ne vous apprendra rien dans une semaine : c’est la raison et le stop qui permettent de comprendre une perte.</p>}
-              {part != null && part > 1.0001 && <p className={manque.length ? "mt-1.5" : ""}>Le risque dépasse 1 % du compte : en démo, ça ne coûte rien ; c’est justement l’endroit pour prendre la bonne habitude.</p>}
-              {manque.length === 0 && !(part != null && part > 1.0001) && <p>Fiche complète, risque sous 1 %. Dans une semaine, en la relisant avec les autres, vous saurez si ce setup vous réussit.</p>}
+              {manque.length > 0 && <p>Il manque {manque.join(", ")}. Une fiche incomplète ne vous apprendra rien dans une semaine&nbsp;: c’est la raison et le stop qui permettent de comprendre une perte.</p>}
+              {part != null && part > 1.0001 && <p className={manque.length ? "mt-1.5" : ""}>Le risque dépasse 1&nbsp;% du compte&nbsp;: en démo, ça ne coûte rien&nbsp;; c’est justement l’endroit pour prendre la bonne habitude.</p>}
+              {manque.length === 0 && !(part != null && part > 1.0001) && <p>Fiche complète, risque sous 1&nbsp;%. Dans une semaine, en la relisant avec les autres, vous saurez si ce setup vous réussit.</p>}
             </LectureInd>
           </div>
           <div className="mt-2 flex justify-end">
@@ -105,7 +105,7 @@ export function FicheJournal({ compte = 2000 }: { compte?: number }) {
           </div>
         </div>
       )}
-      <p className="mt-2 text-[0.85rem]" style={{ color: "var(--cap-ink-3)" }}>Rien n’est enregistré : c’est un exercice.</p>
+      <p className="mt-2 text-[0.85rem]" style={{ color: "var(--cap-ink-3)" }}>Rien n’est enregistré&nbsp;: c’est un exercice.</p>
     </div>
   );
 }
@@ -158,7 +158,7 @@ export function RelectureJournal() {
           </tbody>
         </table>
       </div>
-      <p className="mb-1 mt-4 text-[0.98rem]" style={{ color: "var(--cap-ink)" }}>Quelle erreur revient ?</p>
+      <p className="mb-1 mt-4 text-[0.98rem]" style={{ color: "var(--cap-ink)" }}>Quelle erreur revient&nbsp;?</p>
       <ChoixInd colonne label="L’erreur qui revient" valeur={rep} onChange={setRep} options={options} desactive={rep != null}
         etat={(v) => (rep == null ? null : v === 1 ? "juste" : v === rep ? "faux" : null)} />
       {rep != null && (
@@ -166,9 +166,9 @@ export function RelectureJournal() {
           <LectureInd ton={rep === 1 ? "juste" : "faux"}>
             <p>
               {rep === 1 ? <b style={{ color: "var(--cap-up)" }}>Oui. </b> : <b style={{ color: "var(--cap-down)" }}>Relisez les lignes en rouge. </b>}
-              Les trois rebonds sur support rapportent +98 $. Les trois positions sans setup (la revanche, l’avis, la peur de rater) ont toutes un stop reculé : −135 $.
+              Les trois rebonds sur support rapportent +98 $. Les trois positions sans setup (la revanche, l’avis, la peur de rater) ont toutes un stop reculé&nbsp;: −135 $.
               Avec les stops gardés à 20 pips, elles auraient coûté 20 $ chacune, et la semaine finissait à <b style={{ color: "var(--cap-ink)" }}>+18 $</b> au lieu de <b style={{ color: "var(--cap-ink)" }}>{signe(total)} $</b>.
-              Une seule position ne montre rien ; c’est la relecture de la semaine qui fait apparaître l’erreur. La règle à ajouter : « je ne recule jamais mon stop ».
+              Une seule position ne montre rien&nbsp;; c’est la relecture de la semaine qui fait apparaître l’erreur. La règle à ajouter&nbsp;: « je ne recule jamais mon stop ».
             </p>
           </LectureInd>
           <div className="mt-2 flex justify-end"><RecommencerInd onClick={() => setRep(null)} /></div>

@@ -308,7 +308,7 @@ export default function ScannerPage() {
 
       <Bande
         titre="Chercher une idée"
-        sous={debute ? "Choisissez un marché. Je le passe en revue et je vous montre où quelque chose se passe." : "Un marché entier passé en revue : où quelque chose se prépare, à quel prix ça se confirme, à quel prix ça s’annule."}
+        sous={debute ? "Choisissez un marché. Je le passe en revue et je vous montre où quelque chose se passe." : "Un marché entier passé en revue\u00a0: où quelque chose se prépare, à quel prix ça se confirme, à quel prix ça s’annule."}
         nord={debute ? "reflechit" : undefined}
       >
         {quota && !quota.is_premium && quota.daily_limit > 0 && (
@@ -318,7 +318,7 @@ export default function ScannerPage() {
       <div className="space-y-6">
 
         <Panel
-          title={debute ? "Quel marché ?" : "Ce que vous cherchez"}
+          title={debute ? "Quel marché\u00a0?" : "Ce que vous cherchez"}
           hint={debute ? undefined : `Horizon ${style.label.fr.toLowerCase()}, bougies en ${uniteFr(horizonScan ?? style.defaultTimeframe)}${horizonScan ? ", d’après votre phrase" : ""}.`}
         >
           {!debute && <IntentBox onApply={appliquerIntention} />}
@@ -352,7 +352,7 @@ export default function ScannerPage() {
               <Text size="caption" className="mb-2">Risque par trade</Text>
               <SegmentedControl
                 size="sm"
-                options={NIVEAUX_RISQUE.map((n) => ({ value: n, label: `${RISQUE[n].label} ${fr(RISQUE[n].pct, 1)} %` }))}
+                options={NIVEAUX_RISQUE.map((n) => ({ value: n, label: `${RISQUE[n].label} ${fr(RISQUE[n].pct, 1)}\u00a0%` }))}
                 value={niveauRisque(settings.riskLevel)}
                 onChange={(v) => { if (v !== settings.riskLevel && !profilEnCours) changerProfil({ riskLevel: v }); }}
                 aria-label="Risque par trade"
@@ -424,7 +424,7 @@ export default function ScannerPage() {
 
           {!debute && (style.id === "scalp" || style.id === "day") && (
             <Text size="small" className="mt-4">
-              En {style.label.fr.toLowerCase()}, la page décrit ce qu’elle voit sans proposer de plan : nos essais n’y ont
+              En {style.label.fr.toLowerCase()}, la page décrit ce qu’elle voit sans proposer de plan&nbsp;: nos essais n’y ont
               rien gagné après frais. Les plans se calculent en swing ou en long terme.
             </Text>
           )}
@@ -493,7 +493,7 @@ export default function ScannerPage() {
           <Panel
             className="cap-apparait"
             title={debute ? "Là où il se passe quelque chose" : "Toutes les vérifications passent"}
-            hint={debute ? undefined : `Le moteur de l’analyse, à votre horizon (${style.label.fr.toLowerCase()}) : le même plan vous attend au clic. Un constat, pas un conseil.`}
+            hint={debute ? undefined : `Le moteur de l’analyse, à votre horizon (${style.label.fr.toLowerCase()})\u00a0: le même plan vous attend au clic. Un constat, pas un conseil.`}
           >
             <ul className="cap-lignes">
               {proposes.map((item, i) => (
@@ -544,7 +544,7 @@ export default function ScannerPage() {
             description={
               minScore > 50
                 ? "Aucun actif n’atteint l’exigence demandée. Baissez-la, ou élargissez les places et les types d’actifs."
-                : "Aucun actif ne ressort, même à l’exigence la plus large. C’est une information : le marché sélectionné ne propose rien en ce moment."
+                : "Aucun actif ne ressort, même à l’exigence la plus large. C’est une information\u00a0: le marché sélectionné ne propose rien en ce moment."
             }
           />
         )}
@@ -565,7 +565,7 @@ export default function ScannerPage() {
 }
 
 const signe = (n: number | null | undefined, d = 1) => (n == null ? "n.d." : `${n > 0 ? "+" : n < 0 ? "−" : ""}${fr(Math.abs(n), d)}`);
-const Var = ({ v }: { v: number | null | undefined }) => <Num tone={!v ? "muted" : v > 0 ? "up" : "down"}>{signe(v)}{v != null && " %"}</Num>;
+const Var = ({ v }: { v: number | null | undefined }) => <Num tone={!v ? "muted" : v > 0 ? "up" : "down"}>{signe(v)}{v != null && "\u00a0%"}</Num>;
 
 /** Tout, d'un coup, pour qui sait lire : une ligne par actif, chaque colonne se trie. */
 function TableauScan({ lignes, tf }: { lignes: ScanResultItem[]; tf: string }) {

@@ -43,8 +43,8 @@ export function DivergenceRsi({ bougies, attendus, finExercice }: {
   const [a, b] = attendus;
   const pointsPrix: PointMini[] = choix.map((i, k) => ({ i, v: bougies[i].h, couleur: "var(--cap-ink)", label: `${k + 1}` }));
   const pointsRsi: PointMini[] = choix.map((i) => ({ i, v: r[i]!, couleur: "var(--cap-ink)" }));
-  const traitsPrix: TraitMini[] = verifie ? [{ i0: a, v0: bougies[a].h, i1: b, v1: bougies[b].h, couleur: "var(--cap-up)", label: "Prix : plus haut" }] : [];
-  const traitsRsi: TraitMini[] = verifie ? [{ i0: a, v0: r[a]!, i1: b, v1: r[b]!, couleur: "var(--cap-down)", label: "RSI : plus bas" }] : [];
+  const traitsPrix: TraitMini[] = verifie ? [{ i0: a, v0: bougies[a].h, i1: b, v1: bougies[b].h, couleur: "var(--cap-up)", label: "Prix\u00a0: plus haut" }] : [];
+  const traitsRsi: TraitMini[] = verifie ? [{ i0: a, v0: r[a]!, i1: b, v1: r[b]!, couleur: "var(--cap-down)", label: "RSI\u00a0: plus bas" }] : [];
   const creuxEntre = Math.min(...closes.slice(a, b + 1).map((_, j) => bougies[a + j].l));
   const casse = bougies.findIndex((bg, i) => i > b && bg.c < creuxEntre);
 
@@ -52,24 +52,24 @@ export function DivergenceRsi({ bougies, attendus, finExercice }: {
     <div>
       <MiniGraphe bougies={bougies} fin={verifie ? bougies.length - 1 : finExercice} onTape={(i) => toucher(i)} apparition={false}
         points={pointsPrix} traits={traitsPrix}
-        panneaux={[{ titre: "RSI (14)", hauteur: 130, min: 0, max: 100, seuils: [30, 70], series: [{ v: r, couleur: "var(--cap-ocean)" }], points: pointsRsi, traits: traitsRsi }]}
-        ariaLabel="Graphique d’exercice : touchez deux sommets du prix" hauteur={230} etroitHauteur={180} />
+        panneaux={[{ titre: "RSI (14)", hauteur: 130, min: 0, max: 100, seuils: [30, 70], series: [{ v: r, couleur: "var(--cap-bleu)" }], points: pointsRsi, traits: traitsRsi }]}
+        ariaLabel="Graphique d’exercice&nbsp;: touchez deux sommets du prix" hauteur={230} etroitHauteur={180} />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
           <LectureInd ton={verifie ? (juste ? "juste" : "faux") : "neutre"}>
             {!verifie && choix.length === 0 && <p>Touchez un sommet du prix, puis un deuxième. Toucher de nouveau un sommet l’enlève.</p>}
             {!verifie && choix.length > 0 && (
               <p className="tabular-nums">
-                {choix.map((i, k) => <span key={i}>Sommet {k + 1} : prix {nf(bougies[i].h)} $, RSI {nf(r[i]!, 1)}. </span>)}
-                {choix.length === 1 ? "Touchez le deuxième sommet." : "Le prix et le RSI vont-ils dans le même sens ?"}
+                {choix.map((i, k) => <span key={i}>Sommet {k + 1}&nbsp;: prix {nf(bougies[i].h)} $, RSI {nf(r[i]!, 1)}. </span>)}
+                {choix.length === 1 ? "Touchez le deuxième sommet." : "Le prix et le RSI vont-ils dans le même sens\u00a0?"}
               </p>
             )}
             {verifie && (
               <p className="tabular-nums">
                 {juste ? <b style={{ color: "var(--cap-up)" }}>Bien vu. </b> : <b style={{ color: "var(--cap-down)" }}>Pas ces deux-là. </b>}
-                Les deux grands sommets du mouvement : le prix monte de {nf(bougies[a].h)} $ à <b style={{ color: "var(--cap-ink)" }}>{nf(bougies[b].h)} $</b> (plus haut),
-                le RSI descend de {nf(r[a]!, 1)} à <b style={{ color: "var(--cap-ink)" }}>{nf(r[b]!, 1)}</b> (plus bas). C’est une divergence : la hausse s’essouffle.
-                {casse > 0 && <> La confirmation vient du prix : à la bougie {casse + 1}, il clôture sous le creux entre les deux sommets ({nf(creuxEntre, 1)} $). Avant ça, ce n’était qu’un avertissement.</>}
+                Les deux grands sommets du mouvement&nbsp;: le prix monte de {nf(bougies[a].h)} $ à <b style={{ color: "var(--cap-ink)" }}>{nf(bougies[b].h)} $</b> (plus haut),
+                le RSI descend de {nf(r[a]!, 1)} à <b style={{ color: "var(--cap-ink)" }}>{nf(r[b]!, 1)}</b> (plus bas). C’est une divergence&nbsp;: la hausse s’essouffle.
+                {casse > 0 && <> La confirmation vient du prix&nbsp;: à la bougie {casse + 1}, il clôture sous le creux entre les deux sommets ({nf(creuxEntre, 1)} $). Avant ça, ce n’était qu’un avertissement.</>}
               </p>
             )}
           </LectureInd>

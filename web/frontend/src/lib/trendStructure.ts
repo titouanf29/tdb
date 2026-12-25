@@ -128,9 +128,9 @@ export function readStructure(bars: Bar[]): Structure {
       swings,
       invalidation: l1.price,
       sentence: rompue
-        ? `Sommets et creux de plus en plus hauts, mais la structure haussière est ROMPUE : ` +
+        ? `Sommets et creux de plus en plus hauts, mais la structure haussière est ROMPUE\u00a0: ` +
           `le prix est repassé sous ${fmt(l1.price)}, le dernier creux.`
-        : `Sommets et creux de plus en plus hauts : structure haussière. ` +
+        : `Sommets et creux de plus en plus hauts\u00a0: structure haussière. ` +
           `Elle cesse d’être vraie si le prix repasse sous ${fmt(l1.price)}, le dernier creux.`,
     };
   }
@@ -141,9 +141,9 @@ export function readStructure(bars: Bar[]): Structure {
       swings,
       invalidation: h1.price,
       sentence: rompue
-        ? `Sommets et creux de plus en plus bas, mais la structure baissière est ROMPUE : ` +
+        ? `Sommets et creux de plus en plus bas, mais la structure baissière est ROMPUE\u00a0: ` +
           `le prix est repassé au-dessus de ${fmt(h1.price)}, le dernier sommet.`
-        : `Sommets et creux de plus en plus bas : structure baissière. ` +
+        : `Sommets et creux de plus en plus bas\u00a0: structure baissière. ` +
           `Elle cesse d’être vraie si le prix repasse au-dessus de ${fmt(h1.price)}, le dernier sommet.`,
     };
   }
@@ -155,7 +155,7 @@ export function readStructure(bars: Bar[]): Structure {
     invalidation: null,
     sentence:
       `Les sommets ${higherHighs ? "montent" : "descendent"} mais les creux ` +
-      `${higherLows ? "montent" : "descendent"} : la structure n’est ni franchement ` +
+      `${higherLows ? "montent" : "descendent"}\u00a0: la structure n’est ni franchement ` +
       `haussière ni franchement baissière. C’est le cas le plus courant, et le moins exploitable.`,
   };
 }

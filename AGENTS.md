@@ -13,28 +13,35 @@ retraduit pas, on écrit en français ce qu'on ajoute).
 
 ## 1. Le produit
 
-**Capten** est une famille de trois marques, créées par une seule personne
-(CaptenQwark, titouan.floch01@gmail.com) qui monte une micro-entreprise pour
-les exploiter. L'identité visuelle est commune : l'anneau, le chevron (le cap)
-et le point ambre, sur bleu nuit. Chaque marque a sa couleur et son signe.
+**Capten** est une famille de trois marques, créées par une seule personne qui
+monte une micro-entreprise pour les exploiter.
 
-| Marque | Ce que c'est | Où est le code | Couleur |
-|---|---|---|---|
-| **CaptenTDB** | Le site captentdb.fr : une école de trading en argent fictif, en français. On y analyse de vrais actifs, on prend position avec 10 000 € virtuels, et Nimbo, le guide, explique chaque décision. Un abonnement Premium est prévu (code prêt, ouverture sous contrôle). | `web/` de ce dépôt | Ambre `#E5A83A` |
-| **CaptenBOT** | Le bot Telegram d'origine (« TDB »), trading virtuel et analyse IA, qui a précédé le site. Il tourne à part et partage la base `trading_bot.db` en développement. | Racine de ce dépôt : `tdb.py`, `modules/`, `services/`, `ai/`, `config.py` | Sarcelle `#49C3D4` |
-| **CaptenStudio** | La production de contenus : les vidéos TikTok qui reprennent les leçons du site, leur programmation et leur publication. C'est un dépôt séparé (« JarvisPC »), sur un VPS. Il parle au site par un pont authentifié (`/api/pont`). | Autre dépôt ; côté site : `web/backend/api/routes/pont_tiktok.py` | Corail rosé `#E8678E` |
+| Marque | Ce que c'est | Où est le code |
+|---|---|---|
+| **CaptenTDB** | Le site captentdb.fr : une école de trading en argent fictif, en français. On y apprend en 37 leçons, on y suit de vrais actifs, on s'entraîne avec 10 000 € fictifs, on y crée et on y teste sa stratégie sur le passé. Un abonnement Premium est prévu (code prêt, ouverture sous contrôle). | `web/` de ce dépôt |
+| **CaptenBOT** | Le bot Telegram d'origine (« TDB »), trading virtuel et analyse IA, qui a précédé le site. Il tourne à part et partage la base `trading_bot.db` en développement. | Racine de ce dépôt : `tdb.py`, `modules/`, `services/`, `ai/`, `config.py` |
+| **CaptenStudio** | La production de contenus : les vidéos TikTok qui reprennent les leçons du site, leur programmation et leur publication. C'est un dépôt séparé (« JarvisPC »), sur un VPS. Il parle au site par un pont authentifié (`/api/pont`). | Autre dépôt ; côté site : `web/backend/api/routes/pont_tiktok.py` |
 
-Le site est public et vise des débutants. Il ne donne **jamais de conseil en
-investissement** : il dit ce que lit un moteur d'analyse, et ce qui s'est
-passé en vrai sur des trades comparables. Tout ce qui est montré est en argent
+Le site est public et vise d'abord des débutants. Il ne donne **jamais de
+conseil en investissement** : il dit ce que lit un moteur d'analyse, et ce qui
+s'est passé en vrai sur des cas comparables. Tout ce qui s'achète est en argent
 fictif. Il n'envoie aucun e-mail marketing : seulement des e-mails de compte
-(confirmation d'adresse, mot de passe, reçu Premium). Ces deux engagements sont
-écrits dans les pages légales et ne se négocient pas.
+(confirmation d'adresse, mot de passe, réponse de l'équipe, reçu Premium). Ces
+deux engagements sont écrits dans les pages légales et ne se négocient pas.
 
-**Nimbo** est le guide du site : un petit nuage qui parle à la première
-personne, vouvoie, explique, et ne recommande jamais. Il apparaît dans
-l'analyse (« L'avis de Nimbo »), dans l'aide en bas à droite, dans la
-Communauté (la note du jour) et dans les notifications.
+**Nord** est le personnage du site : une petite boussole vivante, au foulard,
+qui parle à la première personne, vouvoie, explique, et ne recommande jamais.
+Il accueille, fait visiter, commente un graphique, lit la presse, répond aux
+questions. Dans le code, l'ancien guide s'appelait Nimbo : des noms techniques
+en gardent la trace (route `/api/nimbo/suivi`, clé JSON `nimbo`, adresse
+`/nimbo`, condition `score_nimbo`…). **On ne les renomme pas**, des données
+enregistrées en dépendent ; on ne les affiche plus.
+
+**Trois profils, un seul réglage** (`niveau` : 0, 1, 2). Celui qui débute voit
+l'essentiel, en mots simples. Celui qui a les bases voit plus de choses et les
+premiers mots du métier. Celui qui trade déjà a un affichage brut : tableaux,
+chiffres, sans Nord qui le tienne par la main. Tout nouvel écran se pense, et
+se vérifie, dans les trois.
 
 ---
 
@@ -50,19 +57,27 @@ tdb/
 │   │   ├── api/
 │   │   │   ├── database.py     ← SQLite en dev, PostgreSQL en prod (asyncpg), traduction des « ? » en « $n »
 │   │   │   ├── email_service.py, legal.py, limite.py, temps.py (heure de Paris), websocket.py
-│   │   │   ├── routes/         ← une route par écran ; les fichiers `_xxx.py` sont le moteur d'analyse
-│   │   │   └── services/       ← notifications, veilles, bilan, défi, rétention, surveillance, guide du site…
-│   │   ├── tests/          ← pytest (environ 90 tests), tournent sous SQLite et sous PostgreSQL
+│   │   │   ├── routes/         ← une route par sujet ; les fichiers `_xxx.py` sont le moteur d'analyse et les cours
+│   │   │   └── services/       ← dossier d'un actif, tableau des marchés, notifications, veilles, bilan, usages…
+│   │   ├── tests/          ← pytest (environ 1 270 tests), tournent sous SQLite et sous PostgreSQL
 │   │   └── Dockerfile      ← `uvicorn main:app --host 0.0.0.0 --port 8000`
-│   ├── frontend/           ← Next.js 15.5 (App Router), React 19, TypeScript, Tailwind 3, framer-motion
-│   │   ├── src/app/        ← les pages ; `(auth)/` connexion et inscription, `lecon/[numero]`, `actif/[slug]`, `admin`, …
-│   │   ├── src/components/ ← `design-system/` (Panel, Button, Text, Nimbo…), `app/` (cadre connecté), `landing/`, `cours/`, `analysis/`…
-│   │   ├── src/lib/        ← `api.ts` (client de l'API, GITIGNORÉ : `git add -f`), contextes, catalogue des leçons
-│   │   ├── src/styles/capten.css ← les jetons de couleur et les éléments signature (`.cap`)
-│   │   ├── src/fonts/      ← Public Sans (fichiers retouchés : seuls les chiffres sont tabulaires)
+│   ├── frontend/           ← Next.js 15.5 (App Router), React 19, TypeScript, Tailwind 3
+│   │   ├── src/facade/     ← LA FAÇADE : la présentation, l'inscription et l'espace. JavaScript simple, sans React (voir `web/docs/facade.md`)
+│   │   │   ├── espace/     ← un fichier par écran ou par sujet ; `donnees/` parle au serveur
+│   │   │   └── espace-*.css, style.css, page.html, img/
+│   │   ├── src/app/        ← les pages React : leçons et actifs publics, réglages, communauté, analyse complète, portefeuille, `admin`, pages légales…
+│   │   ├── src/components/ ← `design-system/` (Panel, Button, Text, Nord…), `app/` (le cadre), `cours/`, `admin/`, `analysis/`…
+│   │   ├── src/lib/        ← `api.ts` (client de l'API, GITIGNORÉ : `git add -f`), `cours/` (les 37 leçons), `seances.ts`, `typo.ts`…
+│   │   ├── src/styles/     ← `capten.css` (couleurs et composants), `cadre.css`, `nord.css`
+│   │   ├── scripts/        ← `facade.mjs` (fabrique la façade), `prix.py` (les prix du jeu), `logo.mjs`, `partage.mjs`
+│   │   ├── essais/         ← les essais de la façade dans un navigateur : `node essais/tous.mjs`
+│   │   ├── atelier3d/      ← les objets 3D et de quoi les refaire (Blender)
 │   │   └── Dockerfile      ← build `standalone`, `node server.js`
 │   └── docs/
 │       ├── identite.md     ← LA CHARTE. À lire avant de toucher à un écran.
+│       ├── facade.md       ← comment la façade est faite, bâtie et essayée
+│       ├── mise-en-ligne.md ← ce qu'il faut régler et vérifier avant d'ouvrir une version
+│       ├── evenements.md   ← les faits du jeu « Remonter le temps » et leurs sources
 │       └── ouvrir-le-premium.md ← la liste de contrôle du jour J du Premium
 ├── CLAUDE.md               ← consignes pour Claude Code (graphify, charte) ; AGENTS.md les reprend pour Codex
 └── docs/, tests/, scripts/ ← documentation et tests du bot
@@ -70,8 +85,8 @@ tdb/
 
 Le moteur d'analyse (`web/backend/api/routes/_scoring.py`, `_risque.py`,
 `_structure.py`, `_calibrage.py`, `_rejeu.py`…) calcule pour un actif un
-score sur 100, une tendance, un plan (stop, objectif) et décide si Nimbo
-propose une position. Ses seuils sont **mesurés** (rejeu sur 40 actifs) et
+score sur 100, une tendance, un plan (stop, objectif) et décide s'il y a
+quelque chose à regarder. Ses seuils sont **mesurés** (rejeu sur 40 actifs) et
 les commentaires citent les mesures : on ne change pas un seuil sans mesurer.
 
 ---
@@ -91,8 +106,14 @@ DATABASE_URL=postgresql://user:pass@127.0.0.1:5432/tdb python -m pytest -q   # l
 # Frontend (depuis web/frontend)
 npm install
 npm run dev                                      # http://localhost:3000, l'API via le proxy du middleware
+node scripts/facade.mjs --veille                 # à côté : refait la façade à chaque modification de src/facade
 npx tsc --noEmit -p .                            # contrôle des types (à passer avant tout commit)
 npm run build && npx next start -p 3000          # comme en production
+
+# Les essais de la façade, dans un navigateur (depuis web/frontend)
+python3 scripts/prix.py                          # une fois : les prix du jeu (non versionnés), pour la page seule
+node scripts/facade.mjs --seule seule            # la façade en page seule, avec un compte d'exemple
+node essais/tous.mjs                             # tous les essais ; « node essais/tous.mjs "presse.js" » pour un sujet
 ```
 
 Le frontend parle à l'API par des URL relatives (`/api/...`) que le middleware
@@ -144,11 +165,11 @@ déploiement.
    dans un texte entre apostrophes ne compte pas comme paramètre. Faire tourner
    les tests sous les deux bases quand une requête change.
 5. **Lire `web/docs/identite.md` avant de toucher à un écran.** En résumé :
-   Public Sans partout, sans italique ; l'ambre sert seulement à marquer ;
-   vert et rouge seulement pour une hausse ou une baisse ; panneaux opaques,
-   aucun texte sous 0,82 rem, contraste 4,5:1 ; ligne datée, sommaire,
-   questions-réponses ; pas de badges, de grilles d'icônes, d'accordéons, ni
-   d'allure de modèle de site ; aucun emoji dans l'interface.
+   la page prend la couleur du monde de la personne, une feuille ivoire porte
+   le contenu, Nord se tient à son bord ; Red Hat Display pour les titres, Red
+   Hat Text ailleurs, jamais sous 15 px, sans italique ; vert et rouge
+   seulement pour une hausse ou une baisse ; cibles de 44 px au moins,
+   contraste 4,5:1 ; aucun emoji dans l'interface.
 6. **Le français du site** : vouvoiement, phrases courtes, pas de tiret
    cadratin (virgule, deux-points ou point), nombres à la française
    (`10 000 €`, `1,42 %`, vrai signe moins `−`). L'aide `_fr.py` /
@@ -173,27 +194,30 @@ déploiement.
 
 ## 5. Ce que le site sait faire (pour se repérer)
 
-- **Analyse** (`/analysis`) : un actif, un horizon (scalp, day, swing, long),
-  le verdict en trois temps (ce que dit Nimbo, le plan, pourquoi), le
-  graphique commenté, les compléments repliés. Route `GET /api/analysis/{symbol}`.
-- **Scanner, Ma stratégie, Marchés, Agenda macro, Wallet, Journal, Favoris,
-  Portefeuille réel, Parcours (37 leçons avec graphiques animés et quiz),
-  Missions et série de jours, Communauté (note du jour, défi de la semaine,
-  signalements), Assistant IA, Aide de Nimbo (`/api/aide/question`), Premium.**
-- **Pages publiques, rendues côté serveur pour Google** : l'accueil avec une
-  démo sur les vrais cours (`/api/demo`), les leçons (`/lecon/[numero]`,
-  `/cours`), les analyses du jour de 31 actifs (`/actif/[slug]`, `/actifs`),
-  les pages légales. `robots.ts`, `sitemap.ts`, images Open Graph par page,
-  JSON-LD.
+- **La présentation** (`/`), **la connexion** et **l'inscription guidée**
+  (`/login`, `/register`), **la visite** sans compte (`/visite`).
+- **L'espace** (`/espace`) : l'accueil et ses blocs, les marchés et leurs 793
+  actifs, la page d'un actif (prix, bougies, analyse, presse, agenda, achat et
+  vente en argent fictif), Nord, les leçons, les stratégies (les créer avec
+  Nord, en une phrase ou à la main, les rejouer sur le passé, les surveiller),
+  le jeu « Remonter le temps », la presse du matin, la séance rejouée, les
+  messages avec l'équipe, « Mon espace ».
+- **Les pages React** : réglages, missions, glossaire, analyse complète,
+  recherche d'idées, agenda macro, ordre avancé, portefeuille, journal, bilan
+  de la semaine, positions réelles, communauté, Premium.
+- **Pages publiques, rendues côté serveur pour Google** : la présentation, les
+  leçons (`/lecon/[numero]`, `/cours`), les analyses du jour de 31 actifs
+  (`/actif/[slug]`, `/actifs`), les pages légales. `robots.ts`, `sitemap.ts`,
+  images de partage par page, JSON-LD.
 - **Notifications** : une passerelle unique `services/notifications.notifier`
   (catégories, heures calmes, dédoublonnage, push VAPID), des boucles de fond
   dans le `lifespan` de `main.py` (alertes de prix et stops toutes les 3 min,
   stratégies toutes les 2 h, bilan du vendredi 22 h 30 Paris, note du jour,
   défi, macro).
-- **Administration** (`/admin`) : comptes, support, modération, positions,
-  rétention (entonnoir inscription → e-mail confirmé → première analyse →
-  premier ordre → J1 → J7), exploitation (erreurs serveur, réglages,
-  maintenance), communication.
+- **Administration** (`/admin`) : vue d'ensemble, comptes (dernière connexion,
+  suspension, conversation), messages, rétention (par semaine d'arrivée), usages
+  (ce que font les gens, en nombres seulement), exploitation (erreurs,
+  réglages, maintenance, annonces).
 - **Surveillance** : cinq erreurs serveur en dix minutes préviennent les
   administrateurs (`services/surveillance.py`).
 
@@ -206,7 +230,7 @@ plan de la série (`POST /api/pont/...`, clé `PONT_TIKTOK_CLE`). Le site s'en
 sert pour que l'onglet Apprendre couvre ce qui a été vu en vidéo, et pour
 qu'un visiteur venu d'une vidéo retrouve sa leçon. Rien de TikTok ne
 s'affiche sur le site. Les visuels de contenu suivent la même charte que le
-site (voir « Charte graphique CaptenTDB pour Instagram », un document à part).
+site (`web/docs/identite.md`).
 
 ---
 

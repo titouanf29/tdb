@@ -65,7 +65,7 @@ const lecon: LeconSerie = {
       {
         t: "outil",
         titre: "Qu’est-ce qui est ouvert ?",
-        consigne: "Choisissez un jour et une heure, ou touchez « Maintenant » : chaque bande montre les heures d’ouverture du jour, le trait ambre l’heure choisie.",
+        consigne: "Choisissez un jour et une heure, ou touchez « Maintenant » : chaque bande montre les heures d’ouverture du jour, le trait orange l’heure choisie.",
         el: <SemaineMarches />,
       },
 

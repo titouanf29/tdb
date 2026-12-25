@@ -50,8 +50,8 @@ const lecon: LeconSerie = {
         titre: "Le marché change d’humeur",
         scenes: [
           { legende: "Un marché calme : le prix fait de petits pas autour de 4 000 $. Les bandes sont proches l’une de l’autre.", cfg: { bougies: humeur, unite: "heure", bollinger: { n: 20, k: 2 }, jusqua: 28 } },
-          { legende: "Le prix se met à faire de grands allers-retours, de 60 à 80 $ en quelques heures. Les bandes <b>s’écartent</b> pour les contenir.", cfg: { bougies: humeur, unite: "heure", bollinger: { n: 20, k: 2 }, jusqua: 48, zones: [{ i0: 29, i1: 48, p0: 3990, p1: 4100, couleur: "var(--cap-ocean)", label: "Agitation" }] } },
-          { legende: "Le calme revient. Il faut une vingtaine de bougies pour que les grands écarts sortent de la moyenne, puis les bandes <b>se resserrent</b>.", cfg: { bougies: humeur, unite: "heure", bollinger: { n: 20, k: 2 }, zones: [{ i0: 29, i1: 48, p0: 3990, p1: 4100, couleur: "var(--cap-ocean)", label: "Agitation" }] } },
+          { legende: "Le prix se met à faire de grands allers-retours, de 60 à 80 $ en quelques heures. Les bandes <b>s’écartent</b> pour les contenir.", cfg: { bougies: humeur, unite: "heure", bollinger: { n: 20, k: 2 }, jusqua: 48, zones: [{ i0: 29, i1: 48, p0: 3990, p1: 4100, couleur: "var(--cap-bleu)", label: "Agitation" }] } },
+          { legende: "Le calme revient. Il faut une vingtaine de bougies pour que les grands écarts sortent de la moyenne, puis les bandes <b>se resserrent</b>.", cfg: { bougies: humeur, unite: "heure", bollinger: { n: 20, k: 2 }, zones: [{ i0: 29, i1: 48, p0: 3990, p1: 4100, couleur: "var(--cap-bleu)", label: "Agitation" }] } },
         ],
       },
       {

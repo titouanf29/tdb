@@ -22,17 +22,17 @@ export const GOALS: ProfileOption[] = [
   {
     value: "comprendre",
     label: "Comprendre comment ça marche",
-    effect: "L'accueil ouvre sur le Parcours et la prochaine leçon.",
+    effect: "L’accueil ouvre sur le Parcours et la prochaine leçon.",
   },
   {
     value: "tester",
     label: "Tester des stratégies sans risque",
-    effect: "L'accueil met en avant vos positions ouvertes et le wallet d'entraînement.",
+    effect: "L’accueil met en avant vos positions ouvertes et le wallet d’entraînement.",
   },
   {
     value: "suivre",
-    label: "Suivre les actifs qui m'intéressent",
-    effect: "L'accueil commence par vos favoris et l'état des marchés.",
+    label: "Suivre les actifs qui m’intéressent",
+    effect: "L’accueil commence par vos favoris et l’état des marchés.",
   },
 ];
 
@@ -55,7 +55,7 @@ export const TIMES: ProfileOption[] = [
   {
     value: "moyen",
     label: "Une à deux heures par semaine",
-    effect: "Le Parcours propose la suite d'un module.",
+    effect: "Le Parcours propose la suite d’un module.",
   },
   {
     value: "long",

@@ -2062,7 +2062,7 @@ ASSET_NAMES: dict[str, str] = {
     "LSEG.L": "London Stock Exchange", "RIO.L": "Rio Tinto",
     "GLEN.L": "Glencore", "DGE.L": "Diageo", "BA.L": "BAE Systems",
     "TSCO.L": "Tesco",
-    "MC.PA": "LVMH", "OR.PA": "L'Oréal", "AIR.PA": "Airbus",
+    "MC.PA": "LVMH", "OR.PA": "L’Oréal", "AIR.PA": "Airbus",
     "SAN.PA": "Sanofi", "BNP.PA": "BNP Paribas", "SU.PA": "Schneider Electric",
     "TTE.PA": "TotalEnergies", "EN.PA": "Bouygues", "CA.PA": "Carrefour",
     "SAF.PA": "Safran", "RMS.PA": "Hermès", "CS.PA": "AXA",

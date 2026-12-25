@@ -62,13 +62,13 @@ export function PreferencesNotifications() {
     <Panel
       className="lg:col-span-2"
       title="Ce que vous recevez"
-      hint="Dans le site : la cloche, en haut de l’écran. Sur vos appareils : une notification sur le téléphone ou l’ordinateur, même site fermé."
+      hint="Dans le site&nbsp;: la cloche, en haut de l’écran. Sur vos appareils&nbsp;: une notification sur le téléphone ou l’ordinateur, même site fermé."
     >
       {erreur && <div className="mb-4"><FormError>{erreur}</FormError></div>}
       {appareil && appareil !== "actif" && appareil !== "non_configure" && (
         <Text size="caption" className="mb-4">
-          Cet appareil ne reçoit pas encore de notifications : activez-les plus haut pour que la colonne
-          « Sur vos appareils » s’applique ici.
+          Cet appareil ne reçoit pas encore de notifications&nbsp;: activez-les plus haut pour que la colonne
+          «&nbsp;Sur vos appareils&nbsp;» s’applique ici.
         </Text>
       )}
 
@@ -105,7 +105,7 @@ export function PreferencesNotifications() {
       </ul>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <Text size="caption" as="span" aria-live="polite">{enregistre ? "Enregistré : la prochaine notification suit ces choix." : ""}</Text>
+        <Text size="caption" as="span" aria-live="polite">{enregistre ? "Enregistré\u00a0: la prochaine notification suit ces choix." : ""}</Text>
         {!appareilsMuets && (
           <button type="button" onClick={toutCouper} className="cap-lien text-[0.9375rem]">
             Couper toutes les notifications sur mes appareils
@@ -191,7 +191,7 @@ export function MesAppareils() {
               <Text size="caption" className="mt-0.5">
                 Depuis le {quand(a.depuis)}.{" "}
                 {a.dernier_envoi ? `Dernière notification reçue le ${quand(a.dernier_envoi)}.` : "Aucune notification reçue pour l’instant."}
-                {a.echecs > 0 && ` ${a.echecs} envoi${a.echecs > 1 ? "s" : ""} refusé${a.echecs > 1 ? "s" : ""} récemment : si rien n’arrive, réactivez les notifications sur cet appareil.`}
+                {a.echecs > 0 && ` ${a.echecs} envoi${a.echecs > 1 ? "s" : ""} refusé${a.echecs > 1 ? "s" : ""} récemment\u00a0: si rien n’arrive, réactivez les notifications sur cet appareil.`}
               </Text>
             </div>
             <Button size="sm" variant="secondary" onClick={() => retirer(a.id)} disabled={retrait === a.id}>

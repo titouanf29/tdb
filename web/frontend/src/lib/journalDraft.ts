@@ -76,24 +76,24 @@ function buildAdvice(
   if (p.stop_loss == null) {
     out.push(
       pnl < 0
-        ? "Aucun stop n'était posé. Cette perte n'avait pas de plancher : elle s'est arrêtée parce que vous avez clôturé, pas parce qu'une limite l'a arrêtée."
-        : "Aucun stop n'était posé. Ça s'est bien terminé cette fois, mais le résultat ne doit rien au plan, il doit tout au marché."
+        ? "Aucun stop n’était posé. Cette perte n’avait pas de plancher\u00a0: elle s’est arrêtée parce que vous avez clôturé, pas parce qu’une limite l’a arrêtée."
+        : "Aucun stop n’était posé. Ça s’est bien terminé cette fois, mais le résultat ne doit rien au plan, il doit tout au marché."
     );
   }
 
   // 2. Un rapport qui ne paie pas, quel que soit le résultat.
   if (rr != null && rr < 1) {
     out.push(
-      `Le rapport gain / risque était de 1 : ${rr.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}. ` +
-        "Vous risquiez plus que vous ne visiez : il faut avoir raison bien plus d'une fois sur deux pour que ça paie."
+      `Le rapport gain / risque était de 1\u00a0: ${rr.toLocaleString("fr-FR", { maximumFractionDigits: 2 })}. ` +
+        "Vous risquiez plus que vous ne visiez\u00a0: il faut avoir raison bien plus d’une fois sur deux pour que ça paie."
     );
   }
 
   // 3. Sorti avant l'objectif alors que le trade gagnait.
   if (pnl > 0 && p.take_profit != null && reward != null && moved < reward * 0.6) {
     out.push(
-      `Vous avez clôturé à ${fmtShort(exitPrice)} alors que l'objectif était à ${fmtShort(p.take_profit)}, ` +
-        `environ ${Math.round((moved / reward) * 100)} % du chemin. Couper tôt sur les gagnants et tenir les perdants est le schéma qui vide un compte lentement.`
+      `Vous avez clôturé à ${fmtShort(exitPrice)} alors que l’objectif était à ${fmtShort(p.take_profit)}, ` +
+        `environ ${Math.round((moved / reward) * 100)}\u00a0% du chemin. Couper tôt sur les gagnants et tenir les perdants est le schéma qui vide un compte lentement.`
     );
   }
 
@@ -123,8 +123,8 @@ function buildAdvice(
   const attendu = expectedMinutes(style.id);
   if (attendu && minutes > attendu * 4) {
     out.push(
-      `Position tenue ${humanDuration(minutes)}, pour un horizon « ${style.label.fr} » (${style.horizon.fr}). ` +
-        "Une position qui déborde largement de son horizon n'est plus celle que vous aviez prévue."
+      `Position tenue ${humanDuration(minutes)}, pour un horizon «\u00a0${style.label.fr}\u00a0» (${style.horizon.fr}). ` +
+        "Une position qui déborde largement de son horizon n’est plus celle que vous aviez prévue."
     );
   }
 
@@ -132,8 +132,8 @@ function buildAdvice(
   if (out.length === 0) {
     out.push(
       pnl >= 0
-        ? "Rien à redire sur l'exécution : niveaux posés, sortie cohérente avec le plan. Notez ce qui vous a fait entrer, c'est cette partie-là qui se répète."
-        : "L'exécution a suivi le plan ; c'est le plan qui n'a pas fonctionné. Une perte dans les règles est le coût normal du métier, pas une erreur."
+        ? "Rien à redire sur l’exécution\u00a0: niveaux posés, sortie cohérente avec le plan. Notez ce qui vous a fait entrer, c’est cette partie-là qui se répète."
+        : "L’exécution a suivi le plan\u00a0; c’est le plan qui n’a pas fonctionné. Une perte dans les règles est le coût normal du métier, pas une erreur."
     );
   }
   return out;
@@ -152,7 +152,7 @@ function fmtShort(v: number): string {
   return v.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 function fmtMoney(v: number): string {
-  return `${v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+  return `${v.toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€`;
 }
 
 export function draftFromPosition(
@@ -177,18 +177,18 @@ export function draftFromPosition(
     `${p.symbol} · ${long ? "achat" : "vente à découvert"}${p.leverage > 1 ? ` · levier ×${p.leverage}` : ""}`,
     `Entrée à ${fmtShort(p.entry_price)}, sortie à ${fmtShort(exitPrice)} après ${humanDuration(minutes)}.`,
     p.stop_loss != null || p.take_profit != null
-      ? `Plan : stop ${p.stop_loss != null ? fmtShort(p.stop_loss) : "aucun"}, objectif ${p.take_profit != null ? fmtShort(p.take_profit) : "aucun"}${rr != null ? `, rapport 1 : ${rr.toLocaleString("fr-FR")}` : ""}.`
-      : "Aucun niveau n'était posé au départ.",
-    `Résultat : ${pnl >= 0 ? "+" : ""}${fmtMoney(pnl)} sur ${fmtMoney(p.amount)} engagés.`,
+      ? `Plan\u00a0: stop ${p.stop_loss != null ? fmtShort(p.stop_loss) : "aucun"}, objectif ${p.take_profit != null ? fmtShort(p.take_profit) : "aucun"}${rr != null ? `, rapport 1\u00a0: ${rr.toLocaleString("fr-FR")}` : ""}.`
+      : "Aucun niveau n’était posé au départ.",
+    `Résultat\u00a0: ${pnl >= 0 ? "+" : ""}${fmtMoney(pnl)} sur ${fmtMoney(p.amount)} engagés.`,
     "",
-    "Pourquoi suis-je entré ? ",
+    "Pourquoi suis-je entré\u00a0? ",
   ].join("\n");
 
   const post = [
     ...advice.map((a) => `• ${a}`),
     "",
-    "Ce que je referais pareil : ",
-    "Ce que je changerais : ",
+    "Ce que je referais pareil\u00a0: ",
+    "Ce que je changerais\u00a0: ",
   ].join("\n");
 
   return {

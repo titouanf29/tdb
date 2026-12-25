@@ -70,5 +70,5 @@ export function pourcent(v: number | null | undefined): string {
   let signe = "";
   if (v > 0) signe = "+";
   else if (v < 0) signe = "−";
-  return `${signe}${t} %`;
+  return `${signe}${t}\u00a0%`;
 }

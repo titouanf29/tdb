@@ -97,7 +97,7 @@ function Agenda() {
   const niveau = useTeinte()?.niveau ?? 1, debute = niveau === 0;
   const [importance, setImportance] = useState<"High" | "Medium">("High");
   const [toutes, setToutes] = useState(false);
-  const [data, setData] = useState<{ evenements: AnnonceMacro[]; devises: string[] | null } | null>(null);
+  const [data, setData] = useState<{ evenements: AnnonceMacro[]; devises: string[] | null; statistiques_jusqu_au: string | null } | null>(null);
   const [erreur, setErreur] = useState("");
 
   useEffect(() => {
@@ -123,13 +123,18 @@ function Agenda() {
     return [ranger(tout.filter((e) => new Date(e.quand).getTime() >= limite)), ranger(tout.filter((e) => new Date(e.quand).getTime() < limite)).reverse()];
   }, [data]);
 
+  // Les chiffres (inflation, emploi…) sont publiés le dimanche, pour une semaine : en fin de semaine, la suite manque.
+  const reste = data?.statistiques_jusqu_au ? Math.round((Date.parse(data.statistiques_jusqu_au) - Date.parse(new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }))) / 86_400_000) : 9;
+  const suite = reste < 0 ? "Les chiffres de la semaine (inflation, emploi…) arrivent dans la journée."
+    : reste < 4 ? "Les chiffres de la semaine prochaine (inflation, emploi…) arrivent dimanche." : null;
+
   return (
     <>
       <Bande
         titre="Agenda des annonces"
         sous={debute
           ? "Certains jours, une annonce fait bouger les prix d’un coup. Voici quand."
-          : "Banques centrales et statistiques : ce qui arrive, ce qui a été dit, et l’effet sur vos actifs."}
+          : "Banques centrales et statistiques\u00a0: ce qui arrive, ce qui a été dit, et l’effet sur vos actifs."}
         nord={debute ? "pointe" : undefined}
       />
 
@@ -143,7 +148,7 @@ function Agenda() {
               aria-label="Importance"
             />
             <Checkbox checked={toutes} onChange={setToutes}>
-              {data?.devises && !toutes ? <>Toutes les devises (ici : {data.devises.join(", ")})</> : "Toutes les devises"}
+              {data?.devises && !toutes ? <>Toutes les devises (ici&nbsp;: {data.devises.join(", ")})</> : "Toutes les devises"}
             </Checkbox>
           </div>
         )}
@@ -156,7 +161,8 @@ function Agenda() {
           <>
             <Panel title="À venir">
               {avenir.length ? <Jours jours={avenir} toutes={importance === "Medium"} niveau={niveau} />
-                : <Text>Aucune annonce dans les trois mois qui viennent.</Text>}
+                : <Text>Aucune annonce repérée.</Text>}
+              {suite && <Text size="small" className="mt-5">{suite}</Text>}
             </Panel>
             {!debute && passees.length > 0 && (
               <Panel title="Ces sept derniers jours"><Jours jours={passees} toutes={importance === "Medium"} niveau={niveau} /></Panel>
@@ -165,7 +171,7 @@ function Agenda() {
         )}
 
         <Text size="caption" tone="faint">
-          Sources : calendriers de la Réserve fédérale et de la BCE, et ForexFactory pour les statistiques (publiées
+          Sources&nbsp;: calendriers de la Réserve fédérale et de la BCE, et ForexFactory pour les statistiques (publiées
           semaine par semaine). Heures de Paris.
         </Text>
       </div>
@@ -212,9 +218,9 @@ function LigneAnnonce({ a, toutes, niveau, expliquer }: { a: AnnonceMacro; toute
           )}
           {niveau > 0 && hauts.length + bas.length > 0 && (
             <Text as="span" size="small" className="mt-1 block">
-              {a.lecture ? "Vos actifs : " : "Si c’est plus ferme que prévu : "}
-              {hauts.length > 0 && <><b style={{ color: "var(--cap-up)" }}><span aria-hidden>▲</span> plutôt en hausse</b> : {noms(hauts)}{bas.length > 0 && ". "}</>}
-              {bas.length > 0 && <><b style={{ color: "var(--cap-down)" }}><span aria-hidden>▼</span> plutôt en baisse</b> : {noms(bas)}</>}
+              {a.lecture ? "Vos actifs\u00a0: " : "Si c’est plus ferme que prévu\u00a0: "}
+              {hauts.length > 0 && <><b style={{ color: "var(--cap-up)" }}><span aria-hidden>▲</span> plutôt en hausse</b>&nbsp;: {noms(hauts)}{bas.length > 0 && ". "}</>}
+              {bas.length > 0 && <><b style={{ color: "var(--cap-down)" }}><span aria-hidden>▼</span> plutôt en baisse</b>&nbsp;: {noms(bas)}</>}
             </Text>
           )}
         </span>
@@ -265,7 +271,7 @@ function Fiche({ id }: { id: number }) {
         {f.note && <Text size="small" className="mt-2">{f.note}</Text>}
         {f.restrictive && (
           <Text size="small" className="mt-2">
-            On parle de surprise <b>ferme</b> quand : {f.restrictive}. L’inverse est une surprise <b>souple</b>.
+            On parle de surprise <b>ferme</b> quand&nbsp;: {f.restrictive}. L’inverse est une surprise <b>souple</b>.
           </Text>
         )}
         {(f.prevision || f.precedent) && (
@@ -279,7 +285,7 @@ function Fiche({ id }: { id: number }) {
       {r ? (
         <Panel
           title={r.definitif ? "Ce qui a été annoncé" : "Ce qui a été annoncé, lecture provisoire"}
-          hint={r.definitif ? undefined : "La première heure après l’annonce : la lecture se précise toutes les cinq minutes."}
+          hint={r.definitif ? undefined : "La première heure après l’annonce\u00a0: la lecture se précise toutes les cinq minutes."}
         >
           <Text tone="ink">{r.resume}</Text>
 
@@ -347,7 +353,7 @@ function Fiche({ id }: { id: number }) {
           <Text size="small">
             {f.statut === "a_venir" && dans(f.quand)
               ? `L’annonce est ${dans(f.quand)}. `
-              : "L’annonce est passée ; sa lecture n’est pas encore disponible. "}
+              : "L’annonce est passée\u00a0; sa lecture n’est pas encore disponible. "}
             Quelques minutes après sa publication, cette page affichera la décision
             {f.officiel ? " lue dans le communiqué officiel" : ""}, la réaction mesurée des marchés, et
             l’effet sur chacun des actifs ci-dessous.
@@ -373,7 +379,7 @@ function Fiche({ id }: { id: number }) {
               title="Ce que ça change pour vos actifs"
               hint={f.lecture != null
                 ? "Selon la lecture du marché, et ce que l’historique dit de chaque actif."
-                : "Le sens dépend de la surprise : plus ferme ou plus souple qu’attendu."}
+                : "Le sens dépend de la surprise\u00a0: plus ferme ou plus souple qu’attendu."}
             >
               <ListeImpacts impacts={touches(f.impacts_vous)} lecture={f.lecture} />
             </Panel>
@@ -439,8 +445,8 @@ function LigneImpact({ x, lecture }: { x: ImpactMacro; lecture: number | null })
         {badge}
       </div>
       <Text size="small" className="mt-1">{x.phrase}</Text>
-      {s !== 0 && x.pourquoi && x.source !== "mesure" && <Text size="caption" className="mt-1">Pourquoi : {x.pourquoi}</Text>}
-      {s !== 0 && x.pourquoi && x.source === "mesure" && x.contredit_mecanisme && <Text size="caption" className="mt-1">Ce que prévoyait le raisonnement : {x.pourquoi}</Text>}
+      {s !== 0 && x.pourquoi && x.source !== "mesure" && <Text size="caption" className="mt-1">Pourquoi&nbsp;: {x.pourquoi}</Text>}
+      {s !== 0 && x.pourquoi && x.source === "mesure" && x.contredit_mecanisme && <Text size="caption" className="mt-1">Ce que prévoyait le raisonnement&nbsp;: {x.pourquoi}</Text>}
       <div className="mt-1.5 flex flex-wrap items-center gap-2">
         <Pastille ton={fiab.ton}>{fiab.mot}</Pastille>
         {x.mesure_par_procuration && <Text size="caption" as="span">sensibilité mesurée les jours de décision de la banque centrale</Text>}
@@ -453,12 +459,12 @@ function LigneImpact({ x, lecture }: { x: ImpactMacro; lecture: number | null })
       {ouvert && m && m.n ? (
         <div className="mt-2 grid grid-cols-2 gap-3 rounded-[18px] p-3 sm:grid-cols-4" style={{ backgroundColor: "var(--cap-surface-2)" }}>
           <Chiffre label="Décisions étudiées" valeur={String(m.n)} />
-          {m.moyenne_durs != null && <Chiffre label={`Jours fermes (${m.n_durs})`} valeur={`${m.moyenne_durs > 0 ? "+" : ""}${fr(m.moyenne_durs, 2)} %`} ton={m.moyenne_durs} />}
-          {m.moyenne_doux != null && <Chiffre label={`Jours souples (${m.n_doux})`} valeur={`${m.moyenne_doux > 0 ? "+" : ""}${fr(m.moyenne_doux, 2)} %`} ton={m.moyenne_doux} />}
+          {m.moyenne_durs != null && <Chiffre label={`Jours fermes (${m.n_durs})`} valeur={`${m.moyenne_durs > 0 ? "+" : ""}${fr(m.moyenne_durs, 2)}\u00a0%`} ton={m.moyenne_durs} />}
+          {m.moyenne_doux != null && <Chiffre label={`Jours souples (${m.n_doux})`} valeur={`${m.moyenne_doux > 0 ? "+" : ""}${fr(m.moyenne_doux, 2)}\u00a0%`} ton={m.moyenne_doux} />}
           {m.amplification != null && <Chiffre label="Mouvement, face à un jour normal" valeur={`×${fr(m.amplification, 2)}`} />}
           {m.t != null && <Chiffre label="Solidité (t)" valeur={fr(m.t, 1)} />}
-          {m.regularite != null && <Chiffre label="Régularité" valeur={`${m.regularite} %`} />}
-          {m.decalage_jours ? <Text size="caption" className="col-span-2 sm:col-span-4">Réagit le jour de Bourse suivant : son marché est fermé au moment de l’annonce.</Text> : null}
+          {m.regularite != null && <Chiffre label="Régularité" valeur={`${m.regularite}\u00a0%`} />}
+          {m.decalage_jours ? <Text size="caption" className="col-span-2 sm:col-span-4">Réagit le jour de Bourse suivant&nbsp;: son marché est fermé au moment de l’annonce.</Text> : null}
         </div>
       ) : null}
     </li>
@@ -481,13 +487,13 @@ function Methode({ thermometre }: { thermometre: string | null }) {
         Deux couches. Le <b>mécanisme</b> dit comment une surprise se transmet à chaque famille d’actifs
         (taux, devise, secteur). La <b>mesure</b> vérifie, actif par actif, ce qui s’est réellement passé
         lors de chaque décision depuis 2021 pour la Fed et 2022 pour la BCE. Le marché y dit lui-même si une
-        décision a surpris : on suit {thermometre ?? "un thermomètre de marché"} le jour de l’annonce,
+        décision a surpris&nbsp;: on suit {thermometre ?? "un thermomètre de marché"} le jour de l’annonce,
         s’il monte, la décision a été lue comme plus ferme qu’attendu.
       </Text>
       <Text size="small" className="mt-2">
         Une mesure n’est dite <b>fiable</b> que si elle est statistiquement solide (t ≥ 2 sur au moins vingt
         décisions). Quand elle contredit le mécanisme, c’est elle qui l’emporte, et c’est dit.
-        Ce sont des tendances passées, pas une promesse : une décision peut surprendre autrement.
+        Ce sont des tendances passées, pas une promesse&nbsp;: une décision peut surprendre autrement.
       </Text>
       <Lien href="/analysis" className="mt-3 inline-flex items-center gap-1.5 cap-lien min-h-[44px]">
         Analyser un actif <ArrowUpRight size={18} aria-hidden />

@@ -27,20 +27,20 @@ export function FenetreMoyenne({ bougies, periode = 5, depart }: { bougies: Boug
   return (
     <div>
       <MiniGraphe bougies={bougies} bande={{ i0: k - periode + 1, i1: k }} curseur={k}
-        series={[{ v: visible, couleur: "var(--cap-ocean)", epaisseur: 2.4 }]}
-        points={[{ i: k, v: valeur, couleur: "var(--cap-ocean)", label: nf(valeur, decMoy) }]}
+        series={[{ v: visible, couleur: "var(--cap-bleu)", epaisseur: 2.4 }]}
+        points={[{ i: k, v: valeur, couleur: "var(--cap-bleu)", label: nf(valeur, decMoy) }]}
         ariaLabel={`Les ${n} bougies, la fenêtre des ${periode} dernières clôtures et la moyenne mobile`} hauteur={240} />
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-        <PastilleInd couleur="var(--cap-ocean)">Moyenne mobile {periode}</PastilleInd>
+        <PastilleInd couleur="var(--cap-bleu)">Moyenne mobile {periode}</PastilleInd>
         <span className="inline-flex items-center gap-1.5 text-[0.88rem]" style={{ color: "var(--cap-ink-2)" }}>
           <span aria-hidden className="inline-block h-3 w-4 rounded-[3px]" style={{ backgroundColor: "var(--cap-ambre)", opacity: 0.3 }} />
-          La fenêtre : les {periode} dernières bougies
+          La fenêtre&nbsp;: les {periode} dernières bougies
         </span>
       </div>
 
       <div className="mt-4">
         <LectureInd>
-          <p className="mb-2"><b style={{ color: "var(--cap-ink)" }}>Bougie {k + 1}.</b> Les {periode} dernières clôtures :</p>
+          <p className="mb-2"><b style={{ color: "var(--cap-ink)" }}>Bougie {k + 1}.</b> Les {periode} dernières clôtures&nbsp;:</p>
           <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 text-[1.02rem] tabular-nums" style={{ color: "var(--cap-ink)" }}>
             {fenetre.map((v, j) => (
               <span key={j}>
@@ -51,17 +51,17 @@ export function FenetreMoyenne({ bougies, periode = 5, depart }: { bougies: Boug
             <span style={{ color: "var(--cap-ink-3)" }}>=</span> <b>{nf(somme)}</b>
           </p>
           <p className="mt-1 tabular-nums">
-            {nf(somme)} ÷ {periode} = <b style={{ color: "var(--cap-ocean)" }}>{nf(valeur, decMoy)}</b> : c’est le point de la moyenne, posé à la bougie {k + 1}.
+            {nf(somme)} ÷ {periode} = <b style={{ color: "var(--cap-bleu)" }}>{nf(valeur, decMoy)}</b>&nbsp;: c’est le point de la moyenne, posé à la bougie {k + 1}.
           </p>
           {sortie != null && entree != null && (
             <p className="mt-2">
               Par rapport à la bougie d’avant, <b style={{ color: "var(--cap-ink)" }}>{nf(sortie)}</b> est sorti de la fenêtre et{" "}
-              <b style={{ color: "var(--cap-amber-ink)" }}>{nf(entree)}</b> y est entré : la moyenne{" "}
+              <b style={{ color: "var(--cap-amber-ink)" }}>{nf(entree)}</b> y est entré&nbsp;: la moyenne{" "}
               {entree > sortie ? "monte" : entree < sortie ? "baisse" : "ne bouge pas"}
               {entree !== sortie ? ` de ${nf(Math.abs(entree - sortie) / periode, Number.isInteger((entree - sortie) / periode) ? 0 : 1)} (l’écart ${nf(Math.abs(entree - sortie))}, divisé par ${periode})` : ""}.
             </p>
           )}
-          {k === premier && <p className="mt-2">Avant la bougie {periode}, il n’y a pas encore {periode} clôtures : la moyenne n’existe pas.</p>}
+          {k === premier && <p className="mt-2">Avant la bougie {periode}, il n’y a pas encore {periode} clôtures&nbsp;: la moyenne n’existe pas.</p>}
         </LectureInd>
       </div>
 

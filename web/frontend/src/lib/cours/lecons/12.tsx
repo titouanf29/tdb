@@ -29,7 +29,7 @@ const journee = morceaux([
 const bas = 1.0968;
 const bandes = [
   { i0: 2, i1: 19, p0: bas + 0.0007, p1: bas + 0.0011, label: "Tokyo", couleur: "var(--cap-ink-3)" },
-  { i0: 18, i1: 35, p0: bas + 0.0001, p1: bas + 0.0005, label: "Londres", couleur: "var(--cap-ocean)" },
+  { i0: 18, i1: 35, p0: bas + 0.0001, p1: bas + 0.0005, label: "Londres", couleur: "var(--cap-bleu)" },
   { i0: 28, i1: 45, p0: bas - 0.0005, p1: bas - 0.0001, label: "New York", couleur: "var(--cap-ink-2)" },
 ];
 const chevauchement = { i0: 28, i1: 35, p0: 1.0984, p1: 1.1036, couleur: "var(--cap-ambre)", label: "14 h à 18 h" };
@@ -78,7 +78,7 @@ const lecon: LeconSerie = {
         scenes: [
           { legende: "<b>La nuit</b>, avec Tokyo : le prix tient dans un couloir de quelques pips. Les barres du volume, en bas, sont petites.", cfg: { bougies: journee, jusqua: 17, zones: bandes.slice(0, 1), panneaux: ["volume"], unite: "demi-heure" } },
           { legende: "<b>9 h, Londres ouvre</b> : le volume grimpe, le prix sort du couloir et monte franchement.", cfg: { bougies: journee, jusqua: 27, zones: bandes.slice(0, 2), panneaux: ["volume"], unite: "demi-heure" } },
-          { legende: "<b>14 h, New York arrive</b> : le chevauchement, en ambre. À 14 h 30, un chiffre américain fait plonger le prix, qui repart aussitôt. Le volume est au plus haut.", cfg: { bougies: journee, jusqua: 35, zones: [...bandes, chevauchement], panneaux: ["volume"], surligne: [29], unite: "demi-heure" } },
+          { legende: "<b>14 h, New York arrive</b> : le chevauchement, en orange. À 14 h 30, un chiffre américain fait plonger le prix, qui repart aussitôt. Le volume est au plus haut.", cfg: { bougies: journee, jusqua: 35, zones: [...bandes, chevauchement], panneaux: ["volume"], surligne: [29], unite: "demi-heure" } },
           { legende: "<b>Le soir</b>, Londres a fermé : New York seule, le marché se calme peu à peu, puis s’endort vers 23 h.", cfg: { bougies: journee, zones: [...bandes, chevauchement], panneaux: ["volume"], unite: "demi-heure" } },
         ],
       },

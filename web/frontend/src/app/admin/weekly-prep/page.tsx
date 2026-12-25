@@ -158,7 +158,7 @@ function AdminWatchlistByMarket({ watchlist }: { watchlist: WeeklyBriefing["watc
               </div>
               <div className="px-3 pb-3 space-y-2">
                 <div className="bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[14px] p-2.5">
-                  <p className="text-[0.9375rem] text-[color:var(--cap-ink)] font-semibold mb-1">Pourquoi cette semaine ?</p>
+                  <p className="text-[0.9375rem] text-[color:var(--cap-ink)] font-semibold mb-1">Pourquoi cette semaine&nbsp;?</p>
                   <p className="text-[0.9375rem] text-[color:var(--cap-ink)] leading-relaxed">{item.why}</p>
                 </div>
                 <div className="bg-[color:color-mix(in_srgb,var(--cap-amber)_14%,white)] border border-[color:var(--cap-line)] rounded-[14px] p-2.5">
@@ -698,7 +698,7 @@ export default function AdminWeeklyPrepPage() {
                   )}
                 >
                   {publishing ? <Loader2 className="w-4 h-4 animate-spin" /> : publishOk ? <CheckCircle className="w-4 h-4" /> : <Upload className="w-4 h-4" />}
-                  {publishing ? "Publication..." : publishOk ? "Publié !" : "Publier"}
+                  {publishing ? "Publication..." : publishOk ? "Publié\u00a0!" : "Publier"}
                 </motion.button>
               </>
             )}
@@ -751,7 +751,7 @@ export default function AdminWeeklyPrepPage() {
               )}
             >
               {noteSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : noteSaved ? <CheckCircle className="w-5 h-5" /> : <Save className="w-5 h-5" />}
-              {noteSaved ? "Sauvegardée !" : "Sauvegarder la note"}
+              {noteSaved ? "Sauvegardée\u00a0!" : "Sauvegarder la note"}
             </motion.button>
           </div>
           <textarea
@@ -876,7 +876,7 @@ export default function AdminWeeklyPrepPage() {
               )}
             >
               {publishing ? <Loader2 className="w-4 h-4 animate-spin" /> : publishOk ? <CheckCircle className="w-4 h-4" /> : <Upload className="w-4 h-4" />}
-              {publishing ? "Publication..." : publishOk ? "Publié !" : "Publier le briefing"}
+              {publishing ? "Publication..." : publishOk ? "Publié\u00a0!" : "Publier le briefing"}
             </motion.button>
           </div>
         </motion.div>

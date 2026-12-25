@@ -54,7 +54,7 @@ function Reinitialiser() {
   const valider = async (e: React.FormEvent) => {
     e.preventDefault();
     setErreur("");
-    if (!conforme) { setErreur("Il manque encore quelque chose : regardez la règle sous le champ."); return; }
+    if (!conforme) { setErreur("Il manque encore quelque chose\u00a0: regardez la règle sous le champ."); return; }
     if (!identiques) { setErreur("Les deux mots de passe sont différents."); return; }
     setEnvoi(true);
     try {
@@ -65,7 +65,7 @@ function Reinitialiser() {
       // Un lien devenu invalide entre la vérification et l'envoi (expiré,
       // ou utilisé depuis un autre onglet) : on bascule sur l'écran dédié.
       if (/plus valable/.test(m)) setEtat("invalide");
-      else setErreur(m || "Le changement n'a pas pu être enregistré. Réessayez.");
+      else setErreur(m || "Le changement n’a pas pu être enregistré. Réessayez.");
     } finally {
       setEnvoi(false);
     }
@@ -94,7 +94,7 @@ function Reinitialiser() {
               {regles.map((r) => (
                 <li key={r.texte} className="flex items-center gap-1.5" style={{ color: r.ok ? "var(--cap-up)" : "var(--cap-ink-3)", fontWeight: r.ok ? 700 : 500 }}>
                   {r.ok ? <Check aria-hidden className="h-5 w-5" strokeWidth={3} /> : <Circle aria-hidden className="h-4 w-4" />}
-                  {r.texte}{r.ok && <span className="sr-only"> : c’est bon</span>}
+                  {r.texte}{r.ok && <span className="sr-only">&nbsp;: c’est bon</span>}
                 </li>
               ))}
             </ul>

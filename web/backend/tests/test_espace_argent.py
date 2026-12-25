@@ -98,6 +98,16 @@ def test_un_achat(cours):
     assert base("SELECT id FROM positions WHERE user_id = ?", f"web_{uid}")[0]["id"] == x["ids"][0]
 
 
+def test_le_premier_achat_fictif_coche_sa_mission_une_seule_fois(cours):
+    h, uid = compte()
+    acheter(h, montant=100)
+    faite = base("SELECT status FROM user_missions WHERE user_id = ? AND mission_id = 'first_wallet_position'", uid)
+    assert [r["status"] for r in faite] == ["completed"]
+    points = base("SELECT xp FROM user_progress WHERE user_id = ?", uid)[0]["xp"]
+    acheter(h, montant=100)
+    assert base("SELECT xp FROM user_progress WHERE user_id = ?", uid)[0]["xp"] == points
+
+
 def test_les_achats_se_regroupent_et_la_derniere_sortie_vaut_pour_tous(cours):
     h, uid = compte()
     acheter(h, stop=90, objectif=150)

@@ -504,7 +504,7 @@ function AnalysisScreen() {
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={sugg.touche}
                 onFocus={() => sugg.hits.length && sugg.setOuvert(true)}
-                placeholder="Apple, bitcoin, Société Générale…"
+                placeholder="Apple, bitcoin, CAC 40…"
                 role="combobox"
                 aria-expanded={sugg.ouvert}
                 aria-autocomplete="list"
@@ -546,7 +546,7 @@ function AnalysisScreen() {
                     className="cap-pastille">
                     {f.name || f.symbol}
                     <span className="cap-num" style={{ color: v >= 0 ? "var(--cap-up)" : "var(--cap-down)" }}>
-                      {v > 0 ? "+" : v < 0 ? "−" : ""}{Math.abs(v).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %
+                      {v > 0 ? "+" : v < 0 ? "−" : ""}{Math.abs(v).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}&nbsp;%
                     </span>
                   </button>
                 );
@@ -570,7 +570,7 @@ function AnalysisScreen() {
           {reglagesReplies && !simple && (
             <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3 sm:hidden" style={{ borderColor: "var(--cap-line)" }}>
               <Text size="small" as="span" tone="ink" className="min-w-0">
-                {style.label.fr}, bougies {uniteFr(timeframe)}, risque {RISQUE[niveauRisque(settings.riskLevel)].pct.toLocaleString("fr-FR")} %
+                {style.label.fr}, bougies {uniteFr(timeframe)}, risque {RISQUE[niveauRisque(settings.riskLevel)].pct.toLocaleString("fr-FR")}&nbsp;%
               </Text>
               <button type="button" onClick={() => setReglagesOuverts(true)} aria-expanded={false}
                 className="cap-lien min-h-[44px] shrink-0">
@@ -606,7 +606,7 @@ function AnalysisScreen() {
                 <Text size="caption" className="mb-2">Risque par trade</Text>
                 <SegmentedControl
                   size="sm"
-                  options={NIVEAUX_RISQUE.map((n) => ({ value: n, label: `${RISQUE[n].label} ${fr(RISQUE[n].pct, 1)} %` }))}
+                  options={NIVEAUX_RISQUE.map((n) => ({ value: n, label: `${RISQUE[n].label} ${fr(RISQUE[n].pct, 1)}\u00a0%` }))}
                   value={niveauRisque(settings.riskLevel)}
                   onChange={(n) => { saveSettings({ riskLevel: n }).catch(() => {}); }}
                   aria-label="Risque par trade"
@@ -617,7 +617,7 @@ function AnalysisScreen() {
               Le stop se place à {style.atr.sl.toLocaleString("fr-FR")} fois
               l’ATR, l’objectif à {style.atr.tp.toLocaleString("fr-FR")} fois
               {style.fundWeight > 0
-                ? `, et les fondamentaux comptent pour ${Math.round(style.fundWeight * 100)} % du score.`
+                ? `, et les fondamentaux comptent pour ${Math.round(style.fundWeight * 100)}\u00a0% du score.`
                 : ", et les fondamentaux ne comptent pas."}
             </Text>
             {horizonLocal && horizonLocal !== settings.tradingStyle && (
@@ -748,10 +748,10 @@ function AnalysisScreen() {
                     <TradingViewChart symbol={symbol} interval={tvInterval(timeframe)} />
                     {estAuComptant(symbol) && (
                       <Text size="caption" className="mt-3" tone="ink">
-                        Ce graphique TradingView montre le prix AU COMPTANT : leur widget ne sait pas
+                        Ce graphique TradingView montre le prix AU COMPTANT&nbsp;: leur widget ne sait pas
                         afficher le contrat à terme ({symbol}) sur lequel sont calculés l’analyse,
-                        le stop et l’objectif. Le contrat cote en général un peu au-dessus : pour les
-                        niveaux exacts, voyez le graphique « Commenté ».
+                        le stop et l’objectif. Le contrat cote en général un peu au-dessus&nbsp;: pour les
+                        niveaux exacts, voyez le graphique «&nbsp;Commenté&nbsp;».
                       </Text>
                     )}
                     <Text size="caption" className="mt-3">
@@ -974,7 +974,7 @@ function Verdict({
           {a.symbol.toUpperCase().endsWith("=F") && (
             <p className="mt-1 max-w-[34rem] text-[0.9375rem] leading-snug" style={{ color: "var(--cap-ink-3)" }}>
               Contrat à terme ({a.symbol}){COMPTANT[a.symbol.toUpperCase()] ? `, pas le prix au comptant ${COMPTANT[a.symbol.toUpperCase()]}` : ""}.
-              Il cote en général un peu au-dessus (coût de portage) ; analyse, stop et objectif sont tous
+              Il cote en général un peu au-dessus (coût de portage)&nbsp;; analyse, stop et objectif sont tous
               calculés sur ce contrat.
             </p>
           )}
@@ -993,7 +993,7 @@ function Verdict({
               value={live?.change ?? a.price.change}
               /* toFixed rend « 1.23 », qui n'est pas du français. */
               format={(v) =>
-                `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`
+                `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toLocaleString("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0%`
               }
               tone={(live?.change ?? a.price.change) >= 0 ? "up" : "down"}
               className="text-[1.25rem] font-bold"
@@ -1007,7 +1007,7 @@ function Verdict({
             />
             {/* Relu toutes les cinq secondes, un cours de Paris a quand même
                 quinze minutes : le compteur seul laissait croire au direct. */}
-            <Text size="caption" as="span" className="first-letter:uppercase">{fraicheur(a.symbol)}</Text>
+            <Text size="caption" as="span" className="first-letter:uppercase">{typo(fraicheur(a.symbol))}</Text>
           </div>
 
           <div className="mt-4">
@@ -1264,7 +1264,7 @@ function PropositionNimbo({
           <Text size="small" className="mt-1.5">
             {propose && plan
               ? <>
-                  Stop à {assetPrice(plan.suggested_sl)}, objectif à {assetPrice(plan.suggested_tp)} : vous risquez 1 pour viser {fr(plan.risk_reward, 1)}.
+                  Stop à {assetPrice(plan.suggested_sl)}, objectif à {assetPrice(plan.suggested_tp)}&nbsp;: vous risquez 1 pour viser {fr(plan.risk_reward, 1)}.
                   {/* UN ACHAT CONTRE LA TENDANCE DE FOND, DIT COMME TEL. Le
                       score peut porter un achat quand la tendance n'est pas
                       encore retournée (un rebond porté par le momentum) : la
@@ -1272,18 +1272,18 @@ function PropositionNimbo({
                       faire douter de la proposition. */}
                   {(vente ? ton !== "down" : ton !== "up") && (
                     <> {vente
-                      ? "C’est une vente sur un essoufflement : la tendance de fond n’est pas encore baissière."
-                      : "C’est un achat de rebond : la tendance de fond n’est pas encore haussière."}{" "}
+                      ? "C’est une vente sur un essoufflement\u00a0: la tendance de fond n’est pas encore baissière."
+                      : "C’est un achat de rebond\u00a0: la tendance de fond n’est pas encore haussière."}{" "}
                       Le signal vient {a.score.momentum >= 60 ? `surtout du momentum (${Math.round(a.score.momentum)}/100)` : "de l’ensemble des signaux"},
                       et le stop borne la perte si le mouvement échoue.</>
                   )}
                   {plan.obstacle && !plan.tp_capped_at_level && plan.tp_structure != null && (
-                    <> {vente ? "Un support" : "Une résistance"} à {assetPrice(plan.tp_structure)} est sur la route : l’objectif vise
+                    <> {vente ? "Un support" : "Une résistance"} à {assetPrice(plan.tp_structure)} est sur la route&nbsp;: l’objectif vise
                       au-delà, mesuré sur 40 actifs, ça a mieux payé que de s’y arrêter.</>
                   )}
                   {parSeuilAgressif && (
                     <> Le score ({Math.round(scoreMoteur)}) est sous 60, mais avec votre profil {RISQUE[niveau].label.toLowerCase()} le
-                      moteur retient aussi les achats dès {a.seuil_achat?.valeur} en journalier : sur 40 actifs, ils ont rapporté +0,21 et +0,26 R
+                      moteur retient aussi les achats dès {a.seuil_achat?.valeur} en journalier&nbsp;: sur 40 actifs, ils ont rapporté +0,21 et +0,26 R
                       par trade sur deux périodes, un peu moins que les signaux plus nets.</>
                   )}
                   {taille?.position != null && (
@@ -1291,14 +1291,14 @@ function PropositionNimbo({
                       {taille.plafonnee ? ", tout votre capital, le plafond" : ""}.</>
                   )}
                   {taille?.tropPetit && (
-                    <> Votre solde est trop petit pour un risque de {pct.toLocaleString("fr-FR")} %
-                      {frais.fixe > 0 ? ` avec des frais de ${somme(frais.fixe)} par ordre` : ""} : la position ferait
-                      moins de {ORDRE_MINIMUM} €, le minimum d’un ordre.</>
+                    <> Votre solde est trop petit pour un risque de {pct.toLocaleString("fr-FR")}&nbsp;%
+                      {frais.fixe > 0 ? ` avec des frais de ${somme(frais.fixe)} par ordre` : ""}&nbsp;: la position ferait
+                      moins de {ORDRE_MINIMUM}&nbsp;€, le minimum d’un ordre.</>
                   )}
                 </>
               : intraday
                 ? <>
-                    Sur quelques minutes ou quelques heures, les frais mangent le gain : rejoués sur
+                    Sur quelques minutes ou quelques heures, les frais mangent le gain&nbsp;: rejoués sur
                     40 actifs, les signaux n’y gagnaient rien. Les plans se calculent en Swing, sur
                     plusieurs jours, là où ils ont gagné.
                     {onPasserEnSwing && (
@@ -1313,17 +1313,17 @@ function PropositionNimbo({
                   </>
               : freine
                 ? <>
-                    Le signal seul serait à {freine.avant}/100, mais {freine.raisons} : le moteur retire{" "}
+                    Le signal seul serait à {freine.avant}/100, mais {freine.raisons}&nbsp;: le moteur retire{" "}
                     {freine.retire} points et attend que le vent tourne.
                     {a.timeframe === "1d" && portes && portes.unite_superieure < 0 && (
                       <> Mesuré sur 40 actifs, les achats qu’il écarte ainsi ont rapporté moins que ceux
-                        qu’il garde : +0,13 et +0,30 R par trade sur deux périodes, contre +0,43 et +0,40 R.</>
+                        qu’il garde&nbsp;: +0,13 et +0,30 R par trade sur deux périodes, contre +0,43 et +0,40 R.</>
                     )}
                   </>
               : butee
                 ? <>
                     Le signal est bon ({score}/100), mais le cours est juste {vente ? "au-dessus d’un support" : "sous une résistance"} à{" "}
-                    {assetPrice(butee.niveau)} : {pctEcart(butee.marge, cours)} de marge pour {pctEcart(butee.risque, cours)} de risque.
+                    {assetPrice(butee.niveau)}&nbsp;: {pctEcart(butee.marge, cours)} de marge pour {pctEcart(butee.risque, cours)} de risque.
                     Si {vente ? "ce support cède" : "cette résistance cède"}, ou si le cours revient vers {assetPrice(butee.repli)},
                     le calcul change, revenez voir.
                   </>
@@ -1338,8 +1338,8 @@ function PropositionNimbo({
               <summary className="cursor-pointer py-1.5 font-medium" style={{ color: "var(--cap-ink)" }}>La mesure en détail</summary>
               <p className="mt-1 leading-relaxed">
                 En 5 minutes, même les meilleurs signaux perdaient en moyenne le tiers de la somme risquée à
-                chaque trade ; en 1 h et en 4 h, ils ne gagnaient rien une fois les frais payés. Vous pouvez
-                tout de même analyser et vous entraîner ici, avec « Préparer cet ordre ».
+                chaque trade&nbsp;; en 1&nbsp;h et en 4&nbsp;h, ils ne gagnaient rien une fois les frais payés. Vous pouvez
+                tout de même analyser et vous entraîner ici, avec «&nbsp;Préparer cet ordre&nbsp;».
               </p>
             </details>
           )}
@@ -1402,8 +1402,8 @@ function PropositionNimbo({
           {propose
             ? "Argent fictif. L’ordre s’ouvre rempli avec ces niveaux, vous décidez."
             : plan
-              ? "Argent fictif. Un essai reste possible : l’ordre s’ouvre avec ce plan d’exemple, modifiable."
-              : "Argent fictif. Un essai reste possible : l’ordre s’ouvre sans niveaux, à vous de les poser."}
+              ? "Argent fictif. Un essai reste possible\u00a0: l’ordre s’ouvre avec ce plan d’exemple, modifiable."
+              : "Argent fictif. Un essai reste possible\u00a0: l’ordre s’ouvre sans niveaux, à vous de les poser."}
         </Text>
       </div>
 
@@ -1457,7 +1457,7 @@ function PendantLeTrade({ ev }: { ev: NonNullable<Analysis["evenements_plan"]> }
     lignes.push({
       cle: m.banque,
       titre: `Décision de ${m.banque === "FED" ? "la Fed" : "la BCE"} ${quandRelatif(m.dans_jours, m.date_longue)}`,
-      texte: `Une surprise sur les taux le pousse plutôt à la ${m.sens_si_restrictive > 0 ? "hausse" : "baisse"} si elle durcit le ton, l’inverse sinon : ce jour-là, le cours peut bouger fort.`,
+      texte: `Une surprise sur les taux le pousse plutôt à la ${m.sens_si_restrictive > 0 ? "hausse" : "baisse"} si elle durcit le ton, l’inverse sinon\u00a0: ce jour-là, le cours peut bouger fort.`,
     });
   }
   return (
@@ -1467,7 +1467,7 @@ function PendantLeTrade({ ev }: { ev: NonNullable<Analysis["evenements_plan"]> }
         {lignes.map((l) => (
           <li key={l.cle}>
             <span className="text-[0.9375rem] font-semibold" style={{ color: "var(--cap-ink)" }}>{l.titre}</span>
-            <Text size="small" as="span"> : {l.texte.charAt(0).toLowerCase() + l.texte.slice(1)}</Text>
+            <Text size="small" as="span">&nbsp;: {l.texte.charAt(0).toLowerCase() + l.texte.slice(1)}</Text>
           </li>
         ))}
       </ul>
@@ -1488,7 +1488,7 @@ function MemePari({ c, vente }: { c: NonNullable<Analysis["correlation_positions
       </p>
       <Text size="small" className="mt-2">
         {n === 1 ? "Une de vos positions ouvertes bouge" : `${n} de vos positions ouvertes bougent`} presque comme
-        celle-ci :{" "}
+        celle-ci&nbsp;:{" "}
         {c.proches.slice(0, 4).map((p, i) => (
           <span key={p.symbol}>
             {i > 0 && ", "}
@@ -1497,7 +1497,7 @@ function MemePari({ c, vente }: { c: NonNullable<Analysis["correlation_positions
             {" "}({p.direction === "SHORT" ? "vente, " : ""}corrélation {fr(p.correlation, 2)})
           </span>
         ))}
-        . {vente ? "Vendre" : "Acheter"} celle-ci renforce surtout le même pari : si le marché se retourne, les
+        . {vente ? "Vendre" : "Acheter"} celle-ci renforce surtout le même pari&nbsp;: si le marché se retourne, les
         stops risquent de sauter ensemble.
       </Text>
     </div>
@@ -1530,7 +1530,7 @@ function DixAchats({ p }: { p: NonNullable<Analysis["probabilites"]> }) {
         <strong style={{ color: "var(--cap-up)" }}>{objectif}</strong> ont atteint l’objectif (en {p.duree_objectif_seances} séances
         environ), <strong style={{ color: "var(--cap-down)" }}>{stop}</strong> ont touché le stop
         {echeance > 0 && <>, <strong>{echeance}</strong> sont sortis au bout de {p.echeance_seances} séances (parmi ces sorties-là, {gain} sur 10 en gain)</>}.
-        Le stop sera donc souvent touché : c’est normal. Au total, ces achats ont gagné, parce que l’objectif
+        Le stop sera donc souvent touché&nbsp;: c’est normal. Au total, ces achats ont gagné, parce que l’objectif
         vise bien plus loin que le stop.
       </Text>
       <Text size="caption" className="mt-1.5">
@@ -1563,7 +1563,7 @@ const NOM_INDICE: Record<string, string> = {
  *  là où « 0,51000 € » garde toutes les décimales d'un cours. */
 function pctEcart(ecart: number, cours: number): string {
   const v = (ecart / cours) * 100;
-  return `${fr(v, v < 1 ? 2 : 1)} %`;
+  return `${fr(v, v < 1 ? 2 : 1)}\u00a0%`;
 }
 
 /**
@@ -1599,7 +1599,7 @@ function Intermediate({ analysis: a, assetPrice }: { analysis: Analysis; assetPr
     // La composante la plus lourde depuis le moteur 2.1 : sans elle, les
     // barres ci-dessous ne pesaient plus que 40 % du score affiché.
     ...(a.indicators?.extension?.score != null
-      ? [{ label: "Écart à la moyenne 200 (60 % du score)", value: a.indicators.extension.score }]
+      ? [{ label: "Écart à la moyenne 200 (60\u00a0% du score)", value: a.indicators.extension.score }]
       : []),
     ...(a.score.fundamental != null ? [{ label: "Fondamentaux", value: a.score.fundamental }] : []),
   ].filter((s) => Number.isFinite(s.value));
@@ -1617,7 +1617,7 @@ function Intermediate({ analysis: a, assetPrice }: { analysis: Analysis; assetPr
         <Panel
           title="Combien de temps tenir"
           hint={["1d", "1w", "1mo"].includes(w.bar_label ?? a.timeframe)
-            ? "Mesuré sur 40 actifs : le temps qu’il a fallu, en pratique, aux trades de ce moteur."
+            ? "Mesuré sur 40 actifs\u00a0: le temps qu’il a fallu, en pratique, aux trades de ce moteur."
             : `Estimé à partir de la volatilité et de la force de la tendance, en bougies de ${uniteFr(w.bar_label ?? a.timeframe)}.`}
           className="lg:col-span-2"
         >
@@ -1677,7 +1677,7 @@ function Intermediate({ analysis: a, assetPrice }: { analysis: Analysis; assetPr
         </div>
         {a.score.confidence != null && (
           <Text size="caption" className="mt-5">
-            Confiance dans les données : {Math.round(a.score.confidence)} %
+            Confiance dans les données&nbsp;: {Math.round(a.score.confidence)}&nbsp;%
           </Text>
         )}
       </Panel>
@@ -1693,7 +1693,7 @@ function Intermediate({ analysis: a, assetPrice }: { analysis: Analysis; assetPr
         {a.higher_timeframe?.interval && (
           <div className="mt-5 border-t pt-4" style={{ borderColor: "var(--cap-line)" }}>
             <Text size="small">
-              Unité de temps supérieure ({uniteFr(a.higher_timeframe.interval)}) :{" "}
+              Unité de temps supérieure ({uniteFr(a.higher_timeframe.interval)})&nbsp;:{" "}
               <strong style={{ color: "var(--cap-ink)" }}>
                 {a.higher_timeframe.trend === "BULLISH" ? "haussière"
                   : a.higher_timeframe.trend === "BEARISH" ? "baissière" : "neutre"}
@@ -1797,9 +1797,9 @@ function Advanced({ analysis: a, assetPrice }: { analysis: Analysis; assetPrice:
           {(vol?.["20d"] != null || vol?.["60d"] != null) && (
             <div className="mt-5 border-t pt-4" style={{ borderColor: "var(--cap-line)" }}>
             <Text size="caption">
-              Volatilité annualisée : {vol["20d"] != null ? `${fr(vol["20d"], 1)} % sur 20 jours` : ""}
+              Volatilité annualisée&nbsp;: {vol["20d"] != null ? `${fr(vol["20d"], 1)}\u00a0% sur 20 jours` : ""}
               {vol["20d"] != null && vol["60d"] != null ? ", " : ""}
-              {vol["60d"] != null ? `${fr(vol["60d"], 1)} % sur 60 jours` : ""}
+              {vol["60d"] != null ? `${fr(vol["60d"], 1)}\u00a0% sur 60 jours` : ""}
               {vol["20d"] != null && vol["60d"] != null && vol["20d"] > vol["60d"] * 1.2
                 ? ", l’agitation récente dépasse la normale de cet actif."
                 : ""}
@@ -1820,9 +1820,9 @@ function Advanced({ analysis: a, assetPrice }: { analysis: Analysis; assetPrice:
             aExpliquer={aExpliquer}
             value={fr(ind.rsi.value, 1)}
             meaning={
-              ind.rsi.value >= 70 ? "Au-dessus de 70 : l’actif a beaucoup monté vite, un repli est fréquent."
-              : ind.rsi.value <= 30 ? "Sous 30 : l’actif a beaucoup baissé vite, un rebond est fréquent."
-              : "Entre 30 et 70 : ni suracheté ni survendu."
+              ind.rsi.value >= 70 ? "Au-dessus de 70\u00a0: l’actif a beaucoup monté vite, un repli est fréquent."
+              : ind.rsi.value <= 30 ? "Sous 30\u00a0: l’actif a beaucoup baissé vite, un rebond est fréquent."
+              : "Entre 30 et 70\u00a0: ni suracheté ni survendu."
             }
           />
           <Indicator
@@ -1833,8 +1833,8 @@ function Advanced({ analysis: a, assetPrice }: { analysis: Analysis; assetPrice:
             tone={ind.macd.histogram >= 0 ? "up" : "down"}
             meaning={
               ind.macd.histogram >= 0
-                ? "L’histogramme est positif : la dynamique courte dépasse la dynamique longue."
-                : "L’histogramme est négatif : la dynamique courte passe sous la longue."
+                ? "L’histogramme est positif\u00a0: la dynamique courte dépasse la dynamique longue."
+                : "L’histogramme est négatif\u00a0: la dynamique courte passe sous la longue."
             }
           />
           <Indicator
@@ -1844,8 +1844,8 @@ function Advanced({ analysis: a, assetPrice }: { analysis: Analysis; assetPrice:
             value={`${assetPrice(ind.ema.ema20)} / ${assetPrice(ind.ema.ema50)}${ind.ema.ema200 != null ? ` / ${assetPrice(ind.ema.ema200)}` : ""}`}
             meaning={
               ind.ema.ema20 > ind.ema.ema50
-                ? "La moyenne courte est au-dessus de la longue : structure haussière."
-                : "La moyenne courte est sous la longue : structure baissière."
+                ? "La moyenne courte est au-dessus de la longue\u00a0: structure haussière."
+                : "La moyenne courte est sous la longue\u00a0: structure baissière."
             }
           />
           {ind.adx && (
@@ -1856,8 +1856,8 @@ function Advanced({ analysis: a, assetPrice }: { analysis: Analysis; assetPrice:
               value={fr(ind.adx.value, 1)}
               meaning={
                 ind.adx.value >= 25
-                  ? "Au-dessus de 25 : il y a une vraie tendance, dans un sens ou dans l’autre."
-                  : "Sous 25 : pas de tendance nette, le prix oscille."
+                  ? "Au-dessus de 25\u00a0: il y a une vraie tendance, dans un sens ou dans l’autre."
+                  : "Sous 25\u00a0: pas de tendance nette, le prix oscille."
               }
             />
           )}
@@ -1866,7 +1866,7 @@ function Advanced({ analysis: a, assetPrice }: { analysis: Analysis; assetPrice:
             cle="atr"
             aExpliquer={aExpliquer}
             value={fr(ind.atr, 4)}
-            meaning="L’amplitude moyenne d’une bougie. C’est ce qui dimensionne le stop : trop près, il saute sur du bruit."
+            meaning="L’amplitude moyenne d’une bougie. C’est ce qui dimensionne le stop&nbsp;: trop près, il saute sur du bruit."
           />
           <Indicator
             name="Volume"
@@ -1875,8 +1875,8 @@ function Advanced({ analysis: a, assetPrice }: { analysis: Analysis; assetPrice:
             value={`${fr(ind.volume_ratio, 2)}×`}
             tone={ind.volume_ratio >= 1.2 ? "up" : ind.volume_ratio <= 0.7 ? "down" : "ink"}
             meaning={
-              ind.volume_ratio >= 1.2 ? "Au-dessus de la moyenne : le mouvement est soutenu par les échanges."
-              : ind.volume_ratio <= 0.7 ? "Sous la moyenne : peu de participants derrière ce mouvement."
+              ind.volume_ratio >= 1.2 ? "Au-dessus de la moyenne\u00a0: le mouvement est soutenu par les échanges."
+              : ind.volume_ratio <= 0.7 ? "Sous la moyenne\u00a0: peu de participants derrière ce mouvement."
               : "Dans la moyenne."
             }
           />
@@ -1920,7 +1920,7 @@ function Advanced({ analysis: a, assetPrice }: { analysis: Analysis; assetPrice:
                 value={ageBougie(a.data_quality.last_bar_age_minutes)}
                 tone={a.data_quality.stale ? "down" : "ink"}
               />
-              <Row label="Données manquantes" value={`${fr(a.data_quality.nan_ratio * 100, 1)} %`} />
+              <Row label="Données manquantes" value={`${fr(a.data_quality.nan_ratio * 100, 1)}\u00a0%`} />
             </>
           )}
           {a.signal_quality && <Row label="Qualité du signal" value={`${Math.round(a.signal_quality.score)} / 100`} />}
@@ -1949,7 +1949,7 @@ function Advanced({ analysis: a, assetPrice }: { analysis: Analysis; assetPrice:
                 label={`${reg} · ${s.n_trades} trades`}
                 value={
                   s.enough
-                    ? `${s.expectancy_net_r >= 0 ? "+" : ""}${fr(s.expectancy_net_r, 2)} R · ${fr(s.win_rate, 0)} %`
+                    ? `${s.expectancy_net_r >= 0 ? "+" : ""}${fr(s.expectancy_net_r, 2)} R · ${fr(s.win_rate, 0)}\u00a0%`
                     : "échantillon trop mince"
                 }
                 tone={s.enough ? (s.expectancy_net_r >= 0 ? "up" : "down") : "ink"}
@@ -1965,10 +1965,10 @@ function Advanced({ analysis: a, assetPrice }: { analysis: Analysis; assetPrice:
             {f.market_cap != null && <Row label="Capitalisation" value={compact(f.market_cap)} />}
             {f.pe_ratio != null && <Row label="PER" value={fr(f.pe_ratio, 1)} />}
             {f.forward_pe != null && <Row label="PER prévisionnel" value={fr(f.forward_pe, 1)} />}
-            {f.dividend_yield != null && <Row label="Rendement du dividende" value={`${fr(f.dividend_yield * 100, 2)} %`} />}
-            {f.profit_margin != null && <Row label="Marge nette" value={`${fr(f.profit_margin * 100, 1)} %`} />}
-            {f.revenue_growth != null && <Row label="Croissance du CA" value={`${fr(f.revenue_growth * 100, 1)} %`} tone={f.revenue_growth >= 0 ? "up" : "down"} />}
-            {f.roe != null && <Row label="ROE" value={`${fr(f.roe * 100, 1)} %`} />}
+            {f.dividend_yield != null && <Row label="Rendement du dividende" value={`${fr(f.dividend_yield * 100, 2)}\u00a0%`} />}
+            {f.profit_margin != null && <Row label="Marge nette" value={`${fr(f.profit_margin * 100, 1)}\u00a0%`} />}
+            {f.revenue_growth != null && <Row label="Croissance du CA" value={`${fr(f.revenue_growth * 100, 1)}\u00a0%`} tone={f.revenue_growth >= 0 ? "up" : "down"} />}
+            {f.roe != null && <Row label="ROE" value={`${fr(f.roe * 100, 1)}\u00a0%`} />}
             {f.debt_to_equity != null && <Row label="Dette / capitaux propres" value={fr(f.debt_to_equity, 2)} />}
             {f.beta != null && <Row label="Bêta" value={fr(f.beta, 2)} />}
           </dl>
@@ -1983,7 +1983,7 @@ function Advanced({ analysis: a, assetPrice }: { analysis: Analysis; assetPrice:
                 <Row
                   key={k}
                   label={PERF_LABELS[k]}
-                  value={`${a.performance[k]! >= 0 ? "+" : ""}${fr(a.performance[k]!, 2)} %`}
+                  value={`${a.performance[k]! >= 0 ? "+" : ""}${fr(a.performance[k]!, 2)}\u00a0%`}
                   tone={a.performance[k]! >= 0 ? "up" : "down"}
                 />
               ) : null
@@ -2103,11 +2103,11 @@ function ChartGuide({ analysis: a, assetPrice }: { analysis: Analysis; assetPric
   const steps: { title: string; body: string }[] = [
     {
       title: "1. La forme d’ensemble, avant les détails",
-      body: `Reculez jusqu’à voir plusieurs mois. Ce qui compte d’abord n’est pas la dernière bougie mais la pente : une suite de sommets et de creux de plus en plus hauts est une tendance haussière, l’inverse une baissière. Ici le moteur la lit comme ${dir.text.toLowerCase()}.`,
+      body: `Reculez jusqu’à voir plusieurs mois. Ce qui compte d’abord n’est pas la dernière bougie mais la pente\u00a0: une suite de sommets et de creux de plus en plus hauts est une tendance haussière, l’inverse une baissière. Ici le moteur la lit comme ${dir.text.toLowerCase()}.`,
     },
     {
       title: "2. Les paliers où le prix a déjà réagi",
-      body: `Les zones où le cours a buté plusieurs fois comptent plus que les autres. Sur cet actif, le support mesuré est à ${assetPrice(a.levels.support)} et la résistance à ${assetPrice(a.levels.resistance)}, deux repères, pas deux certitudes : ils cèdent régulièrement.`,
+      body: `Les zones où le cours a buté plusieurs fois comptent plus que les autres. Sur cet actif, le support mesuré est à ${assetPrice(a.levels.support)} et la résistance à ${assetPrice(a.levels.resistance)}, deux repères, pas deux certitudes\u00a0: ils cèdent régulièrement.`,
     },
     {
       title: "3. Le volume, sous le prix",

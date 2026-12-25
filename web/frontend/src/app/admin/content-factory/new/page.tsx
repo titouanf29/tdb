@@ -237,11 +237,11 @@ function NewContentForm() {
             style={{ backgroundColor: "var(--corail)", color: "var(--encre)" }}
           >
             {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-            {isGenerating ? "Génération…" : "Générer avec l'IA"}
+            {isGenerating ? "Génération…" : "Générer avec l’IA"}
           </motion.button>
           {source && (
             <span className="text-[0.9375rem] text-[color:var(--cap-ink-3)]">
-              Source : {source === "groq" || source === "mistral" ? "rédigé par l’IA" : "modèle"}
+              Source&nbsp;: {source === "groq" || source === "mistral" ? "rédigé par l’IA" : "modèle"}
             </span>
           )}
         </div>
@@ -269,12 +269,12 @@ function NewContentForm() {
               <div>
                 <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] block mb-1">Hook (accroche)</label>
                 <div className="flex gap-2">
-                  <input value={hook} onChange={e => setHook(e.target.value)} className="flex-1 bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[14px] px-3 py-2 text-[0.9375rem] focus:outline-none focus:border-[color:var(--cap-line)]" placeholder="Phrase d'accroche…" />
+                  <input value={hook} onChange={e => setHook(e.target.value)} className="flex-1 bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[14px] px-3 py-2 text-[0.9375rem] focus:outline-none focus:border-[color:var(--cap-line)]" placeholder="Phrase d’accroche…" />
                   <CopyButton text={hook} />
                 </div>
               </div>
               <div>
-                <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] block mb-1">CTA (appel à l'action)</label>
+                <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] block mb-1">CTA (appel à l’action)</label>
                 <div className="flex gap-2">
                   <input value={cta} onChange={e => setCta(e.target.value)} className="flex-1 bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[14px] px-3 py-2 text-[0.9375rem] focus:outline-none focus:border-[color:var(--cap-line)]" placeholder="Texte CTA…" />
                   <CopyButton text={cta} />

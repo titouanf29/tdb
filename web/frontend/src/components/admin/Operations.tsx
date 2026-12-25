@@ -170,7 +170,7 @@ export function Operations({
       <details>
         <summary className="flex min-h-[44px] cursor-pointer items-center text-[1.05rem] font-semibold underline decoration-[color:var(--cap-ambre)] decoration-2 underline-offset-[6px]"
           style={{ color: "var(--cap-ink)" }}>
-          Réglages techniques : Premium, e-mails, assistant, cours
+          Réglages techniques&nbsp;: Premium, e-mails, Nord, cours
         </summary>
         <div className="mt-4 space-y-6">
       <OuverturePremium />
@@ -275,7 +275,7 @@ function SourcesDeCours({ d }: { d: AdminDataHealth }) {
   return (
     <Panel
       title="Sources de cours"
-      hint={`Depuis le démarrage du serveur (${quand(new Date(d.depuis * 1000).toISOString())}). Secours Twelve Data : ${d.secours_configure ? "configuré" : "non configuré (clé TWELVEDATA_API_KEY absente)"}.`}
+      hint={`Depuis le démarrage du serveur (${quand(new Date(d.depuis * 1000).toISOString())}). Secours Twelve Data\u00a0: ${d.secours_configure ? "configuré" : "non configuré (clé TWELVEDATA_API_KEY absente)"}.`}
     >
       {total === 0 ? (
         <Text size="caption">Aucune série téléchargée depuis le démarrage.</Text>

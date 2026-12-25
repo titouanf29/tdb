@@ -86,7 +86,7 @@ function Points({ s, label }: { s: SurDix; label: string }) {
   ];
   return (
     <div className="flex gap-1.5" role="img"
-      aria-label={`${label} : ${s.objectif} objectifs, ${s.stop} stops, ${s.echeance} échéances sur dix`}>
+      aria-label={`${label}\u00a0: ${s.objectif} objectifs, ${s.stop} stops, ${s.echeance} échéances sur dix`}>
       {couleurs.map((c, i) => <span key={i} className="h-5 w-5 rounded-full" style={{ backgroundColor: c }} />)}
     </div>
   );
@@ -97,7 +97,7 @@ function Horizon({ h }: { h: BilanHorizon }) {
   return (
     <Panel title={`En ${h.libelle}`} hint={`${h.closes} plan${h.closes > 1 ? "s" : ""} terminé${h.closes > 1 ? "s" : ""}, ${h.en_cours} en cours.`}>
       {h.closes === 0 ? (
-        <Text size="small">Rien de terminé encore : un plan dure jusqu’à son objectif, son stop ou son échéance.</Text>
+        <Text size="small">Rien de terminé encore&nbsp;: un plan dure jusqu’à son objectif, son stop ou son échéance.</Text>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2">
           <div>
@@ -125,7 +125,7 @@ function Horizon({ h }: { h: BilanHorizon }) {
       )}
       {h.closes > 0 && peu && (
         <Text size="caption" className="mt-4">
-          Moins de 30 plans terminés : à ce stade, l’écart avec le rejeu dit surtout le hasard. Le chiffre
+          Moins de 30 plans terminés&nbsp;: à ce stade, l’écart avec le rejeu dit surtout le hasard. Le chiffre
           devient lisible avec le nombre.
         </Text>
       )}

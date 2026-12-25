@@ -23,7 +23,7 @@ export function signe(x: number, d = 0): string {
   if (r === 0) return nb(0, d);
   return (r > 0 ? "+" : "−") + nb(Math.abs(r), d);
 }
-export const euros = (x: number, d = 0) => `${nb(x, d)} €`;
+export const euros = (x: number, d = 0) => `${nb(x, d)}\u00a0€`;
 export const dollars = (x: number, d = 0) => `${nb(x, d)} $`;
 export const ton = (x: number) => (x > 1e-9 ? "var(--cap-up)" : x < -1e-9 ? "var(--cap-down)" : "var(--cap-ink)");
 
@@ -212,7 +212,7 @@ export function Situations({ items, titreFin = "Toutes les situations sont faite
       <div aria-live="polite">
         <p className="text-[1.05rem]" style={{ color: "var(--cap-ink)" }}>
           {titreFin} Vous en avez réussi <b className="cap-chiffre">{bons} sur {items.length}</b>.
-          {bons < items.length ? " Relisez les explications des autres : c’est là qu’on apprend le plus." : " Vous savez choisir."}
+          {bons < items.length ? " Relisez les explications des autres\u00a0: c’est là qu’on apprend le plus." : " Vous savez choisir."}
         </p>
         <div className="mt-2"><Recommencer onClick={() => { setK(0); setChoix(null); setBons(0); }} /></div>
       </div>
@@ -236,7 +236,7 @@ export function Situations({ items, titreFin = "Toutes les situations sont faite
               aria-pressed={choisi}
               className="min-h-11 rounded-[16px] px-4 py-2 text-left text-[0.97rem] transition-colors disabled:opacity-50"
               style={{ boxShadow: `inset 0 0 0 ${montre && (juste || choisi) ? 2 : 1}px ${bord}`, color: "var(--cap-ink)", backgroundColor: "var(--cap-surface)" }}>
-              {o}{montre && juste ? " : oui" : montre && choisi ? " : non" : ""}
+              {o}{montre && juste ? "\u00a0: oui" : montre && choisi ? "\u00a0: non" : ""}
             </button>
           );
         })}
@@ -244,7 +244,7 @@ export function Situations({ items, titreFin = "Toutes les situations sont faite
       {choix != null && (
         <>
           <Verdict couleur={choix === s.correct ? "var(--cap-up)" : "var(--cap-down)"}>
-            <b>{choix === s.correct ? "Juste." : `Pas ici : la bonne réponse est « ${s.options[s.correct]} ».`}</b>{" "}
+            <b>{choix === s.correct ? "Juste." : `Pas ici\u00a0: la bonne réponse est «\u00a0${s.options[s.correct]}\u00a0».`}</b>{" "}
             <span dangerouslySetInnerHTML={{ __html: s.pourquoi }} />
           </Verdict>
           <div className="mt-3">

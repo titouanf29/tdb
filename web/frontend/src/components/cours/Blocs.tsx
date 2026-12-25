@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import type { Bloc } from "@/lib/cours/types";
-import { lier } from "@/lib/cours/liens";
+import { lier, nommer } from "@/lib/cours/liens";
 import { Button, Nord, useMouvementReduit } from "@/components/design-system";
 import { GraphiqueEcole, type ConfigGraphique } from "./GraphiqueEcole";
 
@@ -83,7 +83,7 @@ export function Blocs({ blocs, niveau = 3, sansNord = false }: Readonly<{ blocs:
           case "p":
             return <Html key={i} html={b.html} className="cours-texte my-4 text-[1.125rem] leading-[1.65]" />;
           case "h":
-            return <Sous key={i} className="mb-2 mt-10 text-[1.4375rem]">{b.texte}</Sous>;
+            return <Sous key={i} className="mb-2 mt-10 text-[1.4375rem]">{nommer(b.texte)}</Sous>;
           case "liste": {
             const L = b.numerotee ? "ol" : "ul";
             return (
@@ -93,7 +93,7 @@ export function Blocs({ blocs, niveau = 3, sansNord = false }: Readonly<{ blocs:
             );
           }
           case "exemple":
-            return <Encart key={i} titre={b.titre ?? "Un exemple chiffré"} fond="#DDECEA"><Html html={b.html} as="div" /></Encart>;
+            return <Encart key={i} titre={nommer(b.titre ?? "Un exemple chiffré")} fond="#DDECEA"><Html html={b.html} as="div" /></Encart>;
           case "piege":
             return <Encart key={i} titre="Le piège" fond="#F9DFD5"><Html html={b.html} as="div" /></Encart>;
           case "nimbo":
@@ -111,11 +111,11 @@ export function Blocs({ blocs, niveau = 3, sansNord = false }: Readonly<{ blocs:
               </figure>
             );
           case "scenes":
-            return <Scenes key={i} titre={b.titre} scenes={b.scenes} />;
+            return <Scenes key={i} titre={b.titre && nommer(b.titre)} scenes={b.scenes} />;
           case "outil":
             return (
               <section key={i} className={`exo my-9 ${CARTE} !p-5 sm:!p-7`}>
-                <Carte className="text-[1.375rem]">{b.titre}</Carte>
+                <Carte className="text-[1.375rem]">{nommer(b.titre)}</Carte>
                 {b.consigne && <p className="mt-1.5" style={{ color: "var(--cap-ink-2)" }} dangerouslySetInnerHTML={{ __html: lier(b.consigne) }} />}
                 <div className="mt-4">{b.el}</div>
               </section>
@@ -126,7 +126,7 @@ export function Blocs({ blocs, niveau = 3, sansNord = false }: Readonly<{ blocs:
               <figure key={i} className={`my-7 overflow-x-auto ${CARTE}`} tabIndex={0}>
                 <table className="w-full min-w-[420px] border-collapse text-[1rem]">
                   <thead>
-                    <tr>{b.entetes.map((e, j) => <th key={j} className="border-b px-3 py-2 text-left font-bold" style={{ borderColor: "var(--cap-line-strong)", color: "var(--cap-ink)" }}>{e}</th>)}</tr>
+                    <tr>{b.entetes.map((e, j) => <th key={j} className="border-b px-3 py-2 text-left font-bold" style={{ borderColor: "var(--cap-line-strong)", color: "var(--cap-ink)" }}>{nommer(e)}</th>)}</tr>
                   </thead>
                   <tbody>
                     {b.lignes.map((l, j) => (
@@ -134,7 +134,7 @@ export function Blocs({ blocs, niveau = 3, sansNord = false }: Readonly<{ blocs:
                     ))}
                   </tbody>
                 </table>
-                {b.legende && <figcaption className="mt-3 px-1 text-[1rem]" style={{ color: "var(--cap-ink-2)" }}>{b.legende}</figcaption>}
+                {b.legende && <figcaption className="mt-3 px-1 text-[1rem]" style={{ color: "var(--cap-ink-2)" }}>{nommer(b.legende)}</figcaption>}
               </figure>
             );
           case "qr":
@@ -142,7 +142,7 @@ export function Blocs({ blocs, niveau = 3, sansNord = false }: Readonly<{ blocs:
               <dl key={i} className="cap-qr my-7">
                 {b.items.map((it, j) => (
                   <div key={j} className="cap-qr-item">
-                    <dt>{it.q}</dt>
+                    <dt>{nommer(it.q)}</dt>
                     <dd dangerouslySetInnerHTML={{ __html: lier(it.r) }} />
                   </div>
                 ))}

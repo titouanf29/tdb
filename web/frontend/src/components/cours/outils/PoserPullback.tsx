@@ -72,22 +72,22 @@ export function PoserPullback({ bougies, jusqua, niveau, sommet }: {
   const notes: { ok: boolean; t: string }[] = [];
   if (e != null && s != null && o != null) {
     notes.push(e < meche
-      ? { ok: false, t: `L’entrée est sous la mèche du rebond (${fmt(meche, 4)}) : le prix n’y est même pas allé.` }
+      ? { ok: false, t: `L’entrée est sous la mèche du rebond (${fmt(meche, 4)})\u00a0: le prix n’y est même pas allé.` }
       : e > rebond.c + 0.001
-        ? { ok: false, t: `L’entrée est loin au-dessus de la clôture du rebond (${fmt(rebond.c, 4)}) : vous courez après le prix, et votre stop s’éloigne.` }
-        : { ok: true, t: `Entrée près de la clôture du rebond (${fmt(rebond.c, 4)}) : bien.` });
+        ? { ok: false, t: `L’entrée est loin au-dessus de la clôture du rebond (${fmt(rebond.c, 4)})\u00a0: vous courez après le prix, et votre stop s’éloigne.` }
+        : { ok: true, t: `Entrée près de la clôture du rebond (${fmt(rebond.c, 4)})\u00a0: bien.` });
     notes.push(s >= e
       ? { ok: false, t: "Le stop doit être sous l’entrée, pour un achat." }
       : s >= meche
-        ? { ok: false, t: `Le stop est au-dessus de la pointe de la mèche (${fmt(meche, 4)}) : la moindre nouvelle mèche vous sortirait.` }
+        ? { ok: false, t: `Le stop est au-dessus de la pointe de la mèche (${fmt(meche, 4)})\u00a0: la moindre nouvelle mèche vous sortirait.` }
         : s < niveau - 0.003
-          ? { ok: false, t: "Le stop est très loin sous le niveau : vous risquez beaucoup de pips pour rien." }
-          : { ok: true, t: `Stop sous le niveau et sous la mèche du rebond (${fmt(meche, 4)}) : bien.` });
+          ? { ok: false, t: "Le stop est très loin sous le niveau\u00a0: vous risquez beaucoup de pips pour rien." }
+          : { ok: true, t: `Stop sous le niveau et sous la mèche du rebond (${fmt(meche, 4)})\u00a0: bien.` });
     notes.push(rapport == null || o <= e
       ? { ok: false, t: "L’objectif doit être au-dessus de l’entrée." }
       : rapport < 2
-        ? { ok: false, t: `L’objectif ne vaut que ${nf(rapport, 1)} fois le risque. Visez au moins deux fois : le dernier sommet (${fmt(sommet, 4)}) était un bon candidat.` }
-        : { ok: true, t: `Objectif à ${nf(rapport, 1)} fois le risque : bien.` });
+        ? { ok: false, t: `L’objectif ne vaut que ${nf(rapport, 1)} fois le risque. Visez au moins deux fois\u00a0: le dernier sommet (${fmt(sommet, 4)}) était un bon candidat.` }
+        : { ok: true, t: `Objectif à ${nf(rapport, 1)} fois le risque\u00a0: bien.` });
   }
   const tout = notes.length === 3 && notes.every((x) => x.ok);
 
@@ -95,20 +95,20 @@ export function PoserPullback({ bougies, jusqua, niveau, sommet }: {
   let issue: string | null = null;
   if (verifie && e != null && s != null && o != null && s < e && o > e) {
     for (let i = jusqua + 1; i < n; i++) {
-      if (bougies[i].l <= s) { issue = `Le stop a été touché d’abord, à la bougie ${i + 1} : −${risque} pips.`; break; }
-      if (bougies[i].h >= o) { issue = `L’objectif a été atteint à la bougie ${i + 1} : +${vise} pips.`; break; }
+      if (bougies[i].l <= s) { issue = `Le stop a été touché d’abord, à la bougie ${i + 1}\u00a0: −${risque} pips.`; break; }
+      if (bougies[i].h >= o) { issue = `L’objectif a été atteint à la bougie ${i + 1}\u00a0: +${vise} pips.`; break; }
     }
-    if (!issue) issue = "Ni le stop ni l’objectif n’ont été touchés sur ce graphique : le trade serait toujours ouvert.";
+    if (!issue) issue = "Ni le stop ni l’objectif n’ont été touchés sur ce graphique\u00a0: le trade serait toujours ouvert.";
   }
 
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-[0.94rem]" style={{ color: "var(--cap-ink-2)" }}>Vous placez :</span>
+        <span className="text-[0.94rem]" style={{ color: "var(--cap-ink-2)" }}>Vous placez&nbsp;:</span>
         <ChoixSignal label="Ce que vous placez" options={NOMS.map((x, k) => (p[k] != null ? `${x} ✓` : x))} valeur={quoi} onChange={(k) => setQuoi(k as Quoi)} disabled={verifie} />
       </div>
       <GraphiqueEcole bougies={bougies} jusqua={fin} niveaux={niveaux} surligne={[jusqua]} apparition={false} sansSurvol={!verifie}
-        onClic={verifie ? undefined : clic} ariaLabel="Graphique du pullback : cliquez pour placer l’entrée, le stop et l’objectif" />
+        onClic={verifie ? undefined : clic} ariaLabel="Graphique du pullback&nbsp;: cliquez pour placer l’entrée, le stop et l’objectif" />
       <div className="mt-3 grid gap-x-8 sm:grid-cols-2">
         <div>
           <ChiffreSignal label="Risque, de l’entrée au stop" valeur={risque != null ? `${risque} pips` : "à placer"} couleur="var(--cap-down)" />
@@ -126,18 +126,18 @@ export function PoserPullback({ bougies, jusqua, niveau, sommet }: {
               {p.every((v) => v == null)
                 ? `Le prix a cassé ${fmt(niveau, 4)}, il est revenu dessus, et la bougie encadrée vient de rebondir. Placez votre entrée, puis votre stop, puis votre objectif, en cliquant sur le graphique.`
                 : p.some((v) => v == null)
-                  ? `Cliquez pour placer : ${NOMS[quoi].toLowerCase()}. Vous pouvez reprendre un point en le choisissant au-dessus du graphique.`
+                  ? `Cliquez pour placer\u00a0: ${NOMS[quoi].toLowerCase()}. Vous pouvez reprendre un point en le choisissant au-dessus du graphique.`
                   : "Tout est placé. Vérifiez votre plan, puis regardez la suite."}
             </RetourSignal>
           ) : (
             <div aria-live="polite">
-              <p className="text-[0.98rem] font-semibold" style={{ color: tout ? "var(--cap-up)" : "var(--cap-ink)" }}>{tout ? "Un plan propre." : "La correction :"}</p>
+              <p className="text-[0.98rem] font-semibold" style={{ color: tout ? "var(--cap-up)" : "var(--cap-ink)" }}>{tout ? "Un plan propre." : "La correction\u00a0:"}</p>
               <ul className="mt-1 space-y-1 text-[0.96rem]" style={{ color: "var(--cap-ink-2)" }}>
                 {notes.map((x, k) => (
                   <li key={k}><b style={{ color: x.ok ? "var(--cap-up)" : "var(--cap-down)" }}>{x.ok ? "Oui." : "Non."}</b> {x.t}</li>
                 ))}
               </ul>
-              {issue && <p className="mt-2 text-[0.98rem]" style={{ color: "var(--cap-ink)" }}><b>La suite :</b> {issue} Un bon plan peut perdre, un mauvais peut gagner : ce qui compte, c’est de répéter le bon.</p>}
+              {issue && <p className="mt-2 text-[0.98rem]" style={{ color: "var(--cap-ink)" }}><b>La suite&nbsp;:</b> {issue} Un bon plan peut perdre, un mauvais peut gagner&nbsp;: ce qui compte, c’est de répéter le bon.</p>}
             </div>
           )}
         </div>

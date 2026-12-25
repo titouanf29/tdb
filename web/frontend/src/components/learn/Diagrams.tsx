@@ -138,7 +138,7 @@ export function CandleAnatomy() {
   return (
     <Frame
       label="Un chandelier haussier et un chandelier baissier, avec leurs quatre prix annotés"
-      caption="Une bougie résume toute une période en quatre prix. Le corps va de l'ouverture à la clôture ; les mèches marquent les extrêmes atteints entre les deux."
+      caption="Une bougie résume toute une période en quatre prix. Le corps va de l’ouverture à la clôture&nbsp;; les mèches marquent les extrêmes atteints entre les deux."
     >
       {/* Haussier, entièrement annoté. Les deux séries d'étiquettes partent
           vers la droite : placées en vis-à-vis, elles se rejoignaient au
@@ -176,7 +176,7 @@ export function SupportResistance() {
   return (
     <Frame
       label="Une courbe de prix qui bute deux fois sur une résistance et rebondit deux fois sur un support"
-      caption="Un support est un plancher où les acheteurs reviennent ; une résistance, un plafond où les vendeurs reprennent la main. Ce sont des zones observées, pas des garanties : elles cèdent régulièrement."
+      caption="Un support est un plancher où les acheteurs reviennent&nbsp;; une résistance, un plafond où les vendeurs reprennent la main. Ce sont des zones observées, pas des garanties&nbsp;: elles cèdent régulièrement."
     >
       <line x1="20" y1="90" x2="540" y2="90" stroke="var(--cap-down)" strokeWidth="1.5" strokeDasharray="6 4" />
       <Tag x={540} y={82} anchor="end">Résistance</Tag>
@@ -212,8 +212,8 @@ export function RiskReward() {
   const gid = `rr-${useId().replace(/:/g, "")}`;
   return (
     <Frame
-      label="L'entrée, le stop en dessous et l'objectif au-dessus, avec les distances comparées"
-      caption="Le rapport compare ce que vous risquez à ce que vous visez. À 1 pour 2, vous pouvez vous tromper deux fois sur trois et rester à l'équilibre, c'est ce calcul, pas le taux de réussite, qui décide du résultat."
+      label="L’entrée, le stop en dessous et l’objectif au-dessus, avec les distances comparées"
+      caption="Le rapport compare ce que vous risquez à ce que vous visez. À 1 pour 2, vous pouvez vous tromper deux fois sur trois et rester à l’équilibre, c’est ce calcul, pas le taux de réussite, qui décide du résultat."
     >
       <defs>
         <marker id={`${gid}-a`} markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
@@ -237,9 +237,9 @@ export function RiskReward() {
       <rect x="80" y="150" width="30" height="45" fill="var(--cap-down-fill)" rx="3" />
 
       <line x1="150" y1="150" x2="150" y2="64" stroke="var(--cap-ink-3)" strokeWidth="1" markerEnd={`url(#${gid}-a)`} />
-      <Tag x={158} y={108}>Gain visé : 2</Tag>
+      <Tag x={158} y={108}>Gain visé&nbsp;: 2</Tag>
       <line x1="150" y1="150" x2="150" y2="193" stroke="var(--cap-ink-3)" strokeWidth="1" markerEnd={`url(#${gid}-a)`} />
-      <Tag x={158} y={178}>Risque : 1</Tag>
+      <Tag x={158} y={178}>Risque&nbsp;: 1</Tag>
 
       <Tag x={40} y={238}>Rapport de 1 pour 2</Tag>
     </Frame>
@@ -252,13 +252,13 @@ export function OrderTypes() {
   return (
     <Frame
       label="Un ordre au marché exécuté au prix courant, un ordre limité en attente sous le prix"
-      caption="L'ordre au marché achète tout de suite, au prix disponible. L'ordre limité attend votre prix, et n'est jamais exécuté si le marché ne vient pas le chercher."
+      caption="L’ordre au marché achète tout de suite, au prix disponible. L’ordre limité attend votre prix, et n’est jamais exécuté si le marché ne vient pas le chercher."
     >
       <line x1="30" y1="120" x2="530" y2="120" stroke="var(--cap-line-strong)" strokeWidth="1" />
       <Tag x={30} y={40}>Prix du marché</Tag>
       <circle cx="270" cy="120" r="6" fill="var(--cap-ocean)" />
       <Leader x1={270} y1={60} x2={270} y2={112} />
-      <Tag x={270} y={56} anchor="middle">120,00 €</Tag>
+      <Tag x={270} y={56} anchor="middle">120,00&nbsp;€</Tag>
 
       {/* Au marché : exécuté ici, tout de suite */}
       <rect x="60" y="150" width="180" height="62" rx="10" fill="var(--cap-up-soft)" />
@@ -266,14 +266,14 @@ export function OrderTypes() {
         Au marché
       </text>
       <text x="150" y="196" textAnchor="middle" fontSize="11.5" fill="var(--cap-ink-2)" style={{ fontFamily: "var(--cap-font-text)" }}>
-        Exécuté à 120,00 €
+        Exécuté à 120,00&nbsp;€
       </text>
       <Leader x1={150} y1={150} x2={264} y2={122} />
 
       {/* Limité : en attente plus bas */}
       <rect x="320" y="150" width="190" height="62" rx="10" fill="var(--cap-surface-2)" />
       <text x="415" y="176" textAnchor="middle" fontSize="13" fill="var(--cap-ink)" style={{ fontFamily: "var(--cap-font-text)", fontWeight: 600 }}>
-        Limité à 115,00 €
+        Limité à 115,00&nbsp;€
       </text>
       <text x="415" y="196" textAnchor="middle" fontSize="11.5" fill="var(--cap-ink-2)" style={{ fontFamily: "var(--cap-font-text)" }}>
         En attente, rien n&apos;est acheté
@@ -288,20 +288,20 @@ export function OrderTypes() {
 export function PositionSizing() {
   return (
     <Frame
-      label="Un capital de 10 000 €, dont 1 % risqué, et la taille de position qui en découle"
-      caption="On part du risque, pas de l'envie. 1 % de 10 000 € fait 100 € de perte maximale ; si le stop est à 5 % sous l'entrée, la position vaut 2 000 €. La taille est un résultat, jamais un point de départ."
+      label="Un capital de 10&nbsp;000&nbsp;€, dont 1&nbsp;% risqué, et la taille de position qui en découle"
+      caption="On part du risque, pas de l’envie. 1&nbsp;% de 10&nbsp;000&nbsp;€ fait 100&nbsp;€ de perte maximale&nbsp;; si le stop est à 5&nbsp;% sous l’entrée, la position vaut 2&nbsp;000&nbsp;€. La taille est un résultat, jamais un point de départ."
     >
       {/* Le capital */}
       <rect x="40" y="50" width="480" height="30" rx="6" fill="var(--cap-surface-2)" />
       <rect x="40" y="50" width="4.8" height="30" rx="2" fill="var(--cap-down)" />
-      <Tag x={40} y={40}>Capital : 10 000 €</Tag>
-      <Tag x={520} y={40} anchor="end">Risque accepté : 1 % = 100 €</Tag>
+      <Tag x={40} y={40}>Capital&nbsp;: 10&nbsp;000&nbsp;€</Tag>
+      <Tag x={520} y={40} anchor="end">Risque accepté&nbsp;: 1&nbsp;% = 100&nbsp;€</Tag>
 
       {/* La chaîne de déduction, dans l'ordre où on la calcule */}
       {[
-        ["1", "Perte maximale", "100 €"],
-        ["2", "Distance du stop", "5 %"],
-        ["3", "Taille de position", "2 000 €"],
+        ["1", "Perte maximale", "100\u00a0€"],
+        ["2", "Distance du stop", "5\u00a0%"],
+        ["3", "Taille de position", "2\u00a0000\u00a0€"],
       ].map(([n, label, value], i) => {
         const x = 40 + i * 168;
         return (
@@ -332,7 +332,7 @@ export function TrendShape() {
   return (
     <Frame
       label="Une tendance haussière faite de sommets et de creux de plus en plus hauts"
-      caption="Une tendance haussière n'est pas « ça monte » : c'est une suite de sommets plus hauts ET de creux plus hauts. Le jour où un creux passe sous le précédent, la structure est cassée."
+      caption="Une tendance haussière n’est pas «&nbsp;ça monte&nbsp;»&nbsp;: c’est une suite de sommets plus hauts ET de creux plus hauts. Le jour où un creux passe sous le précédent, la structure est cassée."
     >
       <motion.path
         d="M 30 210 L 100 140 L 145 175 L 215 105 L 265 145 L 340 70 L 390 110 L 470 50 L 520 85"

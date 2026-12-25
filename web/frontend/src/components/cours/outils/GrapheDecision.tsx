@@ -73,7 +73,7 @@ export function GrapheDecision({ cas, question }: { cas: CasDecision[]; question
           {k + 1}/{cas.length}
         </p>
       </div>
-      <GraphiqueEcole {...cfg} sansSurvol={!vu || cfg.sansSurvol} ariaLabel={`${c.titre} : ${vu ? "la suite est dévoilée" : "le graphique s’arrête au moment du choix"}`} />
+      <GraphiqueEcole {...cfg} sansSurvol={!vu || cfg.sansSurvol} ariaLabel={`${c.titre}\u00a0: ${vu ? "la suite est dévoilée" : "le graphique s’arrête au moment du choix"}`} />
       <p className="mt-3 text-[0.98rem]" style={{ color: "var(--cap-ink)" }}>{question}</p>
       <div className="mt-1">
         <ChoixSignal label={question} options={c.choix} valeur={choix} onChange={setChoix} disabled={vu}
@@ -83,10 +83,10 @@ export function GrapheDecision({ cas, question }: { cas: CasDecision[]; question
         {vu ? (
           <RetourSignal ton={choix === c.bon ? "juste" : "faux"} className="flex-1">
             <span dangerouslySetInnerHTML={{ __html: c.explication }} />
-            {dernier && <><br /><b style={{ color: "var(--cap-ink)" }}>Votre score : {score} sur {cas.length}.</b></>}
+            {dernier && <><br /><b style={{ color: "var(--cap-ink)" }}>Votre score&nbsp;: {score} sur {cas.length}.</b></>}
           </RetourSignal>
         ) : (
-          <RetourSignal className="flex-1">{choix == null ? "Choisissez une réponse, puis dévoilez la suite." : "Prêt ? Le temps va avancer."}</RetourSignal>
+          <RetourSignal className="flex-1">{choix == null ? "Choisissez une réponse, puis dévoilez la suite." : "Prêt\u00a0? Le temps va avancer."}</RetourSignal>
         )}
         <div className="flex flex-none items-center justify-end gap-1">
           {(vu || k > 0) && <RecommencerSignal onClick={recommencer} label="Recommencer depuis le premier cas" />}

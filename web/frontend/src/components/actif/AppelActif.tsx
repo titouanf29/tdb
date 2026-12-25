@@ -19,7 +19,7 @@ export function AppelActif({ symbole, nom }: Readonly<{ symbole: string; nom: st
         <p className="mt-2 max-w-[40rem] text-[1.125rem]">
           {isAuthenticated
             ? "Votre horizon, votre risque, mon plan avec son stop et son objectif, et le graphique commenté."
-            : "10 000 € fictifs, les vrais cours, et je vous explique chaque décision. Gratuit, sans carte bancaire."}
+            : "10\u00a0000\u00a0€ fictifs, les vrais cours, et je vous explique chaque décision. Gratuit, sans carte bancaire."}
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
           <Button href={isAuthenticated ? `/analysis?symbol=${encodeURIComponent(symbole)}` : "/register"}>

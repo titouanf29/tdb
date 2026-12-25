@@ -52,7 +52,7 @@ _A = [
     ("totalenergies", "TTE.PA", "TotalEnergies", "€", 2, "Actions françaises", "le groupe pétrolier et gazier français, de plus en plus présent dans l'électricité"),
     ("airbus", "AIR.PA", "Airbus", "€", 2, "Actions françaises", "le constructeur aéronautique européen"),
     ("bnp-paribas", "BNP.PA", "BNP Paribas", "€", 2, "Actions françaises", "la première banque de la zone euro"),
-    ("loreal", "OR.PA", "L'Oréal", "€", 2, "Actions françaises", "le numéro un mondial des cosmétiques"),
+    ("loreal", "OR.PA", "L’Oréal", "€", 2, "Actions françaises", "le numéro un mondial des cosmétiques"),
     ("hermes", "RMS.PA", "Hermès", "€", 2, "Actions françaises", "la maison de luxe française, l'une des plus chères de la cote"),
     ("societe-generale", "GLE.PA", "Société Générale", "€", 2, "Actions françaises", "l'une des grandes banques françaises"),
     ("sanofi", "SAN.PA", "Sanofi", "€", 2, "Actions françaises", "le laboratoire pharmaceutique français"),

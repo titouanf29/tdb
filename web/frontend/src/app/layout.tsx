@@ -38,7 +38,7 @@ export const viewport: Viewport = {
 };
 
 const DESCRIPTION =
-  "Apprendre le trading sans risquer un euro : analyses expliquées, argent fictif, et Nord qui montre le chemin, sans jamais décider à votre place.";
+  "Apprendre le trading sans risquer un euro\u00a0: analyses expliquées, argent fictif, et Nord qui montre le chemin, sans jamais décider à votre place.";
 
 /* L'IDENTITÉ, partout où le site apparaît hors de lui-même : l'onglet (Nord
  * sur fond sarcelle), l'écran d'accueil d'un téléphone, et
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     siteName: "CaptenTDB",
     title: "CaptenTDB · apprendre le trading, sans risquer un euro",
     description: DESCRIPTION,
-    images: [{ url: "/og-image.jpg", width: 1200, height: 630, alt: "CaptenTDB : avant d'investir, entraînez-vous. Nord, une petite boussole, est assis sur un téléphone." }],
+    images: [{ url: "/og-image.jpg", width: 1200, height: 630, alt: "CaptenTDB\u00a0: avant d’investir, entraînez-vous. Nord, une petite boussole, est assis sur un téléphone." }],
   },
   twitter: {
     card: "summary_large_image",

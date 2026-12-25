@@ -166,7 +166,7 @@ export default function CommunityPage() {
               {replyTo && (
                 <div className="mb-1 flex items-center justify-between gap-3 rounded-[18px] px-3 py-2" style={{ backgroundColor: "var(--cap-surface-2)" }}>
                   <Text size="caption" as="span" className="truncate">
-                    En réponse à <strong style={{ color: "var(--cap-ink)" }}>{auteur(replyTo)}</strong> : {replyTo.content.slice(0, 60)}
+                    En réponse à <strong style={{ color: "var(--cap-ink)" }}>{auteur(replyTo)}</strong>&nbsp;: {replyTo.content.slice(0, 60)}
                   </Text>
                   <button onClick={() => setReplyTo(null)} aria-label="Annuler la réponse" className="cap-icone">
                     <X className="h-5 w-5" />
@@ -211,7 +211,7 @@ function heure(iso: string) {
   return new Date().toDateString() === d.toDateString() ? h : `${d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}, ${h}`;
 }
 
-const pct = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+const pct = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0%`;
 const ton = (v: number) => (v > 0 ? "var(--cap-up)" : v < 0 ? "var(--cap-down)" : "var(--cap-ink-3)");
 
 /* ── Une publication du fil ──────────────────────────────────────────── */
@@ -237,7 +237,7 @@ function Publication({ m, parent, mine, canDelete, onLike, onReply, onDelete, on
 
       {parent && (
         <div className="cap-encart mt-2 !py-2.5">
-          <Text size="caption" as="span" className="line-clamp-2">{auteur(parent)} : {parent.content}</Text>
+          <Text size="caption" as="span" className="line-clamp-2">{auteur(parent)}&nbsp;: {parent.content}</Text>
         </div>
       )}
 
@@ -372,7 +372,7 @@ function DefiPanel({ d, onChange }: { d: DefiSemaine; onChange: (d: DefiSemaine)
             ))}
           </ol>
         ) : (
-          <p className="mt-2 text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>Personne n’y participe encore cette semaine : soyez le premier.</p>
+          <p className="mt-2 text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>Personne n’y participe encore cette semaine&nbsp;: soyez le premier.</p>
         )}
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <Button size="sm" variant="secondary" onClick={basculer} disabled={occupe}>

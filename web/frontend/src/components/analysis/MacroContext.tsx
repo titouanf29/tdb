@@ -95,8 +95,8 @@ function Sensibilite({ banque, x }: { banque: "FED" | "BCE"; x: ImpactMacro }) {
       <Text size="caption" className="mt-1">{x.phrase}</Text>
       {fiable && m?.moyenne_durs != null && m?.moyenne_doux != null && (
         <Text size="caption" className="mt-1">
-          Jours de fermeté : {m.moyenne_durs > 0 ? "+" : ""}{fr(m.moyenne_durs, 2)} % en moyenne ({m.n_durs}) ·
-          jours de souplesse : {m.moyenne_doux > 0 ? "+" : ""}{fr(m.moyenne_doux, 2)} % ({m.n_doux}).
+          Jours de fermeté&nbsp;: {m.moyenne_durs > 0 ? "+" : ""}{fr(m.moyenne_durs, 2)}&nbsp;% en moyenne ({m.n_durs}) ·
+          jours de souplesse&nbsp;: {m.moyenne_doux > 0 ? "+" : ""}{fr(m.moyenne_doux, 2)}&nbsp;% ({m.n_doux}).
         </Text>
       )}
     </div>

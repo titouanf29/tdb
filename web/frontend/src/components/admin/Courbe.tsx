@@ -43,7 +43,7 @@ export function Courbe({ courbe }: Readonly<{ courbe: Aujourdhui["courbe"] }>) {
           <div aria-hidden className="absolute inset-x-0 top-0 border-t" style={{ borderColor: "var(--cap-line)" }} />
           <div
             role="img"
-            aria-label={`${mesure === "venus" ? "Personnes venues" : "Nouveaux comptes"} chaque jour, de ${courbe[0][mesure]} le ${court(courbe[0].jour)} à ${courbe[courbe.length - 1][mesure]} aujourd’hui. Le plus haut : ${max}.`}
+            aria-label={`${mesure === "venus" ? "Personnes venues" : "Nouveaux comptes"} chaque jour, de ${courbe[0][mesure]} le ${court(courbe[0].jour)} à ${courbe[courbe.length - 1][mesure]} aujourd’hui. Le plus haut\u00a0: ${max}.`}
             className="flex h-40 touch-pan-y items-end gap-[2px] border-b"
             style={{ borderColor: "var(--cap-line-strong)" }}
             onPointerMove={viser} onPointerDown={viser} onPointerLeave={() => setPointe(null)}

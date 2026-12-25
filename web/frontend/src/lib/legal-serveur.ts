@@ -44,8 +44,8 @@ export async function lireEditeur(): Promise<EditeurPublic> {
 
 export function prixTexte(centimes: number): string {
   return centimes % 100 === 0
-    ? `${centimes / 100},00 €`
-    : `${(centimes / 100).toFixed(2).replace(".", ",")} €`;
+    ? `${centimes / 100},00\u00a0€`
+    : `${(centimes / 100).toFixed(2).replace(".", ",")}\u00a0€`;
 }
 
 /** « Prénom Nom EI — adresse — SIREN … » : la ligne qui désigne le vendeur. */

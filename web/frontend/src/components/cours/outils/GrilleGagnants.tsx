@@ -31,14 +31,14 @@ export function GrilleGagnants({ risque = 20 }: { risque?: number }) {
 
       <div className="mt-3 grid gap-5 sm:grid-cols-[minmax(0,300px)_minmax(0,1fr)] sm:items-start">
         <div>
-          <div className="grid grid-cols-10 gap-[3px]" role="img"
-            aria-label={`${n} trades gagnants sur 100, en vert, et ${100 - n} perdants, en rouge`}>
+          <div className="grid cursor-pointer grid-cols-10 gap-[3px]" role="img"
+            aria-label={`${n} trades gagnants sur 100, en vert, et ${100 - n} perdants, en rouge`}
+            onClick={(e) => { const k = (e.target as HTMLElement).dataset.case; if (k) setN(+k); }}>
             {Array.from({ length: 100 }, (_, k) => {
               const gagne = k < n;
               const marque = vu && k === seuil - 1;
               return (
-                <button key={k} type="button" tabIndex={-1} aria-hidden onClick={() => setN(k + 1)}
-                  className="aspect-square w-full rounded-[3px] transition-colors"
+                <span key={k} data-case={k + 1} className="aspect-square w-full rounded-[3px] transition-colors"
                   style={{
                     backgroundColor: gagne ? "var(--cap-up-fill)" : "var(--cap-down-fill)",
                     opacity: gagne ? 0.9 : 0.35,
@@ -55,7 +55,7 @@ export function GrilleGagnants({ risque = 20 }: { risque?: number }) {
 
         <div>
           <Curseur label="Gagnants sur 100 trades" valeur={n} texte={`${n} sur 100`} min={0} max={100} pas={1}
-            onChange={setN} aide={`Chaque perte coûte ${usd(risque)} (le risque). Chaque gain rapporte ${nb(ratio, 1)} fois plus : ${usd(risque * ratio)}.`} />
+            onChange={setN} aide={`Chaque perte coûte ${usd(risque)} (le risque). Chaque gain rapporte ${nb(ratio, 1)} fois plus\u00a0: ${usd(risque * ratio)}.`} />
 
           {!vu ? (
             <div className="mt-3">
@@ -76,7 +76,7 @@ export function GrilleGagnants({ risque = 20 }: { risque?: number }) {
                 {n === seuil ? "Exactement. " : n > seuil ? "Ça ne perd pas, mais on peut descendre plus bas. " : "Encore en perte. "}
                 Avec 1 pour {nb(ratio, 1)}, le point mort tombe à {nb(pointMort, 1)} gagnants sur 100 :
                 {Number.isInteger(pointMort) ? ` à ${seuil}, vous êtes à zéro, et au-delà, en gain.` : ` il faut ${seuil} gagnants pour finir au-dessus de zéro.`}
-                {" "}La case cerclée d’ambre marque ce seuil. Frais non compris : ils le remontent un peu (leçons « Le spread » et « Commission et swap »).
+                {" "}La case cerclée d’orange marque ce seuil. Frais non compris&nbsp;: ils le remontent un peu (leçons «&nbsp;Le spread&nbsp;» et «&nbsp;Commission et swap&nbsp;»).
               </Verdict>
               <div className="mt-2"><BoutonLien onClick={() => setVu(false)}>Essayer un autre nombre</BoutonLien></div>
             </>

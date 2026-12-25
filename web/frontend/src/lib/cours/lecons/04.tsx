@@ -37,7 +37,7 @@ const lecon: LeconSerie = {
       {
         t: "outil",
         titre: "Le RSI, bougie par bougie",
-        consigne: "Déplacez le curseur, ou glissez le doigt sur le graphique. La bande ambre montre les 14 dernières bougies ; dessous, leurs variations et le calcul.",
+        consigne: "Déplacez le curseur, ou glissez le doigt sur le graphique. La bande orangée montre les 14 dernières bougies ; dessous, leurs variations et le calcul.",
         el: <ExplorateurRsi bougies={explore} depart={31} />,
       },
       { t: "h", texte: "70 : le surachat. 30 : la survente." },

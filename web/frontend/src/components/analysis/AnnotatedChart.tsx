@@ -81,15 +81,15 @@ const MOT_VERDICT: Record<Figure["verdict"]["ton"], string> = {
    cette ligne, quelqu'un qui n'a pas suivi le cours voit une zone teintée et
    un nom, sans savoir ce qu'il est censé y reconnaître. */
 const DEFINITION: Record<string, string> = {
-  double_sommet: "Deux sommets au même niveau ; la figure se confirme quand le prix casse le creux qui les sépare.",
-  double_creux: "Deux creux au même niveau ; la figure se confirme quand le prix franchit le sommet qui les sépare.",
-  ete: "Trois sommets, celui du milieu plus haut ; confirmée par la cassure de la ligne qui relie les deux creux.",
-  ete_inversee: "Trois creux, celui du milieu plus bas ; confirmée par le franchissement de la ligne qui relie les deux sommets.",
-  triangle_ascendant: "Un plafond plat et des creux de plus en plus hauts ; confirmé par la sortie au-dessus du plafond.",
-  triangle_descendant: "Un plancher plat et des sommets de plus en plus bas ; confirmé par la sortie sous le plancher.",
-  triangle_symetrique: "Des sommets qui baissent et des creux qui montent ; c’est le côté par lequel le prix sort qui donne le sens.",
-  drapeau_haussier: "Une hausse brutale, puis une pause étroite ; confirmé par la sortie au-dessus de la pause.",
-  drapeau_baissier: "Une baisse brutale, puis une pause étroite ; confirmé par la sortie sous la pause.",
+  double_sommet: "Deux sommets au même niveau\u00a0; la figure se confirme quand le prix casse le creux qui les sépare.",
+  double_creux: "Deux creux au même niveau\u00a0; la figure se confirme quand le prix franchit le sommet qui les sépare.",
+  ete: "Trois sommets, celui du milieu plus haut\u00a0; confirmée par la cassure de la ligne qui relie les deux creux.",
+  ete_inversee: "Trois creux, celui du milieu plus bas\u00a0; confirmée par le franchissement de la ligne qui relie les deux sommets.",
+  triangle_ascendant: "Un plafond plat et des creux de plus en plus hauts\u00a0; confirmé par la sortie au-dessus du plafond.",
+  triangle_descendant: "Un plancher plat et des sommets de plus en plus bas\u00a0; confirmé par la sortie sous le plancher.",
+  triangle_symetrique: "Des sommets qui baissent et des creux qui montent\u00a0; c’est le côté par lequel le prix sort qui donne le sens.",
+  drapeau_haussier: "Une hausse brutale, puis une pause étroite\u00a0; confirmé par la sortie au-dessus de la pause.",
+  drapeau_baissier: "Une baisse brutale, puis une pause étroite\u00a0; confirmé par la sortie sous la pause.",
 };
 
 const NUMERO = ["①", "②", "③", "④"];
@@ -454,7 +454,7 @@ export function AnnotatedChart({
           viewBox={`0 0 ${W} ${H}`}
           className="h-full w-full"
           role="img"
-          aria-label={`Graphique commenté : ${struct.sentence}`}
+          aria-label={`Graphique commenté\u00a0: ${struct.sentence}`}
         >
           <defs>
             <marker id={`${gid}-fleche`} viewBox="0 0 10 10" refX="8" refY="5"
@@ -651,7 +651,7 @@ export function AnnotatedChart({
             const gauche = `${((XT + 8) / W) * 100}%`;
             const pct = (v: number) => {
               const p = ((v - plan.entree) / plan.entree) * 100;
-              return `${p >= 0 ? "+" : "−"}${Math.abs(p).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`;
+              return `${p >= 0 ? "+" : "−"}${Math.abs(p).toLocaleString("fr-FR", { maximumFractionDigits: 1 })}\u00a0%`;
             };
             const yo = y(plan.objectif), ys = y(plan.stop), ye = y(plan.entree);
             const assez = (a: number, b: number) => Math.abs(a - b) / H > 0.07;
@@ -841,7 +841,7 @@ export function AnnotatedChart({
             {figureChoisie.statut === "annulee" ? (
               <>Elle annonçait une {figureChoisie.sens === "haussier" ? "hausse" : "baisse"}
                 {figureChoisie.objectif != null ? <> vers {format(figureChoisie.objectif)}</> : null}.{" "}
-                <strong style={{ color: "var(--cap-down)" }}>Elle est annulée</strong> : le prix est
+                <strong style={{ color: "var(--cap-down)" }}>Elle est annulée</strong>&nbsp;: le prix est
                 {figureChoisie.sens === "haussier" ? " repassé sous " : " repassé au-dessus de "}
                 {figureChoisie.invalidation != null ? format(figureChoisie.invalidation) : "son niveau d’annulation"} depuis.</>
             ) : figureChoisie.statut === "objectif_atteint" ? (

@@ -25,7 +25,7 @@ export function ClimatMarche({ climat }: { climat: Analysis["climat_marche"] }) 
     <Panel
       repliable="climat"
       title="Le climat des marchés"
-      hint="Contexte à lire, n’entre pas dans le score : mesuré, il n’améliorait pas les signaux de façon stable."
+      hint="Contexte à lire, n’entre pas dans le score&nbsp;: mesuré, il n’améliorait pas les signaux de façon stable."
       aside={<Gauge aria-hidden className="h-5 w-5" style={{ color: "var(--cap-ink-3)" }} />}
     >
       <div className="cap-liste grid gap-6 sm:grid-cols-2">
@@ -42,7 +42,7 @@ export function ClimatMarche({ climat }: { climat: Analysis["climat_marche"] }) 
           <Tuile
             titre="Le prix de l’argent, taux US 10 ans"
             m={climat.taux_10ans}
-            valeur={`${fr(climat.taux_10ans.niveau, 2)} %`}
+            valeur={`${fr(climat.taux_10ans.niveau, 2)}\u00a0%`}
             variation={`${(climat.taux_10ans.variation_20_pb ?? 0) >= 0 ? "+" : ""}${climat.taux_10ans.variation_20_pb ?? 0} pb sur un mois`}
             etat={{ hausse: "En hausse", baisse: "En baisse", stable: "Stable" }[climat.taux_10ans.etat] ?? climat.taux_10ans.etat}
           />
@@ -73,7 +73,7 @@ function Tuile({ titre, m, valeur, variation, etat }: {
       {/* Sa place dans l'année : du plus bas au plus haut des 12 derniers mois. */}
       {pos != null && (
         <div className="mt-4" role="img"
-          aria-label={`Sur un an : plus bas ${fr(m.bas_1an, 2)}, plus haut ${fr(m.haut_1an, 2)}, niveau actuel ${fr(m.niveau, 2)}`}>
+          aria-label={`Sur un an\u00a0: plus bas ${fr(m.bas_1an, 2)}, plus haut ${fr(m.haut_1an, 2)}, niveau actuel ${fr(m.niveau, 2)}`}>
           <div className="relative h-[4px] rounded-full" style={{ backgroundColor: "var(--cap-line)" }}>
             <span className="cap-barre absolute inset-y-0 left-0 w-full origin-left rounded-full"
               style={{ transform: `scaleX(${pos})`, backgroundColor: "var(--cap-ink-4)" }} />
@@ -83,8 +83,8 @@ function Tuile({ titre, m, valeur, variation, etat }: {
             </span>
           </div>
           <div className="mt-1.5 flex justify-between text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>
-            <span>Plus bas 1 an : {fr(m.bas_1an, 2)}</span>
-            <span>Plus haut 1 an : {fr(m.haut_1an, 2)}</span>
+            <span>Plus bas 1 an&nbsp;: {fr(m.bas_1an, 2)}</span>
+            <span>Plus haut 1 an&nbsp;: {fr(m.haut_1an, 2)}</span>
           </div>
         </div>
       )}

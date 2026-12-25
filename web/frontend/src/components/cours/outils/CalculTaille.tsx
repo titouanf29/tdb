@@ -68,9 +68,9 @@ export function CalculTaille() {
 
       <div className="mt-5 rounded-[18px] px-4 py-3" style={{ backgroundColor: "var(--cap-surface-2)" }}>
         <p className="text-[1rem] leading-[1.9] tabular-nums" style={{ color: "var(--cap-ink-2)" }}>
-          Un lot perdrait : {ecrireStop(inst, stop)} × {usd(I.parLot)} = <b style={{ color: "var(--cap-ink)" }}>{usd(r.parLot)} par lot</b>
-          <br />Votre taille : {usd(r.risque)} ÷ {usd(r.parLot)} = <b style={{ color: "var(--cap-ink)" }}>{fmt(r.brute, 3)} lot</b>
-          {arrondi && !tropPetit && <><br />Arrondi vers le bas, au centième : <b style={{ color: "var(--cap-ink)" }}>{lots(r.taille)}</b></>}
+          Un lot perdrait&nbsp;: {ecrireStop(inst, stop)} × {usd(I.parLot)} = <b style={{ color: "var(--cap-ink)" }}>{usd(r.parLot)} par lot</b>
+          <br />Votre taille&nbsp;: {usd(r.risque)} ÷ {usd(r.parLot)} = <b style={{ color: "var(--cap-ink)" }}>{fmt(r.brute, 3)} lot</b>
+          {arrondi && !tropPetit && <><br />Arrondi vers le bas, au centième&nbsp;: <b style={{ color: "var(--cap-ink)" }}>{lots(r.taille)}</b></>}
         </p>
         <p className="mt-1 text-[2rem] font-semibold leading-tight" style={{ fontFamily: "var(--cap-font-display)", color: "var(--cap-ink)" }} aria-live="polite">
           {tropPetit ? "Trop petit" : lots(r.taille)}
@@ -82,12 +82,12 @@ export function CalculTaille() {
       ) : tropPetit ? (
         <Verdict ton="mal">
           Le calcul donne {fmt(r.brute, 3)} lot, sous la plus petite taille possible, 0,01 lot. Même 0,01 lot risquerait {usd(minRisque)}, plus que vos {usd(r.risque)}.
-          Ce trade est trop gros pour ce compte avec ce stop : passez votre tour. Ne rapprochez pas le stop juste pour faire entrer la taille.
+          Ce trade est trop gros pour ce compte avec ce stop&nbsp;: passez votre tour. Ne rapprochez pas le stop juste pour faire entrer la taille.
         </Verdict>
       ) : (
         <Verdict ton="bien">
-          Vérification : à {lots(r.taille)}, {inst === "eurusd" ? "un pip vaut" : "1 $ de mouvement vaut"} {usd(r.taille * I.parLot)}.
-          {" "}{ecrireStop(inst, stop)} de stop font {usd(r.reel)}, soit {pct(r.reelPct, Math.abs(r.reelPct - Math.round(r.reelPct)) < 0.001 ? 0 : 2)} du compte{arrondi ? ` : un peu moins que ${usd(r.risque)}, parce qu’on a arrondi vers le bas.` : ", pile."}
+          Vérification&nbsp;: à {lots(r.taille)}, {inst === "eurusd" ? "un pip vaut" : "1 $ de mouvement vaut"} {usd(r.taille * I.parLot)}.
+          {" "}{ecrireStop(inst, stop)} de stop font {usd(r.reel)}, soit {pct(r.reelPct, Math.abs(r.reelPct - Math.round(r.reelPct)) < 0.001 ? 0 : 2)} du compte{arrondi ? `\u00a0: un peu moins que ${usd(r.risque)}, parce qu’on a arrondi vers le bas.` : ", pile."}
         </Verdict>
       )}
     </div>

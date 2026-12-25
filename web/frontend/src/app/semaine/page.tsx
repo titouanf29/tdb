@@ -25,7 +25,7 @@ import { Bande, Metric, Panel, Num, Text } from "@/components/design-system";
  * s'est passée ma semaine, où en sont mes actifs, ce qui arrive, ce qui se dit.
  */
 
-const signe = (v: number, d = 2) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fr(Math.abs(v), d)} %`;
+const signe = (v: number, d = 2) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fr(Math.abs(v), d)}\u00a0%`;
 const ton = (v?: number | null) => (v == null ? "muted" : v > 0 ? "up" : v < 0 ? "down" : "muted") as "up" | "down" | "muted";
 
 function dateLongue(iso: string) {
@@ -111,7 +111,7 @@ function Ferme({ prochaine }: { prochaine: string }) {
         jusqu’au lundi 9 h.
       </Text>
       {prochaine && (
-        <Text size="small" className="mt-3">Prochaine ouverture : {dateLongue(prochaine)}.</Text>
+        <Text size="small" className="mt-3">Prochaine ouverture&nbsp;: {dateLongue(prochaine)}.</Text>
       )}
     </header>
   );
@@ -145,12 +145,12 @@ function Contenu({ d, synthese, syntheseEnCours }: {
               <li key={i} className="flex gap-3 border-t py-2.5 text-[1rem]" style={{ borderColor: "var(--cap-line)", color: "var(--cap-ink-2)" }}>
                 <span aria-hidden className="mt-[0.55em] h-2 w-2 shrink-0 rounded-full"
                   style={{ backgroundColor: c.ton === "bon" ? "var(--cap-up)" : c.ton === "attention" ? "var(--cap-down)" : "var(--cap-ink-4)" }} />
-                <span><span className="sr-only">{c.ton === "bon" ? "Bien : " : c.ton === "attention" ? "À surveiller : " : ""}</span>{c.texte}</span>
+                <span><span className="sr-only">{c.ton === "bon" ? "Bien\u00a0: " : c.ton === "attention" ? "À surveiller\u00a0: " : ""}</span>{c.texte}</span>
               </li>
             ))}
           </ul>
           <p className="cap-encart mt-4 max-w-[46rem]">
-            <span className="font-semibold">Pour la semaine prochaine : </span>
+            <span className="font-semibold">Pour la semaine prochaine&nbsp;: </span>
             {d.bilan.conseil}
           </p>
         </section>
@@ -211,10 +211,10 @@ function Contenu({ d, synthese, syntheseEnCours }: {
                 <Metric size="sm" label="Gagnants" value={s.taux_reussite != null ? `${s.gagnants} (${s.taux_reussite} %)` : s.gagnants} />
               </div>
               <div className="mt-4 space-y-1.5">
-                {s.meilleur && <Text size="small">Meilleur trade : {s.meilleur.nom}, <Num tone="up">+{money(s.meilleur.resultat)}</Num></Text>}
-                {s.pire && <Text size="small">Pire trade : {s.pire.nom}, <Num tone="down">{money(s.pire.resultat)}</Num></Text>}
-                {s.frais > 0 && <Text size="small">Frais payés : {money(s.frais)}</Text>}
-                <Text size="small">Notes au journal cette semaine : {s.journal}</Text>
+                {s.meilleur && <Text size="small">Meilleur trade&nbsp;: {s.meilleur.nom}, <Num tone="up">+{money(s.meilleur.resultat)}</Num></Text>}
+                {s.pire && <Text size="small">Pire trade&nbsp;: {s.pire.nom}, <Num tone="down">{money(s.pire.resultat)}</Num></Text>}
+                {s.frais > 0 && <Text size="small">Frais payés&nbsp;: {money(s.frais)}</Text>}
+                <Text size="small">Notes au journal cette semaine&nbsp;: {s.journal}</Text>
               </div>
             </>
           )}
@@ -245,7 +245,7 @@ function Contenu({ d, synthese, syntheseEnCours }: {
             </div>
           )}
           {s.solde != null && (
-            <Text size="caption" className="mt-4">Solde disponible : {money(s.solde)}</Text>
+            <Text size="caption" className="mt-4">Solde disponible&nbsp;: {money(s.solde)}</Text>
           )}
         </Panel>
 
@@ -253,7 +253,7 @@ function Contenu({ d, synthese, syntheseEnCours }: {
         <Panel title="Vos actifs sur la semaine" hint="Clôture de vendredi comparée à celle d’avant lundi.">
           {d.actifs.suivis.length === 0 ? (
             <Text size="small">
-              Vous ne suivez encore aucun actif. Ajoutez-en en favori : ils apparaîtront ici chaque week-end.
+              Vous ne suivez encore aucun actif. Ajoutez-en en favori&nbsp;: ils apparaîtront ici chaque week-end.
             </Text>
           ) : (
             <TableActifs actifs={d.actifs.suivis} />
@@ -286,7 +286,7 @@ function Contenu({ d, synthese, syntheseEnCours }: {
           </>
         )}
         <Text size="caption" tone="faint" className="mt-4">
-          Sources : {d.agenda.source}.{" "}
+          Sources&nbsp;: {d.agenda.source}.{" "}
           <Link href="/macro" className="cap-lien">
             Tout l’agenda macro, et ce que chaque annonce change pour vos actifs
           </Link>
@@ -309,8 +309,8 @@ function Contenu({ d, synthese, syntheseEnCours }: {
                   </Text>
                 </div>
                 <Text size="small" className="mt-1">{a.resume}</Text>
-                <Text size="caption" className="mt-2">« {a.titre_fr || a.titre} »</Text>
-                {a.a_surveiller && <Text size="caption" className="mt-1">À surveiller : {a.a_surveiller}.</Text>}
+                <Text size="caption" className="mt-2">«&nbsp;{a.titre_fr || a.titre}&nbsp;»</Text>
+                {a.a_surveiller && <Text size="caption" className="mt-1">À surveiller&nbsp;: {a.a_surveiller}.</Text>}
                 <Link href={`/analysis?symbol=${encodeURIComponent(a.symbole)}`}
                   className="cap-lien mt-1 inline-flex min-h-[44px] items-center gap-1">
                   Voir l’analyse <ArrowUpRight size={18} aria-hidden />

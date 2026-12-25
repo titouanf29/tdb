@@ -150,7 +150,7 @@ export async function register(
     }),
   });
 
-  if (!response.ok) throw await refusDe(response, "L'inscription n'a pas abouti. Réessayez dans un instant.");
+  if (!response.ok) throw await refusDe(response, "L’inscription n’a pas abouti. Réessayez dans un instant.");
 
   const data: RegisterResponse = await response.json();
   setToken(data.access_token);
@@ -169,7 +169,7 @@ export async function login(
     body: JSON.stringify({ email, password, remember_me: rememberMe }),
   });
 
-  if (!response.ok) throw await refusDe(response, "La connexion n'a pas abouti. Réessayez dans un instant.");
+  if (!response.ok) throw await refusDe(response, "La connexion n’a pas abouti. Réessayez dans un instant.");
 
   const data: AuthResponse = await response.json();
   setToken(data.access_token);

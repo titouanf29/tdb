@@ -22,12 +22,12 @@ export function LigneDatee() {
   if (!maintenant) return <span>Les marchés, en ce moment.</span>;
 
   const jour = maintenant.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-  const heure = maintenant.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", " h ");
+  const heure = `${maintenant.getHours()}\u00a0h\u00a0${String(maintenant.getMinutes()).padStart(2, "0")}`;
   const paris = isMarketOpen("EUROPE");
   const ny = isMarketOpen("USA");
   const places =
     paris && ny ? "Paris et New York cotent"
-    : paris ? "Paris cote, New York n'a pas ouvert"
+    : paris ? "Paris cote, New York n’a pas ouvert"
     : ny ? "New York cote, Paris a fermé"
     : "Paris et New York sont fermés";
 

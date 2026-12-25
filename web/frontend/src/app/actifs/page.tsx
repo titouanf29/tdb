@@ -3,8 +3,8 @@ import { Bande, Lien } from "@/components/design-system";
 import { listeActifs } from "@/lib/actifs-serveur";
 
 export const metadata: Metadata = {
-  title: "Analyses du jour : actions, crypto, indices, matières premières",
-  description: "L'analyse du jour d'une trentaine d'actifs (LVMH, Apple, Bitcoin, CAC 40, or…), mise à jour toutes les dix minutes et expliquée simplement. Gratuit, sans compte.",
+  title: "Analyses du jour\u00a0: actions, crypto, indices, matières premières",
+  description: "L’analyse du jour d’une trentaine d’actifs (LVMH, Apple, Bitcoin, CAC 40, or…), mise à jour toutes les dix minutes et expliquée simplement. Gratuit, sans compte.",
   alternates: { canonical: "/actifs" },
 };
 
@@ -24,7 +24,7 @@ export default async function Page() {
     <article>
       <Bande
         titre="Les analyses du jour"
-        sous="Ce que notre moteur lit sur les vrais cours : tendance, élan, volumes, support et résistance, expliqués simplement. Mis à jour toutes les dix minutes."
+        sous="Ce que notre moteur lit sur les vrais cours&nbsp;: tendance, élan, volumes, support et résistance, expliqués simplement. Mis à jour toutes les dix minutes."
         nord="pointe"
       />
 

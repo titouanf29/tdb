@@ -46,10 +46,10 @@ export function StructureMouvement({
   const structure = !st || st.etat === "indetermine"
     ? "Pas assez de sommets et de creux confirmés pour la lire."
     : st.etat === "range"
-      ? `Sans direction : sommets ${st.sommets === "HH" ? "montants" : "descendants"}, creux ${st.creux === "HL" ? "montants" : "descendants"}.`
+      ? `Sans direction\u00a0: sommets ${st.sommets === "HH" ? "montants" : "descendants"}, creux ${st.creux === "HL" ? "montants" : "descendants"}.`
       : `${st.etat === "haussiere" ? "Haussière, sommets et creux montants" : "Baissière, sommets et creux descendants"}${
           st.rompue && st.invalidation != null
-            ? `, mais ROMPUE : le prix a franchi ${st.etat === "haussiere" ? "le dernier creux" : "le dernier sommet"} (${assetPrice(st.invalidation)}).`
+            ? `, mais ROMPUE\u00a0: le prix a franchi ${st.etat === "haussiere" ? "le dernier creux" : "le dernier sommet"} (${assetPrice(st.invalidation)}).`
             : st.invalidation != null
               ? `, intacte tant que ${st.etat === "haussiere" ? "le creux" : "le sommet"} de ${assetPrice(st.invalidation)} tient.`
               : "."}`;
@@ -57,13 +57,13 @@ export function StructureMouvement({
   const pct = Math.round(j.retracement * 100);
   const proche = j.niveau_proche;
   const position = j.phase === "extension"
-    ? `Au-delà ${hausse ? "du sommet" : "du creux"} : le mouvement se prolonge.`
+    ? `Au-delà ${hausse ? "du sommet" : "du creux"}\u00a0: le mouvement se prolonge.`
     : j.phase === "invalidee"
-      ? `Revenu au-delà du point de départ : ce mouvement ne décrit plus le marché.`
-      : `Correction de ${pct} % de ce mouvement${
+      ? `Revenu au-delà du point de départ\u00a0: ce mouvement ne décrit plus le marché.`
+      : `Correction de ${pct}\u00a0% de ce mouvement${
           proche.position === "dans la zone"
-            ? `, sur la zone ${fr(Number(proche.ratio), 1)} % (${assetPrice(proche.prix)}).`
-            : `. Niveau le plus proche : ${fr(Number(proche.ratio), 1)} % à ${assetPrice(proche.prix)}, à ${fr(Math.abs(proche.distance_atr), 1)} ATR.`}`;
+            ? `, sur la zone ${fr(Number(proche.ratio), 1)}\u00a0% (${assetPrice(proche.prix)}).`
+            : `. Niveau le plus proche\u00a0: ${fr(Number(proche.ratio), 1)}\u00a0% à ${assetPrice(proche.prix)}, à ${fr(Math.abs(proche.distance_atr), 1)} ATR.`}`;
 
   const pour = c?.alignees ?? [];
   const contre = c?.contraires ?? [];
@@ -72,7 +72,7 @@ export function StructureMouvement({
     <Panel
       repliable="structure"
       title="La structure du mouvement"
-      hint="Où se situe le prix dans son dernier mouvement, une description, pas un signal : n’entre pas dans le score."
+      hint="Où se situe le prix dans son dernier mouvement, une description, pas un signal&nbsp;: n’entre pas dans le score."
       aside={<Move aria-hidden className="h-5 w-5" style={{ color: "var(--cap-ink-3)" }} />}
     >
       <dl className="grid gap-4 sm:grid-cols-[10rem_1fr]">
@@ -83,7 +83,7 @@ export function StructureMouvement({
         <dd>
           <Text size="small" tone="ink" as="span">
             {hausse ? "Hausse" : "Baisse"} de {assetPrice(j.depart)} à {assetPrice(j.fin)}, {fr(j.amplitude_atr, 1)} ATR
-            sur {j.duree_bougies} bougies{j.fin_confirmee ? "" : " (encore en cours : il peut s’étendre)"}.
+            sur {j.duree_bougies} bougies{j.fin_confirmee ? "" : " (encore en cours\u00a0: il peut s’étendre)"}.
           </Text>
         </dd>
 
@@ -103,15 +103,15 @@ export function StructureMouvement({
                 {contre.map((k) => <Pastille key={k} texte={NOM_FAMILLE[k] ?? k} titre={c?.familles?.[k]?.pourquoi} ton="down" />)}
               </ul>
               <Text size="caption" as="p">
-                Une famille = une voix : moyennes et ADX comptent pour une seule « tendance », RSI et MACD pour un seul « momentum ».
+                Une famille = une voix&nbsp;: moyennes et ADX comptent pour une seule «&nbsp;tendance&nbsp;», RSI et MACD pour un seul «&nbsp;momentum&nbsp;».
               </Text>
             </dd>
           </>
         )}
       </dl>
       <Text size="caption" className="mt-5">
-        Mesuré sur 40 actifs, en 1 h, en journalier, sur 3 jours et en hebdomadaire : ces zones n’ont pas montré
-        d’avantage stable pour décider d’un trade. Elles décrivent le mouvement ; le verdict reste celui du moteur.
+        Mesuré sur 40 actifs, en 1&nbsp;h, en journalier, sur 3 jours et en hebdomadaire&nbsp;: ces zones n’ont pas montré
+        d’avantage stable pour décider d’un trade. Elles décrivent le mouvement&nbsp;; le verdict reste celui du moteur.
       </Text>
     </Panel>
   );
@@ -133,8 +133,8 @@ function Reglette({ retracement, hausse }: { retracement: number; hausse: boolea
       </div>
       <div className="mt-1.5 flex justify-between text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>
         <span>{hausse ? "Sommet" : "Creux"} (0 %)</span>
-        <span>38,2 – 61,8 %</span>
-        <span>Départ (100 %)</span>
+        <span>38,2 – 61,8&nbsp;%</span>
+        <span>Départ (100&nbsp;%)</span>
       </div>
     </div>
   );

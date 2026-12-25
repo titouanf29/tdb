@@ -73,7 +73,7 @@ export function TradingViewChart({
         style={{ minHeight: Math.min(height, 240), backgroundColor: "var(--cap-surface-2)" }}>
         <Text size="small" tone="ink" className="max-w-[40rem]">
           Ce graphique est fourni par TradingView, une société américaine. En le chargeant, votre adresse IP et
-          le symbole consulté lui sont transmis. Le graphique « Commenté » juste au-dessus, lui, ne sort pas du site.
+          le symbole consulté lui sont transmis. Le graphique «&nbsp;Commenté&nbsp;» juste au-dessus, lui, ne sort pas du site.
         </Text>
         {accord === false && (
           <button type="button" onClick={accepter}

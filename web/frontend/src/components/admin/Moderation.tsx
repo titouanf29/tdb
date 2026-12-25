@@ -43,7 +43,7 @@ export function Moderation() {
               </div>
               <p className="mt-1.5 whitespace-pre-wrap text-[1rem]" style={{ color: "var(--cap-ink)" }}>{s.content}</p>
               {s.motifs.length > 0 && (
-                <p className="mt-1 text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>Motifs : {s.motifs.join(", ")}</p>
+                <p className="mt-1 text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>Motifs&nbsp;: {s.motifs.join(", ")}</p>
               )}
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button size="md" variant="secondary" onClick={() => trancher(s, "garder")} disabled={occupe === s.message_id}>Garder</Button>

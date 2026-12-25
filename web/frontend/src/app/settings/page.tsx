@@ -164,7 +164,7 @@ function ProfileSection() {
 
   return (
     <>
-      <Panel title="Votre nom" hint={`Celui que Nord emploie.${user?.username ? ` Dans la communauté, les autres lisent « ${user.username} ».` : ""}`}>
+      <Panel title="Votre nom" hint={`Celui que Nord emploie.${user?.username ? ` Dans la communauté, les autres lisent «\u00a0${user.username}\u00a0».` : ""}`}>
         <form onSubmit={saveName} className="space-y-4" noValidate>
           {nameError && <FormError>{nameError}</FormError>}
           <Field label="Nom affiché" htmlFor="set-name">
@@ -219,7 +219,7 @@ function ProfileSection() {
                 Exporter mes données
               </span>
               <Text size="caption" className="mt-1">
-                Un fichier JSON : compte, positions, journal, favoris, progression.
+                Un fichier JSON&nbsp;: compte, positions, journal, favoris, progression.
               </Text>
             </div>
             <Button variant="secondary" size="md" onClick={exportData} disabled={exporting}>
@@ -402,7 +402,7 @@ function ExperienceSection() {
         onChange={choose}
         disabled={busy}
       />
-<Text size="small" className="mt-4">Rien n’est verrouillé : toutes les leçons et tous les marchés restent ouverts, à chaque niveau.</Text>
+<Text size="small" className="mt-4">Rien n’est verrouillé&nbsp;: toutes les leçons et tous les marchés restent ouverts, à chaque niveau.</Text>
     </Panel>
 
     </>
@@ -412,10 +412,10 @@ function ExperienceSection() {
 /* ── Trading ────────────────────────────────────────────────────────────── */
 
 const RISKS: Option<string>[] = [
-  { value: "conservative", label: "Prudent", detail: "0,5 % du capital perdu si le stop est touché. Des positions plus petites, pour durer." },
-  { value: "moderate", label: "Modéré", detail: "1 % du capital par trade, la règle la plus répandue chez les traders." },
-  { value: "aggressive", label: "Agressif", detail: "2 % du capital par trade. Les séries perdantes creusent deux fois plus vite." },
-  { value: "very_aggressive", label: "Très agressif", detail: "5 % du capital par trade. Dix pertes d’affilée et il en manque 40 %. À réserver à l’argent fictif." },
+  { value: "conservative", label: "Prudent", detail: "0,5\u00a0% du capital perdu si le stop est touché. Des positions plus petites, pour durer." },
+  { value: "moderate", label: "Modéré", detail: "1\u00a0% du capital par trade, la règle la plus répandue chez les traders." },
+  { value: "aggressive", label: "Agressif", detail: "2\u00a0% du capital par trade. Les séries perdantes creusent deux fois plus vite." },
+  { value: "very_aggressive", label: "Très agressif", detail: "5\u00a0% du capital par trade. Dix pertes d’affilée et il en manque 40\u00a0%. À réserver à l’argent fictif." },
 ];
 
 const UNITES: Record<string, string> = { "5m": "5 minutes", "15m": "15 minutes", "30m": "30 minutes", "1h": "1 heure", "4h": "4 heures", "1d": "jours", "1wk": "semaines", "1mo": "mois" };
@@ -462,7 +462,7 @@ function TradingSection() {
       // s'écrivent « 0.6 » une fois interpolés. Dans une phrase française,
       // c'est 0,6.
       detail: `${s.horizon.fr} · graphique en ${UNITES[s.defaultTimeframe] ?? s.defaultTimeframe} · stop à ${fr(s.atr.sl)}× l’ATR, objectif à ${fr(s.atr.tp)}×${
-        s.fundWeight > 0 ? ` · fondamentaux ${Math.round(s.fundWeight * 100)} % du score` : " · fondamentaux ignorés"
+        s.fundWeight > 0 ? ` · fondamentaux ${Math.round(s.fundWeight * 100)}\u00a0% du score` : " · fondamentaux ignorés"
       }`,
     };
   });
@@ -515,8 +515,8 @@ function TradingSection() {
           />
           <Text size="caption" as="span">
             {settings.defaultLeverage === "1"
-              ? "Sans levier : vous ne pouvez pas perdre plus que la somme engagée."
-              : `Un mouvement de 1 % devient ${settings.defaultLeverage} %, dans les deux sens.`}
+              ? "Sans levier\u00a0: vous ne pouvez pas perdre plus que la somme engagée."
+              : `Un mouvement de 1\u00a0% devient ${settings.defaultLeverage} %, dans les deux sens.`}
           </Text>
         </div>
       </Panel>
@@ -530,7 +530,7 @@ const MODES: Option<OrderMode>[] = [
   {
     value: "cfd",
     label: "Au comptant, ou montant × levier (CFD)",
-    detail: "Levier ×1 : vous achetez des titres pour la somme engagée, comme chez un courtier classique. Au-delà, le levier la multiplie, avec liquidation quand la perte atteint la marge.",
+    detail: "Levier ×1\u00a0: vous achetez des titres pour la somme engagée, comme chez un courtier classique. Au-delà, le levier la multiplie, avec liquidation quand la perte atteint la marge.",
   },
   {
     value: "turbo",
@@ -574,7 +574,7 @@ function CourtierPanel() {
   const validerFrais = () => {
     const n = Number(fee.replace(",", ".").trim());
     if (!Number.isFinite(n) || n < 0 || n > 50) {
-      setMsg({ ok: false, text: "Des frais entre 0 et 50 €." });
+      setMsg({ ok: false, text: "Des frais entre 0 et 50\u00a0€." });
       return;
     }
     if (String(n) !== settings.orderFee) enregistrer({ orderFee: String(n) });
@@ -630,17 +630,17 @@ function CourtierPanel() {
               className="cap-champ !w-28 tabular-nums"
             />
             <Text size="caption" as="span">
-              Payés à l’achat et à la vente. Un turbo désactivé ne se vend pas : pas de frais de sortie.
+              Payés à l’achat et à la vente. Un turbo désactivé ne se vend pas&nbsp;: pas de frais de sortie.
             </Text>
           </div>
           {!(Number(settings.orderFee) > 0) && (
             <Text size="caption" className="mt-2.5 max-w-[36rem]">
               {coutMoyenApplique(settings.broker, settings.orderFee)
-                ? <>À 0, le simulateur compte un coût moyen à la place : {fr(TAUX_MOYEN * 100)} % de l’exposition
-                    pour une action ou une crypto, {fr(TAUX_MOYEN_SERRE * 100)} % pour une devise, un indice, l’or
+                ? <>À 0, le simulateur compte un coût moyen à la place&nbsp;: {fr(TAUX_MOYEN * 100)}&nbsp;% de l’exposition
+                    pour une action ou une crypto, {fr(TAUX_MOYEN_SERRE * 100)}&nbsp;% pour une devise, un indice, l’or
                     ou le pétrole. Votre courtier peut prendre plus, surtout en crypto. Les frais de nuit d’un CFD
                     ne sont pas comptés.</>
-                : <>À 0, vos ordres ne coûtent rien : les essais rapides paraîtront meilleurs qu’en vrai.</>}
+                : <>À 0, vos ordres ne coûtent rien&nbsp;: les essais rapides paraîtront meilleurs qu’en vrai.</>}
             </Text>
           )}
         </div>
@@ -757,7 +757,7 @@ function AppearanceSection() {
       <Panel
         title="Devise d’affichage"
         className="lg:col-span-2"
-        hint="Soldes, montants et résultats s’affichent dans cette devise. Les cours restent dans leur devise de cotation (dollars pour Apple, euros pour LVMH), comme chez un courtier ; les indices et les paires de devises en valeur nue."
+        hint="Soldes, montants et résultats s’affichent dans cette devise. Les cours restent dans leur devise de cotation (dollars pour Apple, euros pour LVMH), comme chez un courtier&nbsp;; les indices et les paires de devises en valeur nue."
       >
         <SegmentedControl
           size="md"
@@ -784,7 +784,7 @@ function AppearanceSection() {
       <Panel title="Animations" hint="Nord, les chiffres et les passages d’une page à l’autre.">
         <Toggle
           label="Laisser bouger"
-          detail="Coupez-les si vous préférez un écran calme : rien ne manque sans elles."
+          detail="Coupez-les si vous préférez un écran calme&nbsp;: rien ne manque sans elles."
           checked={animOn}
           onChange={setAnimOn}
         />

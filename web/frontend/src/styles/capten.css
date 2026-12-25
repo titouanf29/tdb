@@ -35,6 +35,9 @@
   --cap-ink-4: #5B6E71;             /* 4,7:1 : le plus clair permis, icônes et traits */
 
   --cap-ocean: var(--petrole-3);    /* un lien, un champ actif */
+  /* Les courbes des leçons : bleu, rouille (cap-amber-ink), gris. Écarts mesurés entre toutes les paires, daltoniens compris. */
+  --cap-bleu: #3B52C1;              /* 6,6:1 sur blanc : écrit aussi son nom */
+  --cap-gris-trait: #728588;        /* 3,9:1 : un trait, jamais un texte */
   --cap-amber: var(--laiton);
   --cap-ambre: var(--corail);       /* ce qui se touche, ce qui compte : le corail */
   --cap-amber-ink: var(--braise);   /* le corail quand il écrit : 6,1:1 sur l'ivoire */
@@ -253,6 +256,10 @@ html.lecture-confortable { font-size: 115%; }
 .cap .cap-puce[data-fort] { background: var(--sable); color: var(--encre); }
 /* Des lignes séparées d'un filet. */
 .cap .cap-lignes > * + * { border-top: 1px solid var(--cap-line); }
+/* Les mêmes, sur deux colonnes quand la place est là : le filet du haut de la première rangée sort du cadre. */
+.cap .cap-colonnes { display: grid; overflow: hidden; margin-block: -16px; }
+.cap .cap-colonnes > * { margin-top: -1px; border-top: 1px solid var(--cap-line); }
+@media (min-width: 1000px) { .cap .cap-colonnes { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; } }
 /* Un bouton d'une seule icône. */
 .cap .cap-icone { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; color: var(--encre); transition: background .2s; }
 .cap .cap-icone:hover:not(:disabled) { background: rgba(6, 34, 38, .08); }

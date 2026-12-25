@@ -894,6 +894,8 @@ async def acheter(request: Request, data: Achat, current_user: dict = Depends(ge
     await W._journal_ouverture(wid, symbole, "LONG", cours, quantite, mise, 1, stop, objectif, cree_le, "cfd")
     from ..services import evenements
     await evenements.noter(uid, "position")
+    from .missions import cocher
+    await cocher(user, "position_open")
     return await _finir(user, cle, "acheter", symbole, corps)
 
 

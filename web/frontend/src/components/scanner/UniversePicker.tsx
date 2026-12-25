@@ -55,7 +55,6 @@ function Chip({
   /** L'état de la séance, quand la zone ou la place en a un. */
   seance?: EtatZone;
 }) {
-  const ferme = seance?.ouvert === false;
   return (
     <button
       type="button"
@@ -74,20 +73,6 @@ function Chip({
           change de largeur en changeant d'état se remarque, ce qui est le but. */}
       {active && <Check aria-hidden className="h-4 w-4" strokeWidth={3} />}
       {label}
-      {/* La pastille de séance. Elle n'apparaît que sur les zones FERMÉES :
-          marquer aussi les ouvertes ferait cinq points verts en permanence,
-          c'est-à-dire un motif décoratif que l'œil cesse de lire au bout de
-          deux visites. Ce qui mérite d'être signalé, c'est l'exception. */}
-      {ferme && (
-        <span
-          aria-hidden
-          className="h-1.5 w-1.5 shrink-0 rounded-full"
-          style={{
-            backgroundColor: active ? "var(--cap-surface)" : "var(--cap-ink-4)",
-            opacity: active ? 0.65 : 1,
-          }}
-        />
-      )}
       {count != null && (
         <span className="cap-num font-medium">
           {count}
@@ -168,7 +153,7 @@ export function UniversePicker({
           {value.zones.length > 1
             ? "Les zones s’additionnent."
             : value.zones.length === 0 && !fin
-              ? "Rien de coché : tout est passé en revue."
+              ? "Rien de coché\u00a0: tout est passé en revue."
               : ""}
         </Text>
       </div>
@@ -201,7 +186,7 @@ export function UniversePicker({
             >
               <div className="space-y-4 pt-4">
                 <Text size="caption">
-                  Ce mode remplace les zones : ici les critères se croisent au
+                  Ce mode remplace les zones&nbsp;: ici les critères se croisent au
                   lieu de s’additionner.
                 </Text>
                 <div>
@@ -252,7 +237,7 @@ export function UniversePicker({
           ? ""
           : count === 0
             ? "Aucun actif ne correspond à cette combinaison."
-            : `${count} actif${count > 1 ? "s" : ""} à balayer.`}
+            : `${count} actif${count > 1 ? "s" : ""} à passer en revue.`}
       </Text>
     </div>
   );

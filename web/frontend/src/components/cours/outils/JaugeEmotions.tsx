@@ -22,11 +22,11 @@ function emotion(c: number[], t: number) {
 }
 
 function voix(e: number): { nom: string; phrase: string } {
-  if (e >= 0.75) return { nom: "Avidité forte", phrase: "« Tout le monde gagne. Si je n’achète pas maintenant, je vais tout rater. »" };
-  if (e >= 0.3) return { nom: "Avidité", phrase: "« Ça monte encore. J’aurais dû acheter plus tôt… il n’est peut-être pas trop tard. »" };
-  if (e > -0.3) return { nom: "Calme", phrase: "« Rien de spécial. Je peux réfléchir à mon plan. »" };
-  if (e > -0.75) return { nom: "Peur", phrase: "« Ça baisse. Et si ça continuait ? Je devrais peut-être sortir. »" };
-  return { nom: "Peur forte", phrase: "« Je vends tout, n’importe quel prix, pourvu que ça s’arrête. »" };
+  if (e >= 0.75) return { nom: "Avidité forte", phrase: "«\u00a0Tout le monde gagne. Si je n’achète pas maintenant, je vais tout rater.\u00a0»" };
+  if (e >= 0.3) return { nom: "Avidité", phrase: "«\u00a0Ça monte encore. J’aurais dû acheter plus tôt… il n’est peut-être pas trop tard.\u00a0»" };
+  if (e > -0.3) return { nom: "Calme", phrase: "«\u00a0Rien de spécial. Je peux réfléchir à mon plan.\u00a0»" };
+  if (e > -0.75) return { nom: "Peur", phrase: "«\u00a0Ça baisse. Et si ça continuait\u00a0? Je devrais peut-être sortir.\u00a0»" };
+  return { nom: "Peur forte", phrase: "«\u00a0Je vends tout, n’importe quel prix, pourvu que ça s’arrête.\u00a0»" };
 }
 
 export function JaugeEmotions({ bougies, depart = 8 }: { bougies: Bougie[]; depart?: number }) {
@@ -100,7 +100,7 @@ export function JaugeEmotions({ bougies, depart = 8 }: { bougies: Bougie[]; depa
           </svg>
         </div>
         <div className="flex flex-col items-center">
-          <svg viewBox="0 0 180 104" width="180" height="104" role="img" aria-label={`Jauge des émotions : ${v.nom}`}>
+          <svg viewBox="0 0 180 104" width="180" height="104" role="img" aria-label={`Jauge des émotions\u00a0: ${v.nom}`}>
             <path d={arc(-80, -28)} stroke="var(--cap-down)" strokeWidth="12" fill="none" strokeLinecap="round" opacity="0.85" />
             <path d={arc(-20, 20)} stroke="var(--cap-line-strong)" strokeWidth="12" fill="none" strokeLinecap="round" />
             <path d={arc(28, 80)} stroke="var(--cap-up)" strokeWidth="12" fill="none" strokeLinecap="round" opacity="0.85" />
@@ -125,11 +125,11 @@ export function JaugeEmotions({ bougies, depart = 8 }: { bougies: Bougie[]; depa
       </div>
 
       <ResultatTenir className="mt-2">
-        <p>Jour {t + 1}, cours <b style={{ color: "var(--cap-ink)" }}>{fmt(c[t], 0)}</b>. Ce que dit l’émotion : <em>{v.phrase}</em></p>
+        <p>Jour {t + 1}, cours <b style={{ color: "var(--cap-ink)" }}>{fmt(c[t], 0)}</b>. Ce que dit l’émotion&nbsp;: <em>{v.phrase}</em></p>
         {revele && (
           <p className="mt-2">
             Acheter à <b style={{ color: "var(--cap-ink)" }}>{fmt(c[iAchat], 0)}</b> quand l’avidité est au plus fort, revendre à <b style={{ color: "var(--cap-ink)" }}>{fmt(c[iVente], 0)}</b> quand la peur est au plus fort :
-            {" "}<b style={{ color: "var(--cap-down)" }}>{fmt(perte * 100, 0)} %</b> de la mise. Ce ne sont pas les chiffres qui ont décidé, ce sont les émotions. Et regardez la fin : le cours est remonté, sans vous.
+            {" "}<b style={{ color: "var(--cap-down)" }}>{fmt(perte * 100, 0)}&nbsp;%</b> de la mise. Ce ne sont pas les chiffres qui ont décidé, ce sont les émotions. Et regardez la fin&nbsp;: le cours est remonté, sans vous.
           </p>
         )}
       </ResultatTenir>

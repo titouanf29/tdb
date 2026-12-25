@@ -40,22 +40,22 @@ const dans = (h: number, [a, b]: [number, number]) => h >= a && h < b;
 function attente(jour: Jour, h: number, s: ReturnType<typeof sessions>): { titre: string; texte: string; niveau: number } {
   const { tokyo, londres, newYork, fermeture } = s;
   const wallStreet = heureTexte(newYork[0] + 1.5);
-  if (jour === "samedi") return { titre: "Le forex est fermé", niveau: 0, texte: "Le samedi, personne ne cote les devises : pas de prix, pas de trade. Seules les cryptos continuent. Ce qui se passe dans le monde ce week-end se verra à la réouverture." };
+  if (jour === "samedi") return { titre: "Le forex est fermé", niveau: 0, texte: "Le samedi, personne ne cote les devises\u00a0: pas de prix, pas de trade. Seules les cryptos continuent. Ce qui se passe dans le monde ce week-end se verra à la réouverture." };
   if (jour === "dimanche" && h < fermeture) return { titre: "Encore fermé", niveau: 0, texte: `Le forex rouvre dimanche vers ${heureTexte(fermeture)}, heure de Paris, quand l’Asie-Pacifique (Sydney, Wellington) commence sa semaine.` };
-  if (jour === "vendredi" && h >= fermeture) return { titre: "La semaine est finie", niveau: 0, texte: `New York a fermé vers ${heureTexte(fermeture)} : le forex aussi, jusqu’à dimanche soir. Une position gardée tout le week-end ne peut pas être coupée avant la réouverture.` };
-  if (jour === "dimanche") return { titre: "La réouverture", niveau: 1, texte: "Peu de monde est déjà là : les spreads sont souvent larges, et le prix peut repartir d’un autre niveau que vendredi soir (un écart, ou gap), si une nouvelle est tombée pendant le week-end." };
-  const vendredi = jour === "vendredi" ? " Le vendredi, beaucoup ferment leurs positions avant le week-end : le mouvement peut s’essouffler plus tôt." : "";
+  if (jour === "vendredi" && h >= fermeture) return { titre: "La semaine est finie", niveau: 0, texte: `New York a fermé vers ${heureTexte(fermeture)}\u00a0: le forex aussi, jusqu’à dimanche soir. Une position gardée tout le week-end ne peut pas être coupée avant la réouverture.` };
+  if (jour === "dimanche") return { titre: "La réouverture", niveau: 1, texte: "Peu de monde est déjà là\u00a0: les spreads sont souvent larges, et le prix peut repartir d’un autre niveau que vendredi soir (un écart, ou gap), si une nouvelle est tombée pendant le week-end." };
+  const vendredi = jour === "vendredi" ? " Le vendredi, beaucoup ferment leurs positions avant le week-end\u00a0: le mouvement peut s’essouffler plus tôt." : "";
 
-  if (h >= fermeture || h < tokyo[0]) return { titre: "Le creux entre deux journées", niveau: 1, texte: "New York vient de fermer et Tokyo n’a pas encore ouvert. C’est le moment le plus creux : peu d’ordres, peu de liquidité, et le spread grandit souvent. C’est aussi l’heure où le courtier compte les frais de nuit (le swap)." };
+  if (h >= fermeture || h < tokyo[0]) return { titre: "Le creux entre deux journées", niveau: 1, texte: "New York vient de fermer et Tokyo n’a pas encore ouvert. C’est le moment le plus creux\u00a0: peu d’ordres, peu de liquidité, et le spread grandit souvent. C’est aussi l’heure où le courtier compte les frais de nuit (le swap)." };
   if (dans(h, londres) && dans(h, newYork)) {
-    if (h >= 14.25 && h < 15) return { titre: "14 h 30 : les chiffres américains", niveau: 4, texte: `Londres et New York sont ouverts ensemble, et c’est l’heure des grands chiffres américains (l’emploi, l’inflation). Le prix peut sauter de plusieurs dizaines de pips en une minute, et le spread s’élargir : c’est la leçon « Les annonces économiques ».${vendredi}` };
-    return { titre: "Le chevauchement", niveau: 4, texte: `Londres et New York travaillent en même temps : le plus de monde, le plus de liquidité, et souvent les plus grands mouvements de la journée. Wall Street ouvre à ${wallStreet}.${vendredi}` };
+    if (h >= 14.25 && h < 15) return { titre: "14 h 30\u00a0: les chiffres américains", niveau: 4, texte: `Londres et New York sont ouverts ensemble, et c’est l’heure des grands chiffres américains (l’emploi, l’inflation). Le prix peut sauter de plusieurs dizaines de pips en une minute, et le spread s’élargir\u00a0: c’est la leçon «\u00a0Les annonces économiques\u00a0».${vendredi}` };
+    return { titre: "Le chevauchement", niveau: 4, texte: `Londres et New York travaillent en même temps\u00a0: le plus de monde, le plus de liquidité, et souvent les plus grands mouvements de la journée. Wall Street ouvre à ${wallStreet}.${vendredi}` };
   }
   if (dans(h, tokyo) && dans(h, londres)) return { titre: "Londres ouvre", niveau: 3, texte: "La plus grande place du forex arrive pendant que Tokyo finit sa journée. Le volume grimpe d’un coup, et le prix sort souvent du petit couloir de la nuit." };
-  if (dans(h, tokyo)) return { titre: "La session asiatique", niveau: 2, texte: "Tokyo travaille, l’Europe dort. Le yen et le dollar australien bougent davantage ; pour l’euro-dollar, c’est souvent calme, dans un couloir étroit." };
-  if (dans(h, londres)) return { titre: "La matinée de Londres", niveau: 3, texte: "L’Europe est au travail : beaucoup d’échanges, des chiffres européens (souvent vers 10 h), des mouvements plus nets que la nuit." };
-  if (h < fermeture - 2) return { titre: "New York, seule", niveau: 2, texte: `Londres a fermé à 18 h : l’activité retombe peu à peu. Les actions américaines cotent encore jusqu’à ${heureTexte(newYork[0] + 8)}.${vendredi}` };
-  return { titre: "Le marché s’endort", niveau: 1, texte: `Les traders américains finissent leur journée : moins d’ordres, et un spread qui commence à grandir. New York ferme vers ${heureTexte(fermeture)}.${vendredi}` };
+  if (dans(h, tokyo)) return { titre: "La session asiatique", niveau: 2, texte: "Tokyo travaille, l’Europe dort. Le yen et le dollar australien bougent davantage\u00a0; pour l’euro-dollar, c’est souvent calme, dans un couloir étroit." };
+  if (dans(h, londres)) return { titre: "La matinée de Londres", niveau: 3, texte: "L’Europe est au travail\u00a0: beaucoup d’échanges, des chiffres européens (souvent vers 10 h), des mouvements plus nets que la nuit." };
+  if (h < fermeture - 2) return { titre: "New York, seule", niveau: 2, texte: `Londres a fermé à 18 h\u00a0: l’activité retombe peu à peu. Les actions américaines cotent encore jusqu’à ${heureTexte(newYork[0] + 8)}.${vendredi}` };
+  return { titre: "Le marché s’endort", niveau: 1, texte: `Les traders américains finissent leur journée\u00a0: moins d’ordres, et un spread qui commence à grandir. New York ferme vers ${heureTexte(fermeture)}.${vendredi}` };
 }
 
 // ── Le dessin ──────────────────────────────────────────────────────────────
@@ -148,7 +148,7 @@ export function HorlogeSessions() {
               <g key={an.cle}>
                 <circle cx={C} cy={C} r={an.r} fill="none" stroke="var(--cap-line)" strokeWidth="12" />
                 <path d={arc(s[an.cle][0], s[an.cle][1], an.r)} fill="none" strokeWidth="12" strokeLinecap="round"
-                  stroke={actif(an.cle) ? "var(--cap-ocean)" : "var(--cap-ink-4)"} opacity={jour === "samedi" ? 0.35 : actif(an.cle) ? 1 : 0.55}
+                  stroke={actif(an.cle) ? "var(--cap-bleu)" : "var(--cap-ink-4)"} opacity={jour === "samedi" ? 0.35 : actif(an.cle) ? 1 : 0.55}
                   style={{ transition: animer ? "stroke .3s ease, opacity .3s ease" : undefined }} />
               </g>
             ))}
@@ -171,17 +171,17 @@ export function HorlogeSessions() {
             {ANNEAUX.map((an) => (
               <li key={an.cle} className="flex items-baseline gap-2.5 text-[0.97rem]">
                 <span aria-hidden className="inline-block h-2.5 w-5 flex-none translate-y-[-1px] rounded-full"
-                  style={{ backgroundColor: actif(an.cle) ? "var(--cap-ocean)" : "var(--cap-ink-4)", opacity: actif(an.cle) ? 1 : 0.55 }} />
+                  style={{ backgroundColor: actif(an.cle) ? "var(--cap-bleu)" : "var(--cap-ink-4)", opacity: actif(an.cle) ? 1 : 0.55 }} />
                 <span className="min-w-0">
                   <b style={{ color: "var(--cap-ink)" }}>{an.nom}</b>
-                  <span style={{ color: "var(--cap-ink-2)" }}> : {heureTexte(s[an.cle][0])} à {heureTexte(s[an.cle][1])} à Paris</span>
+                  <span style={{ color: "var(--cap-ink-2)" }}>&nbsp;: {heureTexte(s[an.cle][0])} à {heureTexte(s[an.cle][1])} à Paris</span>
                   <span style={{ color: "var(--cap-ink-3)" }}> (là-bas, il est {heureVille(an.tz)}){actif(an.cle) ? ", ouverte" : ""}</span>
                 </span>
               </li>
             ))}
             <li className="flex items-baseline gap-2.5 text-[0.97rem]">
               <span aria-hidden className="inline-block h-[3px] w-5 flex-none translate-y-[-3px] rounded-full" style={{ backgroundColor: "var(--cap-ambre)" }} />
-              <span style={{ color: "var(--cap-ink-2)" }}>Le chevauchement de Londres et New York : {heureTexte(chev[0])} à {heureTexte(chev[1])}</span>
+              <span style={{ color: "var(--cap-ink-2)" }}>Le chevauchement de Londres et New York&nbsp;: {heureTexte(chev[0])} à {heureTexte(chev[1])}</span>
             </li>
           </ul>
 
@@ -216,7 +216,7 @@ export function HorlogeSessions() {
         </div>
         {reel && decale && (
           <p className="text-[0.95rem]" style={{ color: "var(--cap-ink-2)" }}>
-            En ce moment, l’Europe et les États-Unis n’ont pas changé d’heure le même jour : pour Paris, New York ouvre et ferme <b>une heure plus tôt</b> que d’habitude.
+            En ce moment, l’Europe et les États-Unis n’ont pas changé d’heure le même jour&nbsp;: pour Paris, New York ouvre et ferme <b>une heure plus tôt</b> que d’habitude.
           </p>
         )}
       </div>

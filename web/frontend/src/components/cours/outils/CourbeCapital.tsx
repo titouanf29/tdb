@@ -107,10 +107,10 @@ export function CourbeCapital() {
       </div>
       <ResultatTenir className="mt-3">
         {nb <= 5
-          ? `Après ${nb} positions, ${dollars(net[nb])} net : on croirait tenir une méthode. Reculez.`
+          ? `Après ${nb} positions, ${dollars(net[nb])} net\u00a0: on croirait tenir une méthode. Reculez.`
           : nb < 50
-            ? `Après ${nb} positions, ${dollars(net[nb])} net. La courbe ne monte plus ; les frais grignotent un peu, position après position.`
-            : "Cinquante positions : +20 $ avant les frais, mais 50 $ de frais, soit −30 $ au total. L’idée ne passe pas. Les trois premiers gains n’étaient qu’un coup de chance."}
+            ? `Après ${nb} positions, ${dollars(net[nb])} net. La courbe ne monte plus\u00a0; les frais grignotent un peu, position après position.`
+            : "Cinquante positions\u00a0: +20 $ avant les frais, mais 50 $ de frais, soit −30 $ au total. L’idée ne passe pas. Les trois premiers gains n’étaient qu’un coup de chance."}
       </ResultatTenir>
     </div>
   );

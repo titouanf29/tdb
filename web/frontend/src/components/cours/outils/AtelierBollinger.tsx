@@ -15,10 +15,10 @@ const ANCRES: Ancre[] = [[0, 4000], [12, 4018], [24, 3992], [36, 4030], [48, 400
 const CHANGE: Ancre[] = [[0, 4000], [10, 4010], [20, 3996], [28, 4006], [31, 4060], [34, 4012], [37, 4078], [40, 4022], [43, 4092], [47, 4040], [52, 4064], [60, 4056], [70, 4062], [80, 4058], [89, 4061]];
 
 const HUMEURS = [
-  { nom: "Calme", b: () => serie(ANCRES, { graine: 901, bruit: 0.0012 }), mot: "Le marché est calme : les prix restent près de leur moyenne, l’écart-type est petit, les bandes sont serrées." },
-  { nom: "Normal", b: () => serie(ANCRES, { graine: 901, bruit: 0.003 }), mot: "Un marché ordinaire : les bandes laissent de la place au prix, sans plus." },
-  { nom: "Agité", b: () => serie(ANCRES, { graine: 901, bruit: 0.007 }), mot: "Le marché s’agite : les prix s’éloignent beaucoup de leur moyenne, l’écart-type grandit, les bandes s’écartent." },
-  { nom: "Il change d’humeur", b: () => serie(CHANGE, { graine: 91, bruit: 0.0015 }), mot: "Calme, puis agité, puis calme : les bandes s’écartent pendant l’agitation et se resserrent quand le prix se calme." },
+  { nom: "Calme", b: () => serie(ANCRES, { graine: 901, bruit: 0.0012 }), mot: "Le marché est calme\u00a0: les prix restent près de leur moyenne, l’écart-type est petit, les bandes sont serrées." },
+  { nom: "Normal", b: () => serie(ANCRES, { graine: 901, bruit: 0.003 }), mot: "Un marché ordinaire\u00a0: les bandes laissent de la place au prix, sans plus." },
+  { nom: "Agité", b: () => serie(ANCRES, { graine: 901, bruit: 0.007 }), mot: "Le marché s’agite\u00a0: les prix s’éloignent beaucoup de leur moyenne, l’écart-type grandit, les bandes s’écartent." },
+  { nom: "Il change d’humeur", b: () => serie(CHANGE, { graine: 91, bruit: 0.0015 }), mot: "Calme, puis agité, puis calme\u00a0: les bandes s’écartent pendant l’agitation et se resserrent quand le prix se calme." },
 ];
 
 // Une seule échelle pour toutes les humeurs : on voit vraiment les bandes s’écarter.
@@ -74,9 +74,9 @@ export function AtelierBollinger() {
       </div>
       <div className="mt-4 grid gap-x-8 gap-y-2 sm:grid-cols-2">
         <CurseurSignal label="Période de la moyenne" valeur={n} min={10} max={50} onChange={setN}
-          ecrire={(v) => `${v} bougies`} aide="Le réglage habituel : 20." />
+          ecrire={(v) => `${v} bougies`} aide="Le réglage habituel&nbsp;: 20." />
         <CurseurSignal label="Écart des bandes" valeur={k} min={1} max={3} pas={0.5} onChange={setK}
-          ecrire={(v) => `${nf(v, 1)} écart${v > 1 ? "s" : ""}-type${v > 1 ? "s" : ""}`} aide="Le réglage habituel : 2." />
+          ecrire={(v) => `${nf(v, 1)} écart${v > 1 ? "s" : ""}-type${v > 1 ? "s" : ""}`} aide="Le réglage habituel&nbsp;: 2." />
       </div>
       <div className="mt-4 grid gap-x-8 sm:grid-cols-2">
         <div>
@@ -93,13 +93,13 @@ export function AtelierBollinger() {
       <p aria-live="polite" className="mt-3 text-[0.98rem] leading-relaxed" style={{ color: "var(--cap-ink-2)" }}>
         {HUMEURS[h].mot}{" "}
         {k <= 1
-          ? "Avec un seul écart-type, les bandes sont étroites : le prix en sort souvent, elles ne disent plus grand-chose."
+          ? "Avec un seul écart-type, les bandes sont étroites\u00a0: le prix en sort souvent, elles ne disent plus grand-chose."
           : k >= 3
             ? "Avec trois écarts-types, les bandes sont si larges que le prix ne les touche presque jamais."
             : n < 15
               ? "Avec une période courte, la moyenne colle au prix et les bandes bougent beaucoup."
               : n > 35
-                ? "Avec une période longue, la moyenne est lente : les bandes réagissent en retard."
+                ? "Avec une période longue, la moyenne est lente\u00a0: les bandes réagissent en retard."
                 : "Avec les réglages habituels (20 bougies, 2 écarts-types), la grande majorité des clôtures reste entre les bandes."}
       </p>
     </div>

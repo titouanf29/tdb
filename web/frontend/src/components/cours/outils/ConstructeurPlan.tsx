@@ -12,17 +12,17 @@ import { BoutonInd, LectureInd, LienInd, nf, transitionInd, useCalmeInd } from "
 type Q = { id: string; titre: string; aide: string; exemples: string[] };
 
 const QUESTIONS: Q[] = [
-  { id: "quoi", titre: "Sur quoi, et quand ?", aide: "Un ou deux marchés, des heures fixes. Pas tout, tout le temps.",
+  { id: "quoi", titre: "Sur quoi, et quand\u00a0?", aide: "Un ou deux marchés, des heures fixes. Pas tout, tout le temps.",
     exemples: ["L’euro-dollar (EUR/USD), de 14 h à 17 h, heure de Paris", "L’or (XAU/USD), de 9 h à 12 h, heure de Paris", "Le DAX, de 9 h à 11 h, heure de Paris"] },
-  { id: "setup", titre: "Mon setup : la situation qui me fait entrer", aide: "Précise au point qu’un autre pourrait la reconnaître.",
-    exemples: ["Le prix revient sur un support, et une bougie le rejette (longue mèche basse)", "Le prix casse une résistance, revient dessus, et repart (pullback, leçon « Le pullback »)", "En tendance haussière, le prix revient sur sa moyenne 20 et rebondit"] },
-  { id: "stop", titre: "Mon stop : là où mon idée devient fausse", aide: "Un endroit sur le graphique, pas un montant.",
+  { id: "setup", titre: "Mon setup\u00a0: la situation qui me fait entrer", aide: "Précise au point qu’un autre pourrait la reconnaître.",
+    exemples: ["Le prix revient sur un support, et une bougie le rejette (longue mèche basse)", "Le prix casse une résistance, revient dessus, et repart (pullback, leçon «\u00a0Le pullback\u00a0»)", "En tendance haussière, le prix revient sur sa moyenne 20 et rebondit"] },
+  { id: "stop", titre: "Mon stop\u00a0: là où mon idée devient fausse", aide: "Un endroit sur le graphique, pas un montant.",
     exemples: ["Juste sous le support, sous la mèche de rejet", "Juste sous l’ancienne résistance devenue support", "Sous le dernier creux"] },
-  { id: "risque", titre: "Combien je risque", aide: "Le montant perdu si le stop est touché. 1 % du compte au plus.", exemples: [] },
+  { id: "risque", titre: "Combien je risque", aide: "Le montant perdu si le stop est touché. 1\u00a0% du compte au plus.", exemples: [] },
   { id: "sortie", titre: "Où je sors avec un gain", aide: "Votre take profit, décidé avant d’entrer.",
     exemples: ["Sur le dernier sommet", "Sur la prochaine résistance", "À deux fois mon risque"] },
   { id: "jamais", titre: "Ce que je ne fais jamais", aide: "Les erreurs qui coûtent cher, interdites d’avance.",
-    exemples: ["Entrer juste avant une annonce forte (leçon « Les annonces économiques »)", "Reculer mon stop", "Rentrer tout de suite pour me refaire après une perte", "Entrer le vendredi soir"] },
+    exemples: ["Entrer juste avant une annonce forte (leçon «\u00a0Les annonces économiques\u00a0»)", "Reculer mon stop", "Rentrer tout de suite pour me refaire après une perte", "Entrer le vendredi soir"] },
 ];
 
 const champ = "w-full rounded-[16px] px-3 py-2.5 text-[1rem] outline-none focus:ring-2";
@@ -37,7 +37,7 @@ export function ConstructeurPlan() {
   const calme = useCalmeInd();
 
   const montant = (compte * pct) / 100;
-  const risqueTexte = `${nf(pct, pct % 1 ? 1 : 0)} % du compte au plus : ${nf(montant, montant % 1 ? 2 : 0)} $ sur ${nf(compte)} $`;
+  const risqueTexte = `${nf(pct, pct % 1 ? 1 : 0)}\u00a0% du compte au plus\u00a0: ${nf(montant, montant % 1 ? 2 : 0)} $ sur ${nf(compte)} $`;
   const reponses: Record<string, string> = { ...rep, risque: risqueTexte, jamais: [...jamais, ...(rep.jamais ? [rep.jamais] : [])].join(" ; ") };
   const remplies = QUESTIONS.filter((q) => (reponses[q.id] ?? "").trim()).length;
 
@@ -47,17 +47,17 @@ export function ConstructeurPlan() {
     ...QUESTIONS.map((q, i) => `${i + 1}. ${q.titre}\n   ${(reponses[q.id] ?? "").trim() || "(à écrire)"}`),
     "",
     "AVANT CHAQUE POSITION (trois oui, ou je n’entre pas)",
-    `[ ] Le bon marché, à la bonne heure : ${reponses.quoi?.trim() || "(à écrire)"}`,
-    `[ ] Mon setup est là : ${reponses.setup?.trim() || "(à écrire)"}`,
+    `[ ] Le bon marché, à la bonne heure\u00a0: ${reponses.quoi?.trim() || "(à écrire)"}`,
+    `[ ] Mon setup est là\u00a0: ${reponses.setup?.trim() || "(à écrire)"}`,
     `[ ] Mon stop est posé (${reponses.stop?.trim() || "à écrire"}) et ma taille risque ${nf(montant, montant % 1 ? 2 : 0)} $ au plus`,
-    `Et jamais : ${reponses.jamais?.trim() || "(à écrire)"}`,
+    `Et jamais\u00a0: ${reponses.jamais?.trim() || "(à écrire)"}`,
     "",
     "Je ne change pas ce plan en position. Je le corrige à froid, le week-end.",
   ].join("\n");
 
   const copier = async () => {
-    try { await navigator.clipboard.writeText(texte); setMessage("Plan copié : collez-le dans vos notes."); }
-    catch { setMessage("La copie n’a pas marché : sélectionnez le texte du plan à la main."); }
+    try { await navigator.clipboard.writeText(texte); setMessage("Plan copié\u00a0: collez-le dans vos notes."); }
+    catch { setMessage("La copie n’a pas marché\u00a0: sélectionnez le texte du plan à la main."); }
   };
   const imprimer = () => {
     const f = document.createElement("iframe");
@@ -97,14 +97,14 @@ export function ConstructeurPlan() {
                       <button key={v} type="button" role="radio" aria-checked={pct === v} onClick={() => setPct(v)}
                         className="relative min-h-11 rounded-[14px] px-3 text-[0.95rem] transition-colors hover:bg-[color:var(--cap-surface-2)]"
                         style={{ color: pct === v ? "var(--cap-ink)" : "var(--cap-ink-2)", fontWeight: pct === v ? 650 : 500 }}>
-                        {nf(v, v % 1 ? 1 : 0)} %
+                        {nf(v, v % 1 ? 1 : 0)}&nbsp;%
                         <span aria-hidden className="absolute bottom-1 left-3 right-3 h-[2px] rounded-full" style={{ backgroundColor: "var(--cap-ambre)", opacity: pct === v ? 1 : 0 }} />
                       </button>
                     ))}
                   </div>
                 </div>
                 <p className="col-span-2 text-[0.95rem] tabular-nums" style={{ color: "var(--cap-ink-2)" }} aria-live="polite">
-                  Si le stop est touché, je perds <b style={{ color: "var(--cap-ink)" }}>{nf(montant, montant % 1 ? 2 : 0)} $</b>. La taille se calcule à partir de ce montant (leçon « La taille de position »).
+                  Si le stop est touché, je perds <b style={{ color: "var(--cap-ink)" }}>{nf(montant, montant % 1 ? 2 : 0)} $</b>. La taille se calcule à partir de ce montant (leçon «&nbsp;La taille de position&nbsp;»).
                 </p>
               </div>
             ) : (
@@ -158,12 +158,12 @@ export function ConstructeurPlan() {
               );
             })}
           </ol>
-          <p className="mt-4 text-[0.95rem] font-semibold" style={{ color: "var(--cap-ink)" }}>Avant chaque position : trois oui, ou je n’entre pas</p>
+          <p className="mt-4 text-[0.95rem] font-semibold" style={{ color: "var(--cap-ink)" }}>Avant chaque position&nbsp;: trois oui, ou je n’entre pas</p>
           <ul className="mt-1.5 space-y-1.5 text-[0.93rem]" style={{ color: "var(--cap-ink-2)" }}>
             {[
-              `Le bon marché, à la bonne heure ?`,
-              `Mon setup est là ?`,
-              `Mon stop est posé, ma taille risque ${nf(montant, montant % 1 ? 2 : 0)} $ au plus ?`,
+              `Le bon marché, à la bonne heure\u00a0?`,
+              `Mon setup est là\u00a0?`,
+              `Mon stop est posé, ma taille risque ${nf(montant, montant % 1 ? 2 : 0)} $ au plus\u00a0?`,
             ].map((c) => (
               <li key={c} className="flex items-start gap-2">
                 <span aria-hidden className="mt-1 h-3.5 w-3.5 flex-none rounded-[3px]" style={{ boxShadow: "inset 0 0 0 1.5px var(--cap-ink-3)" }} />
@@ -176,11 +176,11 @@ export function ConstructeurPlan() {
             <LienInd onClick={imprimer}>Imprimer</LienInd>
           </div>
           {message && <p className="mt-2 text-[0.9rem]" aria-live="polite" style={{ color: "var(--cap-ink-2)" }}>{message}</p>}
-          <p className="mt-2 text-[0.85rem]" style={{ color: "var(--cap-ink-3)" }}>Rien n’est enregistré sur le site : copiez-le ou imprimez-le.</p>
+          <p className="mt-2 text-[0.85rem]" style={{ color: "var(--cap-ink-3)" }}>Rien n’est enregistré sur le site&nbsp;: copiez-le ou imprimez-le.</p>
         </div>
         {remplies === 6 && (
           <div className="mt-3">
-            <LectureInd ton="juste"><p>Six réponses : votre plan existe. Essayez-le en démo (leçon « Le compte démo »), notez chaque position dans votre journal, et relisez-le chaque semaine.</p></LectureInd>
+            <LectureInd ton="juste"><p>Six réponses&nbsp;: votre plan existe. Essayez-le en démo (leçon «&nbsp;Le compte démo&nbsp;»), notez chaque position dans votre journal, et relisez-le chaque semaine.</p></LectureInd>
           </div>
         )}
       </div>

@@ -68,7 +68,7 @@ export function Quiz({
           <p className="mt-1">
             {score >= 70
               ? `${correct} bonne${correct > 1 ? "s" : ""} réponse${correct > 1 ? "s" : ""} sur ${questions.length}. La leçon est marquée comme terminée.`
-              : `${correct} sur ${questions.length}. La leçon reste marquée comme terminée : relisez-la quand vous voulez, le quiz se refait autant de fois que nécessaire.`}
+              : `${correct} sur ${questions.length}. La leçon reste marquée comme terminée\u00a0: relisez-la quand vous voulez, le quiz se refait autant de fois que nécessaire.`}
           </p>
         </div>
       </div>

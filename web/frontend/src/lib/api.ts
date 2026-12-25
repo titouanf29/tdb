@@ -4,6 +4,7 @@
 
 import { authHeaders, removeToken, getToken } from "./auth";
 import { annoncerRecompenses } from "./reussite";
+import { typo } from "./typo";
 
 // In the browser, use relative URLs so requests go through Next.js proxy (no CORS).
 // During SSR, call the backend directly.
@@ -14,7 +15,8 @@ const API_URL = typeof window !== "undefined"
 export class APIError extends Error {
   status: number;
   constructor(message: string, status: number) {
-    super(message);
+    // Les phrases du serveur s'affichent telles quelles : elles prennent ici la typographie du site.
+    super(typo(message));
     this.status = status;
     this.name = "APIError";
   }
@@ -710,13 +712,13 @@ export const analysisAPI = {
     });
 
     if (!res.ok || !res.body) {
-      let detail = "Le scan n'a pas pu démarrer.";
+      let detail = "La recherche n’a pas pu démarrer.";
       try {
         const j = await res.json();
         if (typeof j?.detail === "string") detail = j.detail;
         else if (typeof j?.detail?.message === "string") detail = j.detail.message;
       } catch { /* corps illisible : le message générique suffit */ }
-      throw new Error(detail);
+      throw new Error(typo(detail));
     }
 
     const reader = res.body.getReader();
@@ -3868,7 +3870,7 @@ export const macroAPI = {
     if (p.passe != null) q.set("passe", String(p.passe));
     if (p.importance) q.set("importance", p.importance);
     if (p.toutes) q.set("toutes", "true");
-    return fetchAPI<{ evenements: AnnonceMacro[]; mes_actifs: { symbole: string; nom: string }[]; devises: string[] | null }>(
+    return fetchAPI<{ evenements: AnnonceMacro[]; mes_actifs: { symbole: string; nom: string }[]; devises: string[] | null; statistiques_jusqu_au: string | null }>(
       `/api/macro/agenda?${q}`);
   },
   evenement: (id: number) => fetchAPI<FicheMacro>(`/api/macro/evenement/${id}`),

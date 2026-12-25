@@ -39,20 +39,20 @@ export function PromesseIntenable() {
       <div role="group" aria-label="Le gain promis par semaine" className="grid grid-cols-4 gap-2">
         {TAUX.map((t) => (
           <ChoixTenir key={t} etat={taux === t ? "choisi" : "neutre"} presse={taux === t} onClick={() => setTaux(t)}>
-            <span className="block text-center font-semibold">{t} %</span>
+            <span className="block text-center font-semibold">{t}&nbsp;%</span>
           </ChoixTenir>
         ))}
       </div>
-      <p className="mt-4 text-[0.95rem]" style={{ color: "var(--cap-ink-3)" }}>1 000 € placés à {taux} % par semaine, gains réinvestis, pendant 52 semaines :</p>
+      <p className="mt-4 text-[0.95rem]" style={{ color: "var(--cap-ink-3)" }}>1&nbsp;000&nbsp;€ placés à {taux}&nbsp;% par semaine, gains réinvestis, pendant 52 semaines&nbsp;:</p>
       <p className="mt-1 text-[2.2rem] font-black leading-tight tabular-nums" style={{ fontFamily: "var(--cap-font-display)", color: "var(--cap-ink)" }}>
-        {nombre(Math.round(affiche))} €
+        {nombre(Math.round(affiche))}&nbsp;€
       </p>
       <ResultatTenir className="mt-2">
         <p>
           Soit <b style={{ color: "var(--cap-ink)" }}>{fois >= 10 ? nombre(Math.round(fois)) : nombre(fois, 1)} fois</b> la mise en un an.{" "}
           {taux >= 5
-            ? `Avec 10 000 €, on aurait ${nombre(Math.round(cible * 10))} € au bout d’un an. Si c’était possible, celui qui le promet n’aurait aucune raison de vous vendre quoi que ce soit.`
-            : "Même ce chiffre, promis à l’avance, serait un mensonge : en trading, on peut perdre n’importe quelle semaine, et les professionnels le savent."}
+            ? `Avec 10\u00a0000\u00a0€, on aurait ${nombre(Math.round(cible * 10))}\u00a0€ au bout d’un an. Si c’était possible, celui qui le promet n’aurait aucune raison de vous vendre quoi que ce soit.`
+            : "Même ce chiffre, promis à l’avance, serait un mensonge\u00a0: en trading, on peut perdre n’importe quelle semaine, et les professionnels le savent."}
         </p>
       </ResultatTenir>
     </div>

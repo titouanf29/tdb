@@ -202,7 +202,7 @@ export function PositionSheet({
               p.stop_loss == null
                 ? "Sans stop, rien n’arrête la perte automatiquement."
                 : dStop != null
-                  ? `${pc(dStop)} % ${dStop < 0 ? "sous le" : "au-dessus du"} cours`
+                  ? `${pc(dStop)}\u00a0% ${dStop < 0 ? "sous le" : "au-dessus du"} cours`
                   : undefined
             }
             tone={p.stop_loss != null ? "down" : undefined}
@@ -212,7 +212,7 @@ export function PositionSheet({
             value={p.take_profit != null ? priceFmt(p.take_profit) : "Aucun"}
             hint={
               dTarget != null
-                ? `${pc(dTarget)} % ${dTarget > 0 ? "au-dessus du" : "sous le"} cours`
+                ? `${pc(dTarget)}\u00a0% ${dTarget > 0 ? "au-dessus du" : "sous le"} cours`
                 : undefined
             }
             tone={p.take_profit != null ? "up" : undefined}
@@ -292,19 +292,19 @@ export function PositionSheet({
 function phraseStop(p: Position, dStop: number | null): string | null {
   if (p.stop_loss == null) {
     return p.instrument === "turbo" ? null
-      : "Sans stop, rien ne limite la perte : « Modifier les niveaux » permet d’en poser un.";
+      : "Sans stop, rien ne limite la perte\u00a0: «\u00a0Modifier les niveaux\u00a0» permet d’en poser un.";
   }
   if (dStop == null) return null;
   const long = p.direction === "LONG";
   const dessus = long ? dStop < 0 : dStop > 0;
   const d = Math.abs(dStop).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
-  if (!dessus) return "Le cours a franchi votre stop : la position va se clôturer au prochain cours.";
-  if (Math.abs(dStop) < 1) return `Le cours est à ${d} % de votre stop : la position est sur le point de se fermer d’elle-même, c’est le rôle du stop.`;
-  return `Le cours est à ${d} % ${long ? "au-dessus" : "en dessous"} de votre stop.`;
+  if (!dessus) return "Le cours a franchi votre stop\u00a0: la position va se clôturer au prochain cours.";
+  if (Math.abs(dStop) < 1) return `Le cours est à ${d}\u00a0% de votre stop\u00a0: la position est sur le point de se fermer d’elle-même, c’est le rôle du stop.`;
+  return `Le cours est à ${d}\u00a0% ${long ? "au-dessus" : "en dessous"} de votre stop.`;
 }
 
 function phraseObjectif(p: Position, dTarget: number | null): string | null {
-  if (p.take_profit == null) return "Sans objectif, la position ne se ferme qu’au stop ou à la main : « Modifier les niveaux » permet d’en fixer un.";
+  if (p.take_profit == null) return "Sans objectif, la position ne se ferme qu’au stop ou à la main\u00a0: «\u00a0Modifier les niveaux\u00a0» permet d’en fixer un.";
   if (dTarget == null) return null;
   return `L’objectif est à ${Math.abs(dTarget).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %.`;
 }
@@ -312,9 +312,9 @@ function phraseObjectif(p: Position, dTarget: number | null): string | null {
 /** Ce qu'il y a à faire maintenant, à l'heure du marché de CET actif : le bitcoin cote le samedi. */
 function phraseAFaire(p: Position, dStop: number | null, dTarget: number | null): string | null {
   if (p.stop_loss == null && p.instrument !== "turbo") return null; // poser un stop, et c'est déjà dit
-  if (!estOuvert(placesDe(p.symbol))) return "Son marché est fermé : rien à faire avant la réouverture.";
+  if (!estOuvert(placesDe(p.symbol))) return "Son marché est fermé\u00a0: rien à faire avant la réouverture.";
   const loin = dStop != null && Math.abs(dStop) >= 2 && (dTarget == null || Math.abs(dTarget) >= 2);
-  return loin ? "Rien d’urgent : laissez le plan travailler." : null;
+  return loin ? "Rien d’urgent\u00a0: laissez le plan travailler." : null;
 }
 
 function ouEnEst(p: Position, dStop: number | null, dTarget: number | null): string {

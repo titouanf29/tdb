@@ -36,7 +36,7 @@ PAR_ACTION = {
     "position_open": "position",
     "lesson_complete": "lecon",
     "scanner_run": "scan",
-    "ai_chat": "assistant",
+    "ai_chat": "nord",
 }
 
 _pret = False

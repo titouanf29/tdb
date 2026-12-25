@@ -25,7 +25,7 @@ function phraseCours(d: Lecture, cours: number): string | null {
   if (d.prix == null || d.prix <= 0 || cours <= 0) return null;
   const v = ((cours - d.prix) / d.prix) * 100;
   if (Math.abs(v) < 0.05) return "le cours n’a presque pas bougé";
-  return `le cours a ${v >= 0 ? "pris" : "perdu"} ${fr(Math.abs(v), 1)} %`;
+  return `le cours a ${v >= 0 ? "pris" : "perdu"} ${fr(Math.abs(v), 1)}\u00a0%`;
 }
 
 function phraseAvis(d: Lecture, a: Analysis): string {
@@ -44,7 +44,7 @@ export function DepuisLecture({ a, score }: { a: Analysis; score: number }) {
   if (morceaux.length === 0 && !avis) return null;
   return (
     <Text size="small" className="mt-2 max-w-[36rem]" tone="ink">
-      Depuis votre lecture {deQuand(d.lu_le)} : {morceaux.join(", ")}.{avis}
+      Depuis votre lecture {deQuand(d.lu_le)}&nbsp;: {morceaux.join(", ")}.{avis}
     </Text>
   );
 }

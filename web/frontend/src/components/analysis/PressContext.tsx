@@ -262,7 +262,7 @@ function Evenement({
           <Text size="caption" as="span" className="mt-1 block">
             <span style={{ color: sensCouleur }}>{sensMot}</span>
             {e.effet && !repetition && (
-              <span style={{ color: "var(--cap-ink-2)" }}> : {minuscule(e.effet)}</span>
+              <span style={{ color: "var(--cap-ink-2)" }}>&nbsp;: {minuscule(e.effet)}</span>
             )}
             {repetition && (
               <span style={{ color: "var(--cap-ink-3)" }}>, par le même canal</span>
@@ -309,7 +309,7 @@ function Evenement({
               )}
               {repetition && e.effet && (
                 <Text size="caption" className="mb-3">
-                  Effet sur cet actif : {e.effet}.
+                  Effet sur cet actif&nbsp;: {e.effet}.
                 </Text>
               )}
 
@@ -343,12 +343,12 @@ function Evenement({
                   produit, ou constater qu'il ne se produit pas. */}
               {e.a_surveiller && (
                 <Text size="caption" className="mt-2">
-                  À surveiller pour vérifier : {e.a_surveiller}.
+                  À surveiller pour vérifier&nbsp;: {e.a_surveiller}.
                 </Text>
               )}
 
               {e.reserve && (
-                <Text size="caption" className="mt-2">À garder en tête : {minuscule(e.reserve)}</Text>
+                <Text size="caption" className="mt-2">À garder en tête&nbsp;: {minuscule(e.reserve)}</Text>
               )}
 
               {/* La confrontation au prix : la seule couche du moteur qui se
@@ -367,13 +367,13 @@ function Evenement({
 
               {e.changements.length > 0 && (
                 <Text size="caption" tone="faint" className="mt-2">
-                  Depuis la dernière lecture : {e.changements.join(", ")}
+                  Depuis la dernière lecture&nbsp;: {e.changements.join(", ")}
                 </Text>
               )}
 
               {e.raisons.length > 0 && (
                 <Text size="caption" tone="faint" className="mt-2">
-                  Niveau de certitude « {niveau.mot.toLowerCase()} » :{" "}
+                  Niveau de certitude «&nbsp;{niveau.mot.toLowerCase()}&nbsp;»&nbsp;:{" "}
                   {e.raisons.join(", ")}.
                 </Text>
               )}

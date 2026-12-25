@@ -45,14 +45,14 @@ export function AtelierPinBar() {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-x-1 gap-y-0">
-        <span className="mr-1 text-[0.94rem]" style={{ color: "var(--cap-ink-2)" }}>Modèles :</span>
+        <span className="mr-1 text-[0.94rem]" style={{ color: "var(--cap-ink-2)" }}>Modèles&nbsp;:</span>
         {MODELES.map((m) => (
           <LienSignal key={m.nom} onClick={() => { setHaut(m.v[0]); setCorps(m.v[1]); setBas(m.v[2]); setHausse(m.hausse ? 0 : 1); }}>{m.nom}</LienSignal>
         ))}
       </div>
       <div className="mt-2 grid items-center gap-6 md:grid-cols-[300px_minmax(0,1fr)]">
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} className="mx-auto block max-w-[300px]" role="img"
-          aria-label={`Une bougie : mèche du haut ${haut} pips, corps ${corps} pips, mèche du bas ${bas} pips`}>
+          aria-label={`Une bougie\u00a0: mèche du haut ${haut} pips, corps ${corps} pips, mèche du bas ${bas} pips`}>
           {/* Les trois tiers */}
           <rect x={cx - 70} width={140} y={top} height={total * k} fill="var(--cap-surface-2)" rx="6" style={{ transition }} />
           {tiers.map((t, j) => (
@@ -99,10 +99,10 @@ export function AtelierPinBar() {
         </div>
       </div>
       <p aria-live="polite" className="mt-3 text-[1rem] leading-relaxed" style={{ color: "var(--cap-ink-2)" }}>
-        {verdict === "marteau" && <><b style={{ color: "var(--cap-up)" }}>Un marteau, une pin bar haussière.</b> La mèche du bas fait {Math.round(pBas * 100)} % de la bougie (au moins 67 % : les deux tiers). Le prix est descendu de {bas} pips, puis il a été ramené en haut : le bas a été refusé.</>}
-        {verdict === "etoile" && <><b style={{ color: "var(--cap-down)" }}>Une étoile filante, une pin bar baissière.</b> La mèche du haut fait {Math.round(pHaut * 100)} % de la bougie. Le prix est monté de {haut} pips, puis il a été ramené en bas : le haut a été refusé.</>}
-        {verdict === "non" && <><b style={{ color: "var(--cap-ink)" }}>Pas une pin bar.</b> La plus longue mèche ne fait que {Math.round(plusLongue * 100)} % de la bougie : il en faut au moins les deux tiers (67 %).{pHaut > 0.35 && pBas > 0.35 ? " Deux longues mèches : le prix a été refusé des deux côtés, la bougie hésite, elle ne dit pas non." : ""}</>}
-        {verdict !== "non" && <> Changez la couleur : le verdict ne bouge pas. <b>C’est la mèche qui compte</b>, pas la couleur.</>}
+        {verdict === "marteau" && <><b style={{ color: "var(--cap-up)" }}>Un marteau, une pin bar haussière.</b> La mèche du bas fait {Math.round(pBas * 100)} % de la bougie (au moins 67 %&nbsp;: les deux tiers). Le prix est descendu de {bas} pips, puis il a été ramené en haut&nbsp;: le bas a été refusé.</>}
+        {verdict === "etoile" && <><b style={{ color: "var(--cap-down)" }}>Une étoile filante, une pin bar baissière.</b> La mèche du haut fait {Math.round(pHaut * 100)} % de la bougie. Le prix est monté de {haut} pips, puis il a été ramené en bas&nbsp;: le haut a été refusé.</>}
+        {verdict === "non" && <><b style={{ color: "var(--cap-ink)" }}>Pas une pin bar.</b> La plus longue mèche ne fait que {Math.round(plusLongue * 100)} % de la bougie&nbsp;: il en faut au moins les deux tiers (67 %).{pHaut > 0.35 && pBas > 0.35 ? " Deux longues mèches\u00a0: le prix a été refusé des deux côtés, la bougie hésite, elle ne dit pas non." : ""}</>}
+        {verdict !== "non" && <> Changez la couleur&nbsp;: le verdict ne bouge pas. <b>C’est la mèche qui compte</b>, pas la couleur.</>}
         {" "}<span style={{ color: "var(--cap-ink-3)" }}>Bougie de {total} pips au total, {nf((corps / total) * 100, 0)} % de corps.</span>
       </p>
     </div>

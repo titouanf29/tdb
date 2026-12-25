@@ -94,7 +94,7 @@ export function annoncerRecompenses(res: Partial<ActionResult> | null | undefine
     ...missions,
     ...badges.map((b) => `badge ${b}`),
     niveau && nbMissions ? `niveau ${niveau}` : null,
-    res.xp_gained ? `+${res.xp_gained} XP` : null,
+    res.xp_gained ? `+${res.xp_gained} points` : null,
   ].filter(Boolean).join(" · ");
   annoncerReussite({ titre, detail: detail || undefined });
 }

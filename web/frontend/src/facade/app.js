@@ -564,7 +564,7 @@ function score() {
 }
 function jeuImage(t) {
   if (jeu.i < 0) return; const n = performance.now();
-  if (jeu.phase === 'trace') { const u = calme.matches ? 1 : borne((n - jeu.t0) / 1700); jp.textContent = nombre(graphe.dessiner(u)); if (u >= 1) { jeu.phase = 'attente'; activer(true); jt.textContent = 'Et maintenant ?'; } }
+  if (jeu.phase === 'trace') { const u = calme.matches ? 1 : borne((n - jeu.t0) / 1700); jp.textContent = nombre(graphe.dessiner(u)); if (u >= 1) { jeu.phase = 'attente'; activer(true); jt.textContent = 'Et maintenant\u00a0?'; } }
   else if (jeu.phase === 'attente') graphe.battre(t);
   else if (jeu.phase === 'revele') {
     const u = calme.matches ? 1 : borne((n - jeu.t0) / 1500), v = graphe.reveler(u), d = graphe.depart(), pct = (v - d) / d * 100;

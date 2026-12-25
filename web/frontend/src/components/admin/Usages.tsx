@@ -43,7 +43,7 @@ export function Usages() {
       </ul>
       <Text size="small" className="mt-6">
         La barre compare le nombre de personnes. Le jeu, la presse, les questions à Nord et les analyses comptent au plus une fois
-        toutes les dix minutes : le « nombre de fois » est donc un minimum.
+        toutes les dix minutes&nbsp;: le «&nbsp;nombre de fois&nbsp;» est donc un minimum.
       </Text>
     </Panel>
   );

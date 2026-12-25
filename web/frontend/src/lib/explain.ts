@@ -66,15 +66,15 @@ export function tendanceExpliquee(a: Analysis, prix: (v: number) => string): str
   const t = directionLabel(a).tone;
   if (t === "up") phrase = `Le cours est au-dessus de ${m20} et de ${m50}, rangées vers le haut.`;
   else if (t === "down") phrase = `Le cours est sous ${m20} et sous ${m50}, rangées vers le bas.`;
-  else if (sur20 && !sur50) phrase = `Le cours est repassé au-dessus de ${m20}, mais pas encore de ${m50} : la reprise n'est pas confirmée.`;
-  else if (!sur20 && sur50) phrase = `Le cours est retombé sous ${m20}, mais reste au-dessus de ${m50} : la tendance hésite.`;
+  else if (sur20 && !sur50) phrase = `Le cours est repassé au-dessus de ${m20}, mais pas encore de ${m50}\u00a0: la reprise n’est pas confirmée.`;
+  else if (!sur20 && sur50) phrase = `Le cours est retombé sous ${m20}, mais reste au-dessus de ${m50}\u00a0: la tendance hésite.`;
   else phrase = `Le cours et ses moyennes 20 (${prix(e.ema20)}) et 50 (${prix(e.ema50)}) ne sont pas rangés dans un sens net.`;
   const h = a.higher_timeframe;
   const unite: Record<string, string> = { "1wk": "hebdomadaire", "1d": "journalière", "1mo": "mensuelle", "4h": "en 4 heures" };
   if (h && h.interval && (h.trend === "BULLISH" || h.trend === "BEARISH")) {
     const sensH = h.trend === "BULLISH" ? "up" : "down";
     if (sensH !== t) {
-      phrase += ` La tendance ${unite[h.interval] ?? "de l'unité supérieure"} est ${h.trend === "BULLISH" ? "haussière" : "baissière"}.`;
+      phrase += ` La tendance ${unite[h.interval] ?? "de l’unité supérieure"} est ${h.trend === "BULLISH" ? "haussière" : "baissière"}.`;
     }
   }
   return phrase;
@@ -97,18 +97,18 @@ export function tendanceExpliquee(a: Analysis, prix: (v: number) => string): str
  * qui le connaissent et pour le glossaire. Un signal inconnu passe tel quel.
  */
 const SIGNAUX: [RegExp, (m: RegExpMatchArray) => string][] = [
-  [/^MACD positif$/, () => "L'élan est orienté à la hausse (MACD positif)."],
-  [/^MACD négatif$/, () => "L'élan est orienté à la baisse (MACD négatif)."],
-  [/^Croisement haussier MACD$/, () => "L'élan vient de tourner à la hausse (croisement haussier du MACD)."],
-  [/^Croisement baissier MACD$/, () => "L'élan vient de tourner à la baisse (croisement baissier du MACD)."],
+  [/^MACD positif$/, () => "L’élan est orienté à la hausse (MACD positif)."],
+  [/^MACD négatif$/, () => "L’élan est orienté à la baisse (MACD négatif)."],
+  [/^Croisement haussier MACD$/, () => "L’élan vient de tourner à la hausse (croisement haussier du MACD)."],
+  [/^Croisement baissier MACD$/, () => "L’élan vient de tourner à la baisse (croisement baissier du MACD)."],
   [/^Prix > EMA(\d+)(?: \(zone dorée\))?$/, (m) => `Le cours est au-dessus de sa moyenne des ${m[1]} dernières bougies (EMA${m[1]}).`],
   [/^Prix < EMA(\d+)$/, (m) => `Le cours est sous sa moyenne des ${m[1]} dernières bougies (EMA${m[1]}).`],
   [/^ADX fort \(([^)]+)\) tendance haussière$/, (m) => `La tendance est nette et orientée à la hausse (ADX ${m[1]}).`],
   [/^ADX fort \(([^)]+)\) tendance baissière$/, (m) => `La tendance est nette et orientée à la baisse (ADX ${m[1]}).`],
   [/^RSI survendu/, () => "Le cours a beaucoup baissé en peu de temps, zone de survente (RSI sous 30)."],
   [/^RSI suracheté/, () => "Le cours a beaucoup monté en peu de temps, zone de surachat (RSI au-dessus de 70)."],
-  [/^Divergence haussière RSI\/Prix$/, () => "Le cours fait un nouveau plus bas que l'élan ne confirme pas (divergence haussière du RSI)."],
-  [/^Divergence baissière RSI\/Prix$/, () => "Le cours fait un nouveau plus haut que l'élan ne confirme pas (divergence baissière du RSI)."],
+  [/^Divergence haussière RSI\/Prix$/, () => "Le cours fait un nouveau plus bas que l’élan ne confirme pas (divergence haussière du RSI)."],
+  [/^Divergence baissière RSI\/Prix$/, () => "Le cours fait un nouveau plus haut que l’élan ne confirme pas (divergence baissière du RSI)."],
   [/^Stochastique survendu$/, () => "Le cours est au plus bas de sa fourchette récente (stochastique en survente)."],
   [/^Stochastique suracheté$/, () => "Le cours est au plus haut de sa fourchette récente (stochastique en surachat)."],
   [/^Croisement haussier Stochastique$/, () => "Le cours repart du bas de sa fourchette récente (croisement haussier du stochastique)."],
@@ -117,17 +117,17 @@ const SIGNAUX: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^Williams %R suracheté$/, () => "Le cours est au plus haut de sa fourchette récente (Williams %R en surachat)."],
   [/^OBV en tendance haussière$/, () => "Les volumes accompagnent la hausse (OBV en hausse)."],
   [/^OBV en tendance baissière$/, () => "Les volumes accompagnent la baisse (OBV en baisse)."],
-  [/^CMF positif \(([^)]+)\)/, (m) => `L'argent entre sur l'actif (CMF ${m[1]}).`],
-  [/^CMF négatif \(([^)]+)\)/, (m) => `L'argent sort de l'actif (CMF ${m[1]}).`],
+  [/^CMF positif \(([^)]+)\)/, (m) => `L’argent entre sur l’actif (CMF ${m[1]}).`],
+  [/^CMF négatif \(([^)]+)\)/, (m) => `L’argent sort de l’actif (CMF ${m[1]}).`],
   [/^Prix sous la bande Bollinger basse$/, () => "Le cours est sorti par le bas de sa zone habituelle (sous la bande de Bollinger basse)."],
   [/^Prix au-dessus de la bande Bollinger haute$/, () => "Le cours est sorti par le haut de sa zone habituelle (au-dessus de la bande de Bollinger haute)."],
-  [/^Volume élevé à la hausse \(([^)]+)\)$/, (m) => `Beaucoup d'échanges dans la hausse (volume à ${m[1]}).`],
-  [/^Volume élevé à la baisse \(([^)]+)\)$/, (m) => `Beaucoup d'échanges dans la baisse (volume à ${m[1]}).`],
-  [/^Volume très faible$/, () => "Très peu d'échanges : le mouvement n'est pas porté (volume très faible)."],
+  [/^Volume élevé à la hausse \(([^)]+)\)$/, (m) => `Beaucoup d’échanges dans la hausse (volume à ${m[1]}).`],
+  [/^Volume élevé à la baisse \(([^)]+)\)$/, (m) => `Beaucoup d’échanges dans la baisse (volume à ${m[1]}).`],
+  [/^Volume très faible$/, () => "Très peu d’échanges\u00a0: le mouvement n’est pas porté (volume très faible)."],
   [/^Momentum (\S+) fort \(([^)]+)\)$/, (m) => `Le cours a nettement monté sur ${m[1]} (${m[2]}).`],
   [/^Momentum (\S+) faible \(([^)]+)\)$/, (m) => `Le cours a nettement baissé sur ${m[1]} (${m[2]}).`],
-  [/^Confirmé par la tendance (\S+) haussière$/, (m) => `La tendance de l'unité supérieure (${m[1]}) va aussi vers le haut.`],
-  [/^Confirmé par la tendance (\S+) baissière$/, (m) => `La tendance de l'unité supérieure (${m[1]}) va aussi vers le bas.`],
+  [/^Confirmé par la tendance (\S+) haussière$/, (m) => `La tendance de l’unité supérieure (${m[1]}) va aussi vers le haut.`],
+  [/^Confirmé par la tendance (\S+) baissière$/, (m) => `La tendance de l’unité supérieure (${m[1]}) va aussi vers le bas.`],
 ];
 
 export function signalLisible(brut: string): string {
@@ -176,14 +176,14 @@ export function buildReasons(a: Analysis): Reason[] {
     // épaule repérée » ne s'écrivent pas pareil, « figure repérée » si.
     const cause =
       f.raison === "invalidee"
-        ? "elle est déjà invalidée, le prix a franchi le niveau qui l'annule"
+        ? "elle est déjà invalidée, le prix a franchi le niveau qui l’annule"
         : f.raison === "non_mesuree"
-          ? "les figures n'ont été mesurées qu'en bougies journalières"
+          ? "les figures n’ont été mesurées qu’en bougies journalières"
           : f.raison === "trop_peu"
             ? "trop peu de cas mesurés pour conclure"
             : `mesurée sur ${f.n_mesure ?? "plusieurs centaines de"} cas, cette figure ne fait pas mieux que le hasard`;
     out.push({
-      text: `${f.nom} (figure repérée ${f.age}), sans poids dans le score : ${cause}.`,
+      text: `${f.nom} (figure repérée ${f.age}), sans poids dans le score\u00a0: ${cause}.`,
       tone: "neutral",
     });
   });
@@ -203,7 +203,7 @@ export function buildReasons(a: Analysis): Reason[] {
     named.bearish_signals?.slice(0, 3).forEach((t) => out.push({ text: signalLisible(t), tone: "down" }));
     if (named.bullish_signals?.length && named.bearish_signals?.length) {
       out.push({
-        text: "Des signaux vont dans les deux sens, c'est ce qui limite la confiance du verdict.",
+        text: "Des signaux vont dans les deux sens, c’est ce qui limite la confiance du verdict.",
         tone: "warn",
       });
     }
@@ -227,7 +227,7 @@ export function buildReasons(a: Analysis): Reason[] {
   // The contradiction gets its own line, named.
   if (bullish.length && bearish.length) {
     out.push({
-      text: "Les facteurs se contredisent, c'est ce qui limite la confiance du verdict.",
+      text: "Les facteurs se contredisent, c’est ce qui limite la confiance du verdict.",
       tone: "warn",
     });
   }
@@ -237,7 +237,7 @@ export function buildReasons(a: Analysis): Reason[] {
   if (typeof vr === "number" && vr >= 1.3) {
     out.push({ text: `Volume ${fr(vr, 1)}× la moyenne, le mouvement est confirmé par les échanges.`, tone: "up" });
   } else if (typeof vr === "number" && vr <= 0.6) {
-    out.push({ text: `Volume à ${fr(vr, 1)}× la moyenne, peu d'échanges derrière ce mouvement.`, tone: "warn" });
+    out.push({ text: `Volume à ${fr(vr, 1)}× la moyenne, peu d’échanges derrière ce mouvement.`, tone: "warn" });
   }
 
   // 4. Volatility, relative to this asset's own history rather than absolute.
@@ -259,9 +259,9 @@ export function buildReasons(a: Analysis): Reason[] {
     const toRes = ((res - px) / px) * 100;
     const toSup = ((px - sup) / px) * 100;
     if (toRes >= 0 && toRes < 3) {
-      out.push({ text: `Une résistance est à ${fr(toRes, 1)} % au-dessus, c'est le point de vigilance.`, tone: "warn" });
+      out.push({ text: `Une résistance est à ${fr(toRes, 1)}\u00a0% au-dessus, c’est le point de vigilance.`, tone: "warn" });
     } else if (toSup >= 0 && toSup < 3) {
-      out.push({ text: `Un support est à ${fr(toSup, 1)} % en dessous, c'est le niveau à surveiller.`, tone: "neutral" });
+      out.push({ text: `Un support est à ${fr(toSup, 1)}\u00a0% en dessous, c’est le niveau à surveiller.`, tone: "neutral" });
     }
   }
 
@@ -324,12 +324,12 @@ export function edgeSentence(a: Analysis): { text: string; tone: "up" | "down" |
 
   const portee =
     e.base === "directionnelle"
-      ? e.sens === "short" ? "à la vente" : "à l'achat"
+      ? e.sens === "short" ? "à la vente" : "à l’achat"
       : "les deux sens confondus";
 
   if (!e.fiable) {
     return {
-      text: `Seulement ${e.n_trades} trades comparables dans l'historique (${portee}), trop peu pour en tirer une statistique.`,
+      text: `Seulement ${e.n_trades} trades comparables dans l’historique (${portee}), trop peu pour en tirer une statistique.`,
       tone: "warn",
     };
   }
@@ -342,12 +342,12 @@ export function edgeSentence(a: Analysis): { text: string; tone: "up" | "down" |
   // résultat mesuré sur l'ensemble des actifs.
   if (e.pris_en_compte === false) {
     const panel = e.panel
-      ? ` Sur l'ensemble des actifs mesurés (${e.panel.base}), ce plan a rapporté ${e.panel.expectancy_net_r >= 0 ? "+" : "−"}${fr(Math.abs(e.panel.expectancy_net_r), 2)} R par trade.`
+      ? ` Sur l’ensemble des actifs mesurés (${e.panel.base}), ce plan a rapporté ${e.panel.expectancy_net_r >= 0 ? "+" : "−"}${fr(Math.abs(e.panel.expectancy_net_r), 2)} R par trade.`
       : "";
     return {
       text:
-        `Sur cet actif, ${e.n_trades} trades comparables ${portee} : ${exp >= 0 ? "+" : "−"}${fr(Math.abs(exp), 2)} R en moyenne. ` +
-        "C'est trop peu pour conclure, à cette échelle, le passé d'un seul actif ne prédit pas son avenir, et ce chiffre ne pèse pas sur le verdict." +
+        `Sur cet actif, ${e.n_trades} trades comparables ${portee}\u00a0: ${exp >= 0 ? "+" : "−"}${fr(Math.abs(exp), 2)} R en moyenne. ` +
+        "C’est trop peu pour conclure, à cette échelle, le passé d’un seul actif ne prédit pas son avenir, et ce chiffre ne pèse pas sur le verdict." +
         panel,
       tone: "warn",
     };
@@ -360,13 +360,13 @@ export function edgeSentence(a: Analysis): { text: string; tone: "up" | "down" |
         `Sur ${e.n_trades} trades comparables ${portee}, ce plan a perdu ` +
         `${fr(Math.abs(exp), 2)} R en moyenne sur cet actif. ` +
         (bloquant
-          ? "L'écart est trop net pour venir du hasard : le plan est signalé comme à éviter au-dessus."
+          ? "L’écart est trop net pour venir du hasard\u00a0: le plan est signalé comme à éviter au-dessus."
           : "Pas assez net pour conclure, assez pour réduire la taille de position."),
       tone: "down",
     };
   }
   return {
-    text: `Sur ${e.n_trades} trades comparables ${portee}, ce plan a rapporté ${fr(exp, 2)} R en moyenne${e.win_rate != null ? ` (${fr(e.win_rate, 0)} % de réussite)` : ""}.`,
+    text: `Sur ${e.n_trades} trades comparables ${portee}, ce plan a rapporté ${fr(exp, 2)} R en moyenne${e.win_rate != null ? ` (${fr(e.win_rate, 0)}\u00a0% de réussite)` : ""}.`,
     tone: "up",
   };
 }
@@ -376,13 +376,13 @@ export function scenarioSentence(a: Analysis): string | null {
   const s = a.historical_edge?.scenario;
   if (!s || !s.enough) return null;
   const what =
-    s.most_likely === "target" ? "l'objectif est atteint"
+    s.most_likely === "target" ? "l’objectif est atteint"
     : s.most_likely === "stop" ? "le stop est touché"
-    : "la position expire sans toucher ni l'un ni l'autre";
+    : "la position expire sans toucher ni l’un ni l’autre";
   const basis = s.basis === "conditional" && s.regime
     ? `dans un marché ${s.regime === "BULL" ? "haussier" : s.regime === "BEAR" ? "baissier" : "neutre"}`
     : "toutes conditions confondues";
-  return `Le plus probable : ${what} (${Math.round(s.most_likely_pct)} % des cas ${basis}, sur ${s.n_trades} trades).`;
+  return `Le plus probable\u00a0: ${what} (${Math.round(s.most_likely_pct)}\u00a0% des cas ${basis}, sur ${s.n_trades} trades).`;
 }
 
 /* ── helpers ──────────────────────────────────────────────────────────────── */

@@ -98,8 +98,8 @@ export function SymbolReview({
 
               <Text size="caption" className="mt-2">
                 {r.trades} trade{r.trades > 1 ? "s" : ""}
-                {r.win_rate != null ? `, ${fr(r.win_rate, 0)} % de réussite` : ""}
-                {r.return_pct != null ? `, ${fr(r.return_pct, 1)} % du capital engagé` : ""}
+                {r.win_rate != null ? `, ${fr(r.win_rate, 0)}\u00a0% de réussite` : ""}
+                {r.return_pct != null ? `, ${fr(r.return_pct, 1)}\u00a0% du capital engagé` : ""}
                 {r.avg_held_minutes != null ? `, ${duration(r.avg_held_minutes)} en moyenne` : ""}
               </Text>
 

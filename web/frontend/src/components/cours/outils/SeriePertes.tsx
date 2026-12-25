@@ -46,12 +46,12 @@ export function SeriePertes({ capital = 2000 }: { capital?: number }) {
 
   return (
     <div>
-      <Choix label="Comparer 1 % par trade avec" valeur={gros} onChange={(v) => setGros(v)}
-        options={[2, 5, 10].map((r) => ({ v: r, texte: `${r} %` }))} />
+      <Choix label="Comparer 1&nbsp;% par trade avec" valeur={gros} onChange={(v) => setGros(v)}
+        options={[2, 5, 10].map((r) => ({ v: r, texte: `${r}\u00a0%` }))} />
 
       <div ref={ref} className="mt-2 w-full">
         <svg viewBox={`0 0 ${w} ${H}`} width="100%" height={H} role="img" className="block"
-          aria-label={`Courbe du capital après ${k} pertes : ${usd(a1.cap, 0)} à 1 %, ${usd(aG.cap, 0)} à ${gros} %`}>
+          aria-label={`Courbe du capital après ${k} pertes\u00a0: ${usd(a1.cap, 0)} à 1\u00a0%, ${usd(aG.cap, 0)} à ${gros}\u00a0%`}>
           {[0, 0.25, 0.5, 0.75, 1].map((f) => (
             <g key={f}>
               <line x1={g} x2={w - d} y1={Y(capital * f)} y2={Y(capital * f)} stroke="var(--cap-line-chart)" />
@@ -66,9 +66,9 @@ export function SeriePertes({ capital = 2000 }: { capital?: number }) {
           <circle cx={X(k)} cy={Y(petit[k])} r="4.5" fill="var(--cap-ink)" stroke="var(--cap-surface)" strokeWidth="1.5" />
           <circle cx={X(k)} cy={Y(grand[k])} r="4.5" fill="var(--cap-down)" stroke="var(--cap-surface)" strokeWidth="1.5" />
           {k > 0 && <text x={Math.min(X(k) + 8, w - d - 4)} y={Y(petit[k]) - 9} textAnchor={k > 7 ? "end" : "start"} fontSize="12" fontWeight="700" fill="var(--cap-ink)"
-            stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">1 %</text>}
+            stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">1&nbsp;%</text>}
           {k > 0 && <text x={Math.min(X(k) + 8, w - d - 4)} y={Y(grand[k]) + 17} textAnchor={k > 7 ? "end" : "start"} fontSize="12" fontWeight="700" fill="var(--cap-down)"
-            stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">{gros} %</text>}
+            stroke="var(--cap-surface)" strokeWidth="3" paintOrder="stroke">{gros}&nbsp;%</text>}
         </svg>
         <p className="text-center text-[0.84rem]" style={{ color: "var(--cap-ink-3)" }}>Nombre de pertes de suite</p>
       </div>
@@ -76,12 +76,12 @@ export function SeriePertes({ capital = 2000 }: { capital?: number }) {
       <div className="mt-3 grid gap-x-8 sm:grid-cols-2">
         <Lignes>
           <Ligne label={`Pertes de suite`} valeur={`${k} sur 10`} />
-          <Ligne label="Capital, à 1 % par trade" valeur={k ? `${usd(a1.cap, 0)} (−${pct(a1.baisse, 1)})` : usd(a1.cap, 0)} />
-          <Ligne label={`Capital, à ${gros} % par trade`} valeur={k ? `${usd(aG.cap, 0)} (−${pct(aG.baisse, 1)})` : usd(aG.cap, 0)} couleur={k ? "var(--cap-down)" : undefined} />
+          <Ligne label="Capital, à 1&nbsp;% par trade" valeur={k ? `${usd(a1.cap, 0)} (−${pct(a1.baisse, 1)})` : usd(a1.cap, 0)} />
+          <Ligne label={`Capital, à ${gros}\u00a0% par trade`} valeur={k ? `${usd(aG.cap, 0)} (−${pct(aG.baisse, 1)})` : usd(aG.cap, 0)} couleur={k ? "var(--cap-down)" : undefined} />
         </Lignes>
         <Lignes>
-          <Ligne label={`Pour revenir à ${usd(capital, 0)}, à 1 %`} valeur={k ? `+ ${pct(a1.retour, 1)}` : "rien"} />
-          <Ligne label={`Pour revenir à ${usd(capital, 0)}, à ${gros} %`} fort valeur={k ? `+ ${pct(aG.retour, 1)}` : "rien"} couleur={k ? "var(--cap-down)" : undefined} />
+          <Ligne label={`Pour revenir à ${usd(capital, 0)}, à 1\u00a0%`} valeur={k ? `+ ${pct(a1.retour, 1)}` : "rien"} />
+          <Ligne label={`Pour revenir à ${usd(capital, 0)}, à ${gros}\u00a0%`} fort valeur={k ? `+ ${pct(aG.retour, 1)}` : "rien"} couleur={k ? "var(--cap-down)" : undefined} />
         </Lignes>
       </div>
 
@@ -89,8 +89,8 @@ export function SeriePertes({ capital = 2000 }: { capital?: number }) {
         {k === 0
           ? `Le compte part de ${usd(capital, 0)}. Chaque perte retire un pourcentage du capital du moment. Faites perdre le compte, une fois, puis dix.`
           : k < 10
-            ? `Après ${k} perte${k > 1 ? "s" : ""}, le compte à 1 % a perdu ${pct(a1.baisse, 1)}. À ${gros} %, ${pct(aG.baisse, 1)}.`
-            : `Dix pertes à 1 % : environ ${pct(a1.baisse, 0)} du compte, et ${pct(a1.retour, 1)} de gain suffisent pour revenir. Dix pertes à ${gros} % : ${pct(aG.baisse, 0)} du compte, et il faudrait ensuite gagner ${pct(aG.retour, 0)} pour revenir à ${usd(capital, 0)}. Plus la chute est profonde, plus la remontée est longue.`}
+            ? `Après ${k} perte${k > 1 ? "s" : ""}, le compte à 1\u00a0% a perdu ${pct(a1.baisse, 1)}. À ${gros} %, ${pct(aG.baisse, 1)}.`
+            : `Dix pertes à 1\u00a0%\u00a0: environ ${pct(a1.baisse, 0)} du compte, et ${pct(a1.retour, 1)} de gain suffisent pour revenir. Dix pertes à ${gros}\u00a0%\u00a0: ${pct(aG.baisse, 0)} du compte, et il faudrait ensuite gagner ${pct(aG.retour, 0)} pour revenir à ${usd(capital, 0)}. Plus la chute est profonde, plus la remontée est longue.`}
       </Verdict>
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">

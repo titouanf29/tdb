@@ -76,7 +76,7 @@ export default function ContentFactoryPage() {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Supprimer ce contenu ?")) return;
+    if (!confirm("Supprimer ce contenu\u00a0?")) return;
     setDeletingId(id);
     try {
       await contentFactoryAPI.deletePiece(id);

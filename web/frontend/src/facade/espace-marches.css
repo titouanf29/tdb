@@ -125,7 +125,7 @@
 .m-bouge{container-type:inline-size}
 .m-etat .tete-bloc small{white-space:nowrap}
 .tete-bloc .b-quand{flex:none;white-space:nowrap}
-.p-bouge b small{font-weight:500;font-size:15px;color:var(--gris)}
+.p-bouge b small{flex:none;font-weight:500;font-size:15px;color:var(--gris)}
 .m-seances{margin:8px 0 0;padding:0;list-style:none}
 .m-seances li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-top:1px solid #ECE7DB}
 .m-seances li:first-child{border-top:0}

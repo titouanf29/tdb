@@ -61,17 +61,17 @@ export function BougieMinuteParMinute() {
   const fini = m >= 60;
 
   let phrase: string;
-  if (m === 0) phrase = "Minute 0 : la bougie s’ouvre à 4 000 $. Pour l’instant, ce n’est qu’un trait.";
-  else if (fini) phrase = `L’heure est finie : la bougie se fige. Ouverture 4 000 $, plus haut ${fmt(h, 0)} $, plus bas ${fmt(l, 0)} $, clôture ${fmt(c, 0)} $. Une bougie verte avec deux mèches : les deux camps ont attaqué, les acheteurs ont fini devant.`;
-  else if (m <= 15) phrase = `Le prix monte : la bougie est verte, et son plus haut grimpe avec lui (${fmt(h, 0)} $).`;
-  else if (c >= OUV) phrase = `Le prix redescend depuis ${fmt(h, 0)} $. Le plus haut reste marqué : l’écart entre le haut du corps et ce plus haut devient la mèche haute.`;
-  else if (m <= 40) phrase = "Le prix passe sous l’ouverture : la bougie devient rouge. Si l’heure finissait maintenant, les vendeurs auraient gagné.";
-  else phrase = `Les acheteurs reviennent depuis ${fmt(l, 0)} $. Le plus bas reste marqué : il laissera une mèche basse, quoi qu’il arrive.`;
+  if (m === 0) phrase = "Minute 0\u00a0: la bougie s’ouvre à 4\u00a0000 $. Pour l’instant, ce n’est qu’un trait.";
+  else if (fini) phrase = `L’heure est finie\u00a0: la bougie se fige. Ouverture 4\u00a0000 $, plus haut ${fmt(h, 0)} $, plus bas ${fmt(l, 0)} $, clôture ${fmt(c, 0)} $. Une bougie verte avec deux mèches\u00a0: les deux camps ont attaqué, les acheteurs ont fini devant.`;
+  else if (m <= 15) phrase = `Le prix monte\u00a0: la bougie est verte, et son plus haut grimpe avec lui (${fmt(h, 0)} $).`;
+  else if (c >= OUV) phrase = `Le prix redescend depuis ${fmt(h, 0)} $. Le plus haut reste marqué\u00a0: l’écart entre le haut du corps et ce plus haut devient la mèche haute.`;
+  else if (m <= 40) phrase = "Le prix passe sous l’ouverture\u00a0: la bougie devient rouge. Si l’heure finissait maintenant, les vendeurs auraient gagné.";
+  else phrase = `Les acheteurs reviennent depuis ${fmt(l, 0)} $. Le plus bas reste marqué\u00a0: il laissera une mèche basse, quoi qu’il arrive.`;
 
   return (
     <div>
       <div ref={ref}>
-        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label={`Minute ${m} sur 60 : prix ${fmt(c, 0)} dollars`}>
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label={`Minute ${m} sur 60\u00a0: prix ${fmt(c, 0)} dollars`}>
           <line x1={x(0)} x2={xC + 30} y1={y(OUV)} y2={y(OUV)} stroke="var(--cap-line-strong)" strokeDasharray="3 3" />
           <text x={xC - 26} y={y(OUV) + 15} textAnchor="end" fontSize="11.5" fill="var(--cap-ink-3)">ouverture 4 000</text>
           {m > 0 && <>

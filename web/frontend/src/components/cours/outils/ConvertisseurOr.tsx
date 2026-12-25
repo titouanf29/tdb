@@ -63,11 +63,11 @@ export function ConvertisseurOr() {
         <Chiffre label="Valeur de la position" valeur={dollars(valeur)} note={`${t.onces} × 4 000 $`} />
         <Chiffre label="Marge au levier 20" valeur={dollars(marge)} note="5 % de la valeur" />
         <Chiffre label={`Pour ${dollars(mouvement)} de mouvement`} valeur={dollars(montant)} couleur="var(--cap-amber-ink)" />
-        <Chiffre label="Sur un compte de 2 000 $" valeur={`${nb(part, part < 10 ? 1 : 0)} %`} couleur={part >= 10 ? "var(--cap-down)" : undefined} />
+        <Chiffre label="Sur un compte de 2 000 $" valeur={`${nb(part, part < 10 ? 1 : 0)}\u00a0%`} couleur={part >= 10 ? "var(--cap-down)" : undefined} />
       </div>
       <Verdict couleur={part >= 10 ? "var(--cap-down)" : "var(--cap-line-strong)"}>
         Avec <b>{t.nom}</b>, chaque dollar de mouvement vaut <b>{dollars(t.onces)}</b>. {mouvement} $ de mouvement, c’est donc <b>{dollars(montant)}</b>, gagnés ou perdus.{" "}
-        {part >= 100 ? "Plus que tout le compte de 2 000 $ : il serait vidé, et au-delà." : part >= 10 ? "Plus d’un dixième du compte, sur un seul mouvement : bien trop pour un débutant." : marge >= COMPTE ? "Le mouvement reste petit, mais la marge demandée est déjà celle de tout le compte." : "Une perte que le compte encaisse sans danger."}
+        {part >= 100 ? "Plus que tout le compte de 2 000 $\u00a0: il serait vidé, et au-delà." : part >= 10 ? "Plus d’un dixième du compte, sur un seul mouvement\u00a0: bien trop pour un débutant." : marge >= COMPTE ? "Le mouvement reste petit, mais la marge demandée est déjà celle de tout le compte." : "Une perte que le compte encaisse sans danger."}
       </Verdict>
     </div>
   );

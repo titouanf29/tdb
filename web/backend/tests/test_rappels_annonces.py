@@ -124,3 +124,20 @@ def test_apres_trente_rappels_ce_sont_les_derniers_qui_restent():
     demander(h, *[f"macro:{i}" for i in range(40)])
     garde = client.get("/api/espace", headers=h).json()["reglages"]["rappels"]
     assert len(garde) == 30 and garde[-1] == "macro:39"
+
+
+def test_l_agenda_dit_jusqu_ou_il_va(monkeypatch):
+    """Les statistiques sont publiées du dimanche au samedi : le vendredi, une liste vide n'est pas « rien de prévu »."""
+    from api.services.macro import calendrier
+
+    async def dernier(quand):
+        async def lire(requete, params=()):
+            return [{"dernier": quand}]
+        monkeypatch.setattr(calendrier, "execute_query", lire)
+        return await calendrier.statistiques_jusqu_au()
+
+    # Le vendredi 25 à 8 h, à New York ; le dimanche 20 à 19 h 30 ; un samedi ; et un site qui n'a encore rien lu.
+    assert lancer(dernier("2026-12-25T13:00:00+00:00")) == "2026-12-26"
+    assert lancer(dernier("2026-12-21T00:30:00+00:00")) == "2026-12-26"
+    assert lancer(dernier("2026-12-26T15:00:00+00:00")) == "2026-12-26"
+    assert lancer(dernier(None)) is None

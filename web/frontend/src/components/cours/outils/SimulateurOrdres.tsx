@@ -58,9 +58,9 @@ function simuler(type: TypeOrdre, niveau: number, slD: number, tpD: number, nom:
 
   if (type === "marche") {
     entree = { i: 0, p: entreeVisee };
-    ev.push({ i: 0, texte: `Ordre au marché : acheté tout de suite à ${prix(entreeVisee)}, l’ask. Le prix affiché était ${prix(ch[0])} : ce pip d’écart, c’est le spread (leçon « Le spread »).` });
+    ev.push({ i: 0, texte: `Ordre au marché\u00a0: acheté tout de suite à ${prix(entreeVisee)}, l’ask. Le prix affiché était ${prix(ch[0])}\u00a0: ce pip d’écart, c’est le spread (leçon «\u00a0Le spread\u00a0»).` });
   } else {
-    ev.push({ i: 0, texte: `Ordre placé : ${nomOrdre} à ${prix(niveau)}. Il attend : c’est un ordre en attente (pending order).` });
+    ev.push({ i: 0, texte: `Ordre placé\u00a0: ${nomOrdre} à ${prix(niveau)}. Il attend\u00a0: c’est un ordre en attente (pending order).` });
   }
   for (let i = 1; i < N; i++) {
     const cur = ch[i];
@@ -70,14 +70,14 @@ function simuler(type: TypeOrdre, niveau: number, slD: number, tpD: number, nom:
         const p = saut ? cur : niveau;
         entree = { i, p };
         ev.push({ i, couleur: "var(--cap-ink)", texte: p === niveau
-          ? `Buy limit exécuté à ${prix(p)} : le prix est descendu jusqu’à votre prix.`
-          : `Buy limit exécuté à ${prix(p)}, ${nb(niveau - p)} pips sous votre prix : le prix a sauté par-dessus, et un ordre limite passe à votre prix ou mieux.` });
+          ? `Buy limit exécuté à ${prix(p)}\u00a0: le prix est descendu jusqu’à votre prix.`
+          : `Buy limit exécuté à ${prix(p)}, ${nb(niveau - p)} pips sous votre prix\u00a0: le prix a sauté par-dessus, et un ordre limite passe à votre prix ou mieux.` });
       } else if (type === "stop" && cur >= niveau) {
         const p = saut ? cur : niveau;
         entree = { i, p };
         ev.push({ i, couleur: "var(--cap-ink)", texte: p === niveau
-          ? `Buy stop déclenché : le prix a touché ${prix(niveau)}, l’ordre part au marché et achète à ${prix(p)}.`
-          : `Buy stop déclenché à ${prix(niveau)}, mais le prix est passé d’un coup : l’ordre part au marché et achète à ${prix(p)}, ${nb(p - niveau)} pips plus haut. C’est le slippage.` });
+          ? `Buy stop déclenché\u00a0: le prix a touché ${prix(niveau)}, l’ordre part au marché et achète à ${prix(p)}.`
+          : `Buy stop déclenché à ${prix(niveau)}, mais le prix est passé d’un coup\u00a0: l’ordre part au marché et achète à ${prix(p)}, ${nb(p - niveau)} pips plus haut. C’est le slippage.` });
       }
       continue;
     }
@@ -85,13 +85,13 @@ function simuler(type: TypeOrdre, niveau: number, slD: number, tpD: number, nom:
     if (cur <= sl) {
       const p = saut ? cur : sl;
       sortie = { i, p, quoi: "sl" };
-      ev.push({ i, couleur: "var(--cap-down)", texte: `Stop loss touché à ${prix(sl)} : votre sell stop vend${p !== sl ? ` au marché, à ${prix(p)} (slippage)` : ""}. Perte de ${nb(entree.p - p)} pips. Le take profit est annulé.` });
+      ev.push({ i, couleur: "var(--cap-down)", texte: `Stop loss touché à ${prix(sl)}\u00a0: votre sell stop vend${p !== sl ? ` au marché, à ${prix(p)} (slippage)` : ""}. Perte de ${nb(entree.p - p)} pips. Le take profit est annulé.` });
       break;
     }
     if (cur >= tp) {
       const p = saut ? cur : tp;
       sortie = { i, p, quoi: "tp" };
-      ev.push({ i, couleur: "var(--cap-up)", texte: `Take profit atteint à ${prix(tp)} : votre sell limit vend. Gain de ${nb(p - entree.p)} pips. Le stop loss est annulé.` });
+      ev.push({ i, couleur: "var(--cap-up)", texte: `Take profit atteint à ${prix(tp)}\u00a0: votre sell limit vend. Gain de ${nb(p - entree.p)} pips. Le stop loss est annulé.` });
       break;
     }
   }
@@ -141,7 +141,7 @@ export function SimulateurOrdres() {
           <Curseur label={type === "limit" ? "Buy limit" : "Buy stop"} min={5} max={40} step={1} valeur={ecart} onChange={setEcart}
             affiche={`${prix(niveau)}, ${nb(ecart)} pips ${type === "limit" ? "dessous" : "dessus"}`} />
         ) : (
-          <p className="self-center text-[0.95rem]" style={{ color: "var(--cap-ink-2)" }}>Au marché : pas de prix à choisir, l’achat passe tout de suite.</p>
+          <p className="self-center text-[0.95rem]" style={{ color: "var(--cap-ink-2)" }}>Au marché&nbsp;: pas de prix à choisir, l’achat passe tout de suite.</p>
         )}
         <Curseur label="Stop loss" min={10} max={40} step={1} valeur={slD} onChange={setSlD} affiche={`${nb(slD)} pips sous l’entrée`} />
         <Curseur label="Take profit" min={10} max={60} step={1} valeur={tpD} onChange={setTpD} affiche={`${nb(tpD)} pips au-dessus`} />
@@ -153,7 +153,7 @@ export function SimulateurOrdres() {
 
       <div ref={ref} className="mt-4 w-full">
         <svg viewBox={`0 0 ${w} ${H}`} width="100%" height={H} role="img" className="block"
-          aria-label={`Le prix de l’euro-dollar sur le trajet « ${TRAJETS[nom].t} », avec votre ordre, votre stop loss et votre take profit`}>
+          aria-label={`Le prix de l’euro-dollar sur le trajet «\u00a0${TRAJETS[nom].t}\u00a0», avec votre ordre, votre stop loss et votre take profit`}>
           {lignes.map((l, j) => (
             <g key={j} opacity={ferme && j > 0 ? 0.45 : 1}>
               <line x1={G} x2={w - D} y1={y(l.p)} y2={y(l.p)} stroke={l.c} strokeWidth={1.5} strokeDasharray="6 4" />
@@ -201,12 +201,12 @@ export function SimulateurOrdres() {
             <li className="flex gap-3 text-[0.97rem] leading-snug" style={{ color: "var(--cap-ink)" }}>
               <span className="w-14 flex-none tabular-nums" style={{ color: "var(--cap-ink-3)" }}>fin</span>
               <span>{!sim.entree
-                ? `Le prix n’est jamais ${type === "limit" ? "descendu" : "monté"} à ${prix(sim.entreeVisee)} : l’ordre n’est pas passé. Il attend toujours, et vous n’avez rien gagné ni perdu.`
-                : `La position est toujours ouverte : ${signe(resultat ?? 0)} pips pour l’instant. Le stop loss et le take profit attendent.`}</span>
+                ? `Le prix n’est jamais ${type === "limit" ? "descendu" : "monté"} à ${prix(sim.entreeVisee)}\u00a0: l’ordre n’est pas passé. Il attend toujours, et vous n’avez rien gagné ni perdu.`
+                : `La position est toujours ouverte\u00a0: ${signe(resultat ?? 0)} pips pour l’instant. Le stop loss et le take profit attendent.`}</span>
             </li>
           )}
         </ol>
-        {k === 0 && <p className="mt-2 text-[0.92rem]" style={{ color: "var(--cap-ink-3)" }}>Lancez le prix, puis changez de trajet ou d’ordre et comparez. {dollars(1)} par pip : c’est la valeur d’un pip avec 0,10 lot (leçon « Le pip et le lot »).</p>}
+        {k === 0 && <p className="mt-2 text-[0.92rem]" style={{ color: "var(--cap-ink-3)" }}>Lancez le prix, puis changez de trajet ou d’ordre et comparez. {dollars(1)} par pip&nbsp;: c’est la valeur d’un pip avec 0,10 lot (leçon «&nbsp;Le pip et le lot&nbsp;»).</p>}
       </div>
     </div>
   );

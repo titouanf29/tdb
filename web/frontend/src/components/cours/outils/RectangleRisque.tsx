@@ -37,21 +37,21 @@ export function RectangleRisque({ risque = 20 }: { risque?: number }) {
             Stop, en pips
           </span>
           <div className="relative h-[220px] border-b border-l sm:h-[260px]" style={{ borderColor: "var(--cap-line-strong)" }}
-            role="img" aria-label={`Rectangle du risque : ${stop} pips de haut, ${lots(taille)} de large, ${usd(perte)} de risque`}>
+            role="img" aria-label={`Rectangle du risque\u00a0: ${stop} pips de haut, ${lots(taille)} de large, ${usd(perte)} de risque`}>
             {/* Le rectangle de référence : 20 pips, 0,10 lot, 20 $ */}
             <div className="absolute bottom-0 left-0 border border-dashed" style={{ height: `${refH}%`, width: `${refW}%`, borderColor: "var(--cap-ink-3)" }} />
             <div className="absolute bottom-0 left-0 flex items-start justify-end overflow-visible"
               style={{
                 height: `${hPct}%`, width: `${wPct}%`, transition,
-                backgroundColor: trop ? "color-mix(in srgb, var(--cap-down) 22%, transparent)" : "color-mix(in srgb, var(--cap-ocean) 20%, transparent)",
-                boxShadow: `inset 0 0 0 2px ${trop ? "var(--cap-down)" : "var(--cap-ocean)"}`,
+                backgroundColor: trop ? "color-mix(in srgb, var(--cap-down) 22%, transparent)" : "color-mix(in srgb, var(--cap-bleu) 20%, transparent)",
+                boxShadow: `inset 0 0 0 2px ${trop ? "var(--cap-down)" : "var(--cap-bleu)"}`,
               }} />
             <p className="absolute right-2 top-2 text-right text-[0.95rem] font-semibold tabular-nums" aria-live="polite"
               style={{ color: trop ? "var(--cap-down)" : "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>
-              Aire : {usd(perte)}
+              Aire&nbsp;: {usd(perte)}
             </p>
             <p className="absolute bottom-1 text-[0.75rem]" style={{ left: `calc(${refW}% + 4px)`, color: "var(--cap-ink-3)" }}>
-              pointillés : 20 pips × 0,10 lot
+              pointillés&nbsp;: 20 pips × 0,10 lot
             </p>
           </div>
           <span />
@@ -71,11 +71,11 @@ export function RectangleRisque({ risque = 20 }: { risque?: number }) {
           <Verdict ton={trop ? "mal" : "neutre"}>
             {mode === "risque"
               ? perte < risque - 0.001
-                ? `Le stop à ${stop} pips donne une taille de ${lots(taille)} une fois arrondie vers le bas : le risque tombe à ${usd(perte)}, un peu sous ${usd(risque)}. Il ne le dépasse jamais.`
-                : `Stop plus loin, rectangle plus fin ; stop plus près, rectangle plus large. L’aire, votre risque, reste à ${usd(risque)}.`
+                ? `Le stop à ${stop} pips donne une taille de ${lots(taille)} une fois arrondie vers le bas\u00a0: le risque tombe à ${usd(perte)}, un peu sous ${usd(risque)}. Il ne le dépasse jamais.`
+                : `Stop plus loin, rectangle plus fin\u00a0; stop plus près, rectangle plus large. L’aire, votre risque, reste à ${usd(risque)}.`
               : trop
                 ? `À taille fixe, un stop de ${stop} pips fait grimper le risque à ${usd(perte)}, ${(perte / risque).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} fois ce que vous aviez prévu.`
-                : `À taille fixe, ce stop risque ${usd(perte)}. Ça ne tombe juste que pour un stop de 20 pips : c’est le hasard, pas une méthode.`}
+                : `À taille fixe, ce stop risque ${usd(perte)}. Ça ne tombe juste que pour un stop de 20 pips\u00a0: c’est le hasard, pas une méthode.`}
           </Verdict>
         </div>
       </div>

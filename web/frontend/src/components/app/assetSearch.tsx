@@ -141,7 +141,7 @@ export function ListeSuggestions({
               href={`/espace/equipe/nouveau/${encodeURIComponent(requete.trim())}`}
               className="cap-lien mt-1 flex min-h-[44px] items-center"
             >
-              Demander l&apos;ajout de « {requete.trim()} »
+              Demander l&apos;ajout de «&nbsp;{requete.trim()}&nbsp;»
             </Lien>
           )}
         </div>

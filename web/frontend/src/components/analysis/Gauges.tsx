@@ -78,7 +78,7 @@ export function FactorBars({ directions }: { directions: Record<string, number> 
         );
       })}
       <Text size="caption" className="pt-1">
-        À gauche du repère : baissier. À droite : haussier. Plus la barre est
+        À gauche du repère&nbsp;: baissier. À droite&nbsp;: haussier. Plus la barre est
         longue, plus la famille est franche.
       </Text>
     </div>
@@ -166,8 +166,8 @@ export function LevelScale({
 
       <Text size="caption" className="mt-4">
         {toRes < toSup
-          ? `La résistance est plus proche : ${fr(Math.max(0, toRes), 1)} % au-dessus, contre ${fr(Math.max(0, toSup), 1)} % jusqu’au support.`
-          : `Le support est plus proche : ${fr(Math.max(0, toSup), 1)} % en dessous, contre ${fr(Math.max(0, toRes), 1)} % jusqu’à la résistance.`}
+          ? `La résistance est plus proche\u00a0: ${fr(Math.max(0, toRes), 1)}\u00a0% au-dessus, contre ${fr(Math.max(0, toSup), 1)}\u00a0% jusqu’au support.`
+          : `Le support est plus proche\u00a0: ${fr(Math.max(0, toSup), 1)}\u00a0% en dessous, contre ${fr(Math.max(0, toRes), 1)}\u00a0% jusqu’à la résistance.`}
       </Text>
     </div>
   );

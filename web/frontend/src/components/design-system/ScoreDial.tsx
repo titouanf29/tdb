@@ -9,7 +9,7 @@ export function ScoreDial({ score, size = 132, label = "sur 100", className }: {
 }) {
   const part = Math.max(0, Math.min(100, score));
   return (
-    <div className={cn("relative", className)} style={{ width: size, height: size }} role="img" aria-label={`Note : ${score} sur 100`}>
+    <div className={cn("relative", className)} style={{ width: size, height: size }} role="img" aria-label={`Note\u00a0: ${score} sur 100`}>
       <svg viewBox="0 0 128 128" className="h-full w-full" fill="none" strokeWidth={11} strokeLinecap="round" aria-hidden>
         <path d="M25.800 102.200A54 54 0 1 1 102.200 102.200" pathLength={100} stroke="var(--cap-surface-3)" />
         {part > 0 && <path d="M25.800 102.200A54 54 0 1 1 102.200 102.200" pathLength={100} strokeDasharray={`${part} 200`} stroke="var(--petrole-3)" />}

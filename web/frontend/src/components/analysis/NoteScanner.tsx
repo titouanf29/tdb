@@ -56,7 +56,7 @@ export function NoteScanner({
     >
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <Text size="small" tone="ink" as="span">
-          Note de la recherche : <span className="cap-num">{item.score}</span> / 100
+          Note de la recherche&nbsp;: <span className="cap-num">{item.score}</span> / 100
         </Text>
         <span className="text-[0.9375rem]" style={{ color: couleur }}>
           {item.setup}
@@ -99,14 +99,14 @@ export function NoteScanner({
 
           <Text size="caption" className="mt-2.5">
             {plan.rapport != null && (
-              <>Gain visé pour 1 risqué : {plan.rapport.toLocaleString("fr-FR")}. </>
+              <>Gain visé pour 1 risqué&nbsp;: {plan.rapport.toLocaleString("fr-FR")}. </>
             )}
             {plan.verdict} {plan.commentaire}
           </Text>
         </>
       ) : (
         <Text size="caption" className="mt-3">
-          Pas de plan calculable sur cet actif : la structure de
+          Pas de plan calculable sur cet actif&nbsp;: la structure de
           prix ne donne pas de support et de résistance exploitables sur la période.
         </Text>
       )}

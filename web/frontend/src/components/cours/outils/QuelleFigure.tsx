@@ -33,10 +33,10 @@ export function QuelleFigure({ questions }: { questions: QuestionFigure[] }) {
           </p>
           <p className="mt-1">
             {score === questions.length
-              ? "Toutes reconnues. Gardez en tête qu’une figure reconnue n’est encore qu’une hypothèse : c’est la cassure qui la confirme."
+              ? "Toutes reconnues. Gardez en tête qu’une figure reconnue n’est encore qu’une hypothèse\u00a0: c’est la cassure qui la confirme."
               : score >= questions.length - 2
-                ? "Presque tout. Revoyez celles qui vous ont échappé : regardez d’abord le nombre de sommets (ou de creux), puis leur hauteur."
-                : "Ce n’est pas encore automatique, et c’est normal. Reprenez les scènes de la leçon, puis réessayez : l’œil s’entraîne vite."}
+                ? "Presque tout. Revoyez celles qui vous ont échappé\u00a0: regardez d’abord le nombre de sommets (ou de creux), puis leur hauteur."
+                : "Ce n’est pas encore automatique, et c’est normal. Reprenez les scènes de la leçon, puis réessayez\u00a0: l’œil s’entraîne vite."}
           </p>
         </ResultatTenir>
         <div className="mt-3">
@@ -59,8 +59,8 @@ export function QuelleFigure({ questions }: { questions: QuestionFigure[] }) {
       <p className="mb-2 text-[0.95rem] italic" style={{ fontFamily: "var(--cap-font-display)", color: "var(--cap-amber-ink)" }}>
         Graphique {k + 1} sur {questions.length}
       </p>
-      <GraphiqueEcole key={k} {...cfg} sansSurvol ariaLabel={`Graphique ${k + 1} : quelle figure ?`} />
-      <div role="group" aria-label="Quelle figure voyez-vous ?" className="mt-3 grid gap-2 sm:grid-cols-3">
+      <GraphiqueEcole key={k} {...cfg} sansSurvol ariaLabel={`Graphique ${k + 1}\u00a0: quelle figure\u00a0?`} />
+      <div role="group" aria-label="Quelle figure voyez-vous&nbsp;?" className="mt-3 grid gap-2 sm:grid-cols-3">
         {q.options.map((o, j) => (
           <ChoixTenir key={j} disabled={repondu}
             etat={!repondu ? "neutre" : j === q.correct ? "juste" : j === c ? "faux" : "neutre"}
@@ -73,7 +73,7 @@ export function QuelleFigure({ questions }: { questions: QuestionFigure[] }) {
         <ResultatTenir className="min-w-0 flex-1">
           {repondu ? (
             <>
-              <b style={{ color: juste ? "var(--cap-up)" : "var(--cap-down)" }}>{juste ? "Juste." : `Non : c’est ${q.options[q.correct].toLowerCase()}.`}</b>{" "}
+              <b style={{ color: juste ? "var(--cap-up)" : "var(--cap-down)" }}>{juste ? "Juste." : `Non\u00a0: c’est ${q.options[q.correct].toLowerCase()}.`}</b>{" "}
               <span dangerouslySetInnerHTML={{ __html: q.explication }} />
             </>
           ) : "Regardez le dessin du prix, puis choisissez son nom."}

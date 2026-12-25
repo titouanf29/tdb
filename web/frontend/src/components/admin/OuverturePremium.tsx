@@ -36,9 +36,9 @@ export function OuverturePremium() {
       title="Ouverture du Premium"
       hint={
         !etat ? "Lecture de l’état…"
-          : etat.ouverte ? "Ouvert : la vente est active, au public."
-            : etat.mode_test ? "Mode test Stripe : seuls les administrateurs peuvent essayer le paiement (page Premium)."
-              : "Fermé : tous les comptes ont l’accès complet gratuitement. La vente s’ouvre quand toute la liste est verte."
+          : etat.ouverte ? "Ouvert\u00a0: la vente est active, au public."
+            : etat.mode_test ? "Mode test Stripe\u00a0: seuls les administrateurs peuvent essayer le paiement (page Premium)."
+              : "Fermé\u00a0: tous les comptes ont l’accès complet gratuitement. La vente s’ouvre quand toute la liste est verte."
       }
       aside={
         <button type="button" onClick={lire} disabled={charge}
@@ -76,13 +76,13 @@ export function OuverturePremium() {
           {etat.stripe && (
             <Text size="caption" className="mt-3">
               {etat.stripe.joignable
-                ? `Stripe répond : prix ${((etat.stripe.montant_centimes ?? 0) / 100).toLocaleString("fr-FR")} ${(etat.stripe.devise ?? "").toUpperCase()} par ${etat.stripe.intervalle === "month" ? "mois" : etat.stripe.intervalle}${etat.stripe.actif ? "" : " (inactif)"}.`
-                : `Stripe ne répond pas : ${etat.stripe.erreur}`}
+                ? `Stripe répond\u00a0: prix ${((etat.stripe.montant_centimes ?? 0) / 100).toLocaleString("fr-FR")} ${(etat.stripe.devise ?? "").toUpperCase()} par ${etat.stripe.intervalle === "month" ? "mois" : etat.stripe.intervalle}${etat.stripe.actif ? "" : " (inactif)"}.`
+                : `Stripe ne répond pas\u00a0: ${etat.stripe.erreur}`}
             </Text>
           )}
 
           <div className="mt-4 rounded-[18px] p-3.5" style={{ backgroundColor: "var(--cap-surface-2)" }}>
-            <Text size="caption" as="p">Webhook à déclarer dans Stripe (Développeurs → Webhooks) :</Text>
+            <Text size="caption" as="p">Webhook à déclarer dans Stripe (Développeurs → Webhooks)&nbsp;:</Text>
             <div className="mt-1.5 flex items-center gap-2">
               <code className="min-w-0 flex-1 truncate text-[0.9375rem]" style={{ color: "var(--cap-ink)" }}>{etat.webhook_url}</code>
               <button type="button" aria-label="Copier l’adresse du webhook"
@@ -91,7 +91,7 @@ export function OuverturePremium() {
                 {copie ? <Check className="h-5 w-5" style={{ color: "var(--cap-up)" }} /> : <Copy className="h-5 w-5" style={{ color: "var(--cap-ink-3)" }} />}
               </button>
             </div>
-            <Text size="caption" className="mt-1.5">Événements : {etat.evenements_webhook.join(", ")}.</Text>
+            <Text size="caption" className="mt-1.5">Événements&nbsp;: {etat.evenements_webhook.join(", ")}.</Text>
           </div>
         </>
       )}

@@ -57,13 +57,13 @@ function Confirmer() {
     e.preventDefault();
     setErreur(""); setMessage("");
     const adresse = email.trim();
-    if (!adresse) { setErreur("Indiquez l'adresse e-mail de votre compte."); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(adresse)) { setErreur("Cette adresse e-mail n'est pas valide (exemple : vous@exemple.com)."); return; }
+    if (!adresse) { setErreur("Indiquez l’adresse e-mail de votre compte."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(adresse)) { setErreur("Cette adresse e-mail n’est pas valide (exemple\u00a0: vous@exemple.com)."); return; }
     setEnvoi(true);
     try {
       setMessage((await verificationAPI.renvoyer(adresse)).message);
     } catch (err) {
-      setErreur(err instanceof Error ? err.message : "La demande n'a pas pu partir. Réessayez.");
+      setErreur(err instanceof Error ? err.message : "La demande n’a pas pu partir. Réessayez.");
     } finally {
       setEnvoi(false);
     }

@@ -30,7 +30,7 @@ const VERDICT: Record<string, string> = {
 };
 
 function description(a: AnalysePublique): string {
-  return `${a.name} aujourd’hui : cours ${a.price} (${pourcent(a.change)}), score ${a.score} sur 100, `
+  return `${a.name} aujourd’hui\u00a0: cours ${a.price} (${pourcent(a.change)}), score ${a.score} sur 100, `
     + `${VERDICT[a.direction]}. Tendance, élan, volumes, support et résistance, expliqués simplement.`;
 }
 
@@ -40,20 +40,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (a === null) return { title: "Actif introuvable", robots: { index: false } };
   if (a === "indisponible") return { title: "Analyse du jour", robots: { index: false } };
   return {
-    title: `${a.name} : l’analyse du jour`,
+    title: `${a.name}\u00a0: l’analyse du jour`,
     description: description(a),
     alternates: { canonical: `/actif/${slug}` },
-    openGraph: { type: "article", title: `${a.name} : l’analyse du jour`, description: description(a), url: `/actif/${slug}`, locale: "fr_FR", siteName: "CaptenTDB" },
-    twitter: { card: "summary_large_image", title: `${a.name} : l’analyse du jour`, description: description(a) },
+    openGraph: { type: "article", title: `${a.name}\u00a0: l’analyse du jour`, description: description(a), url: `/actif/${slug}`, locale: "fr_FR", siteName: "CaptenTDB" },
+    twitter: { card: "summary_large_image", title: `${a.name}\u00a0: l’analyse du jour`, description: description(a) },
   };
 }
 
 /** Ce que dit le RSI, en une phrase. */
 function lectureRsi(rsi: number | null): string | undefined {
   if (rsi == null) return undefined;
-  if (rsi >= 70) return "Au-dessus de 70 : les hausses ont nettement dominé, le mouvement est tendu.";
-  if (rsi <= 30) return "Sous 30 : les baisses ont nettement dominé, le mouvement est tendu.";
-  return "Entre 30 et 70 : ni excès d’achat, ni excès de vente.";
+  if (rsi >= 70) return "Au-dessus de 70\u00a0: les hausses ont nettement dominé, le mouvement est tendu.";
+  if (rsi <= 30) return "Sous 30\u00a0: les baisses ont nettement dominé, le mouvement est tendu.";
+  return "Entre 30 et 70\u00a0: ni excès d’achat, ni excès de vente.";
 }
 
 function Chiffre({ titre, valeur, lecon, detail }: Readonly<{ titre: string; valeur: string; lecon?: { n: number; titre: string }; detail?: string }>) {
@@ -117,7 +117,7 @@ export default async function Page({ params }: Props) {
   const donnees = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: `${a.name} : l’analyse du jour`,
+    name: `${a.name}\u00a0: l’analyse du jour`,
     description: description(a),
     url: `${SITE}/actif/${slug}`,
     inLanguage: "fr",

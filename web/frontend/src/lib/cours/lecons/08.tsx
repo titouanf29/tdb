@@ -7,8 +7,8 @@ const cours = serie([[0, 4000], [25, 4010], [35, 3975], [45, 3990], [75, 4180], 
 // Un marché sans tendance, entre 3 960 et 4 045 $.
 const plat = serie([[0, 4000], [12, 4040], [24, 3965], [36, 4035], [48, 3960], [60, 4045], [72, 3970], [84, 4030], [96, 3960], [108, 4040], [119, 4000]], { graine: 84, bruit: 0.005 });
 
-const EMA12 = { n: 12, type: "ema" as const, couleur: "var(--cap-ocean)", label: "EMA 12" };
-const EMA26 = { n: 26, type: "ema" as const, couleur: "var(--cap-ink-3)", label: "EMA 26" };
+const EMA12 = { n: 12, type: "ema" as const, couleur: "var(--cap-bleu)", label: "EMA 12" };
+const EMA26 = { n: 26, type: "ema" as const, couleur: "var(--cap-gris-trait)", label: "EMA 26" };
 
 const lecon: LeconSerie = {
   numero: 8,

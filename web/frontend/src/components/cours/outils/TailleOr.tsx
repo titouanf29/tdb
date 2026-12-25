@@ -36,9 +36,9 @@ export function TailleOr() {
       </div>
 
       <div className="mt-4 rounded-[18px] px-4 py-3 text-[1.02rem] leading-relaxed" style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink)" }}>
-        <p><span style={{ color: "var(--cap-ink-3)" }}>1.</span> La perte acceptée : {nb(risque, risque % 1 ? 1 : 0)} % de {dollars(compte)} = <b>{dollars(perteMax, perteMax % 1 ? 2 : 0)}</b></p>
-        <p><span style={{ color: "var(--cap-ink-3)" }}>2.</span> Ce que perdrait 1 lot jusqu’au stop : {dollars(stop)} × 100 onces = <b>{dollars(parLot)}</b></p>
-        <p><span style={{ color: "var(--cap-ink-3)" }}>3.</span> La taille : {dollars(perteMax, perteMax % 1 ? 2 : 0)} ÷ {dollars(parLot)} = {nb(brut, 4)}, arrondi vers le bas : <b className="cap-chiffre">{taille < 0.01 ? "moins de 0,01\u00a0lot" : `${nb(taille, 2)}\u00a0lot`}</b></p>
+        <p><span style={{ color: "var(--cap-ink-3)" }}>1.</span> La perte acceptée&nbsp;: {nb(risque, risque % 1 ? 1 : 0)}&nbsp;% de {dollars(compte)} = <b>{dollars(perteMax, perteMax % 1 ? 2 : 0)}</b></p>
+        <p><span style={{ color: "var(--cap-ink-3)" }}>2.</span> Ce que perdrait 1 lot jusqu’au stop&nbsp;: {dollars(stop)} × 100 onces = <b>{dollars(parLot)}</b></p>
+        <p><span style={{ color: "var(--cap-ink-3)" }}>3.</span> La taille&nbsp;: {dollars(perteMax, perteMax % 1 ? 2 : 0)} ÷ {dollars(parLot)} = {nb(brut, 4)}, arrondi vers le bas&nbsp;: <b className="cap-chiffre">{taille < 0.01 ? "moins de 0,01\u00a0lot" : `${nb(taille, 2)}\u00a0lot`}</b></p>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -55,8 +55,8 @@ export function TailleOr() {
 
       <Verdict couleur={taille < 0.01 ? "var(--cap-down)" : "var(--cap-up)"}>
         {taille < 0.01
-          ? <>La taille calculée est <b>plus petite que 0,01 lot</b>, la plus petite taille possible. Même 0,01 lot ferait perdre {dollars(stop)} au stop, plus que vos {dollars(perteMax, perteMax % 1 ? 2 : 0)}. Ce trade est trop grand pour ce compte : on ne le prend pas, ou l’on attend un stop plus proche et logique.</>
-          : <>Avec <b>{nb(taille, 2)} lot</b>, si le stop est touché, vous perdez <b>{dollars(reel, reel % 1 ? 2 : 0)}</b>, soit {nb((reel / compte) * 100, 2)} % du compte. On arrondit toujours <b>vers le bas</b> : un peu moins de risque, jamais plus. Un stop plus loin donne une taille plus petite, pour la même perte.</>}
+          ? <>La taille calculée est <b>plus petite que 0,01 lot</b>, la plus petite taille possible. Même 0,01 lot ferait perdre {dollars(stop)} au stop, plus que vos {dollars(perteMax, perteMax % 1 ? 2 : 0)}. Ce trade est trop grand pour ce compte&nbsp;: on ne le prend pas, ou l’on attend un stop plus proche et logique.</>
+          : <>Avec <b>{nb(taille, 2)} lot</b>, si le stop est touché, vous perdez <b>{dollars(reel, reel % 1 ? 2 : 0)}</b>, soit {nb((reel / compte) * 100, 2)}&nbsp;% du compte. On arrondit toujours <b>vers le bas</b>&nbsp;: un peu moins de risque, jamais plus. Un stop plus loin donne une taille plus petite, pour la même perte.</>}
       </Verdict>
     </div>
   );

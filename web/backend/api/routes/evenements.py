@@ -13,6 +13,7 @@ from slowapi import Limiter
 from ..limite import cle_client  # voir limite.py
 from ..services import evenements
 from .auth import get_current_user
+from .missions import cocher
 
 router = APIRouter()
 limiter = Limiter(key_func=cle_client)
@@ -27,4 +28,6 @@ class Geste(BaseModel):
 async def signaler_geste(request: Request, geste: Geste, current_user: dict = Depends(get_current_user)):
     """Compte un geste, au plus un par type et par dix minutes."""
     await evenements.noter(current_user["id"], geste.type)
+    if geste.type == "nord":
+        await cocher(current_user, "ai_chat")
     return {"ok": True}
