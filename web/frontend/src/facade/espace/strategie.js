@@ -114,6 +114,16 @@ export const phraseRegle = (s) => `J’achète quand ${direConditions(s)}. Je so
 // en trois mots, pour une étiquette
 export const court = (x) => ({ tendance: () => `Prix ${x.sens === 'sous' ? '<' : '>'} moyenne ${x.n}`, croisement: () => `Moyenne ${x.a} ${x.sens === 'sous' ? '<' : '>'} ${x.b}`, rsi: () => `RSI ${{ sous: '<', sur: '>', remonte: 'repasse', retombe: 'retombe à' }[x.sens]} ${x.v}`, cassure: () => `Plus ${x.sens === 'bas' ? 'bas' : 'haut'} de ${x.n}`, macd: () => 'MACD', volume: () => `Volume x${fois(x.x)}` })[x.k]();
 
+// la même, en abrégé, pour qui trade déjà : « Clôture > MM50 », « 2 ATR », « 1,5 R »
+export const TAILLE = { j: '1 jour', s: '1 semaine', q: '15 min', m: '5 min' };
+export const abreger = (x) => ({ tendance: () => `Clôture ${x.sens === 'sous' ? '&lt;' : '&gt;'} MM${x.n}`, croisement: () => `MM${x.a} ${x.sens === 'sous' ? '&lt;' : '&gt;'} MM${x.b}`, rsi: () => `RSI 14 ${{ sous: '&lt;', sur: '&gt;', remonte: 'repasse &gt;', retombe: 'repasse &lt;' }[x.sens]} ${x.v}`, cassure: () => (x.sens === 'bas' ? `Plus bas de ${x.n} cassé` : `Plus haut de ${x.n} cassé`), macd: () => ({ monte: 'MACD croise à la hausse', baisse: 'MACD croise à la baisse', sur: 'MACD &gt; signal', sous: 'MACD &lt; signal' })[x.sens], volume: () => `Volume &gt; ${fois(x.x)} × moyenne 20` })[x.k]();
+// la même condition, pour parier sur la baisse
+export const envers = (x) => ({ ...x, ...(x.k === 'rsi' ? { v: 100 - x.v } : {}), ...(x.sens ? { sens: { sur: 'sous', sous: 'sur', haut: 'bas', bas: 'haut', monte: 'baisse', baisse: 'monte', remonte: 'retombe', retombe: 'remonte' }[x.sens] } : {}) });
+export function enBref(s) {
+  const pese = (f) => { try { return f(); } catch (e) { if (e.id === undefined) throw e; return ''; } }, petit = (t) => (t ? `<small>${t}</small>` : ''), une = (t, v, seul) => `<div${seul ? ' class="regle-de"' : ''}><dt>${t}</dt><dd>${v}</dd></div>`; // ses cours arrivent : le reste se lit déjà
+  return `<dl class="bref">${une(s.sens === 'vente' ? 'Vente à découvert' : 'Achat', s.conditions.map(abreger).join(s.lien === 'une' ? ' <i>ou</i> ' : ' <i>et</i> ') || '·', true)}${s.sortie ? une('Sortie sur signal', abreger(s.sortie), true) : ''}${une(s.suit ? 'Stop suiveur' : 'Stop', `${fois(s.stop)} ATR${petit(s.actifs.length === 1 ? pese(() => `${nb(s.stop * ordinaire(s.actifs[0], s.bougie), vite(s.bougie) ? 2 : 1)}\u202f%`) : '')}`)}${une('Objectif', libre(s) ? 'sans' : `${fois(s.but)} R`)}${une('Durée max', `${temps(s.bougie, s.duree)}${petit(vite(s.bougie) ? 'ou fin de séance' : '')}`)}${une('Risque', pese(() => `${fois(Math.round(risqueDit(s) * 100) / 100)}\u202f%`) || '…')}${vite(s.bougie) ? une('Par jour', s.bougie === 'm' ? '3 essais max' : '1 essai max') : ''}</dl>`;
+}
+
 /* ---------- ce qu'elle dessine sur un graphique ---------- */
 export function poses(s, id) {
   const b = s.bougie || 'j', o = { courbes: [], nappe: null, volume: false, moyenneVolume: null, sous: null }, moy = (n) => { if (!o.courbes.some((c) => c.n === n) && o.courbes.length < 3) o.courbes.push({ n, vals: ind.moyenne(id, n, b), nom: un(b, n) }); };

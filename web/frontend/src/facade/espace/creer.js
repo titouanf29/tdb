@@ -4,7 +4,7 @@ import { icone } from '../cases.js';
 import { MONDES, monde, euros, nb } from './compte.js';
 import { dixPertes, SansCours } from './moteur.js';
 import { coursDe, cinq, QUESTIONS, REPONSES, BOUGIE, questionsDe, motDe, ideesDe, reussirDe, composer, remarques, IDEES, garder, comprendre, EXEMPLES, siennes, neuve, copie, saine, cleDe, ajouter, recul, pleine, PLEIN } from './strategie.js';
-import { lesRegles, plein } from './strategies.js';
+import { lesRegles, plein, anciennes, monterAnciennes } from './strategies.js';
 import { epure } from './simple.js';
 import { levier, monterLevier, rythmeDe } from './rythme.js';
 import { lireBougies } from '../donnees/cours.js';
@@ -27,7 +27,7 @@ const figure = () => {
 /* ---------- les pages ---------- */
 const PORTES = { questions: ['boussole', 'Nord me guide', 'Cinq questions, une minute.'], idees: ['etoile', 'Partir d’une idée', 'Trois classiques à essayer.'], mots: ['envoyer', 'Avec mes mots', 'J’écris, Nord traduit.'], main: ['regles', 'Tout à la main', 'Chaque réglage, un par un.'] };
 const porte = (k, i = 1) => { const [ic, t, d] = PORTES[k]; return `<button type="button" class="w-porte${i ? '' : ' premiere'}" ${k === 'idees' ? 'data-idees' : `data-vers="${k === 'main' ? 'atelier/neuve' : 'creer/' + k}"`}><i>${icone(ic)}</i><span><b>${t}</b><small>${d}</small></span>${icone('fleche')}</button>`; };
-const portes = (c) => `<div class="w-portes-mots">${siennes(c).length ? `<button type="button" class="rond-clair" data-vers="regles" aria-label="Retour à ma stratégie">${icone('retour')}</button>` : ''}<h1 tabindex="-1">Créez votre stratégie.</h1><p>Quand j’achète, quand je sors, combien je risque. Ensuite, on la rejoue sur des prix passés.</p>${figure()}</div><div class="w-portes"><div class="w-dessus"><p class="mot-nord">Par où\non commence ?</p><i class="place-nord" data-pose="derriere" data-ry="-.14"></i></div>${epure(c) ? `<div class="w-portes-l w-guide">${porte('questions', 0)}</div><h2 class="w-autres">Autres façons</h2><div class="w-portes-l w-petites">${['idees', 'mots', 'main'].map((k) => porte(k)).join('')}</div>` : `<div class="w-portes-l">${(c.niveau === 2 ? ['main', 'mots', 'questions', 'idees'] : ['questions', 'idees', 'mots', 'main']).map(porte).join('')}</div>`}</div>`;
+const portes = (c) => `<div class="w-portes-mots">${siennes(c).length ? `<button type="button" class="rond-clair" data-vers="regles" aria-label="Retour à ma stratégie">${icone('retour')}</button>` : ''}<h1 tabindex="-1">Créez votre stratégie.</h1><p>Quand j’achète, quand je sors, combien je risque. Ensuite, on la rejoue sur des prix passés.</p>${figure()}</div><div class="w-portes"><div class="w-dessus"><p class="mot-nord">Par où\non commence ?</p><i class="place-nord" data-pose="derriere" data-ry="-.14"></i></div>${epure(c) ? `<div class="w-portes-l w-guide">${porte('questions', 0)}</div><h2 class="w-autres">Autres façons</h2><div class="w-portes-l w-petites">${['idees', 'mots', 'main'].map((k) => porte(k)).join('')}</div>` : `<div class="w-portes-l">${(c.niveau === 2 ? ['main', 'mots', 'questions', 'idees'] : ['questions', 'idees', 'mots', 'main']).map(porte).join('')}</div>`}${siennes(c).length ? '' : anciennes(c)}</div>`;
 const les = () => questionsDe(creer.R), jauge = (k) => les().map((_, i) => `<i class="${i < k ? 'on' : i === k ? 'on la' : ''}"></i>`).join(''), rang = (k) => (k < les().length ? `${k + 1} sur ${les().length}` : 'C’est prêt'), tete = (k) => `<div class="w-q-tete"><button type="button" class="rond-clair" data-recule aria-label="${k ? 'Question précédente' : 'Retour'}">${icone('retour')}</button><span class="jauge" aria-hidden="true">${jauge(k)}</span><span class="w-rang">${rang(k)}</span></div>`;
 // chez soi, une question peut avoir besoin de cours : la courbe du levier, le nombre de fois où il faut réussir. On les demande une question à l'avance
 const besoinsQ = (R, k) => { if (!R?.terrain) return []; const q = les()[k]; return q?.id === 'terrain' || q?.id === 'idee' ? [] : q?.id === 'rythme' ? ['j', 'm', 'q'].map((b) => [monde(R.terrain).actifs[0], b]) : coursDe({ bougie: BOUGIE[R.rythme] || 'j', actifs: cinq(R.terrain) }); };
@@ -58,7 +58,7 @@ export const creer = {
 
     /* ---------- trois idées ---------- */
     const idees = () => ctx.tiroir(`<h2 tabindex="-1">Partir d’une idée</h2><p class="doux">Trois classiques. Aucun n’est « le meilleur » : on les essaie, et on regarde.</p><div class="w-idees">${IDEES.map((x) => `<button type="button" data-idee="${x.id}">${croquis(x.id)}<b>${x.nom}</b><small>${x.dit}</small></button>`).join('')}</div>`, { classe: 't-idees', monter: (d, clore) => d.addEventListener('click', (e) => { const b = e.target.closest('[data-idee]'); if (!b) return; clore(); partir(composer({ terrain: c.ici, idee: b.dataset.idee, rythme: rythmeDe(c).id, risque: 1, gains: 2 })); }) });
-    z.addEventListener('click', (e) => { if (e.target.closest('[data-idees]')) idees(); }); if (vue === 'idees' && !ctx.revient) setTimeout(() => z.isConnected && idees(), 500);
+    if (!vue) monterAnciennes(z, ctx); z.addEventListener('click', (e) => { if (e.target.closest('[data-idees]')) idees(); }); if (vue === 'idees' && !ctx.revient) setTimeout(() => z.isConnected && idees(), 500);
 
     /* ---------- les questions ---------- */
     if (vue === 'questions') {

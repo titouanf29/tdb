@@ -11,7 +11,8 @@ import { chandelles } from './bougies.js';
 import { promeneur, bas, croix, faits, DEMAIN } from './recit.js';
 import { coursDe, presente, parJour, libre as sansBut, siennes, active, surLui, verdict, direConditions, direSorties, simplement, simplesSorties, motsDe, court, enListe, copie, cinq, ajuster, T, journees, temps, unites, recul, risqueVrai, LIMITE, PLEIN, interdit, veille, veiller, choisir, retirer, remettre, changer as garderA } from './strategie.js';
 import { RYTHMES } from './rythme.js';
-import { epure, repli } from './simple.js';
+import { epure, brut, repli } from './simple.js';
+import { banc } from './banc.js';
 
 const memo = { cle: '', r: null }, calcul = (s) => { const k = JSON.stringify([s, coursDe(s).map(([id, b]) => { const S = recue(id, b); return S ? [S.n, S.t[S.n - 1], S.c[S.n - 1]] : 0; })]); if (memo.cle !== k) { memo.cle = k; memo.r = rejouer(s); } return memo.r; };
 export const enSerie = (r) => ({ o: r.courbe, h: r.courbe, l: r.courbe, c: r.courbe, v: null, t: r.t, n: r.courbe.length });
@@ -51,14 +52,18 @@ function comparer(a, b) {
 }
 const casesDe = (r) => `<td>${r.essais.length}</td><td>−${nb(r.creux, 1)}\u202f%</td><td class="${r.fin >= 10000 ? 'plus' : 'moins'}">${pct((r.fin / 10000 - 1) * 100, 1)}</td>`, TETE = '<thead><tr><td></td><th scope="col">Achats</th><th scope="col">Pire creux</th><th scope="col">Résultat</th></tr></thead>';
 
+// une règle refusée garde la page qui l'explique, même pour qui trade déjà
+const auBanc = (c) => brut(c) && !interdit(active(c));
 export const regles = {
   titre: 'Votre stratégie', classe: 'e-strategie', besoins: (c) => (active(c) ? coursDe(active(c)) : []), mode: (c) => active(c)?.monde || c.ici,
   bande(c) {
+    if (auBanc(c)) return banc.bande(c);
     const l = siennes(c), s = active(c), m = monde(s.monde);
     return `<div class="w-tete"><span class="w-nom"><h1 tabindex="-1">${esc(s.nom)}</h1>${l.length > 1 ? `${icone('bas')}<select data-laquelle aria-label="Voir une autre stratégie">${l.map((x, i) => `<option value="${i}"${x === s ? ' selected' : ''}>${esc(x.nom)}</option>`).join('')}</select>` : ''}</span><small>${m.nom}, ${s.actifs.length} actif${s.actifs.length > 1 ? 's' : ''}, ${vite(s.bougie) ? `${ans(s)}, bougies de ${temps(s.bougie, 1)}` : `${ans(s)} de prix passés`}</small><button type="button" class="rond-clair" ${l.length >= 10 ? 'data-plein' : 'data-vers="creer"'} aria-label="Nouvelle stratégie">${icone('plus')}</button></div>
     <div class="w-courbe" id="w-courbe"></div><section class="x-recit w-recit" aria-label="Ce qu’elle aurait donné"></section>`;
   },
   feuille(c) {
+    if (auBanc(c)) return banc.feuille(c);
     const s = active(c), refus = interdit(s), l = siennes(c), oui = veille(c, s);
     const mesRegles = `<section class="carte"><div class="liste-tete"><h2>Vos règles</h2><button type="button" class="bouton encre petit" data-vers="atelier">Changer</button></div>${lesRegles(s)}<p class="doux w-versions">${versions(s)}</p></section>`;
     const liste = `<section class="carte w-liste"><h2>Mes stratégies</h2><ul>${l.map((x, i) => `<li><button type="button" data-active="${i}" aria-pressed="${x === s}"><i>${icone(x === s ? 'coche' : x.monde)}</i><span><b>${esc(x.nom)}</b><small>${monde(x.monde).court}, ${RYTHMES.find((y) => y.bougie === x.bougie).nom.toLowerCase()}${veille(c, x) ? '. Nord surveille' : ''}</small><small>${epure(c) ? simplement(x).replace(/^./, (y) => y.toUpperCase()) : x.conditions.map(court).join(', ')}</small></span></button><button type="button" class="rond-clair" data-oter="${i}" aria-label="Retirer ${esc(x.nom)}">${icone('croix')}</button></li>`).join('')}</ul>${l.length < 10 ? '<button type="button" class="bouton petit" data-vers="creer">Nouvelle stratégie</button>' : `<p class="doux">${PLEIN}</p>`}</section>`;
@@ -76,10 +81,11 @@ export const regles = {
       <aside>${surveille}
       ${liste}${anciennes(c)}</aside></div>${pied}`;
   },
-  geste(ctx, g) { if (g === 'liste') versListe(ctx); else scrollTo({ top: 0, behavior: calme.matches ? 'auto' : 'smooth' }); },
-  autour: () => [['.w-si', 'Une seule chose à la fois.\nSinon, on s’y perd.'], ['.carte:has(.w-versions)', 'Ce sont vos règles.\nJe n’y touche pas.'], ['.carte:has(.ligne-actif)', 'Si un seul actif fait tout,\nc’est souvent la chance.'], ['.garde-regle', 'Je veille.\nVous, vous décidez.'], ['.w-liste', 'Gardez celles\nque vous comprenez.']],
+  geste(ctx, g) { if (auBanc(ctx.c)) banc.geste(ctx, g); else if (g === 'liste') versListe(ctx); else scrollTo({ top: 0, behavior: calme.matches ? 'auto' : 'smooth' }); },
+  autour: (c) => auBanc(c) ? [] : [['.w-si', 'Une seule chose à la fois.\nSinon, on s’y perd.'], ['.carte:has(.w-versions)', 'Ce sont vos règles.\nJe n’y touche pas.'], ['.carte:has(.ligne-actif)', 'Si un seul actif fait tout,\nc’est souvent la chance.'], ['.garde-regle', 'Je veille.\nVous, vous décidez.'], ['.w-liste', 'Gardez celles\nque vous comprenez.']],
   touche(ctx) { if (!regles.raconter || ctx.racine.classList.contains('raconte')) return false; regles.raconter(); return true; },
   monter(z, ctx, geste) {
+    if (auBanc(ctx.c)) { regles.raconter = null; passage.premiere = false; ctx.racine.classList.remove('raconte'); return banc.monter(z, ctx, geste); }
     const c = ctx.c, s = active(c), non = interdit(s); if (geste === 'liste') setTimeout(() => z.isConnected && versListe(ctx), calme.matches ? 60 : 620); if (passage.premiere) { passage.premiere = false; geste = 'premiere'; }
     z.addEventListener('click', (e) => { if (!e.target.closest('[data-plein]')) return; ctx.dire(PLEIN); versListe(ctx); });
     z.addEventListener('change', (e) => { if (e.target.matches('[data-laquelle]')) { choisir(c, +e.target.value); ctx.garder(); ctx.rafraichir(); ctx.accorder(active(c).monde, $('h1', $('.e-strategie:not(.part)', ctx.racine))); } });
@@ -127,6 +133,7 @@ export const regles = {
     return () => { clearTimeout(minute); g.fermer(); removeEventListener('resize', cadre); ctx.racine.classList.remove('raconte', 'nord-devant'); regles.raconter = null; };
   },
   monterFeuille(f, ctx) {
+    if (auBanc(ctx.c)) return banc.monterFeuille(f, ctx);
     const c = ctx.c;
     f.addEventListener('change', (e) => { if (!e.target.matches('[data-veille]')) return; const oui = e.target.checked; veiller(c, active(c), oui); ctx.garder(); $('.garde-regle .bascule span', f).textContent = oui ? 'Oui, il veille' : 'Non, en pause'; ctx.humeur(oui ? 'guette' : 'calme', 1, 2); }); monterAnciennes(f, ctx);
     if (interdit(active(c))) { monterListe(f, ctx); return; } const lu = $('.w-si-r', f), essais = etSi(active(c)); let choisi = null;
@@ -149,7 +156,7 @@ export const regles = {
   },
 };
 // la liste : en choisir une, en retirer une. Même la dernière, et l'on peut toujours revenir en arrière
-function monterListe(f, ctx) {
+export function monterListe(f, ctx) {
   const c = ctx.c; f.addEventListener('click', (e) => {
     const b = e.target.closest('[data-active],[data-oter]'); if (!b) return;
     if (b.dataset.active !== undefined) { if (+b.dataset.active === c.active) return; choisir(c, +b.dataset.active); ctx.garder(); scrollTo({ top: 0, behavior: 'instant' }); ctx.rafraichir(); ctx.accorder(active(c).monde, $('.e-strategie:not(.part) h1', ctx.racine)); return; }

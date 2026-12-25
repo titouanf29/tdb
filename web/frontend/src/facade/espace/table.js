@@ -10,14 +10,14 @@ const rien = (v) => v === null || v === undefined || Number.isNaN(v), comparer =
 /** Les lignes, dans l'ordre demandé. Ce qui n'a pas de chiffre reste en bas, dans les deux sens. */
 export const rangees = (o) => { const e = etatDe(o), k = e.tri && o.colonnes.find((x) => x.id === e.tri[0]); return k ? [...o.lignes].sort((x, y) => comparer(k.v(x), k.v(y), e.tri[1])) : o.lignes; };
 const classe = (k, e) => [k.tel ? 'tel' : '', k.id === e.la ? 'la' : ''].filter(Boolean).join(' ');
-const ligne = (o, x, e) => { const cle = o.cle(x); return `<tr data-ligne="${esc(cle)}">${o.colonnes.map((k, i) => (i ? `<td data-c="${k.id}" class="${classe(k, e)}">${k.html(x)}</td>` : `<th scope="row" data-c="${k.id}" class="tel"><button type="button" ${o.plus ? `data-tb-plus aria-expanded="false"` : `data-vers="${o.vers(x)}"`}>${k.html(x)}</button></th>`)).join('')}</tr>`; };
+const ligne = (o, x, e) => { const cle = o.cle(x); return `<tr data-ligne="${esc(cle)}">${o.colonnes.map((k, i) => (i ? `<td data-c="${k.id}" class="${classe(k, e)}">${k.html(x)}</td>` : `<th scope="row" data-c="${k.id}" class="tel">${o.plus || o.vers ? `<button type="button" ${o.plus ? `data-tb-plus aria-expanded="false"` : `data-vers="${o.vers(x)}"`}>${k.html(x)}</button>` : k.html(x)}</th>`)).join('')}</tr>`; };
 const montrees = (o) => { const l = rangees(o); return o.max && !etatDe(o).tout ? l.slice(0, o.max) : l; }, corps = (o) => montrees(o).map((x) => ligne(o, x, etatDe(o))).join('');
 const sensDe = (o, k) => { const t = etatDe(o).tri; return !t || t[0] !== k.id ? 'none' : t[1] > 0 ? 'ascending' : 'descending'; };
 
 export function table(o) {
   if (!o.lignes.length) return `<p class="doux tb-vide">${o.vide || ''}</p>`;
   const e = etatDe(o), choix = o.colonnes.slice(1).filter((k) => !k.tel), n = o.max && !e.tout ? o.lignes.length - o.max : 0;
-  return `<div class="tb" data-tb="${o.id}">${choix.length > 1 ? `<div class="tb-choix" role="group" aria-label="Colonne affichée">${choix.map((k) => `<button type="button" data-tb-la="${k.id}" aria-pressed="${k.id === e.la}">${k.nom}</button>`).join('')}</div>` : ''}
+  return `<div class="tb${o.plus || o.vers ? '' : ' fixe'}" data-tb="${o.id}">${choix.length > 1 ? `<div class="tb-choix" role="group" aria-label="Colonne affichée">${choix.map((k) => `<button type="button" data-tb-la="${k.id}" aria-pressed="${k.id === e.la}">${k.nom}</button>`).join('')}</div>` : ''}
     <table><caption class="invisible">${esc(o.nom)}</caption><thead><tr>${o.colonnes.map((k, i) => `<th scope="col" data-c="${k.id}" class="${i ? classe(k, e) : 'tel'}"${k.v ? ` aria-sort="${sensDe(o, k)}"><button type="button" data-tb-tri="${k.id}"${k.dit ? ` title="${esc(k.dit)}"` : ''}><span>${k.nom}</span>${icone('bas')}</button>` : `><span>${k.nom}</span>`}</th>`).join('')}</tr></thead><tbody>${corps(o)}</tbody></table>${n > 0 ? `<button type="button" class="lien-simple" data-tb-tout>Voir les ${o.lignes.length} lignes</button>` : ''}</div>`;
 }
 
@@ -39,7 +39,7 @@ export function monterTable(r, o) {
     else if (b?.dataset.tbLa) { e.la = b.dataset.tbLa; for (const x of $$('[data-tb-la]', t)) x.setAttribute('aria-pressed', x === b); for (const x of $$('[data-c]', t)) x.classList.toggle('la', x.dataset.c === e.la); }
     else if (b && 'tbTout' in b.dataset) { e.tout = true; b.remove(); refaire(); $$('tbody [data-ligne] button', t)[o.max]?.focus({ preventScroll: true }); }
     else if (b && 'tbPlus' in b.dataset) { const cle = b.closest('tr').dataset.ligne; if (e.ouvert === cle) { replier(); e.ouvert = null; } else deplier(cle, true); }
-    else if (!b) { const l = ev.target.closest('tbody tr[data-ligne]'); if (l) $('button', l).click(); } // toute la ligne se touche
+    else if (!b) { const l = ev.target.closest('tbody tr[data-ligne]'); if (l) $('th button', l)?.click(); } // toute la ligne se touche
   }, { signal: fil.signal });
   if (window.ResizeObserver) { vu = new ResizeObserver(large); vu.observe(r); }
   noter(); if (o.plus && e.ouvert !== null) deplier(e.ouvert); const ch = $('[data-tb-la][aria-pressed="true"]', z() || r); if (ch) ch.parentNode.scrollLeft = ch.offsetLeft - ch.parentNode.offsetLeft - 40; // la colonne choisie se voit, même en bout de rangée

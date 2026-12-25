@@ -794,3 +794,4 @@
 .w-bilan-c{transition:opacity .2s}
 .w-bilan-c.attend-cours{opacity:.45}
 .w-figees .figee{flex:1;min-width:0;padding-block:12px}
+.w-portes>.w-figees{margin-top:22px;color:var(--encre)}

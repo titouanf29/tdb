@@ -4,12 +4,12 @@ import { prixDe } from '../mondes.js';
 import { lireBougies } from '../donnees/cours.js';
 import { signe, pct, nb, teint } from './compte.js';
 import { rejouer, maintenant, manque, suite, SansCours } from './moteur.js';
-import { siennes, surLui, coursDe, depart, direConditions, direSorties, temps, veille } from './strategie.js';
+import { siennes, active, surLui, coursDe, depart, temps, veille, enBref, TAILLE } from './strategie.js';
 import { statistiques, facteur } from './poste.js';
 import { quandCourt } from './bougies.js';
 import { table, monterTable } from './table.js';
 
-const TAILLE = { j: '1 jour', s: '1 semaine', q: '15 min', m: '5 min' }, ISSUES = { but: 'Objectif', stop: 'Stop', suivi: 'Stop suiveur', signal: 'Signal', duree: 'Durée', soir: 'Fin de séance', cours: 'Encore ouvert' };
+const ISSUES = { but: 'Objectif', stop: 'Stop', suivi: 'Stop suiveur', signal: 'Signal', duree: 'Durée', soir: 'Fin de séance', cours: 'Encore ouvert' };
 const RIEN = '<span class="tb-rien" aria-label="pas de chiffre">·</span>', ou = (v, f) => (v === null || v === undefined ? RIEN : f(v)), taux = (v) => (v / 10000 - 1) * 100;
 
 // le rejeu d'une stratégie sur cet actif, gardé tant que ses cours n'ont pas bougé. attend : ses bougies arrivent ; r nul : il ne les a pas
@@ -34,7 +34,7 @@ const montres = 6;
 function deplier(d, x, a, ctx) {
   let tout = false;
   const dire = () => {
-    const { t, r, S } = x, regle = `<p class="p-regle"><b>${t.sens === 'vente' ? 'Vente' : 'Achat'}</b> quand ${direConditions(t)}. <b>Sortie</b> si ${direSorties(t).join(', ou si ')}.</p>`, l = r ? [...r.essais.keys()].reverse() : [];
+    const { t, r, S } = x, regle = enBref(t), l = r ? [...r.essais.keys()].reverse() : [];
     poser(d, `<div class="xp-coups">${regle}${x.attend ? '<p class="doux">Les bougies arrivent…</p>' : !r ? `<p class="doux">Pas de bougies de ${TAILLE[t.bougie]} pour cet actif.</p>` : !r.essais.length ? '<p class="doux">Aucun essai sur la période : ces conditions n’ont jamais été vraies ensemble.</p>' : `${statistiques(r)}<ul class="coups">${(tout ? l : l.slice(0, montres)).map((k) => coup(r.essais[k], S, a, t.bougie, k)).join('')}</ul>`}<p class="p-liens">${r?.essais.length ? '<button type="button" class="lien-simple" data-coup="tous">Tout voir sur le graphique</button>' : ''}${!tout && l.length > montres ? `<button type="button" class="lien-simple" data-tout>Les ${l.length} essais</button>` : ''}</p></div>`);
   };
   dire(); const fil = new AbortController();
@@ -44,6 +44,10 @@ function deplier(d, x, a, ctx) {
 const opts = (c, a, ctx) => ({ id: `essais-${a.id}`, nom: `Vos stratégies sur ${a.n}`, colonnes: COLONNES, la: 'n', lignes: lesSiennes(c, a).map((s, i) => ({ ...jouee(a, s), s, i, surveillee: !s.prete && veille(c, s) })), cle: (x) => String(x.i), plus: (d, x) => deplier(d, x, a, ctx) });
 
 const dedans = (c, a) => `<div class="tete-bloc"><h2>Stratégies<span class="xp-long"> sur cet actif</span></h2><button type="button" class="lien-simple" data-vers="${siennes(c).length ? 'regles' : 'creer'}">${siennes(c).length ? 'Toutes' : 'Créer la mienne'}</button></div>${table(opts(c, a))}`;
+/** Les essais de sa stratégie en cours, posés sur le graphique de cet actif. */
+export function poserEssais(ctx, a) {
+  const s = active(ctx.c) || lesSiennes(ctx.c, a)[0]; ctx.avec(coursDe(surLui(s, a.id)), () => { const { t, r } = jouee(a, s); if (!r || !r.essais.length) { ctx.dire(r ? `Aucun essai de « ${s.nom} » sur cet actif.` : `Pas de bougies de ${TAILLE[t.bougie]} pour cet actif.`); return; } ctx.racine.dispatchEvent(new CustomEvent('essais', { detail: { id: a.id, nom: s.nom, b: t.bougie, vente: t.sens === 'vente', l: r.essais, k: null } })); });
+}
 export const blocEssais = (c, a) => `<section class="carte xp-essais">${dedans(c, a)}</section>`;
 export function monterEssais(f, ctx, a) {
   const r = $('.xp-essais', f); if (!r) return null; let T = monterTable(r, opts(ctx.c, a, ctx));

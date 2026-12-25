@@ -18,6 +18,8 @@ import { cartePourquoi, lireTitres, guetter } from './presse.js';
 import { depart, siennes, pour, surLui, poses, direCondition, sansTrou, temps as dureeDite, surCombien } from './strategie.js';
 import { enSimple, epure, brut, repli } from './simple.js';
 import { page as pro, monter as monterPro, monterFeuille as monterFeuillePro, ouvrirOrdre } from './pro.js';
+import { poserEssais } from './essais.js';
+import { changerSorties } from './sorties.js';
 import { invitationDe, nomDe } from './temps.js';
 import { etiquettes, traits, clocheDit, alertee, grand, lieu, enE, etoile, basculerSuivi, ouvrirTicket, ticket, vendreActif, poserAlerte, prixRond, visible } from './marches.js';
 
@@ -116,7 +118,7 @@ export const fiche = {
       const suite = `<section class="carte x-raconte"><h2>La courbe, racontée</h2><p>Nord monte dessus. Il montre où ça a baissé, où ça a monté, et pourquoi.</p><button type="button" class="bouton encre petit" data-visite>Montrez-moi</button></section>${petitesCartes}${long ? carteLong(a) + carteMois(a) : ''}${clair}`, aside = `${savoir}${siennes(c).length ? mienne : ''}<section class="carte x-rythme"><h2>Votre rythme</h2><p>${al.nom}. ${al.dit}</p><button type="button" class="lien-simple" data-rythme aria-haspopup="dialog">Changer de rythme</button></section>${lecons}`;
       return `<div class="${tenue || presse ? 'deux inverse ' : 'cote '}x-bas x-sobre">${tenue || presse ? `<div>${tenue}${presse}</div>` : ''}<aside><section class="carte x-point"><h2>Bon à savoir</h2><p>${r.piege}</p></section>${jeu}</aside></div>${repli(c, 'Voir l’analyse complète', `<div class="deux inverse x-bas"><div>${suite}</div><aside>${aside}</aside></div>`, 'analyse')}${pied}`;
     }
-    return `<div class="deux inverse x-bas"><div>${p ? `<section class="carte tenue"><h2>Vous en avez</h2><div class="tenue-l">${chiffresTenue(c, p)}</div>${entre(a, p)}<button type="button" class="bouton encre petit" data-vendre="${a.id}">Vendre</button></section>` : ''}
+    return `<div class="deux inverse x-bas"><div>${p ? `<section class="carte tenue"><h2>Vous en avez</h2><div class="tenue-l">${chiffresTenue(c, p)}</div>${entre(a, p)}<div class="tenue-gestes"><button type="button" class="bouton encre petit" data-vendre="${a.id}">Vendre</button><button type="button" class="lien-simple" data-sorties aria-haspopup="dialog">${p.stop || p.but ? 'Changer le stop ou l’objectif' : 'Ajouter un stop ou un objectif'}</button></div></section>` : ''}
       ${al.id === 'minutes' ? '' : presse}${clair}${al.id === 'minutes' ? presse : ''}${long ? carteLong(a) : p ? '' : savoir}</div>
       <aside>${petitesCartes}${long ? carteMois(a) : ''}${mienne}${p && !long ? savoir : ''}${jeu}${lecons}</aside></div>${pied}`;
   },
@@ -204,11 +206,11 @@ export const fiche = {
     let clore = null; if (grand()) { const t = $('[data-ticket]', z); clore = ticket(t, ctx, a); if (geste === 'ordre') setTimeout(() => $('input', t).focus({ preventScroll: true }), 620); } else if (geste === 'ordre') setTimeout(() => ouvrirTicket(ctx, a), calme.matches ? 0 : 520); if (geste === 'strategie') setTimeout(() => z.isConnected && strategie(), calme.matches ? 0 : 700);
     return () => { veille?.(); clearTimeout(minute); g.fermer(); clore?.(); ctx.racine.removeEventListener('alertes', alertes); large.removeEventListener('change', change); removeEventListener('resize', change); ctx.racine.classList.remove('raconte', 'nord-devant'); fiche.raconter = fiche.rejouer = fiche.voir = null; };
   },
-  geste(ctx, id, quoi) { if (quoi === 'strategie') { fiche.rejouer?.(); return; } if (quoi !== 'ordre') return; const t = $('.e-actif:not(.part) [data-ticket] input', ctx.racine); if (grand() && t) { scrollTo({ top: 0, behavior: calme.matches ? 'auto' : 'smooth' }); t.focus({ preventScroll: true }); } else (brut(ctx.c) ? ouvrirOrdre : ouvrirTicket)(ctx, actif(id)); },
+  geste(ctx, id, quoi) { if (quoi === 'strategie') { if (brut(ctx.c)) poserEssais(ctx, lui(id)); else fiche.rejouer?.(); return; } if (quoi !== 'ordre') return; const t = $('.e-actif:not(.part) [data-ticket] input', ctx.racine); if (grand() && t) { scrollTo({ top: 0, behavior: calme.matches ? 'auto' : 'smooth' }); t.focus({ preventScroll: true }); } else (brut(ctx.c) ? ouvrirOrdre : ouvrirTicket)(ctx, actif(id)); },
   monterFeuille(f, ctx, id) { if (brut(ctx.c)) return monterFeuillePro(f, ctx, lui(id)); let mois = monterMois(f, lui(id), ctx); guetter(f); f.addEventListener('click', lireTitres(ctx));
     // après un achat, le reste de la page se met à jour : ce que l'on a, et de quoi le vendre
     const achat = () => { const ouvert = $('.repli', f)?.open; mois?.(); poser(f, fiche.feuille(ctx.c, id)); if (ouvert) $('.repli', f).open = true; ctx.garnir(f); mois = monterMois(f, lui(id), ctx); guetter(f); ctx.barrer(); }; ctx.racine.addEventListener('achat', achat);
     // ce que l'on a suit le prix ; quand il touche un stop ou un objectif, le compte se relit : le serveur a vendu
     const suivre = ctx.c.vrai ? ctx.auCours((ids) => { const a = lui(id), p = position(ctx.c, a.id), t = $('.tenue', f); if (!ids.has(a.id) || !p || !t || a.prix === null) return; poser($('.tenue-l', t), chiffresTenue(ctx.c, p)); $('.reperes', t)?.style.setProperty('--k', placeEntre(a, p)); if (franchi(a, p)) ctx.revoir(2e4); }) : null;
-    f.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.indic) fiche.voir?.(b.dataset.indic); else if ('rejouer' in b.dataset) fiche.rejouer?.(); else if ('visite' in b.dataset) fiche.raconter?.(); else if ('rythme' in b.dataset) ouvrirRythme(ctx, lui(id).id); else fiche.presser(ctx, e, id); }); return () => { suivre?.(); mois?.(); ctx.racine.removeEventListener('achat', achat); }; },
+    f.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.indic) fiche.voir?.(b.dataset.indic); else if ('rejouer' in b.dataset) fiche.rejouer?.(); else if ('visite' in b.dataset) fiche.raconter?.(); else if ('rythme' in b.dataset) ouvrirRythme(ctx, lui(id).id); else if ('sorties' in b.dataset) changerSorties(ctx, lui(id).id); else fiche.presser(ctx, e, id); }); return () => { suivre?.(); mois?.(); ctx.racine.removeEventListener('achat', achat); }; },
 };

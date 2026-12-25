@@ -930,6 +930,7 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .simple .e-actif:not([data-etat="bougies"])>:is(.x-indics,.x-comment){display:none}
 .x-sobre .x-point p{margin-top:12px;font-size:18px;line-height:1.45;text-wrap:pretty}
 .tenue .tenue-dit{margin-top:16px;line-height:1.45;text-wrap:pretty}
+.tenue-gestes{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:16px}.tenue-gestes .bouton{margin-top:0}
 .tenue-dit b,.t-phrase b{white-space:nowrap}
 .x-raconte p,.x-rythme p{margin-top:10px;line-height:1.45}
 .x-raconte .bouton{margin-top:16px}
