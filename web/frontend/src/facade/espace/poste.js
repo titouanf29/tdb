@@ -122,7 +122,7 @@ export const POSTES = {
 const part = (v, t) => (t ? ` <small>${nb(v / t * 100, v && v / t < .1 ? 1 : 0)}\u202f%</small>` : '');
 export function chiffresPoste(c) {
   const T = total(c), place = T - c.especes, L = c.positions, g = L.reduce((s, p) => s + gain(p), 0), avec = L.filter((p) => p.stop), r = avec.reduce((s, p) => s + auStop(p), 0), sans = L.length - avec.length, une = (t, v, k = '') => `<div><dt>${t}</dt><dd class="${k}">${v}</dd></div>`;
-  return une('Disponible', euros(c.especes)) + une('Investi', `${euros(place)}${part(place, T)}`) + une('Gain latent', L.length ? signe(g) : euros(0), L.length ? teint(g) : '') + une('Au stop', avec.length ? signe(r) : RIEN) + une('Positions', `${L.length}${sans ? ` <small>${sans} sans stop</small>` : ''}`) + une('Alertes', String(c.alertes.length));
+  return une('Disponible', euros(c.especes)) + une('Investi', `${euros(place)}${part(place, T)}`) + une('Gain latent', L.length ? signe(g) : euros(0), L.length ? teint(g) : '') + une('Au stop', avec.length ? signe(r) : L.length ? 'aucun' : euros(0)) + une('Positions', `${L.length}${sans ? ` <small>${sans} sans stop</small>` : ''}`) + une('Alertes', String(c.alertes.length));
 }
 export const bandePoste = (c, { pastilles, periodes, gestes }) => `<div class="a-mots"><h1 class="a-bonjour" tabindex="-1">Portefeuille fictif</h1><div class="pastilles" role="group" aria-label="Vos mondes">${pastilles}</div>
       <p class="a-solde"><b class="chiffres" id="a-total">${euros(total(c))}</b><span class="a-gain" id="a-gain"></span></p></div>
