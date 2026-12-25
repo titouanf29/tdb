@@ -114,7 +114,7 @@ def test_film_coherent_avec_le_rejeu():
 
 # ── Les ajouts de la nouvelle façade ───────────────────────────────────────
 
-ANCIENS = (13, -0.962)   # essais, total en R : mesuré sur le moteur d'avant
+ANCIENS = (13, -0.961)   # essais, total en R : mesuré sur le moteur d'avant (−0,962), puis l'amorce de Wilder corrigée (2.2.1)
 
 
 def base(**plus):

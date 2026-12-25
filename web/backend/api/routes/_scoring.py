@@ -23,10 +23,48 @@ def _safe(value, default=None, ndigits=None):
         return default
 
 
+def price_decimals(value) -> int:
+    """Combien de décimales pour un PRIX, selon son ordre de grandeur.
+
+    Deux décimales conviennent à une action à 336 €. Sur un actif à 0,35 €
+    elles détruisent l'information : avec un ATR de 0,0003, le stop calculé
+    à 0,34982 et l'objectif à 0,35030 étaient tous deux arrondis à « 0,35 »
+    AVANT d'être envoyés. L'écran affichait donc un stop égal à son objectif,
+    à côté d'un rapport risque/rendement de 1,7 — l'assistant lui-même en
+    tirait la conclusion qu'il n'y avait « aucune marge ». Le frontend ne
+    pouvait rien y faire : la précision était déjà perdue ici.
+
+    Les mêmes seuils que côté interface (voir priceDecimals dans
+    SettingsContext.tsx), pour que la donnée et son affichage s'accordent.
+    """
+    try:
+        v = abs(float(value))
+    except Exception:
+        return 2
+    if not np.isfinite(v) or v == 0:
+        return 2
+    if v >= 100:
+        return 2
+    if v >= 1:
+        return 3
+    if v >= 0.01:
+        return 5
+    if v >= 0.0001:
+        return 6
+    return 8
+
+
 # Stamped on every analysis so a position opened three months ago can be
 # traced back to the engine that produced it. Bump on any change that moves
 # scores: MINOR for new outputs, MAJOR for a change of meaning.
-ENGINE_VERSION = "2.2.0"
+#
+# 2.2.1, décembre 2026 : des calculs justes, aucun seuil touché (amorce de
+# Wilder, clôtures hors de la bougie, bougies sans prix, bandes de Bollinger).
+# Mesuré avant et après sur 42 actifs, 5 ans, 5 292 dates : en 504 bougies le
+# score ne change pas 98,5 fois sur 100, de 4 points au plus (le café), et le
+# verdict 6 fois sur 10 000. En 60 bougies, il change 16 fois sur 100, de
+# 8 points au plus.
+ENGINE_VERSION = "2.2.1"
 
 
 # ── L'écart à la moyenne 200 bougies (moteur 2.1) ───────────────────────────
@@ -192,6 +230,13 @@ def compute_score(high, low, close, volume, current_price=None, partial_last=Fal
     bougies d'un jour, s'y ajustent ; voir le bloc MOMENTUM.
     """
     _k = max(float(jours_par_bougie or 1.0), 1e-6) ** 0.5
+    # La source ajoute parfois une bougie sans prix (Tokyo, Hong Kong : un
+    # volume, pas de clôture). Rien ne s'y lit : les bandes, le CMF et l'élan
+    # retombaient à leur valeur neutre. On lit la dernière bougie qui a un prix.
+    _bon = close.notna()
+    if not _bon.all() and _bon.any():
+        partial_last = partial_last and bool(_bon.iloc[-1])
+        high, low, close, volume = high[_bon], low[_bon], close[_bon], volume[_bon]
     # RSI — Wilder's smoothing (matches TradingView/broker values)
     rsi = rsi_wilder(close)
     current_rsi = rsi.iloc[-1]
@@ -212,7 +257,7 @@ def compute_score(high, low, close, volume, current_price=None, partial_last=Fal
 
     # Bollinger Bands
     bb_mid = close.rolling(window=20).mean()
-    bb_std = close.rolling(window=20).std()
+    bb_std = close.rolling(window=20).std(ddof=0)   # l'écart type de la fenêtre, comme Bollinger, le graphique et les autres plateformes
     bb_upper = bb_mid + (bb_std * 2)
     bb_lower = bb_mid - (bb_std * 2)
 
@@ -247,17 +292,18 @@ def compute_score(high, low, close, volume, current_price=None, partial_last=Fal
     fib_high = float(high.tail(lookback).max())
     fib_low = float(low.tail(lookback).min())
     fib_range_val = fib_high - fib_low
+    _dec = price_decimals(fib_high)     # deux décimales effaçaient l'euro/dollar et les petites cryptos
     fibonacci = {
-        "high": round(fib_high, 2),
-        "low": round(fib_low, 2),
+        "high": round(fib_high, _dec),
+        "low": round(fib_low, _dec),
         "levels": {
-            "0": round(fib_high, 2),
-            "23.6": round(fib_high - 0.236 * fib_range_val, 2),
-            "38.2": round(fib_high - 0.382 * fib_range_val, 2),
-            "50.0": round(fib_high - 0.5 * fib_range_val, 2),
-            "61.8": round(fib_high - 0.618 * fib_range_val, 2),
-            "78.6": round(fib_high - 0.786 * fib_range_val, 2),
-            "100": round(fib_low, 2),
+            "0": round(fib_high, _dec),
+            "23.6": round(fib_high - 0.236 * fib_range_val, _dec),
+            "38.2": round(fib_high - 0.382 * fib_range_val, _dec),
+            "50.0": round(fib_high - 0.5 * fib_range_val, _dec),
+            "61.8": round(fib_high - 0.618 * fib_range_val, _dec),
+            "78.6": round(fib_high - 0.786 * fib_range_val, _dec),
+            "100": round(fib_low, _dec),
         }
     }
 

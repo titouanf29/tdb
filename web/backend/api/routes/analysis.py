@@ -42,7 +42,7 @@ from ._market_context import (benchmark_for, compute_market_context,
                               apply_context_gate, regime_series)
 from ._scoring import (compute_score, derive_trend, derive_signal, TIMEFRAME_FETCH, derniere_bougie_en_cours, extension_validee, plan_structurel, objectif_plafonne, NIVEAUX_FENETRE, jours_par_bougie, horizon_rejeu,
                        HIGHER_TF, htf_trend, apply_htf_gate, resample_ohlcv,
-                       htf_from_primary, ENGINE_VERSION)
+                       htf_from_primary, price_decimals, ENGINE_VERSION)
 from ._backtest import run_backtest
 from ._personnel import adapter as adapter_personnel, lire_profil
 from ._figures import appliquer_figures, figures_actives
@@ -65,37 +65,6 @@ def _safe(value, default=None, ndigits=None):
         return round(v, ndigits) if ndigits is not None else v
     except Exception:
         return default
-
-
-def price_decimals(value) -> int:
-    """Combien de décimales pour un PRIX, selon son ordre de grandeur.
-
-    Deux décimales conviennent à une action à 336 €. Sur un actif à 0,35 €
-    elles détruisent l'information : avec un ATR de 0,0003, le stop calculé
-    à 0,34982 et l'objectif à 0,35030 étaient tous deux arrondis à « 0,35 »
-    AVANT d'être envoyés. L'écran affichait donc un stop égal à son objectif,
-    à côté d'un rapport risque/rendement de 1,7 — l'assistant lui-même en
-    tirait la conclusion qu'il n'y avait « aucune marge ». Le frontend ne
-    pouvait rien y faire : la précision était déjà perdue ici.
-
-    Les mêmes seuils que côté interface (voir priceDecimals dans
-    SettingsContext.tsx), pour que la donnée et son affichage s'accordent.
-    """
-    try:
-        v = abs(float(value))
-    except Exception:
-        return 2
-    if not np.isfinite(v) or v == 0:
-        return 2
-    if v >= 100:
-        return 2
-    if v >= 1:
-        return 3
-    if v >= 0.01:
-        return 5
-    if v >= 0.0001:
-        return 6
-    return 8
 
 
 def perf_calendaire(close, decalage):
@@ -570,7 +539,9 @@ def _fetch_ticker_info_sync(symbol: str):
     import time as _time
     import yfinance as yf
     hit = _INFO_CACHE.get(symbol)
-    if hit and _time.monotonic() - hit[0] < _INFO_TTL:
+    # Une réponse vide est une panne de la source (« Invalid Crumb »), pas une
+    # entreprise sans comptes : gardée douze heures, elle les effaçait de l'écran.
+    if hit and _time.monotonic() - hit[0] < (_INFO_TTL if len(hit[1][1]) > 5 else 120):
         return hit[1]
     try:
         ticker = yf.Ticker(symbol)
@@ -3141,7 +3112,7 @@ async def get_chart_data(
 
         # ── Bollinger Bands (20, 2σ) ───────────────────────────────────────────
         bb_mid  = close.rolling(20).mean()
-        bb_std  = close.rolling(20).std()
+        bb_std  = close.rolling(20).std(ddof=0)   # les mêmes bandes que le score et que la façade
         bb_upper = bb_mid + 2 * bb_std
         bb_lower = bb_mid - 2 * bb_std
 

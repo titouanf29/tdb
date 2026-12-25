@@ -39,6 +39,7 @@ load_dotenv(Path(__file__).parent.parent.parent / ".env")
 from api.routes import auth, market, wallet, analysis, users, ai_assistant, favorites, admin, tools, premium, community, portfolio, journal, weekly_prep, insights, content_factory, content_factory_visuals, missions, ipo_watch, daily_intent, welcome_back, price_alerts, intel, semaine, macro, nimbo_suivi, push, notifications, aide, editeur, moi, strategies, pont_tiktok, demo, demain, evenements
 from api.routes import espace
 from api.routes import temps
+from api.routes import fiche_analyse
 from api.routes import nord, presse
 from api.websocket import websocket_router
 from api.database import init_web_tables, execute_query, execute_write
@@ -534,6 +535,7 @@ auth.limiter = limiter
 # Include routers
 app.include_router(auth.router, prefix="/api/auth", tags=["Authentication"])
 app.include_router(market.router, prefix="/api/market", tags=["Market Data"])
+app.include_router(fiche_analyse.router, prefix="/api/market", tags=["Fiche d'analyse"])
 app.include_router(temps.router, prefix="/api/temps", tags=["Remonter le temps"])
 app.include_router(wallet.router, prefix="/api/wallet", tags=["Wallet"])
 app.include_router(espace.router, prefix="/api/espace", tags=["Espace"])

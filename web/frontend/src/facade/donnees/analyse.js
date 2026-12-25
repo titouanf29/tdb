@@ -1,0 +1,19 @@
+// Le dossier d'analyse d'un actif, tel que le serveur le calcule (GET /api/market/fiche/…). Gardé cinq minutes, comme là-bas ; ses prix sont ramenés à l'unité que la page affiche.
+import { actif } from '../mondes.js';
+import { appeler, Refus } from './reseau.js';
+import { symboleDe } from './symboles.js';
+
+const VIE = 3e5, dossiers = new Map(), enVol = new Map();
+export const dossierDe = (id) => dossiers.get(id)?.d || null;
+export const oublierDossiers = () => { dossiers.clear(); };
+// un cours en pence se lit en livres, partout sur la page
+function al(id, d) {
+  const e = d.echelle || 1; if (e === 1) return d; const p = (o, ...l) => { if (o) for (const k of l) if (typeof o[k] === 'number') o[k] /= e; };
+  p(d, 'prix'); p(d.annee, 'haut', 'bas'); d.niveaux.forEach((x) => p(x, 'prix')); for (const t of d.temps) { p(t, 'macd', 'signal', 'atr'); for (const k in t.moyennes) p(t.moyennes[k], 'prix'); } return d;
+}
+/** Le dossier, ou null si cet actif n'en a pas (trop peu de cours). Une panne se lève : la page la dit, et propose de recommencer. */
+export async function lireDossier(id, ms = VIE) {
+  const g = dossiers.get(id); if (g && Date.now() - g.lu < ms) return g.d; if (enVol.has(id)) return enVol.get(id);
+  const p = appeler('/api/market/fiche/' + encodeURIComponent(symboleDe(id))).then((d) => { const x = al(id, d); if (actif(id)) dossiers.set(id, { d: x, lu: x.attend.length ? Date.now() - VIE : Date.now() }); return x; }, (e) => { if (e instanceof Refus && e.statut === 404) { dossiers.set(id, { d: null, lu: Date.now() }); return null; } throw e; }).finally(() => enVol.delete(id));
+  enVol.set(id, p); return p;
+}

@@ -14,14 +14,27 @@ import numpy as np
 import pandas as pd
 
 
+def _wilder(s: pd.Series, period: int) -> pd.Series:
+    """Le lissage de Wilder, amorcé comme lui : par la moyenne des `period`
+    premières valeurs. Partir de la première seule, comme avant, faussait les
+    séries courtes : sur 40 bougies, jusqu'à 6 points de RSI et 14 % d'ATR
+    (42 actifs, décembre 2026)."""
+    v = s.to_numpy(dtype=float)
+    ok = np.flatnonzero(~np.isnan(v))
+    if len(ok) < period:
+        return pd.Series(np.nan, index=s.index)
+    i, w = ok[period - 1], v.copy()
+    w[:i] = np.nan
+    w[i] = v[ok[:period]].mean()
+    return pd.Series(w, index=s.index).ewm(alpha=1 / period, adjust=False).mean()
+
+
 def rsi_wilder(close: pd.Series, period: int = 14) -> pd.Series:
     """Relative Strength Index with Wilder's smoothing (the standard RSI)."""
     delta = close.diff()
     gain = delta.clip(lower=0.0)
     loss = (-delta).clip(lower=0.0)
-    # Wilder's smoothing == EMA with alpha = 1/period, seeded implicitly
-    avg_gain = gain.ewm(alpha=1 / period, adjust=False, min_periods=period).mean()
-    avg_loss = loss.ewm(alpha=1 / period, adjust=False, min_periods=period).mean()
+    avg_gain, avg_loss = _wilder(gain, period), _wilder(loss, period)
     rs = avg_gain / avg_loss.replace(0, np.nan)
     rsi = 100 - (100 / (1 + rs))
     # When avg_loss is 0 (straight rally) RSI is 100 by definition
@@ -30,6 +43,10 @@ def rsi_wilder(close: pd.Series, period: int = 14) -> pd.Series:
 
 
 def true_range(high: pd.Series, low: pd.Series, close: pd.Series) -> pd.Series:
+    # Une clôture peut tomber hors du plus haut et du plus bas (le café : 67
+    # séances sur 503, le prix de règlement étant fixé à part). La bougie
+    # l'inclut alors, comme dans le navigateur (`bougies_nettes`).
+    high, low = np.fmax(high, close), np.fmin(low, close)
     prev_close = close.shift(1)
     return pd.concat(
         [high - low, (high - prev_close).abs(), (low - prev_close).abs()],
@@ -39,8 +56,8 @@ def true_range(high: pd.Series, low: pd.Series, close: pd.Series) -> pd.Series:
 
 def atr_wilder(high: pd.Series, low: pd.Series, close: pd.Series, period: int = 14) -> pd.Series:
     """Average True Range with Wilder's smoothing (the standard ATR)."""
-    tr = true_range(high, low, close)
-    return tr.ewm(alpha=1 / period, adjust=False, min_periods=period).mean()
+    # La première bougie n'a pas de veille : elle n'entre pas dans l'amorce.
+    return _wilder(true_range(high, low, close).where(close.shift(1).notna()), period)
 
 
 def adx_wilder(
@@ -61,14 +78,14 @@ def adx_wilder(
     )
     tr = true_range(high, low, close)
 
-    alpha = 1 / period
-    atr = tr.ewm(alpha=alpha, adjust=False, min_periods=period).mean()
-    plus_di = 100 * plus_dm.ewm(alpha=alpha, adjust=False, min_periods=period).mean() / atr.replace(0, np.nan)
-    minus_di = 100 * minus_dm.ewm(alpha=alpha, adjust=False, min_periods=period).mean() / atr.replace(0, np.nan)
+    veille = close.shift(1).notna()
+    atr = _wilder(tr.where(veille), period)
+    plus_di = 100 * _wilder(plus_dm.where(veille), period) / atr.replace(0, np.nan)
+    minus_di = 100 * _wilder(minus_dm.where(veille), period) / atr.replace(0, np.nan)
 
     di_sum = (plus_di + minus_di).replace(0, np.nan)
     dx = 100 * (plus_di - minus_di).abs() / di_sum
-    adx = dx.ewm(alpha=alpha, adjust=False, min_periods=period).mean()
+    adx = _wilder(dx, period)
 
     def _last(s: pd.Series) -> float:
         v = s.iloc[-1] if len(s) else np.nan
