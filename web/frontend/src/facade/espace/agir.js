@@ -18,11 +18,18 @@ import { entendre, enPrix } from './ordres.js';
 /* ---------- ce qu'il faut avoir lu avant de répondre ---------- */
 /** Chez soi, le catalogue entier : sans lui, Nord ne connaît que ce que l'écran a déjà montré. */
 export const preparer = (c) => (c.vrai ? Promise.race([catalogue().catch(() => null), new Promise((f) => setTimeout(f, 5000))]) : null);
-export const lirePrixDe = async (l) => { const sans = l.filter((a) => a.prix === null); if (reel.oui && sans.length) { await lirePrix(sans.map((a) => a.id), 6000).catch(() => {}); await Promise.all(sans.filter((a) => a.prix === null).map((a) => lireBougies([[a.id, 'a']]).then(() => lireActif(a.id)).catch(() => {}))); } };
+/** Le prix du moment, et le jour de sa séance. Celui venu avec le compte n'a pas encore de date, celui d'il y a une minute se relit ; si le serveur tarde, on garde le prix que l'on a. */
+export const lirePrixDe = async (l) => {
+  const vieux = reel.oui ? l.filter((a) => a.prix === null || !a.lu || Date.now() - a.lu > 6e4) : [], sans = vieux.filter((a) => a.prix === null); if (!vieux.length) return;
+  const lire = lirePrix(vieux.map((a) => a.id), 6000).catch(() => {}); await (sans.length ? lire : Promise.race([lire, new Promise((f) => setTimeout(f, 3000))]));
+  await Promise.all(sans.filter((a) => a.prix === null).map((a) => lireBougies([[a.id, 'a']]).then(() => lireActif(a.id)).catch(() => {})));
+};
 const lireAn = (l) => { const m = l.filter((a) => manque(a.id, 'a')); return m.length ? lireBougies(m.map((a) => [a.id, 'a'])).catch(() => {}) : null; };
 
 /* ---------- des phrases vraies ---------- */
-const quandDit = (a) => (duJourMeme(a) ? 'aujourd’hui' : nomDuJour(a)), deN = (a) => chez(a), abs = (v) => varDe(Math.abs(v)).replace(/^\+/, '');
+/** « aujourd'hui », « jeudi » : le jour de sa dernière séance. Sans date reçue, on ne dit pas « aujourd'hui » : la Bourse est peut-être fermée. */
+export const quandDit = (a) => (reel.oui && !a.jour ? 'à son dernier prix' : duJourMeme(a) ? 'aujourd’hui' : nomDuJour(a));
+const deN = (a) => chez(a), abs = (v) => varDe(Math.abs(v)).replace(/^\+/, '');
 /** « gagne 1,20 % aujourd'hui », « a perdu 0,40 % vendredi » */
 export const mouvement = (a) => { if (a.v === null || a.v === undefined) return ''; const la = duJourMeme(a), v = +a.v.toFixed(2); if (!v) return `n’a pas bougé ${quandDit(a)}`; return `${la ? (v < 0 ? 'perd' : 'gagne') : v < 0 ? 'a perdu' : 'a gagné'} ${abs(v)} ${quandDit(a)}`; };
 const exemple = () => (reel.oui ? '' : ', en prix d’exemple'), vaut = (a) => (a.prix === null ? `Le prix ${deN(a)} n’arrive pas en ce moment.` : a.ancien ? `${sujet(a)} : ${prixDe(a)}, à sa dernière clôture connue.` : `${sujet(a)}${face(a)} vaut ${prixDe(a)}${exemple()}. ${a.v === null ? '' : `Son prix ${mouvement(a)}.`}`);
