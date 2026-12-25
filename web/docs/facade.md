@@ -50,6 +50,25 @@ python3 -m http.server --directory seule 8000   # puis http://localhost:8000/tes
 - `donnees/` : ce qui vient du serveur (le compte, les cours, les bougies).
 - `polices/` : Red Hat Text et Red Hat Display, avec leur licence libre (`OFL.txt`).
 
+## Ce qui vient tout de suite, ce qui vient à la demande
+
+En entrant, on ne charge que l'accueil et les marchés. Les autres écrans viennent
+quand on les demande, ou un peu avant : dès que l'on s'approche d'un bouton qui y
+mène, puis tous, au repos, si la connexion le permet.
+
+- La liste est dans `espace/index.js` : `ECRANS` est toujours là, `TARD` vient à la
+  demande. Un écran lourd va dans `TARD`, avec son `import('./…')` écrit en toutes
+  lettres : c'est ainsi que `facade.mjs` en fait un fichier à part.
+- Un écran de `TARD` ne doit pas être importé ailleurs en haut d'un fichier, sinon il
+  revient dans le premier chargement. Ce que l'accueil lui emprunte va dans un petit
+  module à lui.
+- Pendant l'attente, l'écran d'avant reste là. Après une seconde, Nord prévient. Si la
+  connexion coupe, il le dit et propose de réessayer.
+- `serveur.ts` annonce au navigateur les fichiers de l'adresse demandée
+  (`FICHIERS.ecrans`) : ouvrir `/espace/actif/or` ne fait pas d'aller-retour de plus.
+- Dans les essais, `nordEssai.tout()` charge tout d'avance. `essais/tard.js` vérifie
+  l'attente, la coupure et la touche Retour.
+
 ## L'affichage simple
 
 Un débutant voit l'affichage simple, les autres l'affichage complet. Chacun
@@ -90,6 +109,7 @@ photos vont dans `essais/vues/`, jamais enregistrées.
 ```bash
 npm install --no-save playwright axe-core && npx playwright install chromium
 node essais/essais-temps.js                      # le jeu, au clavier et au doigt
+node essais/tard.js 390                          # les écrans qui viennent à la demande, sur une ligne lente
 node essais/partie.js an bilan                   # une partie jusqu'au bilan
 node essais/partie-gardee.js reprise             # une partie quittée, puis reprise
 node essais/details.js blocs journal             # déplacer un bloc, relire son journal

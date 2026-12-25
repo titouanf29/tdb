@@ -306,7 +306,7 @@ function inviter(ms = 6500) { invite.classList.add('la'); clearTimeout(inviter.t
 // On touche le téléphone : Nord saute dans l'écran, le téléphone grandit jusqu'à devenir le site.
 const pleinEcran = (l, h, ry) => { const lp = l * TEL.w / TEL.sw, hp = lp / RATIO_TEL, cy = hp / 2 - TEL.cadre / TEL.h * hp; return { x: 0, y: 1 - cy / h * 2, z: 0, rx: 0, ry: Math.round(ry / TAU) * TAU, rz: 0, h: hp / h }; };
 function plonger(chemin, el) {
-  if (vue !== 'vitrine' || enCours || plonge) return; if (!creerEspace || (sansCompte(chemin) && connecte())) { patienter(() => plonger(chemin, el), el, false, chemin); return; } if (calme.matches || hote !== 'scene' || !cadreTelephone()) { entrer(chemin, el); return; }
+  if (vue !== 'vitrine' || enCours || plonge) return; if (!creerEspace || (sansCompte(chemin) && connecte()) || !pieces.pret(chemin)) { patienter(() => plonger(chemin, el), el, false, chemin); return; } if (calme.matches || hote !== 'scene' || !cadreTelephone()) { entrer(chemin, el); return; }
   monter(); taire(); invite.classList.remove('la'); racine.classList.add('plonge'); const o = vie.outils, t = maintenant(), but = () => scene.pt(0, .3), saute = !/^(non|passage)$/.test(vie.mode) && !(vie.mode === 'descente' && pasNord > .5); plonge = { t, chemin, el, attente: saute ? .3 : .05, de: null };
   if (saute) vie.suite('plongeon', [o.bond(but, { h: 1.5, d: .5, arrivee: 'grimpe', rz: Math.PI, taille: TERRAINS[ACTES[acte]].R * .14, humeur: 'glisse' }), { d: 0, debut: () => { const [x, y] = but(); onde(x, y, true); } }, { d: 60, posture: 'grimpe', va: () => { const [x, y] = but(); return { x, y, rz: Math.PI, R: .4 }; } }]);
 }
@@ -625,8 +625,8 @@ try {
 /* ---------- la connexion, puis le site ---------- */
 // La même page, une autre scène : un cercle part du bouton touché et découvre l'espace.
 // Le site est dans un second fichier. On le prépare quand la page est tranquille et que la connexion suit, ou dès qu'un doigt approche d'une porte.
-let creerEspace = null, compte = null, chambre = null, coupures = 0, attend = null; const PORTE = /^(connexion|inscription)\b/, sansCompte = (chemin) => chezSoi() && !PORTE.test(chemin) && !(compte && compte.la()); // chez soi, on n'entre qu'avec son compte, venu du serveur
-const chercherEspace = () => (chambre ||= (coupures ? import(new URL((racine.dataset.espace || './espace.js') + '?' + coupures, import.meta.url).href) : import('./espace.js')).then((m) => { creerEspace = m.creerEspace; compte = m.compte; }, (e) => { chambre = null; coupures++; throw e; }));
+let creerEspace = null, compte = null, pieces = null, chambre = null, coupures = 0, attend = null; const PORTE = /^(connexion|inscription)\b/, sansCompte = (chemin) => chezSoi() && !PORTE.test(chemin) && !(compte && compte.la()); // chez soi, on n'entre qu'avec son compte, venu du serveur
+const chercherEspace = () => (chambre ||= (coupures ? import(new URL((racine.dataset.espace || './espace.js') + '?' + coupures, import.meta.url).href) : import('./espace.js')).then((m) => { pieces = m; creerEspace = m.creerEspace; compte = m.compte; }, (e) => { chambre = null; coupures++; throw e; }));
 const approcher = (e) => { if (!creerEspace && e.target.closest && e.target.closest('a[href^="#/"],a[data-chemin],.ecran')) chercherEspace().catch(() => {}); };
 for (const n of ['pointerover', 'touchstart', 'focusin']) document.addEventListener(n, approcher, { passive: true });
 // la porte n'est pas encore là : le bouton tourne, Nord prévient si cela dure, et l'on entre dès qu'elle arrive
@@ -634,7 +634,7 @@ function patienter(suite, el, direct, chemin) {
   if (attend) return; attend = el || lieu; if (el) el.setAttribute('aria-busy', 'true'); const long = direct ? 0 : setTimeout(() => direBref('J’ouvre la porte,\nune seconde.', 4000), 900);
   if (direct) { delete racine.dataset.attend; racine.dataset.vue = 'espace'; lieu.hidden = false; if (!$('.attente', lieu)) lieu.innerHTML = '<p class="attente"><span class="mini" data-mini aria-hidden="true"></span>J’ouvre votre espace…</p>'; portraits(lieu); }
   const fin = () => { clearTimeout(long); attend = null; if (el) el.removeAttribute('aria-busy'); };
-  chercherEspace().then(() => (sansCompte(chemin) && connecte() ? compte.charger() : null)).then(() => { fin(); suite(); }, (e) => { fin(); if (e.code === 'suspendu') { entrer('connexion', el, { direct }); return; } if (direct && creerEspace) { lieu.innerHTML = '<p class="attente"><span class="mini" data-mini aria-hidden="true"></span><span></span><button type="button" class="bouton">Réessayer</button></p>'; $('.attente span:nth-child(2)', lieu).textContent = typo(e.message); portraits(lieu); $('button', lieu).addEventListener('click', () => { lieu.replaceChildren(); patienter(suite, el, direct, chemin); }); return; }
+  chercherEspace().then(() => Promise.all([sansCompte(chemin) && connecte() ? compte.charger() : null, pieces.preparer(chemin)])).then(() => { fin(); suite(); }, (e) => { fin(); if (e.code === 'suspendu') { entrer('connexion', el, { direct }); return; } if (direct && creerEspace) { lieu.innerHTML = '<p class="attente"><span class="mini" data-mini aria-hidden="true"></span><span></span><button type="button" class="bouton">Réessayer</button></p>'; $('.attente span:nth-child(2)', lieu).textContent = typo(e.message); portraits(lieu); $('button', lieu).addEventListener('click', () => { lieu.replaceChildren(); patienter(suite, el, direct, chemin); }); return; }
     if (!seule && coupures > 1 && navigator.onLine) { location.assign(adresseDe(chemin)); return; } // le site a été mis à jour pendant la visite : la vraie adresse apporte la nouvelle version
     if (direct) { racine.dataset.vue = vue; lieu.hidden = true; lieu.replaceChildren(); history.replaceState(null, '', adresseVitrine()); mesurer(); naviguer(); } direBref('La connexion a coupé.\nOn réessaie ?', 6000); });
 }
@@ -646,10 +646,10 @@ function basculer(avance, faire, el) {
 // Nord file le premier : il s'éclipse en un clin d'œil, puis la page change, puis on le retrouve de l'autre côté. Il n'est jamais deux fois à l'écran.
 function filer(suite) { const r = !calme.matches && scene.toile.parentNode && scene.toile.getBoundingClientRect(); if (!r || !scene.nordVisible || r.bottom < 0 || r.top > innerHeight) { suite(); return; } enCours = true; racine.classList.add('file'); const debut = performance.now(); scene.eclipser(maintenant()); (function guetter() { if (scene.parti() || performance.now() - debut > 340) { enCours = false; suite(); } else setTimeout(guetter, 16); })(); }
 function entrer(chemin, el, o = {}) {
-  if (vue === 'espace' || enCours) return; if (sansCompte(chemin) && !connecte()) chemin = 'connexion/' + chemin; if (!creerEspace || sansCompte(chemin)) { patienter(() => entrer(chemin, el, o), el, o.direct, chemin); return; } yVitrine = scrollY; porte = el;
+  if (vue === 'espace' || enCours) return; if (sansCompte(chemin) && !connecte()) chemin = 'connexion/' + chemin; if (!creerEspace || sansCompte(chemin) || !pieces.pret(chemin)) { patienter(() => entrer(chemin, el, o), el, o.direct, chemin); return; } yVitrine = scrollY; porte = el;
   (o.direct ? (f) => f() : o.plonge ? (f) => { racine.classList.add('fondu'); transition(f).then(() => racine.classList.remove('fondu')); } : (f) => filer(() => basculer(true, f, el)))(() => {
     if (fiche.open) fiche.close(); vue = 'espace'; delete racine.dataset.attend; racine.dataset.vue = vue; monter(); vie.arreter(); taire(); parole.classList.remove('la'); motCourant = ''; plonge = null; racine.classList.remove('plonge'); clearTimeout(choisirMonde.photo); clearTimeout(changerActe.geste);
-    espace ||= creerEspace({ racine: lieu, scene: laScene, garnir, photographier, veiller, animations, toucher: toucherNord, tenir, dort, mondeVitrine: () => (aChoisi ? choisi.id : null), rythmeVitrine: () => rythmeChoisi, sortir }); espace.ouvrir(chemin, o);
+    espace ||= creerEspace({ racine: lieu, scene: laScene, garnir, photographier, veiller, animations, toucher: toucherNord, tenir, dort, mondeVitrine: () => (aChoisi ? choisi.id : null), rythmeVitrine: () => rythmeChoisi, petiteLigne, sortir }); espace.ouvrir(chemin, o);
   });
 }
 function sortir(id, vider, el) {
@@ -705,4 +705,4 @@ portraits = garnir;
 Promise.race([document.fonts ? document.fonts.load("900 60px 'Red Hat Display'") : 0, new Promise((r) => setTimeout(r, 2500))]).catch(() => {}).then(() => { mesurer(); if (place && renduA >= 0 && Math.abs(scrollY - renduA) < 2) rendrePlace(); setTimeout(() => { if (!espace || !espace.ouvert) photographier(); }, 60); });
 requestAnimationFrame((ms) => { derniere = ms / 1000; boucle(ms); });
 situer(); relier(); if (cheminDe()) entrer(cheminDe(), null, { retour: true, direct: true });
-if (navigator.webdriver) window.nordEssai = { vie, scene: laScene, horloge, get etat() { return { endormi, hote, acte, telLa, vue, sorte: scene.sorte }; }, get espace() { return espace; }, monter }; // pour les essais automatiques
+if (navigator.webdriver) window.nordEssai = { vie, scene: laScene, horloge, tout: () => chercherEspace().then(() => pieces.toutPreparer()).then(() => true), get etat() { return { endormi, hote, acte, telLa, vue, sorte: scene.sorte }; }, get espace() { return espace; }, monter }; // pour les essais automatiques

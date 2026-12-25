@@ -1,7 +1,7 @@
 // vif.js : ouvre la maquette en temps réel (vrais clics, vraies attentes), version légère de Nord sauf trois:true.
 // const { ouvrir } = require('./vif.js'); const o = await ouvrir({ l: 390, h: 844 });
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), types = { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp' };
-exports.ouvrir = async function ({ l = 390, h = 844, dist = process.env.DIST || path.join(__dirname, '../seule'), hash = '', trois = false, calme = false, echelle = 1, heure = null, zoom = 0 } = {}) {
+exports.ouvrir = async function ({ l = 390, h = 844, dist = process.env.DIST || path.join(__dirname, '../seule'), hash = '', trois = false, calme = false, echelle = 1, heure = null, zoom = 0, tard = false, route = null, avant = null } = {}) {
   const tactile = l <= 820, s = http.createServer((q, r) => { const f = path.join(dist, q.url === '/' ? 'test.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': types[path.extname(f)] || 'text/plain' }); r.end(e ? '' : d); }); }); await new Promise((f) => s.listen(0, '127.0.0.1', f));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const c = await b.newContext({ viewport: { width: l, height: h }, deviceScaleFactor: echelle, hasTouch: tactile, isMobile: tactile, reducedMotion: calme ? 'reduce' : 'no-preference', timezoneId: 'Europe/Paris', locale: 'fr-FR' }), p = await c.newPage(), erreurs = []; p.setDefaultTimeout(8000);
@@ -9,7 +9,7 @@ exports.ouvrir = async function ({ l = 390, h = 844, dist = process.env.DIST || 
   if (heure !== null) await p.clock.install({ time: new Date(heure) }).then(() => p.clock.resume()); // ex. '2026-12-23T14:00:00+01:00'
   if (!trois) await p.addInitScript(() => { localStorage.setItem('captentdb-animations', 'legeres'); });
   if (zoom) await p.addInitScript((z) => { addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = z + '%'; }); }, zoom);
-  await p.goto(`http://127.0.0.1:${s.address().port}/${hash}`); await p.waitForFunction(() => window.nordEssai, null, { timeout: 30000 }); await p.waitForTimeout(600);
+  if (avant) await p.addInitScript(avant); if (route) await p.route('**/*.js', route); await p.goto(`http://127.0.0.1:${s.address().port}/${hash}`); await p.waitForFunction(() => window.nordEssai, null, { timeout: 30000 }); if (!tard) await p.evaluate(() => nordEssai.tout()); await p.waitForTimeout(600);
   const o = { p, b, erreurs, tactile, fermer: async () => { await b.close(); s.close(); },
     // un compte neuf, par de vrais gestes. niveau : 0 je débute, 1 j'ai les bases, 2 je trade déjà. but : comprendre, tester, suivre. rythme : minutes, journee, semaines, annees
     async compte({ monde = 'or', niveau = 0, but = 'comprendre', visite = false } = {}) {

@@ -73,7 +73,11 @@ export async function pourLeSite({ silence = false } = {}) {
   const r = await modules(styleEspace, { entryPoints: ['src/facade/app.js'], outdir: 'public/facade', entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]', define: { SEULE: 'false', IMAGES: JSON.stringify(images) } });
   const sorties = Object.entries(r.metafile.outputs), de = (f) => '/' + f.replace(/^public\//, ''), celui = (f) => sorties.find(([, o]) => o.entryPoint === 'src/facade/' + f), suivis = (o) => o.imports.filter((x) => x.kind === 'import-statement').map((x) => de(x.path));
   for (const [f] of sorties) faits.add(f.replace(/^public\/facade\//, ''));
-  const [app, espace, trois] = ['app.js', 'espace.js', 'trois.js'].map(celui), fichiers = { app: de(app[0]), avant: suivis(app[1]), espace: de(espace[0]), avantEspace: suivis(espace[1]), trois: de(trois[0]), titre: urls.titre, texte: urls.texte };
+  // tout ce qu'un fichier appelle, de proche en proche ; et pour chaque écran qui vient plus tard, ce que l'espace n'a pas déjà
+  const chaine = (f, vus = new Set([f])) => { for (const x of r.metafile.outputs[f].imports) if (x.kind === 'import-statement' && !vus.has(x.path)) { vus.add(x.path); chaine(x.path, vus); } return vus; };
+  const [app, espace, trois] = ['app.js', 'espace.js', 'trois.js'].map(celui), deja = new Set([...chaine(app[0]), ...chaine(espace[0])]);
+  const ecrans = Object.fromEntries(sorties.filter(([, o]) => /^src\/facade\/espace\/[a-z-]+\.js$/.test(o.entryPoint || '')).map(([f, o]) => [o.entryPoint.replace(/^.*\/|\.js$/g, ''), [...chaine(f)].filter((x) => !deja.has(x)).map(de)]));
+  const fichiers = { app: de(app[0]), avant: suivis(app[1]), espace: de(espace[0]), avantEspace: [...chaine(espace[0])].slice(1).map(de), ecrans, trois: de(trois[0]), titre: urls.titre, texte: urls.texte };
   writeFileSync(join(SRC, '_page.js'), `// fait par scripts/facade.mjs\nexport const STYLE = ${JSON.stringify(POLICES.map((p) => police(p, urls[p[2]])).join('') + stylePage)};\nexport const CORPS = ${JSON.stringify(adresses(ponctuer(lire('page.html'))).trim())};\nexport const FICHIERS = ${JSON.stringify(fichiers)};\n`);
   for (const f of readdirSync(SORTIE)) if (!faits.has(f)) rmSync(join(SORTIE, f), { force: true });
   if (!silence) for (const [f] of sorties.sort((a, b) => b[1].bytes - a[1].bytes)) console.log(f.replace(/^public\/facade\//, '').padEnd(28), poids(join(ICI, f)));

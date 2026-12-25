@@ -1,0 +1,69 @@
+# Mettre la nouvelle version en ligne
+
+La nouvelle version vit sur la branche `claude/version-de-developpement`. Elle ne
+part pas toute seule : tant que personne ne la fusionne, captentdb.fr ne change pas.
+
+Cette fiche dit quoi décider, quoi régler et quoi vérifier, dans l'ordre.
+
+## 1. À décider avant d'ouvrir
+
+Quelques décisions appartiennent au propriétaire du site : les droits sur les titres de
+presse, l'affichage des cours, le texte de la politique de confidentialité. Elles lui sont
+remises à part, pas dans ce dépôt, qui est public.
+
+Deux choses disparaissent avec la nouvelle version : le fond sombre et l'anglais. Le site a
+un seul thème, clair, et une seule langue.
+
+## 2. À régler sur Railway
+
+Dans le service **backend**, onglet Variables. Ne copiez jamais une de ces valeurs
+dans une conversation ni dans le dépôt.
+
+| Réglage | Ce qu'il fait | Sans lui |
+|---|---|---|
+| `DONNEES_DIR` et un volume | Garde le tableau des 800 actifs et les prix du jeu « Remonter le temps ». Créer un volume sur le service, par exemple monté sur `/donnees`, puis poser `DONNEES_DIR=/donnees`. | Tout marche, mais après chaque redémarrage le tableau met une dizaine de minutes à se remplir. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUJET` | Les notifications sur le téléphone, même site fermé. `python scripts/generer_cles_vapid.py` les fabrique. | Les avis restent dans la cloche du site. Le réglage « Sur cet appareil » n'apparaît pas. |
+| `MISTRAL_API_KEY` ou `GROQ_API_KEY` | Nord répond aux questions libres. | Il répond quand même aux mots, aux prix, aux ordres et aux leçons : tout cela est écrit d'avance. |
+| `BREVO_API_KEY` et `EMAIL_FROM` | Les e-mails de compte : confirmer l'adresse, retrouver un mot de passe oublié. | Aucun e-mail ne part. Les comptes sont confirmés d'office, et un mot de passe oublié ne se retrouve pas. |
+| `FRONTEND_URL`, `API_PUBLIC_URL`, `JWT_SECRET`, `DATABASE_URL` | Servent déjà au site actuel. À vérifier, sans les changer. | |
+
+Dans le service **frontend** : `BACKEND_URL` et `NEXT_PUBLIC_SITE_URL`, à vérifier de la même façon.
+
+Vos droits d'administrateur sont gardés dans la base : rien à régler pour les conserver.
+Un administrateur peut en nommer un autre : fiche d'une personne, « Ajouter à l'équipe ». Si
+plus personne ne peut entrer, poser `ADMIN_BOOTSTRAP_EMAIL` et `ADMIN_BOOTSTRAP_PASSWORD`, redémarrer, se
+connecter, puis les retirer tout de suite.
+
+Pour les cours, les bougies et les crypto, il n'y a **aucune clé à fournir**.
+
+## 3. Le jour de l'ouverture
+
+1. Sauvegarder la base : dans Railway, service PostgreSQL, faire une sauvegarde.
+2. Fermer le site depuis l'administration (maintenance). Les administrateurs y entrent encore.
+3. Fusionner la branche. La fusion lance le déploiement des deux services.
+4. Attendre que les deux soient verts dans Railway. `/health` répond `healthy`.
+5. Faire le tour ci-dessous, connecté en administrateur.
+6. Rouvrir le site.
+
+La base se met à jour d'elle-même au démarrage : des tables et des colonnes s'ajoutent,
+rien n'est retiré. Les comptes, les favoris, les positions, les leçons lues et les
+stratégies de vos utilisateurs restent en place.
+
+### Le tour à faire
+
+- La présentation, puis « Commencer » : la création de compte avec Nord, jusqu'à l'accueil.
+- L'e-mail de confirmation arrive.
+- Un compte de chaque profil : « Je débute », « J'ai les bases », « Je trade déjà ». Le réglage est dans « Mon espace ».
+- Les Marchés : les prix bougent, l'heure est juste, les marchés fermés le disent.
+- Acheter 100 € fictifs d'un actif, poser un stop, vendre.
+- Une alerte sur le téléphone, si les clés sont posées.
+- Une leçon et ses cinq questions.
+- Écrire à l'équipe depuis le site, répondre depuis l'administration.
+- L'administration : les visites du jour, la fiche d'une personne.
+- La même chose sur un vrai iPhone, avec Safari : c'est le seul navigateur qui n'a pas pu être essayé ici.
+
+## 4. Revenir en arrière
+
+Dans Railway, chaque service garde ses déploiements : ouvrir le précédent et choisir
+« Redeploy », sur le frontend puis sur le backend. L'ancienne version ignore les
+tables et les colonnes ajoutées : rien n'est à défaire dans la base.

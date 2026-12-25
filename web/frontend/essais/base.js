@@ -8,7 +8,7 @@ module.exports = async function ouvrir({ l = 1280, h = 800, dist = process.env.D
   await p.clock.install({ time: new Date(Date.UTC(2026, 11, 23, Math.floor(heure) - 1, (heure % 1) * 60)) });
   if (rapide) await p.addInitScript((n) => { const st = window.setTimeout.bind(window), ct = window.clearTimeout.bind(window); window.requestAnimationFrame = (f) => st(() => f(performance.now()), n); window.cancelAnimationFrame = ct; }, typeof rapide === 'number' ? rapide : 48);
   if (legere) await p.addInitScript(() => { localStorage.setItem('captentdb-animations', 'legeres'); }); if (avant) await p.addInitScript(avant);
-  await p.goto(`http://localhost:${s.address().port}/${hash}`); await p.waitForFunction((leg) => window.nordEssai && (leg || nordEssai.etat.sorte === '3d'), legere, { timeout: 90000, polling: 50 });
+  await p.goto(`http://localhost:${s.address().port}/${hash}`); await p.waitForFunction((leg) => window.nordEssai && (leg || nordEssai.etat.sorte === '3d'), legere, { timeout: 90000, polling: 50 }); await p.evaluate(() => nordEssai.tout());
   await p.clock.pauseAt(new Date(await p.evaluate(() => Date.now()) + 4000));
   return { p, tactile, erreurs, avancer: (ms) => p.clock.runFor(ms), poser: async () => { await p.evaluate(() => { nordEssai.monter(); nordEssai.vie.arreter(); }); await p.clock.runFor(1500); }, vers: (y) => p.evaluate((q) => { nordEssai.vie.attendre(60); scrollTo({ top: q, behavior: 'instant' }); }, y), vue: (nom, clip) => p.screenshot({ path: path.join(__dirname, 'vues', nom + '.jpg'), type: 'jpeg', quality: 86, ...(clip ? { clip } : {}) }), fermer: async () => { await b.close(); s.close(); } };
 };

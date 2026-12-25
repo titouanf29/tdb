@@ -7,24 +7,9 @@ import { connexion, inscription, connaissance, dejaDit } from './entree.js';
 import { logout } from '../../lib/auth.ts';
 import { accueil } from './accueil.js';
 import { marches, filtrer } from './marches.js';
-import { tous, enVue } from './tous.js';
-import { fiche } from './fiche.js';
-import { seance } from './seance.js';
-import { presse } from './presse.js';
-import { apprendre, leconEcran } from './apprendre.js';
-import { jouer } from './jouer.js';
-import { temps } from './temps.js';
-import { regles } from './strategies.js';
-import { creer } from './creer.js';
-import { atelier } from './atelier.js';
 import { siennes } from './strategie.js';
 import { SansCours, manque } from './moteur.js';
-import { moi } from './moi.js';
-import { nordEcran } from './parler.js';
-import { chercher } from './recherche.js';
 import { creerCloche } from './cloche.js';
-import { equipe } from './equipe.js';
-import { creerVisite } from './visite.js';
 import { epure, brut } from './simple.js';
 import { aSuivre } from './poste.js';
 import { seule, chezSoi, connecte, adresseDe, cheminDe, adresseVitrine, choisirBase } from '../adresses.js';
@@ -34,7 +19,20 @@ import { entrerVrai, sortirVrai, lireBougies, lirePrix, lireActif, redemander, r
 import { idDe, catalogue, ranger } from '../donnees/symboles.js';
 import { jeton, prixDe, varDe, actif } from '../mondes.js';
 
-const ECRANS = { connexion, inscription, connaissance, accueil, marches, tous, presse, actif: fiche, seance, apprendre, lecon: leconEcran, jouer, temps, regles, creer, atelier, moi, equipe, nord: nordEcran };
+// Les écrans de l'arrivée sont là d'emblée. Les autres viennent quand on les ouvre, ou un peu avant : quand rien ne presse, ou dès qu'un doigt approche de leur porte.
+const ECRANS = { connexion, inscription, connaissance, accueil, marches }, tard = (venir, donner) => { const t = () => (t.va ||= venir().then((m) => { if (donner) Object.assign(ECRANS, donner(m)); return (t.la = m); }, (e) => { t.va = null; t.rates = (t.rates || 0) + 1; throw e; })); return t; };
+const TARD = {
+  actif: tard(() => import('./fiche.js'), (m) => ({ actif: m.fiche })), nord: tard(() => import('./parler.js'), (m) => ({ nord: m.nordEcran })), apprendre: tard(() => import('./apprendre.js'), (m) => ({ apprendre: m.apprendre, lecon: m.leconEcran })), jouer: tard(() => import('./jouer.js'), (m) => ({ jouer: m.jouer })),
+  presse: tard(() => import('./presse.js'), (m) => ({ presse: m.presse })), tous: tard(() => import('./tous.js'), (m) => ({ tous: m.tous })), moi: tard(() => import('./moi.js'), (m) => ({ moi: m.moi })), temps: tard(() => import('./temps.js'), (m) => ({ temps: m.temps })), seance: tard(() => import('./seance.js'), (m) => ({ seance: m.seance })),
+  regles: tard(() => import('./strategies.js'), (m) => ({ regles: m.regles })), creer: tard(() => import('./creer.js'), (m) => ({ creer: m.creer })), atelier: tard(() => import('./atelier.js'), (m) => ({ atelier: m.atelier })), equipe: tard(() => import('./equipe.js'), (m) => ({ equipe: m.equipe })),
+}, RECHERCHE = tard(() => import('./recherche.js')), VISITE = tard(() => import('./visite.js')); TARD.lecon = TARD.apprendre;
+const premierMot = (chemin) => String(chemin).split('/')[0], COUPE = 'La connexion a coupé.';
+/** L'écran de ce chemin est-il là ? */
+export const pret = (chemin) => { const t = TARD[premierMot(chemin)]; return !t || !!t.la; };
+/** Le faire venir. À la deuxième coupure, la vraie adresse prend le relais : le site a peut-être changé de version pendant la visite. */
+export const preparer = (chemin) => { const t = TARD[premierMot(chemin)]; return t ? t().catch(() => { if (t.rates > 1 && !seule && navigator.onLine) { location.assign(adresseDe(chemin)); return new Promise(() => {}); } throw new Error(COUPE); }) : Promise.resolve(); };
+/** Tout faire venir, d'un coup : pour les essais. */
+export const toutPreparer = () => Promise.all([...Object.values(TARD), RECHERCHE, VISITE].map((t) => t()));
 const ONGLETS = [['accueil', 'accueil', 'Accueil'], ['marches', 'courbe', 'Marchés'], ['nord', null, 'Nord'], ['apprendre', 'livre', 'Apprendre'], ['jouer', 'rejouer', 'S’entraîner']];
 const PARENT = { actif: 'marches', tous: 'marches', presse: 'marches', lecon: 'apprendre', temps: 'jouer', seance: 'jouer', regles: 'jouer', creer: 'jouer', atelier: 'jouer', moi: '', equipe: '' }, TENU = { accueil: 1, nord: 1, presse: 1, marches: 1, actif: 2, regles: 1, creer: 2, jouer: 1, temps: 3, moi: 1 }; // ce qui dépasse ce rang dans l'adresse est un geste, pas un écran
 // un compte effacé ne revient pas : ni par la touche Retour, ni après un rechargement
@@ -49,7 +47,7 @@ const chercherAilleurs = (s) => catalogue().then((l) => { const v = decoder(s).t
 // en attendant les cours : le même en-tête, et la place de ce qui arrive
 const ossature = (a, titre) => `<div class="attend"><div class="att-tete">${a ? jeton(a, 'grand') : ''}<div><h1 tabindex="-1">${esc(a ? a.n : titre)}</h1><p>${a && a.prix !== null ? `<b data-px="${a.id}">${prixDe(a)}</b> <span data-vr="${a.id}">${varDe(a.v)}</span>` : ''}</p></div></div><p class="mot-nord" aria-live="polite">Je vais chercher les cours…</p><i class="place-nord"></i></div>`, ossatureBas = '<div class="att-bas" aria-hidden="true"><i></i><i></i><i></i></div>';
 
-export function creerEspace({ racine, scene, garnir, photographier, veiller, animations, toucher, tenir, dort, mondeVitrine, rythmeVitrine, sortir }) {
+export function creerEspace({ racine, scene, garnir, photographier, veiller, animations, toucher, tenir, dort, mondeVitrine, rythmeVitrine, petiteLigne = () => false, sortir }) {
   const lien = ([id, ic, t]) => `<button type="button" class="o-${id}" data-vers="${id}">${ic ? icone(ic) : '<span class="mini" data-mini aria-hidden="true"></span>'}<span>${t}</span></button>`;
   racine.innerHTML = `<div class="ruban" id="e-ruban" hidden></div><header class="tete" id="e-tete"><button type="button" class="logo" data-logo aria-label="CaptenTDB, accueil"><svg width="37" height="42" aria-hidden="true"><use href="#marque"/></svg><span>CaptenTDB</span></button>
     <nav class="onglets" aria-label="Mon espace"><i class="onglets-marque" aria-hidden="true"></i>${ONGLETS.map(lien).join('')}</nav>
@@ -93,14 +91,14 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     // chez soi : des bougies qui manquent se demandent avant le geste ; quand tout est là, le geste part tout de suite
     avec(liste, f) { const l = liste.filter(([id, b]) => manque(id, b)); if (!l.length) return f(); ctx.humeur('cherche', 1, 2.4); const ou = ici; return lireBougies(l).then(() => (ouvert && ou === ici ? f() : undefined), (e) => { ctx.dire(e.message); }); },
     auCours, signaler, surveiller: () => surveiller(), revoir: (ms) => revoir(ms),
-    teindre, aller, sortir: quitter, tiroir, annoncer: (t) => { annonce.textContent = typo(t); }, chercher: () => chercher(ctx), get revient() { return revient; },
+    teindre, aller, sortir: quitter, tiroir, annoncer: (t) => { annonce.textContent = typo(t); }, chercher: () => rechercher(), get revient() { return revient; },
     // l'inscription avance d'une question : une entrée de plus dans l'historique
     etape(question, neuve) { const s = history.state || {}; return ecrire({ question, tour, rang: (s.rang || 0) + (neuve ? 1 : 0), pousse: !!neuve || !!s.pousse }, neuve); },
     // la même page, autrement filtrée : l'adresse le dit, sans redessiner l'écran
     situer(chemin) { ici = chemin; args = chemin.split('/').slice(1); const { espace, ...reste } = history.state || {}; ecrire(reste); },
     auRetour(f) { auRetour = f; }, inscrit() { faits.add(tour); }, tenir: () => tenir(60),
     // Nord fait visiter : quand le compte vient d'être créé, ou plus tard si on le lui demande. Si l'on touche autre chose avant qu'il commence, il n'insiste pas.
-    visiter(ms = 1250) { racine.classList.add('en-visite'); clearTimeout(ctx.visiter.t); ctx.visiter.t = setTimeout(() => { if (ouvert && $('dialog.ferme[open]', racine)) { ctx.visiter(120); return; } if (!ouvert || visite || ici !== 'accueil' || $('dialog[open]', racine)) { racine.classList.remove('en-visite'); return; } commencerVisite(); }, calme.matches ? 40 : ms); },
+    visiter(ms = 1250) { racine.classList.add('en-visite'); clearTimeout(ctx.visiter.t); const guide = VISITE(), non = () => racine.classList.remove('en-visite'), commencer = (m) => { if (ouvert && $('dialog.ferme[open]', racine)) { ctx.visiter(120); return; } if (!ouvert || visite || ici !== 'accueil' || $('dialog[open]', racine)) { non(); return; } commencerVisite(m.creerVisite); }; guide.catch(() => {}); ctx.visiter.t = setTimeout(() => (VISITE.la ? commencer(VISITE.la) : guide.then(commencer, non)), calme.matches ? 40 : ms); },
     // changer de monde : la couleur part du bouton, le petit monde de Nord se transforme
     changerMonde(id, el) { if (!c.mondes.includes(id)) c.mondes.push(id); c.ici = mode = id; delete c.marche; filtrer(null); garder(c); teindre(monde(id), el); ctx.humeur('joie'); },
     // regarder un autre marché, sans changer de monde : l'écran en prend la couleur
@@ -143,15 +141,31 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     if (!z.isConnected || !ouvert || ou !== ici || z.classList.contains('part')) return; const avait = z.contains(document.activeElement), y = scrollY, fixe = args; args = demande; rendre(z, f); args = fixe; if (!z.isConnected) return; if (avait) $('h1', z)?.focus({ preventScroll: true }); scrollTo({ top: y, behavior: 'instant' }); if (!calme.matches) for (const v of [z, f]) v.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
   }
   // chez soi, les prix affichés se mettent à jour tout seuls : vite sur un actif, tranquillement ailleurs
-  const surveiller = () => { if (c && c.vrai) regarder(racine, { rythme: racine.dataset.ecran === 'actif' ? (c.rythme === 'minutes' ? 6e3 : 15e3) : brut(c) && racine.dataset.ecran === 'accueil' ? 2e4 : 6e4, aussi: () => ({ accueil: () => [...c.positions.map((p) => p.id), ...monde(c.ici).actifs, ...(brut(c) ? aSuivre(c) : []), ...(c.regleOn ? siennes(c)[c.active]?.actifs || [] : [])], jouer: () => c.positions.map((p) => p.id), tous: enVue, actif: () => [args[0]], seance: () => [args[0]] }[racine.dataset.ecran]?.() || []) }); };
+  const surveiller = () => { if (c && c.vrai) regarder(racine, { rythme: racine.dataset.ecran === 'actif' ? (c.rythme === 'minutes' ? 6e3 : 15e3) : brut(c) && racine.dataset.ecran === 'accueil' ? 2e4 : 6e4, aussi: () => ({ accueil: () => [...c.positions.map((p) => p.id), ...monde(c.ici).actifs, ...(brut(c) ? aSuivre(c) : []), ...(c.regleOn ? siennes(c)[c.active]?.actifs || [] : [])], jouer: () => c.positions.map((p) => p.id), tous: () => TARD.tous.la?.enVue() || [], actif: () => [args[0]], seance: () => [args[0]] }[racine.dataset.ecran]?.() || []) }); };
   const poserRuban = (oui) => { if (oui === !ruban.hidden) return; ruban.hidden = !oui; racine.classList.toggle('en-exemple', oui); if (oui) { ruban.innerHTML = RUBAN(); typoDans(ruban); } }, enHaut = () => (ruban.hidden ? 0 : ruban.offsetHeight);
   const rang = (n) => { const p = PARENT[n] ?? n, i = ONGLETS.findIndex((o) => o[0] === p); return n === 'moi' ? 9 : i < 0 ? -1 : i + (p !== n ? .5 : 0); };
+  // L'écran demandé n'est pas encore arrivé : son onglet s'allume, on reste où l'on est, et l'on y va dès qu'il est là. Un autre choix entre-temps l'emporte.
+  let demande = 0, attendu = false;
+  function attendre(nom, chemin, o) {
+    const moi = ++demande, encore = () => moi === demande && ouvert, dire = (html) => { zone.innerHTML = `<p class="attente">${html}</p>`; typoDans(zone); garnir(zone); }; attendu = true; onglet(nom); let long = 0, dit = false;
+    if (ecran) long = setTimeout(() => { if (encore()) { dit = true; ctx.dire('J’arrive, une seconde.'); } }, 700); else dire('<span class="mini" data-mini aria-hidden="true"></span>J’ouvre la page…');
+    preparer(nom === premierMot(chemin) ? chemin : nom).then(() => { if (!encore()) return; if (dit) ctx.taire(); if (!ecran) zone.replaceChildren(); aller(chemin, o); }, (e) => {
+      if (!encore()) return; attendu = false; const refaire = () => aller(chemin, o); if (ecran) { onglet(ici.split('/')[0]); ctx.dire(e.message, ['Réessayer', refaire]); return; } dire(`<span class="mini" data-mini aria-hidden="true"></span><span>${esc(e.message)}</span><button type="button" class="bouton">Réessayer</button>`); $('button', zone).addEventListener('click', refaire);
+    }).finally(() => clearTimeout(long));
+  }
+  const rechercher = () => { if (RECHERCHE.la) { RECHERCHE.la.chercher(ctx); return; } const ou = ici; RECHERCHE().then((m) => { if (ouvert && ou === ici && !$('dialog[open]', racine)) m.chercher(ctx); }, () => ctx.dire(COUPE, ['Réessayer', rechercher])); };
+  // Le reste vient pendant que rien ne presse : ensuite, chaque écran s'ouvre sans attendre. Sur une petite connexion, seulement quand un doigt approche.
+  let prevu = false; const tranquille = () => new Promise((f) => { if (window.requestIdleCallback) requestIdleCallback(() => f(), { timeout: 3000 }); else setTimeout(f, 200); });
+  async function prevoir() { if (prevu || !ouvert || petiteLigne()) return; prevu = true; for (const t of new Set([RECHERCHE, ...Object.values(TARD), VISITE])) { await tranquille(); await t().catch(() => {}); } }
+  for (const n of ['pointerover', 'touchstart', 'focusin']) racine.addEventListener(n, (e) => { const b = e.target.closest?.('[data-vers],[data-chercher]'); if (b) (b.dataset.vers ? TARD[premierMot(b.dataset.vers)] : RECHERCHE)?.().catch(() => {}); }, { passive: true });
+
   function aller(chemin, o = {}) {
     let [nom, ...reste] = String(chemin).split('/'); if (chezSoi() && compte.la()) entrerVrai(compte.c.connus); // tout le catalogue, avant de chercher l'actif d'une adresse
-    if (nom === 'marche') nom = 'marches'; if (!ECRANS[nom]) [nom, reste] = ['accueil', []]; if (nom === 'actif' || nom === 'seance') { const a = deLAdresse(reste[0]); if (a) reste[0] = a.id; else { if (chezSoi() && compte.la() && !o.cherche) { chercherAilleurs(reste[0]).then((oui) => { if (ouvert) { aller(oui ? chemin : 'marches', { ...o, cherche: true }); if (!oui) { ecrire(); ctx.dire('Cet actif n’est pas sur le site.'); } } }); return; } [nom, reste] = ['marches', []]; } } else if (nom === 'lecon' && !LECONS[reste[0]]) [nom, reste] = ['apprendre', []]; 
+    if (nom === 'marche') nom = 'marches'; if (!ECRANS[nom] && !TARD[nom]) [nom, reste] = ['accueil', []]; if (nom === 'actif' || nom === 'seance') { const a = deLAdresse(reste[0]); if (a) reste[0] = a.id; else { if (chezSoi() && compte.la() && !o.cherche) { chercherAilleurs(reste[0]).then((oui) => { if (ouvert) { aller(oui ? chemin : 'marches', { ...o, cherche: true }); if (!oui) { ecrire(); ctx.dire('Cet actif n’est pas sur le site.'); } } }); return; } [nom, reste] = ['marches', []]; } } else if (nom === 'lecon' && !LECONS[reste[0]]) [nom, reste] = ['apprendre', []]; 
     // le compte affiché suit l'adresse : chez soi, le vrai, venu du serveur ; en visite, celui de Camille
     if (nom === 'connexion' || nom === 'inscription') { /* on n'est encore personne */ } else if (chezSoi()) { if (!compte.la()) [nom, reste] = ['connexion', [[nom, ...reste].join('/')]]; else { if (c !== compte.c) ctx.ouvrir(compte.c); if (c.inconnu && nom !== 'connaissance' && !dejaDit(c)) [nom, reste] = ['connaissance', [[nom, ...reste].join('/')]]; } } else if (!c || c === compte.c || c.vrai) { sortirVrai(); const r = relire(); if (!r && vierge()) [nom, reste] = ['inscription', []]; else ctx.ouvrir(r || ancien(mondeVitrine() || 'crypto')); }
     if (nom === 'regles' && !siennes(c).length) [nom, reste] = ['creer', []]; if (nom === 'creer' && !reste.length && brut(c)) [nom, reste] = ['atelier', ['neuve']]; if (nom === 'atelier' && !reste.length && !siennes(c).length) reste = ['neuve']; // pas encore de stratégie : on en crée une
+    if (!ECRANS[nom]) { attendre(nom, chemin, o); return; } demande++; if (attendu) { attendu = false; onglet(nom); }
     // un geste n'est pas une adresse : « accueil/alertes », « actif/or/ordre », « nord/une question » se font une fois, puis l'adresse redevient celle de l'écran
     const tenu = TENU[nom], geste = tenu ? reste.slice(tenu - 1) : [], fixe = tenu ? reste.slice(0, tenu - 1) : reste, cle = [nom, ...fixe].join('/'); if (cle === ici && !o.encore) { vider(); if (geste.length && ecran.geste) ecran.geste(ctx, ...reste); else scrollTo({ top: 0, behavior: calme.matches ? 'auto' : 'smooth' }); return; } vider();
     tenir(); explique = ''; const premier = !ecran, avant = ici.split('/')[0], sens = o.sens ?? Math.sign(rang(nom) - rang(avant)), y0 = scrollY, h0 = bande.offsetHeight, vz = zone.lastElementChild, vf = feuille.lastElementChild; if (enRoute) enRoute();
@@ -182,7 +196,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   const marquer = (b) => { marque.style.opacity = b ? 1 : 0; if (b) { marque.style.width = b.offsetWidth + 'px'; marque.style.transform = `translateX(${b.offsetLeft}px)`; } };
   /* ---------- la visite ---------- */
   // elle a sa propre entrée dans l'historique : Retour l'arrête et ramène à l'accueil, sans quitter le site
-  function commencerVisite() {
+  function commencerVisite(creerVisite) {
     const pousse = doubler();
     visite = creerVisite({ ctx, racine, scene, veiller, tete, onglets, logis: chezLui, place: () => (place && place.isConnected ? place : null),
       fini(exact) {
@@ -234,10 +248,10 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   }
   racine.addEventListener('click', (e) => {
     if (e.target.closest('.place-nord')) { toucherChezLui(); return; }
-    const b = e.target.closest('[data-vers],[data-chercher],[data-quitter],[data-logo]'); if (!b) return; if (b.matches('[data-chercher]')) { chercher(ctx); return; } if (b.matches('[data-quitter]')) { quitter(); return; } if (b.matches('[data-logo]')) { if (ecran?.nu) quitter(); else aller('accueil'); return; }
+    const b = e.target.closest('[data-vers],[data-chercher],[data-quitter],[data-logo]'); if (!b) return; if (b.matches('[data-chercher]')) { rechercher(); return; } if (b.matches('[data-quitter]')) { quitter(); return; } if (b.matches('[data-logo]')) { if (ecran?.nu) quitter(); else aller('accueil'); return; }
     e.preventDefault(); const v = b.querySelector('.jeton'), r = v && v.getBoundingClientRect(); vider(); aller(b.dataset.vers, { apres: r && b.dataset.vers.startsWith('actif/') ? (z) => ecran.accueillir?.(z, r) : null });
   });
-  addEventListener('keydown', (e) => { if (!ouvert || !c || ecran?.nu) return; if ((e.key === '/' && !e.target.closest('input,textarea,select')) || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey))) { if ($('dialog[open]')) return; e.preventDefault(); chercher(ctx); } });
+  addEventListener('keydown', (e) => { if (!ouvert || !c || ecran?.nu) return; if ((e.key === '/' && !e.target.closest('input,textarea,select')) || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey))) { if ($('dialog[open]')) return; e.preventDefault(); rechercher(); } });
   addEventListener('scroll', () => { if (ouvert) tete.classList.toggle('posee', scrollY > 12); }, { passive: true }); addEventListener('resize', () => { if (ouvert) serrer(); if (ouvert) marquer($('.onglets [aria-current]', tete)); });
 
   /* ---------- Nord, en 3D, là où l'écran lui garde une place ---------- */
@@ -322,7 +336,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   // ce que le stop ou l'objectif a vendu pendant l'absence : dit une fois
   const annoncerVentes = () => { const l = c.fermees.filter((f) => f.neuve && f.raison !== 'vous'); if (!l.length) return; for (const f of l) f.neuve = false; const [f] = l, n = actif(f.id)?.n || f.nom; ctx.dire(l.length > 1 ? `${l.length} lignes se sont vendues toutes seules, comme prévu.` : f.raison === 'objectif' ? `${n} a touché votre objectif : ${signe(f.gain)}.` : f.raison === 'stop' ? `Votre stop a vendu ${n} : ${signe(f.gain)}. Il a fait son travail.` : `${n} s’est fermé tout seul : ${signe(f.gain)}.`, ['Voir', () => aller(`actif/${f.id}`)]); }; ctx.annoncerVentes = annoncerVentes;
   return {
-    ouvrir(chemin, o = {}) { ouvert = true; leve = o.direct ? 0 : performance.now() + 420; const s = history.state || {}; double = !!(o.retour && s.double); const vieille = o.retour && c && s.espace === 'inscription' && (!o.direct || faits.has(s.tour)); if (vieille) chemin = 'accueil'; racine.hidden = false; ecran = null; ici = ''; if (!c || o.neuf) { const v = mondeVitrine(); c = null; racine.style.cssText = teintes(monde(v || 'europe')); couleurs = monde(v || 'europe'); } aller(chemin, { ...o, focus: true }); if (vieille) { ecrire(); avance = s.tour; } },
+    ouvrir(chemin, o = {}) { ouvert = true; leve = o.direct ? 0 : performance.now() + 420; const s = history.state || {}; double = !!(o.retour && s.double); const vieille = o.retour && c && s.espace === 'inscription' && (!o.direct || faits.has(s.tour)); if (vieille) chemin = 'accueil'; racine.hidden = false; ecran = null; ici = ''; if (!c || o.neuf) { const v = mondeVitrine(); c = null; racine.style.cssText = teintes(monde(v || 'europe')); couleurs = monde(v || 'europe'); } aller(chemin, { ...o, focus: true }); if (vieille) { ecrire(); avance = s.tour; } setTimeout(prevoir, 2500); },
     image, quitter, get ouvert() { return ouvert; }, get visite() { return visite; }, ctx, oublier, toucher(x, y) { const dessous = P.la && !visite && x !== undefined && document.elementsFromPoint(x, y).map((n) => feuille.contains(n) && n.closest('a,button,label,input')).find(Boolean); if (dessous) { if (dessous.matches('input')) dessous.focus(); else dessous.click(); return; } if (visite) visite.toucher(); else if (P.la) toucherEnRoute(); else toucherChezLui(); },
   };
 }

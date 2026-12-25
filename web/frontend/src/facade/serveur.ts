@@ -13,12 +13,14 @@ const MOMENT = "(function(){var d=new Date(),h=d.getHours()+d.getMinutes()/60;do
 const BASE = ":root{color-scheme:light}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}";
 const ATTENTE = '<div class="espace" id="espace"><p class="attente"><span class="mini" data-mini aria-hidden="true"></span>J’ouvre la porte…</p></div>';
 
-type Page = { titre?: string; description?: string; adresse?: string; espace?: boolean; indexer?: boolean };
+type Page = { titre?: string; description?: string; adresse?: string; espace?: boolean; ecran?: string; indexer?: boolean };
+// l'écran d'une adresse, et le module qui le porte quand il n'a pas le même nom (espace/index.js)
+const MODULE: Record<string, string> = { actif: "fiche", nord: "parler", regles: "strategies", lecon: "apprendre" };
 
-/** La page, prête à partir. `espace` : on arrive droit dans l'espace (ou à la connexion), la présentation reste cachée. */
-export async function facade({ titre = TITRE, description = DESCRIPTION, adresse = "/", espace = false, indexer = false }: Page = {}) {
+/** La page, prête à partir. `espace` : on arrive droit dans l'espace (ou à la connexion), la présentation reste cachée. `ecran` : celui que l'adresse demande, dont les fichiers partent en même temps que le reste. */
+export async function facade({ titre = TITRE, description = DESCRIPTION, adresse = "/", espace = false, ecran = "", indexer = false }: Page = {}) {
   const nonce = esc((await headers()).get("x-nonce") ?? ""), url = SITE + adresse;
-  const tot = Array.from(new Set([FICHIERS.app, ...FICHIERS.avant, ...(espace ? [FICHIERS.espace, ...FICHIERS.avantEspace] : [])]));
+  const tot = Array.from(new Set([FICHIERS.app, ...FICHIERS.avant, ...(espace ? [FICHIERS.espace, ...FICHIERS.avantEspace, ...(FICHIERS.ecrans[MODULE[ecran] ?? ecran] ?? [])] : [])]));
   const donnees = indexer ? `<script type="application/ld+json" nonce="${nonce}">${JSON.stringify([
     { "@context": "https://schema.org", "@type": "WebSite", name: "CaptenTDB", url: SITE, inLanguage: "fr" },
     { "@context": "https://schema.org", "@type": "Organization", name: "CaptenTDB", url: SITE, logo: SITE + "/icons/icon-512.png" },
