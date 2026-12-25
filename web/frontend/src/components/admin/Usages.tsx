@@ -22,7 +22,7 @@ export function Usages() {
   return (
     <Panel title="Ce que font les gens" hint="Sans l’équipe. Des nombres seulement, jamais ce qu’une personne a écrit, cherché ou acheté.">
       <SegmentedControl aria-label="Période" value={periode} onChange={setPeriode}
-        options={[{ value: "jours_7", label: "7 derniers jours" }, { value: "jours_30", label: "30 derniers jours" }]} />
+        options={[{ value: "jours_7", label: "En 7 jours" }, { value: "jours_30", label: "En 30 jours" }]} />
       <ul className="mt-6 space-y-5">
         {rangee.map((u) => {
           const v = u[periode];
@@ -42,8 +42,8 @@ export function Usages() {
         })}
       </ul>
       <Text size="small" className="mt-6">
-        La barre compare le nombre de personnes. Le jeu, la presse, les questions à Nord et les analyses comptent au plus une fois
-        toutes les dix minutes&nbsp;: le «&nbsp;nombre de fois&nbsp;» est donc un minimum.
+        La barre compare le nombre de personnes. Pour le jeu, la presse, les questions à Nord et les analyses, ce qui est refait
+        dans les dix minutes ne compte qu’une fois.
       </Text>
     </Panel>
   );
