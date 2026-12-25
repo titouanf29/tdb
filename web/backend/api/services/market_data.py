@@ -14,6 +14,8 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
+from ..routes._contrats import suivi
+
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
@@ -120,7 +122,7 @@ def _compute_rsi(prices: pd.Series, window: int = 14) -> float:
 
 def _fetch_ticker(ticker: str, name: str, period: str) -> Optional[Dict]:
     try:
-        t = yf.Ticker(ticker)
+        t = yf.Ticker(suivi(ticker) or ticker)  # un contrat à terme : celui que tout le site suit
 
         if period == "day":
             # Get 5 days of 1h history so we have enough candles for RSI (14+)

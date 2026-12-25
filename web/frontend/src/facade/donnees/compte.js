@@ -15,7 +15,7 @@ const jourParis = (t = Date.now()) => new Intl.DateTimeFormat('fr-CA', { timeZon
 
 /* ---------- du serveur vers la page ---------- */
 const ech = (id) => actif(id)?.echelle || 1, divise = (v, e) => (nombre(v) === null ? null : v / e);
-const ligne = (l) => { const id = idDe(l.symbol), e = ech(id); return { id, ids: l.ids, mise: l.mise, px: l.px / e, stop: divise(l.stop, e), but: divise(l.objectif, e), frais: l.frais || 0, depuis: l.depuis, ...(l.simple ? {} : { simple: false, sens: l.sens, levier: l.levier, liquidation: divise(l.liquidation, e) }) }; };
+const ligne = (l) => { const id = idDe(l.symbol), e = ech(id); return { id, ids: l.ids, mise: l.mise, px: l.px / e, stop: divise(l.stop, e), but: divise(l.objectif, e), frais: l.frais || 0, depuis: l.depuis, ...(l.echeance ? { echeance: l.echeance, vu: divise(l.prix, e) } : {}), ...(l.simple ? {} : { simple: false, sens: l.sens, levier: l.levier, liquidation: divise(l.liquidation, e) }) }; };
 // les espèces et les lignes changent ensemble : jamais l'une sans l'autre
 export async function poserArgent(p) {
   await trouverTous([...p.lignes, ...p.fermees]); const cible = c; if (!cible) return; const lignes = p.lignes.map(ligne);

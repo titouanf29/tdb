@@ -49,6 +49,10 @@ La base se met à jour d'elle-même au démarrage : des tables et des colonnes s
 rien n'est retiré. Les comptes, les favoris, les positions, les leçons lues et les
 stratégies de vos utilisateurs restent en place.
 
+Une seule chose peut surprendre : l'ancien site montrait parfois deux prix pour une même matière
+première, selon l'heure. Le nouveau n'en suit qu'un. Ce jour-là, une position fictive ouverte sur le gaz,
+le Brent, l'aluminium ou le bétail peut donc changer de valeur, et son stop partir.
+
 ### Le tour à faire
 
 - La présentation, puis « Commencer » : la création de compte avec Nord, jusqu'à l'accueil.

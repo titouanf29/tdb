@@ -29,6 +29,7 @@ from fastapi import APIRouter
 from ..database import USE_POSTGRES, execute_query, execute_write
 from ._backtest import _walk_barriers
 from ._calibrage import CALIBRAGE, sur_dix
+from ._contrats import suivi as contrat_suivi
 from ._prices import fetch_ohlcv
 
 logger = logging.getLogger(__name__)
@@ -69,6 +70,11 @@ async def init() -> None:
         await execute_write("CREATE INDEX IF NOT EXISTS idx_nimbo_statut ON nimbo_propositions(statut)")
     except Exception:
         pass
+    # Le contrat à terme dont parlent ces niveaux (services/suivi_contrats.py).
+    try:
+        await execute_write("ALTER TABLE nimbo_propositions ADD COLUMN " + ("IF NOT EXISTS " if USE_POSTGRES else "") + "contrat TEXT")
+    except Exception:
+        pass  # la colonne existe déjà
     _pret = True
 
 
@@ -90,9 +96,9 @@ async def noter(symbol: str, timeframe: str, direction: str, score: float, entre
             return False
         await execute_write(
             "INSERT INTO nimbo_propositions (cle, symbol, timeframe, calibrage, direction, score, entree, stop, "
-            "objectif, cree_le) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "objectif, cree_le, contrat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (cle, symbol.upper(), timeframe, calib, direction, float(score), float(entree), float(stop),
-             float(objectif), maintenant.isoformat()))
+             float(objectif), maintenant.isoformat(), contrat_suivi(symbol)))
     except Exception as e:     # doublon concurrent, base occupée : la proposition suivante sera notée
         logger.debug("proposition %s non notée : %s", cle, e)
         return False

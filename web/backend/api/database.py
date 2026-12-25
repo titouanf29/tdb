@@ -309,6 +309,8 @@ async def _init_postgres():
             ("barriere",      "FLOAT"),
             ("frais_ordre",   "FLOAT DEFAULT 0"),
             ("frais_payes",   "FLOAT DEFAULT 0"),
+            # Le contrat à terme sur lequel la position a été prise (services/suivi_contrats.py).
+            ("contrat",       "TEXT"),
         ]:
             try:
                 await conn.execute(f"ALTER TABLE positions ADD COLUMN {col} {col_type}")
@@ -812,6 +814,8 @@ async def _init_sqlite():
             ("barriere",      "REAL"),
             ("frais_ordre",   "REAL DEFAULT 0"),
             ("frais_payes",   "REAL DEFAULT 0"),
+            # Le contrat à terme sur lequel la position a été prise (services/suivi_contrats.py).
+            ("contrat",       "TEXT"),
         ]:
             try:
                 await db.execute(f"ALTER TABLE positions ADD COLUMN {col} {col_type}")

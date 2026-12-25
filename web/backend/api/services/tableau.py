@@ -149,11 +149,12 @@ def _vif(symbol: str, t: datetime) -> bool:
 
 def a_relire(symbol: str, monde: str, t: datetime) -> bool:
     """Cet actif a-t-il pu changer depuis sa dernière lecture, et quelqu'un le regarde-t-il ?"""
+    from ..routes._contrats import suivi
     s, x = t.timestamp(), _LIGNES.get(symbol)
     if s - _ECHECS.get(symbol, -1e12) < ECHEC:
         return False
-    if x is None:
-        return True
+    if x is None or (symbol.endswith("=F") and x.get("suivi") != suivi(symbol)):
+        return True  # jamais lu, ou lu sur un contrat que l'on ne suit plus
     age = s - x["lu"]
     if _vif(symbol, t):
         return age > (FRAIS if s - _VUS.get(monde, -1e12) < REGARDE else TIEDE)
@@ -162,11 +163,12 @@ def a_relire(symbol: str, monde: str, t: datetime) -> bool:
 
 def prochains(t: datetime | None = None) -> list[str]:
     """Le prochain paquet : d'abord ce que l'on n'a jamais lu, et les marchés que l'on regarde."""
+    from ..routes._contrats import suivi
     from ..routes.market import catalogue_actifs
     t = t or _maintenant()
     s = t.timestamp()
     l = [a for a in catalogue_actifs() if a_relire(a["symbol"], a["monde"], t)]
-    l.sort(key=lambda a: (a["symbol"] in _LIGNES, s - _VUS.get(a["monde"], -1e12) > REGARDE,
+    l.sort(key=lambda a: (a["symbol"] in _LIGNES and _LIGNES[a["symbol"]].get("suivi") == suivi(a["symbol"]), s - _VUS.get(a["monde"], -1e12) > REGARDE,
                           _LIGNES.get(a["symbol"], {}).get("lu", 0)))
     return [a["symbol"] for a in l[:PAQUET]]
 
@@ -183,10 +185,10 @@ def _calculer(cadres: dict, t: datetime, cotes: dict) -> dict[str, dict]:
             b = bougies(_cloture_des_devises(df, s, "1d"), s, "1d")
             jour = b and datetime.fromtimestamp(b["t"][-1] / 1000, timezone.utc).date()
             x = b and ligne(b, a["classe"], a["monde"], not seance_ouverte(s, t),
-                            du_jour(s, jour, cotes) if a["classe"] == "matiere" else (False, None))
+                            du_jour(s, jour, cotes, df.attrs.get("raccord")) if a["classe"] == "matiere" else (False, None))
             if x:
                 out[s] = {**x, "echange": echanges(b, a["classe"], a.get("echelle", 1)),
-                          "lu": t.timestamp(), "vif": _vif(s, t)}
+                          "lu": t.timestamp(), "vif": _vif(s, t), **({"suivi": c} if (c := df.attrs.get("suivi")) else {})}
     return out
 
 
@@ -205,8 +207,7 @@ async def lire(symbols: list[str]) -> int:
     reste = [s for s in symbols if s not in cadres]
     if reste:
         cadres.update(await _prices._download_ohlcv_batch(reste, "1y", "1d") or {})
-    echeances = await _contrats.cotes() if any(s.endswith("=F") for s in cadres) else {}
-    neuves = await asyncio.get_running_loop().run_in_executor(None, _calculer, cadres, t, echeances)
+    neuves = await asyncio.get_running_loop().run_in_executor(None, _calculer, cadres, t, _contrats.cotes())
     for s in symbols:
         if s in neuves:
             _LIGNES[s] = neuves[s]

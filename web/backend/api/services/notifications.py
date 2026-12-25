@@ -31,7 +31,7 @@ PARIS = ZoneInfo("Europe/Paris")
 CATEGORIES: list[dict] = [
     {"id": "positions", "label": "Mes positions",
      "detail": "Un stop, un objectif ou une liquidation ferme une de vos positions, même quand vous n'êtes pas sur le site.",
-     "types": ["position_closed"]},
+     "types": ["position_closed", "contrat"]},
     {"id": "alertes", "label": "Alertes de prix",
      "detail": "Un actif franchit le seuil que vous avez posé.",
      "types": ["price_alert"]},

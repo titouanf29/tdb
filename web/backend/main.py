@@ -87,6 +87,15 @@ async def lifespan(app: FastAPI):
     from api.routes._actifs_ajoutes import charger as _charger_actifs
     print(f"✅ {await _charger_actifs()} actif(s) ajouté(s) depuis l'administration")
 
+    # Le contrat à terme que le site suit pour chaque matière première : relu
+    # en base, puis vérifié toutes les dix minutes (services/suivi_contrats.py).
+    from api.services import suivi_contrats
+    try:
+        print(f"✅ {await suivi_contrats.charger()} contrat(s) à terme suivi(s)")
+    except Exception as e:
+        print(f"[contrats] {type(e).__name__}")
+    _contrats_tache = _asyncio.create_task(suivi_contrats.boucle())
+
     # Le moteur macro : calendrier, lecture des annonces dès leur publication,
     # rappels et notifications. Toutes les cinq minutes ; une erreur n'arrête
     # ni la boucle ni l'application.
@@ -185,6 +194,7 @@ async def lifespan(app: FastAPI):
     # Les processus du rejeu (_rejeu.py) s'arrêtent avec le serveur.
     from api.routes._rejeu import arreter as _arreter_rejeu
     _arreter_rejeu()
+    _contrats_tache.cancel()
     _macro_tache.cancel()
     _veille_tache.cancel()
     _notifs_tache.cancel()

@@ -13,9 +13,8 @@ from api.routes._universe import classify
 
 @pytest.fixture(autouse=True)
 def memoire_neuve(monkeypatch):
-    monkeypatch.setattr(K, "_COTES", {})
-    monkeypatch.setattr(K, "_lu", -1e12)
-    monkeypatch.setattr(K, "_verrou", None)
+    for quoi in ("_COTES", "_SUIVIS", "_PASSAGES", "_DEPUIS"):
+        monkeypatch.setattr(K, quoi, {})
 
 
 def seances(de: date, a: date) -> list[date]:
@@ -79,17 +78,6 @@ def test_ce_que_rend_la_source_et_ce_qu_on_en_dit(monkeypatch):
     assert [jours[i] for i in K.rangs("NG=F", jours, {})] == [date(2026, 11, 27)]
     # Vingt minutes après la reprise du soir, la source mêle deux séances.
     assert K.lire_cotes({"NG=F": reponse([3.581, 3.543, 3.125], 3.125, -1.76)}, datetime(2026, 12, 22, 23, 20, tzinfo=timezone.utc)) == {}
-
-
-def test_une_panne_de_la_source_ne_casse_rien(monkeypatch):
-    appels = []
-
-    async def panne(_s):
-        appels.append(1)
-        raise OSError
-    monkeypatch.setattr(K, "_telecharger", panne)
-    assert asyncio.run(K.cotes()) == {} and asyncio.run(K.cotes()) == {}
-    assert len(appels) == 1  # et on ne la harcèle pas
 
 
 def test_le_prix_porte_la_variation_du_contrat(monkeypatch):

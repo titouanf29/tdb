@@ -16,8 +16,10 @@ from slowapi import Limiter
 from ..limite import cle_client  # voir limite.py
 from slowapi.util import get_remote_address
 
+from .. import database
 from ..database import USE_POSTGRES, execute_query, execute_write
 from .auth import get_current_user
+from ._contrats import prix_pour, suivi
 from ._prices import fetch_prices
 
 router = APIRouter()
@@ -25,6 +27,9 @@ limiter = Limiter(key_func=cle_client)
 
 MAX_ACTIVE_ALERTS = 30
 _SYMBOL_RE = re.compile(r"^[A-Z0-9.\-=^]{1,15}\Z")
+
+
+_PRETES: set[str] = set()
 
 
 async def _ensure_table() -> None:
@@ -42,10 +47,19 @@ async def _ensure_table() -> None:
             status TEXT NOT NULL DEFAULT 'active',
             created_at TEXT NOT NULL,
             triggered_at TEXT,
-            triggered_price REAL
+            triggered_price REAL,
+            contrat TEXT
         )""",
         (),
     )
+    # Le contrat à terme dont parle le seuil (services/suivi_contrats.py), pour les tables d'avant.
+    ou = "pg" if USE_POSTGRES else str(database.DATABASE_PATH)
+    if ou not in _PRETES:
+        try:
+            await execute_write("ALTER TABLE price_alerts ADD COLUMN " + ("IF NOT EXISTS " if USE_POSTGRES else "") + "contrat TEXT")
+        except Exception:
+            pass  # la colonne existe déjà
+        _PRETES.add(ou)
 
 
 def _uid(user: dict) -> str:
@@ -124,8 +138,8 @@ async def declencher_si_franchie(a: dict, price) -> dict | None:
     now = datetime.now(timezone.utc).isoformat()
     await execute_write(
         "UPDATE price_alerts SET status = 'triggered', triggered_at = ?, triggered_price = ? "
-        "WHERE id = ? AND status = 'active'",
-        (now, round(price, 6), a["id"]),
+        "WHERE id = ? AND status = 'active' AND COALESCE(contrat, '') = ?",
+        (now, round(price, 6), a["id"], a.get("contrat") or ""),
     )
     verif = await execute_query("SELECT triggered_at FROM price_alerts WHERE id = ?", (a["id"],))
     if not verif or str(verif[0].get("triggered_at")) != now:
@@ -185,9 +199,9 @@ async def create_alert(
 
     now = datetime.now(timezone.utc).isoformat()
     await execute_write(
-        """INSERT INTO price_alerts (user_id, symbol, direction, target, note, status, created_at)
-           VALUES (?, ?, ?, ?, ?, 'active', ?)""",
-        (uid, body.symbol, body.direction, body.target, body.note or "", now),
+        """INSERT INTO price_alerts (user_id, symbol, direction, target, note, status, created_at, contrat)
+           VALUES (?, ?, ?, ?, ?, 'active', ?, ?)""",
+        (uid, body.symbol, body.direction, body.target, body.note or "", now, suivi(body.symbol)),
     )
     rows = await execute_query(
         "SELECT * FROM price_alerts WHERE user_id = ? ORDER BY id DESC LIMIT 1", (uid,)
@@ -232,7 +246,7 @@ async def check_alerts(
 
     triggered = []
     for a in active:
-        row = await declencher_si_franchie(a, (prices.get(a["symbol"]) or {}).get("price"))
+        row = await declencher_si_franchie(a, prix_pour(a, prices.get(a["symbol"])))
         if row:
             triggered.append(_row(row))
 

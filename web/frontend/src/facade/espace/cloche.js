@@ -7,7 +7,7 @@ import { appeler } from '../donnees/reseau.js';
 import { epure, brut } from './simple.js';
 import { depuis, bref, hrefDe, ouvrirLien, feliciter, relireAdresse, redireAppareil } from './avis.js';
 
-const TOUR = 6e4, MARCHE = ['price_alert', 'position_closed', 'strategie', 'nimbo', 'macro', 'rappel_annonce', 'matin', 'bilan', 'journal'];
+const TOUR = 6e4, MARCHE = ['price_alert', 'position_closed', 'contrat', 'strategie', 'nimbo', 'macro', 'rappel_annonce', 'matin', 'bilan', 'journal'];
 // une réponse de l'équipe se dit toujours, même si la personne a coupé cette catégorie d'avis
 const reponse = () => (courrier.nonLus && !(avis.liste || []).some((n) => n.type === 'ticket_reply' && !n.lu) ? { id: 'e', ids: [], type: 'courrier', cle: '', titre: 'L’équipe vous a écrit', texte: '', lien: '/espace/equipe', lu: false, t: 0 } : null);
 const combien = () => avis.nonLus + (reponse() ? 1 : 0), neuf = (n) => (n.type === 'ticket_reply' && n.neufs > 1 ? `, ${n.neufs} messages` : '');
@@ -20,7 +20,7 @@ export function creerCloche(ctx, b) {
   // Un tour de garde. muet : l'appareil vient de le dire lui-même, on ne le répète pas dans la page.
   function tour(muet) {
     if (!vit() || document.hidden || enVol) return enVol; dernier = Date.now(); const c = ctx.c;
-    return enVol = avis.relire().then((neufs) => { if (ctx.c !== c || !vit()) return; peindre(); if (neufs.some((n) => n.type === 'ticket_reply')) courrier.relire().catch(() => {}); if (neufs.some((n) => n.type === 'position_closed')) ctx.revoir(0); if (!muet) annoncer(neufs.filter((n) => n.type !== 'position_closed')); }, (e) => { if (e.code === 'suspendu') ctx.suspendre(e); }).finally(() => { enVol = null; });
+    return enVol = avis.relire().then((neufs) => { if (ctx.c !== c || !vit()) return; peindre(); if (neufs.some((n) => n.type === 'ticket_reply')) courrier.relire().catch(() => {}); if (neufs.some((n) => ['position_closed', 'contrat'].includes(n.type))) ctx.revoir(0); if (!muet) annoncer(neufs.filter((n) => n.type !== 'position_closed')); }, (e) => { if (e.code === 'suspendu') ctx.suspendre(e); }).finally(() => { enVol = null; });
   }
   // une vente faite par un stop a déjà sa phrase (ctx.annoncerVentes) : ici, le reste
   function annoncer(l) {

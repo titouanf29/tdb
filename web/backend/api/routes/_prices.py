@@ -185,9 +185,11 @@ async def _poly_stocks(symbols: list[str], api_key: str) -> dict[str, dict]:
 
 def _yf_one(sym: str) -> tuple[str, dict] | None:
     import yfinance as yf
-    from ._contrats import change as change_de_contrat, pareil
+    from ._contrats import change as change_de_contrat, mois_de, pareil, suivi
+    # Un contrat à terme : le prix du contrat daté que le site suit, sous le nom que tout le monde connaît.
+    date_ = suivi(sym)
     try:
-        titre = yf.Ticker(sym)
+        titre = yf.Ticker(date_ or sym)
         fi    = titre.fast_info
         price = float(fi.last_price or 0)
         # La clôture officielle de la veille. `previous_close` prend le dernier
@@ -210,7 +212,11 @@ def _yf_one(sym: str) -> tuple[str, dict] | None:
             # Le contrat coté a pu changer depuis hier : la source dit, avec le prix, sa vraie variation.
             meta = getattr(titre, "history_metadata", None) or {}
             juste = meta.get("regularMarketChangePercent")
-            if juste is None:
+            if date_:
+                lu["echeance"] = mois_de(date_)
+                if juste is not None and pareil(price, meta.get("regularMarketPrice")):
+                    lu["change"] = round(float(juste), 2)
+            elif juste is None:
                 lu["non_verifie"] = True
             elif pareil(price, meta.get("regularMarketPrice")):
                 lu["change"] = round(float(juste), 2)
@@ -280,11 +286,15 @@ def _quote_cache_get(symbols: list[str]) -> tuple[dict[str, dict], list[str]]:
     import time as _time
     if _QUOTE_TTL <= 0:
         return {}, list(symbols)
+    from ._contrats import mois_de, suivi
     now = _time.monotonic()
     fresh: dict[str, dict] = {}
     stale: list[str] = []
     for sym in symbols:
         hit = _QUOTE_CACHE.get(sym.upper())
+        # Le prix d'un contrat que l'on ne suit plus n'est plus un prix.
+        if hit is not None and sym.upper().endswith("=F") and hit[1].get("echeance") != ((c := suivi(sym)) and mois_de(c)):
+            hit = None
         if hit is not None and now - hit[0] < _QUOTE_TTL:
             fresh[sym.upper()] = dict(hit[1])
         else:
@@ -464,6 +474,10 @@ def _download_ohlcv_sync(symbol: str, period: str, interval: str):
 
 
 async def _download_ohlcv(symbol: str, period: str, interval: str):
+    from ._contrats import suivi
+    if suivi(symbol):
+        import pandas as pd
+        return (await _download_ohlcv_batch([symbol], period, interval)).get(symbol.upper(), pd.DataFrame())
     loop = asyncio.get_event_loop()
     return await loop.run_in_executor(None, _download_ohlcv_sync, symbol, period, interval)
 
@@ -534,8 +548,19 @@ def _download_ohlcv_batch_sync(symbols: list[str], period: str, interval: str) -
 
 
 async def _download_ohlcv_batch(symbols: list[str], period: str, interval: str) -> dict:
+    """Les contrats à terme sont raccordés ICI, au plus bas : la liste, la fiche, l'analyse,
+    les stratégies et leur veille lisent toutes le même contrat sans y penser (_contrats.py)."""
+    from ._contrats import bougies_suivies, suivi
     loop = asyncio.get_event_loop()
-    return await loop.run_in_executor(None, _download_ohlcv_batch_sync, symbols, period, interval)
+
+    async def lire(l: list[str], p: str, i: str) -> dict:
+        return await loop.run_in_executor(None, _download_ohlcv_batch_sync, l, p, i) if l else {}
+    suivis = {s.upper(): c for s in symbols if (c := suivi(s))}
+    if not suivis or interval not in ("5m", "15m", "30m", "1h", "1d", "1wk", "1mo", "1m", "2m", "60m", "90m"):
+        return await lire(symbols, period, interval)
+    autres, termes = await asyncio.gather(lire([s for s in symbols if s.upper() not in suivis], period, interval),
+                                          bougies_suivies(suivis, period, interval, lire))
+    return {**autres, **termes}
 
 
 # ── Des bougies justes ───────────────────────────────────────────────────────
@@ -652,6 +677,10 @@ def _en_cache(symbol: str, period: str, interval: str, meme_expiree: bool = Fals
     """La série gardée, si elle est encore fraîche (ou même expirée, sur demande)."""
     import time as _time
     hit = _OHLCV_CACHE.get((symbol.upper(), period, interval))
+    if symbol.upper().endswith("=F") and hit is not None:
+        from ._contrats import suivi
+        if hit[1].attrs.get("suivi") != suivi(symbol):
+            return None  # les bougies d'un contrat que l'on ne suit plus, même en secours
     if hit is None or not (meme_expiree or _time.monotonic() - hit[0] < _ohlcv_ttl(interval)):
         return None
     return hit[1].copy()
@@ -694,8 +723,11 @@ async def prewarm_ohlcv(symbols: list[str], period: str = "1mo", interval: str =
         else:
             todo.append(u)
 
-    for i in range(0, len(todo), taille):
-        c = todo[i:i + taille]
+    # Une matière première raccordée demande parfois deux lectures : dans son propre paquet, elle ne fait attendre personne.
+    from ._contrats import suivi
+    termes = [u for u in todo if suivi(u)]
+    todo = [u for u in todo if u not in termes]
+    for c in [l[i:i + taille] for l in (todo, termes) for i in range(0, len(l), taille)]:
         attendus.append((c, _poser([(u, period, interval) for u in c],
                                    _charger_lot(c, period, interval), tout_essaye=False)))
 

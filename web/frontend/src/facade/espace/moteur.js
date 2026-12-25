@@ -28,7 +28,7 @@ export const exiger = (id, b = 'j') => { if (VRAI_ICI(id)) lue(id, vite(b) ? b :
 // et le prix du moment : sans lui, la page d'un actif n'a rien à dire
 export const exigerPrix = (id) => { if (VRAI_ICI(id) && actif(id).prix === null) throw new SansCours(id, 'prix', actif(id).muet); };
 // ce marché est-il ouvert en ce moment ? Posé par donnees/cours.js, qui connaît les horaires des places
-export const dehors = { ouvert: () => false };
+export const dehors = { ouvert: () => false, contrat() {} };
 
 /* ---------- les prix ---------- */
 // L'écart type d'une journée, en %. L'ordre de grandeur est celui du vrai marché (relevé sur cinq ans pour les plus suivis), pour que « un jour ordinaire » veuille dire quelque chose.

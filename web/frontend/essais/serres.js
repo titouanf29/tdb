@@ -14,7 +14,9 @@ const chercher = (part) => {
   const o = await ouvrir({ l: +l, h: +h, dist: process.env.DIST || require('path').join(__dirname, '../seule'), calme: true }), p = o.p, t = (q) => (o.tactile ? q.tap() : q.click());
   try {
     await o.compte({ monde: 'or', niveau: { simple: 0, brut: 2 }[mode] ?? 1, but: 'tester' });
-    await o.aller('creer/idees'); await p.waitForTimeout(700); await t(p.locator('dialog[open] [data-idee="hausse"]')); await p.waitForTimeout(2500);
+    await o.aller('creer');
+    if (mode === 'brut') { await t(p.locator('#espace [data-modele="hausse"]').first()); await p.waitForTimeout(900); await t(p.locator('#espace [data-garde]').locator('visible=true').first()); } else { await t(p.locator('#espace [data-idees]').first()); await p.waitForTimeout(700); await t(p.locator('dialog[open] [data-idee="hausse"]')); }
+    await p.waitForTimeout(2500);
     await p.evaluate((n) => { const k = 'captentdb-espace', e = JSON.parse(localStorage.getItem(k)), c = e.compte || e; c.taille = n; localStorage.setItem(k, JSON.stringify(e)); }, +taille); await p.reload(); await p.waitForFunction(() => window.nordEssai); await p.waitForTimeout(900);
     for (const e of ECRANS) {
       await o.aller(e); await p.waitForTimeout(500); await p.evaluate(() => { for (const b of document.querySelectorAll('.espace .repli-b, .espace button[aria-expanded="false"], .espace summary')) if (b.offsetWidth && /plus loin|En savoir|Voir plus|Autres façons/.test(b.textContent)) b.click(); }); await p.waitForTimeout(500);

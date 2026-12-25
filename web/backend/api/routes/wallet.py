@@ -14,6 +14,7 @@ from .premium import get_user_limits
 from .market import SYMBOL_NAMES
 from ._trade_review import review as review_trade, _fmt as fmt_price, _eur as fmt_eur
 from . import _turbo
+from ._contrats import contrat_cote, facteur, prix_pour
 from ._frais import frais_de
 
 router = APIRouter()
@@ -142,20 +143,27 @@ async def inscrire_position(tx: _Transaction, user_id: str, pos: dict, maxi: int
         """INSERT INTO positions
            (user_id, symbol, direction, entry_price, quantity, amount, leverage,
             take_profit, stop_loss, status, created_at,
-            instrument, unites, prix_unitaire, parite, barriere, frais_ordre, frais_payes)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?)""",
+            instrument, unites, prix_unitaire, parite, barriere, frais_ordre, frais_payes, contrat)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (user_id, pos["symbol"], pos["direction"], pos["entry_price"], pos["quantity"], pos["amount"],
          pos["leverage"], pos["take_profit"], pos["stop_loss"], pos["created_at"], pos["instrument"],
-         pos.get("unites"), pos.get("prix_unitaire"), pos.get("parite"), pos.get("barriere"), frais, frais))
+         pos.get("unites"), pos.get("prix_unitaire"), pos.get("parite"), pos.get("barriere"), frais, frais, pos.get("contrat")))
     return pid, float((await tx.lire("SELECT balance FROM wallet WHERE user_id = ?", (user_id,)))[0]["balance"])
 
 
 async def inscrire_cloture(tx: _Transaction, user_id: str, pid: int, sortie_a: float, realise: float,
-                           frais: float, credit: float, quand: str) -> bool:
+                           frais: float, credit: float, quand: str, contrat: str | None = None) -> bool:
     """Ferme la position et crédite le solde, d'un bloc.
 
     False : quelqu'un d'autre l'a déjà fermée, et rien n'est crédité. Une position
-    archivée (« Recommencer ») ne rend plus d'argent non plus."""
+    archivée (« Recommencer ») ne rend plus d'argent non plus.
+
+    `contrat` : le contrat à terme de `sortie_a`. La ligne a pu passer au suivant depuis
+    la lecture du cours : l'argent est juste, mais ses deux prix doivent parler du même."""
+    if contrat:
+        r = await tx.lire("SELECT symbol, contrat FROM positions WHERE id = ?", (pid,))
+        if r and r[0]["contrat"] not in (None, contrat):
+            sortie_a = _px(sortie_a * (facteur(r[0]["symbol"], contrat, r[0]["contrat"]) or 1.0))
     touche = await tx.ecrire(
         f"""UPDATE positions
            SET status = 'closed', exit_price = ?, realized_pnl = ?, closed_at = ?,
@@ -383,9 +391,10 @@ async def _execute_levels(user_id, positions: list, numeric_id=None) -> list:
         async with transaction() as tx:
             await tx.verrouiller(user_id)
             # Le stop a pu être déplacé pendant qu'on lisait les cours : on ne
-            # ferme pas sur un niveau que la personne vient de changer.
-            encore = await tx.lire("SELECT stop_loss, take_profit FROM positions WHERE id = ?", (pos["id"],))
-            if not encore or (encore[0]["stop_loss"], encore[0]["take_profit"]) != (sl, tp):
+            # ferme pas sur un niveau que la personne vient de changer, ni sur le
+            # prix d'un contrat à terme que la position vient de quitter.
+            encore = await tx.lire("SELECT stop_loss, take_profit, contrat FROM positions WHERE id = ?", (pos["id"],))
+            if not encore or (encore[0]["stop_loss"], encore[0]["take_profit"], encore[0]["contrat"]) != (sl, tp, pos.get("contrat")):
                 continue
             ferme = await inscrire_cloture(tx, user_id, pos["id"], _px(level), round(realized, 4),
                                            sortie, round(credit, 4), now)
@@ -575,7 +584,7 @@ async def _price_positions(positions: list, prices: dict | None = None) -> list:
 
     for pos in positions:
         p = prices.get(pos["symbol"])
-        quote = p.get("price") if p else None
+        quote = prix_pour(pos, p)
         entry_price = pos["entry_price"]
         quantity = pos["quantity"]
         direction = pos["direction"]
@@ -877,7 +886,7 @@ async def open_position(
             "prix_unitaire": turbo["prix_titre"] if turbo else None,
             "parite": turbo["parite"] if turbo else None,
             "barriere": turbo["barriere"] if turbo else None,
-            "frais": frais}, max_positions)
+            "frais": frais, "contrat": contrat_cote(symbol, quote)}, max_positions)
 
     await _journal_ouverture(user_id, symbol, direction, current_price, quantity, montant, levier,
                              request.stop_loss, request.take_profit, cree_le, instrument)
@@ -919,7 +928,7 @@ async def close_position(
     # Get current price
     prices = await fetch_prices([position["symbol"]])
     p = prices.get(position["symbol"], {})
-    exit_price = p.get("price")
+    exit_price = prix_pour(position, p)
     if not exit_price:
         # Elle se fermait au prix d'ENTRÉE : une perte de 20 % disparaissait dès
         # que la source de cours se taisait. Un prix inventé n'est pas un prix.
@@ -963,7 +972,7 @@ async def close_position(
     async with transaction() as tx:
         await tx.verrouiller(user_id)
         if not await inscrire_cloture(tx, user_id, position["id"], exit_price, pnl, sortie,
-                                      max(0.0, amount + brut - sortie), datetime.now(timezone.utc).isoformat()):
+                                      max(0.0, amount + brut - sortie), datetime.now(timezone.utc).isoformat(), position.get("contrat")):
             # Un double toucher, ou un stop arrivé en même temps : déjà vendue.
             raise HTTPException(status_code=404, detail="Position not found")
         r = await tx.lire("SELECT balance FROM wallet WHERE user_id = ?", (user_id,))
@@ -1195,10 +1204,12 @@ async def update_position(
                      None if request.stop_loss == positions[0]["stop_loss"] else request.stop_loss,
                      None if request.take_profit == positions[0]["take_profit"] else request.take_profit)
 
-    await execute_write(
-        "UPDATE positions SET take_profit = ?, stop_loss = ? WHERE id = ? AND status = 'open'",
-        (request.take_profit, request.stop_loss, position_id)
-    )
+    async with transaction() as tx:
+        await tx.verrouiller(user_id)
+        # Des niveaux choisis sur l'ancien contrat à terme ne se posent pas sur le nouveau : le stop partirait aussitôt.
+        if not await tx.ecrire(f"UPDATE positions SET take_profit = ?, stop_loss = ? WHERE id = ? AND COALESCE(contrat, '') = ? AND {OUVERTES}",
+                               (request.take_profit, request.stop_loss, position_id, positions[0].get("contrat") or "")):
+            raise Refus(409, "Cette position vient de changer. Rien n'a bougé : relisez-la, puis réessayez.", "prix")
 
     return {"success": True, "message": "Position updated"}
 

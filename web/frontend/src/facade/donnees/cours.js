@@ -14,7 +14,7 @@ const fini = (v) => typeof v === 'number' && Number.isFinite(v), par = (l, n) =>
 /* ---------- les prix du moment ---------- */
 function poserPrix(id, q) {
   const a = actif(id); if (!a || !q || !fini(q.price) || q.price <= 0) return false; const p = q.price / (a.echelle || 1); if (a.deplus || a.monde === 'crypto') a.dec = decimales(a, p);
-  const change = a.prix !== p; a.prix = p; a.v = fini(q.change) ? q.change : null; a.contrat = q.contrat === true; a.jour = q.jour; a.heure = q.heure; a.muet = a.ancien = false; a.lu = Date.now(); return change;
+  const change = a.prix !== p; a.prix = p; a.v = fini(q.change) ? q.change : null; a.contrat = q.contrat === true; if (a.lu && (a.echeance || null) !== (q.echeance || null)) { for (const b in SERIES) age.delete(cle(id, b)); setTimeout(() => dehors.contrat()); } /* un autre contrat : ses bougies et nos lignes sont à relire */ a.echeance = q.echeance || null; a.jour = q.jour; a.heure = q.heure; a.muet = a.ancien = false; a.lu = Date.now(); return change;
 }
 // frais : ce que l'on a depuis moins de ms millisecondes ne se redemande pas
 export async function lirePrix(ids, ms = 0) {

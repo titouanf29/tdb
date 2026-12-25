@@ -56,6 +56,7 @@ def nouveau_declenchement(hist, regles: dict) -> dict | None:
 
 async def verifier_une(st: dict) -> int:
     from ..routes import _strategie as S
+    from ..routes._contrats import saut_au_bout
     from ..routes._prices import fetch_ohlcv
     from ..routes.market import SYMBOL_NAMES
     from ..routes.strategies import periode_du_signal, regles_de
@@ -73,6 +74,9 @@ async def verifier_une(st: dict) -> int:
         except Exception:
             hist = None
         if hist is None or len(hist) < 61:
+            continue
+        # Un contrat à terme a changé d'échéance : ce saut-là n'est le signal de personne.
+        if saut_au_bout(hist, sym, regles["unite"] == "1wk"):
             continue
         # Une bougie de plus que le minimum : il faut aussi pouvoir lire celle
         # d'avant, sinon un signal ancien passerait pour nouveau.

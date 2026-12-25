@@ -37,7 +37,7 @@ from slowapi import Limiter
 from ..database import USE_POSTGRES, execute_query, execute_write
 from ..limite import cle_client
 from ..temps import PARIS, aujourdhui_paris, jour_paris
-from . import _prices
+from . import _contrats, _prices
 from . import wallet as W
 from ._frais import frais_de
 from ._seances import _jours_de_bourse, horaire_de
@@ -441,9 +441,11 @@ def _resultat_du_jour(p: dict, cours: dict, aujourdhui: date) -> float:
     if jour_paris(p.get("created_at")) == aujourdhui:
         return vaut - mise - frais  # ce matin, elle était encore en espèces
     c = cours.get(str(p["symbol"]).upper())
-    if not c or not _fini(c.get("change")) or c["change"] <= -100 or not _cote_aujourdhui(p["symbol"]):
+    # Vendue ce matin sur l'ancien contrat, elle ne se compare pas au prix du nouveau.
+    prix = _contrats.prix_pour(p, c)
+    if not prix or not _fini(c.get("change")) or c["change"] <= -100 or not _cote_aujourdhui(p["symbol"]):
         return 0.0
-    veille = c["price"] / (1 + c["change"] / 100)
+    veille = prix / (1 + c["change"] / 100)
     return vaut - max(0.0, mise + W.resultat_brut(p, veille))
 
 
@@ -468,6 +470,8 @@ def _ligne(ps: list[dict], simple: bool) -> dict:
         "sens": (p.get("direction") or "LONG").upper(), "levier": int(p.get("leverage") or 1),
         "produit": p.get("instrument") or "cfd", "simple": simple, "depuis": ps[0].get("created_at"),
     }
+    if p.get("contrat"):
+        ligne["echeance"] = _contrats.mois_de(p["contrat"])  # la page ne compare pas `px` au prix d'un autre contrat
     if not simple:
         # Le cours où cette ligne se ferme d'office : la barrière, ou la mise mangée.
         ligne["liquidation"] = W.niveau_de_sortie_forcee(p)
@@ -776,14 +780,18 @@ def _verifier_niveaux(cours: float, stop: float | None, objectif: float | None) 
 _SIMPLE = f"{W.OUVERTES} AND direction = 'LONG' AND COALESCE(leverage, 1) = 1 AND COALESCE(instrument, 'cfd') = 'cfd'"
 
 
-async def _sorties_voulues(tx, wid: str, symbole: str, envoyes: set, stop, objectif) -> tuple:
+async def _sorties_voulues(tx, wid: str, symbole: str, envoyes: set, stop, objectif, contrat=None) -> tuple:
     """Une sortie non envoyée garde celle de la ligne : racheter ne doit pas retirer
     un stop sans le dire. Un null, lui, l'enlève.
 
     Relue ICI, portefeuille verrouillé : lue avant, elle effaçait le stop que l'on
     posait au même instant depuis un autre écran."""
-    r = await tx.lire(f"SELECT stop_loss, take_profit FROM positions WHERE user_id = ? AND symbol = ? AND {_SIMPLE} "
+    r = await tx.lire(f"SELECT stop_loss, take_profit, contrat FROM positions WHERE user_id = ? AND symbol = ? AND {_SIMPLE} "
                       "ORDER BY created_at DESC, id DESC LIMIT 1", (wid, symbole))
+    if r and contrat and r[0]["contrat"] not in (None, contrat):
+        # La ligne vient de passer au contrat suivant : ces niveaux ont été choisis sur l'ancien prix.
+        raise Refus(409, f"Le prix de {_nom(symbole)} vient de changer de contrat. Rien n'a bougé : "
+                         "regardez le nouveau prix, puis réessayez.", "prix")
     if r:
         stop = stop if "stop" in envoyes else r[0]["stop_loss"]
         objectif = objectif if "objectif" in envoyes else r[0]["take_profit"]
@@ -862,7 +870,7 @@ async def acheter(request: Request, data: Achat, current_user: dict = Depends(ge
     cours = devis.get("price") if devis else None
     if not _fini(cours) or cours <= 0:
         raise _sans_cours(symbole)
-    cours = float(cours)
+    cours, contrat = float(cours), _contrats.contrat_cote(symbole, devis)
 
     _, courtier, tarif = await W._reglages_ordre(user)
     frais = frais_de(courtier, tarif, symbole).par_ordre(mise)
@@ -875,12 +883,12 @@ async def acheter(request: Request, data: Achat, current_user: dict = Depends(ge
         async with W.transaction() as tx:
             await tx.verrouiller(wid)
             await _reserver(tx, uid, cle, "acheter", symbole, corps)
-            stop, objectif = await _sorties_voulues(tx, wid, symbole, data.model_fields_set, stop, objectif)
+            stop, objectif = await _sorties_voulues(tx, wid, symbole, data.model_fields_set, stop, objectif, contrat)
             _verifier_niveaux(cours, stop, objectif)
             await W.inscrire_position(tx, wid, {
                 "symbol": symbole, "direction": "LONG", "entry_price": cours, "quantity": quantite, "amount": mise,
                 "leverage": 1, "take_profit": objectif, "stop_loss": stop, "created_at": cree_le,
-                "instrument": "cfd", "frais": frais}, maxi)
+                "instrument": "cfd", "frais": frais, "contrat": contrat}, maxi)
             # Une seule sortie pour toute la ligne : la dernière choisie.
             await _poser_les_sorties(tx, wid, symbole, stop, objectif)
     except _DejaPasse:
@@ -939,7 +947,7 @@ async def vendre(request: Request, data: Vente, current_user: dict = Depends(get
         async with W.transaction() as tx:
             await tx.verrouiller(wid)
             for p, cours, realise, sortie, credit in sorties:
-                if await W.inscrire_cloture(tx, wid, p["id"], cours, round(realise, 4), sortie, round(credit, 4), quand):
+                if await W.inscrire_cloture(tx, wid, p["id"], cours, round(realise, 4), sortie, round(credit, 4), quand, p.get("contrat")):
                     vendues.append((p, cours, realise, sortie))
                     recu, gain, frais = recu + credit, gain + realise, frais + sortie
             corps.update(recu=round(recu, 2), gain=round(gain, 2), frais=round(frais, 2))
@@ -974,7 +982,8 @@ async def changer_sorties(request: Request, data: Sorties, current_user: dict = 
     c = cours.get(symbole)
     async with W.transaction() as tx:
         await tx.verrouiller(wid)
-        stop, objectif = await _sorties_voulues(tx, wid, symbole, data.model_fields_set, stop, objectif)
+        stop, objectif = await _sorties_voulues(tx, wid, symbole, data.model_fields_set, stop, objectif,
+                                                _contrats.contrat_cote(symbole, c))
         if stop is not None or objectif is not None:
             if not c:
                 raise _sans_cours(symbole)
@@ -1027,8 +1036,9 @@ async def _clotures(symboles: set[str], depuis: date, aujourdhui: date) -> dict[
         return {}
     ecart = (aujourdhui - depuis).days
     periode = next((p for n, p in _HISTOIRES if ecart <= n), "max")
+    seuls = {s: c for s in symboles if (c := _contrats.a_lire_seul(s))}
     try:
-        lus = await asyncio.wait_for(_prices.prewarm_ohlcv(sorted(symboles), periode, "1d"), 25)
+        lus = await asyncio.wait_for(_prices.prewarm_ohlcv(sorted({*symboles, *seuls.values()}), periode, "1d"), 25)
     except Exception as e:
         logger.info("espace : clôtures indisponibles (%s)", type(e).__name__)
         return {}
@@ -1040,6 +1050,8 @@ async def _clotures(symboles: set[str], depuis: date, aujourdhui: date) -> dict[
                 jours[_date_de_bougie(ts, s)] = float(c)
         if jours:
             out[s] = (sorted(jours), [jours[j] for j in sorted(jours)])
+    for s in [s for s in out if s.endswith("=F")]:
+        out[s] = _contrats.clotures_suivies(s, *out[s], dict(zip(*out[seuls[s]])) if seuls.get(s) in out else None)
     return out
 
 
@@ -1074,13 +1086,15 @@ async def _passe(rows: list[dict], solde: float, debut: date, aujourdhui: date) 
     for p, de, a in tenues:
         sym = str(p["symbol"]).upper()
         dates, cours = clotures.get(sym, ([], []))
+        # Une ligne fermée garde les prix du contrat où elle s'est fermée.
+        f = (_contrats.facteur(sym, p.get("contrat"), perdu=1.0) or 1.0) if sym.endswith("=F") and p.get("status") == "closed" else 1.0
         for k in range(de, a):
             i = bisect_right(dates, jours[k]) - 1
             if i < 0:
                 sans.add(sym)
                 inconnus.add(k)
                 continue
-            valeurs[k] += max(0.0, float(p.get("amount") or 0) + W.resultat_brut(p, cours[i]))
+            valeurs[k] += max(0.0, float(p.get("amount") or 0) + W.resultat_brut(p, cours[i] / f))
     return [{"j": j.isoformat(), "v": round(valeurs[k], 2)} for k, j in enumerate(jours) if k not in inconnus], sorted(sans)
 
 

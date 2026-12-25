@@ -8,7 +8,7 @@ import { logout } from '../../lib/auth.ts';
 import { accueil } from './accueil.js';
 import { marches, filtrer } from './marches.js';
 import { siennes } from './strategie.js';
-import { SansCours, manque } from './moteur.js';
+import { SansCours, manque, dehors } from './moteur.js';
 import { creerCloche } from './cloche.js';
 import { epure, brut } from './simple.js';
 import { aSuivre } from './poste.js';
@@ -325,14 +325,14 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     sortir(c ? c.ici : null, () => { if (fermer) { fermer(); fermer = null; } vider(true); if (enRoute) enRoute(); chez = P.la = false; parole.classList.remove('la'); onglets.classList.remove('sorti'); ecran = null; ici = ''; place = null; vise = null; zone.replaceChildren(); feuille.replaceChildren(); bref.hidden = true; sortirVrai(); }, o.el || $('[data-quitter]', tete));
   }
   /* ---------- chez soi : le compte vit aussi ailleurs ---------- */
-  const etat = () => JSON.stringify([c.especes, c.positions.map((p) => [p.id, p.mise, p.stop, p.but]), c.suivis, c.alertes, c.lues, c.missions, c.serie, c.strategies.length, c.notes.length, c.nonLues, c.nonLus]), occupe = () => !!$('dialog[open]', racine) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || !!visite || racine.classList.contains('range') || !!ecran?.plein;
+  const etat = () => JSON.stringify([c.especes, c.positions.map((p) => [p.id, p.mise, p.stop, p.but, p.echeance]), c.suivis, c.alertes, c.lues, c.missions, c.serie, c.strategies.length, c.notes.length, c.nonLues, c.nonLus]), occupe = () => !!$('dialog[open]', racine) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || !!visite || racine.classList.contains('range') || !!ecran?.plein;
   compte.brancher({ dire: (texte) => { if (ouvert) ctx.dire(texte); }, change: () => { if (ouvert && c && c.vrai && ici === 'accueil' && !occupe()) ctx.rafraichir(); } });
   // la session a expiré, ou s'est fermée ailleurs : on se reconnecte, puis on revient où l'on en était
   const perdre = (dit) => { if (!ouvert || !c || !c.vrai) return; const ou = ici; compte.oublier(); c = null; ctx.voir(); aller('connexion/' + ou, { remplace: true }); ctx.dire(dit); };
   siPerdue(() => perdre('Votre session a expiré. Reconnectez-vous.'));
   addEventListener('storage', (e) => { if (e.key !== 'tdb_token' || !ouvert || !c || !c.vrai) return; if (!e.newValue) perdre('Vous vous êtes déconnecté dans un autre onglet.'); else setTimeout(() => { if (compte.la() && !compte.sien()) { compte.oublier(); location.reload(); } }, 400); });
   // un onglet rouvert après une pause : on relit le compte, et l'écran ne change que s'il le faut
-  const revoir = (ms) => { if (document.hidden || !ouvert || !c || !c.vrai || !compte.vieux(ms)) return; const avant = etat(); compte.relire().then(() => { if (!ouvert || !c || !c.vrai) return; annoncerVentes(); if (etat() !== avant && !occupe()) ctx.rafraichir(); }, () => {}); }; document.addEventListener('visibilitychange', () => revoir());
+  const revoir = (ms) => { if (document.hidden || !ouvert || !c || !c.vrai || !compte.vieux(ms)) return; const avant = etat(); compte.relire().then(() => { if (!ouvert || !c || !c.vrai) return; annoncerVentes(); if (etat() !== avant && !occupe()) ctx.rafraichir(); }, () => {}); }; dehors.contrat = () => revoir(0); document.addEventListener('visibilitychange', () => revoir());
   // ce que le stop ou l'objectif a vendu pendant l'absence : dit une fois
   const annoncerVentes = () => { const l = c.fermees.filter((f) => f.neuve && f.raison !== 'vous'); if (!l.length) return; for (const f of l) f.neuve = false; const [f] = l, n = actif(f.id)?.n || f.nom; ctx.dire(l.length > 1 ? `${l.length} lignes se sont vendues toutes seules, comme prévu.` : f.raison === 'objectif' ? `${n} a touché votre objectif : ${signe(f.gain)}.` : f.raison === 'stop' ? `Votre stop a vendu ${n} : ${signe(f.gain)}. Il a fait son travail.` : `${n} s’est fermé tout seul : ${signe(f.gain)}.`, ['Voir', () => aller(`actif/${f.id}`)]); }; ctx.annoncerVentes = annoncerVentes;
   return {

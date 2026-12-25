@@ -48,6 +48,7 @@ async def verifier_positions() -> int:
 async def verifier_alertes() -> int:
     """Déclenche les alertes de prix franchies ; rend leur nombre."""
     from ..routes import price_alerts as A
+    from ..routes._contrats import prix_pour
     from ..routes._prices import fetch_prices
     await A._ensure_table()
     actives = await execute_query("SELECT * FROM price_alerts WHERE status = 'active'") or []
@@ -61,7 +62,7 @@ async def verifier_alertes() -> int:
     n = 0
     for a in actives:
         try:
-            if await A.declencher_si_franchie(a, (prix.get(a["symbol"]) or {}).get("price")):
+            if await A.declencher_si_franchie(a, prix_pour(a, prix.get(a["symbol"]))):
                 n += 1
         except Exception as e:
             logger.info("alerte %s : %s", a.get("id"), e)

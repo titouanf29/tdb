@@ -17,7 +17,9 @@ const S = (n, un, des = un + 's', d = 0) => `${nb(n, d)}\u00a0${n >= 2 ? des : u
 const COINS = { btc: 'BTC', eth: 'ETH', sol: 'SOL', xrp: 'XRP', bnb: 'BNB' }, TAS = { or: ['once', 'onces'], argent: ['once', 'onces'], petrole: ['baril', 'barils'], gaz: ['lot', 'lots'], ble: ['boisseau', 'boisseaux'], cafe: ['livre', 'livres'] };
 const cent = (v) => Math.round(v * 100) / 100; // au centime : ce que l'on lit est ce qui s'additionne
 // Sans prix, une ligne vaut sa mise. Un ordre avancé (vente à découvert, levier) suit son sens, et ne descend pas sous zéro.
-export const valeur = (p, x = actif(p.id).prix) => { return x === null ? p.mise : p.simple === false ? cent(Math.max(0, p.mise * (1 + (p.sens === 'SHORT' ? -1 : 1) * (p.levier || 1) * (x / p.px - 1)))) : cent(p.mise * x / p.px); };
+// Un contrat à terme : tant que la ligne n’est pas passée au contrat du prix affiché, elle garde le dernier prix du sien (vu).
+const sien = (p) => { const a = actif(p.id); return p.echeance && a.echeance && a.echeance !== p.echeance ? p.vu ?? null : a.prix; };
+export const valeur = (p, x = sien(p)) => { return x === null ? p.mise : p.simple === false ? cent(Math.max(0, p.mise * (1 + (p.sens === 'SHORT' ? -1 : 1) * (p.levier || 1) * (x / p.px - 1)))) : cent(p.mise * x / p.px); };
 // ce que l'achat a coûté en plus de la mise compte dès le départ, comme sur le serveur
 export const gain = (p) => cent(valeur(p) - p.mise - (p.frais || 0));
 // un gain nul n'est ni vert, ni rouge

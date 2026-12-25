@@ -18,6 +18,7 @@ Une page est peinte de la couleur choisie par la personne. Son titre est posé d
 | Encre, les titres et le texte | `#062226` ; texte long `#2B4246` ; précision `#455A5D` |
 | Hausse et baisse | texte `#0B6B47` et `#B4233A` ; bougies `#1C8A5E` et `#D1435A` |
 | Creux dans une carte, choix discret | `#F3EFE4`, `#E9DFCB` |
+| Courbes d’un graphique de leçon | bleu `#3B52C1`, rouille `#A83612`, gris `#728588` (le gris est un trait, jamais un mot) |
 
 - Un seul thème, clair.
 - Le vert et le rouge disent le sens d’un prix, ou si une réponse est juste. Rien d’autre, et jamais seuls : un signe ou un mot les accompagne.
@@ -28,7 +29,7 @@ Une page est peinte de la couleur choisie par la personne. Son titre est posé d
 
 - **Red Hat Display** pour les titres et les grands nombres : 900 (`h1`, `h2`), 800 (`h3`), resserrés de 0,02 à 0,03 em.
 - **Red Hat Text** pour le reste : 500, 600 pour ce qui se touche, 700 pour ce qui compte.
-- Jamais sous 15 px. Texte courant 17 px, leçons 18 px. Tailles en `rem` : la personne peut choisir 115 ou 130 %.
+- Jamais sous 15 px, sauf les mots posés dans un graphique : 13 px au moins. Texte courant 17 px, leçons 18 px. Tailles en `rem` : la personne peut choisir 115 ou 130 %.
 - Pas d’italique, pas de capitales espacées. Les chiffres alignés sont en `tabular-nums`.
 
 ## Les formes

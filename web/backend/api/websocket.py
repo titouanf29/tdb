@@ -162,6 +162,7 @@ async def websocket_portfolio(websocket: WebSocket, user_id: int, token: Optiona
 
     try:
         from .database import execute_query
+        from .routes._contrats import prix_pour
         from .routes._prices import fetch_prices
 
         while True:
@@ -185,7 +186,7 @@ async def websocket_portfolio(websocket: WebSocket, user_id: int, token: Optiona
 
                 for pos in positions:
                     p = price_data.get(pos["symbol"], {})
-                    current_price = p.get("price") or pos["entry_price"]
+                    current_price = prix_pour(pos, p) or pos["entry_price"]
 
                     if pos["direction"] == "LONG":
                         pnl = (current_price - pos["entry_price"]) * pos["quantity"]

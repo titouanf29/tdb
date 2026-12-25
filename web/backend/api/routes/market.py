@@ -8,6 +8,7 @@ import re
 import sys
 import time
 import httpx
+from bisect import bisect_left
 from datetime import datetime, time as heure_du_jour, timezone
 from pathlib import Path
 from typing import Optional
@@ -476,6 +477,7 @@ async def _fetch_quote_data(symbol: str) -> Optional[dict]:
             "low": 0.0,
             "open": 0.0,
             "volume": int(p.get("volume", 0)),
+            **({"echeance": p["echeance"]} if p.get("echeance") else {}),
             "market_cap": None,
             "pe_ratio": None,
             "52w_high": None,
@@ -808,6 +810,7 @@ def _ecrire_series(frames: dict, period: str, interval: str, en_trait: bool = Fa
         cle = (sym, period, "trait" if en_trait else interval)
         source = df.attrs.get("source") or "yahoo"
         terme = sym.endswith("=F") and interval == "1d" and not en_trait
+        raccord = df.attrs.get("raccord") if not en_trait else None
         empreinte = (df.attrs.get("lu"), source, (cotes or {}).get(sym) if terme else None)
         garde = _MORCEAUX.get(cle)
         if garde and garde[0] == empreinte and empreinte[0] is not None:
@@ -815,7 +818,9 @@ def _ecrire_series(frames: dict, period: str, interval: str, en_trait: bool = Fa
         else:
             b = bougies(df, sym, interval)
             if b and terme:
-                b["contrats"] = _contrats.rangs(sym, [datetime.fromtimestamp(t / 1000, timezone.utc).date() for t in b["t"]], cotes or {})
+                b["contrats"] = _contrats.rangs(sym, [datetime.fromtimestamp(t / 1000, timezone.utc).date() for t in b["t"]], cotes or {}, raccord)
+            elif b and raccord is not None:
+                b["contrats"] = [r for r in [bisect_left(b["t"], raccord)] if 0 < r < len(b["t"])]
             dit = trait(b) if b and en_trait else {**b, "source": source} if b else None
             morceau = json.dumps(dit, separators=(",", ":"), allow_nan=False).encode() if dit else None
             while len(_MORCEAUX) >= _MORCEAUX_MAX:
@@ -838,8 +843,8 @@ async def get_series(
 ):
     """Les bougies de plusieurs actifs en un appel.
 
-    `contrats` (contrats à terme, bougies du jour) : les rangs dont le prix ne se
-    compare pas au précédent, parce que l'échéance a changé (_contrats.py).
+    `contrats` (contrats à terme) : les rangs dont le prix ne se compare pas au
+    précédent, parce que l'échéance a changé (_contrats.py).
 
     Un actif sans données n'est pas une erreur : il est dans `manquants`, et les
     autres arrivent.
@@ -853,7 +858,7 @@ async def get_series(
     valides = [s for s in voulus if _SYMBOL_RE.match(s)]
     periode = _periode_possible(period, interval)
     frames = await series_ohlcv(valides, periode, interval) if valides else {}
-    cotes = await _contrats.cotes() if interval == "1d" and any(s.endswith("=F") for s in frames) else {}
+    cotes = _contrats.cotes() if interval == "1d" else {}
     # L'écriture est un calcul : dans un fil, pour ne pas arrêter le reste du site.
     ecrites = await asyncio.get_running_loop().run_in_executor(None, _ecrire_series, frames, periode, interval, False, cotes)
     corps = b",".join(json.dumps(s).encode() + b":" + ecrites[s] for s in voulus if s in ecrites)
