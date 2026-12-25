@@ -1,13 +1,16 @@
 """L'administration voit vraiment les comptes, et apprend chaque inscription."""
 
 import asyncio
+import re
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
 from main import app
 from api.database import execute_query, execute_write
+from api.services import journal_admin
 
 client = TestClient(app)
 
@@ -243,3 +246,118 @@ def test_les_achats_fictifs_ne_disent_pas_a_qui_ils_sont():
         assert p["symbol"] == "AIR.PA" and p["amount"] == 500 and p["id"] and r.json()["total"] >= 1
         assert not {"user_id", "email", "username"} & set(p) and "discret" not in r.text and f"web_{uid}" not in r.text
     assert client.post(f"/api/admin/positions/{p['id']}/close", headers=ah).status_code == 200
+
+
+# ── Le journal des actions ───────────────────────────────────────────────────
+
+def _journal(h, qui):
+    """Ce qu'on a noté de cette personne, du plus récent au plus ancien."""
+    return [l for l in client.get("/api/admin/audit-log?limit=200", headers=h).json()["logs"] if l["admin_id"] == qui]
+
+
+def test_le_journal_dit_de_qui_l_on_parle():
+    aid, ah = _admin()
+    uid, h = _compte("nommee")
+    asyncio.run(execute_write("UPDATE web_users SET first_name = 'Camille' WHERE id = ?", (uid,)))
+    email = client.get("/api/auth/me", headers=h).json()["email"]
+    for texte in ("Bonjour.", "Vous me lisez ?", "À bientôt."):
+        assert client.post("/api/admin/messages", headers=ah, json={"user_id": uid, "texte": texte}).status_code == 200
+    client.post(f"/api/admin/users/{uid}/suspendre", headers=ah, json={"motif": "Insultes, voir compte 12", "duree": "7j"})
+    client.get("/api/wallet/balance", headers=ah)
+    fil = client.get(f"/api/admin/messages/{uid}", headers=ah).json()["conversations"][0]["id"]
+    client.post(f"/api/admin/tickets/{fil}/close", headers=ah)
+
+    regle, suspendue, messages = _journal(ah, aid)
+    camille = {"id": uid, "nom": "Camille", "email": email}
+    # La même ligne n'est pas écrite trois fois, et une conversation mène à la personne.
+    assert messages["phrase"] == "3 messages envoyés" and messages["fois"] == 3
+    assert regle["phrase"] == "Conversation réglée"
+    assert messages["personne"] == suspendue["personne"] == regle["personne"] == camille
+    assert suspendue["phrase"].startswith("Compte suspendu jusqu'au ") and suspendue["phrase"].endswith("voir compte 12")
+    assert not any(str(uid) in l["phrase"] for l in (regle, suspendue, messages))
+    # En base, toujours des numéros : effacer le compte n'y laisse ni nom ni adresse.
+    assert client.post("/api/admin/users/action", headers=ah, json={"user_id": uid, "action": "delete"}).status_code == 200
+    lignes = _journal(ah, aid)
+    assert [l["phrase"] for l in lignes[:2]] == ["Compte supprimé avec toutes ses données", "Conversation réglée"]
+    assert lignes[0]["personne"] == lignes[2]["personne"] == {"id": uid, "nom": None, "email": None}
+    assert email not in str(lignes) and "Camille" not in str(lignes)
+
+
+def test_le_journal_se_lit_en_francais_meme_les_vieilles_lignes():
+    # Chaque geste que le serveur note a sa phrase (« asset_request_{status} » : au moins une par début de nom).
+    notes = "".join(f.read_text(encoding="utf-8") for f in (Path(__file__).parents[1] / "api" / "routes").glob("*.py"))
+    codes = {c for appel in re.findall(r'log_admin_action\(\s*admin\["id"\],([^,]*),', notes) for c in re.findall(r'"([a-z_]+)[{"]', appel)}
+    assert {"ban_user", "message", "reglage", "promote_admin", "demote_admin", "grant_premium", "asset_request_"} <= codes
+    assert [c for c in codes if not any(g == c or (c.endswith("_") and g.startswith(c)) for g in journal_admin.GESTES)] == []
+    dit = journal_admin.phrase
+    assert dit("ban_user", "Banned user 12: spam") == "Compte suspendu"
+    assert dit("adjust_wallet", "Adjusted wallet for user 12 by 500.0: cadeau") == "Argent fictif modifié"
+    assert dit("adjust_wallet", "Argent fictif du compte 12 : +1 500,00 €. Depuis la fiche") == "Argent fictif : +1 500,00 €"
+    assert dit("broadcast", "Sent broadcast: Pause ce soir") == "Annonce envoyée à tous : « Pause ce soir »"
+    assert dit("asset_request_added", "Asset request 3: SOI.PA added") == "Actif demandé, ajouté au site : SOI.PA"
+    assert dit("grant_premium", "Granted premium to user 12 for 30 days") == "Premium offert pour 30 jours"
+    assert dit("un_geste_a_venir", "Something 12") == "Autre geste"
+    # À qui mène chaque ligne ; un texte libre ne désigne personne.
+    vise = journal_admin.visee
+    assert vise("ban_user", "Banned user 12: spam") == (None, 12) and vise("ticket_reply", "Replied to ticket 4") == ("admin_tickets", 4)
+    assert vise("asset_request_accepted", "Asset request 3 (SOI.PA): accepted") == ("asset_requests", 3)
+    assert vise("broadcast", "Sent broadcast: Le compte 12 a gagné") is None
+
+
+def test_fermer_les_inscriptions_laisse_une_trace():
+    aid, ah = _admin()
+
+    def regler(cle, valeur):
+        assert client.post("/api/admin/settings", headers=ah, json={"key": cle, "value": valeur}).status_code == 200
+    try:
+        for valeur in ("false", "false", "true"):
+            regler("registration_enabled", valeur)
+    finally:
+        regler("registration_enabled", "true")
+    regler("essai_secret", "ma-valeur-cachee")
+    lignes = _journal(ah, aid)
+    # Le même réglage reposé n'est pas un geste, et une valeur inconnue ne s'écrit pas.
+    assert [l["phrase"] for l in lignes] == ["Réglage changé : essai_secret", "Inscriptions rouvertes", "Inscriptions fermées"]
+    assert all(l["personne"] is None for l in lignes) and "cachee" not in str(lignes)
+    asyncio.run(execute_write("DELETE FROM admin_settings WHERE key = 'essai_secret'"))
+
+
+# ── Les annonces ─────────────────────────────────────────────────────────────
+
+def test_une_annonce_dit_a_combien_de_gens_et_se_retire_partout():
+    _, ah = _admin()
+    avant = client.get("/api/admin/broadcasts", headers=ah).json()["destinataires"]
+    uid, h = _compte("lectrice")
+    puni, _ = _compte("puni")
+    _admin()  # l'équipe ne compte pas
+    client.post(f"/api/admin/users/{puni}/suspendre", headers=ah, json={"motif": "Un essai", "duree": "7j"})
+    apres = client.get("/api/admin/broadcasts", headers=ah).json()["destinataires"]
+    assert apres == {"personnes": avant["personnes"] + 1, "suspendus": avant["suspendus"] + 1}
+
+    def recues():
+        cloche = [b["title"] for b in client.get("/api/admin/broadcasts/public", headers=h).json()["broadcasts"]]
+        fil = [m["content"] for m in client.get("/api/community/messages?limit=100", headers=h).json()["messages"]]
+        return cloche, fil
+
+    n = str(time.time())
+    for titre in (f"Garder {n}", f"Retirer {n}"):
+        client.post("/api/admin/broadcast", headers=ah, json={"title": titre, "message": f"Mot {n}", "type": "info"})
+    cloche, fil = recues()
+    assert cloche[:2] == [f"Retirer {n}", f"Garder {n}"] and fil.count(f"Mot {n}") == 2
+    ligne = next(b for b in client.get("/api/admin/broadcasts", headers=ah).json()["broadcasts"] if b["title"] == f"Retirer {n}")
+    assert client.delete(f"/api/admin/broadcast/{ligne['id']}", headers=ah).status_code == 200
+    cloche, fil = recues()
+    assert f"Retirer {n}" not in cloche and f"Garder {n}" in cloche and fil.count(f"Mot {n}") == 1
+    assert client.delete(f"/api/admin/broadcast/{ligne['id']}", headers=ah).status_code == 404
+
+
+def test_pourquoi_l_ia_se_tait():
+    from api.routes.admin import _panne_ia
+
+    def panne(*details):
+        return _panne_ia([{"key": d is not None, "ok": d == "ok", "detail": d} for d in details])
+    assert panne("ok", None) is None
+    assert panne(None, None) == "sans_cle"
+    assert panne("essai a répondu 401 invalid_api_key", None) == "cle_refusee"
+    assert panne("essai a répondu 429 rate_limit_exceeded") == "limite"
+    assert panne("ConnectTimeout") == "muette" and panne("essai a répondu 503") == "muette"

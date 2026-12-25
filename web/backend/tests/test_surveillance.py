@@ -37,8 +37,10 @@ def test_cinq_erreurs_previennent_l_equipe_une_fois():
             assert c.get(f"/api/test-panne/{s}").status_code == 500
         time.sleep(1.0)
     notes = asyncio.run(execute_query(
-        "SELECT title, message FROM user_notifications WHERE user_id = ? AND type = 'admin_erreurs'", (uid,)))
+        "SELECT title, message, link FROM user_notifications WHERE user_id = ? AND type = 'admin_erreurs'", (uid,)))
     assert len(notes) == 1
+    # Elle dit à qui confier la chose, et le lien ouvre le bon bloc.
+    assert "la personne qui gère le serveur" in notes[0]["message"] and notes[0]["link"].endswith("&voir=erreurs")
     # Le modèle de la route : six symboles différents restent une seule panne.
     assert "GET /api/test-panne/{symbole}" in notes[0]["message"] and "RuntimeError" in notes[0]["message"]
     liste = client.get("/api/admin/erreurs", headers=h).json()
