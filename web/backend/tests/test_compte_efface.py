@@ -171,6 +171,20 @@ def test_les_annonces_recues_par_l_equipe_partent_aussi():
         asyncio.run(execute_write("UPDATE web_users SET is_admin = 0 WHERE id = ?", (admin,)))
 
 
+def test_les_vieilles_lignes_du_journal_perdent_l_adresse():
+    c, uid, email, h = _compte()
+    _, _, voisin, _ = _compte()
+    asyncio.run(_tables_neuves())
+    for adresse in (email, voisin):
+        asyncio.run(execute_write("INSERT INTO admin_audit_log (admin_id, action, details, created_at) VALUES (1, 'essai', ?, ?)",
+                                  (f"Compte suspendu : {adresse}, motif", LE)))
+    assert _effacer(c, h).status_code == 200
+    lire = lambda t: [x["details"] for x in asyncio.run(execute_query("SELECT details FROM admin_audit_log WHERE details LIKE ?", (t,)))]
+    assert lire(f"%{email}%") == []
+    assert lire(f"%compte {uid},%") == [f"Compte suspendu : compte {uid}, motif"]
+    assert lire(f"%{voisin}%") == [f"Compte suspendu : {voisin}, motif"]
+
+
 def test_ce_qui_s_ecrit_pendant_la_suppression_part_aussi(monkeypatch):
     """Une page restée ouverte achète derrière le premier passage."""
     _, uid, _, _ = _compte()

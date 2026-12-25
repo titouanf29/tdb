@@ -10,8 +10,8 @@ jeux('essais-temps.js', 'clavier doigt paysage calme coupe mystere vite elle ent
 jeux('partie.js', 'premiere suite bilan an vente semaine', {}); jeux('partie-gardee.js', 'reprise strategie nouvelles gestes phrases', {});
 jeux('details.js', 'blocs journal strategie reglages presse seance', {}); jeux('retouches.js', 'annee mystere garde nouvelles retour bulle note bilan presse', {});
 T.push(['visite-essais.js', ['390', '844'], {}], ['visite-essais.js', ['1280', '800'], {}]);
-for (const m of ['simple', 'complet']) for (const f of ['acces.js']) T.push([f, ['390', '844', m], {}], [f, ['1280', '800', m], {}]);
-for (const m of ['simple', 'complet']) T.push(['textes.js', ['390', '844', '130', m], {}], ['serres.js', ['390', '844', '130', m], {}]);
+for (const m of ['simple', 'complet', 'brut']) for (const f of ['acces.js']) T.push([f, ['390', '844', m], {}], [f, ['1280', '800', m], {}]);
+for (const m of ['simple', 'complet', 'brut']) T.push(['textes.js', ['390', '844', '130', m], {}], ['serres.js', ['390', '844', '130', m], {}]);
 const MAL = /ERREUR|ARR[ÊE]T|RAT[ÉE]\b|^\s*(NON|non|✗|KO)\b|\b[1-9]\d* (non|rat|ko|manqu|à côté)/, file = T.filter((t) => t.flat().join(' ').includes(mot)); let bons = 0; const rates = [];
 const un = ([f, a, env]) => new Promise((fin) => {
   const nom = `${f.replace(/\.js$/, '')} ${a.join(' ')}${env.L ? ' ' + env.L : ''}`, t = Date.now(); let s = '';

@@ -1,4 +1,4 @@
-// serres.js largeur hauteur taille simple|complet : les textes tassés dans une colonne étroite (trois lignes ou plus sur moins de 34 % de l'écran), avec une stratégie créée
+// serres.js largeur hauteur taille simple|complet|brut : les textes tassés dans une colonne étroite (trois lignes ou plus sur moins de 34 % de l'écran), avec une stratégie créée
 const { ouvrir } = require('./vif.js'), [l = '390', h = '844', taille = '130', mode = 'simple'] = process.argv.slice(2);
 const ECRANS = ['accueil', 'marches', 'presse', 'actif/or', 'actif/or/strategie', 'apprendre', 'lecon/1', 'jouer', 'temps/or', 'regles', 'creer', 'creer/mots', 'atelier', 'moi', 'nord', 'seance/btc'];
 const chercher = (part) => {
@@ -13,7 +13,7 @@ const chercher = (part) => {
 (async () => {
   const o = await ouvrir({ l: +l, h: +h, dist: process.env.DIST || require('path').join(__dirname, '../seule'), calme: true }), p = o.p, t = (q) => (o.tactile ? q.tap() : q.click());
   try {
-    await o.compte({ monde: 'or', niveau: mode === 'simple' ? 0 : 1, but: 'tester' });
+    await o.compte({ monde: 'or', niveau: { simple: 0, brut: 2 }[mode] ?? 1, but: 'tester' });
     await o.aller('creer'); await t(p.locator('#espace [data-idees]').first()); await p.waitForTimeout(700); await t(p.locator('dialog[open] [data-idee="hausse"]')); await p.waitForTimeout(2500);
     await p.evaluate((n) => { const k = 'captentdb-espace', e = JSON.parse(localStorage.getItem(k)), c = e.compte || e; c.taille = n; localStorage.setItem(k, JSON.stringify(e)); }, +taille); await p.reload(); await p.waitForFunction(() => window.nordEssai); await p.waitForTimeout(900);
     for (const e of ECRANS) {

@@ -1,4 +1,4 @@
-// textes.js largeur hauteur taille simple|complet [ecrans,...] : textes coupés, qui débordent ou qui se touchent, sur chaque écran
+// textes.js largeur hauteur taille simple|complet|brut [ecrans,...] : textes coupés, qui débordent ou qui se touchent, sur chaque écran
 const { ouvrir } = require('./vif.js'), [l = '390', h = '844', taille = '130', mode = 'simple', liste = ''] = process.argv.slice(2), DIST = process.env.DIST || require('path').join(__dirname, '../seule');
 const TOUT = ['accueil', 'marches', 'presse', 'actif/or', 'apprendre', 'lecon/1', 'jouer', 'temps/or', 'creer', 'regles', 'moi', 'nord', 'seance/btc'], ecrans = liste ? liste.split(',') : TOUT;
 const chercher = () => {
@@ -21,7 +21,7 @@ const chercher = () => {
 };
 (async () => {
   const o = await ouvrir({ l: +l, h: +h, dist: DIST }), p = o.p, dos = `${require('path').join(__dirname, 'vues')}/t${taille}-${mode}-${l}`; require('fs').mkdirSync(dos, { recursive: true });
-  await o.compte({ monde: 'or', niveau: mode === 'simple' ? 0 : 1, but: 'comprendre' });
+  await o.compte({ monde: 'or', niveau: { simple: 0, brut: 2 }[mode] ?? 1, but: 'comprendre' });
   await p.evaluate((t) => { const c = JSON.parse(localStorage['captentdb-espace']); c.taille = +t; localStorage['captentdb-espace'] = JSON.stringify(c); }, taille); await p.reload(); await p.waitForFunction(() => window.nordEssai); await p.waitForTimeout(900);
   for (const e of ecrans) { await o.aller(e); await p.waitForTimeout(700); await p.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 700) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } scrollTo(0, 0); }); await p.waitForTimeout(400); const pb = await p.evaluate(chercher); const n = `${dos}/${e.replace('/', '-')}`; await o.photo(n + '.jpg', true); console.log(`${e} [${await p.evaluate(() => getComputedStyle(document.documentElement).fontSize)}] ${pb.length ? '\n   ' + pb.join('\n   ') : 'rien'}`); }
   console.log('erreurs', JSON.stringify(o.erreurs)); await o.fermer();

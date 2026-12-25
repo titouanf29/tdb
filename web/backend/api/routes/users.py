@@ -543,6 +543,10 @@ async def _effacer_traces(uid: int, email: str, pseudo: str) -> None:
     await _effacer("DELETE FROM admin_notifications WHERE (type = 'premium_request' AND message = ?) "
                    "OR (type = 'premium_message' AND message LIKE ? ESCAPE '!')",
                    (f"{pseudo} souhaite passer Premium", f"{_pour_like(pseudo)} a repondu a sa demande Premium #%"))
+    # Le journal de l'administration ne note plus que des numéros de compte. Ses
+    # vieilles lignes citaient l'adresse : la ligne reste, l'adresse s'en va.
+    await _effacer("UPDATE admin_audit_log SET details = REPLACE(details, ?, ?) WHERE details LIKE ? ESCAPE '!'",
+                   (email, f"compte {uid}", f"%{_pour_like(email)}%"))
 
 
 @router.delete("/me")

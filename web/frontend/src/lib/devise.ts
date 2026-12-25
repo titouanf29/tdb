@@ -62,14 +62,18 @@ const PLACES: [string, string][] = [
   [".NS", "INR"], [".BO", "INR"], [".AX", "AUD"], [".NZ", "NZD"], [".SI", "SGD"], [".TW", "TWD"],
 ];
 
-// Contrats cotés en CENTS de dollar (par boisseau ou par livre).
-const EN_CENTS = new Set(["ZC=F", "ZW=F", "ZS=F", "ZL=F", "ZM=F", "KC=F", "CT=F", "SB=F", "OJ=F", "KE=F"]);
+// Contrats cotés en CENTS de dollar (par boisseau ou par livre). Les mêmes que
+// `_EN_CENTS` côté serveur, qu'un essai compare : tests/test_symboles_facade.py.
+const EN_CENTS = new Set(["ZC=F", "ZW=F", "ZS=F", "ZL=F", "KC=F", "CT=F", "SB=F", "OJ=F", "KE=F", "LE=F", "GF=F", "HE=F"]);
+// À Londres, mais cotée en dollars entiers.
+const LONDRES_EN_DOLLARS = new Set(["CPG.L"]);
 
 export function deviseCotation(symbol: string | null | undefined): Cotation {
   const s = (symbol || "").trim().toUpperCase();
   if (!s) return { genre: "devise", code: "USD" };
   if (s.startsWith("^")) return { genre: "nu" };
   if (s.endsWith("=X")) return { genre: "nu" };
+  if (LONDRES_EN_DOLLARS.has(s)) return { genre: "devise", code: "USD" };
   if (s.endsWith(".L") || s.endsWith(".IL")) return { genre: "centimes", suffixe: "p" };
   if (EN_CENTS.has(s)) return { genre: "centimes", suffixe: "¢" };
   if (s.endsWith("=F")) return { genre: "devise", code: "USD" };

@@ -1,8 +1,8 @@
-// acces.js largeur hauteur simple|complet [écrans,…] : axe (WCAG 2.1 AA) sur chaque écran, et la taille des cibles au doigt
+// acces.js largeur hauteur simple|complet|brut [écrans,…] : axe (WCAG 2.1 AA) sur chaque écran, et la taille des cibles au doigt
 const fs = require('fs'), { ouvrir } = require('./vif.js'), [l = '390', h = '844', mode = 'simple', liste = ''] = process.argv.slice(2);
 const TOUT = ['accueil', 'marches', 'presse', 'actif/or', 'apprendre', 'lecon/1', 'lecon/7', 'jouer', 'temps/or', 'creer', 'atelier', 'regles', 'moi', 'nord', 'seance/btc', 'presse/jeu', 'actif/or/ordre'], ecrans = liste ? liste.split(',') : TOUT, axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 (async () => {
-  const o = await ouvrir({ l: +l, h: +h, dist: process.env.DIST || require('path').join(__dirname, '../seule'), calme: true }), p = o.p; await o.compte({ monde: process.env.MONDE || 'or', niveau: mode === 'simple' ? 0 : 1, but: 'comprendre' });
+  const o = await ouvrir({ l: +l, h: +h, dist: process.env.DIST || require('path').join(__dirname, '../seule'), calme: true }), p = o.p; await o.compte({ monde: process.env.MONDE || 'or', niveau: { simple: 0, brut: 2 }[mode] ?? 1, but: 'comprendre' });
   for (const e of ecrans) {
     await o.aller(e); await p.waitForTimeout(e === 'temps/or' ? 1500 : 800); await p.evaluate(async () => { document.querySelectorAll('#espace .ecran-bande:not(.part) details').forEach((d) => d.setAttribute('open', '')); for (let y = 0; y < document.documentElement.scrollHeight; y += 700) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); } scrollTo(0, 0); });
     if (!(await p.evaluate(() => !!window.axe))) await p.evaluate(axe);
