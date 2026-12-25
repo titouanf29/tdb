@@ -11,6 +11,7 @@ import { manque } from './moteur.js';
 import { ouverture } from './heures.js';
 import { epure, brut, repli } from './simple.js';
 import { table, monterTable } from './table.js';
+import { boutonTouches, ouvrirTouches } from './touches.js';
 import { mesures, enCouleur, deplier } from './poste.js';
 import { basculerSuivi, etoile } from './marches.js';
 
@@ -89,7 +90,7 @@ function filtresHtml(c) {
   const l = lignesDe(c); return `<label class="t-nom"><span class="invisible">Nom ou symbole</span>${icone('loupe')}<input type="search" data-q value="${esc(f.q || '')}" placeholder="Nom ou symbole" autocomplete="off" spellcheck="false"></label>${FILTRES.map((y) => { const k = choixDe(y, l).map(([v, t]) => [v, t, l.filter((x) => passe(x, y.id) && y.oui(x, v)).length]).filter(([v, , n]) => n || f[y.id] === v || y.id !== 'famille'), un = (y.id === 'famille' || y.id === 'place') && k.length < 2 && !f[y.id]; return un ? '' : `<label class="t-f${f[y.id] ? ' mis' : ''}"><span>${y.nom}</span><select data-f="${y.id}"><option value="">${y.tout || 'Tous'}</option>${k.map(([v, t, n]) => `<option value="${v}"${f[y.id] === v ? ' selected' : ''}>${esc(t)}${f[y.id] === v ? '' : ` (${n})`}</option>`).join('')}</select></label>`; }).join('')}`;
 }
 const poses = () => Object.keys(f).filter((k) => k !== 'tri').length;
-const compteHtml = (c) => { const l = lignesDe(c), n = l.filter((x) => passe(x)).length; return `<p class="t-n" role="status"><b>${n}</b>${n === l.length ? ` actif${n > 1 ? 's' : ''}` : ` sur ${l.length}`}</p><p class="t-quand">${quand(c, l)}</p><button type="button" class="lien-simple" data-effacer${poses() ? '' : ' hidden'}>Effacer les filtres</button>`; };
+const compteHtml = (c) => { const l = lignesDe(c), n = l.filter((x) => passe(x)).length; return `<p class="t-n" role="status"><b>${n}</b>${n === l.length ? ` actif${n > 1 ? 's' : ''}` : ` sur ${l.length}`}</p><p class="t-quand">${quand(c, l)}</p><button type="button" class="lien-simple" data-effacer${poses() ? '' : ' hidden'}>Effacer les filtres</button>${boutonTouches}`; };
 const feuilleBrute = (c) => `<section class="carte t-tout"><button type="button" class="t-ouvrir" data-filtres aria-expanded="false" aria-controls="t-filtres">${icone('regles')}<span>Filtres</span><b data-poses${poses() ? '' : ' hidden'}>${poses()}</b></button><div class="t-filtres" id="t-filtres">${filtresHtml(c)}</div><div class="t-haut">${compteHtml(c)}</div><div class="t-zone"></div></section><p class="pied-e">${pied(c)}</p>`;
 
 /* ---------- l'écran ---------- */
@@ -126,7 +127,7 @@ export const tous = {
     }
     z.addEventListener('marche', () => { tours = 0; noter(); charger(); });
     z.addEventListener('click', (e) => {
-      const b = e.target.closest('button'); if (!b) return; if (b.dataset.suivre) { basculerSuivi(ctx, b); return; }
+      const b = e.target.closest('button'); if (!b) return; if (b.dataset.suivre) { basculerSuivi(ctx, b); return; } if ('touches' in b.dataset) { ouvrirTouches(ctx); return; }
       if ('encore' in b.dataset) { enPanne = false; oublierTableau(); poser(dedans(), attente); charger(); }
       else if ('famille' in b.dataset || b.dataset.tri) { const s = 'famille' in b.dataset ? 'famille' : 'tri', v = b.dataset[s]; f[s] = v; if (!v || v === 'monte') delete f[s]; montre = PAQUET; neuf = true; noter(); peindre(); $(`[data-${s}="${v}"]`, z)?.focus({ preventScroll: true }); ctx.surveiller(); if (!calme.matches) $('.t-lignes', z)?.animate([{ opacity: .3, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); }
       else if ('suite' in b.dataset) { const de = montre; montre += PAQUET; peindre(); $$('.t-lignes .ligne-actif', z)[de]?.focus({ preventScroll: true }); ctx.surveiller(); }

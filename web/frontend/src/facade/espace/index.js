@@ -18,6 +18,7 @@ import { siPerdue } from '../donnees/reseau.js';
 import { entrerVrai, sortirVrai, lireBougies, lirePrix, lireActif, redemander, regarder, auCours, neRienDire } from '../donnees/cours.js';
 import { idDe, catalogue, ranger } from '../donnees/symboles.js';
 import { jeton, prixDe, varDe, actif } from '../mondes.js';
+import { touches, ligneTenue } from './touches.js';
 
 // Les écrans de l'arrivée sont là d'emblée. Les autres viennent quand on les ouvre, ou un peu avant : quand rien ne presse, ou dès qu'un doigt approche de leur porte.
 const ECRANS = { connexion, inscription, connaissance, accueil, marches }, tard = (venir, donner) => { const t = () => (t.va ||= venir().then((m) => { if (donner) Object.assign(ECRANS, donner(m)); return (t.la = m); }, (e) => { t.va = null; t.rates = (t.rates || 0) + 1; throw e; })); return t; };
@@ -103,7 +104,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     changerMonde(id, el) { if (!c.mondes.includes(id)) c.mondes.push(id); c.ici = mode = id; delete c.marche; filtrer(null); garder(c); teindre(monde(id), el); ctx.humeur('joie'); },
     // regarder un autre marché, sans changer de monde : l'écran en prend la couleur
     accorder(id, el) { if (!id || id === mode) return false; mode = id; teindre(monde(id), el); return true; },
-    rafraichir() { if (!ecran) return; const y = scrollY, [z, f] = [zone, feuille].map((h) => { const v = h.lastElementChild, n = v.cloneNode(false); v.replaceWith(n); return n; }); rendre(z, f); scrollTo({ top: y, behavior: 'instant' }); if (document.activeElement === document.body) $('h1', z)?.focus({ preventScroll: true }); },
+    rafraichir() { if (!ecran) return; const y = scrollY, ligne = ligneTenue(racine), [z, f] = [zone, feuille].map((h) => { const v = h.lastElementChild, n = v.cloneNode(false); v.replaceWith(n); return n; }); rendre(z, f); scrollTo({ top: y, behavior: 'instant' }); if (document.activeElement === document.body) (ligne() || $('h1', z))?.focus({ preventScroll: true }); },
     foulard() { scene.nouer(c.foulard || palette(c).couleur, .35, t()); photographier('p' + (c.foulard || palette(c).couleur), c.foulard || palette(c).couleur, 900); },
   };
 
@@ -251,7 +252,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     const b = e.target.closest('[data-vers],[data-chercher],[data-quitter],[data-logo]'); if (!b) return; if (b.matches('[data-chercher]')) { rechercher(); return; } if (b.matches('[data-quitter]')) { quitter(); return; } if (b.matches('[data-logo]')) { if (ecran?.nu) quitter(); else aller('accueil'); return; }
     e.preventDefault(); const v = b.querySelector('.jeton'), r = v && v.getBoundingClientRect(); vider(); aller(b.dataset.vers, { apres: r && b.dataset.vers.startsWith('actif/') ? (z) => ecran.accueillir?.(z, r) : null });
   });
-  addEventListener('keydown', (e) => { if (!ouvert || !c || ecran?.nu) return; if ((e.key === '/' && !e.target.closest('input,textarea,select')) || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey))) { if ($('dialog[open]')) return; e.preventDefault(); rechercher(); } });
+  addEventListener('keydown', (e) => { if (!ouvert || !c || ecran?.nu || touches(e, ctx)) return; if ((e.key === '/' && !e.target.closest('input,textarea,select')) || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey))) { if ($('dialog[open]')) return; e.preventDefault(); rechercher(); } });
   addEventListener('scroll', () => { if (ouvert) tete.classList.toggle('posee', scrollY > 12); }, { passive: true }); addEventListener('resize', () => { if (ouvert) serrer(); if (ouvert) marquer($('.onglets [aria-current]', tete)); });
 
   /* ---------- Nord, en 3D, là où l'écran lui garde une place ---------- */

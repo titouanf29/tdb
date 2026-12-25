@@ -16,6 +16,7 @@ import { lirePrixEcrit, lireMontantEcrit, changerSorties } from './sorties.js';
 import { mesures } from './poste.js';
 import { enGrand } from './plein.js';
 import { deuxDoigts, bords } from './doigts.js';
+import { boutonTouches, ouvrirTouches } from './touches.js';
 import { blocEssais, monterEssais, poserEssais } from './essais.js';
 import { blocAnalyse, monterAnalyse } from './analyse.js';
 import { cartePourquoi, suivrePourquoi } from './presse.js';
@@ -110,7 +111,7 @@ export const page = {
     <div class="x-alertes" id="x-alertes">${etiquettes(c, a)}</div>
     <div class="xp-poste"><div class="xp-barre"><p class="xp-titre"></p><div class="periodes" role="group" aria-label="Taille des bougies">${TAILLES.filter(([k]) => !c.vrai || aLa(a, k)).map(([k, t, , dit]) => bouton('taille', k, t, k === b, dit)).join('')}</div><div class="xp-zoom" role="group" aria-label="Fenêtre du graphique"><button type="button" data-fen="avant" aria-label="Plus tôt">${icone('retour')}</button><button type="button" data-fen="apres" aria-label="Plus tard">${icone('retour')}</button><button type="button" data-fen="loin" data-touche="-" aria-label="Voir plus de bougies">−</button><button type="button" data-fen="pres" data-touche="+" aria-label="Voir moins de bougies">+</button><button type="button" data-grand data-touche="f" aria-label="Agrandir le graphique">${COINS(false)}</button></div></div>
     <div class="xp-cadre"><div class="xp-lu"><p class="pk-lu" id="xp-lu"></p><p class="pk-lu xp-reperes" id="xp-reperes"></p></div><div class="x-courbe" id="x-courbe" data-etages="${sous.filter((k) => !non(k)).length}"></div></div>
-    <div class="xp-indics" role="group" aria-label="Repères sur le graphique">${SUR.filter(([k]) => (k !== 'vol' && k !== 'juste') || avecVolume(a)).map(([k, t]) => bouton('sur', k, t, sur.includes(k), '', non(k))).join('')}<i class="xp-trait" aria-hidden="true"></i>${SOUS.map(([k, t]) => bouton('sous', k, t, sous.includes(k), '', non(k) || (!sous.includes(k) && sous.length >= PLACES()))).join('')}<button type="button" class="xp-essai" data-sans-essais aria-label="Retirer les essais du graphique" hidden></button></div></div>
+    <div class="xp-indics" role="group" aria-label="Repères sur le graphique">${SUR.filter(([k]) => (k !== 'vol' && k !== 'juste') || avecVolume(a)).map(([k, t]) => bouton('sur', k, t, sur.includes(k), '', non(k))).join('')}<i class="xp-trait" aria-hidden="true"></i>${SOUS.map(([k, t]) => bouton('sous', k, t, sous.includes(k), '', non(k) || (!sous.includes(k) && sous.length >= PLACES()))).join('')}<button type="button" class="xp-essai" data-sans-essais aria-label="Retirer les essais du graphique" hidden></button>${boutonTouches}</div></div>
     <div class="x-ordre"><div class="x-dessus"><i class="place-nord" data-pose="derriere" data-ry="-.12"></i></div><div class="ticket-carte" data-ticket></div></div>`;
   },
   feuille(c, a) {
@@ -179,7 +180,7 @@ export function monter(z, ctx, a, geste) {
     if (d.taille) changer(d.taille, dire); else if ('sansEssais' in d) { montre = null; dire(); refaire(); $(`[data-taille="${b}"]`, z).focus({ preventScroll: true }); }
     else if (d.sur) { const l = surDe(c), i = l.indexOf(d.sur); if (i < 0) l.push(d.sur); else l.splice(i, 1); pro(c).sur = l; ctx.garder(); dits(); refaire(); }
     else if (d.sous) { const l = sousDe(c), i = l.indexOf(d.sous); if (i < 0) l.push(d.sous); else l.splice(i, 1); pro(c).sous = l; ctx.garder(); dits(); refaire(); }
-    else if (d.fen) glisserVers(d.fen); else if ('grand' in d) plein.basculer(); else if (d.suivre) basculerSuivi(ctx, x); else if ('alerter' in d) poserAlerte(ctx, a.id);
+    else if (d.fen) glisserVers(d.fen); else if ('grand' in d) plein.basculer(); else if ('touches' in d) ouvrirTouches(ctx); else if (d.suivre) basculerSuivi(ctx, x); else if ('alerter' in d) poserAlerte(ctx, a.id);
     else if (d.oter) { const l = c.alertes, i = +d.oter, [y] = l.splice(i, 1); ctx.garder(); alertes(); $('.cloche', z).focus({ preventScroll: true }); ctx.dire('Alerte retirée.', ['Annuler', () => { l.splice(i, 0, y); ctx.garder(); if (z.isConnected) alertes(); }]); }
   }, S1);
   const achat = () => { prevu = null; if (z.isConnected) refaire(0); }; ctx.racine.addEventListener('alertes', alertes); ctx.racine.addEventListener('achat', achat); ctx.racine.addEventListener('essais', essais);

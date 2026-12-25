@@ -10,6 +10,7 @@ import { suite, ind, manque, recue, rejouer, VRAI_ICI } from './moteur.js';
 import { active, coursDe, enBref, veiller } from './strategie.js';
 import { chandelles, quandEst } from './bougies.js';
 import { table, monterTable } from './table.js';
+import { boutonTouches, ouvrirTouches } from './touches.js';
 import { traits, poserAlerte, vendreActif } from './marches.js';
 import { changerSorties } from './sorties.js';
 import { duJourMeme, nomDuJour } from './heures.js';
@@ -108,7 +109,7 @@ export const statistiques = (r) => { const T = (r.fin / 10000 - 1) * 100, G = (r
 
 /** Les blocs de l'accueil, version poste : ils remplacent ceux du même nom. */
 export const POSTES = {
-  veille: { nom: 'Liste suivie', large: true, html: (c) => `<div class="tete-bloc"><h3>${c.suivis.length ? 'Liste suivie' : `Liste, côté ${monde(c.ici).cote}`}</h3><button type="button" class="lien-simple" data-vers="tous">Tous les actifs</button></div>${table(optsVeille(c))}`, monter: (r, ctx) => vivre(r, ctx, optsVeille, (c) => suivis(c).map((a) => a.id)) },
+  veille: { nom: 'Liste suivie', large: true, html: (c) => `<div class="tete-bloc"><h3>${c.suivis.length ? 'Liste suivie' : `Liste, côté ${monde(c.ici).cote}`}</h3><span class="b-cote">${boutonTouches}<button type="button" class="lien-simple" data-vers="tous">Tous les actifs</button></span></div>${table(optsVeille(c))}`, monter(r, ctx) { r.addEventListener('click', (e) => { if (e.target.closest('[data-touches]')) ouvrirTouches(ctx); }); return vivre(r, ctx, optsVeille, (c) => suivis(c).map((a) => a.id)); } },
   actifs: { nom: 'Positions', large: true, html: (c) => `<div class="tete-bloc"><h3>Positions</h3>${c.positions.length ? `<small>${c.positions.length} ouverte${c.positions.length > 1 ? 's' : ''}</small>` : ''}</div>${c.positions.length ? table(optsPositions(c)) : `<p class="doux">Aucune position. ${euros(c.especes)} fictifs disponibles.</p><button type="button" class="bouton encre petit" data-acheter>Passer un ordre</button>`}`, monter: (r, ctx) => vivre(r, ctx, optsPositions, (c) => c.positions.map((p) => p.id)) },
   alertes: { nom: 'Alertes', html: (c) => `<div class="tete-bloc"><h3>Alertes</h3><button type="button" class="lien-simple" data-alerte="neuve">Nouvelle</button></div>${table(optsAlertes(c))}`,
     monter(r, ctx) { const refaire = vivre(r, ctx, optsAlertes, () => []); r.addEventListener('click', (e) => { const b = e.target.closest('[data-oter]'); if (!b) return; ctx.c.alertes.splice(+b.dataset.oter, 1); ctx.garder(); poser(r, POSTES.alertes.html(ctx.c)); refaire(); $('button', r).focus({ preventScroll: true }); }); return refaire; } },
