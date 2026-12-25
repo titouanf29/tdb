@@ -72,8 +72,8 @@ def test_les_memes_chiffres_que_la_facade():
         pytest.skip("la façade ou Node manque")
     cas = [{"monde": m, "classe": k, "clos": clos, "b": serie(n, g)}
            for g, (m, k, clos, n) in enumerate([
-               ("usa", "action", True, 252), ("usa", "action", False, 253), ("europe", "action", True, 256),
-               ("crypto", "crypto", False, 366), ("devises", "devise", False, 260), ("europe", "indice", True, 255),
+               ("usa", "action", True, 275), ("usa", "action", False, 263), ("europe", "action", True, 262),
+               ("crypto", "crypto", False, 398), ("devises", "devise", False, 270), ("europe", "indice", True, 255),
                ("or", "matiere", False, 251), ("usa", "action", True, 136), ("usa", "action", False, 30),
                ("asie", "action", True, 12), ("usa", "fonds", True, 3)])]
     r = subprocess.run(["node", "--no-warnings", str(ICI / "tableau.mjs"), str(FACADE)], input=json.dumps(cas),
@@ -86,6 +86,7 @@ def test_les_memes_chiffres_que_la_facade():
             v = la[k]
             assert (v is None) == (ici[k] is None), (x["monde"], len(x["b"]["c"]), k, v, ici[k])
             assert v is None or abs(v - ici[k]) < .1, (x["monde"], k, v, ici[k])
+        assert (ici["an"] is None) == (len(x["b"]["c"]) < 260), len(x["b"]["c"])
 
 
 def test_ce_qui_manque_vaut_null():
@@ -184,10 +185,13 @@ def test_un_paquet_lu_range_et_garde(monkeypatch):
         return {s: cadre(serie(260, i)) for i, s in enumerate(symbols) if s != "MSFT"}
     monkeypatch.setattr(_prices, "_download_ohlcv_batch_sync", groupe)
     assert asyncio.run(T.lire(["AAPL", "MSFT", "BTC-USD"])) == 2
-    assert demandes == [(3, "1y", "1d")]
+    assert demandes == [(3, "13mo", "1d")]
     assert set(T._LIGNES) == {"AAPL", "BTC-USD"} and "MSFT" in T._ECHECS
     assert not _prices._OHLCV_CACHE  # les séries des visiteurs gardent leur place
-    T._garder(); garde = dict(T._LIGNES); T._LIGNES.clear(); T._reprendre()
+    T._garder(); garde = dict(T._LIGNES); T._LIGNES.clear()
+    # des lignes comptées avec une autre règle ne reviennent pas
+    monkeypatch.setattr(T, "REGLE", T.REGLE + 1); T._reprendre(); assert not T._LIGNES
+    monkeypatch.setattr(T, "REGLE", T.REGLE - 1); T._reprendre()
     assert T._LIGNES == garde
 
 

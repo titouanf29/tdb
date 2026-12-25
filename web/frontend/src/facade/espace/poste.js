@@ -6,7 +6,7 @@ import { symboleDe } from '../donnees/symboles.js';
 import { lireBougies, redemander } from '../donnees/cours.js';
 import { bougeDe, jourIci, lireBouge, prixIci, seanceDe } from '../donnees/tableau.js';
 import { euros, signe, pct, nb, total, valeur, gain, quantite, teint, actif, monde, MONDES } from './compte.js';
-import { suite, ind, manque, recue, rejouer, VRAI_ICI } from './moteur.js';
+import { suite, ind, manque, recue, rejouer, origine, VRAI_ICI } from './moteur.js';
 import { active, coursDe, enBref, veiller } from './strategie.js';
 import { chandelles, quandEst } from './bougies.js';
 import { table, monterTable } from './table.js';
@@ -22,8 +22,8 @@ const lues = new Map(), sansAn = (id) => VRAI_ICI(id) && !recue(id, 'j') && !rec
 /** null : les cours d'un an ne sont pas là. En %, sauf le RSI (sur 100), le volume (en fois l'habitude), et les prix. Une crypto cote tous les jours : ses durées se comptent en jours, les autres en séances, comme dans services/dossier_actif.py. */
 export function mesures(id) {
   if (sansAn(id)) return null; const a = actif(id), S = suite(id, 'j'); let m = lues.get(id); if (m && m.S === S) return m;
-  const n = S.n - 1, p = a.prix ?? S.c[n], il = (k) => (n >= k ? (p / S.c[n - k] - 1) * 100 : null), ecart = (k) => { const v = ind.moyenne(id, k, 'j')[n]; return v ? (p / v - 1) * 100 : null; }, q = a.monde === 'crypto', an = q ? 365 : 252, de = Math.max(0, S.n - an), depuis = Math.max(0, n - an), J = recue(id, 'j') || recue(id, 'a'), fini = S.clos && !(J && J.n < S.n) ? n : n - 1, mv = ind.volume(id, 'j'), amp = ind.amplitude(id, 'j')[n];
-  m = { S, p5: il(q ? 7 : 5), p21: il(q ? 30 : 22), p63: il(q ? 90 : 64), an: n - depuis > an - 17 ? (p / S.c[depuis] - 1) * 100 : null, rsi: ind.rsi(id, 'j')[n], atr: amp ? amp / p * 100 : null, m20: ecart(20), m50: ecart(50), m200: ecart(200), vol: mv && S.v[fini] && mv[fini - 1] ? S.v[fini] / mv[fini - 1] : null, haut: Math.max(p, ...S.h.slice(de)), bas: Math.min(p, ...S.l.slice(de)) }; lues.set(id, m); return m;
+  const n = S.n - 1, p = a.prix ?? S.c[n], il = (k) => { const r = origine(S, k); return r < 0 ? null : (p / S.c[r] - 1) * 100; }, ecart = (k) => { const v = ind.moyenne(id, k, 'j')[n]; return v ? (p / v - 1) * 100 : null; }, de = origine(S, 'a') + 1, J = recue(id, 'j') || recue(id, 'a'), fini = S.clos && !(J && J.n < S.n) ? n : n - 1, mv = ind.volume(id, 'j'), amp = ind.amplitude(id, 'j')[n];
+  m = { S, p5: il('s'), p21: il('m'), p63: il('t'), an: il('a'), rsi: ind.rsi(id, 'j')[n], atr: amp ? amp / p * 100 : null, m20: ecart(20), m50: ecart(50), m200: ecart(200), vol: mv && S.v[fini] && mv[fini - 1] ? S.v[fini] / mv[fini - 1] : null, haut: Math.max(p, ...S.h.slice(de)), bas: Math.min(p, ...S.l.slice(de)) }; lues.set(id, m); return m;
 }
 
 /* ---------- les colonnes ---------- */
@@ -33,7 +33,7 @@ const colonne = (id, nom, dit, f) => ({ id, nom, dit, v: (x) => M(x, id), html: 
 export const NOM = { id: 'nom', nom: 'Actif', sens: 1, v: (x) => x.a.n, html: (x) => `${jeton(x.a)}<span><b>${esc(x.a.n)}</b><small>${esc(symboleDe(x.a.id))}</small></span>` };
 export const DERNIER = { id: 'der', nom: 'Dernier', tel: true, vif: (x) => x.a.prix, html: (x) => prixDe(x.a) }, JOUR = { id: 'jour', nom: 'Jour', dit: 'Variation de la séance', v: (x) => x.a.v, html: (x) => enCouleur(x.a.v, 2) };
 export const MESURES = [
-  colonne('p5', '1 sem.', 'Depuis une semaine : cinq séances, sept jours pour une crypto', enCouleur), colonne('p21', '1 mois', 'Depuis un mois : 22 séances, trente jours pour une crypto', enCouleur),
+  colonne('p5', '1 sem.', 'Depuis la clôture d’il y a sept jours', enCouleur), colonne('p21', '1 mois', 'Depuis la clôture du même jour, un mois plus tôt', enCouleur),
   colonne('rsi', 'RSI', 'RSI sur 14 jours', (v) => chiffre(v, (x) => `<span class="${x >= 70 ? 'tb-fort' : x <= 30 ? 'tb-faible' : ''}">${nb(x, 0)}</span>`)),
   colonne('atr', 'ATR', 'Amplitude moyenne d’une journée, en % du prix', (v) => chiffre(v, (x) => `${nb(x, 1)}\u202f%`)),
   colonne('m50', 'MM50', 'Écart à la moyenne de 50 jours', (v) => chiffre(v, (x) => pct(x, 1))), colonne('m200', 'MM200', 'Écart à la moyenne de 200 jours', (v) => chiffre(v, (x) => pct(x, 1))),

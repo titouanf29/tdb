@@ -32,6 +32,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .depuis import UN_AN_ET_PLUS, rang
+
 logger = logging.getLogger(__name__)
 
 PAQUET = 40            # actifs lus à la fois
@@ -42,6 +44,7 @@ JOURNEE = 20 * 3600    # fermé : au plus une fois par jour
 REGARDE = 30 * 60      # combien de temps une visite compte
 ECHEC = 3600           # un actif muet n'est pas redemandé avant
 PERIME = 6 * 86400     # au-delà, une ligne n'est plus servie : ses chiffres sont ceux d'une autre semaine
+REGLE = 2              # à augmenter quand `ligne` compte autrement : les lignes gardées sur le disque sont alors relues
 
 MONDES = ("crypto", "europe", "usa", "or", "devises", "asie")
 
@@ -77,7 +80,7 @@ def _amplitude(h: list[float], b: list[float], c: list[float], n: int = 14) -> f
 
 
 def ligne(b: dict, classe: str, monde: str, close: bool, echeance: tuple = (False, None)) -> dict | None:
-    """Les chiffres d'un actif. `b` : ses bougies d'un jour, sur un an, comme les rend `bougies` (market.py).
+    """Les chiffres d'un actif. `b` : ses bougies d'un jour, sur treize mois, comme les rend `bougies` (market.py).
 
     `close` : sa séance est finie, donc sa dernière bougie aussi. `echeance` : un
     contrat à terme vient-il d'en changer, et sa variation juste (_contrats.py). Ce qu'on ne
@@ -94,10 +97,12 @@ def ligne(b: dict, classe: str, monde: str, close: bool, echeance: tuple = (Fals
     def ecart(k: int):
         return (p / (math.fsum(c[n - k + 1:]) / k) - 1) * 100 if n + 1 >= k else None
 
-    # Une semaine, un mois, un an : en séances pour une action, en jours pour une crypto, qui cote aussi le week-end.
-    crypto = monde == "crypto"
-    an = 365 if crypto else 252
-    de, depuis = max(0, n + 1 - an), max(0, n - an)
+    def depuis(quoi: str):
+        k = rang(b["t"], quoi)
+        return (p / c[k] - 1) * 100 if k is not None else None
+
+    crypto, an = monde == "crypto", rang(b["t"], "an")
+    de = 0 if an is None else an + 1
     amp, vol, v = _amplitude(b["h"], b["l"], c), None, b.get("v")
     fini = n if close else n - 1
     if v and classe not in ("indice", "devise") and fini >= 20:
@@ -109,9 +114,8 @@ def ligne(b: dict, classe: str, monde: str, close: bool, echeance: tuple = (Fals
     trou = b["t"][n] - b["t"][n - 1] > (1.5 if crypto else 6) * 864e5
     jour = il_y_a(1) if not trou else (p / b["o"][n] - 1) * 100 if crypto and b["o"][n] else None
     contrat, juste = echeance
-    out = {"prix": p, "jour": juste if contrat else jour, "p5": il_y_a(7 if crypto else 5),
-           "p21": il_y_a(30 if crypto else 22), "an": (p / c[depuis] - 1) * 100 if n - depuis > an - 17 else None, "rsi": _rsi(c),
-           "atr": amp / p * 100 if amp else None, "m50": ecart(50), "m200": ecart(200), "vol": vol,
+    out = {"prix": p, "jour": juste if contrat else jour, "p5": depuis("semaine"), "p21": depuis("mois"),
+           "an": depuis("an"), "rsi": _rsi(c), "atr": amp / p * 100 if amp else None, "m50": ecart(50), "m200": ecart(200), "vol": vol,
            "haut": max(p, *b["h"][de:]), "bas": min(p, *b["l"][de:]), "seance": b["t"][n]}
     for k in ("jour", "p5", "p21", "an", "rsi", "atr", "m50", "m200", "vol"):
         if out[k] is not None:
@@ -201,12 +205,12 @@ async def lire(symbols: list[str]) -> int:
     global _version
     from ..routes import _contrats, _prices
     t = _maintenant()
-    cadres = {s: df for s, df in ((s, _prices._en_cache(s, "1y", "1d")) for s in symbols) if df is not None}
+    cadres = {s: df for s, df in ((s, _prices._en_cache(s, UN_AN_ET_PLUS, "1d")) for s in symbols) if df is not None}
     # Une série gardée depuis moins de dix minutes suffit ; plus vieille, elle raterait une clôture.
     cadres = {s: df for s, df in cadres.items() if time.time() - df.attrs.get("lu", 0) < 600}
     reste = [s for s in symbols if s not in cadres]
     if reste:
-        cadres.update(await _prices._download_ohlcv_batch(reste, "1y", "1d") or {})
+        cadres.update(await _prices._download_ohlcv_batch(reste, UN_AN_ET_PLUS, "1d") or {})
     neuves = await asyncio.get_running_loop().run_in_executor(None, _calculer, cadres, t, _contrats.cotes())
     for s in symbols:
         if s in neuves:
@@ -231,7 +235,7 @@ def _garder() -> None:
     with suppress(OSError):
         f.parent.mkdir(parents=True, exist_ok=True)
         t = f.with_name(f"{f.name}.{uuid.uuid4().hex}")
-        t.write_text(json.dumps(_LIGNES, separators=(",", ":")), encoding="utf-8")
+        t.write_text(json.dumps({"regle": REGLE, "lignes": _LIGNES}, separators=(",", ":")), encoding="utf-8")
         t.replace(f)
 
 
@@ -239,6 +243,7 @@ def _reprendre() -> None:
     global _version
     with suppress(OSError, ValueError, TypeError, KeyError):
         d = json.loads(_fichier().read_text(encoding="utf-8"))
+        d = d["lignes"] if d.get("regle") == REGLE else {}
         limite, maintenant = time.time() - PERIME, time.time() + 60
         for s, x in d.items():
             if limite < x["lu"] < maintenant and x["prix"] > 0 and "seance" in x:

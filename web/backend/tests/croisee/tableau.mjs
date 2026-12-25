@@ -10,6 +10,6 @@ const texte = /export (function mesures\(id\) \{[^]*?\n\})/.exec(readFileSync(jo
 const { declarer } = await import(pathToFileURL(join(facade, 'mondes.js')));
 const rendu = JSON.parse(readFileSync(0, 'utf8')).map(({ monde, classe, clos, b }, i) => {
   const id = 'essai' + i, S = { ...b, v: classe === 'indice' || classe === 'devise' ? null : b.v, n: b.c.length, clos }, a = declarer({ id, n: id, monde, classe, prix: null, v: null });
-  M.brancher(id, S); const f = new Function('sansAn', 'actif', 'suite', 'lues', 'ind', 'recue', texte + '; return mesures;')(() => false, () => a, M.suite, new Map(), ind, M.recue), { S: _, ...m } = f(id); return m;
+  M.brancher(id, S); const f = new Function('sansAn', 'actif', 'suite', 'lues', 'ind', 'recue', 'origine', texte + '; return mesures;')(() => false, () => a, M.suite, new Map(), ind, M.recue, M.origine), { S: _, ...m } = f(id); return m;
 });
 process.stdout.write(JSON.stringify(rendu));

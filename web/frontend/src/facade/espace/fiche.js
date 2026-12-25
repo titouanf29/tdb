@@ -7,7 +7,7 @@ import { fraicheur } from '../../lib/seances.ts';
 import { symboleDe } from '../donnees/symboles.js';
 import { lireBougies, ouvert } from '../donnees/cours.js';
 import { euros, signe, pct, nb, position, valeur, gain, quantite, actif, monde, teint, flecheDe, LECONS } from './compte.js';
-import { bougies, seance, seances, semaines, mois, fil, rejouer, maintenant, suite, vite, frais, ordinaire, VITE, recue, exiger, exigerPrix, SansCours } from './moteur.js';
+import { bougies, seance, seances, semaines, mois, fil, rejouer, maintenant, suite, vite, frais, ordinaire, origine, VITE, recue, exiger, exigerPrix, SansCours } from './moteur.js';
 import { chandelles, quandEst, leJour } from './bougies.js';
 import { promeneur, bas, croix as fermer, faits, DEMAIN } from './recit.js';
 import { INDICS, indicsDe, autresDe, longue, dixAns, reperesDe, modeDe, passage, description, visite, raconte, sujet, sur, seanceDite, serree, cadre, ligneDoree } from './reperes.js';
@@ -38,13 +38,13 @@ let marche = null, periode = 'j', clair = null, vu = '', allure = ''; // la pér
 const rythmeIci = (c, a) => { const r = rythmeDe(c); return c.vrai && rapide(r) && [r.bougie, serree(a, r.id)].some((b) => recue(a.id, b) === null) ? RYTHMES[2] : r; };
 // les séries que demande une période
 const pourPeriode = (a, k, r) => [[a.id, k === 'd' ? 'm' : k === 's' && a.monde === 'crypto' ? 'w' : k === 'j' || k === 's' ? 'f' : 'j'], ...(k === 'j' && (r === 'minutes' || r === 'jour') ? [[a.id, serree(a, r)]] : [])];
-const assez = (a, k, r) => { if (!reel.oui) return true; if (pourPeriode(a, k, r).some(([id, b]) => recue(id, b) === null)) return false; const n = bougies(a.id).n - 1, an = a.monde === 'crypto' ? 365 : 252; return 'djs'.includes(k) || n >= an * { m: 1 / 12, t: 1 / 4, a: .97, c: 4.85, x: 5.5 }[k]; };
+const assez = (a, k, r) => { if (!reel.oui) return true; if (pourPeriode(a, k, r).some(([id, b]) => recue(id, b) === null)) return false; const S = bougies(a.id); return 'djs'.includes(k) || (k === 'x' ? S.n > (a.monde === 'crypto' ? 365 : 252) * 5.5 : origine(S, k) >= 0); };
 const periodesDe = (c, a, r) => { const l = [...(epure(c) ? LES_SIMPLES : LES)[r.id]].filter((k) => assez(a, k, r.id)); return l.length ? l : ['m']; }, nomPeriode = (a, k) => (k === 'x' && !longue(a) ? ['Tout', maj(dixAns(a))] : PERIODES[k]);
 // une carte de plus ne doit jamais empêcher la page : s'il lui manque des cours, elle ne se montre pas
 const tenter = (f) => { try { return f(); } catch (e) { if (e instanceof SansCours) return ''; throw e; } };
 // ce que montre chaque période : quelles bougies, depuis quand, et le prix d'où l'on part
 function fenetre(a, k, trait, precis, r = 'semaines') {
-  const J = bougies(a.id), n = J.n, cr = a.monde === 'crypto', an = cr ? 365 : 252, N = { j: 1, s: cr ? 7 : 5, m: cr ? 30 : 22, t: cr ? 90 : 64, a: an, c: an * 5, x: n - 1 }[k], ref = J.c[Math.max(0, n - 1 - N)], dit = k === 'x' ? dixAns(a) : DEPUIS[k];
+  const J = bougies(a.id), n = J.n, N = Math.min(n - 1, { j: 1, x: n - 1 }[k] ?? n - 1 - Math.max(0, origine(J, k))), ref = J.c[n - 1 - N], dit = k === 'x' ? dixAns(a) : DEPUIS[k];
   // les rythmes rapides lisent leurs propres bougies, de cinq ou de quinze minutes
   if (k === 'd') { const M = suite(a.id, 'm'), S = trait ? fil(a.id, 'm', 24) : M; return { S, b: 'm', de: trait ? 0 : M.n - 24, a: S.n, ref: M.c[M.n - 25], dit: DEPUIS.d }; }
   if (k === 'j' && !trait && (r === 'minutes' || r === 'jour')) { const b = serree(a, r), S = suite(a.id, b); return { S, b, de: Math.min(S.debuts[S.debuts.length - 1], S.n - 30), a: S.n, ref, dit: seanceDite(a) }; }

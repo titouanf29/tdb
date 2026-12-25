@@ -16,6 +16,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query
 from pydantic import BaseModel
 
 from ..database import execute_query, execute_write
+from ..services.depuis import variation
 from .auth import get_current_user
 from .premium import is_user_premium, get_user_limits, check_premium_required
 
@@ -251,8 +252,8 @@ async def get_market_trends(current_user: dict = Depends(get_current_user)):
             sma_50 = hist['Close'].rolling(50).mean().iloc[-1] if len(hist) >= 50 else None
 
             change_1d = ((current - hist['Close'].iloc[-2]) / hist['Close'].iloc[-2]) * 100
-            change_1w = ((current - hist['Close'].iloc[-5]) / hist['Close'].iloc[-5]) * 100 if len(hist) >= 5 else 0
-            change_1m = ((current - hist['Close'].iloc[-22]) / hist['Close'].iloc[-22]) * 100 if len(hist) >= 22 else 0
+            change_1w = variation(hist['Close'], 'semaine') or 0
+            change_1m = variation(hist['Close'], 'mois') or 0
 
             # Determine trend
             if current > sma_20 and (sma_50 is None or sma_20 > sma_50):
@@ -289,7 +290,7 @@ async def get_market_trends(current_user: dict = Depends(get_current_user)):
 
             current = hist['Close'].iloc[-1]
             change_1d = ((current - hist['Close'].iloc[-2]) / hist['Close'].iloc[-2]) * 100
-            change_1w = ((current - hist['Close'].iloc[-5]) / hist['Close'].iloc[-5]) * 100 if len(hist) >= 5 else 0
+            change_1w = variation(hist['Close'], 'semaine') or 0
 
             trends["sectors"].append({
                 "symbol": symbol,

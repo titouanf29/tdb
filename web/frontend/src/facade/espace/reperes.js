@@ -5,7 +5,7 @@ import { prixDe, reel } from '../mondes.js';
 import { horairesEnClair, placesDe } from '../../lib/seances.ts';
 import { horaireDe, duJourMeme, exception } from './heures.js';
 import { symboleDe, ranger } from '../donnees/symboles.js';
-import { bougies, suite, ind, ordinaire, aVolume, seance, derniere, frais, parAnnee, VITE, vite as serre, dehors, recue, SansCours } from './moteur.js';
+import { bougies, suite, ind, ordinaire, origine, aVolume, seance, derniere, frais, parAnnee, VITE, vite as serre, dehors, recue, SansCours } from './moteur.js';
 import { leJour } from './bougies.js';
 import { temps as enClair } from './strategie.js';
 import { porte } from './annees.js';
@@ -119,17 +119,17 @@ export function description(a, r = 'semaines') {
   if (r === 'minutes') { const S = suite(a.id, 'm'), v = ecart(fin(S.c), S.c[S.n - 25]), f = frais(a.id) * 200; return `${reel.oui && !dehors.ouvert(a) ? 'Sur les deux dernières heures cotées' : 'Depuis deux heures'}, ${bas(a)} ${Math.abs(v) < .02 ? 'n’a presque pas bougé' : `a ${v > 0 ? 'pris' : 'perdu'} ${p2(v)}`}. ${Math.abs(v) < f ? 'C’est moins que les frais d’un aller-retour.' : `Un aller-retour coûte ${p2(f)} de frais.`}`; }
   if (r === 'jour') { const b = bougies(a.id), v = ecart(fin(b.c), b.c[b.n - 2]), j = ecart(a.prix, fin(ind.juste(a.id, 'q'))), q = seanceDite(a); return `${maj(q)}, ${bas(a)} ${Math.abs(v) < .05 ? 'ne bouge presque pas' : `${v > 0 ? 'prend' : 'perd'} ${p2(v)}`}. Il est ${Math.abs(j) < .03 ? 'à' : j > 0 ? 'au-dessus de' : 'en dessous de'} son prix moyen du jour.`; }
   if (r === 'annees') { const c = bougies(a.id).c, v = ecart(fin(c), c[0]), k = -Math.min(...ind.chute(a.id, 's')); return `${maj(dixAns(a))}, ${bas(a)} a ${v > 0 ? 'pris' : 'perdu'} ${nb(Math.abs(v), 0)} %. ${v > 0 ? 'Mais' : 'Et'} il a fallu supporter une chute de ${nb(k, 0)} %.`; }
-  const S = bougies(a.id), k = a.monde === 'crypto' ? 30 : 22; if (S.n < k + 2) return `${sujet(a)} n’a que quelques jours d’histoire ici. C’est trop peu pour en dire quelque chose.`; const m = ecart(fin(S.c), S.c[S.n - 1 - k]), o = ordinaire(a.id), s = sujet(a) + face(a), sem = a.monde === 'crypto' ? 7 : 5, der = ecart(fin(S.c), S.c[S.n - 1 - sem]), vite = der * m > 0 && Math.abs(der) > Math.abs(m) * 2 * sem / k, /* la dernière semaine va deux fois plus vite que le mois, dans le même sens */ jour = ecart(fin(S.c), S.c[S.n - 2]);
+  const S = bougies(a.id), k = S.n - 1 - origine(S, 'm'); if (k >= S.n) return `${sujet(a)} n’a que quelques jours d’histoire ici. C’est trop peu pour en dire quelque chose.`; const m = ecart(fin(S.c), S.c[S.n - 1 - k]), o = ordinaire(a.id), s = sujet(a) + face(a), sem = S.n - 1 - origine(S, 's'), der = ecart(fin(S.c), S.c[S.n - 1 - sem]), vite = der * m > 0 && Math.abs(der) > Math.abs(m) * 2 * sem / k, /* la dernière semaine va deux fois plus vite que le mois, dans le même sens */ jour = ecart(fin(S.c), S.c[S.n - 2]);
   if (Math.abs(m) < o * 1.1) return `${s} fait du surplace depuis un mois : ${pct(m, 1)}.`;
   if (jour * m < 0 && Math.abs(jour) > .3) return `${((d) => (d === 'aujourd’hui' ? `Ça ${jour < 0 ? 'baisse' : 'monte'} aujourd’hui` : `${maj(d)}, ça a ${jour < 0 ? 'baissé' : 'monté'}`))(seanceDite(a))}. Sur un mois, ça ${m > 0 ? 'monte' : 'baisse'} : ${pct(m, 1)}.`;
   return `${s} ${m > 0 ? 'monte' : 'baisse'} depuis un mois : ${pct(m, 1)}.${vite ? ' Et ça s’accélère.' : ''}`;
 }
 /* Ce que raconte chaque période : ce que le prix a fait, et ce qu'il aurait fallu supporter. */
 export function raconte(a, k, ref) {
-  const J = bougies(a.id), n = J.n, cr = a.monde === 'crypto', an = cr ? 365 : 252, N = { s: cr ? 7 : 5, m: cr ? 30 : 22, t: cr ? 90 : 64, a: an, c: an * 5, x: n - 1 }[k], v = ecart(fin(J.c), ref), q = Math.abs(v) < .05 ? 'ne bouge presque pas' : `${v > 0 ? 'prend' : 'perd'} ${p1(v)}`;
+  const J = bougies(a.id), n = J.n, v = ecart(fin(J.c), ref), q = Math.abs(v) < .05 ? 'ne bouge presque pas' : `${v > 0 ? 'prend' : 'perd'} ${p1(v)}`;
   if (k === 'd') return `En deux heures, ${bas(a)} ${Math.abs(v) < .02 ? 'ne bouge presque pas' : `${v > 0 ? 'prend' : 'perd'} ${p2(v)}`}. Un aller-retour coûte ${p2(frais(a.id) * 200)} de frais.`;
   if (k === 'j') return `${maj(seanceDite(a))}, ${bas(a)} ${q}. Un jour ordinaire, le prix parcourt ${p1(ordinaire(a.id))}.`;
-  const i0 = Math.max(0, n - 1 - N); let haut = J.c[i0], iH = i0, sommet = haut, creux = 0; for (let i = i0; i < n; i++) { if (J.c[i] > haut) { haut = J.c[i]; iH = i; } sommet = Math.max(sommet, J.c[i]); creux = Math.max(creux, 1 - J.c[i] / sommet); }
+  const i0 = k === 'x' ? 0 : Math.max(0, origine(J, k)); let haut = J.c[i0], iH = i0, sommet = haut, creux = 0; for (let i = i0; i < n; i++) { if (J.c[i] > haut) { haut = J.c[i]; iH = i; } sommet = Math.max(sommet, J.c[i]); creux = Math.max(creux, 1 - J.c[i] / sommet); }
   const tete = `${{ s: 'Sur la semaine', m: 'En un mois', t: 'En trois mois', a: 'En un an', c: 'En cinq ans', x: maj(dixAns(a)) }[k]}, ${bas(a)} ${q}.`;
   return k === 's' ? tete : k === 'm' || k === 't' ? `${tete} ${iH === n - 1 ? 'Le plus haut, c’est maintenant.' : `Le plus haut date du ${leJour(J.t[iH])}.`}` : creux >= 1 ? `${tete} En route, le prix est même passé sous zéro.` : v >= .05 ? `${tete} Mais il a fallu supporter une chute de ${p1(creux * 100)}.` : `${tete} En route, la plus grande chute a atteint ${p1(creux * 100)}.`;
 }

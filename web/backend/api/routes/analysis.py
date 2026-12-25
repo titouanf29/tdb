@@ -20,7 +20,8 @@ from slowapi.util import get_remote_address
 from .auth import get_current_user, get_current_user_optional
 from .premium import is_user_premium, get_user_limits
 from ..database import execute_query, execute_write
-from ._prices import fetch_ohlcv, fetch_prices, prewarm_ohlcv
+from ..services.depuis import UN_AN_ET_PLUS, variation
+from ._prices import _cloture_des_devises, fetch_ohlcv, fetch_prices, prewarm_ohlcv
 from ._indicators import rsi_wilder, atr_wilder, adx_wilder, true_range, data_confidence
 from ._seances import cours_en_direct_utiles
 from ._universe import (EXTRA_CRYPTO, extend_market, classify,
@@ -65,23 +66,6 @@ def _safe(value, default=None, ndigits=None):
         return round(v, ndigits) if ndigits is not None else v
     except Exception:
         return default
-
-
-def perf_calendaire(close, decalage):
-    """La variation depuis la dernière clôture d'il y a `decalage` (un DateOffset), en %.
-
-    Au calendrier, pas en nombre de bougies : « 1 mois » valait 22 bougies,
-    soit 22 heures en horaire et 5 mois en hebdomadaire. None quand
-    l'historique ne remonte pas si loin."""
-    try:
-        c = close.dropna()
-        depart = c.index[-1] - decalage
-        if c.index[0] > depart:
-            return None
-        base = float(c[c.index <= depart].iloc[-1])
-        return (float(c.iloc[-1]) - base) / base * 100 if base else None
-    except Exception:
-        return None
 
 
 def _rendement_fraction(v):
@@ -1071,6 +1055,9 @@ async def analyze_asset(
         # l'actif est connue, pendant le rejeu de l'historique.
         _live_tache = (None if symbol.endswith("=F")
                        else asyncio.ensure_future(fetch_prices([symbol])))
+        # « Depuis un mois » se compte sur des clôtures de jours, quelle que soit l'unité choisie :
+        # ce sont celles de la fiche et de la liste, et presque toujours déjà en mémoire.
+        _jours_tache = asyncio.ensure_future(fetch_ohlcv(symbol, period=UN_AN_ET_PLUS, interval="1d"))
         hist = await fetch_ohlcv(symbol, period=_period, interval=actual_interval)
         # La liquidité se lit sur les bougies d'origine, avant regroupement.
         _liquidite = liquidite(hist, symbol, {"1wk": 5, "1mo": 21}.get(actual_interval, 1.0))
@@ -1561,28 +1548,15 @@ async def analyze_asset(
             pass
 
         # Historical performance
-        # Au calendrier, pas en nombre de bougies : « 1 mois » valait 22
-        # bougies, soit 22 heures en horaire et 5 mois en hebdomadaire.
-        hist_1m, hist_3m, hist_6m = (perf_calendaire(close, pd.DateOffset(months=m)) for m in (1, 3, 6))
-        # La semaine aussi, au calendrier : six bougies valaient cinq semaines
-        # en hebdomadaire, et Air Liquide affichait +11,6 % « sur une semaine »
-        # pour +6,9 % sur le mois.
-        hist_1w = perf_calendaire(close, pd.DateOffset(days=7))
-        hist_ytd = None
+        performance = {"1d": round(price_change, 2)}
         try:
-            ytd_start = close[close.index.year == close.index[-1].year].iloc[0]
-            hist_ytd = ((close.iloc[-1] - ytd_start) / ytd_start * 100)
+            _jours = _cloture_des_devises(await _jours_tache, symbol, "1d")["Close"]
         except Exception:
-            pass
-
-        performance = {
-            "1d": round(price_change, 2),
-            "1w": round(hist_1w, 2) if hist_1w is not None else None,
-            "1m": round(hist_1m, 2) if hist_1m else None,
-            "3m": round(hist_3m, 2) if hist_3m else None,
-            "6m": round(hist_6m, 2) if hist_6m else None,
-            "ytd": round(hist_ytd, 2) if hist_ytd else None,
-        }
+            _jours = close
+        for _cle, _quoi in (("1w", "semaine"), ("1m", "mois"), ("3m", "trois_mois"), ("6m", "six_mois"),
+                            ("ytd", "janvier"), ("1y", "an")):
+            _v = variation(_jours, _quoi, current_price)
+            performance[_cle] = round(_v, 2) if _v is not None else None
 
         # Volatility analysis
         daily_returns = close.pct_change().dropna()
@@ -2520,8 +2494,8 @@ async def scan_market(
 
             # ── Performance over the fetched history ───────
             chg_1d = float((price - close.iloc[-2]) / close.iloc[-2] * 100) if n >= 2 else 0.0
-            chg_1w = float((price - close.iloc[-5]) / close.iloc[-5] * 100) if n >= 5 else 0.0
-            chg_1m = float((price - close.iloc[-22]) / close.iloc[-22] * 100) if n >= 22 else 0.0
+            chg_1w = variation(close, "semaine", price) or 0.0
+            chg_1m = variation(close, "mois", price) or 0.0
 
             # ── Structure ──────────────────────────────────
             # Deux échelles, et la distinction compte.

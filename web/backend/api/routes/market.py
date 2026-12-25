@@ -837,7 +837,7 @@ def _ecrire_series(frames: dict, period: str, interval: str, en_trait: bool = Fa
 async def get_series(
     request: Request,
     symbols: str = Query(..., max_length=2000),
-    period: str = Query(default="1y", pattern="^(5d|1mo|3mo|6mo|1y|2y|5y|10y|max)$"),
+    period: str = Query(default="1y", pattern="^(5d|1mo|3mo|6mo|1y|13mo|2y|5y|10y|max)$"),
     interval: str = Query(default="1d", pattern="^(5m|15m|1h|1d|1wk)$"),
     current_user: dict = Depends(get_current_user),
 ):

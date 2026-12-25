@@ -69,7 +69,7 @@ export const COLONNES = [
   { id: 'nom', nom: 'Actif', sens: 1, v: (x) => x.a.n, html: (x) => `${jeton(x.a)}<span><b>${esc(x.a.n)}</b><small>${esc(symboleDe(x.a.id))}${ou(x) ? `<span class="t-ou">, ${esc(ou(x))}</span>` : ''}${enRetard(x.a, x.l) ? `, ${enRetard(x.a, x.l)}` : ''}</small></span>` },
   { id: 'der', nom: 'Dernier', tel: true, html: prix },
   { id: 'jour', nom: 'Jour', dit: 'Variation de la séance', v: (x) => jourIci(x.a, x.l), html: (x) => enCouleur(jourIci(x.a, x.l), 2) },
-  C('p5', '1 sem.', 'Depuis une semaine : cinq séances, sept jours pour une crypto', (v) => enCouleur(v)), C('p21', '1 mois', 'Depuis un mois : 22 séances, trente jours pour une crypto', (v) => enCouleur(v)), C('an', '1 an', 'Depuis un an', (v) => enCouleur(v, 0)),
+  C('p5', '1 sem.', 'Depuis la clôture d’il y a sept jours', (v) => enCouleur(v)), C('p21', '1 mois', 'Depuis la clôture du même jour, un mois plus tôt', (v) => enCouleur(v)), C('an', '1 an', 'Depuis la clôture du même jour, un an plus tôt', (v) => enCouleur(v, 0)),
   C('rsi', 'RSI', 'RSI sur 14 jours', (v) => `<span class="${v >= 70 ? 'tb-fort' : v <= 30 ? 'tb-faible' : ''}">${nb(v, 0)}</span>`),
   C('atr', 'ATR', 'Amplitude moyenne d’une journée, en % du prix', (v) => `${nb(v, 1)}\u202f%`),
   C('m50', 'MM50', 'Écart à la moyenne de 50 jours', (v) => pct(v, 1)), C('m200', 'MM200', 'Écart à la moyenne de 200 jours', (v) => pct(v, 1)),

@@ -55,7 +55,7 @@ def etat_des_sources() -> dict:
 _INTERVALLE_TD = {"1m": "1min", "5m": "5min", "15m": "15min", "30m": "30min", "1h": "1h", "60m": "1h",
                   "1d": "1day", "1wk": "1week", "1mo": "1month"}
 _BOUGIES_PAR_JOUR = {"1m": 390, "5m": 78, "15m": 26, "30m": 13, "1h": 7, "60m": 7}
-_JOURS_PERIODE = {"1d": 1, "5d": 5, "1mo": 21, "3mo": 63, "6mo": 126, "1y": 252, "2y": 504,
+_JOURS_PERIODE = {"1d": 1, "5d": 5, "1mo": 21, "3mo": 63, "6mo": 126, "1y": 252, "13mo": 275, "2y": 504,
                   "5y": 1260, "10y": 2520, "max": 5000}
 
 

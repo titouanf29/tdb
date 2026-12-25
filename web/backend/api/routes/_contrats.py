@@ -332,7 +332,7 @@ def clotures_suivies(symbol: str, jours: list[date], cours: list[float], siennes
 # ── Les bougies du contrat suivi ─────────────────────────────────────────────
 
 # Large exprès : demander `XX=F` pour rien coûte une requête, l'oublier laisserait un trou.
-_JOURS = {"1d": 4, "5d": 9, "1mo": 33, "60d": 90, "3mo": 95, "6mo": 187, "1y": 368, "2y": 733, "5y": 1830, "10y": 3660}
+_JOURS = {"1d": 4, "5d": 9, "1mo": 33, "60d": 90, "3mo": 95, "6mo": 187, "1y": 368, "13mo": 403, "2y": 733, "5y": 1830, "10y": 3660}
 # Le contrat suivi sert seul s'il s'échangeait déjà avant d'être en tête. Mesuré le 25 décembre
 # 2026 : ses bougies par jour avant la dernière échéance, rapportées à celles de ses dix derniers
 # jours. En 5 et 15 minutes, 17 matières sont au-dessus de 0,75, et cinq (PA, ALI, BZ, LBR, OJ)

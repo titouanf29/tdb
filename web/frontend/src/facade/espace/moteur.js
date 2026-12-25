@@ -39,6 +39,12 @@ const CINQ = { btc: 1.75, eth: .8, sol: .9, xrp: 2.2, bnb: 1.2, al: 1.25, lvmh: 
 const AVANT = { btc: [14, 1], eth: [14, 1], sol: [8, 1], xrp: [5, 1], bnb: [9, 1], al: [1.55, .8], lvmh: [2.6, .8], airbus: [1.75, 1.2], oreal: [2.1, .8], sap: [1.5, .8], asml: [4.5, .8], cac: [1.35, .55], aapl: [4.2, .7], nvda: [7, .9], msft: [4.2, .7], tsla: [7, 1], amzn: [3.6, .8], spx: [1.9, .7], or: [1.5, .8], argent: [1.35, .8], petrole: [1.35, 1], gaz: [1, .9], ble: [1.7, .8], cafe: [1.6, .8], eurusd: [1.07, .7], gbpusd: [1.09, .8], usdjpy: [.98, .8], usdchf: [.9, .8], eurgbp: [.985, .8] };
 const PENTE = { crypto: .05, europe: .03, usa: .042, or: .036, devises: .001 }, SANS_VOLUME = new Set(['cac', 'spx']); // un indice ne s'échange pas : pas de volume. Les devises non plus : aucune place ne les compte toutes
 export const sigma = (id) => SIGMA[id] || 1.5, aVolume = (a) => a.monde !== 'devises' && a.classe !== 'indice' && !SANS_VOLUME.has(a.id);
+// « Depuis un mois » part de la dernière clôture connue à la même date, un mois plus tôt. Rend son rang, ou -1 quand la série commence après. Le serveur compte pareil (backend/api/services/depuis.py) : un essai compare les deux.
+const RECULS = { m: 1, t: 3, a: 12, c: 60 };
+export function origine(S, k) {
+  const der = S.t[S.n - 1], d = new Date(der), an = d.getUTCFullYear(), mois = d.getUTCMonth() - (RECULS[k] || 0), cible = k === 's' ? der - 7 * JOUR : Date.UTC(an, mois, Math.min(d.getUTCDate(), new Date(Date.UTC(an, mois + 1, 0)).getUTCDate()));
+  let g = 0, h = S.n; while (g < h) { const m = (g + h) >> 1; if (S.t[m] <= cible) g = m + 1; else h = m; } return g - 1;
+}
 export const parAn = (id) => (actif(id).monde === 'crypto' ? 365 : 252), CINQ_ANS = (id) => parAn(id) * 5;
 
 // L'heure de Paris, un jour donné : une séance ouvre à heure fixe, ici.

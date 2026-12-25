@@ -47,16 +47,23 @@ def droite(valeurs):
 
 # ── les calculs ──────────────────────────────────────────────────────────────
 
-@pytest.mark.parametrize("fiche, crypto, semaine, mois, an", [(ACTION, False, 5, 22, 252), (CRYPTO, True, 7, 30, 365)])
-def test_les_fenetres(fiche, crypto, semaine, mois, an):
+def depart(b, mois=0, jours=0):
+    """Le rang de la dernière clôture à la même date, `mois` ou `jours` plus tôt, cherché à la main."""
+    dates = [pd.Timestamp(t, unit="ms") for t in b["t"]]
+    cible = dates[-1] - pd.DateOffset(months=mois, days=jours)
+    return max(i for i, x in enumerate(dates) if x <= cible)
+
+
+@pytest.mark.parametrize("fiche, crypto", [(ACTION, False), (CRYPTO, True)])
+def test_les_fenetres(fiche, crypto):
     b = bougies(crypto=crypto)
     d, c = D.calculer(b, fiche), b["c"]
-    for nom, n in (("semaine", semaine), ("mois", mois), ("an", an)):
-        attendu = (c[-1] / c[-1 - n] - 1) * 100
+    for nom, de in (("semaine", depart(b, jours=7)), ("mois", depart(b, 1)), ("an", depart(b, 12))):
+        attendu = (c[-1] / c[de] - 1) * 100
         assert d["horizons"][nom]["variation"] == pytest.approx(attendu, abs=6e-5)   # la page arrondit, pas nous
         assert d["performances"][nom] == d["horizons"][nom]["variation"]
-    assert d["annee"]["haut"] == pytest.approx(max(b["h"][-an:]), abs=1e-5)
-    assert d["annee"]["bas"] == pytest.approx(min(b["l"][-an:]), abs=1e-5)
+    assert d["annee"]["haut"] == pytest.approx(max(b["h"][de + 1:]), abs=1e-5)
+    assert d["annee"]["bas"] == pytest.approx(min(b["l"][de + 1:]), abs=1e-5)
     assert d["temps"][0]["moyennes"]["50"]["prix"] == pytest.approx(sum(c[-50:]) / 50, abs=1e-5)
 
 
@@ -68,10 +75,10 @@ def test_le_sens_se_mesure_en_jours_ordinaires():
 
 
 def test_un_an_a_moins_quinze_pour_cent_n_est_jamais_plat():
-    c = np.linspace(100, 85, 260)
-    r = D.rythme("europe")
-    assert D.sens_de(D._var(c, 252), 252, 22, 6.0) == "plat"          # agité comme le gaz
-    assert D.horizons(c, r, 6.0)["an"]["sens"] == "baisse"
+    b = droite(np.linspace(100, 85, 270))
+    c, t, r = np.array(b["c"]), np.array(b["t"]), D.rythme("europe")
+    assert D.sens_de(D._entre(c, depart(b, 12)), 252, 22, 6.0) == "plat"          # agité comme le gaz
+    assert D.horizons(c, t, r, 6.0)["an"]["sens"] == "baisse"
 
 
 def test_le_prix_du_moment_se_pose_comme_dans_le_navigateur():
@@ -112,7 +119,7 @@ def test_deja_vu_refait_a_la_main():
     ord_ = D.ordinaires(D._serie(b))
 
     def situation(i):
-        v = (c[i] / c[i - n] - 1) * 100
+        v = (c[i] / c[depart({"t": b["t"][:i + 1]}, 1)] - 1) * 100
         return c[i] >= c[i - 199:i + 1].mean(), "plat" if abs(v) < 1.1 * ord_[i] else v > 0
 
     cas, dernier = [], -n
@@ -135,8 +142,9 @@ def test_trop_peu_de_cas_ne_donne_aucun_pourcentage():
 def test_la_force_se_lit_entre_les_memes_dates():
     a, b = bougies(400, 1), bougies(400, 2)
     f = D.calculer(a, ACTION, b)["force"]["an"]
-    assert f["lui"] == pytest.approx((a["c"][-1] / a["c"][-253] - 1) * 100, abs=.006)
-    assert f["autre"] == pytest.approx((b["c"][-1] / b["c"][-253] - 1) * 100, abs=.006)
+    de = depart(a, 12)
+    assert f["lui"] == pytest.approx((a["c"][-1] / a["c"][de] - 1) * 100, abs=.006)
+    assert f["autre"] == pytest.approx((b["c"][-1] / b["c"][de] - 1) * 100, abs=.006)
     # le repère a manqué dix séances au milieu : les dates commandent, pas les rangs
     troue = {k: v[:-60] + v[-50:] for k, v in b.items()}
     assert D.calculer(a, ACTION, troue)["force"]["an"]["autre"] == f["autre"]

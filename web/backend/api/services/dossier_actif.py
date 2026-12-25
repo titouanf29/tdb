@@ -7,8 +7,9 @@ des listes de `market.bougies`, les mêmes que celles du navigateur, donc les
 deux donnent les mêmes chiffres.
 
 Les règles qui se retrouvent dans la façade (espace/reperes.js) sont écrites
-pareil, pour que la fiche ne se contredise pas : un mois fait 22 bougies (30 en
-crypto), « du surplace » veut dire moins de 1,1 jour ordinaire en un mois.
+pareil, pour que la fiche ne se contredise pas : « depuis un mois » part de la
+même date un mois plus tôt (depuis.py), « du surplace » veut dire moins de
+1,1 jour ordinaire en un mois.
 """
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ import pandas as pd
 
 from ..routes._figures import pivots
 from ..routes._indicators import adx_wilder, atr_wilder, percentile_rank, rsi_wilder
+from .depuis import RECULS, rang, rangs
 
 JOUR = 86_400_000
 PLAT_AN = 10.0        # en % : au-delà, sur un an, personne ne dit que le prix n'a pas bougé, même le gaz
@@ -42,17 +44,18 @@ def _jour(t) -> str:
 
 
 def rythme(monde: str) -> dict:
-    """Combien de bougies d'un jour font une semaine, un mois, un an."""
+    """Combien de bougies d'un jour font une semaine, un mois, un an : pour les seuils et les fenêtres.
+    « Depuis un mois » se compte, lui, au calendrier."""
     return ({"semaine": 7, "mois": 30, "trois_mois": 90, "six_mois": 182, "an": 365} if monde == "crypto"
             else {"semaine": 5, "mois": 22, "trois_mois": 64, "six_mois": 126, "an": 252})
 
 
-def _var(c: np.ndarray, n: int, i: int = -1):
-    """La variation en % sur `n` bougies. None si le prix a touché zéro : un pourcentage n'y a plus de sens."""
-    i = len(c) + i if i < 0 else i
-    if n < 1 or i - n < 0 or c[i - n] <= 0 or c[i] <= 0:
+def _entre(c: np.ndarray, de: int | None, a: int = -1):
+    """La variation en %, d'une bougie à une autre. None si le prix a touché zéro : un pourcentage n'y a plus de sens."""
+    a = len(c) + a if a < 0 else a
+    if de is None or not 0 <= de < a or not (c[de] > 0 and c[a] > 0):
         return None
-    return float(c[i] / c[i - n] - 1) * 100
+    return float(c[a] / c[de] - 1) * 100
 
 
 def _serie(b: dict) -> pd.DataFrame:
@@ -122,10 +125,10 @@ def sens_de(v, n: int, mois: int, ordinaire) -> str | None:
     return "plat" if abs(v) < seuil else "hausse" if v > 0 else "baisse"
 
 
-def horizons(c: np.ndarray, r: dict, ordinaire) -> dict:
+def horizons(c: np.ndarray, t: np.ndarray, r: dict, ordinaire) -> dict:
     out = {}
     for nom, n, moy in (("semaine", r["semaine"], 20), ("mois", r["mois"], 50), ("an", r["an"], 200)):
-        v = _var(c, n)
+        v = _entre(c, rang(t, nom))
         m = c[-moy:].mean() if len(c) >= moy else None
         out[nom] = None if v is None else {
             "variation": _n(v, 4),
@@ -181,17 +184,18 @@ def agitation(d: pd.DataFrame, ord_: np.ndarray, r: dict) -> dict | None:
             "aujourdhui": _n(jour, 4)}
 
 
-def annee(d: pd.DataFrame, r: dict) -> dict | None:
+def annee(d: pd.DataFrame) -> dict | None:
     if len(d) < 60:
         return None
-    a = d.tail(r["an"])
+    k = rang(d.t.to_numpy(), "an")
+    a = d.iloc[0 if k is None else k + 1:]
     ih, il, prix = a.h.idxmax(), a.l.idxmin(), float(d.c.iloc[-1])
     haut, bas = float(a.h[ih]), float(a.l[il])
     if haut <= bas or bas <= 0:
         return None
     return {"haut": _n(haut, 6), "haut_le": _jour(int(a.t[ih])), "bas": _n(bas, 6), "bas_le": _jour(int(a.t[il])),
             "place": _n((prix - bas) / (haut - bas) * 100, 0), "sous_haut": _n((prix / haut - 1) * 100, 4),
-            "sur_bas": _n((prix / bas - 1) * 100, 4), "entiere": len(d) >= r["an"]}
+            "sur_bas": _n((prix / bas - 1) * 100, 4), "entiere": k is not None}
 
 
 def volume(d: pd.DataFrame, r: dict, finies: int) -> dict | None:
@@ -206,15 +210,14 @@ def volume(d: pd.DataFrame, r: dict, finies: int) -> dict | None:
             "rang": percentile_rank(pd.Series(v[-r["an"]:])), "sens": 1 if d.c.iloc[finies - 1] >= d.c.iloc[finies - 2] else -1}
 
 
-def performances(d: pd.DataFrame, r: dict) -> dict:
+def performances(d: pd.DataFrame) -> dict:
     c, t = d.c.to_numpy(), d.t.to_numpy()
     jan = np.datetime64(f"{datetime.fromtimestamp(t[-1] / 1000, tz=timezone.utc).year}-01-01").astype("datetime64[ms]").astype("int64")
     avant = int(np.searchsorted(t, jan))
-    out = {k: _n(_var(c, n), 4) for k, n in (("semaine", r["semaine"]), ("mois", r["mois"]), ("trois_mois", r["trois_mois"]),
-                                            ("six_mois", r["six_mois"]), ("an", r["an"]), ("trois_ans", 3 * r["an"]), ("cinq_ans", 5 * r["an"]))}
-    out["janvier"] = _n(_var(c, len(c) - avant), 4) if 0 < avant < len(c) else None
+    out = {k: _n(_entre(c, rang(t, k)), 4) for k in RECULS}
+    out["janvier"] = _n(_entre(c, avant - 1), 4)
     out["depuis_le"] = _jour(int(t[0]))
-    out["depuis"] = _n(_var(c, len(c) - 1), 4)
+    out["depuis"] = _n(_entre(c, 0), 4)
     return out
 
 
@@ -230,9 +233,8 @@ def force(d: pd.DataFrame, autre: dict | None, r: dict) -> dict | None:
         return None
     out = {}
     for nom in ("semaine", "mois", "trois_mois", "an"):
-        n = r[nom]
-        lui = _var(c, n)
-        eux = _var(a, n) if len(a) > n and np.isfinite(a[-n - 1]) else None
+        k = rang(t, nom)
+        lui, eux = _entre(c, k), _entre(a, k)
         out[nom] = None if lui is None or eux is None else {"lui": _n(lui, 4), "autre": _n(eux, 4), "ecart": _n(lui - eux, 4)}
     # Bougent-ils ensemble ? Sur des semaines : d'un jour à l'autre, deux places
     # qui n'ouvrent pas aux mêmes heures auraient l'air de s'ignorer.
@@ -248,12 +250,12 @@ def sauts(d: pd.DataFrame, ord_: np.ndarray, r: dict) -> int:
     return int((g > pd.Series(ord_).shift(1)).tail(r["an"]).sum())
 
 
-def _situations(c: np.ndarray, ord_: np.ndarray, r: dict) -> list:
+def _situations(c: np.ndarray, t: np.ndarray, ord_: np.ndarray, r: dict) -> list:
     """À chaque date : au-dessus ou en dessous de sa moyenne de 200 jours, et le sens du dernier mois."""
     m = pd.Series(c).rolling(200).mean().to_numpy()
-    n, out = r["mois"], [None] * len(c)
+    n, out, de = r["mois"], [None] * len(c), rangs(t, "mois")
     for i in range(200, len(c)):
-        s = sens_de(_var(c, n, i), n, n, ord_[i] if np.isfinite(ord_[i]) else None)
+        s = sens_de(_entre(c, int(de[i]), i), n, n, ord_[i] if np.isfinite(ord_[i]) else None)
         if s and m[i] > 0:
             out[i] = ("dessus" if c[i] >= m[i] else "dessous", s)
     return out
@@ -268,10 +270,10 @@ def passe(d: pd.DataFrame, ord_: np.ndarray, r: dict, finies: int) -> dict:
     n, c = r["mois"], d.c.to_numpy()[:finies]
     if len(c) < 200 + r["an"]:
         return {"raison": "court"}
-    s = _situations(c, ord_, r)
+    s = _situations(c, d.t.to_numpy()[:finies], ord_, r)
     if s[-1] is None:
         return {"raison": "court"}
-    suite = np.array([v if (v := _var(c, n, i + n)) is not None else np.nan for i in range(len(c) - n)])
+    suite = np.array([v if (v := _entre(c, i, i + n)) is not None else np.nan for i in range(len(c) - n)])
     ordi = suite[200:][np.isfinite(suite[200:])]
     cas, dernier = [], -n
     for i in range(200, len(c) - n):
@@ -313,11 +315,11 @@ def calculer(b: dict, fiche: dict, autre: dict | None = None, en_cours: bool = F
     return {
         "prix": _n(c[-1], 6), "jour": _jour(int(d.t.iloc[-1])), "en_cours": en_cours,
         "bougies": n, "depuis": _jour(int(d.t.iloc[0])), "trous": trous(d, monde, r),
-        "horizons": horizons(c, r, o),
+        "horizons": horizons(c, d.t.to_numpy(), r, o),
         "temps": [x for x in (lecture(d, "jour"), lecture(grouper(d, "semaine"), "semaine"),
                               lecture(grouper(d, "mois"), "mois")) if x],
-        "agitation": agitation(d, ord_, r), "annee": annee(d, r), "niveaux": niveaux(d, r, o, finies),
+        "agitation": agitation(d, ord_, r), "annee": annee(d), "niveaux": niveaux(d, r, o, finies),
         "volume": volume(d, r, finies) if fiche["classe"] not in ("indice", "devise") else None,
-        "performances": performances(d, r), "force": force(d, autre, r), "contrat": contrat,
+        "performances": performances(d), "force": force(d, autre, r), "contrat": contrat,
         "passe": {"raison": "echeances"} if contrat and contrat["genant"] else passe(d, ord_, r, finies),
     }

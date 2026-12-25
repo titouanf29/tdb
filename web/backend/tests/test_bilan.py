@@ -130,7 +130,7 @@ def test_a_penser_pour_qui_debute():
 
 
 def test_le_mois_est_le_meme_que_sur_le_reste_du_site():
-    """22 séances pour une action, 30 jours pour une crypto : comme le tableau des actifs."""
+    """La même date un mois plus tôt, pour une action comme pour une crypto : comme le tableau des actifs."""
     import pandas as pd
     from datetime import date
     from api.routes.semaine import _perf
@@ -142,5 +142,5 @@ def test_le_mois_est_le_meme_que_sur_le_reste_du_site():
         b = {"t": [int(j.timestamp() * 1000) for j in jours], "o": cours, "h": cours, "l": cours, "c": cours, "v": None}
         crypto = symbole.endswith("-USD")
         attendu = ligne(b, "crypto" if crypto else "action", "crypto" if crypto else "usa", True)["p21"]
-        assert _perf(df, date(2026, 12, 21), crypto)["mois_pct"] == attendu
-        assert _perf(df.tail(12), date(2026, 12, 21), crypto)["mois_pct"] is None
+        assert _perf(df, date(2026, 12, 21))["mois_pct"] == attendu
+        assert _perf(df.tail(12), date(2026, 12, 21))["mois_pct"] is None

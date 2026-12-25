@@ -46,6 +46,7 @@ from ..database import USE_POSTGRES, execute_query, execute_write
 from .auth import get_current_user
 from .market import SYMBOL_NAMES
 from ._fr import nombre_fr
+from ..services.depuis import variation
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -286,10 +287,10 @@ async def _symboles_suivis(user: dict, ouvertes: list) -> list[str]:
     return out[:10]
 
 
-def _perf(df, lundi_ecoule: date, crypto: bool = False) -> dict | None:
+def _perf(df, lundi_ecoule: date) -> dict | None:
     """La semaine d'un actif : clôture de vendredi contre celle d'avant lundi.
 
-    Le mois est celui du reste du site (services/tableau.py) : 22 séances, ou 30 jours pour une crypto."""
+    Le mois est celui du reste du site (services/depuis.py)."""
     if df is None or getattr(df, "empty", True) or "Close" not in df:
         return None
     close = df["Close"].dropna()
@@ -305,14 +306,13 @@ def _perf(df, lundi_ecoule: date, crypto: bool = False) -> dict | None:
     semaine = close.iloc[pendant]
     haut = df["High"].iloc[pendant].max() if "High" in df else semaine.max()
     bas = df["Low"].iloc[pendant].min() if "Low" in df else semaine.min()
-    k = 30 if crypto else 22
-    premier = float(close.iloc[-1 - k]) if len(close) > k else None
+    mois = variation(close, "mois")
     if not ref or math.isnan(ref) or math.isnan(der):
         return None
     return {
         "dernier": round(der, 6),
         "semaine_pct": round((der / ref - 1) * 100, 2),
-        "mois_pct": round((der / premier - 1) * 100, 2) if premier else None,
+        "mois_pct": round(mois, 2) if mois is not None else None,
         "haut": round(float(haut), 6),
         "bas": round(float(bas), 6),
         "amplitude_pct": round((float(haut) / float(bas) - 1) * 100, 2) if bas else None,
@@ -332,7 +332,7 @@ async def _actifs(suivis: list[str], reperes: list[str], lundi_ecoule: date) -> 
                 frames[s] = df
 
     def ligne(s):
-        p = _perf(frames.get(s), lundi_ecoule, _crypto(s))
+        p = _perf(frames.get(s), lundi_ecoule)
         return {"symbole": s, "nom": _nom(s), "crypto": _crypto(s), **(p or {}), "disponible": p is not None}
 
     return {"suivis": [ligne(s) for s in suivis], "reperes": [ligne(s) for s in reperes]}

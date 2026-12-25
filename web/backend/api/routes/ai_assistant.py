@@ -15,6 +15,7 @@ from ..limite import cle_client  # voir limite.py
 from slowapi.util import get_remote_address
 
 from ..database import execute_query, execute_write
+from ..services.depuis import variation
 from .auth import get_current_user
 from .premium import is_user_premium, get_user_limits
 
@@ -452,10 +453,7 @@ async def quick_analysis(
 
     price = float(close.iloc[-1])
     chg_1d  = float((price - close.iloc[-2]) / close.iloc[-2] * 100) if n >= 2 else 0.0
-    chg_1w  = float((price - close.iloc[-5]) / close.iloc[-5] * 100) if n >= 5 else 0.0
-    chg_1m  = float((price - close.iloc[-22]) / close.iloc[-22] * 100) if n >= 22 else 0.0
-    chg_3m  = float((price - close.iloc[-66]) / close.iloc[-66] * 100) if n >= 66 else 0.0
-    chg_6m  = float((price - close.iloc[-132]) / close.iloc[-132] * 100) if n >= 132 else 0.0
+    chg_1w, chg_1m, chg_3m, chg_6m = (variation(close, k) or 0.0 for k in ("semaine", "mois", "trois_mois", "six_mois"))
     chg_1y  = float((price - close.iloc[0]) / close.iloc[0] * 100) if n >= 2 else 0.0
     high_52w = float(high.max())
     low_52w  = float(low.min())

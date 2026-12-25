@@ -9,10 +9,12 @@ Priority chain per symbol type (most → least accurate):
 import asyncio
 import os
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import httpx
 import numpy as np
+
+from ..services.depuis import UN_AN_ET_PLUS
 
 # ── Exchange-suffix → Twelve Data exchange code ───────────────────────────────
 EXCHANGE_MAP = {
@@ -449,6 +451,13 @@ def _cache_put(symbol: str, period: str, interval: str, df) -> None:
     _OHLCV_CACHE[(symbol.upper(), period, interval)] = (_time.monotonic(), df.copy())
 
 
+def _combien(period: str) -> dict:
+    """La période, dans les mots de yfinance. Treize mois n'en est pas une chez toutes ses versions : on donne la date de départ."""
+    if period != UN_AN_ET_PLUS:
+        return {"period": period}
+    return {"start": (datetime.now(timezone.utc) - timedelta(days=400)).strftime("%Y-%m-%d")}
+
+
 def _download_ohlcv_sync(symbol: str, period: str, interval: str):
     """The one place that talks to Yahoo for bars. Module-level so tests and
     harnesses can swap the download while keeping the cache logic real."""
@@ -457,7 +466,7 @@ def _download_ohlcv_sync(symbol: str, period: str, interval: str):
     try:
         data = yf.download(
             tickers=symbol,
-            period=period,
+            **_combien(period),
             interval=interval,
             auto_adjust=False,
             progress=False,
@@ -534,7 +543,7 @@ def _download_ohlcv_batch_sync(symbols: list[str], period: str, interval: str) -
     try:
         data = yf.download(
             tickers=" ".join(symbols),
-            period=period,
+            **_combien(period),
             interval=interval,
             auto_adjust=False,
             progress=False,
