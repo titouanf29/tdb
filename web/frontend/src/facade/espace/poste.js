@@ -129,7 +129,7 @@ const part = (v, t) => (t ? `${nb(v / t * 100, v && v / t < .1 ? 1 : 0)}\u202f%,
 const realise = (c, latent) => (c.vrai ? c.realise ?? null : Math.round((total(c) - 10000 - latent) * 100) / 100), gagne = (v) => [v ? signe(v) : euros(0), v ? teint(v) : ''];
 export function chiffresPoste(c) {
   const T = total(c), place = T - c.especes, L = c.positions, g = L.reduce((s, p) => s + gain(p), 0), avec = L.filter((p) => p.stop), r = avec.reduce((s, p) => s + auStop(p), 0), sans = L.length - avec.length, vendu = realise(c, g), une = (t, v, k = '', de = '') => `<div><dt>${t}</dt><dd class="${k}">${v}</dd>${de ? `<dd class="p-de">${de}</dd>` : ''}</div>`;
-  return une('Disponible', euros(c.especes)) + une('Investi', euros(place), '', L.length ? `${part(place, T)}${L.length} position${L.length > 1 ? 's' : ''}` : '') + une('Gain latent', ...gagne(g)) + une('Réalisé', ...(vendu === null ? [RIEN, ''] : gagne(vendu)), c.vrai && c.fermees.length ? `<a class="lien-simple" href="${pageDuSite('/wallet')}">Historique</a>` : '')
+  return une('Disponible', euros(c.especes)) + une('Investi', euros(place), '', L.length ? `${part(place, T)}${L.length} position${L.length > 1 ? 's' : ''}` : '') + une('Gain latent', ...gagne(g)) + une('Réalisé', ...(vendu === null ? [RIEN, ''] : gagne(vendu)), c.vrai && c.fermees.length ? `<a class="lien-simple" href="${pageDuSite('/wallet#historique')}">Historique</a>` : '')
     + une('Au stop', avec.length ? signe(r) : L.length ? 'aucun' : euros(0), '', avec.length && sans ? `${sans} sans stop` : '') + une('Alertes', String(c.alertes.length));
 }
 /** Un prix bouge : seules les cases qui changent se redessinent. Le lien vers l'historique reste sous le doigt, et sous le clavier. */

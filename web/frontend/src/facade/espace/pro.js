@@ -160,7 +160,9 @@ export function monter(z, ctx, a, geste) {
   }, fil.signal);
   const unites = $('.periodes', z), auMilieu = (doux) => centrer(unites, $('[aria-pressed="true"]', unites), doux); for (const r of [unites, $('.xp-indics', z)]) bords(r, fil.signal); auMilieu();
   couche.addEventListener('change', () => { if (large) refaire(0); }, S1);
-  const grandir = $('[data-grand]', z), plein = enGrand($('.xp-poste', z), ctx, (oui) => { large = oui; grandir.innerHTML = COINS(oui); grandir.setAttribute('aria-label', oui ? 'Réduire le graphique' : 'Agrandir le graphique'); refaire(0); auMilieu(); if (oui && !$('.xp-poste', z).contains(document.activeElement)) grandir.focus({ preventScroll: true }); });
+  // en grand, l'écran ne se redessine pas tout seul : si un stop a vendu pendant ce temps, la page se met à jour en sortant
+  const tenu = () => JSON.stringify([c.positions.filter((p) => p.id === a.id).map((p) => [p.mise, p.stop, p.but]), c.alertes.length]); let avant = '';
+  const grandir = $('[data-grand]', z), plein = enGrand($('.xp-poste', z), ctx, (oui) => { if (oui) avant = tenu(); else if (avant !== tenu()) setTimeout(() => { if (z.isConnected) ctx.rafraichir(); }); large = oui; grandir.innerHTML = COINS(oui); grandir.setAttribute('aria-label', oui ? 'Réduire le graphique' : 'Agrandir le graphique'); refaire(0); auMilieu(); if (oui && !$('.xp-poste', z).contains(document.activeElement)) grandir.focus({ preventScroll: true }); });
 
   const changer = (k, suite) => ctx.avec([[a.id, brute(k)]], () => { if (!z.isConnected) return; if (c.vrai && !aLa(a, k)) { const x = $(`[data-taille="${k}"]`, z); if (x) x.hidden = true; ctx.dire(`Pas de bougies de ${TAILLES.find((y) => y[0] === k)[1]} pour cet actif.`); return; } b = pro(c).b = k; recul = 0; ctx.garder(); presser('taille', (y) => y === b); auMilieu(true); dits(); suite?.(); refaire(); });
   const presser = (de, on) => { for (const y of $$(`[data-${de}]`, z)) y.setAttribute('aria-pressed', on(y.dataset[de])); };
