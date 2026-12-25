@@ -10,7 +10,7 @@ import { epure, brut, repli } from './simple.js';
 import { table, monterTable } from './table.js';
 import { seule, chezSoi } from '../adresses.js';
 import { passe, debutAn, placeDe } from './passe.js';
-import { compteur, epoqueDuJour, laissee, nomDe, MARCHES } from './temps.js';
+import { compteur, epoqueDuJour, laissee, nomDe, MARCHES } from './epoques.js';
 
 const an = (t) => new Date(t).getUTCFullYear(), tuile = (vers, i, t, d) => `<button type="button" class="tr-tuile" data-vers="${vers}">${icone(i)}<span><b>${t}</b><small>${d}</small></span></button>`;
 const voyage = (x) => { const a = actif(x.id), de = an(x.de), fin = an(x.a); return `<button type="button" class="ligne-actif" data-vers="temps/${x.id}/${de}">${jeton(a)}<span class="qui"><b>${a.n}, ${de === fin ? de : `${de} à ${fin}`}</b><small>Le dormeur : ${euros(x.lui, 0)}</small></span><span class="combien"><b class="${x.moi >= 10000 ? 'plus' : 'moins'}">${euros(x.moi, 0)}</b><small>${x.qui === 'moi' ? 'vous' : 'votre stratégie'}</small></span></button>`; };

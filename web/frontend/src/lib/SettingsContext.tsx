@@ -308,7 +308,7 @@ export function useFormatCurrency() {
     return new Intl.NumberFormat("fr-FR", {
       style: "currency",
       currency: settings.currency,
-      minimumFractionDigits: d,
+      minimumFractionDigits: 2,
       maximumFractionDigits: d,
     }).format(converted);
   }, [settings.currency, eurUsd]);
@@ -332,7 +332,7 @@ export function useFormatAssetPrice(symboleParDefaut?: string | null) {
     return new Intl.NumberFormat("fr-FR", {
       style: "currency",
       currency: settings.currency,
-      minimumFractionDigits: d,
+      minimumFractionDigits: 2,
       maximumFractionDigits: d,
     }).format(converted);
   }, [settings.currency, eurUsd, symboleParDefaut]);

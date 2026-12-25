@@ -77,7 +77,7 @@ _A = [
     # Matières premières et devises.
     ("petrole", "CL=F", "Pétrole (WTI)", "$", 2, "Matières premières", "le baril de pétrole américain, sur son contrat à terme"),
     ("argent", "SI=F", "Argent (métal)", "$", 2, "Matières premières", "le métal précieux, plus volatil que l'or"),
-    ("eur-usd", "EURUSD=X", "Euro / Dollar", "", 4, "Devises", "la paire de devises la plus échangée au monde"),
+    ("eur-usd", "EURUSD=X", "Euro/dollar", "", 4, "Devises", "la paire de devises la plus échangée au monde"),
 ]
 ACTIFS = {a[0]: {"symbole": a[1], "nom": a[2], "unite": a[3], "dec": a[4], "categorie": a[5], "presentation": a[6]} for a in _A}
 # L'or en tête : c'est l'actif que les visiteurs connaissent le mieux, et

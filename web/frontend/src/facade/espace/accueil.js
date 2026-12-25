@@ -16,12 +16,12 @@ import { voyants, tableau, besoinsDes } from './voyants.js';
 import { blocPresse, vivreBloc } from './presse.js';
 import { suivrePresse } from '../donnees/presse.js';
 import { ouvrirRythme } from './cadence.js';
-import { invitation, laissee, compteur } from './temps.js';
+import { invitation, laissee, compteur } from './epoques.js';
 import { titreMissions, listeMissions, serieHtml } from './missions.js';
 import { ligneAdresse, brancherAdresse } from './avis.js';
 import { epure, brut } from './simple.js';
 import { POSTES, bandePoste, chiffresPoste } from './poste.js';
-import { agendaDe, lireAgenda, oublierAgenda, heureDite, jourDit, suiteDite } from './agenda.js';
+import { agendaDe, unParNom, lireAgenda, oublierAgenda, heureDite, jourDit, dateDite, suiteDite } from './agenda.js';
 import { cheminDe, adresseDe } from '../adresses.js';
 import { ouverture, plagesDe, duJourMeme, nomDuJour } from './heures.js';
 import { SansCours, manque, recue } from './moteur.js';
@@ -61,9 +61,9 @@ const droiteDe = (p) => { const a = actif(p.id), g = gain(p); return a.prix === 
 const filet = (c) => `${c.positions.map((p) => `<i style="flex-grow:${Math.round(valeur(p))};background:${actif(p.id).fond}"></i>`).join('')}<i style="flex-grow:${Math.round(c.especes)}"></i>`;
 const attente = (n = 3) => `<div class="att-lignes" role="status"><span class="invisible">Un instant…</span>${'<i></i>'.repeat(n)}</div>`;
 function semaineVraie(c) {
-  const T = '<h3>À surveiller ces prochains jours</h3>', { l: tous, rate } = agendaDe(c); if (!tous && !rate) return T + attente(); if (rate) return `${T}<p class="doux">L’agenda n’est pas arrivé.</p><button type="button" class="lien-simple" data-relire-agenda>Réessayer</button>`;
-  const l = tous.slice(0, 4); if (!l.length) return `${T}<p class="doux">Aucune grande annonce repérée. ${suiteDite()}</p>`;
-  return `${T}<ul class="agenda">${l.map((x) => { const cle = `macro:${x.id}`, oui = (c.rappels || []).includes(cle), fixe = x.heure === 'journée'; return `<li><span class="quand"><b>${esc(jourDit(x))}</b><small>${esc(heureDite(x))}</small></span><span>${esc(x.titre)}</span>${fixe ? '' : `<button type="button" class="rappel" data-rappel="${cle}" aria-pressed="${oui}" aria-label="Me prévenir, ${esc(x.titre)}">${icone('cloche')}</button>`}</li>`; }).join('')}</ul>${suiteDite() && `<p class="doux">${suiteDite()}</p>`}`;
+  const { l: tous, loin, rate } = agendaDe(c), rien = tous && !tous.length && loin.length > 0, T = `<h3>${rien ? 'Les prochaines grandes dates' : 'À surveiller ces prochains jours'}</h3>`; if (!tous && !rate) return T + attente(); if (rate) return `${T}<p class="doux">L’agenda n’est pas arrivé.</p><button type="button" class="lien-simple" data-relire-agenda>Réessayer</button>`;
+  const l = rien ? loin : unParNom(tous).slice(0, 4); if (!l.length) return `${T}<p class="doux">Aucune grande annonce repérée. ${suiteDite()}</p>`;
+  return `${T}<ul class="agenda">${l.map((x) => { const cle = `macro:${x.id}`, oui = (c.rappels || []).includes(cle), fixe = x.heure === 'journée'; return `<li><span class="quand"><b>${esc(rien ? dateDite(x) : jourDit(x))}</b><small>${esc(heureDite(x))}</small></span><span>${esc(x.titre)}</span>${fixe ? '' : `<button type="button" class="rappel" data-rappel="${cle}" aria-pressed="${oui}" aria-label="Me prévenir, ${esc(x.titre)}">${icone('cloche')}</button>`}</li>`; }).join('')}</ul>${suiteDite() && `<p class="doux">${suiteDite()}</p>`}`;
 }
 // ce qui bouge le plus sur tout le marché, en montant comme en baissant ; rien si le serveur n'a pas de quoi remplir la mosaïque
 const bougeSu = (c) => { const b = c.vrai ? bougeDe([c.ici], 8) : null, n = epure(c) ? 4 : 5; if (!b) return null; const v = (x) => jourIci(x.a, x.l), H = b.hausses.filter((x) => v(x) > 0), B = b.baisses.filter((x) => v(x) < 0), l = [...H.slice(0, Math.max(n - 2, n - B.length)), ...B].slice(0, n); return l.length < n ? null : l.sort((x, y) => Math.abs(jourIci(y.a, y.l)) - Math.abs(jourIci(x.a, x.l))); };

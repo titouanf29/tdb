@@ -280,7 +280,7 @@ def _pied_de_facture() -> str:
     son adresse, et la mention de franchise de TVA."""
     e = editeur()
     morceaux = [e["identite"], e["adresse"], f"SIREN {e['siren']}" if e["siren"] else "", e["mention_tva"]]
-    return " — ".join(m for m in morceaux if m)
+    return ", ".join(m for m in morceaux if m)
 
 
 def _ts_iso(ts) -> Optional[str]:
@@ -569,7 +569,7 @@ async def traiter_evenement(event) -> None:
         try:
             from ..email_service import send_confirmation_abonnement
             e = editeur()
-            ligne = " — ".join(x for x in (e["identite"], e["adresse"], e["email"]) if x) or "CaptenTDB"
+            ligne = ", ".join(x for x in (e["identite"], e["adresse"], e["email"]) if x) or "CaptenTDB"
             fin_r = (maintenant + timedelta(days=RETRACTATION_JOURS)).strftime("%d/%m/%Y")
             await send_confirmation_abonnement(u["email"], u.get("username") or "", _prix_texte(), fin_r, ligne)
         except Exception as ex:

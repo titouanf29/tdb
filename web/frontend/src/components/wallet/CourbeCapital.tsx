@@ -88,8 +88,9 @@ export function CourbeCapital({ c, money }: { c: CourbeWallet; money: (v: number
 
       <div className="mt-5 grid gap-5 border-t pt-5 sm:grid-cols-2" style={{ borderColor: "var(--cap-line)" }}>
         <div>
-          <Text size="caption" as="p">Vos trades, ramenés à 10</Text>
-          <div className="mt-2">{c.sur_dix && <Points s={c.sur_dix} label="Vos trades" />}</div>
+          {/* un seul trade étiré à dix donnerait dix points pareils : le dessin attend d’en avoir dix */}
+          <Text size="caption" as="p">{c.trades >= 10 ? "Vos trades, ramenés à 10" : "Vos trades"}</Text>
+          {c.trades >= 10 && c.sur_dix && <div className="mt-2"><Points s={c.sur_dix} label="Vos trades" /></div>}
           <Text size="small" className="mt-2">
             <strong>{c.issues.objectif}</strong> à l’objectif, <strong>{c.issues.stop}</strong> au stop,{" "}
             <strong>{manuelles}</strong> fermé{manuelles > 1 ? "s" : ""} à la main

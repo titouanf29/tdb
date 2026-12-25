@@ -66,10 +66,10 @@ PANNEAU = {
     "BOJ": ["JPY=X", "^N225", "BTC-USD"],
 }
 NOMS = {
-    "^FVX": "Taux US à 5 ans", "DX-Y.NYB": "Dollar (indice DXY)", "EURUSD=X": "Euro / dollar",
+    "^FVX": "Taux US à 5 ans", "DX-Y.NYB": "Dollar (indice DXY)", "EURUSD=X": "Euro/dollar",
     "ES=F": "S&P 500 (contrat à terme)", "NQ=F": "Nasdaq 100 (contrat à terme)", "GC=F": "Or",
-    "BTC-USD": "Bitcoin", "^STOXX50E": "Euro Stoxx 50", "^FCHI": "CAC 40", "GBPUSD=X": "Livre / dollar",
-    "^FTSE": "FTSE 100", "JPY=X": "Dollar / yen", "^N225": "Nikkei 225",
+    "BTC-USD": "Bitcoin", "^STOXX50E": "Euro Stoxx 50", "^FCHI": "CAC 40", "GBPUSD=X": "Livre/dollar",
+    "^FTSE": "FTSE 100", "JPY=X": "Dollar/yen", "^N225": "Nikkei 225",
 }
 
 MINUTES_LECTURE = 60

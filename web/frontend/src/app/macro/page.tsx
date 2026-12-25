@@ -4,6 +4,8 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { soigner } from "@/lib/cours/liens";
 import { useTeinte } from "@/lib/teinte";
+import { heureFr } from "@/lib/quand";
+import { chiffresDe, unParNom } from "@/lib/macro";
 import { ArrowUpRight, ExternalLink } from "lucide-react";
 import {
   macroAPI,
@@ -59,7 +61,6 @@ function Pastille({ children, ton = "neutre" }: { children: React.ReactNode; ton
   );
 }
 
-const heureFr = (h: string) => h.replace(/^0(?=\d:)/, "").replace(":", " h ");
 
 function dans(quand: string): string {
   const ms = new Date(quand).getTime() - Date.now();
@@ -189,7 +190,7 @@ function Jours({ jours, toutes, niveau }: { jours: { cle: string; items: Annonce
       {jours.map((j) => (
         <section key={j.cle} className="grid gap-x-8 py-3 lg:grid-cols-[13rem_minmax(0,1fr)]">
           <h3 className="pt-3 text-[1.1875rem]">{phrase(j.cle)}</h3>
-          <ul className="cap-lignes">{j.items.map((a) => <LigneAnnonce key={a.id} a={a} toutes={toutes} niveau={niveau} expliquer={premieres.get(a.pourquoi) === a.id} />)}</ul>
+          <ul className="cap-lignes">{(niveau === 0 ? unParNom(j.items) : j.items).map((a) => <LigneAnnonce key={a.id} a={a} toutes={toutes} niveau={niveau} expliquer={premieres.get(a.pourquoi) === a.id} />)}</ul>
         </section>
       ))}
     </div>
@@ -213,7 +214,7 @@ function LigneAnnonce({ a, toutes, niveau, expliquer }: { a: AnnonceMacro; toute
             : niveau < 2 && expliquer ? <Text as="span" size="small" className="mt-1 block">{soigner(a.pourquoi)}</Text> : null}
           {niveau > 0 && (a.prevision || a.precedent) && (
             <Text as="span" size="small" className="cap-num mt-1 block">
-              {[a.prevision && `attendu ${a.prevision}`, a.precedent && `précédent ${a.precedent}`].filter(Boolean).join(", ").replace(/ -(?=\d)/g, " −")}
+              {chiffresDe(a, niveau === 2)}
             </Text>
           )}
           {niveau > 0 && hauts.length + bas.length > 0 && (
@@ -275,7 +276,8 @@ function Fiche({ id }: { id: number }) {
           </Text>
         )}
         {(f.prevision || f.precedent) && (
-          <div className="mt-3 flex flex-wrap gap-5">
+          <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-4">
+            {f.periode && <Text as="span" className="w-full">{f.periode.replace(/^./, (l) => l.toUpperCase())}&nbsp;:</Text>}
             {f.prevision && <div><Text size="caption" as="span" className="block">Attendu (consensus)</Text><Num className="text-[1.25rem] font-bold">{f.prevision}</Num></div>}
             {f.precedent && <div><Text size="caption" as="span" className="block">Précédent</Text><Num className="text-[1.25rem] font-bold">{f.precedent}</Num></div>}
           </div>

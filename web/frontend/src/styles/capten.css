@@ -273,6 +273,7 @@ html.lecture-confortable { font-size: 115%; }
 .cap .cap-tableau { overflow-x: auto; overscroll-behavior-x: contain; margin-inline: -8px; }
 .cap .cap-tableau table { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.3; font-variant-numeric: tabular-nums lining-nums; }
 .cap .cap-tableau :is(th, td) { padding: 0 10px; height: 46px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--cap-line); }
+@media (max-width: 640px) { .cap .cap-tableau :is(th, td) { padding: 0 6px; } }
 .cap .cap-tableau thead :is(th, button) { color: var(--cap-ink-3); font-weight: 600; font-size: .9375rem; }
 .cap .cap-tableau thead button { min-height: 44px; min-width: 44px; text-align: inherit; }
 .cap .cap-tableau thead button:hover { color: var(--encre); text-decoration: underline; text-underline-offset: 4px; }

@@ -105,12 +105,8 @@ REPERES = {
     "matieres": ["GC=F", "CL=F"],
 }
 REPERES_DEFAUT = ["^FCHI", "^GSPC", "EURUSD=X", "GC=F", "BTC-USD"]
-NOMS_REPERES = {
-    "^FCHI": "CAC 40", "^STOXX50E": "Euro Stoxx 50", "^GSPC": "S&P 500",
-    "^IXIC": "Nasdaq", "BTC-USD": "Bitcoin", "ETH-USD": "Ether",
-    "EURUSD=X": "Euro / dollar", "USDJPY=X": "Dollar / yen",
-    "GC=F": "Or", "CL=F": "Pétrole WTI",
-}
+# Un actif porte le même nom sur tout le site (SYMBOL_NAMES) ; ici, seulement ceux que l'écran abrège.
+NOMS_REPERES = {"^IXIC": "Nasdaq", "CL=F": "Pétrole WTI"}
 
 # Les devises dont l'agenda concerne chaque marché. L'euro et le dollar
 # touchent tout le monde : la BCE et la Fed font bouger tous les marchés.
@@ -144,7 +140,7 @@ def _a_dt(v) -> datetime | None:
 async def _profil(user: dict) -> dict:
     uid = user["id"]
     out = {"goal": None, "markets": [], "weekly_time": None, "style": "swing",
-           "risk": "moderate", "perte_max_pct": None, "disponibilite": None}
+           "risk": "moderate", "perte_max_pct": None, "disponibilite": None, "debute": False}
     try:
         rows = await execute_query(
             "SELECT goal, markets, weekly_time FROM user_profile WHERE user_id = ?", (uid,))
@@ -164,6 +160,11 @@ async def _profil(user: dict) -> dict:
             from .users import style_normalise
             out["style"] = style_normalise(rows[0].get("trading_style"))
             out["risk"] = rows[0].get("risk_level") or "moderate"
+    except Exception:
+        pass
+    try:
+        from .users import _read_settings
+        out["debute"] = (await _read_settings(uid)).get("trading_level") == "beginner"
     except Exception:
         pass
     try:
@@ -285,8 +286,10 @@ async def _symboles_suivis(user: dict, ouvertes: list) -> list[str]:
     return out[:10]
 
 
-def _perf(df, lundi_ecoule: date) -> dict | None:
-    """La semaine d'un actif : clôture de vendredi contre celle d'avant lundi."""
+def _perf(df, lundi_ecoule: date, crypto: bool = False) -> dict | None:
+    """La semaine d'un actif : clôture de vendredi contre celle d'avant lundi.
+
+    Le mois est celui du reste du site (services/tableau.py) : 22 séances, ou 30 jours pour une crypto."""
     if df is None or getattr(df, "empty", True) or "Close" not in df:
         return None
     close = df["Close"].dropna()
@@ -302,7 +305,8 @@ def _perf(df, lundi_ecoule: date) -> dict | None:
     semaine = close.iloc[pendant]
     haut = df["High"].iloc[pendant].max() if "High" in df else semaine.max()
     bas = df["Low"].iloc[pendant].min() if "Low" in df else semaine.min()
-    premier = float(close.iloc[0])
+    k = 30 if crypto else 22
+    premier = float(close.iloc[-1 - k]) if len(close) > k else None
     if not ref or math.isnan(ref) or math.isnan(der):
         return None
     return {
@@ -318,17 +322,17 @@ def _perf(df, lundi_ecoule: date) -> dict | None:
 async def _actifs(suivis: list[str], reperes: list[str], lundi_ecoule: date) -> dict:
     from ._prices import prewarm_ohlcv, fetch_ohlcv
     tous = list(dict.fromkeys(suivis + reperes))
-    frames = await prewarm_ohlcv(tous, period="1mo", interval="1d")
+    frames = await prewarm_ohlcv(tous, period="3mo", interval="1d")
     manquants = [s for s in tous if s not in frames]
     if manquants:
-        res = await asyncio.gather(*[fetch_ohlcv(s, "1mo", "1d") for s in manquants],
+        res = await asyncio.gather(*[fetch_ohlcv(s, "3mo", "1d") for s in manquants],
                                    return_exceptions=True)
         for s, df in zip(manquants, res):
             if not isinstance(df, Exception) and df is not None:
                 frames[s] = df
 
     def ligne(s):
-        p = _perf(frames.get(s), lundi_ecoule)
+        p = _perf(frames.get(s), lundi_ecoule, _crypto(s))
         return {"symbole": s, "nom": _nom(s), "crypto": _crypto(s), **(p or {}), "disponible": p is not None}
 
     return {"suivis": [ligne(s) for s in suivis], "reperes": [ligne(s) for s in reperes]}
@@ -413,6 +417,7 @@ async def _actualite(suivis: list[str]) -> dict:
     garde = sujets[:7]
     for s, fr in zip(garde, _traduire([s["titre"] for s in garde])):
         s["titre_fr"] = fr
+        s["traduit"] = fr != s["titre"] or _deja_francais(fr)
         s.pop("_poids", None)
 
     # Ce que le moteur dit, aujourd'hui, des actifs de l'utilisateur.
@@ -432,6 +437,7 @@ async def _actualite(suivis: list[str]) -> dict:
             })
     for p, fr in zip(par_actif, _traduire([p["titre"] or "" for p in par_actif])):
         p["titre_fr"] = fr
+        p["traduit"] = fr != (p["titre"] or "") or _deja_francais(fr)
 
     return {"sujets": garde, "vos_actifs": par_actif, "veille": context.veille()}
 
@@ -468,9 +474,9 @@ async def _agenda(devises: set[str], lundi: date, lundi_ecoule: date) -> dict:
         "semaine_ecoulee": ecoule[-10:],
         "publie": stats_connues,
         "note": None if stats_connues else
-            "Les statistiques de la semaine prochaine (inflation, emploi…) sont publiées dans la nuit de "
-            "samedi à dimanche : revenez dimanche pour les voir ici. Les décisions de banques centrales, "
-            "elles, sont connues à l'avance.",
+            "Le programme de la semaine prochaine (inflation, emploi…) arrive dans la nuit de samedi à "
+            "dimanche : revenez dimanche pour le voir ici. Les décisions des banques centrales, elles, sont "
+            "connues des mois à l'avance.",
         "source": "calendriers officiels de la Fed et de la BCE, et ForexFactory",
         "devises": sorted(devises),
     }
@@ -485,13 +491,17 @@ def _a_penser(profil: dict, semaine: dict, ouvertes: list, prix: dict, agenda: d
     """Des constats, pas des conseils génériques : chacun cite ce qui le déclenche."""
     out: list[dict] = []
     style = profil.get("style") or "day"
+    debute = bool(profil.get("debute"))
+
+    def combien(n: int) -> str:
+        return "une position" if n == 1 else f"{n} positions"
 
     sans_stop = [p for p in ouvertes if p.get("stop_loss") is None and p.get("instrument") != "turbo"]
     if sans_stop:
         noms = ", ".join(_nom(p["symbol"]) for p in sans_stop[:3])
         out.append({
             "niveau": "important",
-            "titre": f"{len(sans_stop)} position{'s' if len(sans_stop) > 1 else ''} sans stop : {noms}",
+            "titre": f"{combien(len(sans_stop)).capitalize()} sans stop : {noms}",
             "texte": "Le week-end, une nouvelle peut faire rouvrir le cours loin de la clôture de vendredi. "
                      "Sans stop, rien ne limite ce que cet écart peut coûter. Décidez maintenant où vous sortez.",
             "lien": "/wallet",
@@ -504,7 +514,9 @@ def _a_penser(profil: dict, semaine: dict, ouvertes: list, prix: dict, agenda: d
         out.append({
             "niveau": "conseil",
             "titre": "Le risque d'écart à l'ouverture",
-            "texte": f"Vous gardez {len(actions)} position{'s' if len(actions) > 1 else ''} dont le marché ferme le "
+            "texte": "Les marchés sont fermés jusqu'à lundi. À la réouverture, le prix peut sauter : votre stop part alors "
+                     "au premier prix possible, qui n'est pas forcément le vôtre." if debute else
+                     f"Vous gardez {combien(len(actions))} dont le marché ferme le "
                      "week-end. Un stop n'est pas une garantie de prix : si la réouverture se fait au-delà, l'ordre "
                      "s'exécute au premier cours disponible, pas à votre niveau.",
             "lien": "/wallet",
@@ -535,11 +547,11 @@ def _a_penser(profil: dict, semaine: dict, ouvertes: list, prix: dict, agenda: d
                         "lien": "/wallet",
                     })
 
-    if style in ("scalp", "day") and ouvertes:
+    if style in ("scalp", "day") and ouvertes and not debute:
         out.append({
             "niveau": "conseil",
             "titre": f"Vous vous êtes déclaré {STYLE_MOT[style]}",
-            "texte": f"Et vous portez {len(ouvertes)} position{'s' if len(ouvertes) > 1 else ''} pendant le week-end. "
+            "texte": f"Et vous portez {combien(len(ouvertes))} pendant le week-end. "
                      "C'est un autre métier : le trade prévu pour la journée est devenu un pari sur l'ouverture de lundi. "
                      "Si c'était voulu, rien à redire ; sinon, notez-le dans votre journal.",
             "lien": "/journal",
@@ -572,7 +584,7 @@ def _a_penser(profil: dict, semaine: dict, ouvertes: list, prix: dict, agenda: d
                          "Une ligne par trade suffit : pourquoi vous êtes entré.",
                 "lien": "/journal",
             })
-    else:
+    elif not ouvertes and not debute:   # une position court : « aucun trade » serait faux ; à qui débute, le bilan l'a déjà dit
         out.append({
             "niveau": "conseil",
             "titre": "Aucun trade cette semaine",
@@ -589,8 +601,8 @@ def _a_penser(profil: dict, semaine: dict, ouvertes: list, prix: dict, agenda: d
             "niveau": "conseil",
             "titre": f"{len(forts)} rendez-vous macro important{'s' if len(forts) > 1 else ''} cette semaine",
             "texte": f"Le premier : {premier['titre']} ({premier['pays_nom']}), {premier['jour']} à {premier['heure']}. "
-                     "Autour de ces annonces, les cours peuvent bondir en quelques secondes : "
-                     "élargissez vos stops ou attendez la publication pour entrer.",
+                     "Autour de ces annonces, les cours peuvent bondir en quelques secondes, "
+                     "et un stop tout proche partir pour rien.",
             "lien": None,
         })
 
@@ -600,12 +612,12 @@ def _a_penser(profil: dict, semaine: dict, ouvertes: list, prix: dict, agenda: d
             "titre": "Une leçon pendant que les marchés dorment",
             "texte": "Vous avez dit vouloir comprendre comment ça marche. Le week-end est le bon moment : "
                      "aucune séance ne vous presse.",
-            "lien": "/learn",
+            "lien": "/espace/apprendre",
         })
 
     ordre = {"important": 0, "conseil": 1}
     out.sort(key=lambda x: ordre.get(x["niveau"], 2))
-    return out[:3] if profil.get("weekly_time") == "court" else out[:7]
+    return out[:2] if debute else out[:3] if profil.get("weekly_time") == "court" else out[:7]
 
 
 # ── 6. La synthèse, rédigée à partir des faits ────────────────────────────
@@ -698,7 +710,7 @@ async def _tout(user: dict) -> dict:
     try:
         from ..services import bilan as _bilan
         activite = await _bilan._activite(int(user["id"]), lundi_ecoule, lundi)
-        lecture = {"activite": activite, **_bilan.lire(semaine, activite, len(ouvertes))}
+        lecture = {"activite": activite, **_bilan.lire(semaine, activite, len(ouvertes), bool(profil.get("debute")))}
         await _bilan._ajouter_defi(int(user["id"]), lundi_ecoule, lecture)
     except Exception as e:
         logger.info("semaine : bilan indisponible (%s)", e)

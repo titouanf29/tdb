@@ -37,7 +37,7 @@
 export function priceDecimals(value: number): number {
   const v = Math.abs(value);
   if (!Number.isFinite(v) || v === 0) return 2;
-  if (v >= 100) return 2;
+  if (v >= 10) return 2;   // le serveur garde une décimale de plus : la donnée est plus précise que son affichage
   if (v >= 1) return 3;
   if (v >= 0.01) return 5;
   if (v >= 0.0001) return 6;
@@ -108,15 +108,16 @@ export function formatCours(value: number, symbol: string | null | undefined): s
   const sym = (symbol || "").toUpperCase();
   // Une paire de devises se lit au cent-millième (1,17123) ; sinon, la
   // précision de l'ordre de grandeur du cours.
-  const d = sym.endsWith("=X") && Math.abs(value) < 10 ? 5 : priceDecimals(value);
-  const nombre = (v: number) => v.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const paire = sym.endsWith("=X") && Math.abs(value) < 10, d = paire ? 5 : priceDecimals(value);
+  // « 5,50 $ » et « 3,125 $ » : au moins deux décimales, la troisième seulement si elle dit quelque chose.
+  const ecriture = { minimumFractionDigits: paire ? d : 2, maximumFractionDigits: d };
+  const nombre = (v: number) => v.toLocaleString("fr-FR", ecriture);
   if (c.genre === "nu") return nombre(value);
   if (c.genre === "centimes") return `${nombre(value)} ${c.suffixe}`;
   try {
     // Symbole court (« $ », « ¥ ») plutôt que « $US », « JPY ».
     return new Intl.NumberFormat("fr-FR", {
-      style: "currency", currency: c.code, currencyDisplay: "narrowSymbol",
-      minimumFractionDigits: d, maximumFractionDigits: d,
+      style: "currency", currency: c.code, currencyDisplay: "narrowSymbol", ...ecriture,
     }).format(value);
   } catch {
     return `${nombre(value)} ${c.code}`;

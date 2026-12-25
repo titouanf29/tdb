@@ -76,3 +76,71 @@ def test_envoye_une_seule_fois_aux_actifs():
              if x["type"] == "bilan"]
     assert len(notes) == 1 and notes[0]["link"] == "/semaine"
     assert "1 trade fermé, +12,50 €, et un stop posé à chacun." in notes[0]["message"]
+
+
+def test_une_semaine_perdante_n_est_pas_une_belle_semaine():
+    """Cinq pertes, un stop et une note à chacune : les règles ont tenu, mais on ne félicite pas."""
+    l = B.lire(_semaine(trades=5, resultat=-2.79, gagnants=0, perdants=5, journal=9, meilleur=None), ACTIF)
+    assert "Belle semaine" not in l["conseil"] and "dans le rouge" in l["conseil"]
+    assert "Belle semaine" in B.lire(_semaine(), ACTIF)["conseil"]
+
+
+def test_les_positions_ouvertes_se_comptent():
+    rien = _semaine(trades=0, resultat=0, gagnants=0, journal=0, meilleur=None)
+    assert "une position ouverte" in B.lire(rien, ACTIF, 1)["conseil"]
+    assert "3 positions ouvertes" in B.lire(rien, ACTIF, 3)["conseil"]
+
+
+def test_le_bilan_de_qui_debute():
+    """Des achats et des ventes : ni journal, ni « trade fermé »."""
+    def lu(ouvertes=0, activite=ACTIF, **k):
+        l = B.lire(_semaine(**k), activite, ouvertes, debute=True)
+        assert not {"trade", "trades", "journal", "position"} & set((l["titre"] + " " + l["conseil"]).lower().replace(".", " ").split())
+        return l
+    assert lu()["titre"] == "3 ventes cette semaine : +42,10 €." and "Belle semaine" in lu()["conseil"]
+    assert lu()["constats"][0]["texte"] == "2 sur 3 avec un gain, le plus beau sur LVMH (+30,00 €)."
+    assert "fictif" in lu(resultat=-5.0, gagnants=0, meilleur=None)["conseil"]
+    assert "stop" in lu(sans_stop=1)["conseil"]
+    rien = {"trades": 0, "resultat": 0, "gagnants": 0, "journal": 0, "meilleur": None}
+    assert lu(**rien)["titre"] == "4 jours sur le site cette semaine, 2 leçons terminées."
+    assert "premier achat" in lu(**rien)["conseil"] and "2 achats en cours" in lu(2, **rien)["conseil"]
+    assert "pas passé" in lu(activite={"jours": 0, "analyses": 0, "lecons": 0, "serie": 0}, **rien)["titre"]
+
+
+def _penser(profil, trades=0, ouvertes=()):
+    from api.routes.semaine import _a_penser
+    s = _semaine(trades=trades, resultat=0, gagnants=0, perdants=0, journal=trades, meilleur=None)
+    return _a_penser({"style": "swing", **profil}, s, list(ouvertes), {}, {"a_venir": []})
+
+
+def test_a_penser_ne_dit_pas_aucun_trade_a_qui_en_a_un():
+    p = {"symbol": "AAPL", "direction": "LONG", "stop_loss": 95.0, "instrument": "cfd"}
+    assert [x["titre"] for x in _penser({}, ouvertes=[p])] == ["Le risque d'écart à l'ouverture"]
+    assert "une position" in _penser({}, ouvertes=[p])[0]["texte"]
+    assert [x["titre"] for x in _penser({})] == ["Aucun trade cette semaine"]
+
+
+def test_a_penser_pour_qui_debute():
+    l = _penser({"debute": True, "goal": "comprendre"})
+    assert [x["lien"] for x in l] == ["/espace/apprendre"] and _penser({"debute": True}) == []
+    p = {"symbol": "AAPL", "direction": "LONG", "stop_loss": 95.0, "instrument": "cfd"}
+    q = {**p, "symbol": "BTC-USD", "stop_loss": None}
+    l = _penser({"debute": True, "style": "day", "goal": "comprendre"}, ouvertes=[p, q])
+    assert len(l) == 2 and not any("métier" in x["texte"] for x in l)
+
+
+def test_le_mois_est_le_meme_que_sur_le_reste_du_site():
+    """22 séances pour une action, 30 jours pour une crypto : comme le tableau des actifs."""
+    import pandas as pd
+    from datetime import date
+    from api.routes.semaine import _perf
+    from api.services.tableau import ligne
+    for symbole, pas in (("AAPL", "B"), ("BTC-USD", "D")):
+        jours = pd.date_range(end="2026-12-25", periods=70, freq=pas)
+        cours = [100 + (i * 37 % 23) + i / 7 for i in range(70)]
+        df = pd.DataFrame({"Open": cours, "High": cours, "Low": cours, "Close": cours, "Volume": 1}, index=jours)
+        b = {"t": [int(j.timestamp() * 1000) for j in jours], "o": cours, "h": cours, "l": cours, "c": cours, "v": None}
+        crypto = symbole.endswith("-USD")
+        attendu = ligne(b, "crypto" if crypto else "action", "crypto" if crypto else "usa", True)["p21"]
+        assert _perf(df, date(2026, 12, 21), crypto)["mois_pct"] == attendu
+        assert _perf(df.tail(12), date(2026, 12, 21), crypto)["mois_pct"] is None

@@ -1,8 +1,8 @@
 /** Les phrases du serveur ont des apostrophes droites et des tirets longs : le site écrit « ’ » et des virgules.
- *  Un nombre, un pourcentage ou un deux-points ne passe pas seul à la ligne. */
+ *  Un nombre, un pourcentage, un deux-points ou le « 40 » du CAC 40 ne passe pas seul à la ligne. */
 export function typo(texte: string): string {
   return texte.replace(/'/g, "’").replace(/\s*[—–]\s+/g, ", ").replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u202f")
-    .replace(/ ([:;?!»%€])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\d) (h|min)\b( (?=\d\d\b))?/g, (_, n, u, suite) => `${n}\u00a0${u}${suite ? "\u00a0" : ""}`);
+    .replace(/(CAC|S&P|Nasdaq|FTSE|Nikkei|Stoxx) (?=\d)/g, "$1\u00a0").replace(/ ([:;?!»%€])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\d) (h|min)\b( (?=\d\d\b))?/g, (_, n, u, suite) => `${n}\u00a0${u}${suite ? "\u00a0" : ""}`);
 }
 
 /** Une somme avec son signe : « +12,50 € », « −93,00 € », et rien devant zéro. */

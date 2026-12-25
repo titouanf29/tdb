@@ -3602,6 +3602,8 @@ export interface EvenementMacro {
   officiel?: boolean;
   titre: string;
   titre_origine: string;
+  /** « sur un mois », « sur un an »… : la durée sur laquelle le chiffre se compte. */
+  periode?: string | null;
   pourquoi: string;
   pays: string;
   pays_nom: string;
@@ -3652,11 +3654,12 @@ export interface PreparationSemaine {
   actifs: { suivis: ActifSemaine[]; reperes: ActifSemaine[] };
   actualite: {
     sujets: {
-      titre: string; titre_fr: string; voix: number; articles: number; confiance: number;
+      /** traduit : faux quand le titre est resté dans sa langue. */
+      titre: string; titre_fr: string; traduit?: boolean; voix: number; articles: number; confiance: number;
       niveau: string; premiere_vue: string; vos_actifs: { symbole: string; nom: string }[];
     }[];
     vos_actifs: {
-      symbole: string; nom: string; resume: string; titre: string; titre_fr: string;
+      symbole: string; nom: string; resume: string; titre: string; titre_fr: string; traduit?: boolean;
       effet: string; sens: number; conteste: boolean; a_surveiller: string;
     }[];
     veille: { articles?: number; redactions?: number; lu_a?: string | null };
@@ -3779,6 +3782,8 @@ export interface AnnonceMacro {
   id: number;
   titre: string;
   titre_origine: string;
+  /** « sur un mois », « sur un an »… : la durée sur laquelle le chiffre se compte. */
+  periode?: string | null;
   pourquoi: string;
   famille: string | null;
   famille_nom: string | null;

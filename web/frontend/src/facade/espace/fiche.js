@@ -21,7 +21,7 @@ import { page as pro, monter as monterPro, monterFeuille as monterFeuillePro, ou
 import { besoinsAnalyse, blocAnalyse, monterAnalyse } from './analyse.js';
 import { poserEssais } from './essais.js';
 import { changerSorties } from './sorties.js';
-import { invitationDe, nomDe } from './temps.js';
+import { invitationDe, nomDe } from './epoques.js';
 import { etiquettes, traits, clocheDit, alertee, grand, lieu, enE, etoile, basculerSuivi, ouvrirTicket, ticket, vendreActif, poserAlerte, prixRond, visible } from './marches.js';
 
 const PERIODES = { d: ['2 h', 'Deux heures'], j: ['1 j', 'Aujourd’hui'], s: ['1 sem.', 'Une semaine'], m: ['1 mois', 'Un mois'], t: ['3 mois', 'Trois mois'], a: ['1 an', 'Un an'], c: ['5 ans', 'Cinq ans'], x: ['10 ans', 'Dix ans'] }, LES = { minutes: 'djsm', jour: 'jsmt', semaines: 'jsmtac', annees: 'macx' }, DEPUIS = { d: 'en deux heures', s: 'en une semaine', m: 'en un mois', t: 'en trois mois', a: 'en un an', c: 'en cinq ans', x: 'en dix ans' };

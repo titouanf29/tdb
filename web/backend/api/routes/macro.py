@@ -39,7 +39,7 @@ REFERENCES = {
 NOMS_EXTRA = {
     "^GSPC": "S&P 500", "^IXIC": "Nasdaq", "^FCHI": "CAC 40", "^STOXX50E": "Euro Stoxx 50", "^FTSE": "FTSE 100",
     "^N225": "Nikkei 225", "XLRE": "Immobilier américain (XLRE)", "TLT": "Obligations US à 20 ans (TLT)",
-    "EURUSD=X": "Euro / dollar", "GBPUSD=X": "Livre / dollar", "JPY=X": "Dollar / yen", "GC=F": "Or",
+    "EURUSD=X": "Euro/dollar", "GBPUSD=X": "Livre/dollar", "JPY=X": "Dollar/yen", "GC=F": "Or",
     "BTC-USD": "Bitcoin",
 }
 

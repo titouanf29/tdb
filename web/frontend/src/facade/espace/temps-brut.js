@@ -9,7 +9,8 @@ import { chandelles, lHeure, quandCourt, leJour as jourDit } from './bougies.js'
 import { plan, auHasard } from './seance.js';
 import { table, monterTable } from './table.js';
 import { PASSES, passe, debutAn } from './passe.js';
-import { MARCHES, DIT, ouAller, depuisCent, jouerStrategie, laissee, retenir } from './temps.js';
+import { MARCHES, DIT, ouAller, laissee, retenir } from './epoques.js';
+import { depuisCent, jouerStrategie } from './temps.js';
 
 const DEPART = 10000, JOUR = 864e5, MAX = 300, COURT = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }), leJour = (t) => COURT.format(t).replace(/^1 /, '1er '), lAn = (t) => new Date(t).getUTCFullYear();
 const PAS = [['j', '1 jour'], ['s', '1 semaine'], ['m', '1 mois']], RISQUES = [[.5, '0,5 %'], [1, '1 %'], [2, '2 %'], [5, '5 %'], [0, 'Tout']], STOPS = [[1, '1'], [1.5, '1,5'], [2, '2'], [3, '3']], BUTS = [[0, 'Aucun'], [2, '2 R'], [3, '3 R']];

@@ -61,8 +61,44 @@ async def _activite(user_id: int, lundi: date, lundi_suivant: date) -> dict:
     return {"jours": len(jours), "analyses": len(analyses), "lecons": n_lecons, "serie": serie}
 
 
-def lire(semaine: dict, activite: dict, ouvertes: int = 0) -> dict:
+def _lire_simple(semaine: dict, activite: dict, ouvertes: int) -> dict:
+    """Le même bilan pour qui débute : des achats et des ventes, sans journal ni « trade fermé »."""
+    t, constats = semaine["trades"], []
+    venu = _pluriel(activite["jours"], "jour") + " sur le site" if activite["jours"] else ""
+    lecons = _pluriel(activite["lecons"], "leçon terminée", "leçons terminées") if activite["lecons"] else ""
+    if t:
+        titre = f"{_pluriel(t, 'vente')} cette semaine : {_eur(semaine['resultat'])}."
+        meilleur = semaine.get("meilleur")
+        if semaine["gagnants"]:
+            constats.append({"ton": "bon", "texte": f"{semaine['gagnants']} sur {t} avec un gain"
+                             + (f", le plus beau sur {meilleur['nom']} ({_eur(meilleur['resultat'])})" if meilleur else "") + "."})
+        if venu or lecons:
+            constats.append({"ton": "neutre", "texte": ", ".join(x for x in (venu, lecons) if x) + "."})
+    elif activite["jours"]:
+        titre = f"{venu} cette semaine{', ' + lecons if lecons else ''}."
+    else:
+        titre = "Une semaine calme : vous n'êtes pas passé sur le site."
+
+    if t and semaine["sans_stop"]:
+        conseil = "Au moment d'acheter, posez un stop : si le prix baisse trop, la vente se fait toute seule."
+    elif t and semaine["resultat"] < 0:
+        conseil = "Perdre un peu fait partie de l'apprentissage, et l'argent est fictif. Regardez ce qui s'est passé avant de racheter."
+    elif t:
+        conseil = "Belle semaine. Demandez-vous ce qui a fait monter ces prix : c'est là que l'on apprend le plus."
+    elif ouvertes:
+        conseil = ("Vous avez un achat en cours : l'achèteriez-vous encore aujourd'hui ?" if ouvertes == 1 else
+                   f"Vous avez {ouvertes} achats en cours : lesquels achèteriez-vous encore aujourd'hui ?")
+    elif activite["jours"]:
+        conseil = "Essayez un premier achat, avec une petite somme : l'argent est fictif, l'erreur ne coûte rien."
+    else:
+        conseil = "Dix minutes suffisent pour reprendre : une leçon, ou un actif que vous suivez."
+    return {"titre": titre, "constats": constats, "conseil": conseil}
+
+
+def lire(semaine: dict, activite: dict, ouvertes: int = 0, debute: bool = False) -> dict:
     """La phrase d'en-tête, les constats et le conseil, à partir des chiffres."""
+    if debute:
+        return _lire_simple(semaine, activite, ouvertes)
     t = semaine["trades"]
     avec_stop = t - semaine["sans_stop"]
     constats: list[dict] = []
@@ -111,12 +147,18 @@ def lire(semaine: dict, activite: dict, ouvertes: int = 0) -> dict:
     elif not t and ouvertes:
         # « Prenez une petite position » à quelqu'un qui en porte déjà une :
         # le conseil ne le regardait pas.
-        conseil = ("Vous portez une position ouverte : relisez son scénario d'entrée, et vérifiez que son stop "
-                   "est au bon endroit. Le journal est là pour noter ce que vous en pensez.")
+        conseil = ("Vous avez une position ouverte : demandez-vous si vous la prendriez encore aujourd'hui, "
+                   "et où vous sortez si vous vous trompez." if ouvertes == 1 else
+                   f"Vous avez {ouvertes} positions ouvertes : pour chacune, demandez-vous si vous la prendriez "
+                   "encore aujourd'hui, et où vous sortez si vous vous trompez.")
     elif not t and activite["jours"]:
-        conseil = "Essayez avec une petite somme fictive, sur une analyse dont les vérifications passent : ici, l'erreur ne coûte rien."
+        conseil = "Essayez avec une petite somme fictive, sur un actif que vous avez regardé : ici, l'erreur ne coûte rien."
     elif not activite["jours"]:
-        conseil = "Dix minutes suffisent : une analyse ou une leçon, et la série recommence."
+        conseil = "Dix minutes suffisent pour reprendre : une leçon, ou un actif que vous suivez."
+    elif semaine["resultat"] < 0:
+        # Les règles sont tenues et la semaine perd quand même : ni « belle semaine », ni reproche.
+        conseil = ("Un stop et une note à chaque trade : vos règles ont tenu, et la semaine finit quand même dans le rouge. "
+                   "Cela arrive. Relisez ces pertes avant d'entrer à nouveau.")
     else:
         conseil = "Belle semaine. Gardez les mêmes règles la semaine prochaine, et regardez l'agenda avant lundi."
 
@@ -126,13 +168,18 @@ def lire(semaine: dict, activite: dict, ouvertes: int = 0) -> dict:
 async def bilan(user: dict, lundi: date) -> dict:
     """Le bilan de la semaine qui commence au lundi donné (heure de Paris)."""
     from ..routes.semaine import _ma_semaine
+    from ..routes.users import _read_settings
     debut = datetime(lundi.year, lundi.month, lundi.day, tzinfo=PARIS)
     suivant = lundi + timedelta(days=7)
     fin = datetime(suivant.year, suivant.month, suivant.day, 9, tzinfo=PARIS)
     semaine = await _ma_semaine({**user, "user_type": "email"}, debut, fin)
     ouvertes = semaine.pop("_ouvertes", None) or []
     activite = await _activite(int(user["id"]), lundi, suivant)
-    lecture = lire(semaine, activite, len(ouvertes) if isinstance(ouvertes, (list, tuple)) else int(bool(ouvertes)))
+    try:
+        debute = (await _read_settings(int(user["id"]))).get("trading_level") == "beginner"
+    except Exception:
+        debute = False
+    lecture = lire(semaine, activite, len(ouvertes) if isinstance(ouvertes, (list, tuple)) else int(bool(ouvertes)), debute)
     await _ajouter_defi(int(user["id"]), lundi, lecture)
     return {"lundi": lundi.isoformat(), "semaine": semaine, "activite": activite, **lecture}
 
