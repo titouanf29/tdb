@@ -91,11 +91,11 @@
 
 /* ── Les boutons ─────────────────────────────────────────────────────────── */
 .cap [data-btn] {
-  display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 50px; padding: 0 24px; border: 0; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 50px; padding: 6px 24px; border: 0; border-radius: 999px;
   font: 700 1.0625rem/1.15 var(--texte); text-align: center; text-decoration: none; user-select: none; transition: background .25s, transform .35s var(--ressort);
 }
-.cap [data-btn][data-taille="sm"] { min-height: 44px; padding: 0 18px; font-size: 1rem; }
-.cap [data-btn][data-taille="lg"] { min-height: 58px; padding: 0 30px; font-size: 1.125rem; }
+.cap [data-btn][data-taille="sm"] { min-height: 44px; padding: 6px 18px; font-size: 1rem; }
+.cap [data-btn][data-taille="lg"] { min-height: 58px; padding: 6px 30px; font-size: 1.125rem; }
 .cap [data-btn]:active { transform: scale(.97); }
 .cap [data-btn]:focus-visible { border-radius: 999px; }
 .cap [data-btn="primary"] { background: var(--corail); color: var(--encre); }
