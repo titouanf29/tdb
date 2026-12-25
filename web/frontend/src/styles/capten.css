@@ -239,7 +239,8 @@ html.lecture-confortable { font-size: 115%; }
 :is([aria-checked="true"], [aria-pressed="true"]) > .cap-rond { background: var(--encre); box-shadow: none; }
 /* Une petite pastille qui se choisit (un actif, une zone, une question toute faite). */
 .cap .cap-pastille { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 16px; border-radius: 22px; background: rgba(6, 34, 38, .07); color: var(--encre); font-size: 1rem; font-weight: 600; line-height: 1.25; text-align: left; transition: background .2s; }
-.cap .cap-pastille:hover:not(:disabled) { background: rgba(6, 34, 38, .13); }
+/* Le survol laisse tranquille la pastille déjà choisie : son texte ivoire disparaissait sur un fond presque blanc. */
+.cap .cap-pastille:hover:not(:disabled, [aria-pressed="true"], [aria-checked="true"], [aria-current]) { background: rgba(6, 34, 38, .13); }
 .cap .cap-pastille:is([aria-pressed="true"], [aria-checked="true"], [aria-current]) { background: var(--encre); color: var(--ivoire); }
 .cap .cap-pastille:is([aria-pressed="true"], [aria-checked="true"], [aria-current]) :is(span, small) { color: inherit !important; }
 /* Un interrupteur. */
