@@ -122,7 +122,7 @@ RSS_FEEDS = [
 # de recopier ses titres sur un autre site), 20 Minutes (refuse la lecture
 # automatique), RFI (conditions illisibles d'ici). Les Échos, Zonebourse et
 # Boursier.com refusent les serveurs (403). Le Monde International n'y est pas :
-# trop loin des marchés, il prenait le tiers des quarante places.
+# trop loin des marchés, il prenait le tiers des places.
 FLUX_MATIN = [
     {"name": "Le Monde", "url": "https://www.lemonde.fr/economie/rss_full.xml",
      "conditions": "https://www.lemonde.fr/economie/rss_full.xml (balise copyright)"},
@@ -364,7 +364,9 @@ async def get_macro_news(max_items: int = 10) -> List[Dict[str, Any]]:
 
 # ─── Les titres du matin ──────────────────────────────────────────────────────
 
-TITRES_MAX = 40
+# Cent vingt : un jour ordinaire tient en entier. À quarante, les titres de la veille au soir, ceux de Wall Street,
+# avaient déjà disparu à midi.
+TITRES_MAX = 120
 AGE_MAX = timedelta(hours=36)
 # Une horloge en avance est tolérée un peu ; au-delà, la date ne veut rien dire.
 AVANCE_MAX = timedelta(minutes=30)
@@ -463,7 +465,7 @@ def _cle_titre(titre: str) -> str:
 
 
 def trier_titres(titres: List[Dict[str, Any]], maintenant: datetime | None = None) -> List[Dict[str, Any]]:
-    """Moins de 36 heures, les plus récents d'abord, sans doublon (même lien ou même titre), 40 au plus."""
+    """Moins de 36 heures, les plus récents d'abord, sans doublon (même lien ou même titre), TITRES_MAX au plus."""
     maintenant = maintenant or datetime.now(timezone.utc)
     liens, noms, sortie = set(), set(), []
     for t in sorted(titres, key=lambda x: (x["heure"], x["id"]), reverse=True):

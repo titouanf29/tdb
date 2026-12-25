@@ -3,7 +3,8 @@ import { icone } from '../cases.js';
 import { actif, monde } from './compte.js';
 import { ordinaire, maintenant, vite, SansCours } from './moteur.js';
 import { active, surLui } from './strategie.js';
-import { pourMoi, pressee, sujet, bas } from './journal.js';
+import { duJour, pourMoi, meilleurs, pressee, sujet, bas } from './journal.js';
+import { presseAttendue } from '../donnees/presse.js';
 
 // chaque voyant : le mot, la couleur, et ce que dit la bulle [phrase, bouton, route, mots forts, phrase courte, mots forts courts]
 const LETTRES = ['Rien', 'Un titre', 'Deux titres', 'Trois titres', 'Quatre titres', 'Cinq titres'], fort = (id) => Math.abs(actif(id).v) / ordinaire(id, 'j');
@@ -14,10 +15,12 @@ function marche(c, ouverture) {
   if (l.slice(0, 3).reduce((s, id) => s + fort(id), 0) / Math.min(3, l.length) > 1.15) return ['Agité', 'voir', [`Côté ${m.cote}, ça bouge plus que d’habitude.`, 'Voir pourquoi', `actif/${a.id}`, `Surtout ${bas(a)}`, 'Ça bouge plus :', sujet(a)]];
   return ['Calme', 'calme', [`Côté ${m.cote}, les prix bougent comme d’habitude.`, ...voir, 'Tout est calme', ici]];
 }
+const court = (t) => (t.length > 84 ? t.slice(0, 82).replace(/\s+\S*$/, '') + '…' : t);
 function presse(c) {
-  const l = pourMoi(c), n = l.length; if (!n) return ['Rien', 'calme', ['Aucun titre ne vous concerne ce matin.', 'Voir les écartés', 'presse', 'On peut souffler', 'Rien pour vous.']];
+  if (c.vrai && presseAttendue()) return ['Un instant', '', ['Je lis les titres du jour, et je vous dis.', 'Voir la presse', 'presse', '', 'Je lis les titres du jour.']]; if (c.vrai && !duJour(c).length) return ['Pas reçue', '', ['Les journaux ne répondent pas. Je n’invente rien.', 'Réessayer', 'presse', '', 'Les journaux ne répondent pas.']];
+  const l = pourMoi(c), n = l.length, ex = c.vrai ? '' : ' (exemple)'; if (!n) return ['Rien', 'calme', ['Aucun titre ne vous concerne aujourd’hui.', 'Voir les écartés', 'presse', 'On peut souffler', 'Rien pour vous.']];
   const id = c.positions.map((p) => p.id).find((x) => pressee(l, x) <= -2); if (id) return ['Prudence', 'prudence', ['Une nouvelle pèse sur ce que vous avez.', 'Comprendre', 'presse', sujet(actif(id)), 'Une nouvelle pèse :']];
-  return [`${n} à lire`, 'voir', [n > 1 ? `${LETTRES[n]} pour vous, dont celui-ci (exemple) :` : 'Un titre pour vous (exemple) :', 'Lire avec Nord', 'presse', l[n - 1].t, 'Titres d’exemple :', `${n} pour vous`]];
+  const un = court(meilleurs(c, 1)[0].t); return [`${n} à lire`, 'voir', [n > 1 ? `${LETTRES[n] || `${n} titres`} pour vous, dont celui-ci${ex} :` : `Un titre pour vous${ex} :`, 'Lire avec Nord', 'presse', un, c.vrai ? 'À lire :' : 'Titres d’exemple :', `${n} pour vous`]];
 }
 function strategie(c) {
   const s = active(c); if (!s) return ['À créer', 'voir', ['Pas encore de stratégie. Cinq questions, et elle existe.', 'On y va', 'regles', '', 'Cinq questions, et elle existe.']];

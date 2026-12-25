@@ -97,11 +97,12 @@ def test_titres_dates_tries_sans_doublon_et_sans_resume(monkeypatch):
     assert "résumé" not in r.text
 
 
-def test_quarante_au_plus(monkeypatch):
+def test_pas_plus_de_titres_que_la_limite(monkeypatch):
     _servir(monkeypatch, [_flux(*[_article(f"Titre numéro {i}", f"https://www.lemonde.fr/{i}", _il_y_a(minutes=i))
-                                  for i in range(60)])])
+                                  for i in range(nf.TITRES_MAX + 20)])])
     titres = client.get("/api/presse/matin", headers=_compte()).json()["titres"]
-    assert len(titres) == 40 and titres[0]["titre"] == "Titre numéro 0" and titres[-1]["titre"] == "Titre numéro 39"
+    assert len(titres) == nf.TITRES_MAX and titres[0]["titre"] == "Titre numéro 0"
+    assert titres[-1]["titre"] == f"Titre numéro {nf.TITRES_MAX - 1}"
 
 
 def test_flux_muets_rendent_une_liste_vide(monkeypatch):

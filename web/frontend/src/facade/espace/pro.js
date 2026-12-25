@@ -16,6 +16,7 @@ import { lirePrixEcrit, lireMontantEcrit, changerSorties } from './sorties.js';
 import { mesures } from './poste.js';
 import { blocEssais, monterEssais, poserEssais } from './essais.js';
 import { blocAnalyse, monterAnalyse } from './analyse.js';
+import { cartePourquoi, suivrePourquoi } from './presse.js';
 
 /* ---------- les réglages du graphique : ils suivent la personne d'un actif à l'autre, et d'un appareil à l'autre ---------- */
 // la lettre du moteur, le nom, et la série que l'on demande au serveur
@@ -101,7 +102,7 @@ export const page = {
     const p = position(c, a.id), autres = avances(c, a), notes = c.notes.filter((n) => n.q === a.n).slice(0, 4);
     const tenue = p ? `<section class="carte xp-tenue"><div class="tete-bloc"><h2>Position</h2><span class="xp-gestes"><button type="button" class="bouton petit" data-vendre="${a.id}">Vendre</button><button type="button" class="bouton encre petit" data-sorties>Stop, objectif</button></span></div><dl class="p-stats" data-tenue>${chiffresTenue(p, a)}</dl></section>` : '';
     const levier = autres.length ? `<section class="carte"><div class="tete-bloc"><h2>Ordres avancés</h2><a class="lien-simple" href="${pageDuSite('/trading?from=espace')}">Gérer</a></div>${autres.map((x) => `<dl class="p-stats">${une('Sens', esc(quantite(x)))}${une('Valeur', euros(valeur(x)))}${une('Gain', signe(gain(x)), teint(gain(x)))}${une('Entrée', prixDe(a, x.px))}</dl>`).join('')}</section>` : '';
-    return `<div class="xp-bas">${tenue}${levier}<section class="carte xp-chiffres"><h2>Chiffres</h2>${chiffres(a)}</section>${blocAnalyse(c, a.id)}${blocEssais(c, a)}
+    return `<div class="xp-bas">${tenue}${levier}<section class="carte xp-chiffres"><h2>Chiffres</h2>${chiffres(a)}</section>${blocAnalyse(c, a.id)}${cartePourquoi(c, a)}${blocEssais(c, a)}
       <section class="carte xp-notes"><div class="tete-bloc"><h2>Notes</h2><button type="button" class="lien-simple" data-noter>Ajouter</button></div>${notes.length ? `<ul>${notes.map((n) => `<li><p>${esc(n.t)}</p>${n.j ? `<small>${leJour(n.j)}</small>` : ''}</li>`).join('')}</ul>` : '<p class="doux">Aucune note sur cet actif.</p>'}</section></div>
       <p class="pied-e">${!c.vrai ? 'Prix d’exemple.' : a.ancien ? `Dernier cours connu, celui du ${leJour(a.jour)}.` : `Vrai prix, ${fraicheur(symboleDe(a.id)).replace(/'/g, '’')}.`} Rien ici n’est un conseil d’investissement.</p>`;
   },
@@ -155,8 +156,8 @@ export function monter(z, ctx, a, geste) {
 
 export function monterFeuille(f, ctx, a) {
   let essais = monterEssais(f, ctx, a), analyse = monterAnalyse(f, ctx, a.id); const dessiner = () => { essais?.(); analyse(); poser(f, page.feuille(ctx.c, a)); ctx.garnir(f); essais = monterEssais(f, ctx, a); analyse = monterAnalyse(f, ctx, a.id); ctx.barrer(); };
-  ctx.racine.addEventListener('achat', dessiner); ctx.racine.addEventListener('note', dessiner);
+  ctx.racine.addEventListener('achat', dessiner); ctx.racine.addEventListener('note', dessiner); const presse = suivrePourquoi(f, ctx, a, dessiner);
   const suivre = ctx.c.vrai ? ctx.auCours((ids) => { const p = position(ctx.c, a.id), t = $('[data-tenue]', f), k = $('.xp-chiffres', f); if (!ids.has(a.id) || a.prix === null) return; if (p && t) { poser(t, chiffresTenue(p, a)); if ([p.stop, p.but].some((v) => v && (a.prix - v) * (p.px - v) <= 0)) ctx.revoir(2e4); } if (k) poser(k, `<h2>Chiffres</h2>${chiffres(a)}`); }) : null;
   f.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.vendre) vendreActif(ctx, b.dataset.vendre); else if ('sorties' in b.dataset) changerSorties(ctx, a.id); else if ('noter' in b.dataset) noter(ctx, a); });
-  return () => { suivre?.(); essais?.(); analyse(); ctx.racine.removeEventListener('achat', dessiner); ctx.racine.removeEventListener('note', dessiner); };
+  return () => { presse?.(); suivre?.(); essais?.(); analyse(); ctx.racine.removeEventListener('achat', dessiner); ctx.racine.removeEventListener('note', dessiner); };
 }

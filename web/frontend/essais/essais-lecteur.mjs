@@ -1,0 +1,40 @@
+// node essais-lecteur.mjs [voir] : le sens d'un titre, sans navigateur. Phrases écrites pour l'essai, sur le modèle des titres de presse : aucun titre d'un journal n'est gardé ici.
+// À droite, ce qui doit être lu : actif et sens (1 aide, -1 pèse, 0 on ne sait pas), « déjà » quand le prix a déjà bougé, « pas C » quand un nom ne doit pas être pris pour un actif, ou « rien » quand le titre ne parle d'aucun de nos actifs.
+import { mkdtempSync, rmSync } from 'fs'; import { dirname, join } from 'path'; import { fileURLToPath } from 'url'; import { tmpdir } from 'os'; import { execFileSync } from 'child_process';
+const ICI = dirname(fileURLToPath(import.meta.url)), d = mkdtempSync(join(tmpdir(), 'el-')), s = join(d, 'l.mjs');
+execFileSync('npx', ['esbuild', join(ICI, '../src/facade/espace/lecteur.js'), '--bundle', '--format=esm', '--platform=node', '--outfile=' + s, '--log-level=error'], { cwd: join(ICI, '..') });
+const { lireTitre, apprendre } = await import(s); rmSync(d, { recursive: true, force: true });
+apprendre([['ORA.PA', 'Orange'], ['STLAM.MI', 'Stellantis'], ['C', 'Citigroup'], ['CELH', 'Celsius'], ['NVDA', 'NVIDIA'], ['ASML.AS', 'ASML'], ['AAPL', 'Apple'], ['BTC-USD', 'Bitcoin', 'crypto']].map(([symbol, nom, classe = 'action']) => ({ symbol, nom, classe }))); // le reste vient du catalogue du serveur
+const T = [
+  ['La Fed baisse ses taux d’un quart de point', 'spx 1'],
+  ['La Fed relève ses taux d’un quart de point', 'spx -1'],
+  ['La BCE devrait suspendre ses hausses de taux au printemps', 'eurusd 0'],
+  ['Le Nikkei recule, plombé par les valeurs technologiques', '^N225 déjà -1'],
+  ['Le bitcoin grimpe à 52 000 dollars, porté par les fonds', 'btc déjà 1'],
+  ['Le CAC 40 termine en baisse de 0,4 %', 'cac déjà -1'],
+  ['Les prix de l’or progressent, le dollar faiblit', 'or déjà 1'],
+  ['Le pétrole prolonge ses pertes malgré les tensions', 'petrole déjà -1'],
+  ['L’argent du livret A rapporte moins cette année', 'rien'],
+  ['Un maire veut de l’argent pour rénover son école', 'rien'],
+  ['Orange signe un accord dans les centres de données', 'ORA.PA 0'],
+  ['Une alerte orange est levée dans trois départements', 'rien'],
+  ['Citi relève l’objectif de cours de Nvidia', 'nvda'],
+  ['Citi relève l’objectif de cours de Celsius', 'pas C'],
+  ['Pourquoi cette banque croit encore à Nvidia', 'nvda'],
+  ['Washington limite la vente de puces à la Chine', 'nvda -1'],
+  ['Washington et Pékin prolongent leur trêve commerciale', 'spx 1'],
+  ['Stellantis ferme une usine, faute de ventes', 'STLAM.MI 0'],
+  ['Le Zimbabwe achète de l’or pour ses réserves', 'or'],
+  ['Une médaille d’or pour la nageuse de seize ans', 'rien'],
+  ['Le bitcoin va atteindre un million, promet un influenceur', 'btc 0'],
+  ['Une météorite traverse le ciel de Bretagne', 'rien'],
+  ['Apple dévoile un nouveau téléphone', 'aapl'],
+  ['Une tarte aux pommes pour douze personnes', 'rien'],
+];
+let ko = 0; const voir = process.argv[2] === 'voir';
+for (const [t, veut] of T) {
+  const l = lireTitre(t), tous = [...new Set([...(l.actifs || []), ...(l.ecarte ? [] : Object.keys(l.touche || {}))])]; if (voir) { console.log(t, '=>', tous.map((i) => `${i} ${l.touche?.[i]?.[0] ?? '·'}`).join(', ') || 'rien', l.constat ? '(déjà)' : '', l.doute ? '(doute)' : '', l.quoi || l.ecarte || ''); continue; }
+  const [id, a, b] = veut.split(' '), deja = a === 'déjà', sens = deja ? +b : a === undefined ? null : +a, vu = l.touche?.[id]?.[0] || 0;
+  const bon = veut === 'rien' ? !tous.length : id === 'pas' ? !tous.includes(a) : tous.includes(id) && (sens === null || vu === sens) && (!deja || !!l.constat); if (!bon) { ko++; console.log('NON', t, '| attendu :', veut, '| lu :', tous.map((i) => `${i} ${l.touche?.[i]?.[0] ?? 0}`).join(', ') || 'rien', l.constat ? '(déjà)' : ''); }
+}
+if (!voir) { console.log(`lecteur : ${T.length - ko} oui, ${ko} non`); process.exit(ko ? 1 : 0); }

@@ -1,8 +1,10 @@
-// Le journal du matin : des titres d'exemple, triés par le vrai lecteur (lecteur.js), et des faits vrais, datés, avec leur source.
+// Le journal du jour : les vrais titres chez une vraie personne, des exemples écrits à la main en visite, triés par le même lecteur (lecteur.js) ; et des faits vrais, datés, avec leur source.
 import { lireTitre, compte4, poids, peser, tendanceDite } from './lecteur.js';
 import { actif, monde } from './compte.js';
-import { suite, ordinaire } from './moteur.js';
-import { sujet, bas, face, serree, ligneDoree } from './reperes.js';
+import { presseRecue } from '../donnees/presse.js';
+import { lignesDuCatalogue, ranger, symboleDe } from '../donnees/symboles.js';
+import { suite, ordinaire, vite } from './moteur.js';
+import { sujet, bas, face, chez, serree, ligneDoree } from './reperes.js';
 import { rythmeDe } from './rythme.js';
 
 /* ---------- les titres du matin, dans chaque monde : des exemples, écrits à la main, avec leurs faux amis ---------- */
@@ -19,26 +21,55 @@ export const A_ESSAYER = { crypto: ['Une plateforme de cryptos piratée', 'Les �
 
 /* ---------- trier, pour quelqu'un ---------- */
 export const lesSiens = (c) => { const l = [...new Set([...c.positions.map((p) => p.id), ...c.suivis, ...c.alertes.map((x) => x.id)])]; return l.length ? l : monde(c.ici).actifs.slice(0, 3); };
-const lus = new Map(), lire = (t) => { if (!lus.has(t)) { if (lus.size > 80) lus.clear(); lus.set(t, lireTitre(t)); } return lus.get(t); };
-/** Ce titre le concerne-t-il ? Rend { t, l, pour, dit, eux } : eux, ses actifs touchés, le plus touché d'abord. */
-export function trier(c, t, tout) {
-  const l = typeof t === 'string' ? lire(t) : t, miens = tout ? null : lesSiens(c), ids = Object.keys(l.touche).sort((a, b) => l.touche[b][1] - l.touche[a][1]), eux = ids.filter((x) => !miens || miens.includes(x)).sort((a, b) => (monde(c.ici).actifs.includes(b) - monde(c.ici).actifs.includes(a)) || l.touche[b][1] - l.touche[a][1]), r = rythmeDe(c).id, non = (dit) => ({ t: l.t, l, pour: false, dit, eux });
-  if (l.ecarte) return non(l.ecarte); if (l.inconnu) return non(l.court ? 'Il me faut un titre entier.' : 'Rien ici ne touche vos actifs.'); if (l.constat) return non(l.parce);
-  if (!eux.length) return non(`Ça touche ${bas(actif(ids[0]))}${face(actif(ids[0]))}. Vous ne le suivez pas.`);
+const suitDe = (c) => new Set([...c.positions.map((p) => p.id), ...c.suivis, ...c.alertes.map((x) => x.id)]);
+// un titre peut parler d'un actif que la page n'a pas encore montré : il vient du catalogue, ou il ne compte pas
+const existe = (id) => { if (actif(id)) return true; const s = symboleDe(id), x = (lignesDuCatalogue() || []).find((y) => y.symbol === s); return !!(x && ranger(x)); };
+const lus = new Map(); let version = 0;
+function lire(t, source = '') {
+  const v = presseRecue().version; if (v !== version) { version = v; lus.clear(); } if (lus.has(t)) return lus.get(t); if (lus.size > 400) lus.clear();
+  const l = lireTitre(t, source); l.actifs = (l.actifs || []).filter(existe); l.touche = Object.fromEntries(Object.entries(l.touche).filter(([id]) => existe(id))); lus.set(t, l); return l;
+}
+const parleDe = (l, ids) => ({ ...l, inconnu: false, touche: Object.fromEntries(ids.map((id) => [id, [0, 1]])), quoi: `Ça parle ${chez(actif(ids[0]))}.`, parce: 'Le titre seul ne dit pas ce que ça change. L’article le dira mieux.', temps: '' });
+/** Ce titre le concerne-t-il ? Rend { t, l, pour, dit, eux } : eux, ses actifs touchés, le plus touché d'abord. tout : il l'a donné lui-même, on ne trie pas pour lui. */
+export function trier(c, t, tout, source) {
+  let l = typeof t === 'string' ? lire(t, source) : t; const vrai = c.vrai && !tout, suit = vrai ? suitDe(c) : null, miens = tout ? null : vrai ? [...suit] : lesSiens(c), ici = monde(c.ici).actifs, r = rythmeDe(c).id;
+  const entre = (id) => !miens || miens.includes(id) || (vrai && c.mondes.includes(actif(id).monde)), rang = (id) => (vrai && suit.has(id) ? 4 : 0) + (ici.includes(id) ? 1 : 0);
+  // un titre qui nomme un actif suivi compte toujours, même quand on n'en voit pas l'effet
+  const nomme = vrai && l.inconnu && !l.court ? l.actifs.filter((id) => suit.has(id)) : []; if (nomme.length) l = parleDe(l, nomme);
+  const ids = Object.keys(l.touche).sort((a, b) => l.touche[b][1] - l.touche[a][1]), eux = ids.filter(entre).sort((a, b) => rang(b) - rang(a) || l.touche[b][1] - l.touche[a][1]), non = (dit) => ({ t: l.t, l, pour: false, dit, eux });
+  if (l.ecarte) return non(l.ecarte); if (l.inconnu) return non(l.court ? 'Il me faut un titre entier.' : l.actifs.length && vrai ? `Ça parle ${chez(actif(l.actifs[0]))}, sans dire ce qui change.` : 'Rien ici ne touche vos actifs.'); if (l.constat && !(vrai && l.cause)) return non(l.parce);
+  if (!ids.length) return non('Rien ici ne touche un actif du site.'); if (!eux.length) return non(`Ça touche ${bas(actif(ids[0]))}${face(actif(ids[0]))}. ${vrai ? 'Ce n’est pas dans vos marchés.' : 'Vous ne le suivez pas.'}`);
   if (!tout && !compte4(r, l)) return non(r === 'annees' ? 'Dans un an, cette nouvelle sera oubliée.' : r === 'minutes' ? 'En quelques minutes, seules comptent les annonces à heure fixe.' : 'Trop lent pour votre rythme : son effet prend des semaines.');
   if (!tout && l.doute && r === 'minutes') return non('Pas encore confirmé. En quelques minutes, une rumeur ne sert à rien.');
-  return { t: l.t, l, pour: true, dit: l.contredit ? 'Je vérifie d’abord : ça ne se confirme pas.' : l.doute ? 'Pas encore confirmé. Je garde un œil dessus.' : l.prevu && !l.surprise ? 'Tout le monde s’y attendait. C’est déjà dans le prix.' : l.quoi, eux };
+  return { t: l.t, l, pour: true, dit: l.contredit ? 'Je vérifie d’abord : ça ne se confirme pas.' : l.doute ? 'Pas encore confirmé. Je garde un œil dessus.' : l.prevu && !l.surprise ? 'Tout le monde s’y attendait. C’est déjà dans le prix.' : l.constat ? `${l.quoi} C’est déjà dans le prix.` : l.quoi, eux };
 }
-export const duJour = (c) => (DU_JOUR[c.ici] || DU_JOUR.crypto).map(([h, t]) => ({ h, ...trier(c, t) }));
+// l'heure d'un titre : « 7 h 05 » aujourd'hui, « hier, 18 h 12 » sinon
+const deux = (n) => String(n).padStart(2, '0'), jourDe = (t) => new Date(t).toDateString(), JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+export const heureDe = (t) => { const d = new Date(t); return `${d.getHours()} h ${deux(d.getMinutes())}`; }, jourDuTitre = (t) => (jourDe(t) === jourDe(Date.now()) ? 'aujourd’hui' : jourDe(t) === jourDe(Date.now() - 864e5) ? 'hier' : JOURS[new Date(t).getDay()]), quandDit = (t) => { const j = jourDuTitre(t); return (j === 'aujourd’hui' ? '' : j + ', ') + heureDe(t); };
+/** Tous les titres du jour, triés pour lui. Chez une vraie personne : ceux du serveur, du plus récent au plus ancien, avec source, lien et quand ; aucun tant qu'ils ne sont pas là. */
+export const duJour = (c) => (c.vrai ? (presseRecue().l || []).map((x) => ({ ...trier(c, x.t, false, x.source), ...x, h: quandDit(x.quand) })) : (DU_JOUR[c.ici] || DU_JOUR.crypto).map(([h, t]) => ({ h, ...trier(c, t) })));
 export const pourMoi = (c) => duJour(c).filter((x) => x.pour);
+/** Les plus utiles d'abord : ce qu'il a ou suit, ce dont on voit l'effet, le plus récent ; et une seule fois chaque nouvelle. */
+export function meilleurs(c, n = 3) {
+  const suit = suitDe(c), note = (x) => { const s = x.l.touche[x.eux[0]] || [0, 0]; return (x.eux.some((id) => suit.has(id)) ? 5 : 0) + (x.l.doute || (x.l.prevu && !x.l.surprise) ? -2 : 0) + (x.l.constat ? 2 : s[0] ? 4 : 0) + s[1]; }, vus = new Set();
+  return pourMoi(c).map((x, i) => [x, note(x), i]).sort((a, b) => b[1] - a[1] || (c.vrai ? a[2] - b[2] : b[2] - a[2])).map(([x]) => x).filter((x) => { const k = x.l.quoi + x.eux[0]; if (vus.has(k)) return false; vus.add(k); return true; }).slice(0, n);
+}
 const NOMBRES = ['Zéro', 'Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix'];
-export const bilan = (l) => { const n = l.filter((x) => x.pour).length; return [n, `${NOMBRES[l.length]} titres lus. ${n ? `${NOMBRES[n]} ${n > 1 ? 'vous concernent' : 'vous concerne'}.` : 'Aucun ne vous concerne.'}`]; };
-/** Les titres du matin qui touchent cet actif, tous mondes confondus. */
-export function surActif(c, id) { const vus = new Set(), r = rythmeDe(c).id, l = []; for (const [h, t] of [...DU_JOUR[actif(id).monde], ...Object.values(DU_JOUR).flat()]) { if (vus.has(t)) continue; vus.add(t); const x = lire(t); if (x.touche[id] && !x.ecarte && !x.constat && compte4(r, x) && !(x.doute && r === 'minutes')) l.push({ h, t: x.t, l: x, pour: true, dit: x.quoi, eux: [id] }); } return l.sort((a, b) => Math.abs(poids(b.l, id)) - Math.abs(poids(a.l, id))).slice(0, 2); }
+const enLettres = (n) => NOMBRES[n] || String(n);
+/** [combien pour lui, la phrase]. Rien reçu : on le dit. */
+export const bilan = (l) => { const n = l.filter((x) => x.pour).length; return [n, !l.length ? presseRecue().rate || 'Je lis les journaux du jour.' : `${enLettres(l.length)} titre${l.length > 1 ? 's lus' : ' lu'}. ${n ? `${enLettres(n)} ${n > 1 ? 'vous concernent' : 'vous concerne'}.` : 'Aucun ne vous concerne.'}`]; };
+/** Les titres qui parlent de cet actif : ceux qui le nomment d'abord, puis ceux qui le touchent. Trois au plus chez soi. */
+export function surActif(c, id) {
+  if (c.vrai) return (presseRecue().l || []).map((x) => { const l = lire(x.t, x.source), n = l.actifs.includes(id); return { ...x, h: quandDit(x.quand), l: l.touche[id] ? l : { ...parleDe(l, [id]), ...(l.quoi ? { quoi: l.quoi, parce: l.parce } : {}) }, eux: [id], pour: true, dit: l.quoi || '', garde: !l.ecarte && !(l.constat && !l.cause) && (n || l.touche[id]), note: (n ? 4 : 0) + Math.abs(poids(l, id)) }; }).filter((x) => x.garde).sort((a, b) => b.note - a.note || b.quand - a.quand).slice(0, 3);
+  const vus = new Set(), r = rythmeDe(c).id, l = []; for (const [h, t] of [...DU_JOUR[actif(id).monde], ...Object.values(DU_JOUR).flat()]) { if (vus.has(t)) continue; vus.add(t); const x = lire(t); if (x.touche[id] && !x.ecarte && !x.constat && compte4(r, x) && !(x.doute && r === 'minutes')) l.push({ h, t: x.t, l: x, pour: true, dit: x.quoi, eux: [id] }); } return l.sort((a, b) => Math.abs(poids(b.l, id)) - Math.abs(poids(a.l, id))).slice(0, 2);
+}
 export const pressee = (l, id) => Math.max(-3, Math.min(3, l.reduce((s, x) => s + poids(x.l, id), 0)));
 
+const bougieDu = (id, r) => (r === 'annees' ? 's' : r === 'semaines' ? 'j' : serree(actif(id), r));
+/** Les cours qu'il faut pour cela : [actif, série]. */
+export const coursDuRegard = (c, id) => { const b = bougieDu(id, rythmeDe(c).id); return [id, vite(b) ? b : 'j']; };
 /** Ce que montre le graphique, à son rythme : 1 au-dessus de sa ligne dorée, -1 en dessous, 0 tout près. */
-export function graphe(id, r) { const a = actif(id), b = r === 'annees' ? 's' : r === 'semaines' ? 'j' : serree(a, r), S = suite(id, b), L = ligneDoree(a, b), i = S.n - 1; if (!L[i]) return 0; const e = (S.c[i] / L[i] - 1) * 100 / ordinaire(id, b); return e > .5 ? 1 : e < -.5 ? -1 : 0; }
+export function graphe(id, r) { const a = actif(id), b = bougieDu(id, r), S = suite(id, b), L = ligneDoree(a, b), i = S.n - 1; if (!L[i]) return 0; const e = (S.c[i] / L[i] - 1) * 100 / ordinaire(id, b); return e > .5 ? 1 : e < -.5 ? -1 : 0; }
 /** Avant et après la presse : { de, a, dit, graph, presse } */
 export function analyse(c, id, titres) { const r = rythmeDe(c).id, g = graphe(id, r), p = pressee(titres, id), [de] = peser(g, 0, r), [a, dit] = peser(g, p, r); return { de, a, dit, graph: g, tendance: tendanceDite(g, r), presse: p, doute: titres.some((x) => x.l.doute || x.l.contredit), sait: titres.some((x) => x.l.touche[id]?.[0]) }; }
 export { sujet, bas };

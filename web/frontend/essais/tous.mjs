@@ -9,6 +9,7 @@ jeux('essais-espace.js', 'entree inscription argent alertes ranger recherche por
 jeux('essais-temps.js', 'clavier doigt paysage calme coupe mystere vite elle entrees', {});
 jeux('partie.js', 'premiere suite bilan an vente semaine', {}); jeux('partie-gardee.js', 'reprise strategie nouvelles gestes phrases', {});
 jeux('details.js', 'blocs journal strategie reglages presse seance', {}); jeux('retouches.js', 'annee mystere garde nouvelles retour bulle note bilan presse', {});
+T.push(['essais-lecteur.mjs', [], {}]); jeux('essais-presse.js', 'voyants tri essai jeu ia nord fiche recherche profils', O, P);
 T.push(['visite-essais.js', ['390', '844'], {}], ['visite-essais.js', ['1280', '800'], {}]);
 T.push(['tard.js', ['390'], {}], ['tard.js', ['1280'], {}]);
 for (const m of ['simple', 'complet', 'brut']) for (const f of ['acces.js']) T.push([f, ['390', '844', m], {}], [f, ['1280', '800', m], {}]);
