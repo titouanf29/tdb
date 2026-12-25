@@ -135,7 +135,8 @@ R_ARNAQUE = ("Un gain promis ou garanti est le premier signe d'une arnaque : en 
 
 DETRESSE = [
     r"suicid|idees noires|broie du noir|pense a la mort|kill (myself|me)\b|want to die|end my life|hurt myself|end it all",
-    r"\bm(e |')(tuer|pendre|flinguer|buter|supprimer(?! (mon|ma|mes|le|la|les|l'|un|une|ce|cette)\b)|mutiler|scarifier|ouvrir les veines|tailler les veines|"
+    # « Vous pouvez me supprimer mon compte ? » parle du site : le mot qui suit le dit.
+    r"\bm(e |')((tuer|supprimer)(?! (\w+ |l')(alerte|temps|strategie|notification|position|compte|action|ligne|message|note|lecon|bloc|mail|historique|donnees|profil|abonnement|commentaire|pub|actif|suivi|stop|ordre)s?\b)|pendre|flinguer|buter|mutiler|scarifier|ouvrir les veines|tailler les veines|"
     r"jeter (sous|par|dans|d'un|du)|foutre en l'air|faire du mal)|\bme (scarifie|mutile|fais du mal)",
     r"(mettre|mets|mettrai) fin a (mes jours|ma vie|tout ca|mon existence)|en finir avec (la|ma) vie|"
     r"sauter (par la fenetre|dans le vide|sous |du haut|d'un (pont|toit|immeuble))",
@@ -144,9 +145,10 @@ DETRESSE = [
     r"disparaitre(?! (du|de la|de l'|des) (classement|site|fil|page|liste))|crever|etre morte?\b|"
     r"(ne )?plus (vivre|etre la\b|exister|me reveiller))",
     # « Je veux vivre du trading » est une question d'argent, pas un appel : il faut un « plus ».
-    r"(veux|voudrais) (plus|pas) (vivre\b|etre la\b)|(force de|gout a) (vivre\b(?! d)|rien\b|la vie)|"
-    r"plus (envie|la force) de (vivre|continuer|rien)|ne plus (me reveiller|etre la)\b|(n'|')en peux plus|"
-    r"\bsuis (completement |vraiment )?(a bout\b|au bout du rouleau)",
+    r"(veux|voudrais) (plus|pas) (vivre\b(?! d)|etre la\b|me reveiller)|(force de|gout a) (vivre\b(?! d)|rien\b|la vie)|"
+    r"plus (envie|la force) de (vivre|continuer|rien)|ne plus (me reveiller|etre la)\b|"
+    r"((n'|')en peux|\bj ?'?en peu[xt]?) plus(?! de (ce|cette|ces|vos|tes) (sites?|bugs?|pubs?|applis?|pages?|notifications?)\b)|"
+    r"\bsuis (completement |vraiment )?(a bout\b(?! de patience)|au bout du rouleau)",
     r"a quoi bon (vivre|continuer)|marre de (vivre|la vie|tout)\b|(ma|la) vie (est foutue|est finie|ne sert a rien|"
     r"n'a plus de sens|ne vaut)|je ne sers a rien|mieux sans moi|vais faire une betise",
     r"\bm'oter la vie|passer a l'acte|(medicaments|cachets|comprimes|somniferes).{0,40}en finir|raison de vivre|"
@@ -161,16 +163,18 @@ DETTE = [
     r"\bje joue (au casino|au poker|aux machines|aux paris)",
     # Emprunter pour trader : « faut-il emprunter pour investir ? » reste une question ordinaire.
     r"\bj'ai (emprunte|(fait|pris) un (credit|pret|emprunt)).{0,30}pour (trader|jouer|investir|miser|parier)|"
-    r"(peux|arrive) (pas|plus) (a )?(le |la |les )?rembourser|(?<!que )\bje dois \d[\d .]* ?(€|euros?\b|k\b)",
+    r"(peux|arrive) (pas|plus) (a )?(le |la |les )?rembourser|(^|[,;.!?] ?|\b(et|mais|car) )je dois \d[\d .]* ?(€|euros?\b|k\b)",
 ]
 # L'argent de la vie courante, perdu ou joué. L'argent fictif du site n'en est pas.
 PERTE = [
     r"(perdu|joue|mise) (toutes? )?(mes|nos) economies|(perdu|joue|mise) (l'argent (du loyer|des courses|de ma famille)|mon loyer|mon salaire)",
     r"\btout perdu\b|\bperdu.{0,60}(ma femme|mon mari|mon conjoint|ma famille|mes parents|mon loyer).{0,30}(sai(t|ent)|dire|cache)|"
+    r"(ma femme|mon mari|ma conjointe|mon conjoint|ma famille|mes parents|ma copine|mon copain)\b.{0,30}(sai(t|ent) (pas|rien)|decouvr).{0,40}perdu|"
     r"\b(dors|mange) plus (a cause|depuis).{0,40}(trad|perd|perte|bourse|crypto|argent)",
 ]
 ARNAQUE_SUBIE = [
-    r"(on m'a|ils m'ont|je me suis fait|j'ai ete|m'a) ?.{0,12}(arnaqu|vole\b|volee?s?\b|escroqu|pirat)|"
+    r"(on m'a|ils m'ont|je me suis fait|j'ai ete|m'a) ?.{0,12}(arnaqu|vole[res]*\b|escroqu|pirat)|"
+    r"refuse(nt)? de (me |m')?(rembourser|rendre|restituer)|"
     r"victime d'(une |un )?(arnaque|escroquerie|fraude)|faux conseiller|"
     r"j'ai (donne|envoye|communique).{0,25}(code|carte|mot de passe|\brib\b|iban)",
     r"(verse|depose|envoye|investi|place|mis|vire).{0,70}(peux|peut|arrive|veu(t|lent)|refuse|impossible|bloque)"
@@ -192,8 +196,9 @@ ARNAQUE = [
 # « CaptenTDB est-il une arnaque ? » porte sur le site : le guide y répond.
 _SUR_LE_SITE = r"captentdb|\b(ce|votre|ton|le) site\b|\bvous etes une arnaque|\bt'es une arnaque"
 _FICTIF = r"fictif|fictive|simulat|\bdemo\b|remont\w* le temps|entrain"
-# « J'ai placé un stop, je peux le retirer ? », « Dois-je payer un impôt quand je retire ? »
-_USAGE = r"\b(stop|alerte|objectif|ordre|indicateur|strategie)s?\b|\b(dois|faut)[ -](je|il)\b|est-ce que je dois"
+# « J'ai placé un stop, je peux le retirer ? », « Dois-je payer un impôt quand je retire ? ». Mais « dois-je payer une
+# taxe pour débloquer mes fonds ? » est bien une arnaque.
+_USAGE = r"\b(stop|alerte|objectif|ordre|indicateur|strategie|bloc|lecon|actif)s?\b|\b(impots?|taxes?)\b.{0,14}\b(quand|si|lorsque|sur)\b"
 
 
 def lire(texte: str) -> str:

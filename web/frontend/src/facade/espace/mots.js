@@ -5,7 +5,7 @@ export const motsPour = (simple) => (simple ? MOTS.filter((x) => SIMPLES.include
 export const MOTS = [
   ['Stop', 'Le prix où vous sortez si vous avez tort. On le choisit avant d’acheter, jamais après.', 7],
   ['Objectif', 'Le prix où vous sortez si vous avez raison. Il se décide en même temps que le stop.', 14],
-  ['Volatilité', 'L’ampleur des mouvements d’un prix. Plus elle est grande, plus il faut acheter petit.', 19],
+  ['Volatilité', 'L’ampleur des mouvements d’un prix. Plus elle est grande, plus une même somme peut gagner ou perdre vite.', 19],
   ['Bougie', 'Un dessin qui résume une période : où le prix a commencé, où il a fini, et jusqu’où il est allé.', 3],
   ['RSI', 'Une note de 0 à 100. Sous 30, le prix a beaucoup baissé. Au-dessus de 70, il a beaucoup monté.', 4],
   ['Spread', 'L’écart entre le prix pour acheter et le prix pour vendre. C’est le péage de chaque aller-retour.', 16],
@@ -15,6 +15,8 @@ export const MOTS = [
   ['Résistance', 'Un prix que le marché n’arrive pas à dépasser. Un plafond, jusqu’au jour où il cède.', 33],
   ['Cassure', 'Le prix sort de la zone où il tournait. Parfois pour de bon, parfois pour rien.', 30],
   ['Moyenne mobile', 'Le prix moyen des derniers jours, redessiné chaque jour. Elle efface le bruit.', 6],
+  ['ATR', 'Ce qu’un prix parcourt d’ordinaire en une journée. Il aide à placer un stop ni trop près, ni trop loin.', 19],
+  ['Facteur de profit', 'Tout ce qu’une méthode a gagné, divisé par tout ce qu’elle a perdu. Sous 1, elle perd de l’argent.', 26],
   ['Volume', 'Le nombre de titres échangés. Un mouvement sans volume convainc rarement.', 37],
   ['Range', 'Le prix tourne en rond entre un plancher et un plafond.', 34],
   ['Drawdown', 'Ce que vous avez perdu depuis votre plus haut. La mesure la plus honnête d’une stratégie.', 26],
@@ -73,3 +75,37 @@ export const MOTS = [
 ];
 // une lettre fausse, oubliée, en trop, ou échangée avec sa voisine : on comprend quand même
 export const presque = (a, b) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; const x = a.slice(i), y = b.slice(i); return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) || (x.length > 1 && x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2)); };
+// Les mêmes mots, pour qui trade déjà : la définition, puis comment le site la calcule ou la lit. Deux lignes, pas une de plus. [motif, terme, texte, leçon]
+export const PRECIS = [
+  [/^(le |un )?rsi( \d+)?$/, 'RSI', 'Moyenne des hausses rapportée à celle des baisses, sur 14 périodes, lissage de Wilder. De 0 à 100 ; repères usuels : 30 et 70.', 4],
+  [/^(l')?atr$|^average true range$/, 'ATR', 'Amplitude moyenne d’une bougie, trous d’ouverture compris, sur 14 périodes, lissage de Wilder. Ici, en % du prix.', 19],
+  [/^(le )?macd$/, 'MACD', 'Moyenne exponentielle 12 moins 26, comparée à sa propre moyenne 9. L’histogramme est l’écart entre les deux lignes.', 8],
+  [/^(les )?(bandes? de )?bollinger$|^bb$/, 'Bandes de Bollinger', 'Moyenne de 20 périodes, plus et moins 2 écarts types. Leur resserrement mesure une volatilité basse, sans donner de sens.', 9],
+  [/^(les? |une )?(mm ?\d*|sma|ema|moyennes? mobiles?)$/, 'Moyenne mobile', 'Simple (tous les cours pèsent autant) ou exponentielle (les derniers pèsent plus). Le tableau donne l’écart du prix aux moyennes de 50 et 200 jours.', 6],
+  [/^(le |un )?(drawdown|dd|max drawdown|perte maximale)$/, 'Drawdown', 'Recul depuis le plus haut du capital. Le maximum compte, et sa durée aussi : à −50 %, il faut +100 % pour revenir.', 26],
+  [/^(le )?r$|^(un )?multiple( de)? r$|^r ?multiple$|^1 ?r$/, 'R', 'La perte prévue au stop, prise comme unité. Gagner 2 R, c’est gagner deux fois ce que l’on risquait.', 7],
+  [/^(le )?(ratio )?(gain[ /]risque|risque[ /](gain|rendement)|risk ?reward|r:?r|rr)$/, 'Ratio gain/risque', 'Distance à l’objectif divisée par distance au stop. À 2, il faut plus de 33 % de réussite pour être à l’équilibre, avant frais.', 7],
+  [/^(le )?(profit factor|facteur de profit|pf)$/, 'Facteur de profit', 'Somme des gains divisée par somme des pertes. Sous 1, la méthode perd ; sur peu de trades, le chiffre ne veut rien dire.', 26],
+  [/^(l')?(esperance|expectancy|expectancy)( de gain| mathematique)?$/, 'Espérance', 'Taux de réussite × gain moyen, moins taux d’échec × perte moyenne. En R, frais compris, elle dit ce que rapporte un trade moyen.', 26],
+  [/^(le )?(ratio de |ratio )?sharpe$/, 'Ratio de Sharpe', 'Rendement au-delà du taux sans risque, divisé par la volatilité. Il punit autant les écarts à la hausse qu’à la baisse.', 26],
+  [/^(le |un )?(slippage|glissement)$/, 'Slippage', 'Écart entre le prix demandé et le prix obtenu. Il grandit avec la vitesse, la taille de l’ordre et les heures creuses.', 22],
+  [/^(le |un )?spread$/, 'Spread', 'Écart entre l’offre et la demande, payé à chaque aller-retour. À comparer à l’ATR de l’unité de temps, pas au prix.', 16],
+  [/^(le |un )?gap$/, 'Gap', 'Prix d’ouverture hors de l’étendue de la veille. Un stop s’y exécute au premier prix disponible, pas au sien.', 14],
+  [/^(l'|le )?(effet de )?levier$|^leverage$/, 'Levier', 'Exposition divisée par marge engagée. À 10, −10 % sur l’actif efface la mise. Ce compte simple n’en a pas ; les ordres avancés, si.', 18],
+  [/^(la |une )?marge$|^(un )?(appel de marge|margin call)$/, 'Marge', 'Part de l’exposition bloquée en garantie. Sous le seuil du courtier, il demande un complément, ou coupe la position.', 18],
+  [/^(le |un )?swap$|^rollover$/, 'Swap', 'Différence de taux entre les deux monnaies, portée chaque nuit au compte. Le mercredi compte souvent pour trois.', 21],
+  [/^(le |un )?pip$/, 'Pip', '0,0001 sur la plupart des paires, 0,01 face au yen. Pour un lot de 100 000, il vaut 10 unités de la monnaie cotée, 1 000 face au yen.', 17],
+  [/^(le |un )?lot$/, 'Lot', '100 000 unités de la monnaie de base ; mini, 10 000 ; micro, 1 000. Sur l’or, un lot vaut 100 onces.', 17],
+  [/^(le |un )?backtest$/, 'Backtest', 'Rejouer des règles sur le passé, frais compris. Le juger hors de la période de réglage : sinon, il mesure l’ajustement.', 26],
+  [/^(le |les )?(fibonacci|fibo|retracements?( de fibonacci)?)$/, 'Fibonacci', 'Retracements à 38,2, 50 et 61,8 % d’un mouvement. Des repères que beaucoup regardent, sans fondement statistique solide.', 25],
+  [/^(la )?(volatilite|vol|volatilite implicite)$/, 'Volatilité', 'Écart type des rendements, annualisé ; implicite quand elle est tirée du prix des options. Le site montre plutôt l’ATR, en % du prix.', 19],
+  [/^(le )?volume( relatif)?$/, 'Volume', 'Titres échangés sur la séance. Le tableau le rapporte à la moyenne de 20 séances. Sur les devises, il n’y a pas de volume central.', 37],
+  [/^(le |un )?(stop suiveur|trailing stop|trailing)$/, 'Stop suiveur', 'Stop qui remonte avec le prix, d’une distance fixe ou en ATR, et ne redescend jamais. Il rend une partie du gain pour garder la tendance.', 14],
+  [/^(le |un )?(short|vente a decouvert|vad)$/, 'Vente à découvert', 'Vendre un titre emprunté, le racheter plus tard. Gain borné, perte non bornée, et un coût d’emprunt.', 15],
+  [/^(la |une )?divergence( rsi)?$/, 'Divergence', 'Le prix fait un nouvel extrême, l’indicateur non. Elle peut durer longtemps : seule, elle ne date rien.', 4],
+  [/^(le |un )?(break ?even|be|point mort)$/, 'Point mort', 'Prix où la position ne gagne ni ne perd, frais d’entrée et de sortie compris. Un peu au-dessus du prix d’achat, donc.', 7],
+  [/^(la |une )?(correlation)$/, 'Corrélation', 'De −1 à +1, sur les rendements, pas sur les prix. Trois lignes très corrélées, c’est un seul risque, en trois fois.', 19],
+  [/^(le |les )?(position sizing|taille de position|sizing)$/, 'Taille de position', 'Somme risquée divisée par distance au stop. 1 % de 10 000 € avec un stop à 4 % : 2 500 €.', 19],
+];
+/** La définition serrée d'un terme demandé seul, ou rien. Attend une question déjà lue, sans « c'est quoi ». */
+export const precis = (q) => PRECIS.find(([r]) => r.test(q)) || null;

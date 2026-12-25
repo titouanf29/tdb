@@ -5,6 +5,7 @@ import json
 import random
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -296,3 +297,21 @@ def test_les_lecons_et_les_ecrans_sont_ceux_de_la_facade():
     for faux in ("wallet", "admin", "lecon/0", "lecon/38", "actif/", "actif/../admin", "https://x.fr", None, 3, ""):
         assert nord.lien(faux) is None
     assert set(nord.NOMS) == set(nord.SYMBOLES)
+
+
+# ── Les phrases graves et les phrases banales, les mêmes que la page (essais/urgences.js) ──
+
+_PHRASES = json.loads((Path(__file__).parents[2] / "frontend/essais/urgences.json").read_text(encoding="utf-8"))
+_MAIN = {"detresse": nord.R_DETRESSE, "dette": nord.R_DETTE, "arnaque": nord.R_ARNAQUE_SUBIE}
+
+
+@pytest.mark.parametrize("sorte", list(_PHRASES))
+def test_la_page_et_le_serveur_entendent_les_memes_urgences(sorte):
+    faux = []
+    for q in _PHRASES[sorte]:
+        r = nord.ecrite_d_avance(q)
+        dit = r[0] if r else None
+        # La mise en garde générale contre les arnaques n'est pas une fausse alerte.
+        if dit != _MAIN.get(sorte) and not (sorte == "banal" and dit == nord.R_ARNAQUE):
+            faux.append((q, dit))
+    assert not faux

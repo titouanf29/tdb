@@ -1,0 +1,75 @@
+// Ce que l'on demande à Nord de faire : montrer un actif, poser une alerte, changer un stop, comparer. Tout se lit ici ; parler.js et console.js montrent le résultat.
+import { trouverActif as parNom } from './compte.js';
+import { lignesDuCatalogue, ranger } from '../donnees/symboles.js';
+import { reel } from '../mondes.js';
+import { lire, enClair } from '../nord.js';
+import { duMetal } from './guide.js';
+
+/* ---------- reconnaître un actif, dans tout le catalogue ---------- */
+const net = (t) => String(t).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+// des noms d'actifs qui sont aussi des mots de tous les jours : dans une phrase, il leur faut « action » devant, ou une majuscule
+const COMMUNS = new Set('total or argent ai air euro dollar mc cac orange target next block visa snap unity match flow render compound maker graph sonic stellar quant dash neo near cosmos optimism continental progressive elastic affirm mosaic dover puma legal global premiers general american united southern western texas first public china japan international digital realty capital crown charter union applied royal standard british imperial associated national bureau saint credit deutsche societe banco bank financial health consumer real materials industrial energy technology booking home walt groupe group carnival compass essence sucre cafe coton ble mais soja cuivre porc boeuf bois livre jus gaz petrole linde leonardo indra enel terna signify shell delta duke plug five parker simon edwards martin micron trimble dutch shake southwest take live rubis atos solana amadeus polygon curve balancer internet lucid prudential monolithic analog cirrus array clearway ball stag agree equity sun camden regency invesco vanguard'.split(' '));
+const DE_LA_TABLE = new Set('or argent ai air euro dollar mc cac'.split(' ')), DOUBLES = { total: 'TTE.PA', google: 'GOOGL', alphabet: 'GOOGL', facebook: 'META', bmw: 'BMW.DE', berkshire: 'BRK-B', ripple: 'XRP-USD', nasdaq: '^IXIC', dowjones: '^DJI', dow: '^DJI', dax: '^GDAXI', ftse: '^FTSE', nikkei: '^N225', sandp500: '^GSPC', brent: 'BZ=F', stellantis: 'STLAP.PA', schneider: 'SU.PA', socgen: 'GLE.PA', bnp: 'BNP.PA', saintgobain: 'SGO.PA', mcdo: 'MCD', disney: 'DIS', eurostoxx: '^STOXX50E', renault: 'RNO.PA', platine: 'PL=F', cuivre: 'HG=F', gazoil: 'HO=F' };
+let index = null;
+function indexer() {
+  const l = lignesDuCatalogue(); if (!reel.oui || !l) return null; if (index?.l === l) return index;
+  const noms = new Map(), sigles = new Map(), premiers = new Map(), parSymbole = new Map();
+  for (const x of l) { const s = x.symbol; parSymbole.set(s, x); if (!noms.has(net(x.nom))) noms.set(net(x.nom), x); for (const k of [net(s), net(s.replace(/(-USD|=[FX]|\.[A-Z]+)$/, ''))]) if (!sigles.has(k) || (x.classe !== 'crypto' && !/\./.test(s) && /\./.test(sigles.get(k).symbol))) sigles.set(k, x); const m = net(x.nom.split(/[\s/(&-]+/)[0]); if (m.length > 3) premiers.set(m, premiers.has(m) ? null : x); }
+  index = { l, noms, sigles, premiers, parSymbole }; return index;
+}
+const viaIndex = (I, t, sigle) => { const n = net(t); if (!n) return null; const d = DOUBLES[n] && I.parSymbole.get(DOUBLES[n]); return d || I.noms.get(n) || I.premiers.get(n) || (sigle && I.sigles.get(n)) || null; };
+/** Les actifs nommés, dans l'ordre, et les mots qui restent. sec : une commande de qui trade déjà ; « on », « now » ou « or » y sont des sigles. */
+export function actifsNommes(question, sec = false, apres = false) {
+  const brut = question.replace(/[’ʼ‘`´]/g, "'").replace(/[?!;:«»"()]/g, ' ').replace(/[.,](?=\s|$)/g, ' ').split(/\s+/).filter(Boolean), mots = brut.map(lire), I = indexer(), actifs = [], reste = [], seul = mots.filter((m) => !/^(?:[-+]?[\d.,]+[k%]?|a|de|du|des|d'|le|la|les|sur|mon|ma|mes|moi|action|actions|aucun|sans|svp|stp|sous|en)$/.test(m)).length === 1; // un mot seul derrière un ordre (« stop or 3000 », « montre-moi orange ») est forcément l'actif
+  for (let i = 0; i < mots.length;) {
+    let pris = 0; for (let n = Math.min(4, mots.length - i); n && !pris; n--) {
+      const nu = mots.slice(i, i + n).join(' '), t = nu.replace(/^(?:[dl]|qu)'/, ''), vrai = brut.slice(i, i + n).join(' ').replace(/^(?:[dlDL]|qu)['’]/, ''), article = nu !== t || /^(du|de|des|la|le|les|en|sur|action|actions|mon|mes|ma)$/.test(mots[i - 1] || ''); if (t.length < (sec ? 1 : 2) || /^\d+$/.test(net(t))) continue;
+      const commun = n === 1 && COMMUNS.has(t), crie = /^[A-Z][A-Z0-9.=^-]+$/.test(vrai) && question !== question.toUpperCase(); let a = null;
+      const table = parNom(n === 1 && !sec && crie ? vrai : t) || parNom(t); if (table && (sec || !DE_LA_TABLE.has(t) || article || mots.length === 1 || (apres && seul)) && (table.id !== 'argent' || sec || (mots.length > 1 && duMetal(lire(question))))) a = table;
+      if (!a && I && (sec || !commun || crie || /^(action|actions|titre|valeur)$/.test(mots[i - 1] || '') || ((i || apres) && /^[A-Z]/.test(vrai)) || (apres && seul))) { const x = viaIndex(I, t, sec || crie); if (x) a = ranger(x); }
+      if (a) { if (!actifs.includes(a)) actifs.push(a); pris = n; }
+    }
+    if (pris) i += pris; else { reste.push(mots[i]); i++; }
+  }
+  return { actifs, reste: reste.join(' ') };
+}
+
+/* ---------- reconnaître un prix ---------- */
+/** « 3 700 », « 1,085 », « 62k », « -5 % » : { v } ou { pour } en %, ou null */
+export function prixEcrit(t) {
+  const m = t.replace(/[\u202f\u00a0]/g, ' ').match(/([-−+]?)\s?(\d{1,3}(?: \d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)\s?(k\b|%|pour cent)?/); if (!m) return null; const v = +m[2].replace(/ /g, '').replace(',', '.'); if (!(v > 0)) return null;
+  return m[3] && m[3] !== 'k' ? { pour: (m[1] && m[1] !== '+' ? -1 : 1) * v, signe: !!m[1] } : { v: m[3] === 'k' ? v * 1000 : v };
+}
+// « 3,700 » pour un actif à 3 512 : la virgule y sépare les milliers, à l'américaine
+export const enPrix = (a, x, sens) => { if (!x || !a.prix) return x?.v || null; const p = x.v ?? a.prix * (1 + (x.signe || !sens ? x.pour : sens * x.pour) / 100), k = p < a.prix / 200 ? p * 1000 : p; return +k.toFixed(Math.max(a.dec, 2)); };
+
+/* ---------- comprendre le geste ---------- */
+const VOULOIR = "(?:s'il (?:te|vous) plait,? )?(?:nord,? )?(?:(?:est-ce que )?(?:je (?:veux|voudrais|souhaite|peux)|j'aimerais|tu peux|vous pouvez|peux-tu|pouvez-vous|on peut|pourrais-tu|pourriez-vous) )?(?:me |m')?", R = (s) => new RegExp('^' + VOULOIR + s);
+const G = {
+  alerte: R("(?:(?:cree[rz]?|creer|mets?|mettre|mettez|pose[rz]?|ajoute[rz]?|fais|faire|faites|programme[rz]?|place[rz]?|avoir|nouvelle|regle[rz]?)(?:[ -]moi)? )?(?:une? |mon |ma |des )?(?:nouvelle )?alertes?\\b(?! (?:c'est|ca|marche|fonctionne|sert))"), previens: R("(?:previens|prevenez|avertis|avertissez|alerte[zr]?|prevenir|avertir|etre (?:prevenue?|alertee?|averti))(?:[ -](?:moi|nous))?\\b"),
+  stop: R("(?:(?:mets?|mettre|mettez|pose[rz]?|place[rz]?|change[rz]?|deplace[rz]?|modifie[rz]?|remonte[rz]?|baisse[rz]?|descends?|ajoute[rz]?|regle[rz]?|enleve[rz]?|retire[rz]?|supprime[rz]?)(?:[ -]moi)? )?(?:le |un |mon |mes |son )?(stops?|stop-loss|sl|objectifs?|obj|but|tp|cible)\\b"),
+  comparer: R('(?:comparer?z?|comparez|compare|vs)(?:[ -]moi)?\\b'), positions: /^(?:(?:montre[rz]?|affiche[rz]?|voir|ouvre|donne[rz]?|liste[rz]?|je veux voir|ou (?:en )?sont|comment vont|ou j'en suis|quelles sont)(?:[ -]moi)? )?(?:mes |les |mon |vos )?(?:positions?|lignes?|actifs?|achats|portefeuille|pos|ptf)$/,
+  alertes: /^(?:(?:montre[rz]?|affiche[rz]?|voir|donne[rz]?|liste[rz]?|je veux voir|ou sont|quelles sont)(?:[ -]moi)? )?(?:mes |les )?alertes$/, suivre: R("(?:suivre|suis|suivez|surveille[rz]?|ajoute[rz]? (?=.*\\b(?:suivis?|favoris?|liste)\\b))\\b"), lacher: R("(?:ne plus suivre|arrete[rz]? de suivre|ne suis plus|(?:retire|enleve|ote)[rz]? (?=.*\\b(?:suivis?|favoris?|liste)\\b))"),
+  acheter: R("(?:achete[rz]?|acheter|achat|prends|prendre|buy|long)(?:[ -]moi)?\\b"), vendre: R("(?:vends?|vendre|vendez|revends?|revendre|vente|ferme[rz]?|cloture[rz]?|solde[rz]?|sell)(?:[ -]moi)?\\b"), ouvrir: R("(?:ouvre|ouvrir|ouvrez|va sur|aller sur|allez sur)\\b"),
+  montrer: R("(?:montre[rz]?|affiche[rz]?|voir|donne[rz]?|regarde[rz]?|dis|c'est (?:combien|quoi le prix)|combien (?:vaut|coute|ca vaut|ca coute|est|cote)|(?:quel|quelle) (?:est|et|sont) (?:le|la|les)?|ou en est|comment va|prix|cours|cotation|cote|graphique|courbe|valeur|chiffres?|fiche|infos?|rsi|atr|mm ?50|mm ?200|volume|volatilite|plus (?:haut|bas))(?:[ -]moi)?\\b"),
+};
+const DOUTE = /^(pourquoi|comment|quand|c'est quoi|qu'est-ce|a quoi|faut-il|dois-je|est-ce (?:que je dois|le moment|bien|risque)|explique|que se passe|qui)\b/, VIDE = /^(?:(?:le|la|les|l'|du|de|d'|des|un|une|en|au|aux|a|et|sur|pour|mon|mes|ma|vs|contre|avec|ou|moi|prix|cours|valeur|cotation|cote|graphique|courbe|page|fiche|chiffres?|action|actions|actif|maintenant|aujourd'hui|s'il|te|vous|plait|svp|stp|suivis?|favoris?|liste|euros?|dollars?|usd|eur|pts|points?|vaut|coute|combien|est|si|passe|depasse|descend|monte|sous|dessous|dessus|au-dessus|en-dessous|rsi|atr|mm|mm50|mm200|volume|quel|quelle|il|elle|ca)\s?)*$/;
+const nue = (t) => t.replace(/[-+−]?\d[\d ]*(?:[.,]\d+)?\s?(?:k\b|%|€|\$|£)?/g, ' ').replace(/[€$£]/g, ' ').replace(/\s+/g, ' ').trim();
+/** { geste, actifs, x (le prix écrit), quoi ('stop' | 'but'), sens, oter } ou null. sec : qui trade déjà ; un nom suffit. */
+export function entendre(question, sec = false) {
+  const q = lire(question).replace(/[?!.\s]+$/, ''), clair = enClair(q); if (!q) return null; if (G.positions.test(clair)) return { geste: 'positions' }; if (G.alertes.test(clair)) return { geste: 'alertes' };
+  if (sec) { if (/^(aide|help|\?|commandes?)$/.test(q)) return { geste: 'aide' }; if (/^(efface[rz]?|clear|vider?|nettoie)$/.test(q)) return { geste: 'effacer' }; if (/^(suivis?|liste|watchlist)$/.test(q)) return { geste: 'suivis' }; }
+  if (DOUTE.test(clair)) return null;
+  const k = ['alerte', 'previens', 'stop', 'comparer', 'lacher', 'suivre', 'acheter', 'vendre', 'ouvrir', 'montrer'].find((x) => G[x].test(clair)), sansVerbe = k ? question.replace(/[’ʼ‘`´]/g, "'").replace(/[?!.\s]+$/, '') : question, court = q.split(' ').length;
+  // le verbe s'enlève du texte d'origine, pour garder ses majuscules
+  let texte = sansVerbe; if (k) { const n = clair.match(G[k])[0].split(' ').filter(Boolean).length; texte = sansVerbe.trim().split(/\s+/).slice(n).join(' '); }
+  const { actifs, reste } = actifsNommes(texte.replace(/(\d)\s?[€$£]/g, '$1'), sec && court < 9, !!k), x = prixEcrit(reste), mots = nue(reste);
+  const sens = /\b(sous|dessous|en-dessous|descend\w*|baisse\w*|passe sous|tombe\w*|moins de|<|perd\w*)\b/.test(mots) || /</.test(reste) ? -1 : /\b(au-dessus|dessus|depasse\w*|monte\w*|atteint|plus de|gagne\w*)\b/.test(mots) || />/.test(reste) ? 1 : 0, a = actifs[0];
+  if (!k) { if (!a) return null; if (actifs.length > 1 && (/\bvs\b|\bcontre\b/.test(q) || (sec && !mots))) return { geste: 'comparer', actifs: actifs.slice(0, 4) }; return VIDE.test(mots) && actifs.length === 1 && !x ? { geste: 'montrer', actifs } : null; }
+  if (k === 'alerte' || k === 'previens') return a ? { geste: 'alerte', actifs, x, sens } : sec ? { geste: 'usage', de: 'alerte' } : null;
+  if (k === 'stop') { const quoi = /^s/.test(clair.match(G.stop)[1]) ? 'stop' : 'but', oter = /\b(enleve|retire|supprime)[rz]?\b/.test(clair) || /\b(aucun|sans|rien|0)\b/.test(reste); return a ? { geste: 'sorties', actifs, x, quoi, oter } : sec ? { geste: 'usage', de: quoi } : /\b(change|deplace|modifie|remonte|descend|regle|mon|mes)/.test(clair) ? { geste: 'sorties', actifs: [], quoi } : null; }
+  if (k === 'comparer') return actifs.length > 1 ? { geste: 'comparer', actifs: actifs.slice(0, 4) } : sec ? { geste: 'usage', de: 'comparer' } : null;
+  if (!a) return k === 'vendre' && VIDE.test(mots) && court < 4 ? { geste: 'vendre', actifs: [] } : null;
+  if (k === 'montrer' && !(VIDE.test(mots) && !x)) return null; if (k === 'acheter' && !VIDE.test(mots.replace(/\b(fictifs?|virtuels?|pour|une?|peu)\b/g, '').trim())) return null; if (k === 'vendre' && !VIDE.test(mots.replace(/\b(tout|toute|ma|ligne|position)\b/g, '').trim())) return null; if (k === 'suivre' && !VIDE.test(mots.replace(/\b(prix|a|mes)\b/g, '').trim())) return null;
+  return { geste: k, actifs, x };
+}

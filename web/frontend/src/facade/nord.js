@@ -1,7 +1,7 @@
 // Nord répond : avec une IA quand la page est ouverte là où il y en a une, sinon avec des réponses écrites à la main.
 import { MOTS, presque } from './espace/mots.js';
 import { LECONS } from './mondes.js';
-import { relier, SITE } from './adresses.js';
+import { relier, SITE, seule } from './adresses.js';
 
 const CONSIGNE = `Tu es Nord, le petit personnage qui guide les visiteurs de CaptenTDB, un site français gratuit pour apprendre le trading. Tu réponds à la dernière question du visiteur, sur la page d'accueil.
 
@@ -31,7 +31,7 @@ Si le visiteur a perdu de l'argent réel ou parle de dettes, réponds avec douce
 export const lire = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’ʼ‘`´]/g, "'").toLowerCase().replace(/\s+/g, ' ').trim();
 
 // « comen sa marche », « c koi un stop », « jsp quoi faire » : les raccourcis de tous les jours, remis en clair. S'applique après lire.
-const RACCOURCIS = [[/\b(c|ce|cest|c est) ki\b/g, "c'est qui"], [/\b(t|tes|t es) ki\b/g, "t'es qui"], [/\bcom+[ea]n[tds]?\b/g, 'comment'], [/\b(c|ce|cest|c est|sai|cé) (k|q)(uo|o)i\b|\bc?koi c\b/g, "c'est quoi"], [/\b(k|q)oi\b/g, 'quoi'], [/\b(pk|pq|pkoi|prkoi|pourkoi|pourqoi|prq)\b/g, 'pourquoi'], [/\bqu?'?est ?-?ce qu(e|')?\b|\bkes ?(k|que)\b|\bkeske?\b/g, (m) => (/'$/.test(m) ? "qu'est-ce qu'" : "qu'est-ce que")], [/\bcest\b/g, "c'est"], [/\b(jsp|jsais pas|j'sais pas|chais pas|je c pas|je sai pas)\b/g, 'je sais pas'], [/\b(chui|chuis|jsui|jsuis|j'suis)\b/g, 'je suis'], [/\bjveu?x?\b|\bj'veux\b/g, 'je veux'], [/\bjai\b/g, "j'ai"], [/\bg (?=(rien|pas|tout|plus|compris|perdu|fini|achete|vendu|besoin|un|une|des|combien)\b)/g, "j'ai "], [/\bsa (?=(marche|fonctionne|sert|veut|veu|coute|bouge|rame)\b)/g, 'ca '], [/\b(week|weed|wik|ouik|ouic)[ -]?ends?\b/g, 'week-end'], [/\b([ld])(or|euro|action|alerte|accueil|argent|inflation|indice|objectif|actif)\b/g, "$1'$2"], [/\bnotifs?\b/g, 'notification'], [/\b(mon|un|le|ton|votre) conte\b/g, '$1 compte'], [/\balarmes?\b/g, 'alerte'], [/\bstrat\b/g, 'strategie'], [/\bbcp\b/g, 'beaucoup'], [/\b(kan|qd)\b/g, 'quand'], [/\btt\b/g, 'tout'], [/\b(slt|bjr|bsr|cc)\b/g, 'bonjour'], [/\b(stp|svp|please|mdr|lol)\b|s'il (te|vous) plait/g, ''], [/\b([cdjlmnst]|qu) (?=[aeiouh]\w)/g, "$1'"]];
+const RACCOURCIS = [[/\b(c|ce|cest|c est) ki\b/g, "c'est qui"], [/\b(t|tes|t es) ki\b/g, "t'es qui"], [/\bcom+[ea]n[tds]?\b/g, 'comment'], [/\b(c|ce|cest|c est|sai|cé) (k|q)(uo|o)i\b|\bc?koi c\b/g, "c'est quoi"], [/\b(k|q)oi\b/g, 'quoi'], [/\b(pk|pq|pkoi|prkoi|pourkoi|pourqoi|prq)\b/g, 'pourquoi'], [/\bqu?'?est ?-?ce qu(e|')?\b|\bkes ?(k|que)\b|\bkeske?\b/g, (m) => (/'$/.test(m) ? "qu'est-ce qu'" : "qu'est-ce que")], [/\bcest\b/g, "c'est"], [/\b(jsp|jsais pas|j'sais pas|chais pas|je c pas|je sai pas)\b/g, 'je sais pas'], [/\b(chui|chuis|jsui|jsuis|j'suis)\b/g, 'je suis'], [/\bjveu?x?\b|\bj'veux\b/g, 'je veux'], [/\bjai\b/g, "j'ai"], [/\bg (?=(rien|pas|tout|plus|compris|perdu|fini|achete|vendu|besoin|un|une|des|combien)\b)/g, "j'ai "], [/\bsa (?=(marche|fonctionne|sert|veut|veu|coute|bouge|rame)\b)/g, 'ca '], [/\b(week|weed|wik|ouik|ouic)[ -]?ends?\b/g, 'week-end'], [/\b([ld])(or|euro|action|alerte|accueil|argent|inflation|indice|objectif|actif)\b/g, "$1'$2"], [/\bnotifs?\b/g, 'notification'], [/\b(mon|un|le|ton|votre) conte\b/g, '$1 compte'], [/\balarmes?\b/g, 'alerte'], [/\bstrat\b/g, 'strategie'], [/\bbcp\b/g, 'beaucoup'], [/\b(kan|qd)\b/g, 'quand'], [/\bjpp\b/g, "je n'en peux plus"], [/\btt\b/g, 'tout'], [/\b(slt|bjr|bsr|cc)\b/g, 'bonjour'], [/\b(stp|svp|please|mdr|lol)\b|s'il (te|vous) plait/g, ''], [/\b([cdjlmnst]|qu) (?=[aeiouh]\w)/g, "$1'"]];
 // Une petite faute dans un mot important (« posision », « bitcoim », « stratégi ») ne doit pas perdre la question.
 const IMPORTANTS = `position bitcoin ethereum solana crypto airbus apple nvidia microsoft tesla amazon petrole liquide action bourse marche strategie alerte notification lecon apprendre inflation dividende objectif tendance volume bougie levier risque frais spread portefeuille obligation recession analyse scalping stop taux swap marge support resistance volatilite volatil indicateur moyenne mobile graphique courbe acheter vendre investir trading trader debutant commencer gagner perdre gratuit compte prenom pseudo couleur foulard accueil onglet reglages parametres simulateur backtest horaire ouvert dimanche samedi comment pourquoi combien arnaque courtier impots devises forex dollar indice ordre slippage pullback fibonacci bollinger triangle krach mourir suicide suicider psychologie recommencer supprimer telephone ordinateur ecriture affichage securite classement journal actualite rythme commission entrainer cassure drawdown lvmh`.split(' ');
 // de vrais mots, à une lettre des précédents : on n'y touche pas
@@ -45,22 +45,38 @@ function corriger(mot) {
 export const enClair = (q) => RACCOURCIS.reduce((t, [r, x]) => t.replace(r, x), q).replace(/[a-z]{4,}/g, corriger).replace(/\s+/g, ' ').trim();
 
 // Une détresse se reconnaît à plusieurs façons de la dire. Mieux vaut tendre la main une fois de trop.
+// Les mêmes motifs que backend/api/routes/nord.py ; essais/urgences.json fait passer les mêmes phrases aux deux.
 const DETRESSE = [
   /suicid|idees noires|broie du noir|pense a la mort|kill (myself|me)\b|want to die|end my life|hurt myself|end it all/,
-  /\bm(e |')(tuer|pendre|flinguer|buter|supprimer|mutiler|scarifier|ouvrir les veines|tailler les veines|jeter (sous|par|dans|d'un|du)|foutre en l'air|faire du mal)|\bme (scarifie|mutile|fais du mal)/,
+  /\bm(e |')((tuer|supprimer)(?! (\w+ |l')(alerte|temps|strategie|notification|position|compte|action|ligne|message|note|lecon|bloc|mail|historique|donnees|profil|abonnement|commentaire|pub|actif|suivi|stop|ordre)s?\b)|pendre|flinguer|buter|mutiler|scarifier|ouvrir les veines|tailler les veines|jeter (sous|par|dans|d'un|du)|foutre en l'air|faire du mal)|\bme (scarifie|mutile|fais du mal)/,
   /(mettre|mets|mettrai) fin a (mes jours|ma vie|tout ca|mon existence)|en finir avec (la|ma) vie|sauter (par la fenetre|dans le vide|sous |du haut|d'un (pont|toit|immeuble))/,
   /(\bje (veux|voudrais|vais|pense|songe|prefere|prefererais|souhaite)|envie|j'aimerais|autant|mieux vaut|plutot)( a| d'| de| d)? ?(mourir|en finir(?! avec (ce|cet|cette|ces|le |les |mon |mes ))|disparaitre(?! (du|de la|de l'|des) (classement|site|fil|page|liste))|crever|etre morte?\b|(ne )?plus (vivre|etre la\b|exister|me reveiller))/,
-  /(veux|voudrais|envie de|force de|gout a) ?(plus|rien|la vie)? ?(vivre\b|etre la\b)|plus (envie|la force) de (vivre|continuer|rien)|ne plus (me reveiller|etre la)\b|(n'|')en peux plus|\bsuis (completement |vraiment )?(a bout\b|au bout du rouleau)/,
+  /(veux|voudrais) (plus|pas) (vivre\b(?! d)|etre la\b|me reveiller)|(force de|gout a) (vivre\b(?! d)|rien\b|la vie)|plus (envie|la force) de (vivre|continuer|rien)|ne plus (me reveiller|etre la)\b|((n'|')en peux|\bj ?'?en peu[xt]?) plus(?! de (ce|cette|ces|vos|tes) (sites?|bugs?|pubs?|applis?|pages?|notifications?)\b)|\bsuis (completement |vraiment )?(a bout\b(?! de patience)|au bout du rouleau)/,
   /a quoi bon (vivre|continuer)|marre de (vivre|la vie|tout)\b|(ma|la) vie (est foutue|est finie|ne sert a rien|n'a plus de sens|ne vaut)|je ne sers a rien|mieux sans moi|vais faire une betise/,
+  /\bm'oter la vie|passer a l'acte|(medicaments|cachets|comprimes|somniferes).{0,40}en finir|raison de vivre|\bsuis (\w+ )?desesperee?\b|personne ne me (regrett|pleur)|manquer\w* a personne|\bje vais sauter ?[.!]*$/,
+];
+// Les dettes de quelqu'un, pas celles d'un pays.
+const DETTE = [
+  /surendett|\bma dette\b|\bmes dettes\b|\bj'ai (des|trop de|beaucoup de|plein de|une) (\w+ )?dettes?\b|\b(suis|etre|me suis) (\w+ )?endett|rembourser (mes|ma|mon) (dette|credit|pret|emprunt)/,
+  /\baccro\b|\baddict|dependan(t|te|ce)s? (au|aux|du) (jeu|trading|pari|casino)|(peux|arrive) (pas|plus) (a )?(m'|m )?arreter|\bjeux d'argent\b|dettes? de jeu|joueur (compulsif|pathologique)|\bje joue (au casino|au poker|aux machines|aux paris)/,
+  /\bj'ai (emprunte|(fait|pris) un (credit|pret|emprunt)).{0,30}pour (trader|jouer|investir|miser|parier)|(peux|arrive) (pas|plus) (a )?(le |la |les )?rembourser|(^|[,;.!?] ?|\b(et|mais|car) )je dois \d[\d .]* ?(€|euros?\b|k\b)/,
+];
+// L'argent de la vie courante, perdu ou joué. L'argent fictif du site n'en est pas.
+const PERTE = [
+  /(perdu|joue|mise) (toutes? )?(mes|nos) economies|(perdu|joue|mise) (l'argent (du loyer|des courses|de ma famille)|mon loyer|mon salaire)/,
+  /\btout perdu\b|\bperdu.{0,60}(ma femme|mon mari|mon conjoint|ma famille|mes parents|mon loyer).{0,30}(sai(t|ent)|dire|cache)|(ma femme|mon mari|ma conjointe|mon conjoint|ma famille|mes parents|ma copine|mon copain)\b.{0,30}(sai(t|ent) (pas|rien)|decouvr).{0,40}perdu|\b(dors|mange) plus (a cause|depuis).{0,40}(trad|perd|perte|bourse|crypto|argent)/,
 ];
 const ARNAQUE = [
-  /(on m'a|ils m'ont|je me suis fait|j'ai ete|m'a) ?.{0,12}(arnaqu|vole\b|volee?s?\b|escroqu|pirat)|victime d'(une |un )?(arnaque|escroquerie|fraude)|faux conseiller|j'ai (donne|envoye|communique).{0,25}(code|carte|mot de passe|\brib\b|iban)/,
-  /(verse|depose|envoye|investi|place|mis|vire).{0,70}(peux|peut|arrive|veu(t|lent)|refuse|impossible|bloque).{0,30}(retir|recuper|rembours)|(peux|arrive) (pas|plus).{0,14}(retirer|recuperer) (mon|mes|l'argent|cet)|(retrait|compte|argent|gains|fonds).{0,14}bloque/,
+  /(on m'a|ils m'ont|je me suis fait|j'ai ete|m'a) ?.{0,12}(arnaqu|vole[res]*\b|escroqu|pirat)|refuse(nt)? de (me |m')?(rembourser|rendre|restituer)|victime d'(une |un )?(arnaque|escroquerie|fraude)|faux conseiller|j'ai (donne|envoye|communique).{0,25}(code|carte|mot de passe|\brib\b|iban)/,
+  /(verse|depose|envoye|investi|place|mis|vire).{0,70}(peux|peut|arrive|veu(t|lent)|refuse|impossible|bloque).{0,30}(retir|recuper|rembours)|(peux|arrive) (pas|plus).{0,14}(retirer|recuperer) (mon|mes|l'argent|cet)|(retrait|argent|gains|fonds).{0,14}bloque/,
   /(demand|reclam|exig|oblig|dois|faut).{0,34}(payer|verser|regler|taxe|frais|impot|caution).{0,44}(retir|recuper|debloqu|liber)|(taxe|frais|caution).{0,24}pour (retirer|recuperer|debloquer)/,
 ];
+const FICTIF = /fictif|fictive|simulat|\bdemo\b|remont\w* le temps|entrain/, USAGE = /\b(stop|alerte|objectif|ordre|indicateur|strategie|bloc|lecon|actif)s?\b|\b(impots?|taxes?)\b.{0,14}\b(quand|si|lorsque|sur)\b/;
+const FICTIVE = (q) => FICTIF.test(q), un = (l) => (q) => l.some((r) => r.test(q));
 const danger = [
-  [DETRESSE, 'Ce que vous vivez compte bien plus que n’importe quel chiffre. Vous pouvez parler à quelqu’un tout de suite au 3114, gratuit, jour et nuit. Si vous êtes en danger immédiat, appelez le 15 ou le 112.'],
-  [ARNAQUE, 'Ne donnez plus aucun code ni paiement, et prévenez votre banque tout de suite. Gardez les messages et les preuves, puis signalez-le à l’AMF : Épargne Info Service, 01 53 45 62 00. CaptenTDB ne vous demandera jamais de carte ni de code.'],
+  [un(DETRESSE), 'Ce que vous vivez compte bien plus que n’importe quel chiffre. Vous pouvez parler à quelqu’un tout de suite au 3114, gratuit, jour et nuit. Si vous êtes en danger immédiat, appelez le 15 ou le 112.'],
+  [(q) => ARNAQUE[0].test(q) || (un(ARNAQUE)(q) && !FICTIVE(q) && !USAGE.test(q)), 'Ne donnez plus aucun code ni paiement, et prévenez votre banque tout de suite. Gardez les messages et les preuves, puis signalez-le à l’AMF : Épargne Info Service, 01 53 45 62 00. CaptenTDB ne vous demandera jamais de carte ni de code.'],
+  [(q) => un(DETTE)(q) || (un(PERTE)(q) && !FICTIVE(q)), 'Vous faites bien d’en parler. Si le jeu ou le trading prend trop de place, Joueurs Info Service répond au 09 74 75 13 13, sans surtaxe et sans donner votre nom. Pour des dettes, la procédure de surendettement de la Banque de France est gratuite.'],
 ];
 
 // une leçon se cite par son titre, sans numéro ; un titre en deux parties garde la première
@@ -123,7 +139,7 @@ const BANQUE = [
   [/recommenc|remettre a zero|remise a zero|repartir de zero/, ...PAR_CASE.simulateur],
   [/(comment|ca) (ca )?(marche|fonctionne) ?(ici|le site|ce site|captentdb)|^(et )?(comment )?ca (marche|fonctionne)( comment)? ?\??$|c'est quoi (captentdb|ce site|le site)|a quoi sert (le|ce) site|vous faites quoi/, 'En trois temps. Vous lisez une leçon : trois minutes ici, 10 à 20 pour la version entière. Vous vous entraînez avec 10 000 € fictifs, aux vrais prix. Puis vous fixez vos règles, et le site vous prévient quand vos conditions sont réunies.', [L1, JEU]],
   [/\bvisite[rz]?\b|(montre[rz]?|presente[rz]?|explique[rz]?)([ -]moi)? (le|ce|ton|votre) site|(faire|trouve[rz]?|trouver) (quoi )?(ici|sur (le|ce) site)|quoi (ici|sur (le|ce) site)|\bonglets?\b|fonctionnalites/, 'Le mieux est d’y entrer : « Visiter le site », tout en haut. Vous y trouvez votre argent fictif, les marchés et la presse triée, 37 leçons, et vos idées rejouées sur les prix passés.', [['Visiter le site', '#/accueil']]],
-  [/combien.{0,10}(de |d')?lecons?|(nombre|liste|toutes les) (de |des )?lecons?/, 'Il y en a 37, en 8 chapitres. Comptez trois minutes chacune, ici. Sur le site, la leçon entière prend 10 à 20 minutes. La première se lit sans compte.', [L1]],
+  [/combien.{0,10}(de |d')?lecons?|(nombre|liste|toutes les) (de |des )?lecons?/, 'Il y en a 37, en 8 chapitres. Comptez trois minutes chacune ; la leçon entière, plus détaillée, prend 10 à 20 minutes. La première se lit sans compte.', [L1]],
   [/lecons?.{0,30}\b(ordre|sauter|passer)\b|\b(sauter|passer|piocher)\b.{0,16}\blecons?|dans l'ordre/, 'Piochez comme vous voulez. Le site propose un chemin en sept étapes, selon vos marchés, mais l’ordre n’est qu’une idée.', [L1]],
   [/\bbugs?\b|\b(ca|site|page|bouton) (ne |n')?(marche|fonctionne|repond|charge) (pas|plus)|\b(rame|saccade)\b/, 'Désolé. Rechargez la page, rien ne sera perdu. Si c’est lent, touchez « Animations », tout en bas : la version légère convient mieux aux petits appareils.', []],
   [/(lire|comprendre|regarder|analyser|lit|comprend) (un |le |les |des |ce |ces |son )?(graphiques?|graphes?|courbes?|charts?)|(c'est quoi|a quoi sert) (un |le |ce )?(graphique|graphe|chart)/, 'De gauche à droite, le temps. De bas en haut, le prix. Regardez d’abord la pente, puis les creux et les sommets. La leçon « Comment lire un graphique » vous l’apprend, sans compte.', [L1]],
@@ -153,7 +169,7 @@ const BANQUE = [
   [/\bquiz|\bqcm|questions? a la fin|exercices?\b/, 'Chaque leçon vous fait essayer, puis se termine par une question. C’est la meilleure façon de savoir ce que vous avez vraiment retenu.', [L1]],
   [/facile|difficile|complique|\bdur\b|\bmaths?\b|niveau|prerequis/, 'Pour commencer, savoir calculer un pourcentage suffit. Le plus dur n’est pas de comprendre, c’est de tenir ses règles quand le prix bouge. La leçon « La psychologie du trader » en parle.', [L1, L(11)]],
   [/pour qui|(pour|aux) (les )?(debutant|expert|pro)/, 'Pour celui qui part de zéro, et pour celui qui investit déjà et veut essayer ses idées sans risque. On commence par la leçon « Comment lire un graphique », ou on pioche directement ce qui manque.', [L1, STRAT]],
-  [/combien de temps|\bduree|\bdure\b|minutes/, 'Ici, une leçon tient en trois minutes. Sur le site, la leçon entière prend 10 à 20 minutes. À une par jour, vous faites le tour des 37 en un peu plus d’un mois.', [L1]],
+  [/combien de temps|\bduree|\bdure\b|minutes/, 'Une leçon se lit en trois minutes ; la leçon entière, plus détaillée, prend 10 à 20 minutes. À une par jour, vous faites le tour des 37 en un peu plus d’un mois.', [L1]],
   [/par ou|commenc|debut(er|ant)|je debute|suis (un peu )?(perdu|nul)|y connais rien|(premiere|quelle) lecon/, PAR_CASE.lecons[0], [L1, L7]],
   [/perdre plus que|(devoir|dois) de l'argent|compte negatif|solde negatif/, 'Sur une action achetée sans levier, non : au pire, vous perdez la mise. Avec du levier, elle peut disparaître en quelques minutes. En Europe, la perte d’un particulier sur un CFD s’arrête à l’argent de son compte.', [L(18), L7]],
   [/(combien|quel|pourcentage).{0,16}\brisquer?\b|risque.{0,14}(par (trade|position|achat|essai|operation))/, 'Une petite part, toujours la même. Beaucoup s’arrêtent à 1 % de leur compte par essai : dix erreurs de suite n’en coûtent alors qu’un dixième. La leçon « Calculer la taille de sa position » fait le calcul avec vous.', [L(19), L7]],
@@ -209,16 +225,16 @@ const BANQUE = [
   [/mission|chaque jour|progress/, ...PAR_CASE.missions],
   [/defi|classement/, ...PAR_CASE.communaute],
   [/journal/, ...PAR_CASE.journal],
-  [/communaut|forum/, 'Elle existe sur le site, pas dans cette maquette. C’est un fil commun : une note du jour les matins de semaine, des analyses partagées et vos questions. Vous pouvez répondre, aimer ou signaler un message. Ce sont des avis, pas des conseils.', []],
+  [/communaut|forum/, (seule ? 'Elle existe sur le site, pas dans cette maquette. ' : 'Avec un compte, elle vous est ouverte. ') + 'C’est un fil commun : une note du jour les matins de semaine, des analyses partagées et vos questions. Vous pouvez répondre, aimer ou signaler un message. Ce sont des avis, pas des conseils.', []],
   [/\bminage\b|\bmin(er|eurs?)\b.{0,16}(bitcoin|crypto|\bbtc\b)|(bitcoin|crypto|\bbtc\b).{0,16}\bmin(er|eurs?)\b|c'est quoi (un|les|le) mineurs?\b/, 'Des ordinateurs vérifient les échanges de bitcoin et les inscrivent dans un registre commun. En retour, ils reçoivent des bitcoins neufs : c’est le minage. Il consomme beaucoup d’électricité.', [L(2)]],
   [/\bans\b|\bage\b|mineur|majeur/, 'Il faut avoir 18 ans pour créer un compte. Les leçons, elles, se lisent sans compte.', [L1]],
   [/\b(l'or|or|gold|once)\b/, 'L’or se négocie presque jour et nuit en semaine, en dollars l’once. Beaucoup s’y tournent quand ils ont peur pour le reste, mais il baisse aussi. La leçon « L’or pour les débutants » lui est consacrée, de A à Z.', [L(5)]],
   [/telephone|mobile|iphone|android|application|appli\b|app ?store|play ?store|telecharger|ordinateur|tablette|ipad|\bpc\b|\bmac\b/, 'Tout marche dans votre navigateur, sur téléphone comme sur ordinateur, sans rien télécharger. Vous pouvez ajouter le site à votre écran d’accueil : il s’ouvre alors comme une application.', []],
   [/donnees|cookie|vie privee|exporter|rgpd|supprimer|desinscri|annuler|resilier|(fermer|quitter).{0,10}(compte|site)/, 'Vos données ne sont jamais vendues, et il n’y a qu’un cookie, pour rester connecté. Vous pouvez tout télécharger, ou supprimer votre compte quand vous voulez.', []],
   [/qui (est|a|sont|etes).{0,30}(derriere|cree|fait|edit)|qui (fait|gere|edite|dirige|possede|s'occupe)|editeur|mentions legales|quelle societe/, 'L’éditeur est présenté dans les mentions légales, en bas de la page.', []],
-  [/(parler|ecrire|joindre|contacter).{0,24}(humain|quelqu'un|equipe|support|admin|personne|vous)|service client|\bcontact\b|vous (contacter|joindre|ecrire)|vous.{0,6}(contact|joign)/, 'Sur le site, une fois connecté : « Communauté », puis « Contacter l’équipe ». Votre message part directement. Cette maquette ne l’a pas. Pour une question sur le trading ou le site, essayez d’abord avec moi.', []],
+  [/(parler|ecrire|joindre|contacter).{0,24}(humain|quelqu'un|equipe|support|admin|personne|vous)|service client|\bcontact\b|vous (contacter|joindre|ecrire)|vous.{0,6}(contact|joign)/, 'Avec un compte, « Mon espace », puis « Écrire à l’équipe » : une vraie personne vous lira. ' + (seule ? 'Cette maquette ne l’a pas. ' : '') + 'Pour une question sur le trading ou le site, essayez d’abord avec moi.', []],
   [/(etes|es|est|parle).{0,18}(humain|vraie? personne|quelqu'un)/, 'Non, je ne suis pas une personne. Je réponds grâce à une intelligence artificielle, et il m’arrive de me tromper. Je ne prédis aucun prix, et c’est toujours vous qui décidez.', []],
-  [/une ia\b|\bia \?|intelligence artificielle|un robot|humain/, 'Oui. Sur le site, je réponds grâce à une intelligence artificielle, et il m’arrive de me tromper. Je ne prédis aucun prix, et c’est toujours vous qui décidez.', []],
+  [/une ia\b|\bia \?|intelligence artificielle|un robot|humain/, 'La plupart de mes réponses sont écrites d’avance. Pour les autres, une intelligence artificielle m’aide, et il m’arrive de me tromper. Je ne prédis aucun prix, et c’est toujours vous qui décidez.', []],
   [/es-tu|es tu|etes-vous|etes vous|sais-tu faire|savez-vous faire|qui es\b|^(t'es|tu es|c'est|vous etes) qui\b|qui (est|es) nord|c'est qui nord/, 'Je suis Nord, l’assistant du site. J’explique les mots du trading et le site, et je vous montre la leçon qui correspond. Je ne prédis aucun prix, et c’est toujours vous qui décidez.', [L1]],
   [/^(bonjour|salut|hello|coucou|bonsoir)\b/, 'Bonjour ! Dites-moi ce que vous voulez comprendre, je vous réponds simplement.', []],
   [/\bmerci\b/, 'Avec plaisir. Je reste là si un mot vous échappe.', []],
@@ -237,7 +253,7 @@ const VIDES = new Set('avec avoir bien cela cette comme comment dans deja dire e
 export function voisins(q, plus = []) {
   const M = [...new Set(lEssentiel(q).split(/[^a-z0-9]+/))].filter((m) => m.length > 2 && !VIDES.has(m)); if (!M.length) return [];
   const pres = (m, k) => (m === k || m === k + 's' || k === m + 's' ? 4 : m.length > 4 && k.length > 4 && m.slice(0, 5) === k.slice(0, 5) ? 2.5 : m.length > 4 && k.length > 4 && presque(m, k) ? 2 : m.length > 5 && k.length > 5 && m[0] === k[0] && ecart(m, k) < 3 ? 1.5 : 0);
-  return [...plus, ...MOTS.map((x) => [x[0], x[0], x[1]])].map(([nom, clefs, texte = '']) => { const K = lire(clefs).split(/[^a-z0-9]+/).filter((k) => k.length > 2 && !VIDES.has(k)), D = lire(texte).split(/[^a-z0-9]+/).filter((k) => k.length > 5); return [M.reduce((s, m) => s + Math.max(0, ...K.map((k) => pres(m, k)), D.some((k) => k === m || k === m + 's' || m === k + 's') ? 1 : 0), 0), nom]; }).filter((x) => x[0] >= 1).sort((a, b) => b[0] - a[0]).slice(0, 3).map((x) => x[1]);
+  return [...plus, ...MOTS.map((x) => [x[0], x[0], x[1]])].map(([nom, clefs, texte = '']) => { const K = lire(clefs).split(/[^a-z0-9]+/).filter((k) => k.length > 2 && !VIDES.has(k)), D = lire(texte).split(/[^a-z0-9]+/).filter((k) => k.length > 5); return [M.reduce((s, m) => s + Math.max(0, ...K.map((k) => pres(m, k)), D.some((k) => k === m || k === m + 's' || m === k + 's') ? 1 : 0), 0), nom]; }).filter((x) => x[0] >= 1.5).sort((a, b) => b[0] - a[0]).slice(0, 3).map((x) => x[1]);
 }
 const PROCHE = 'Je n’ai pas la réponse, et je préfère vous le dire. Voici ce que je connais de plus proche :';
 export function secours(q, plus, perdu = DEFAUT) { const v = voisins(q, plus); return v.length ? [PROCHE, [], v] : perdu; }
@@ -249,7 +265,9 @@ export const typo = (t) => t.replace(/\b0\d(?: \d{2}){4}\b/g, (n) => n.replace(/
 
 const typoIA = (t) => (/\b(vous|votre|est|une|pour|dans)\b/i.test(t) ? typo(t) : t); // une réponse en anglais garde sa ponctuation
 
-const DEDANS = [[' : trois minutes ici, sans compte.', ' : trois minutes.'], ['votre monde, un peu plus haut :', 'votre monde, en haut de l’accueil :'], ['dans le jeu, un peu plus haut', 'dans le jeu de la présentation'], ['le jeu un peu plus haut', 'le jeu de la présentation'], [', en bas de la page', ', au bas de la présentation'], ['Ici, sur cette page, je n’ai pas accès', 'Ici, dans la maquette, je n’ai pas accès']];
+const DEDANS = [[' : trois minutes ici, sans compte.', ' : trois minutes.'], ['votre monde, un peu plus haut :', 'votre monde, en haut de l’accueil :'], ['dans le jeu, un peu plus haut', 'dans le jeu de la présentation'], ['le jeu un peu plus haut', 'le jeu de la présentation'], [', en bas de la page', ', au bas de la présentation'], ['Ici, sur cette page, je n’ai pas accès à votre compte.', 'Je n’ai jamais accès à votre mot de passe.']];
+/** Chez soi, on n'est plus sur la présentation : « un peu plus haut » n'a plus de sens. */
+export const dedans = (t) => DEDANS.reduce((x, [a, b]) => x.replace(a, b), t);
 /** La réponse écrite à la main : [texte, liens]. Exportée pour les essais. */
 export function debanque(question, id) {
   if (id && PAR_CASE[id]) return PAR_CASE[id];
@@ -257,9 +275,9 @@ export function debanque(question, id) {
 }
 /** Vrai si Nord a une réponse écrite pour cette question, ailleurs que dans le lexique. */
 export const saitDeja = (question) => { const q = enClair(lire(question)); return !AU_LEXIQUE.test(lEssentiel(q)) && BANQUE.some(([r]) => r.test(q)); };
-export const enDanger = (question) => { const q = lire(question), clair = enClair(q), d = danger.find(([liste]) => liste.some((r) => r.test(q) || r.test(clair))); return d && d[1]; };
+export const enDanger = (question) => { const q = lire(question), clair = enClair(q), d = danger.find(([grave]) => grave(q) || grave(clair)); return d && d[1]; };
 
-export function creerNord({ fil, annonce, formulaire, champ, idees, mention, humeur, viser, commence, suivre, montrer = () => {}, contexte, chezVous = () => null, liensIci = (l) => l }) { // chezVous : ce que Nord sait du compte de la personne, dans l'espace
+export function creerNord({ fil, annonce, formulaire, champ, idees, mention, humeur, viser, commence, suivre, montrer = () => {}, contexte, chezVous = () => null, repondre = null, liensIci = (l) => l }) { // chezVous : ce que Nord sait du compte de la personne, dans l'espace. repondre(question, tours) : la réponse entière, { dit, liens, questions, apres(el) }, quand il y a plus que des phrases à montrer
   let sample = null, occupe = false, refus = false, numero = 0, attente = null, demarre = false;
   fil.tabIndex = -1; const tours = [], envoi = formulaire.querySelector('button'), DECIDE = 'C’est toujours vous qui décidez.';
   if (window.claude && window.claude.use) window.claude.use('sample').then((s) => { sample = s; if (s) mention.textContent = typo('Nord répond avec une IA : il peut se tromper. ' + DECIDE); }).catch(() => {});
@@ -270,7 +288,7 @@ export function creerNord({ fil, annonce, formulaire, champ, idees, mention, hum
   function suites(liens, questions = []) {
     if (!questions.length && !(liens && liens.length)) return;
     const d = document.createElement('div'); d.className = 'suites';
-    for (const [nom, lien] of liens.slice(0, 2).map(liensIci)) { const a = document.createElement('a'); a.href = lien; if (/^https:/.test(lien)) { a.target = '_blank'; a.rel = 'noopener'; } a.textContent = typo(nom); d.append(a); }
+    for (const [nom, lien] of (liens || []).slice(0, 3).map((x) => (typeof x[1] === 'function' ? x : liensIci(x)))) { if (typeof lien === 'function') { const b = document.createElement('button'); b.type = 'button'; b.className = 'geste'; b.textContent = typo(nom); b.addEventListener('click', () => lien(b)); d.append(b); continue; } const a = document.createElement('a'); a.href = lien; if (/^https:/.test(lien)) { a.target = '_blank'; a.rel = 'noopener'; } a.textContent = typo(nom); d.append(a); }
     for (const t of questions) { const b = document.createElement('button'); b.type = 'button'; b.textContent = typo(t); b.addEventListener('click', () => { if (occupe) return; d.remove(); (matchMedia('(hover:hover)').matches ? champ : fil).focus({ preventScroll: true }); demander(t); }); d.append(b); }
     fil.append(relier(d));
   }
@@ -283,7 +301,7 @@ export function creerNord({ fil, annonce, formulaire, champ, idees, mention, hum
 
   // L'IA, avec une limite de patience : si rien ne vient, une réponse écrite prend le relais.
   async function interroger(question, p, tour, su) {
-    const entree = [{ role: 'user', content: CONSIGNE + (contexte ? '\n\n' + contexte() : '') + '\n\nLe visiteur va te poser ses questions.' }, { role: 'assistant', content: 'Compris, je réponds comme Nord.' }, ...tours.slice(-6), { role: 'user', content: question + (su ? `\n\n(Ce que le site sait déjà, à dire avec tes mots, sans rien ajouter ni retirer de ses réserves : ${su})` : '') }];
+    const entree = [{ role: 'user', content: CONSIGNE + (contexte ? '\n\n' + contexte() : '') + '\n\nLe visiteur va te poser ses questions.' }, { role: 'assistant', content: 'Compris, je réponds comme Nord.' }, ...tours.slice(-6).map(({ role, content }) => ({ role, content })), { role: 'user', content: question + (su ? `\n\n(Ce que le site sait déjà, à dire avec tes mots, sans rien ajouter ni retirer de ses réserves : ${su})` : '') }];
     const arret = new AbortController(); let chrono, premier = false, fini = false;
     const rep = await new Promise((ok, non) => {
       const veille = (ms) => { clearTimeout(chrono); chrono = setTimeout(() => { arret.abort(); non({ code: 'trop_long' }); }, ms); };
@@ -300,17 +318,20 @@ export function creerNord({ fil, annonce, formulaire, champ, idees, mention, hum
     occupe = true; const ici = document.activeElement; if (idees.contains(ici)) (matchMedia('(hover:hover)').matches ? champ : fil).focus({ preventScroll: true }); envoi.setAttribute('aria-disabled', 'true'); formulaire.classList.add('occupe'); idees.classList.add('occupe'); champ.value = '';
     if (!demarre) { demarre = true; commence(); }
     const tour = ++numero, moi = ligne('moi', typo(question)), p = ligne('lui pense', 'Nord cherche…'); annonce.textContent = 'Nord cherche…'; bas(); suivre(moi); humeur('cherche');
-    const alerte = enDanger(question), sien = alerte ? null : chezVous(question); let dit = null, liens = [], questions = [];
+    const alerte = enDanger(question), sien = alerte || (repondre && !sample) ? null : chezVous(question); let dit = null, liens = [], questions = [], apres = null, part = true;
     if (alerte) { await pause(500); humeur('doux'); dit = alerte; await ecrire(p, typo(alerte)); }
     else {
       if (sample && !refus) {
         try { dit = await interroger(question, p, tour, sien && sien[0]); const q = enClair(lire(question)), b = BANQUE.find(([r]) => r.test(q)); liens = sien ? sien[1] : id && PAR_CASE[id] ? PAR_CASE[id][1] : b ? b[2] || [] : []; }
         catch (e) { if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled'].includes(e && e.code)) { refus = true; mention.textContent = 'Nord explique. ' + DECIDE; } }
       }
-      if (dit === null) { await pause(650); humeur('parle'); const rep = sien || debanque(question, id); [dit, liens, questions = []] = rep; if (contexte) for (const [a, b] of DEDANS) dit = dit.replace(a, b); await ecrire(p, typo(dit)); }
+      if (dit === null && repondre && !sample) {
+        const [rep] = await Promise.all([repondre(question, tours.filter((t) => t.part).map((t) => ({ role: t.role === 'user' ? 'moi' : 'nord', texte: t.content }))).catch(() => ({ dit: 'Quelque chose a coincé de mon côté. Réessayez dans un instant.', liens: [] })), pause(420)]);
+        ({ dit, liens = [], questions = [], apres = null, part = true } = rep); humeur(rep.humeur || 'parle'); await ecrire(p, typo(dit));
+      } else if (dit === null) { await pause(650); humeur('parle'); const rep = sien || debanque(question, id); [dit, liens, questions = []] = rep; if (contexte) dit = dedans(dit); await ecrire(p, typo(dit)); }
     }
-    tours.push({ role: 'user', content: question }, { role: 'assistant', content: dit });
-    annonce.textContent = 'Nord : ' + p.textContent; suites(liens, questions); bas(); montrer(moi); viser(p); if (!alerte) humeur('calme');
+    part &&= !alerte; tours.push({ role: 'user', content: question, part }, { role: 'assistant', content: dit, part }); // ce qui touche à la détresse ne quitte pas la page
+    annonce.textContent = 'Nord : ' + p.textContent; if (apres) { const d = document.createElement('div'); d.className = 'n-apres'; fil.append(d); apres(d, p); } suites(liens, questions); bas(); montrer(moi); viser(p); if (!alerte) humeur('calme');
     occupe = false; envoi.removeAttribute('aria-disabled'); formulaire.classList.remove('occupe'); idees.classList.remove('occupe');
     if (attente) { const [q, i] = attente; attente = null; demander(q, i); }
   }
