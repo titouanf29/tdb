@@ -20,7 +20,7 @@ const lues = new Map(), sansAn = (id) => VRAI_ICI(id) && !recue(id, 'j') && !rec
 export function mesures(id) {
   if (sansAn(id)) return null; const a = actif(id), S = suite(id, 'j'); let m = lues.get(id); if (m && m.S === S) return m;
   const n = S.n - 1, p = a.prix ?? S.c[n], il = (k) => (n >= k ? (p / S.c[n - k] - 1) * 100 : null), ecart = (k) => { const v = ind.moyenne(id, k, 'j')[n]; return v ? (p / v - 1) * 100 : null; }, de = Math.max(0, S.n - (a.monde === 'crypto' ? 365 : 252)), fini = S.clos ? n : n - 1, mv = ind.volume(id, 'j'), amp = ind.amplitude(id, 'j')[n];
-  m = { S, p5: il(5), p21: il(21), an: n - de > 200 ? (p / S.c[de] - 1) * 100 : null, rsi: ind.rsi(id, 'j')[n], atr: amp ? amp / p * 100 : null, m50: ecart(50), m200: ecart(200), vol: mv && S.v[fini] && mv[fini - 1] ? S.v[fini] / mv[fini - 1] : null, haut: Math.max(p, ...S.h.slice(de)), bas: Math.min(p, ...S.l.slice(de)) }; lues.set(id, m); return m;
+  m = { S, p5: il(5), p21: il(21), p63: il(63), an: n - de > 200 ? (p / S.c[de] - 1) * 100 : null, rsi: ind.rsi(id, 'j')[n], atr: amp ? amp / p * 100 : null, m20: ecart(20), m50: ecart(50), m200: ecart(200), vol: mv && S.v[fini] && mv[fini - 1] ? S.v[fini] / mv[fini - 1] : null, haut: Math.max(p, ...S.h.slice(de)), bas: Math.min(p, ...S.l.slice(de)) }; lues.set(id, m); return m;
 }
 
 /* ---------- les colonnes ---------- */
@@ -91,7 +91,8 @@ const chiffres = (x) => [x.pays_nom, x.precedent && `préc. ${esc(x.precedent)}`
 const lignesAgenda = (c, l) => l.slice(0, 8).map((x, i, t) => { const cle = `macro:${x.id}`, fixe = x.heure === 'journée', j = jourDit(x); return `${i && jourDit(t[i - 1]) === j ? '' : `<li class="jour"><h4>${esc(j)}</h4></li>`}<li><span class="quand">${fixe ? 'journée' : esc(heureDite(x))}</span><span class="quoi">${esc(x.titre)}<small>${chiffres(x)}</small></span>${fixe ? '' : `<button type="button" class="rappel" data-rappel="${cle}" aria-pressed="${(c.rappels || []).includes(cle)}" aria-label="Me prévenir, ${esc(x.titre)}">${icone('cloche')}</button>`}</li>`; }).join('');
 
 /* ---------- sa stratégie, en chiffres ---------- */
-const facteur = (r) => { let g = 0, p = 0; for (const e of r.essais) if (e.issue !== 'cours') { if (e.euros > 0) g += e.euros; else p -= e.euros; } return p ? g / p : null; };
+export const facteur = (r) => { let g = 0, p = 0; for (const e of r.essais) if (e.issue !== 'cours') { if (e.euros > 0) g += e.euros; else p -= e.euros; } return p ? g / p : null; };
+/** Huit chiffres, toujours : ils remplissent deux lignes de quatre, ou quatre lignes de deux. */
 export const statistiques = (r) => { const T = (r.fin / 10000 - 1) * 100, G = (r.finGarde / 10000 - 1) * 100, une = (t, v, k = '') => `<div><dt>${t}</dt><dd class="${k}">${v}</dd></div>`; return `<dl class="p-stats">${une('Résultat', pct(T, 1), teint(T))}${une('Achat conservé', pct(G, 1))}${une('Creux max', `−${nb(r.creux, 1)}\u202f%`)}${une('Essais', r.faits)}${une('Réussite', r.faits ? `${nb(r.gagnes / r.faits * 100, 0)}\u202f%` : RIEN)}${une('Facteur de profit', chiffre(facteur(r), (x) => nb(x, 2)))}${une('Espérance', r.faits ? `${r.moy < 0 ? '−' : '+'}${nb(Math.abs(r.moy), 2)} R` : RIEN)}${une('Frais payés', euros(r.couts, 0))}</dl>`; };
 
 /** Les blocs de l'accueil, version poste : ils remplacent ceux du même nom. */

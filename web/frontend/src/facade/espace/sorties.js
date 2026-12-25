@@ -8,6 +8,8 @@ import { pageDuSite } from '../adresses.js';
 import { brut } from './simple.js';
 
 /** « 3 647,50 » se lit 3647.5 ; null si le champ est vide ; NaN si ce n'est pas un prix. */
+/** Un montant : 1.000 y vaut mille, comme on l'écrit à la main. Un prix, lui, peut valoir 1.000. */
+export const lireMontantEcrit = (t) => lirePrixEcrit(/^\s*\d{1,3}(\.\d{3})+(,\d*)?\s*€?\s*$/.test(t) ? t.replace(/\./g, '') : t);
 export const lirePrixEcrit = (t) => { const s = t.replace(/[\s€$£¥]/g, '').replace(',', '.'); return s === '' ? null : /^(\d+\.?\d*|\.\d+)$/.test(s) && +s > 0 ? +s : NaN; };
 const ecrire = (a, v) => (v ? nb(v, a.dec) : '');
 

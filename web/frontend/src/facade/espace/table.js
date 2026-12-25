@@ -42,7 +42,7 @@ export function monterTable(r, o) {
     else if (!b) { const l = ev.target.closest('tbody tr[data-ligne]'); if (l) $('button', l).click(); } // toute la ligne se touche
   }, { signal: fil.signal });
   if (window.ResizeObserver) { vu = new ResizeObserver(large); vu.observe(r); }
-  noter(); if (o.plus && e.ouvert !== null) deplier(e.ouvert);
+  noter(); if (o.plus && e.ouvert !== null) deplier(e.ouvert); const ch = $('[data-tb-la][aria-pressed="true"]', z() || r); if (ch) ch.parentNode.scrollLeft = ch.offsetLeft - ch.parentNode.offsetLeft - 40; // la colonne choisie se voit, même en bout de rangée
   return {
     refaire, fermer() { clore(); vu?.disconnect(); fil.abort(); },
     relire(cles) { const t = z(); if (!t) return; for (const x of o.lignes) { const k = o.cle(x); if (!cles.has(k)) continue; const l = $(`tr[data-ligne="${CSS.escape(k)}"]`, t); if (l) o.colonnes.forEach((c, i) => { const h = i && typo(c.html(x)), td = l.children[i]; if (i && td._dit !== h) { td._dit = h; td.innerHTML = h; if (c.vif) { const v = c.vif(x); if (!calme.matches && !rien(v) && !rien(td._v) && v !== td._v) td.animate([{ backgroundColor: v > td._v ? 'rgba(11,107,71,.2)' : 'rgba(180,35,58,.2)' }, { backgroundColor: 'transparent' }], { duration: 1100, easing: 'ease-out' }); td._v = v; } } }); if (k === e.ouvert) suite?.relire?.(); } },

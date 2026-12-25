@@ -34,7 +34,7 @@ export async function lireTraits(ids, ms = 12e4) {
 
 /* ---------- les bougies ---------- */
 // la lettre du moteur, et ce qu'elle veut dire ici : période, découpage, durée de vie
-const SERIES = { j: ['10y', '1d', 18e5], a: ['1y', '1d', 18e5], f: ['5d', '5m', 9e4], w: ['1mo', '1h', 3e5], q: ['3mo', '15m', 12e4], m: ['1mo', '5m', 9e4] };
+const SERIES = { j: ['10y', '1d', 18e5], a: ['1y', '1d', 18e5], f: ['5d', '5m', 9e4], w: ['1mo', '1h', 3e5], q: ['3mo', '15m', 12e4], m: ['1mo', '5m', 9e4], u: ['3mo', '1h', 3e5] };
 const enVol = new Map(), age = new Map(), cle = (id, b) => b + id;
 function traduire(id, b, s) {
   const e = actif(id)?.echelle || 1, d = (l) => (e === 1 ? l : l.map((v) => v / e)); let { t, seances, jours, v } = s, o = d(s.o), h = d(s.h), l = d(s.l), c = d(s.c), pas = { '5m': 5, '15m': 15, '1h': 60 }[SERIES[b][1]];
