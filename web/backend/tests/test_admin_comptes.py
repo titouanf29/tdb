@@ -182,8 +182,13 @@ def test_chercher_et_trier_les_comptes():
     assert ids(f"search=gontran{n}") == [b] and ids(f"search=GONTRAN{n}") == [b]
     # « _ » est une lettre cherchée, pas un joker.
     assert {a, b} <= set(ids("search=zarbi_")) and ids("search=zarbi%25") == []
-    venus = [i for i in ids("search=zarbi_&tri=venue") if i in (a, b)]
-    assert venus == [a, b]
+    def venus():
+        return [i for i in ids("search=zarbi_&tri=venue") if i in (a, b)]
+    assert venus() == [a, b]
+    # La liste se range par ce qu'elle montre : une connexion plus récente que la dernière page vue compte aussi.
+    asyncio.run(execute_write("UPDATE web_users SET last_login = NULL WHERE id = ?", (a,)))
+    asyncio.run(execute_write("UPDATE web_users SET last_login = '2022-01-01T00:00:00+00:00' WHERE id = ?", (b,)))
+    assert venus() == [b, a]
 
 
 def test_une_position_fermee_de_force_ne_rend_l_argent_qu_une_fois():

@@ -511,7 +511,9 @@ async def get_all_users(
                           "AND (u.suspendu_jusqu_au IS NULL OR u.suspendu_jusqu_au > ?)")
         params.append(datetime.now(timezone.utc).isoformat())
     ou = f"WHERE {' AND '.join(conditions)}" if conditions else ""
-    vu = "COALESCE(u.last_active, u.last_login, u.created_at)"
+    # La plus récente des deux traces, comme `vu_le` : la liste se lit dans l'ordre de ce qu'elle affiche.
+    vu = ("CASE WHEN COALESCE(u.last_login, '') > COALESCE(u.last_active, '') THEN u.last_login "
+          "ELSE COALESCE(u.last_active, u.created_at) END")
     ordre = f"{vu} DESC, u.id DESC" if tri == "venue" else "u.created_at DESC, u.id DESC"
 
     users = await execute_query(f"""
