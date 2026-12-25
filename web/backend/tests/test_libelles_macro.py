@@ -87,7 +87,7 @@ def test_la_periode():
 
 
 def test_les_chiffres_a_la_francaise():
-    assert chiffre("-0.3%") == "−0,3\u202f%" and chiffre("201K") == "201\u202fk" and chiffre("-27.4B") == "−27,4\u202fMd"
+    assert chiffre("-0.3%") == "−0,3\u202f%" and chiffre("201K") == "201\u202f000" and chiffre("1.3K") == "1\u202f300" and chiffre("-12.5K") == "−12\u202f500" and chiffre("0K") == "0" and chiffre("-27.4B") == "−27,4\u202fMd"
     assert chiffre("1.35T") == "1,35\u202fbillion" and chiffre("-2.10T") == "−2,10\u202fbillions"
     assert chiffre("4.11|2.6") == "4,11\u202f%, demande 2,6 fois l'offre"
     assert chiffre("2-0-7") == "2-0-7" and chiffre("<0.50%") == "<0,50\u202f%" and chiffre("") is None

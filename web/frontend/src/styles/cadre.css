@@ -148,6 +148,15 @@ html[data-taille="130"] { font-size: 130%; }
 /* ── Les leçons ──────────────────────────────────────────────────────────── */
 /* Les étiquettes d'un graphique d'école : assez grandes pour se lire, droites. */
 .cap svg.ge text { font-size: 14px; font-style: normal; }
+/* La note d'un actif, en boussole (components/actif/Cadran) : l'aiguille part de la gauche et se pose. */
+.cadran { width: 220px; flex: none; }
+.cadran svg { display: block; width: 100%; height: auto; }
+.cadran-aiguille { transform-origin: 120px 116px; animation: cadran 1s cubic-bezier(.3, 1.35, .5, 1) .15s backwards; }
+@keyframes cadran { from { transform: rotate(-90deg) } }
+.anim-off .cadran-aiguille { animation: none; }
+@media (prefers-reduced-motion: reduce) { .cadran-aiguille { animation: none; } }
+.cadran-bouts { display: flex; justify-content: space-between; margin-top: 2px; font-weight: 600; color: var(--cap-ink-2); }
+
 /* Le sommaire : le chapitre à gauche, qui suit, ses leçons à droite. */
 .chapitre { display: grid; gap: 8px 56px; padding: 36px 0 28px; border-top: 1px solid var(--cap-line-strong); }
 .bande + .chapitre { border-top: 0; padding-top: 0; }

@@ -1,10 +1,15 @@
 """La démo de l'accueil : la vraie analyse, traduite, gardée, et jamais un écran vide."""
 
+import re
+import time
+
 import pandas as pd
+import pytest
 from fastapi.testclient import TestClient
 
 from main import app
 from api.routes import demo
+from api.services import tableau
 
 client = TestClient(app)
 
@@ -46,7 +51,8 @@ def test_route_et_cache(monkeypatch):
     demo._cache.pop("tesla", None)
     r1 = client.get("/api/demo/tesla").json()
     r2 = client.get("/api/demo/tesla").json()
-    assert r1["name"] == "Tesla" and r1["series"] == [1.0, 2.0, 3.0] and r1["analyse_a"]
+    # Le dernier point de la courbe est le prix affiché en haut de la page.
+    assert r1["name"] == "Tesla" and r1["series"] == [1.0, 2.0, 343.18] and r1["analyse_a"]
     assert r2 == r1 and appels == ["TSLA"]
     assert client.get("/api/demo/inconnu").status_code == 404
 
@@ -56,6 +62,49 @@ def test_la_liste_des_pages_publiques():
     ids = [a["id"] for a in r]
     assert ids[:5] == ["or", "apple", "bitcoin", "tesla", "sp500"] and all(a["demo"] for a in r[:5])
     assert {"lvmh", "cac40", "eur-usd"} <= set(ids) and len(ids) == len(set(ids))
+
+
+def test_la_liste_donne_le_prix_la_seance_et_la_tendance(monkeypatch):
+    monkeypatch.setattr(tableau, "_LIGNES", {
+        "NVDA": {"prix": 141.83, "jour": 0.72, "seance": 1798070400000, "lu": time.time(), "vif": False},
+        "EURUSD=X": {"prix": 1.07158, "jour": None, "seance": 1798156800000, "lu": time.time(), "vif": True},
+        "TSLA": {"prix": 400.0, "jour": 1.0, "seance": 1798070400000, "lu": time.time() - 7 * 86400, "vif": False}})
+    monkeypatch.setattr(demo, "_cache", {"nvidia": (time.time(), {"tendance": "baisse"})})
+    r = {a["id"]: a for a in client.get("/api/demo").json()}
+    assert r["nvidia"] == {"id": "nvidia", "nom": "Nvidia", "symbole": "NVDA", "categorie": "Actions américaines", "demo": False,
+                           "prix": "141,83 $", "jour": 0.72, "seance": "2026-12-24", "tendance": "baisse"}
+    assert r["eur-usd"]["prix"] == "1,0716" and r["eur-usd"]["jour"] is None and "tendance" not in r["eur-usd"]
+    # Jamais lu, ou lu il y a trop longtemps : le nom seul, plutôt qu'un prix d'une autre semaine.
+    assert "prix" not in r["apple"] and "prix" not in r["tesla"]
+    assert {"usa", "devises"} <= set(tableau._VUS)
+
+
+def test_chaque_actif_se_dit_dans_une_phrase():
+    for ident in demo.ACTIFS:
+        d = demo.traduire(ident, ANALYSE, [1.0, 2.0], ["2026-12-23", "2026-12-24"])
+        phrase = f"{d['dit']} est {d['presentation']}."
+        assert re.search(r" est (l'|le |la |un |une )", phrase), phrase
+        assert "(" not in d["dit"] and d["question"].startswith(("acheter ", "investir sur ")), ident
+        assert d["jours"] == ["2026-12-23", "2026-12-24"]
+    assert demo.traduire("or", ANALYSE, [1.0])["question"] == "acheter de l'or"
+    assert demo.traduire("nvidia", ANALYSE, [1.0])["dit"] == "Nvidia"
+
+
+@pytest.mark.parametrize("note,mot,raison", [
+    (80, "note haute", "l'historique"), (62, "penche vers la hausse", "l'historique"), (50, "moyenne", "pas assez net"),
+    (33, "penche vers la baisse", "penche vers la baisse"), (12, "note basse", "penche vers la baisse")])
+def test_la_note_et_le_plan_se_lisent_en_francais(note, mot, raison):
+    d = demo.traduire("apple", {**ANALYSE, "score": {"total": float(note)}}, [1.0])
+    assert mot in d["lecture"] and raison in d["reasons"][-1]
+    assert d["tendance"] == "hausse" and d["reasons"][0].endswith("à la hausse.")
+
+
+def test_les_analyses_que_personne_n_ouvre_sont_refaites(monkeypatch):
+    monkeypatch.setattr(demo, "_cache", {"apple": (time.time() - 4 * 3600, {}), "tesla": (time.time() - 60, {})})
+    monkeypatch.setattr(demo, "seance_ouverte", lambda s: True)
+    assert demo._a_refaire("apple") and demo._a_refaire("lvmh") and not demo._a_refaire("tesla")
+    monkeypatch.setattr(demo, "seance_ouverte", lambda s: False)
+    assert not demo._a_refaire("apple")
 
 
 def test_un_cours_de_change_garde_quatre_decimales():

@@ -304,16 +304,18 @@ def periode(titre: str, pays: str | None = None) -> str | None:
 
 
 def chiffre(v) -> str | None:
-    """« 54.1 » → « 54,1 », « 201K » → « 201 k » : le calendrier est publié à l'anglaise."""
+    """« 54.1 » → « 54,1 », « 201K » → « 201 000 » : le calendrier est publié à l'anglaise."""
     if not v:
         return None
     v = str(v).strip()
     if re.fullmatch(r"[\d.]+\|[\d.]+", v):      # une vente d'emprunts : le taux obtenu, puis la demande
         taux, demande = v.replace(".", ",").split("|")
         return f"{taux}\u202f%, demande {demande} fois l'offre"
+    if m := re.fullmatch(r"(-?)([\d.]+)K", v):      # le « k » des Anglais, pour des milliers, ne se lit pas en français
+        return ("−" if m[1] and float(m[2]) else "") + f"{round(float(m[2]) * 1000):,}".replace(",", "\u202f")
     v = re.sub(r"^-(?=\d)", "−", v).replace(".", ",")
     v = v.replace("%", "\u202f%")
-    for suffixe, fr in (("K", "\u202fk"), ("M", "\u202fM"), ("B", "\u202fMd"), ("T", "\u202fbillions")):
+    for suffixe, fr in (("M", "\u202fM"), ("B", "\u202fMd"), ("T", "\u202fbillions")):
         if v.endswith(suffixe):
             v = v[:-1] + (fr[:-1] if fr.endswith("s") and re.match(r"[−-]?[01]\b", v) else fr)
             break
@@ -370,6 +372,8 @@ def presenter(r: dict) -> dict:
         "source": r.get("source"),
         "note": r.get("note"),
         "statut": r.get("statut") or "a_venir",
+        # le moteur ne lit après coup que les annonces qui comptent (`suivi.a_resoudre`) : des autres, la fiche n'attend rien
+        "suivie": bool(fam) and r.get("importance") in ("High", "Medium"),
         "resume": res.get("resume"),
         "lecture": (res.get("lecture") or {}).get("sens"),
     }

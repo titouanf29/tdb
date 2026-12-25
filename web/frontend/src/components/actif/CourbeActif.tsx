@@ -35,6 +35,18 @@ export function buildPath(
   return { d, x, y };
 }
 
+/** Des prix ronds à écrire sur le côté, trois à six. */
+export function gradations(min: number, max: number): number[] {
+  const brut = (max - min) / 6 || 1, dix = 10 ** Math.floor(Math.log10(brut));
+  const pas = [1, 2, 2.5, 5, 10].map((k) => k * dix).find((p) => p >= brut) ?? brut, l: number[] = [];
+  for (let k = Math.ceil(min / pas); k * pas <= max; k++) l.push(k * pas);
+  return l;
+}
+
+const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+/** « 2026-12-24 » → « 24 déc. » */
+const jourCourt = (iso: string) => `${Number(iso.slice(8))}\u00a0${MOIS[Number(iso.slice(5, 7)) - 1]}`;
+
 const CSS_VISUEL = `@keyframes cap-direct{0%{transform:translate(-50%,-50%) scale(.6);opacity:.55}100%{transform:translate(-50%,-50%) scale(3.2);opacity:0}}
 .cap-direct-onde{animation:cap-direct 2.2s cubic-bezier(.2,.6,.3,1) infinite}
 .anim-off .cap-direct-onde{animation:none;opacity:0}
@@ -49,6 +61,8 @@ export function AnalysisVisual({
   prix,
   nom,
   decimales = 2,
+  jours = [],
+  direct = false,
 }: {
   series: VisualSeries;
   className?: string;
@@ -58,6 +72,10 @@ export function AnalysisVisual({
   prix?: string;
   nom?: string;
   decimales?: number;
+  /** La date de chaque point (AAAA-MM-JJ) : écrites sous la courbe et sous le curseur. */
+  jours?: string[];
+  /** Le marché cote en ce moment : le dernier point bat. */
+  direct?: boolean;
 }) {
   const boite = useRef<HTMLDivElement>(null);
   const [dessine, setDessine] = useState(false);
@@ -69,11 +87,12 @@ export function AnalysisVisual({
   // leaves the second instance depending on the first one's defs.
   const gradientId = `cap-fill-${useId().replace(/:/g, "")}`;
 
-  const { d, y, areaD, trendD } = useMemo(() => {
+  const { d, y, areaD, trendD, traits } = useMemo(() => {
     // Les niveaux comptent dans l'échelle : sur de vrais cours, un support
     // peut se trouver sous le plus bas des séances dessinées.
-    const { d, x, y } = buildPath(series.points, W, H, 10,
-      [series.support, series.resistance].filter((v) => Number.isFinite(v)));
+    const niveaux = [series.support, series.resistance].filter((v) => Number.isFinite(v)), tous = [...series.points, ...niveaux];
+    const { d, x, y } = buildPath(series.points, W, H, 10, niveaux);
+    const traits = gradations(Math.min(...tous), Math.max(...tous));
     const areaD = `${d} L ${W} ${H} L 0 ${H} Z`;
     // A straight regression through the series: the trend, stated once.
     const n = series.points.length;
@@ -87,7 +106,7 @@ export function AnalysisVisual({
     const slope = den === 0 ? 0 : num / den;
     const at = (i: number) => meanY + slope * (i - meanX);
     const trendD = `M ${x(0)} ${y(at(0))} L ${x(n - 1)} ${y(at(n - 1))}`;
-    return { d, y, areaD, trendD };
+    return { d, y, areaD, trendD, traits };
   }, [series]);
 
   const n = series.points.length;
@@ -96,8 +115,13 @@ export function AnalysisVisual({
   // L'unité du cours affiché (€, $, pts), reprise sous le curseur et sur les niveaux.
   // Ancrée au début, l'expression ne parcourt la chaîne qu'une fois.
   const unite = prix?.replace(/^[\d\s,.\-−]+/, "").trim();
-  const format = (v: number) =>
-    v.toLocaleString("fr-FR", { minimumFractionDigits: decimales, maximumFractionDigits: decimales }) + (unite ? `\u00a0${unite}` : "");
+  const nombre = (v: number, dec: number) => v.toLocaleString("fr-FR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  const format = (v: number) => nombre(v, v >= 10000 ? 0 : decimales) + (unite ? `\u00a0${unite}` : "");
+  // Les prix sur le côté : ronds, sans décimales inutiles. Le dernier cours a sa pastille, un prix rond trop proche lui laisse la place.
+  const rond = traits.length > 1 && traits[1] - traits[0] >= 1 ? 0 : decimales;
+  const ici = nombre(dernier, dernier >= 10000 ? 0 : decimales), cote = prix ? traits.map((v) => ({ v, t: nombre(v, rond) })) : [];
+  const large = Math.max(ici.length, ...cote.map((c) => c.t.length));
+  const dates = jours.length === n && prix ? [0, .25, .5, .75, 1].map((p) => ({ p, t: jourCourt(jours[Math.round(p * (n - 1))]) })) : [];
   const bouge = (e: React.PointerEvent) => {
     const r = boite.current?.getBoundingClientRect();
     if (!r || e.pointerType === "touch") return;
@@ -107,7 +131,8 @@ export function AnalysisVisual({
   const iSurvol = survol ?? n - 1;
 
   return (
-    <div ref={boite} className={`relative ${className ?? ""}`}
+    <div className={`relative text-[0.875rem] ${className ?? ""}`}>
+    <div ref={boite} className="absolute left-0 top-0" style={{ right: prix ? `calc(${large}ch + 26px)` : 0, bottom: dates.length ? 30 : 0 }}
       onPointerMove={prix ? bouge : undefined} onPointerLeave={() => setSurvol(null)}>
     <style dangerouslySetInnerHTML={{ __html: CSS_VISUEL }} />
     <svg
@@ -127,6 +152,8 @@ export function AnalysisVisual({
           <stop offset="100%" stopColor="var(--cap-ocean)" stopOpacity="0" />
         </linearGradient>
       </defs>
+
+      {cote.map((c) => <line key={c.v} x1="0" x2={W} y1={y(c.v)} y2={y(c.v)} stroke="var(--cap-line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
 
       {showLevels && (
         <>
@@ -227,19 +254,30 @@ export function AnalysisVisual({
           <span className="cap-num absolute -translate-y-[170%] whitespace-nowrap rounded-[12px] px-3 py-1.5 text-[1rem] font-semibold"
             style={{ top: pct(series.points[iSurvol]), left: iSurvol > n * 0.8 ? "auto" : 8, right: iSurvol > n * 0.8 ? 8 : "auto",
                      backgroundColor: "var(--cap-navy)", color: "var(--ivoire)" }}>
-            {format(series.points[iSurvol])}
+            {jours.length === n && <span className="font-normal">{jourCourt(jours[iSurvol])}{"\u2002"}</span>}{format(series.points[iSurvol])}
           </span>
         </div>
       )}
 
-      {/* Le dernier cours, qui bat doucement : la courbe est « en direct ». */}
+      {/* Le dernier cours. Il bat doucement quand le marché cote. */}
       {(dessine || reduce) && survol === null && (
         <span aria-hidden className="pointer-events-none absolute" style={{ left: "calc(100% - 6px)", top: pct(dernier) }}>
-          <span className="cap-direct-onde absolute left-0 top-0 h-2.5 w-2.5 rounded-full" style={{ backgroundColor: "var(--cap-ocean)" }} />
+          {direct && <span className="cap-direct-onde absolute left-0 top-0 h-2.5 w-2.5 rounded-full" style={{ backgroundColor: "var(--cap-ocean)" }} />}
           <span className="absolute left-0 top-0 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
             style={{ backgroundColor: "var(--cap-ocean)", boxShadow: "0 0 0 3px var(--cap-surface)" }} />
         </span>
       )}
+
+      {cote.map((c) => Math.abs(y(c.v) - y(dernier)) > H * .09 && (
+        <span key={c.v} aria-hidden className="absolute left-full -translate-y-1/2 whitespace-nowrap pl-[18px] tabular-nums" style={{ top: pct(c.v), color: "var(--cap-ink-2)" }}>{c.t}</span>
+      ))}
+      {prix && <span aria-hidden className="absolute left-full ml-[10px] -translate-y-1/2 whitespace-nowrap rounded-[10px] px-2 py-1 font-bold tabular-nums"
+        style={{ top: pct(dernier), backgroundColor: "var(--cap-navy)", color: "var(--ivoire)" }}>{ici}</span>}
+      {dates.map((q) => (
+        <span key={q.p} aria-hidden className={`absolute top-full whitespace-nowrap pt-2 ${q.p === .25 || q.p === .75 ? "hidden sm:block" : ""}`}
+          style={{ left: `${q.p * 100}%`, transform: `translateX(${-q.p * 100}%)`, color: "var(--cap-ink-2)" }}>{q.t}</span>
+      ))}
+    </div>
     </div>
   );
 }

@@ -5,8 +5,9 @@ import { AnalysisVisual } from "@/components/actif/CourbeActif";
 import { Bande, Button, Lien } from "@/components/design-system";
 import { soigner } from "@/lib/cours/liens";
 import { AppelActif } from "@/components/actif/AppelActif";
-import { analyseActif, dateAnalyse, listeActifs, pourcent, type AnalysePublique } from "@/lib/actifs-serveur";
-import { placesDe, retardAnnonce } from "@/lib/seances";
+import { Cadran } from "@/components/actif/Cadran";
+import { analyseActif, dateAnalyse, etatDuMarche, listeActifs, pourcent, seanceDite, teinteDe, type AnalysePublique } from "@/lib/actifs-serveur";
+import { estOuvert, placesDe, retardAnnonce } from "@/lib/seances";
 
 /*
  * « L'ANALYSE DU JOUR » D'UN ACTIF, PUBLIQUE ET RENDUE PAR LE SERVEUR.
@@ -22,17 +23,12 @@ const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://captentdb.fr";
 const TITRE = "text-[clamp(1.625rem,2.4vw,2.125rem)]";
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 
-// Ce que dit Nord aujourd'hui. La direction suit son plan (backend demo.py).
-const VERDICT: Record<string, string> = {
-  Haussier: "Les vérifications passent, à l’achat",
-  Baissier: "Les vérifications passent, à la vente",
-  Neutre: "Les vérifications ne passent pas toutes",
-};
-
 function description(a: AnalysePublique): string {
-  return `${a.name} aujourd’hui\u00a0: cours ${a.price} (${pourcent(a.change)}), score ${a.score} sur 100, `
-    + `${VERDICT[a.direction]}. Tendance, élan, volumes, support et résistance, expliqués simplement.`;
+  return `${a.name} aujourd’hui\u00a0: ${a.price} (${pourcent(a.change)}), une note de ${a.score} sur 100. `
+    + "Tendance, élan, volumes, support et résistance, expliqués simplement.";
 }
+
+const majuscule = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -95,7 +91,7 @@ export default async function Page({ params }: Props) {
   }
 
   const nonce = (await headers()).get("x-nonce") ?? undefined;
-  const quand = dateAnalyse(a.analyse_a);
+  const quand = dateAnalyse(a.analyse_a), dit = soigner(a.dit), ouvert = estOuvert(placesDe(a.ticker));
   const retard = retardAnnonce(a.ticker);
   const autres = liste.filter((x) => x.id !== slug);
   const memes = autres.filter((x) => x.categorie === a.categorie).slice(0, 6);
@@ -106,7 +102,8 @@ export default async function Page({ params }: Props) {
   const suffixe = unite ? ` ${unite}` : "";
   const prixNombre = (v: number | null) => {
     if (v == null) return "n.d.";
-    return v.toLocaleString("fr-FR", { minimumFractionDigits: decimales, maximumFractionDigits: decimales }) + suffixe;
+    const d = v >= 10000 ? 0 : decimales;
+    return v.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }) + suffixe;
   };
   const rsiLecture = lectureRsi(a.rsi);
   const dernier = a.series[a.series.length - 1];
@@ -146,13 +143,15 @@ export default async function Page({ params }: Props) {
       >
         <p className="mt-5 flex flex-wrap items-baseline gap-x-4">
           <span className="cap-num text-[clamp(2.25rem,5vw,3.25rem)]">{a.price}</span>
-          <span className="text-[1.125rem] font-semibold"><span className="tabular-nums">{pourcent(a.change)}</span> sur la séance</span>
+          <span className="text-[1.125rem] font-semibold"><span className="tabular-nums">{pourcent(a.change)}</span> {seanceDite(a.jours.at(-1), a.ticker)}</span>
         </p>
+        <p className="mt-2 text-[1.0625rem]">{etatDuMarche(a.ticker, quand.split(", ")[1])}</p>
       </Bande>
 
       <figure className="rounded-[26px] bg-[color:var(--craie)] p-4 sm:p-7">
-        <div className="h-[230px] w-full sm:h-[330px]">
-          <AnalysisVisual nom={a.name} prix={a.price} decimales={decimales} series={{ points: a.series, support: a.support, resistance: a.resistance }} className="h-full w-full" />
+        <div className="h-[250px] w-full sm:h-[360px]">
+          <AnalysisVisual nom={a.name} prix={a.price} decimales={decimales} jours={a.jours} direct={ouvert}
+            series={{ points: a.series, support: a.support, resistance: a.resistance }} className="h-full w-full" />
         </div>
         <figcaption className="mt-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
           <span style={{ color: "var(--cap-ink-2)" }}>Les {a.series.length} dernières séances, et leur tendance.</span>
@@ -167,10 +166,13 @@ export default async function Page({ params }: Props) {
       <div className="mt-14 grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <section aria-labelledby="lecture">
           <h2 id="lecture" className={TITRE}>Ce que lit le moteur</h2>
-          <p className="mt-4 text-[1.125rem] leading-relaxed">
-            {a.name}, {soigner(a.presentation)}. Le moteur de CaptenTDB lui donne aujourd’hui un score
-            de <strong className="tabular-nums">{a.score} sur 100</strong>, et <strong>{VERDICT[a.direction]}</strong>.
-          </p>
+          <p className="mt-4 text-[1.125rem] leading-relaxed">{majuscule(dit)} est {soigner(a.presentation)}.</p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
+            <Cadran note={a.score} />
+            <p className="min-w-[15rem] flex-1 text-[1.125rem] leading-relaxed">
+              Le moteur de CaptenTDB lui donne <strong className="whitespace-nowrap tabular-nums">{a.score} sur 100</strong> aujourd’hui, {soigner(a.lecture)}.
+            </p>
+          </div>
           <ul className="mt-5 list-disc space-y-2.5 pl-5 text-[1.125rem] leading-normal marker:text-[color:var(--corail)]">
             {a.reasons.map((r) => <li key={r}>{soigner(r)}</li>)}
           </ul>
@@ -181,7 +183,7 @@ export default async function Page({ params }: Props) {
               return (
                 <div key={k}>
                   <dt>{nom}</dt>
-                  <dd className="cap-num text-[1.25rem] font-extrabold tracking-[-.02em]" style={{ fontFamily: "var(--cap-font-display)", color: v == null ? undefined : v >= 0 ? "var(--cap-up)" : "var(--cap-down)" }}>{pourcent(v)}</dd>
+                  <dd className="cap-num text-[1.25rem] font-extrabold tracking-[-.02em]" style={{ fontFamily: "var(--cap-font-display)", color: teinteDe(v) }}>{pourcent(v)}</dd>
                 </div>
               );
             })}
@@ -199,29 +201,29 @@ export default async function Page({ params }: Props) {
               lecon={{ n: 33, titre: "Comprendre supports et résistances" }} />
             <Chiffre titre="Résistance" valeur={prixNombre(a.resistance)} detail="Le niveau où le prix a récemment cessé de monter." />
             <Chiffre titre="Tendance hebdomadaire" valeur={a.tendance_hebdo} detail="La même lecture, sur des bougies d’une semaine." />
-            <Chiffre titre="Agitation du marché" valeur={a.risk} detail="La volatilité du jour comparée à celle de l’actif sur un an." />
+            <Chiffre titre="Agitation du marché" valeur={a.risk} detail="Ses mouvements du jour, comparés à ceux de l’année." />
           </dl>
         </section>
       </div>
 
-      <AppelActif symbole={a.ticker} nom={a.name} />
+      <AppelActif symbole={a.ticker} nom={a.name} dit={dit} />
 
       <div className="mt-16 grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <section aria-labelledby="questions">
           <h2 id="questions" className={TITRE}>Questions fréquentes</h2>
           <dl className="cap-qr mt-4">
             <div className="cap-qr-item">
-              <dt>Faut-il acheter {a.name} aujourd’hui&nbsp;?</dt>
+              <dt>Faut-il {soigner(a.question)} aujourd’hui&nbsp;?</dt>
               <dd>
                 CaptenTDB ne dit à personne quoi acheter ou vendre&nbsp;: cette page décrit ce que lit un moteur d’analyse
-                technique, sans tenir compte de votre situation. Aujourd’hui, {VERDICT[a.direction]}.
+                technique, sans tenir compte de votre situation. Aujourd’hui, il lit {soigner(a.lecture)}.
                 Pour vous faire votre avis sans rien risquer, entraînez-vous avec de l’argent fictif.
               </dd>
             </div>
             <div className="cap-qr-item">
               <dt>Comment cette analyse est-elle faite&nbsp;?</dt>
               <dd>
-                Le moteur lit les séances passées de {a.name}&nbsp;: la tendance (la position du cours face à ses moyennes),
+                Le moteur lit les séances passées&nbsp;: la tendance (la position du cours face à ses moyennes),
                 l’élan (la vitesse du mouvement), les volumes et l’agitation du marché, et en tire un score sur 100.
                 Un plan n’est montré que si la note est nette et que le plan tient&nbsp;: un stop raisonnable, un
                 objectif qui vaut le risque, une tendance de fond qui ne s’y oppose pas.
@@ -235,9 +237,9 @@ export default async function Page({ params }: Props) {
               </dd>
             </div>
             <div className="cap-qr-item">
-              <dt>Puis-je m’entraîner sur {a.name} sans risquer d’argent&nbsp;?</dt>
+              <dt>Puis-je m’entraîner sur {dit} sans risquer d’argent&nbsp;?</dt>
               <dd>
-                Oui&nbsp;: avec un compte gratuit, vous recevez 10&nbsp;000&nbsp;€ fictifs, vous ouvrez des positions sur {a.name} aux vrais
+                Oui&nbsp;: avec un compte gratuit, vous recevez 10&nbsp;000&nbsp;€ fictifs, vous achetez et vendez aux vrais
                 cours, et Nord vous explique chaque décision, y compris quand il vaut mieux attendre.
               </dd>
             </div>

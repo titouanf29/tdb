@@ -51,17 +51,24 @@ export function chandelles(hote, o) {
     cancelAnimationFrame(course); if (calme.matches || !duree || !W) { va = false; V = { ...V, ...v }; mue = null; voile = 1; dessiner(); return; } va = true; const de = { ...V }, t0 = performance.now(), l0 = de.a - de.de, l1 = v.a - v.de;
     (function suite(t) { const k = borne((t - t0) / duree), e = k < 1 ? (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2) : 1; for (const c in v) V[c] = de[c] + (v[c] - de[c]) * e; if (l1 / l0 > 1.6 || l0 / l1 > 1.6) { const l = l0 * Math.pow(l1 / l0, e); V.de = V.a - l; } if (mue) mue.e = e; if (k >= 1) { va = false; mue = null; } dessiner(); if (k < 1) course = requestAnimationFrame(suite); })(t0);
   }
-  // une étiquette libre se pose le long de sa ligne, là où le prix ne passe pas. Calculée sur la vue d'arrivée : elle ne sautille pas en route
+  // une étiquette libre se pose le long de sa ligne, là où ne passent ni le prix, ni une autre étiquette. Calculée sur la vue d'arrivée : elle ne sautille pas en route
   let ampleur = 1; const jauger = () => { ampleur = 1 + .45 * (parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 - 1); }; // les lettres du graphique, plus grandes si on l'a demandé
   let lieux = new Map(); const lieuDe = (l) => {
-    const clef = [l.v, l.nom, T.de, T.a, W, H, T.trait, ampleur].join(); if (lieux.has(clef)) return lieux.get(clef); if (lieux.size > 40) lieux = new Map();
+    // celles que l'on ne tire pas se placent d'abord : elles restent où elles sont quand un stop bouge à côté
+    const libres = T.lignes.filter((x) => x.libre && x.nom && x.classe !== 'cachee').sort((a, b) => !a.doux - !b.doux), qui = (x) => x.nom + x.v, clef = [T.de, T.a, W, H, T.trait, ampleur, ...libres.map(qui)].join();
+    if (!lieux.has(clef)) { if (lieux.size > 40) lieux = new Map(); const pris = [], tous = new Map(); for (const x of libres) { const o = chercher(x, libres, pris); pris.push(o); tous.set(qui(x), o); } lieux.set(clef, tous); }
+    return lieux.get(clef).get(qui(l)) || chercher(l, libres, []);
+  };
+  const chercher = (l, libres, pris) => {
     const c = cible(), S = T.S, L = W - c.x * MD, w = l.nom.length * 8.2 * ampleur + 10, u = (c.ma - c.mi) / Math.max(1, H - c.x * FOND - c.s * (hautSous() + 12) - 26 - c.g - c.v * 26 - c.f), n = c.a - c.de - c.u, i = (x) => c.de + x / L * n; let mieux = null;
     for (const sous of [false, true]) for (let k = 0; k < 9; k++) {
       const x = c.x ? 2 + k * (L - w - 4) / 8 : L - w - 16 - k * (L - w - 18) / 8, bas = l.v + (sous ? -24 : 3) * u, haut = l.v + (sous ? -3 : 24) * u; let p = k * .35 + (sous ? .2 : 0);
       for (let j = Math.max(0, Math.floor(i(x - 4))); j <= Math.min(N() - 1, Math.ceil(i(x + w + 4))); j++) if ((T.trait ? Math.max(S.c[j], S.c[Math.max(0, j - 1)]) : S.h[j]) > bas && (T.trait ? Math.min(S.c[j], S.c[Math.max(0, j - 1)]) : S.l[j]) < haut) p += 60 / n;
-      if (haut > c.ma + 8 * u || bas < c.mi - 12 * u) p += 3; if (!mieux || p < mieux.p) mieux = { p, x: x / L, sous };
+      if (haut > c.ma + 8 * u || bas < c.mi - 12 * u) p += 3;
+      for (const o of pris) if (o.g < x + w + 6 && o.d > x - 6 && o.bas < haut && o.haut > bas) p += 40; for (const o of libres) if (o !== l && o.v > bas && o.v < haut) p += .8;
+      if (!mieux || p < mieux.p) mieux = { p, x: x / L, sous, g: x, d: x + w, bas, haut };
     }
-    lieux.set(clef, mieux); return mieux;
+    return mieux;
   };
   // Dans les leçons, un nom cherche une place libre le long de sa ligne : ni sur une bougie, ni sur un autre nom, ni sous la poignée. Il garde la sienne tant qu'elle n'est pas nettement moins bonne.
   const places = new WeakMap(), placeLibre = (l, y, L, HP, pris) => {

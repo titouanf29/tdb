@@ -313,6 +313,21 @@ def _bonnes(actifs: list[dict]) -> dict[str, dict]:
             if a["symbol"] in _LIGNES and _LIGNES[a["symbol"]]["lu"] > limite}
 
 
+def quelques(symbols: list[str]) -> dict[str, dict]:
+    """Les lignes de ces actifs, telles qu'elles sont en mémoire, sans attente ni appel. Leurs marchés comptent comme regardés."""
+    from ..routes.market import fiche_catalogue
+    actifs, maintenant = [fiche_catalogue(s) for s in symbols], time.time()
+    for a in actifs:
+        _VUS[a["monde"]] = maintenant
+    return _bonnes(actifs)
+
+
+async def preparer(symbols: list[str]) -> None:
+    """Au démarrage : ces actifs passent avant les autres, s'ils n'ont pas été repris du disque."""
+    if manque := [s for s in symbols if s not in _LIGNES]:
+        await lire(manque)
+
+
 def tableau(monde: str) -> bytes:
     """Les lignes d'un marché (« tous » : de tous), en JSON déjà écrit."""
     maintenant = time.time()

@@ -72,16 +72,21 @@ function dans(quand: string): string {
   return `dans ${j} jour${j > 1 ? "s" : ""}`;
 }
 
+/** Ce que la fiche dit d'une annonce sans lecture : elle vient, elle sort à l'instant, ou il n'y en aura pas. */
+function resultatAttendu(f: FicheMacro): string {
+  const avenir = dans(f.quand), affichera = `${f.officiel ? "la décision lue dans le communiqué officiel, " : ""}la réaction des marchés, et l’effet sur chacun des actifs ci-dessous`;
+  if (avenir) return `L’annonce est ${avenir}. ${f.suivie ? `Quelques minutes après sa publication, cette page affichera ${affichera}.` : "C’est une annonce secondaire\u00a0: nous n’en suivons pas le résultat."}`;
+  const recente = Date.now() - new Date(f.quand).getTime() < 12 * 3_600_000;
+  return f.suivie && recente ? `L’annonce vient de sortir. Dans quelques minutes, cette page affichera ${affichera}.` : "L’annonce est passée. Nous n’avons pas son résultat.";
+}
+
 function Statut({ a }: { a: AnnonceMacro }) {
   if (a.statut === "publie") return <Pastille ton="info">Publié</Pastille>;
   if (a.statut === "en_cours") return <Pastille ton="fort">En cours de lecture</Pastille>;
   const d = dans(a.quand);
   if (d) return <Pastille>{d}</Pastille>;
-  // Passée depuis plus de douze heures sans lecture : un discours, ou une
-  // annonce que le moteur n'a pas pu lire. « En attente » serait faux.
-  return Date.now() - new Date(a.quand).getTime() > 12 * 3_600_000
-    ? null
-    : <Pastille>En attente du résultat</Pastille>;
+  // Un discours, une annonce secondaire, ou douze heures sans lecture : « en attente » serait faux.
+  return a.suivie && Date.now() - new Date(a.quand).getTime() < 12 * 3_600_000 ? <Pastille>En attente du résultat</Pastille> : null;
 }
 
 /** « mercredi 28 octobre » → « Mercredi 28 octobre » : la majuscule au seul premier mot. */
@@ -272,7 +277,7 @@ function Fiche({ id }: { id: number }) {
         {f.note && <Text size="small" className="mt-2">{f.note}</Text>}
         {f.restrictive && (
           <Text size="small" className="mt-2">
-            On parle de surprise <b>ferme</b> quand&nbsp;: {f.restrictive}. L’inverse est une surprise <b>souple</b>.
+            Surprise <b>ferme</b>&nbsp;: {soigner(f.restrictive)}. L’inverse est une surprise <b>souple</b>.
           </Text>
         )}
         {(f.prevision || f.precedent) && (
@@ -352,14 +357,7 @@ function Fiche({ id }: { id: number }) {
         </Panel>
       ) : (
         <Panel title="Le résultat">
-          <Text size="small">
-            {f.statut === "a_venir" && dans(f.quand)
-              ? `L’annonce est ${dans(f.quand)}. `
-              : "L’annonce est passée\u00a0; sa lecture n’est pas encore disponible. "}
-            Quelques minutes après sa publication, cette page affichera la décision
-            {f.officiel ? " lue dans le communiqué officiel" : ""}, la réaction mesurée des marchés, et
-            l’effet sur chacun des actifs ci-dessous.
-          </Text>
+          <Text size="small">{resultatAttendu(f)}</Text>
         </Panel>
       )}
 

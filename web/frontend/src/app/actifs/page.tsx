@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Bande, Lien } from "@/components/design-system";
-import { listeActifs } from "@/lib/actifs-serveur";
+import { etatDeLaRubrique, listeActifs, pourcent, teinteDe } from "@/lib/actifs-serveur";
 
 export const metadata: Metadata = {
   title: "Analyses du jour\u00a0: actions, crypto, indices, matières premières",
-  description: "L’analyse du jour d’une trentaine d’actifs (LVMH, Apple, Bitcoin, CAC 40, or…), mise à jour toutes les dix minutes et expliquée simplement. Gratuit, sans compte.",
+  description: "Le prix, la tendance et l’analyse du jour d’une trentaine d’actifs (LVMH, Apple, Bitcoin, CAC 40, or…), expliqués simplement. Gratuit, sans compte.",
   alternates: { canonical: "/actifs" },
 };
 
@@ -12,6 +12,8 @@ export const metadata: Metadata = {
 // compilation, elle serait vide si le serveur d'analyse n'était pas joignable
 // à ce moment-là.
 export const dynamic = "force-dynamic";
+
+const TENDANCE = { hausse: "Tendance à la hausse", baisse: "Tendance à la baisse", neutre: "Sans tendance nette" };
 
 // L'ordre des rubriques sur la page.
 const ORDRE = ["Actions françaises", "Actions américaines", "Indices", "Cryptomonnaies", "Matières premières", "Devises"];
@@ -24,7 +26,7 @@ export default async function Page() {
     <article>
       <Bande
         titre="Les analyses du jour"
-        sous="Ce que notre moteur lit sur les vrais cours&nbsp;: tendance, élan, volumes, support et résistance, expliqués simplement. Mis à jour toutes les dix minutes."
+        sous="Une trentaine d’actifs parmi les plus suivis&nbsp;: leur prix, leur tendance, et une analyse expliquée simplement. Touchez un nom pour l’ouvrir."
         nord="pointe"
       />
 
@@ -32,13 +34,24 @@ export default async function Page() {
         <p className="text-[1.125rem]">La liste ne répond pas pour le moment. Revenez dans quelques minutes.</p>
       ) : rubriques.map((r, i) => (
         <section key={r.c} className="chapitre" aria-labelledby={`r-${i}`}>
-          <h2 id={`r-${i}`} className="chapitre-tete">{r.c}</h2>
+          <div className="chapitre-tete">
+            <h2 id={`r-${i}`}>{r.c}</h2>
+            <p className="mt-2 max-w-[17rem]" style={{ color: "var(--cap-ink-2)" }}>{etatDeLaRubrique(r.actifs)}</p>
+          </div>
           <ul className="grid min-w-0 gap-x-10 sm:grid-cols-2 lg:-mt-2">
             {r.actifs.map((a) => (
               <li key={a.id} className="border-b" style={{ borderColor: "var(--cap-line)" }}>
-                <Lien href={`/actif/${a.id}`} className="cap-ligne -mx-3 flex min-h-[54px] items-center justify-between gap-3 rounded-[14px] px-3">
-                  <span className="cap-encart-titre">{a.nom}</span>
-                  <span style={{ color: "var(--cap-ink-3)" }}>{a.symbole}</span>
+                <Lien href={`/actif/${a.id}`} className="cap-ligne -mx-3 flex min-h-[68px] items-center justify-between gap-4 rounded-[14px] px-3 py-2">
+                  <span className="min-w-0">
+                    <span className="cap-encart-titre block">{a.nom}</span>
+                    {a.tendance && <span className="block" style={{ color: "var(--cap-ink-2)" }}>{TENDANCE[a.tendance]}</span>}
+                  </span>
+                  {a.prix && (
+                    <span className="shrink-0 text-right tabular-nums">
+                      <span className="block font-semibold">{a.prix}</span>
+                      {a.jour != null && <span className="block font-semibold" style={{ color: teinteDe(a.jour) }}>{pourcent(a.jour)}</span>}
+                    </span>
+                  )}
                 </Lien>
               </li>
             ))}

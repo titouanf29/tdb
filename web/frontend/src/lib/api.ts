@@ -3801,6 +3801,8 @@ export interface AnnonceMacro {
   source: string | null;
   note: string | null;
   statut: "a_venir" | "en_cours" | "publie";
+  /** Le moteur lira-t-il son résultat ? Seulement les annonces qui comptent. */
+  suivie: boolean;
   resume: string | null;
   lecture: number | null;
   vos_actifs?: {

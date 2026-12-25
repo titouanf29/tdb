@@ -37,7 +37,7 @@ from ..notifications import notifier
 from . import calendrier
 from ._texte import nombre, pb, pct
 from .familles import FAMILLES
-from .libelles import presenter
+from .libelles import chiffre, presenter
 
 logger = logging.getLogger(__name__)
 UA = calendrier.UA
@@ -307,7 +307,7 @@ def _consensus(prevision: str | None, decision: dict | None) -> str | None:
     attendu = float(m[1])
     if abs(attendu - decision["niveau_haut"]) < 0.01:
         return "conforme au consensus"
-    return f"alors que le consensus attendait {prevision.replace('.', ',')}"
+    return f"alors que le consensus attendait {chiffre(prevision)}"
 
 
 def resume(ev: dict, officiel: dict | None, lecture: dict, articles: list[dict]) -> str:
@@ -328,9 +328,8 @@ def resume(ev: dict, officiel: dict | None, lecture: dict, articles: list[dict])
             tete += f" Vote : {dec['vote']}{' (unanime)' if dec.get('unanime') else ''}."
         phrases.append(tete)
     elif FAMILLES.get(ev.get("famille") or "", {}).get("type") == "statistique":
-        prev = f" Consensus : {ev['prevision'].replace('.', ',')}" if ev.get("prevision") else ""
-        prec = f", précédent : {ev['precedent'].replace('.', ',')}" if ev.get("precedent") else ""
-        phrases.append(f"Chiffre publié.{prev}{prec}{'.' if prev or prec else ''}")
+        chiffres = ", ".join(f"{nom} : {chiffre(ev[cle])}" for cle, nom in (("prevision", "attendu"), ("precedent", "précédent")) if ev.get(cle))
+        phrases.append("Le chiffre est sorti." + (f" {chiffres[0].upper()}{chiffres[1:]}." if chiffres else ""))
     phrases.append(lecture["phrase"])
     if articles and not dec:
         phrases.append(f"Dans la presse : « {articles[0]['titre']} » ({articles[0]['source']}).")

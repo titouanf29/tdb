@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, Loader2, RefreshCw, X } from "lucide-react";
 import { adminAPI, type AdminAIHealth, type AdminAuditEntry, type AdminDataHealth } from "@/lib/api";
-import { Button, Panel, Text } from "@/components/design-system";
+import { Button, Modal, Panel, Text } from "@/components/design-system";
 import { typo } from "@/lib/typo";
 import { EmailPanel } from "./EmailPanel";
 import { OuverturePremium } from "./OuverturePremium";
@@ -20,8 +20,14 @@ import { OuverturePremium } from "./OuverturePremium";
  * rien : couper les inscriptions gêne les nouveaux venus, couper le site les
  * bloque tous. Les mettre dans une grille de réglages parmi vingt autres,
  * c'est en faire des cases à cocher — et une case à cocher se clique par
- * mégarde.
+ * mégarde. Fermer, l'un comme l'autre, demande donc confirmation ; rouvrir, non.
  */
+
+const FERMER = {
+  maintenance_mode: { question: "Fermer le site ?", suite: "Plus personne ne pourra entrer, sauf les administrateurs. Chacun lira que le site est en maintenance.", oui: "Fermer le site", valeur: "true" },
+  registration_enabled: { question: "Fermer les inscriptions ?", suite: "Plus aucun compte ne pourra être créé. Les comptes existants continuent comme avant.", oui: "Fermer les inscriptions", valeur: "false" },
+} as const;
+type Fermeture = keyof typeof FERMER;
 
 function Interrupteur({
   titre,
@@ -84,6 +90,7 @@ export function Operations({
   onReglage: (cle: string, valeur: string) => Promise<void>;
 }) {
   const [occupe, setOccupe] = useState<string | null>(null);
+  const [aFermer, setAFermer] = useState<Fermeture | null>(null);
   const [ia, setIa] = useState<AdminAIHealth | null>(null);
   const [sonde, setSonde] = useState(false);
   const [audit, setAudit] = useState<AdminAuditEntry[]>([]);
@@ -102,11 +109,14 @@ export function Operations({
     adminAPI.getAuditLog(1, 40).then((d) => setAudit(d.logs || [])).catch(() => setAudit([]));
   }, [sonder]);
 
-  const basculer = async (cle: string) => {
+  const regler = async (cle: Fermeture, valeur: string) => {
     setOccupe(cle);
-    try { await onReglage(cle, reglages[cle] === "true" ? "false" : "true"); }
-    finally { setOccupe(null); }
+    try { await onReglage(cle, valeur); }
+    finally { setOccupe(null); setAFermer(null); }
   };
+  // Un réglage jamais touché n'est pas en base : le site est ouvert, et les inscriptions aussi.
+  const ferme = (cle: Fermeture) => reglages[cle] === FERMER[cle].valeur;
+  const basculer = (cle: Fermeture) => (ferme(cle) ? regler(cle, FERMER[cle].valeur === "true" ? "false" : "true") : setAFermer(cle));
 
   return (
     <div className="space-y-6">
@@ -117,8 +127,8 @@ export function Operations({
         <div className="cap-lignes">
           <Interrupteur
             titre="Mode maintenance"
-            detail="Bloque le site pour tous sauf les administrateurs. À activer pendant un déploiement, et surtout à ne pas oublier ensuite, rien d’autre que cet écran ne le rappelle."
-            actif={reglages["maintenance_mode"] === "true"}
+            detail="Ferme le site à tous, sauf aux administrateurs, le temps d’une mise à jour. Tant que c’est activé, la page « Aujourd’hui » vous le rappelle."
+            actif={ferme("maintenance_mode")}
             dangereux
             occupe={occupe === "maintenance_mode"}
             onToggle={() => basculer("maintenance_mode")}
@@ -126,12 +136,26 @@ export function Operations({
           <Interrupteur
             titre="Inscriptions ouvertes"
             detail="Quand c’est désactivé, plus aucun compte ne peut être créé. Les comptes existants ne sont pas touchés."
-            actif={reglages["registration_enabled"] !== "false"}
+            actif={!ferme("registration_enabled")}
             occupe={occupe === "registration_enabled"}
             onToggle={() => basculer("registration_enabled")}
           />
         </div>
       </Panel>
+
+      <Modal open={!!aFermer} onClose={() => setAFermer(null)} title={aFermer ? FERMER[aFermer].question : ""}>
+        {aFermer && (
+          <>
+            <Text size="small" tone="ink">{FERMER[aFermer].suite}</Text>
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <Button size="md" onClick={() => regler(aFermer, FERMER[aFermer].valeur)} disabled={!!occupe}>
+                {occupe ? "Un instant…" : FERMER[aFermer].oui}
+              </Button>
+              <Button variant="quiet" size="md" onClick={() => setAFermer(null)} disabled={!!occupe}>Annuler</Button>
+            </div>
+          </>
+        )}
+      </Modal>
 
       {children}
 
