@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
-import { TERMES, type Terme } from "@/lib/glossary";
+import { TERMES, chercher, plat, type Terme } from "@/lib/glossary";
 import { typo } from "@/lib/typo";
 import { useUserLevel, type VocabularyMode } from "@/hooks/useUserLevel";
 import { Bande, Button, EmptyState, Panel, SegmentedControl, Text } from "@/components/design-system";
@@ -11,9 +11,9 @@ import { Bande, Button, EmptyState, Panel, SegmentedControl, Text } from "@/comp
 /**
  * Les mots du trading, dits à trois profondeurs. Le compte choisit la sienne ; on en change d'un geste.
  *
- * Simple : une phrase et un exemple, et les dix mots à connaître en premier. Le reste attend derrière un bouton :
- * soixante-dix mots d'un coup, c'est la meilleure façon de n'en lire aucun.
- * Détaillé : la phrase, puis comment le mot se calcule ou se lit.
+ * Simple : deux phrases et un exemple, et les dix mots à connaître en premier. Le reste attend derrière un bouton :
+ * plus de cent mots d'un coup, c'est la meilleure façon de n'en lire aucun.
+ * Détaillé : les deux phrases, puis comment le mot se calcule ou se lit.
  * Technique : la définition serrée, seule, pour qui trade déjà.
  *
  * On vient chercher un mot qu'on a déjà en tête : la recherche passe donc devant, et regarde aussi les autres noms
@@ -26,29 +26,22 @@ const NIVEAUX: { value: VocabularyMode; label: string }[] = [
   { value: "technical", label: "Technique" },
 ];
 
-/** Sans accent ni majuscule : « volatilite » trouve « Volatilité ». */
-const plat = (s: string) =>
-  s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/’/g, "'").toLowerCase();
-
-/** Les mots qui portent ce nom d'abord, puis ceux dont l'explication en parle. */
-function chercher(q: string): Terme[] {
-  const noms = TERMES.filter((t) => plat(`${t.nom} ${t.aussi ?? ""}`).includes(q));
-  const textes = TERMES.filter((t) => !noms.includes(t) && plat(`${t.simple ?? ""} ${t.precis ?? ""}`).includes(q));
-  return [...noms, ...textes];
-}
-
 export default function GlossairePage() {
   const { vocabularyMode } = useUserLevel();
   const [choisi, setChoisi] = useState<VocabularyMode | null>(null);
   const [recherche, setRecherche] = useState("");
   const [tout, setTout] = useState(false);
   const mode = choisi ?? vocabularyMode;
-  const q = plat(recherche.trim());
+  const q = plat(recherche);
 
   const groupes = useMemo<[string, Terme[]][]>(() => {
     if (q) {
-      const trouves = chercher(q);
-      return trouves.length ? [[trouves.length > 1 ? `${trouves.length} mots trouvés` : "Un mot trouvé", trouves]] : [];
+      const { noms, textes } = chercher(recherche, mode !== "simple");
+      const trouves: [string, Terme[]][] = [
+        [noms.length > 1 ? `${noms.length} mots trouvés` : "Un mot trouvé", noms],
+        [noms.length ? "On en parle aussi ici" : "On en parle ici", textes],
+      ];
+      return trouves.filter(([, l]) => l.length);
     }
     // Un mot qui n'a pas de phrase simple n'est pas pour qui débute : la recherche le trouve quand même.
     const visibles = mode === "simple" ? TERMES.filter((t) => t.simple) : TERMES;
@@ -61,13 +54,15 @@ export default function GlossairePage() {
       lettres.set(lettre, [...(lettres.get(lettre) ?? []), t]);
     }
     return [...premiers, ...Array.from(lettres.entries())];
-  }, [q, mode, tout]);
+  }, [q, recherche, mode, tout]);
 
   const caches = TERMES.filter((t) => t.simple && !t.premier).length;
+  // la liste entière est longue : on y saute à une lettre
+  const lettres = q ? [] : groupes.map(([titre]) => titre).filter((titre) => titre.length === 1);
 
   return (
     <>
-      <Bande titre="Glossaire" sous="Les mots du trading, en une phrase chacun." />
+      <Bande titre="Glossaire" sous="Les mots du trading, en deux phrases simples." />
       <div className="relative space-y-6">
         <Panel
           title="Chercher un mot"
@@ -95,17 +90,28 @@ export default function GlossairePage() {
               className="cap-champ !pl-12"
             />
           </div>
+          {lettres.length > 0 && (
+            <nav aria-label="Aller à une lettre" className="-mx-2 mt-3 flex flex-wrap">
+              {lettres.map((l) => (
+                <a key={l} href={`#lettre-${l}`} className="cap-icone text-[1.0625rem] font-bold">
+                  {l}
+                </a>
+              ))}
+            </nav>
+          )}
         </Panel>
 
         <div className="space-y-5" aria-live="polite">
           {groupes.map(([titre, termes]) => (
-            <Panel key={titre} title={titre}>
-              <dl className="cap-colonnes">
-                {termes.map((t) => (
-                  <Mot key={t.nom} t={t} mode={mode} />
-                ))}
-              </dl>
-            </Panel>
+            <div key={titre} id={titre.length === 1 ? `lettre-${titre}` : undefined} className="scroll-mt-28">
+              <Panel title={titre}>
+                <dl className="cap-colonnes">
+                  {termes.map((t) => (
+                    <Mot key={t.nom} t={t} mode={mode} />
+                  ))}
+                </dl>
+              </Panel>
+            </div>
           ))}
           {!groupes.length && (
             <Panel>
@@ -140,10 +146,12 @@ function Mot({ t, mode }: { t: Terme; mode: VocabularyMode }) {
         <Text size="small">{phrase}</Text>
         {mode === "standard" && t.simple && t.precis && <Text size="small" className="mt-1.5">{t.precis}</Text>}
         {!technique && t.exemple && <p className="cap-encart mt-2">{typo(t.exemple)}</p>}
-        <Link href={`/lecon/${t.lecon}`} className="cap-lien mt-1 inline-flex min-h-[44px] items-center gap-1.5">
-          Leçon {t.lecon}, {t.titreLecon}
-          <ArrowRight aria-hidden className="h-5 w-5 shrink-0" />
-        </Link>
+        {t.lecon && (
+          <Link href={`/lecon/${t.lecon}`} className="cap-lien mt-1 inline-flex min-h-[44px] items-center gap-1.5">
+            Leçon {t.lecon}, {t.titreLecon}
+            <ArrowRight aria-hidden className="h-5 w-5 shrink-0" />
+          </Link>
+        )}
       </dd>
     </div>
   );

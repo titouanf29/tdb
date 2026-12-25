@@ -18,6 +18,8 @@ function indexer() {
   index = { l, noms, sigles, premiers, parSymbole }; return index;
 }
 const viaIndex = (I, t, sigle) => { const n = net(t); if (!n) return null; const d = DOUBLES[n] && I.parSymbole.get(DOUBLES[n]); return d || I.noms.get(n) || I.premiers.get(n) || (sigle && I.sigles.get(n)) || null; };
+/** L'actif que désignent ces lettres, telles qu'on les voit à l'écran (« aapl », « googl », « ^GDAXI »), ou null. */
+export const parLettres = (t) => { const I = indexer(), x = I && (I.parSymbole.get(t) || I.sigles.get(net(t))); return x ? ranger(x) : null; };
 /** Les actifs nommés, dans l'ordre, et les mots qui restent. sec : une commande de qui trade déjà ; « on », « now » ou « or » y sont des sigles. */
 export function actifsNommes(question, sec = false, apres = false) {
   const brut = question.replace(/[’ʼ‘`´]/g, "'").replace(/[?!;:«»"()]/g, ' ').replace(/[.,](?=\s|$)/g, ' ').split(/\s+/).filter(Boolean), mots = brut.map(lire), I = indexer(), actifs = [], reste = [], seul = mots.filter((m) => !/^(?:[-+]?[\d.,]+[k%]?|a|de|du|des|d'|le|la|les|sur|mon|ma|mes|moi|action|actions|aucun|sans|svp|stp|sous|en)$/.test(m)).length === 1; // un mot seul derrière un ordre (« stop or 3000 », « montre-moi orange ») est forcément l'actif
