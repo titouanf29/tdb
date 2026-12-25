@@ -85,7 +85,7 @@ export default function GlossairePage() {
             <input
               value={recherche}
               onChange={(e) => setRecherche(e.target.value)}
-              placeholder="Stop, levier, volatilité…"
+              placeholder="Stop, levier, PER…"
               aria-label="Chercher un mot"
               className="cap-champ !pl-12"
             />
