@@ -51,7 +51,7 @@ export function deplier(d, a, ctx, p) {
   const dire = (i) => { ici = i; const S = mesures(a.id).S, k = i < 0 ? S.n - 1 : i; lu.innerHTML = typo(`<b>${quandEst(S, k, 'j')}</b> <span>O ${fmt(S.o[k])}</span> <span>H ${fmt(S.h[k])}</span> <span>B ${fmt(S.l[k])}</span> <span>C ${fmt(S.c[k])}</span>`); };
   const options = () => { const S = mesures(a.id).S; return { S, b: 'j', de: Math.max(0, S.n - L), a: S.n, volume: true, moyenneVolume: ind.volume(a.id, 'j'), courbes: [{ vals: ind.moyenne(a.id, 200, 'j'), classe: 'un', nom: '200 jours' }, { vals: ind.moyenne(a.id, 50, 'j'), classe: 'deux', nom: '50 jours' }],
     lignes: [...(p ? [{ v: p.px, classe: 'k-revient', nom: 'Prix de revient' }, ...(p.stop ? [{ v: p.stop, classe: 'k-stop', nom: 'Stop', doux: true }] : []), ...(p.but ? [{ v: p.but, classe: 'k-but', nom: 'Objectif', doux: true }] : [])] : []), ...traits(c, a)] }; };
-  const g = chandelles($('.pk-k', d), { ...options(), axes: true, air: 2, nomsLibres: true, fmt, nom: `Prix, ${a.n}, en journées`, survol: dire }); dire(-1);
+  const g = chandelles($('.pk-k', d), { ...options(), axes: true, air: 2, dec: a.dec, nomsLibres: true, fmt, nom: `Prix, ${a.n}, en journées`, survol: dire }); dire(-1);
   return { fermer: () => g.fermer(), relire: () => { g.changer(options(), 0); if (ici < 0) dire(-1); $('dl', d).innerHTML = typo(niveaux(mesures(a.id))); } };
 }
 const gestesDe = (r, ctx) => r.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.vendre) { e.stopPropagation(); vendreActif(ctx, b.dataset.vendre); } else if (b.dataset.sorties) changerSorties(ctx, b.dataset.sorties); else if (b.dataset.alerter) poserAlerte(ctx, b.dataset.alerter, () => ctx.rafraichir()); });
