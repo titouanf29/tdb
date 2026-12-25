@@ -46,12 +46,24 @@ function poids(b: Bloc): number {
   }
 }
 
+/** Des minutes entières, jamais moins d’une, dont la somme est celle de la leçon : on arrondit d’abord vers le bas, puis les plus entamées prennent ce qui reste. */
+function partager(parts: number[], minutes: number): number[] {
+  const total = parts.reduce((s, x) => s + x, 0) || 1;
+  const juste = parts.map((x) => (x / total) * minutes);
+  const m = juste.map((x) => Math.max(1, Math.floor(x)));
+  const reste = (i: number) => juste[i] - m[i];
+  for (let trop = m.reduce((s, x) => s + x, 0) - minutes; trop !== 0; trop -= Math.sign(trop)) {
+    const libres = m.map((_, i) => i).filter((i) => trop < 0 || m[i] > 1);
+    if (!libres.length) break;
+    m[libres.reduce((x, y) => ((trop < 0 ? reste(y) > reste(x) : reste(y) < reste(x)) ? y : x))] -= Math.sign(trop);
+  }
+  return m;
+}
+
 export function decouper(lecon: LeconSerie, duree: number): Groupe[] {
   const poidsDe = (blocs: Bloc[]) => blocs.reduce((s, b) => s + poids(b), 0);
-  const total = lecon.parties.reduce((s, p) => s + poidsDe(p.blocs), 0) || 1;
-  const minutes = (blocs: Bloc[]) => Math.max(1, Math.round((poidsDe(blocs) / total) * (duree - FIN)));
 
-  return lecon.parties.map((p, i) => {
+  const groupes = lecon.parties.map((p, i) => {
     const id = `partie-${i + 1}`;
     const debuts = p.blocs.flatMap((b, k) => (b.t === "h" ? [k] : []));
     return {
@@ -60,8 +72,11 @@ export function decouper(lecon: LeconSerie, duree: number): Groupe[] {
       avant: p.blocs.slice(0, debuts[0] ?? p.blocs.length),
       morceaux: debuts.map((k, j) => {
         const blocs = p.blocs.slice(k + 1, debuts[j + 1] ?? p.blocs.length);
-        return { id: `${id}-${j + 1}`, titre: (p.blocs[k] as Extract<Bloc, { t: "h" }>).texte, blocs, minutes: minutes(blocs) };
+        return { id: `${id}-${j + 1}`, titre: (p.blocs[k] as Extract<Bloc, { t: "h" }>).texte, blocs, minutes: 1 };
       }),
     };
   });
+  const morceaux = groupes.flatMap((g) => g.morceaux);
+  partager(morceaux.map((m) => poidsDe(m.blocs)), duree - FIN).forEach((n, i) => { morceaux[i].minutes = n; });
+  return groupes;
 }
