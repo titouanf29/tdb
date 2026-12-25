@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { nommer } from "@/lib/cours/liens";
 import { BoutonInd, ChoixInd, LectureInd, RecommencerInd, transitionInd, useCalmeInd } from "./ElementsIndicateurs";
 
 /**
@@ -19,7 +20,7 @@ const SITUATIONS: { texte: string; cases: Cases; jamais?: string; pourquoi: stri
   { texte: "Jeudi, 15\u00a0h\u00a045. Le prix traverse le support sans s’arrêter. « Il va forcément rebondir », vous dites-vous.",
     cases: [true, false, true], pourquoi: "Pas de bougie qui rejette le support\u00a0: ce n’est pas votre setup. « Forcément » n’existe pas en trading." },
   { texte: "Vendredi, 14 h 20. Support touché, bougie de rejet, stop et taille prêts. À 14 h 30 tombe le chiffre de l’emploi américain.",
-    cases: [true, true, true], jamais: "Entrer juste avant une annonce forte", pourquoi: "Les trois cases sont cochées, mais votre règle 6 l’interdit\u00a0: à 14\u00a0h\u00a030, le prix peut sauter votre stop (leçon «\u00a0Le slippage\u00a0»)." },
+    cases: [true, true, true], jamais: "Entrer juste avant une annonce forte", pourquoi: nommer("Les trois cases sont cochées, mais votre règle 6 l’interdit\u00a0: à 14\u00a0h\u00a030, le prix peut sauter votre stop (leçon 22).") },
   { texte: "Lundi, 16\u00a0h. Setup présent, bonne heure. Vous avez perdu hier\u00a0: vous prenez 0,30 lot « pour vous refaire ». 60 $ de risque.",
     cases: [true, true, false], pourquoi: "60 $, c’est 3\u00a0% de 2\u00a0000 $. Votre plan dit 1\u00a0% au plus\u00a0: 20 $, donc 0,10 lot avec ce stop." },
 ];

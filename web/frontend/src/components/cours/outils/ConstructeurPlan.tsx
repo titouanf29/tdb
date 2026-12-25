@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { nommer } from "@/lib/cours/liens";
 import { BoutonInd, LectureInd, LienInd, nf, transitionInd, useCalmeInd } from "./ElementsIndicateurs";
 
 /**
@@ -15,7 +16,7 @@ const QUESTIONS: Q[] = [
   { id: "quoi", titre: "Sur quoi, et quand\u00a0?", aide: "Un ou deux marchés, des heures fixes. Pas tout, tout le temps.",
     exemples: ["L’euro-dollar (EUR/USD), de 14 h à 17 h, heure de Paris", "L’or (XAU/USD), de 9 h à 12 h, heure de Paris", "Le DAX, de 9 h à 11 h, heure de Paris"] },
   { id: "setup", titre: "Mon setup\u00a0: la situation qui me fait entrer", aide: "Précise au point qu’un autre pourrait la reconnaître.",
-    exemples: ["Le prix revient sur un support, et une bougie le rejette (longue mèche basse)", "Le prix casse une résistance, revient dessus, et repart (pullback, leçon «\u00a0Le pullback\u00a0»)", "En tendance haussière, le prix revient sur sa moyenne 20 et rebondit"] },
+    exemples: ["Le prix revient sur un support, et une bougie le rejette (longue mèche basse)", nommer("Le prix casse une résistance, revient dessus, et repart (leçon 31)"), "En tendance haussière, le prix revient sur sa moyenne 20 et rebondit"] },
   { id: "stop", titre: "Mon stop\u00a0: là où mon idée devient fausse", aide: "Un endroit sur le graphique, pas un montant.",
     exemples: ["Juste sous le support, sous la mèche de rejet", "Juste sous l’ancienne résistance devenue support", "Sous le dernier creux"] },
   { id: "risque", titre: "Combien je risque", aide: "Le montant perdu si le stop est touché. 1\u00a0% du compte au plus.", exemples: [] },

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { nommer } from "@/lib/cours/liens";
 import { Bouton, BoutonLien, Choix, Curseur, Ligne, Lignes, Verdict, nb, usd } from "./ElementsRisque";
 
 /**
@@ -76,7 +77,7 @@ export function GrilleGagnants({ risque = 20 }: { risque?: number }) {
                 {n === seuil ? "Exactement. " : n > seuil ? "Ça ne perd pas, mais on peut descendre plus bas. " : "Encore en perte. "}
                 Avec 1 pour {nb(ratio, 1)}, le point mort tombe à {nb(pointMort, 1)} gagnantes sur 100 :
                 {Number.isInteger(pointMort) ? ` à ${seuil}, vous êtes à zéro, et au-delà, en gain.` : ` il faut ${seuil} gagnantes pour finir au-dessus de zéro.`}
-                {" "}La case cerclée d’orange marque ce seuil. Frais non compris&nbsp;: ils le remontent un peu (leçons «&nbsp;Le spread&nbsp;» et «&nbsp;Commission et swap&nbsp;»).
+                {" "}La case cerclée d’orange marque ce seuil. Frais non compris&nbsp;: ils le remontent un peu ({nommer("leçons 16 et 21")}).
               </Verdict>
               <div className="mt-2"><BoutonLien onClick={() => setVu(false)}>Essayer un autre nombre</BoutonLien></div>
             </>

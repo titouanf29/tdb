@@ -119,7 +119,7 @@ export function LeconVue({ lecon }: { lecon: LeconSerie }) {
               <dl className="mt-3 [&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
                 {lecon.mots.map((m) => (
                   <div key={m.terme} className="grid gap-x-6 gap-y-1 py-3.5 sm:grid-cols-[13rem_minmax(0,1fr)]">
-                    <dt className="font-bold">{nommer(m.terme)}{m.en && <span className="block font-medium" style={{ color: "var(--cap-ink-3)" }} lang="en">{m.en}</span>}</dt>
+                    <dt className="font-bold">{nommer(m.terme)}{m.en && m.en.toLowerCase() !== m.terme.toLowerCase() && <span className="block font-medium" style={{ color: "var(--cap-ink-3)" }} lang="en">{m.en}</span>}</dt>
                     <dd style={{ color: "var(--cap-ink-2)" }}>{nommer(m.def)}</dd>
                   </div>
                 ))}

@@ -81,7 +81,7 @@ const lecon: LeconSerie = {
       { t: "p", html: "Un marché très volatil n’est ni meilleur ni pire : il demande <b>un stop plus éloigné</b> (le prix où l’on accepte d’avoir tort) <b>et une taille plus petite</b>, pour risquer la même somme. C’est tout le sujet de la gestion du risque (leçon 7)." },
 
       { t: "h", texte: "Ce que coûte chaque opération : l’écart de prix" },
-      { t: "p", html: "À chaque opération, vous payez l’<span class=\"mot\">écart</span> (<em>spread</em>) <b>entre le prix d’achat et le prix de vente</b>. Vous achetez un peu plus cher que le prix du milieu, vous vendez un peu moins cher. Dès l’ouverture, une position commence donc légèrement en perte (la leçon 16 détaille tout)." },
+      { t: "p", html: "À chaque opération, vous payez l’<span class=\"mot\">écart</span> <b>entre le prix d’achat et le prix de vente</b>. Vous achetez un peu plus cher que le prix du milieu, vous vendez un peu moins cher. Dès l’ouverture, une position commence donc légèrement en perte (la leçon 16 détaille tout)." },
       {
         t: "scenes",
         titre: "Deux prix, pas un seul",

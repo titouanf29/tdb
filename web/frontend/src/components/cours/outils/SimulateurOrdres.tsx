@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { hasard } from "@/lib/cours/marche";
+import { nommer } from "@/lib/cours/liens";
 import { Bouton, Choix, Curseur, Chiffre, dollars, nb, signe, ton, useDefilement, useLargeur } from "./ElementsOrdres";
 
 /**
@@ -58,7 +59,7 @@ function simuler(type: TypeOrdre, niveau: number, slD: number, tpD: number, nom:
 
   if (type === "marche") {
     entree = { i: 0, p: entreeVisee };
-    ev.push({ i: 0, texte: `Ordre au marché\u00a0: acheté tout de suite à ${prix(entreeVisee)}, l’ask. Le prix affiché était ${prix(ch[0])}\u00a0: ce pip d’écart, c’est le spread (leçon «\u00a0Le spread\u00a0»).` });
+    ev.push({ i: 0, texte: `Ordre au marché\u00a0: acheté tout de suite à ${prix(entreeVisee)}, l’ask. Le prix affiché était ${prix(ch[0])}\u00a0: ce pip d’écart, c’est le spread (${nommer("leçon 16")}).` });
   } else {
     ev.push({ i: 0, texte: `Ordre placé\u00a0: ${nomOrdre} à ${prix(niveau)}. Il attend\u00a0: c’est un ordre en attente (pending order).` });
   }
