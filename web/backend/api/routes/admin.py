@@ -338,7 +338,9 @@ async def get_aujourdhui(admin: dict = Depends(get_admin_user)):
         "signalements": {"a_traiter": await combien(
                              "SELECT COUNT(DISTINCT message_id) AS n FROM community_signalements WHERE traite = 0"),
                          **await recus("community_signalements", "cree_le")},
-        "actifs_demandes": await combien("SELECT COUNT(*) AS n FROM asset_requests WHERE status = 'pending'"),
+        # Une demande acceptée attend encore l'équipe : l'actif n'est pas sur le site. Une précision demandée, non :
+        # la réponse de la personne arrive dans les messages, où elle compte déjà.
+        "actifs_demandes": await combien("SELECT COUNT(*) AS n FROM asset_requests WHERE status IN ('pending', 'accepted')"),
         "site": {
             "maintenance": reglages.get("maintenance_mode") == "true",
             "inscriptions_ouvertes": reglages.get("registration_enabled") != "false",
@@ -1402,7 +1404,7 @@ async def get_asset_requests(
     """Les demandes d'actif, avec le dernier message de l'échange de précisions."""
     offset = (page - 1) * limit
     base = """
-        SELECT r.*, u.email, u.username,
+        SELECT r.*, u.email, u.username, u.first_name,
                (SELECT message FROM admin_ticket_messages WHERE ticket_id = r.ticket_id ORDER BY created_at DESC LIMIT 1) AS dernier_message,
                (SELECT is_admin FROM admin_ticket_messages WHERE ticket_id = r.ticket_id ORDER BY created_at DESC LIMIT 1) AS dernier_de_admin
         FROM asset_requests r
@@ -1532,7 +1534,7 @@ async def _verifier_symbole(symbol: str) -> float:
     if not prix:
         raise HTTPException(
             status_code=422,
-            detail=f"Aucun cours trouvé pour {symbol}. Vérifiez le symbole Yahoo (ex. SOI.PA pour Soitec à Paris).")
+            detail=f"Aucun prix trouvé avec le code {symbol}. Vérifiez-le sur Yahoo Finance : SOI.PA pour Soitec, par exemple.")
     return float(prix)
 
 
@@ -1580,7 +1582,7 @@ async def add_asset_direct(data: AssetAjout, admin: dict = Depends(get_admin_use
     from ._actifs_ajoutes import ajouter
     symbol = data.symbol.strip().upper()
     if not symbol:
-        raise HTTPException(status_code=422, detail="Indiquez le symbole Yahoo.")
+        raise HTTPException(status_code=422, detail="Indiquez son code sur Yahoo Finance.")
     prix = await _verifier_symbole(symbol)
     marche = await ajouter(symbol, (data.name or "").strip() or None, None, None, admin["id"], data.market)
     await log_admin_action(admin["id"], "asset_added", f"{symbol} added directly")

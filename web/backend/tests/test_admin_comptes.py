@@ -309,6 +309,40 @@ def test_le_journal_se_lit_en_francais_meme_les_vieilles_lignes():
     assert vise("broadcast", "Sent broadcast: Le compte 12 a gagné") is None
 
 
+def test_un_signalement_mene_a_son_bloc_et_la_decision_se_retrouve_au_journal():
+    aid, ah = _admin()
+    uid, h = _compte("auteur")
+    _, h2 = _compte("temoin")
+    m = client.post("/api/community/messages", headers=h, json={"content": "Un message qui sera signalé"}).json()["message"]["id"]
+    assert client.post(f"/api/community/messages/{m}/signaler", headers=h2, json={"motif": "hors sujet"}).status_code == 200
+    notes = client.get("/api/community/notifications", headers=ah).json()["notifications"]
+    assert next(n["link"] for n in notes if n["type"] == "admin_signalement") == "/admin?section=support&voir=signalements"
+    assert client.post(f"/api/community/admin/signalements/{m}", headers=ah, json={"action": "supprimer"}).status_code == 200
+    ligne = _journal(ah, aid)[0]
+    assert ligne["phrase"] == "Message signalé, supprimé de la Communauté" and ligne["personne"]["id"] == uid
+    assert "sera signalé" not in str(ligne)
+
+
+def test_une_demande_d_actif_acceptee_reste_a_faire():
+    aid, ah = _admin()
+    uid, h = _compte("demandeur")
+    asyncio.run(execute_write("UPDATE web_users SET first_name = 'Lucie' WHERE id = ?", (uid,)))
+
+    def a_faire():
+        return client.get("/api/admin/aujourdhui", headers=ah).json()["actifs_demandes"]
+    avant = a_faire()
+    assert client.post("/api/market/request-asset", headers=h, json={"symbol": f"ZZ{uid}.PA", "reason": "Je le suis"}).status_code == 200
+    d = next(x for x in client.get("/api/admin/asset-requests", headers=ah).json()["requests"] if x["user_id"] == uid)
+    assert d["first_name"] == "Lucie" and a_faire() == avant + 1
+    # Acceptée, elle n'est pas encore sur le site : elle ne disparaît pas de la liste des choses à faire.
+    assert client.post("/api/admin/asset-requests/action", headers=ah, json={"request_id": d["id"], "action": "approve"}).status_code == 200
+    assert a_faire() == avant + 1
+    # Une question posée : c'est à la personne de répondre.
+    assert client.post(f"/api/admin/asset-requests/{d['id']}/question", headers=ah, json={"message": "Laquelle ?"}).status_code == 200
+    assert a_faire() == avant
+    assert client.post("/api/admin/asset-requests/action", headers=ah, json={"request_id": d["id"], "action": "reject"}).status_code == 200
+
+
 def test_fermer_les_inscriptions_laisse_une_trace():
     aid, ah = _admin()
 

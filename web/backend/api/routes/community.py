@@ -13,7 +13,7 @@ from ..limite import cle_client  # voir limite.py
 from ..services import messages_equipe
 from . import auth
 from .auth import get_current_user
-from .admin import get_admin_user, check_if_admin
+from .admin import get_admin_user, check_if_admin, log_admin_action
 
 # ── Profanity filter ──────────────────────────────────────────────────────────
 _BAD_WORDS = [
@@ -340,7 +340,7 @@ async def signaler(message_id: int, data: Signalement, current_user: dict = Depe
         titre = "Message masqué après signalements" if masque else "Un message a été signalé"
         texte = f"« {(m[0]['content'] or '')[:120]} »" + (f" Motif : {data.motif.strip()}" if data.motif.strip() else "")
         for a in (await execute_query("SELECT id FROM web_users WHERE is_admin = 1") or []):
-            await notifier(a["id"], "admin_signalement", titre, texte, "/admin?section=support",
+            await notifier(a["id"], "admin_signalement", titre, texte, "/admin?section=support&voir=signalements",
                            cle=f"signalement:{message_id}:{'masque' if masque else 'premier'}")
     return {"success": True, "masque": masque}
 
@@ -380,6 +380,8 @@ async def traiter_signalement(message_id: int, d: Decision, admin: dict = Depend
     etat = {"garder": 0, "masquer": 2, "supprimer": 1}[d.action]
     await execute_write("UPDATE community_messages SET is_deleted = ? WHERE id = ?", (etat, message_id))
     await execute_write("UPDATE community_signalements SET traite = 1 WHERE message_id = ?", (message_id,))
+    for m in await execute_query("SELECT user_id FROM community_messages WHERE id = ?", (message_id,)) or []:
+        await log_admin_action(admin["id"], f"signalement_{d.action}", f"Message signalé du compte {m['user_id']}")
     return {"success": True}
 
 
