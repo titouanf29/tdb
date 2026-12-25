@@ -72,7 +72,7 @@
 @container (max-width:460px){.tb[data-tb="alertes"] .jeton{display:none!important}}
 
 /* --- les graphiques : un seul fond, sombre et neutre, le même pour tous les marchés. La couleur du marché reste au bandeau et aux icônes --- */
-/* contrastes mesurés sur ce fond : hausse 11,6, baisse 6, volumes 5,1 et 3,3, courbes 6,4 au moins. Couleurs adaptées : 7,2 et 7,5, volumes 4,1 et 3,9, courbes 6,9 au moins. essais/graphe.js les remesure */
+/* contrastes mesurés sur ce fond : hausse 11,6, baisse 6, volumes 5,1 et 3,3, courbes 6,4 au moins. Couleurs adaptées : 7,2 et 7,5, volumes 4,1 et 3,9, courbes 7,4 au moins. essais/graphe.js les remesure */
 .brut{--k-fond:#0E1A1D}
 .brut :is(.pk-g,.xp-cadre,.w-graphe,.bc-courbe){--m0:var(--k-fond);--m1:var(--k-fond);--m2:var(--k-fond);--monte:#74E6B8;--tombe:#FF5F6C;--vol-monte:#2F9A78;--vol-baisse:#B44654;--c-un:#A9DCFF;--c-deux:#FFE08A;--c-trois:#D9A6FF;--c-quatre:#4F9DFF;--anneau:var(--corail);color:var(--ivoire)}
 .brut[data-vue="adaptee"] :is(.pk-g,.xp-cadre,.w-graphe,.bc-courbe){--monte:#5AA9FF;--tombe:#FF8A2B;--vol-monte:#3E7DBC;--vol-baisse:#A8662B;--c-un:#F5F2EA;--c-deux:#FFE98F;--c-trois:#FF7AC0;--c-quatre:#5FDACB}
@@ -349,8 +349,8 @@ html:has(.sous-grand){overflow:hidden}
   .xp-lu .xp-reperes{min-height:1.45em}
   .xp-atr:not(.la),.xp-long,.xp-gestes [data-vendre]{display:none}
   .xp-cadre{margin-inline:calc(8px - var(--goutte)) calc(8px - var(--goutte-d));padding:12px 12px 8px;border-radius:20px}
-  .brut .x-courbe{min-height:clamp(270px,46svh,420px)}
-  .brut .x-courbe[data-etages="2"]{min-height:clamp(350px,52svh,480px)}
+  .brut .x-courbe{min-height:clamp(290px,46svh,420px)}
+  .brut .x-courbe[data-etages="2"]{min-height:clamp(370px,52svh,480px)}
   .xp-indics{flex-wrap:nowrap;margin-inline:calc(-1*var(--goutte));padding-inline:var(--goutte);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-padding:var(--goutte)}
   .xp-indics::-webkit-scrollbar{display:none}
   .xp-indics button{flex:none}
@@ -367,10 +367,11 @@ html:has(.sous-grand){overflow:hidden}
 @media (max-height:500px) and (orientation:landscape){
   .en-grand .xp-indics{display:none}
   .en-grand .xp-barre{flex-wrap:nowrap}.en-grand .xp-titre{flex:0 0 auto;margin:0 auto 0 0}
-  .xp-poste.en-grand{padding-block:8px}
+  .xp-poste.en-grand{padding-block:5px}
+  .en-grand .xp-cadre{padding-top:0}
   .xp-poste.en-grand .pk-lu{min-height:0;line-height:1.3}
   .en-grand .xp-saut{display:none}
-  .en-grand .x-courbe.x-courbe{margin-top:8px}
+  .en-grand .x-courbe.x-courbe{margin-top:3px}
 }
 
 /* --- le clavier --- */

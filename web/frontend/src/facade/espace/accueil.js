@@ -20,7 +20,7 @@ import { invitation, laissee, compteur } from './epoques.js';
 import { titreMissions, listeMissions, serieHtml } from './missions.js';
 import { ligneAdresse, brancherAdresse } from './avis.js';
 import { epure, brut } from './simple.js';
-import { POSTES, bandePoste, chiffresPoste } from './poste.js';
+import { POSTES, bandePoste, poserChiffres } from './poste.js';
 import { agendaDe, unParNom, lireAgenda, oublierAgenda, heureDite, jourDit, dateDite, suiteDite } from './agenda.js';
 import { cheminDe, adresseDe } from '../adresses.js';
 import { ouverture, plagesDe, duJourMeme, nomDuJour } from './heures.js';
@@ -160,7 +160,7 @@ export const accueil = {
     // chez soi, le total suit les prix ; le doigt posé sur la courbe garde la main
     function vivre() {
       ctx.auCours((ids) => {
-        if (c.positions.some((p) => ids.has(p.id))) { fin = dejaVu = total(c); h = [...h.slice(0, -1), fin]; if (vraie) vraie.textContent = euros(fin - c.especes); if (poste) { const x = typo(chiffresPoste(c)); if (poste._dit !== x) { poste._dit = x; poste.innerHTML = x; } } if (!tenue) { cancelAnimationFrame(tot._compte); tot.textContent = euros(fin); if (g) g.changer({ vals: h, nu: plat(h) }); else dire(); } }
+        if (c.positions.some((p) => ids.has(p.id))) { fin = dejaVu = total(c); h = [...h.slice(0, -1), fin]; if (vraie) vraie.textContent = euros(fin - c.especes); if (poste) poserChiffres(poste, c); if (!tenue) { cancelAnimationFrame(tot._compte); tot.textContent = euros(fin); if (g) g.changer({ vals: h, nu: plat(h) }); else dire(); } }
         if (c.but === 'suivre' && attendait && !$('[data-voyant][aria-pressed="true"]', z) && monde(c.ici).actifs.some((id) => actif(id).v !== null)) { attendait = false; parler(z, ctx); }
         relireVoyants(z, ctx);
       });
