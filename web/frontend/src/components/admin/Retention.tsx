@@ -13,13 +13,14 @@ import { jourSeul, leJour, leJourVenu, pluriel } from "./outils";
  * pas encore dit quand il arrivera : « pas encore », partout, avait l'air de contredire ceux qui étaient déjà revenus.
  */
 function dire(c: CaseRetour): string {
-  if (c.etat === "pas_encore") return c.des ? `dès le ${jourSeul(c.des, { day: "numeric", month: "short" }).replace(" ", "\u00a0")}` : "";
+  if (c.etat === "pas_encore") return c.des ? `dès le ${jourSeul(c.des, { day: "numeric", month: "short" })}` : "";
   if (c.etat === "vide" || c.taux == null) return "";
   return c.petit ? `${c.oui}\u00a0sur\u00a0${c.total}` : `${Math.round(c.taux)}\u00a0%`;
 }
 
-const COLONNES = [["lendemain", "Le lendemain"], ["jours_7", "7 jours après"], ["jours_30", "30 jours après"]] as const;
+const COLONNES = [["lendemain", "1 jour après"], ["jours_7", "7 jours après"], ["jours_30", "30 jours après"]] as const;
 type Cle = (typeof COLONNES)[number][0];
+const SEMAINE = "sticky left-0 bg-[color:var(--cap-surface)] pr-1.5 text-left";
 
 /** Toutes les semaines ensemble. */
 function total(d: Donnees, cle: Cle): CaseRetour {
@@ -73,40 +74,43 @@ export function Retention() {
       </Panel>
 
       <Panel title="Semaine par semaine" hint="Parmi les inscrits de chaque semaine, combien sont revenus.">
-        <table className="w-full table-fixed text-[0.9375rem]">
-          <caption className="sr-only">Par semaine d’inscription, combien de personnes sont revenues</caption>
-          <thead>
-            <tr className="align-bottom" style={{ color: "var(--cap-ink-2)" }}>
-              <th scope="col" className="w-[31%] pb-2 pr-2 text-left font-semibold">Inscrits la semaine du</th>
-              {COLONNES.map(([c, t]) => <th key={c} scope="col" className="pb-2 pl-1 text-right font-semibold">{t}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="border-t" style={{ borderColor: "var(--cap-line-strong)" }}>
-              <th scope="row" className="py-3 pr-2 text-left font-semibold" style={{ color: "var(--cap-ink)" }}>Toutes ces semaines</th>
-              {COLONNES.map(([c]) => {
-                const v = total(d, c);
-                return (
-                  <td key={c} className={`cap-num py-3 pl-1 text-right ${v.etat === "ok" ? "font-semibold" : ""}`} style={{ color: v.etat === "ok" ? "var(--cap-ink)" : "var(--cap-ink-2)" }}>
-                    {dire(v)}
-                    {v.etat === "ok" && !v.petit && <span className="block text-[0.9375rem] font-normal" style={{ color: "var(--cap-ink-2)" }}>{v.oui} sur {v.total}</span>}
-                  </td>
-                );
-              })}
-            </tr>
-            {semaines.map((s) => (
-              <tr key={s.debut} className="border-t" style={{ borderColor: "var(--cap-line)" }}>
-                <th scope="row" className="py-2.5 pr-2 text-left font-normal" style={{ color: "var(--cap-ink)" }}>
-                  {jourSeul(s.debut, { day: "numeric", month: "short" })}
-                  <span className="block text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>{s.inscrits ? pluriel(s.inscrits, "inscrit") : "aucun inscrit"}</span>
-                </th>
-                {COLONNES.map(([c]) => (
-                  <td key={c} className="cap-num py-2.5 pl-1 text-right" style={{ color: s[c].etat === "ok" ? "var(--cap-ink)" : "var(--cap-ink-2)" }}>{dire(s[c])}</td>
-                ))}
+        {/* Des mots courts et des colonnes à leur mesure : avec un texte agrandi, elles se chevauchaient. S'il ne tient toujours pas, le tableau glisse et la semaine reste en vue. */}
+        <div role="region" aria-label="Semaine par semaine" tabIndex={0} className="overflow-x-auto overscroll-x-contain !rounded-none">
+          <table className="w-full text-[0.9375rem] sm:table-fixed">
+            <caption className="sr-only">Par semaine d’inscription, combien de personnes sont revenues</caption>
+            <thead>
+              <tr className="align-bottom" style={{ color: "var(--cap-ink-2)" }}>
+                <th scope="col" className={`${SEMAINE} pb-2 font-semibold`}>Semaine du</th>
+                {COLONNES.map(([c, t]) => <th key={c} scope="col" className="pb-2 pl-1.5 text-right font-semibold">{t}</th>)}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              <tr className="border-t" style={{ borderColor: "var(--cap-line-strong)" }}>
+                <th scope="row" className={`${SEMAINE} py-3 font-semibold`} style={{ color: "var(--cap-ink)" }}>Au total</th>
+                {COLONNES.map(([c]) => {
+                  const v = total(d, c);
+                  return (
+                    <td key={c} className={`cap-num py-3 pl-1.5 text-right ${v.etat === "ok" ? "font-semibold" : ""}`} style={{ color: v.etat === "ok" ? "var(--cap-ink)" : "var(--cap-ink-2)" }}>
+                      {dire(v)}
+                      {v.etat === "ok" && !v.petit && <span className="block text-[0.9375rem] font-normal" style={{ color: "var(--cap-ink-2)" }}>{v.oui} sur {v.total}</span>}
+                    </td>
+                  );
+                })}
+              </tr>
+              {semaines.map((s) => (
+                <tr key={s.debut} className="border-t" style={{ borderColor: "var(--cap-line)" }}>
+                  <th scope="row" className={`${SEMAINE} py-2.5 font-normal`} style={{ color: "var(--cap-ink)" }}>
+                    {jourSeul(s.debut, { day: "numeric", month: "short" })}
+                    <span className="block text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>{s.inscrits ? pluriel(s.inscrits, "inscrit") : "aucun inscrit"}</span>
+                  </th>
+                  {COLONNES.map(([c]) => (
+                    <td key={c} className="cap-num py-2.5 pl-1.5 text-right" style={{ color: s[c].etat === "ok" ? "var(--cap-ink)" : "var(--cap-ink-2)" }}>{dire(s[c])}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <Text size="small" className="mt-4">
           Une date&nbsp;: le jour où ce chiffre arrivera. «&nbsp;7&nbsp;jours après&nbsp;» compte ceux qui sont revenus du 6e au
           8e&nbsp;jour, «&nbsp;30&nbsp;jours après&nbsp;» du 28e au 32e.

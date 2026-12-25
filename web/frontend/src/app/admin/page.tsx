@@ -112,15 +112,15 @@ function Administration() {
       <Bande titre="Administration" />
       <div className="relative space-y-6">
         <div className="flex flex-col gap-6 lg:flex-row">
-          {/* Une grille au téléphone : la rangée qui défilait cachait la
-              moitié des endroits. */}
-          <nav aria-label="Administration" className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:flex lg:w-[13rem] lg:shrink-0 lg:flex-col">
+          {/* Une grille au téléphone : la rangée qui défilait cachait la moitié des endroits. Une seule colonne quand le
+              texte est agrandi : à deux, le nombre passait sur le mot « Messages ». */}
+          <nav aria-label="Administration" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.75rem),1fr))] gap-1.5 sm:grid-cols-3 lg:flex lg:w-[13rem] lg:shrink-0 lg:flex-col">
             {SECTIONS.map((s) => {
               const actif = section === s.id;
               const Icone = s.icon;
               return (
                 <button key={s.id} type="button" onClick={() => aller(s.id)} aria-current={actif ? "page" : undefined}
-                  className="cap-pastille !justify-start text-left">
+                  className="cap-pastille !gap-1.5 !px-3 text-left sm:!gap-2 sm:!px-4">
                   <Icone aria-hidden className="h-5 w-5 shrink-0" />
                   <span className="min-w-0 flex-1">{s.label}</span>
                   {s.id === "support" && attendent > 0 && (

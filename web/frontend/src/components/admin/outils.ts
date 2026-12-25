@@ -18,8 +18,8 @@ export function depuis(iso?: string | null): string {
   return n(Math.floor(jours / 365), "an");
 }
 
-/** « 1er janvier » : le navigateur écrit « 1 janvier ». */
-const premier = (jour: string) => jour.replace(/(^|\s)1 (?=[a-zéû])/, "$11er ");
+/** « 1er janvier » : le navigateur écrit « 1 janvier ». Le jour et le mois ne se séparent pas en bout de ligne. */
+const premier = (jour: string) => jour.replace(/(^|\s)(\d{1,2}) (?=[a-zéû])/, (_, avant: string, n: string) => `${avant}${n === "1" ? "1er" : n}\u00a0`);
 
 /** « 24 décembre à 15 h 03 », toujours à l’heure de Paris. */
 export function quand(iso?: string | null): string {
@@ -27,7 +27,7 @@ export function quand(iso?: string | null): string {
   if (Number.isNaN(d.getTime())) return "";
   const jour = premier(d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }));
   const heure = d.toLocaleTimeString("fr-FR", { hour: "numeric", minute: "2-digit", timeZone: "Europe/Paris" });
-  return `${jour} à ${heure.replace(":", " h ")}`;
+  return `${jour} à ${heure.replace(":", "\u00a0h\u00a0")}`;
 }
 
 /** « 24 décembre 2026 ». */

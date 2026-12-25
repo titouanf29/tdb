@@ -205,7 +205,7 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
   }, [id, charger]);
 
   if (absent || !d) return (
-    <div ref={fiche} tabIndex={-1}>
+    <div ref={fiche} tabIndex={-1} className="!outline-none">
       {absent ? <><div className="pr-12"><FormError>{absent}</FormError></div><Button variant="secondary" className="mt-5" onClick={onFermer}>Fermer</Button></>
         : <Text size="small">Chargement…</Text>}
     </div>
@@ -274,7 +274,7 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
   const faits = (a?.usages ?? []).filter((x) => x.fois > 0);
 
   return (
-    <div ref={fiche} tabIndex={-1}>
+    <div ref={fiche} tabIndex={-1} className="!outline-none">
       <div className="pr-12">
         <Heading level={3} as="h2" className="break-words">{qui}</Heading>
         <Text size="small" className="mt-1 break-words">{u.email}</Text>
