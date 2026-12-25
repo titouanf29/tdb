@@ -8,8 +8,9 @@ import { catalogue, symboleDe } from '../donnees/symboles.js';
 import { sorties } from '../donnees/actes.js';
 import { manque } from './moteur.js';
 import { duJourMeme, nomDuJour } from './heures.js';
+import { prixDort } from './ferme.js';
 import { mesures, deplier, POSTES } from './poste.js';
-import { poserAlerte, vendreActif, ouvrirTicket, filtrer } from './marches.js';
+import { poserAlerte, vendreActif, filtrer } from './marches.js';
 import { changerSorties } from './sorties.js';
 import { sujet, bas, sur, chez, face } from './reperes.js';
 import { epure, brut } from './simple.js';
@@ -107,12 +108,15 @@ const FAIRE = {
   lacher: async (ctx, { actifs: [a] }) => { const c = ctx.c; if (!c.suivis.includes(a.id)) return { dit: `${sujet(a)} n’est pas dans vos suivis.`, liens: [] }; c.suivis = c.suivis.filter((x) => x !== a.id); ctx.garder(); return { dit: `${sujet(a)} n’est plus dans vos suivis.`, liens: [defaire(() => { c.suivis = [a.id, ...c.suivis]; ctx.garder(); }, 'Remis dans vos suivis.')] }; },
   async acheter(ctx, { actifs: [a] }) {
     await lirePrixDe([a]); if (a.prix === null || a.ancien) return { dit: `Le prix ${deN(a)} n’arrive pas : impossible d’acheter pour l’instant.`, liens: [[`Voir ${bas(a)}`, `#/actif/${a.id}`]] };
-    if (brut(ctx.c)) { ouvrirTicket(ctx, a); return { dit: `Ordre ${sur(a)}, à ${prixDe(a)}.`, liens: [['Rouvrir l’ordre', () => ouvrirTicket(ctx, a)]] }; }
-    return { dit: `${sujet(a)} vaut ${prixDe(a)}${exemple()}. Vous choisissez la somme, puis le stop, le prix où l’on sort si l’on s’est trompé. C’est vous qui validez, avec votre argent fictif.`, liens: [['Choisir la somme', `#/actif/${a.id}/ordre`], [`Voir ${bas(a)} d’abord`, `#/actif/${a.id}`]] };
+    const dort = prixDort(a, brut(ctx.c)); if (brut(ctx.c)) { // le même ordre que sur la page de l'actif. Ses bougies d'abord : le stop se propose en ATR
+      let ouvrir; try { [{ ouvrirOrdre: ouvrir }] = await Promise.all([import('./pro.js'), lireBougies([[a.id, 'j']]).catch(() => {})]); } catch { return { dit: 'L’ordre ne s’ouvre pas d’ici. Passez par sa page.', liens: [[`Voir ${bas(a)}`, `#/actif/${a.id}/ordre`]] }; }
+      ouvrir(ctx, a); return { dit: `Ordre ${sur(a)}, à ${prixDe(a)}.${dort && ` ${dort}`}`, liens: [['Rouvrir l’ordre', () => ouvrir(ctx, a)]] };
+    }
+    return { dit: `${sujet(a)} vaut ${prixDe(a)}${exemple()}.${dort && ` ${dort}`} Vous choisissez la somme, puis le stop, le prix où l’on sort si l’on s’est trompé. C’est vous qui validez, avec votre argent fictif.`, liens: [['Choisir la somme', `#/actif/${a.id}/ordre`], [`Voir ${bas(a)} d’abord`, `#/actif/${a.id}`]] };
   },
   async vendre(ctx, { actifs: [a] }) {
     const c = ctx.c, L = c.positions; if (!a) return L.length ? { dit: 'Quelle ligne ?', liens: L.filter((p) => p.simple !== false).slice(0, 3).map((p) => [actif(p.id).n, () => vendreActif(ctx, p.id)]) } : null; const p = position(c, a.id); if (!p) return lignesDe(c, a.id).length ? AVANCEE(a) : { dit: `Rien à vendre ${sur(a)} : vous n’en avez pas.`, liens: L.length ? [['Voir mes actifs', '#/accueil/actifs']] : [] };
-    await lirePrixDe([a]); vendreActif(ctx, a.id); return { dit: `La vente est ouverte : rien ne part avant que vous validiez.`, liens: [['La rouvrir', () => vendreActif(ctx, a.id)]] };
+    await lirePrixDe([a]); vendreActif(ctx, a.id); const dort = prixDort(a, brut(c)); return { dit: `La vente est prête : rien ne part avant que vous validiez.${dort && ` ${brut(c) ? '' : `${sujet(a)} vaut ${prixDe(a)}. `}${dort}`}`, liens: [['La rouvrir', () => vendreActif(ctx, a.id)]] };
   },
   ouvrir: async (ctx, { actifs: [a] }) => { setTimeout(() => ctx.aller(`actif/${a.id}`), 260); return { dit: `J’ouvre ${bas(a)}.`, liens: [] }; },
   usage: async (ctx, { de }) => ({ dit: USAGE[de], liens: [] }),
