@@ -44,7 +44,7 @@ export function chandelles(hote, o) {
     if (T.reperes) {
       const m = T.marge || 0, b = 12 + (T.volume && T.S.v ? 26 : 0) + (T.sol || 0), u = (ma - mi) / Math.max(1, HP - 14 - m - b), air = (ma - mi) * .1, h = Math.min(ma + air, ma + (5 + m) * u), z = Math.max(mi - air, mi - (b - 4) * u, sousZero() ? -Infinity : 0), px = T.sansPrix || T.a < N() - 1 ? NaN : T.S.c[N() - 1];
       const lignes = (e) => { let n = 0, vus = 0; for (let v = Math.ceil(z / e - 1e-9) * e; v <= h + e * 1e-9; v += e) { n++; if (!(Math.abs(v - px) <= 18 * u)) vus++; } return [n, vus]; };
-      let e = rond(ma - mi); for (let k = 0; k < 12; k++) { const p = moindre(e), [n, vus] = lignes(e); if (!((n < T.reperes && p / u >= 17) || (vus < T.reperes && p / u >= 21))) break; e = p; } return e;
+      let e = rond(ma - mi); for (let k = 0; k < 12; k++) { const p = moindre(e), [n, vus] = lignes(e); if (!((n < T.reperes && p / u >= 17) || (vus < T.reperes && p / u >= 19))) break; e = p; } return e;
     }
     let e = rond((ma - mi) / Math.max(2, Math.min(5, HP / 52))); const libre = HP - 30 - (T.volume && T.S.v ? 26 : 0) - (T.marge || 0) - (T.sol || 0); for (let k = 0; k < 2 && HP > 130 && Math.floor(ma / e) - Math.ceil(mi / e) < 2; k++) { const p = moindre(e); if (p / (ma - mi) * libre < 22) break; e = p; } return e; }, /* au moins trois repères, s'il y a la place */ axe = (v, e) => (Math.abs(v) < e / 1e3 ? 0 : v).toLocaleString('fr-FR', { minimumFractionDigits: dec(e), maximumFractionDigits: dec(e) }).replace(/\s/g, '\u202f'), FOND = 24, haut = () => 14 + V.g;
   // les étages du dessous (RSI, MACD…). Ils se partagent la place : plus il y en a, moins chacun est haut, et l'on passe d'un nombre à l'autre sans saut

@@ -207,8 +207,9 @@
 /* --- la page d'un actif : le graphique, l'ordre, les chiffres --- */
 .brut .e-actif{grid-template-columns:minmax(0,1fr) 384px;grid-template-rows:auto auto minmax(0,1fr);column-gap:clamp(24px,3vw,44px)}
 @media (min-width:1000px){.brut .x-tete{grid-row:1}.brut .e-actif>.x-alertes{grid-row:2}.xp-poste{grid-row:3}.brut .x-dessus{height:84px;min-height:0}.brut .x-dessus .place-nord{width:128px;height:84px}}
-.brut .x-tete h1{font-size:clamp(24px,2vw,30px)}
-.brut .x-prix{display:flex;align-items:center;gap:14px;margin:0 0 0 auto}
+.brut .x-tete h1{font-size:clamp(24px,2vw,30px);overflow-wrap:break-word;hyphens:auto}
+.brut .x-tete>div{min-width:0}
+.brut .x-prix{display:flex;flex:none;align-items:center;gap:14px;margin:0 0 0 auto}
 .brut .x-prix .chiffres{font-size:clamp(32px,2.9vw,44px)}
 .brut .x-prix .a-gain{margin:0}
 .brut .x-tete .etoile{margin-left:10px}
@@ -249,8 +250,8 @@ html:has(.sous-grand){overflow:hidden}
 .en-grand .xp-titre b{font:800 21px/1.2 var(--titre);letter-spacing:-.02em}
 .en-grand .xp-titre .plus{color:#74E6B8}.en-grand .xp-titre .moins{color:#FF5F6C}
 [data-vue="adaptee"] .en-grand .xp-titre .plus{color:#5AA9FF}[data-vue="adaptee"] .en-grand .xp-titre .moins{color:#FF8A2B}
-.en-grand :is(.xp-zoom button,.xp-indics button:not([aria-pressed="true"],[aria-disabled="true"],.xp-essai)){background:rgba(245,242,234,.12)}
-.en-grand :is(.xp-zoom button,.xp-indics button:not([aria-pressed="true"],[aria-disabled="true"],.xp-essai)):hover{background:rgba(245,242,234,.2)}
+.en-grand :is(.xp-zoom button,.xp-indics button:not([aria-pressed="true"],[aria-disabled="true"],.xp-essai,.b-touches)){background:rgba(245,242,234,.12)}
+.en-grand :is(.xp-zoom button,.xp-indics button:not([aria-pressed="true"],[aria-disabled="true"],.xp-essai,.b-touches)):hover{background:rgba(245,242,234,.2)}
 .en-grand .periodes button:not([aria-pressed="true"]):hover{background:rgba(245,242,234,.2)}
 .en-grand .xp-cadre{margin-inline:0;padding:6px 0 0;border-radius:0}
 .brut .en-grand .x-courbe.x-courbe{min-height:0}
@@ -313,10 +314,19 @@ html:has(.sous-grand){overflow:hidden}
 .xp-notes li p{margin:0;white-space:pre-line;overflow-wrap:anywhere}
 .xp-notes li small{color:var(--gris)}
 
-@media (max-width:1180px) and (min-width:1000px){
+/* moins de place : la variation passe sous le prix, les unités tiennent sur une ligne avec leurs boutons, ou sur deux, et le bon garde ses mots entiers */
+@media (max-width:1250px) and (min-width:1000px){
   .brut .e-actif{grid-template-columns:minmax(0,1fr) 350px}
-  .xp-barre{flex-wrap:wrap}
+  .xp-barre .periodes button{padding:0 11px}
+  .brut .x-tete{gap:10px}
+  .brut .x-tete h1{font-size:22px}
+  .brut .x-prix{flex-direction:column;align-items:flex-end;gap:3px}
+  .brut .x-prix .chiffres{font-size:30px;line-height:1}
+  .o-pro .t-puces{grid-template-columns:repeat(4,44px)}
+  .o-pro .champ span{left:10px;font-size:15px;white-space:nowrap}
+  .o-pro .champ input{padding-left:9px}
 }
+@media (max-width:1180px) and (min-width:1000px){.xp-barre{flex-wrap:wrap}}
 .tb[data-tb^="essais"] :is(th b,th small){white-space:normal}
 @media (max-width:999px){
   .brut .x-courbe{height:auto}
