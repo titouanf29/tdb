@@ -7,6 +7,8 @@ export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
 export const typoDans = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.data = typo(w.currentNode.data); return el; };
 export const poser = (el, html) => { el.innerHTML = html; return typoDans(el); };
 export { typo };
+/** Un titre cité entre « » : ses propres guillemets deviennent “ ”. */
+export const citer = (t) => t.replace(/«\s*/g, '“').replace(/\s*»/g, '”');
 // dans une rangée qui défile, amener un élément au milieu sans bouger la page
 export const centrer = (l, el, doux) => { if (!l || !el || l.scrollWidth <= l.clientWidth + 1) return; const a = l.getBoundingClientRect(), b = el.getBoundingClientRect(); l.scrollTo({ left: l.scrollLeft + b.left - a.left - (a.width - b.width) / 2, behavior: doux && !calme.matches ? 'smooth' : 'auto' }); };
 

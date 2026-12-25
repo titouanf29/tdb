@@ -55,10 +55,25 @@ const ponctuer = (html) => html.split(/(<style[^]*?<\/style>|<script[^]*?<\/scri
 const PORTES = { connexion: '/login', inscription: '/register', accueil: '/visite' }, adresses = (html) => html.replace(/href="#\/([^"]*)"/g, (_, c) => `href="${PORTES[c] || '/visite/' + c}" data-chemin="${c}"`).replace(/(?:target="_blank" rel="noopener" )?href="https:\/\/captentdb\.fr\//g, 'href="/');
 const POLICES = [['Red Hat Display', 900, 'titre'], ['Red Hat Text', 700, 'texte']], police = ([nom, gras], url) => `@font-face{font-family:"${nom}";font-style:normal;font-weight:300 ${gras};font-display:swap;src:url(${url}) format("woff2")}`;
 
+/* ---------- les leçons entières ---------- */
+// Le texte et les cinq questions viennent de src/lib/cours, comme la page /lecon/N : une seule source. Ici, du texte seul, un petit fichier par leçon, lu quand on l'ouvre.
+let cours = null; const DECOR = new Set(['graphique', 'scenes', 'outil', 'nimbo']);
+const lesCours = () => (cours ||= (async () => {
+  const numeros = readdirSync(join(ICI, 'src/lib/cours/lecons')).map((f) => parseInt(f, 10)).filter(Boolean).sort((a, b) => a - b), vide = { name: 'sans-dessin', setup(b) { b.onResolve({ filter: /components\// }, () => ({ path: 'vide', namespace: 'vide' })); b.onLoad({ filter: /.*/, namespace: 'vide' }, () => ({ contents: 'module.exports = new Proxy({}, { get: (_, k) => (k === "__esModule" ? false : () => null) });', loader: 'js' })); } };
+  const r = await build({ absWorkingDir: ICI, bundle: true, write: false, format: 'esm', logLevel: 'error', jsx: 'transform', jsxFactory: 'rien', jsxFragment: 'rien', banner: { js: 'const rien = () => null;' }, plugins: [vide], stdin: { resolveDir: ICI, loader: 'ts', contents: numeros.map((n) => `export { default as l${n} } from './src/lib/cours/lecons/${String(n).padStart(2, '0')}';`).join('') + "export { nommer } from './src/lib/cours/liens';" } });
+  const m = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64')), net = (t) => texte(m.nommer(t).replace(/(?<=\d) (?=\$)/g, '\u00a0').replace(/<\/?em>/g, '').replace(/<span class="mot">([^]*?)<\/span>/g, '<b>$1</b>').replace(/<b style=[^>]*>/g, '<b>').replace(/<a href="\/(lecon\/\d+)"[^>]*>([^]*?)<\/a>/g, '<button type="button" class="lien-mot" data-vers="$1">$2</button>'));
+  const nets = (x) => (typeof x === 'string' ? net(x) : Array.isArray(x) ? x.map(nets) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === 't' ? v : nets(v)])) : x);
+  return Object.fromEntries(numeros.map((n) => { const l = m['l' + n]; return [n, nets({ accroche: l.accroche, promesse: l.promesse, texte: l.parties.flatMap((p) => [...(p.titre ? [{ t: 'h', texte: p.titre }] : []), ...p.blocs]).filter((b) => !DECOR.has(b.t)), mots: l.mots, retenir: l.retenir, quiz: l.quiz.map((q) => ({ q: q.question, r: q.options, juste: q.correct, dit: q.explanation })) })]; }));
+})());
+const COURS = { name: 'cours', setup(b) {
+  b.onResolve({ filter: /\/_cours\.js$/ }, () => ({ path: 'index', namespace: 'cours' })); b.onResolve({ filter: /^lecon-\d+$/, namespace: 'cours' }, (a) => ({ path: a.path, namespace: 'cours' }));
+  b.onLoad({ filter: /.*/, namespace: 'cours' }, async ({ path }) => { const l = await lesCours(); return path === 'index' ? { contents: `export const ENTIERES = {${Object.keys(l).map((n) => `${n}: () => import('lecon-${n}')`).join(',')}};` } : { contents: `export default ${JSON.stringify(l[path.slice(6)])}` }; });
+} };
+
 /* ---------- les modules ---------- */
 const modules = (styleEspace, plus) => build({
   absWorkingDir: ICI, bundle: true, splitting: true, format: 'esm', minify: true, target: 'es2020', legalComments: 'none', metafile: true, logLevel: 'error',
-  plugins: [{ name: 'style-espace', setup(b) { b.onResolve({ filter: /\/_style\.js$/ }, () => ({ path: 'style-espace', namespace: 'style' })); b.onLoad({ filter: /.*/, namespace: 'style' }, () => ({ contents: styleEspace, loader: 'text' })); } }], ...plus,
+  plugins: [{ name: 'style-espace', setup(b) { b.onResolve({ filter: /\/_style\.js$/ }, () => ({ path: 'style-espace', namespace: 'style' })); b.onLoad({ filter: /.*/, namespace: 'style' }, () => ({ contents: styleEspace, loader: 'text' })); } }, COURS], ...plus,
 });
 const poids = (f) => { const t = readFileSync(f); return `${String(t.length).padStart(8)} ${String(gzipSync(t).length).padStart(8)}`; };
 

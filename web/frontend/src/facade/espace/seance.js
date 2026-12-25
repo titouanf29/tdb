@@ -8,6 +8,8 @@ import { CADENCE } from './strategie.js';
 import { RYTHMES, rythmeDe, rapide, poidsFrais } from './rythme.js';
 import { chandelles, lHeure, leJour } from './bougies.js';
 import { epure } from './simple.js';
+import { seanceBrut } from './temps-brut.js';
+import { chezSoi } from '../adresses.js';
 
 const MISE = 1000, trace = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="${d}"/></svg>`, PAUSE = trace('M9 6v12M15 6v12'), JOUER = trace('M8 5.500l10 6.500-10 6.500z');
 const lui = (id) => actif(id) || actif('btc'), rythme = (c) => { const r = rythmeDe(c); return rapide(r) ? r : RYTHMES[1]; }, heure = (S, i) => parseInt(lHeure(S.t[i]), 10), coute = (id) => 2 * MISE * frais(id);
@@ -16,11 +18,11 @@ let dOu = 'jouer'; const venir = (id) => { const e = history.state?.espace || ''
 let voulue = null; // la séance à rejouer telle quelle ; sinon, on en tire une au hasard
 
 // une séance au hasard, assez longue pour être rejouée : une demi-journée de fête, ou un jour sans échanges, ne se joue pas
-const auHasard = (S) => { const D = S.debuts, l = D.slice(1, -1).map((_, i) => i + 1), long = l.map((j) => D[j + 1] - D[j]).sort((x, y) => y - x)[Math.floor(l.length / 4)], bonnes = l.filter((j) => D[j + 1] - D[j] >= long * .7); return bonnes[Math.floor(Math.random() * bonnes.length)] ?? 1; };
+export const auHasard = (S) => { const D = S.debuts, l = D.slice(1, -1).map((_, i) => i + 1), long = l.map((j) => D[j + 1] - D[j]).sort((x, y) => y - x)[Math.floor(l.length / 4)], bonnes = l.filter((j) => D[j + 1] - D[j] >= long * .7); return bonnes[Math.floor(Math.random() * bonnes.length)] ?? 1; };
 /* Un morceau de séance passée, jamais celle d'aujourd'hui. i0 : la dernière bougie déjà là. i1 : la dernière de toutes. */
-export function plan(id, r, j) {
+export function plan(id, r, j, long) { // long : la séance jusqu'au bout, même en 5 minutes
   const a = lui(id), b = r.bougie, S = suite(a.id, b), D = S.debuts, jour = j ?? auHasard(S), d0 = D[jour], d1 = D[jour + 1] - 1, libre = !['europe', 'usa', 'asie'].includes(a.monde); let i0 = d0 + (b === 'm' ? 5 : 1), i1 = d1;
-  if (libre) { const de = b === 'm' ? 14 : 9; for (let i = d0; i < d1; i++) if (heure(S, i) === de) { i0 = i; break; } if (b === 'q') for (let i = i0; i < d1; i++) if (heure(S, i) === 22) { i1 = i; break; } } if (b === 'm') i1 = Math.min(d1, i0 + 60);
+  if (libre) { const de = b === 'm' ? 14 : 9; for (let i = d0; i < d1; i++) if (heure(S, i) === de) { i0 = i; break; } if (b === 'q' || long) for (let i = i0; i < d1; i++) if (heure(S, i) === 22) { i1 = i; break; } } if (b === 'm' && !long) i1 = Math.min(d1, i0 + 60);
   let h = -Infinity, l = Infinity; for (let i = D[jour - 1]; i < d0; i++) { if (S.h[i] > h) h = S.h[i]; if (S.l[i] < l) l = S.l[i]; } return { S, b, jour, i0, i1, hier: { h, l }, amp: ind.amplitude(a.id, b) };
 }
 // ce que laisse un achat : le prix d'un côté, les frais de l'autre
@@ -29,7 +31,7 @@ export const compte = (id, px, sortie) => { const f = frais(id), v = MISE * sort
 const net = (v) => (Math.abs(v) < .005 ? euros(0) : signe(v, 2));
 const cadran = (nom, k, avant = '') => `<div><dt>${nom}</dt><dd data-k="${k}">${avant}0 €</dd></div>`;
 
-export const seance = {
+const animee = {
   titre: (c, id) => `Une séance à rejouer, ${lui(id).n}`, plein: true, nu: true, nuit: true, classe: 'e-seance', mode: (c, id) => lui(id).monde,
   besoins: (c, id) => [[lui(id).id, rythme(c).bougie], [lui(id).id, 'j']],
   bande(c, id) {
@@ -37,7 +39,7 @@ export const seance = {
     return `<div class="vo-haut"><button type="button" class="rond-clair" data-vers="${venir(a.id)}" aria-label="Quitter la séance">${icone('croix')}</button>${jeton(a)}<div><h1 tabindex="-1">${a.n}</h1><small>${dit}${s ? '' : `<span class="long">, une bougie toutes les ${r.id === 'minutes' ? '5' : '15'} minutes</span>`}</small></div><b class="vo-heure chiffres"></b><i class="vo-temps" aria-hidden="true"><i></i></i></div>
     <div class="vo-prix"><b class="chiffres"></b><span class="a-gain"></span></div>
     <div class="vo-vue"><div class="vo-graphe"></div><i class="place-nord vo-nord" data-pose="debout"></i></div>
-    <section class="vo-bord" aria-label="Vos commandes"><p class="mot-nord" aria-live="polite">${typo(s ? 'Vous achetez, vous revendez plus haut si vous pouvez. Les frais partent à chaque achat.' : r.id === 'minutes' ? 'Les bougies arrivent une par une. Achetez, vendez, ou ne faites rien.' : 'Une journée en une minute. Achetez, vendez, ou ne faites rien.')}</p>
+    <section class="vo-bord" aria-label="Vos commandes"><p class="mot-nord" aria-live="polite">${typo(s ? 'Vous achetez, vous revendez plus haut si vous pouvez. Les frais partent à chaque achat.' : r.id === 'minutes' ? 'Les bougies arrivent une par une. Achetez, vendez, ou ne faites rien.' : 'Une journée en une minute. Acheter, vendre ou ne rien faire : à vous de voir.')}</p>
       <dl class="vo-cadrans"><div><dt>Par achat</dt><dd>${euros(MISE)}</dd></div><div><dt>Frais, aller-retour</dt><dd>${euros(coute(a.id))}</dd></div></dl>
       <div class="vo-gestes"><button type="button" class="bouton plein-large" data-partir>C’est parti</button></div></section>`;
   },
@@ -104,7 +106,7 @@ export const seance = {
 
     z.addEventListener('click', (e) => {
       const d = e.target.closest('button')?.dataset; if (!d) return;
-      if ('partir' in d) { etat = 'joue'; poser($('.vo-cadrans', bord), cadran('Le prix', 'prix') + cadran('Les frais', 'frais') + cadran('En tout', 'tout')); $('.vo-cadrans', bord).classList.add('trois-c'); vitesse = 1; commandes(); $('[data-ordre]', bord).focus({ preventScroll: true }); lancer(); dire('Regardez d’abord. Rien ne presse.', 2, 'guette', 2); }
+      if ('partir' in d) { etat = 'joue'; ctx.signaler('jeu'); poser($('.vo-cadrans', bord), cadran('Le prix', 'prix') + cadran('Les frais', 'frais') + cadran('En tout', 'tout')); $('.vo-cadrans', bord).classList.add('trois-c'); vitesse = 1; commandes(); $('[data-ordre]', bord).focus({ preventScroll: true }); lancer(); dire('Regardez d’abord. Rien ne presse.', 2, 'guette', 2); }
       else if ('ordre' in d) { if (etat === 'joue') { if (pos) vendre(); else acheter(); } } else if ('pause' in d) allure(vitesse ? 0 : 1); else if ('vite' in d) { double = double > 1 ? 1 : 2; e.target.closest('button').setAttribute('aria-pressed', double > 1); if (!vitesse) allure(1); }
       else if ('autre' in d) ctx.aller(`seance/${a.id}`, { encore: true, remplace: true }); else if ('meme' in d) { voulue = jour; ctx.aller(`seance/${a.id}`, { encore: true, remplace: true }); } else if ('semaines' in d) { c.rythme = 'semaines'; ctx.garder(); ctx.aller(`actif/${a.id}`); }
     });
@@ -112,4 +114,12 @@ export const seance = {
     ctx.racine.classList.add('nord-devant'); repos = 30; lancer(); setTimeout(() => z.isConnected && ctx.humeur('salue', 1, 1.8), 600);
     return () => { cancelAnimationFrame(va); g.fermer(); removeEventListener('keydown', clavier); document.removeEventListener('visibilitychange', cache); removeEventListener('resize', change); ctx.racine.classList.remove('nord-devant'); };
   },
+};
+// Pour qui trade déjà : la même séance, sans mise en scène, avec les commandes et le tableau de « Remonter le temps ».
+const enBrut = () => chezSoi() && !!document.querySelector('#espace.brut');
+export const seance = {
+  titre: animee.titre, mode: animee.mode, besoins: animee.besoins, get plein() { return !enBrut(); }, get nu() { return !enBrut(); }, get nuit() { return !enBrut(); }, get classe() { return enBrut() ? 'e-tq' : 'e-seance'; },
+  bande(c, id) { if (!enBrut()) return animee.bande(c, id); const a = lui(id), b = rythme(c).bougie; exigerPrix(a.id); suite(a.id, b); ordinaire(a.id); return seanceBrut.bande(c, a, venir(a.id)); },
+  feuille: (c, id) => (enBrut() ? seanceBrut.feuille(c, lui(id)) : ''), monter: (z, ctx, id) => (enBrut() ? undefined : animee.monter(z, ctx, id)),
+  monterFeuille: (f, ctx, id) => (enBrut() ? seanceBrut.monterFeuille(f, ctx, lui(id), rythme(ctx.c).bougie) : undefined),
 };

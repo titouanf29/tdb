@@ -54,5 +54,5 @@ export const courrier = {
   async relire() { const qui = mien().qui, r = await appeler('/api/community/messages-equipe'); if (e.qui !== qui || !compte.c) return e.fils; e.fils = r.conversations || []; compter(); dire(); return e.fils; },
   async ecrire(texte, { id, sujet } = {}) { const r = await envoyer('/api/community/messages-equipe', { texte, ...(id ? { id } : sujet ? { sujet } : {}) }); return ranger(r.conversation); },
   // jusqu'au dernier message affiché : une réponse qui arrive pendant la lecture reste à lire
-  async lire(f) { const d = f.messages[f.messages.length - 1]; if (!f.non_lus || !d) return; f.non_lus = 0; compter(); for (const n of e.avis || []) if (n.type === 'ticket_reply' && n.lien === `/support?ticket=${f.id}`) { n.lu = true; n.neufs = 0; } dire(); await envoyer(`/api/community/messages-equipe/${f.id}/lu`, { jusqu_a: d.id }, { garde: true }).catch(() => {}); },
+  async lire(f) { const d = f.messages[f.messages.length - 1]; if (!f.non_lus || !d) return; f.non_lus = 0; compter(); for (const n of e.avis || []) if (n.type === 'ticket_reply' && [`/espace/equipe/${f.id}`, `/support?ticket=${f.id}`].includes(n.lien)) { n.lu = true; n.neufs = 0; } dire(); await envoyer(`/api/community/messages-equipe/${f.id}/lu`, { jusqu_a: d.id }, { garde: true }).catch(() => {}); },
 };

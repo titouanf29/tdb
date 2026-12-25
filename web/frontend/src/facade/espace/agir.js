@@ -1,7 +1,7 @@
 // Nord fait ce qu'on lui demande, et le montre : une carte pour qui débute, des mesures nommées pour qui a les bases, un tableau de chiffres pour qui trade déjà.
-import { $, $$, esc, poser } from './commun.js';
+import { $, esc, poser } from './commun.js';
 import { icone } from '../cases.js';
-import { actif, prixDe, varDe, jeton, mini, reel } from '../mondes.js';
+import { actif, prixDe, prixVoulu, varDe, jeton, mini, reel } from '../mondes.js';
 import { euros, signe, pct, nb, teint, valeur, gain, total, position } from './compte.js';
 import { lirePrix, lireActif, lireBougies } from '../donnees/cours.js';
 import { catalogue, symboleDe } from '../donnees/symboles.js';
@@ -38,7 +38,7 @@ const mes = (a) => { try { return mesures(a.id); } catch { return null; } };
 /** La fiche de chiffres de qui trade déjà : tout sur une vue, puis le graphique et les gestes. */
 function fiche(d, a, ctx) {
   const m = mes(a), p = position(ctx.c, a.id); d.classList.add('pu-fiche');
-  poser(d, `<div class="pu-tete">${jeton(a)}<p><b>${esc(a.n)}</b><small>${esc(symboleDe(a.id))}${a.place || a.ou ? `, ${esc(a.place || a.ou)}` : ''}</small></p><p class="pu-cours"><b data-px="${a.id}">${prixDe(a)}</b><small class="signee ${teint(a.v || 0)}" data-vr="${a.id}">${varDe(a.v)}</small>${a.v === null || duJourMeme(a) ? '' : `<small class="pu-jour">${nomDuJour(a)}</small>`}</p></div>${m ? `<dl class="pu-mes">${MES.map(([, t, f]) => `<div><dt>${t}</dt><dd>${f(m)}</dd></div>`).join('')}</dl>` : ''}${p ? `<p class="pu-ligne">En position : ${euros(valeur(p))}, <span class="${teint(gain(p))}">${signe(gain(p))}</span>, revient ${prixDe(a, p.px)}, ${p.stop ? `stop ${prixDe(a, p.stop)}` : '<b>sans stop</b>'}${p.but ? `, objectif ${prixDe(a, p.but)}` : ''}.</p>` : ''}<div class="pu-pk"></div>`);
+  poser(d, `<div class="pu-tete">${jeton(a)}<p><b>${esc(a.n)}</b><small>${esc(symboleDe(a.id))}${a.place || a.ou ? `, ${esc(a.place || a.ou)}` : ''}</small></p><p class="pu-cours"><b data-px="${a.id}">${prixDe(a)}</b><small class="signee ${teint(a.v || 0)}" data-vr="${a.id}">${varDe(a.v)}</small>${a.v === null || duJourMeme(a) ? '' : ` <small class="pu-jour">${nomDuJour(a)}</small>`}</p></div>${m ? `<dl class="pu-mes">${MES.map(([, t, f]) => `<div><dt>${t}</dt><dd>${f(m)}</dd></div>`).join('')}</dl>` : ''}${p ? `<p class="pu-ligne">En position : ${euros(valeur(p))}, <span class="${teint(gain(p))}">${signe(gain(p))}</span>, revient ${prixDe(a, p.px)}, ${p.stop ? `stop ${prixDe(a, p.stop)}` : '<b>sans stop</b>'}${p.but ? `, objectif ${prixDe(a, p.but)}` : ''}.</p>` : ''}<div class="pu-pk"></div>`);
   try { deplier($('.pu-pk', d), a, ctx, p); } catch { $('.pu-pk', d).remove(); }
 }
 function comparaison(d, l, c) {
@@ -47,7 +47,7 @@ function comparaison(d, l, c) {
   poser(d, `<div class="n-table" tabindex="0" role="group" aria-label="Comparaison"><table class="n-comp"><thead><tr><td></td>${l.map((a) => `<th scope="col"><button type="button" data-vers="actif/${a.id}">${jeton(a)}<span>${esc(a.n)}</span></button></th>`).join('')}</tr></thead><tbody>${L.map(([t, f]) => `<tr><th scope="row">${t}</th>${l.map((a) => `<td>${f(a)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
 }
 const rangs = (c, l) => `<ul class="n-rangs">${l.join('')}</ul>`, rangLigne = (c) => (p) => { const a = actif(p.id); return `<li><button type="button" data-vers="actif/${a.id}">${jeton(a)}<span><b>${esc(a.n)}</b><small>${p.stop ? `stop à ${prixDe(a, p.stop)}` : epure(c) ? 'rien ne le vend tout seul' : 'sans stop'}</small></span><span class="n-prix"><b>${euros(valeur(p))}</b><small class="signee ${teint(gain(p))}">${a.prix === null ? 'prix attendu' : signe(gain(p))}</small></span></button></li>`; };
-const rangAlerte = (x, i) => { const a = actif(x.id); return `<li class="n-al">${jeton(a)}<span><b>${esc(a.n)}</b><small>${x.sens === 'sous' ? 'passe sous' : 'dépasse'} ${prixDe(a, x.px)}</small></span><button type="button" class="n-oter" data-n-oter="${i}" aria-label="Retirer l’alerte sur ${esc(a.n)}">${icone('croix')}</button></li>`; };
+const rangAlerte = (x, i) => { const a = actif(x.id); return `<li class="n-al">${jeton(a)}<span><b>${esc(a.n)}</b><small>${x.sens === 'sous' ? 'passe sous' : 'dépasse'} ${prixVoulu(a, x.px)}</small></span><button type="button" class="n-oter" data-n-oter="${i}" aria-label="Retirer l’alerte sur ${esc(a.n)}">${icone('croix')}</button></li>`; };
 
 /* ---------- les gestes ---------- */
 // une fois fait, un geste se défait d'un toucher, et le bouton dit que c'est défait
@@ -56,13 +56,13 @@ const USAGE = { alerte: 'Un actif, puis un prix : alerte or 3500, ou alerte btc 
 
 const FAIRE = {
   async montrer(ctx, { actifs: [a] }) {
-    const c = ctx.c; await lirePrixDe([a]); if (!epure(c)) await lireAn([a]); const p = lignesDe(c, a.id)[0], m = epure(c) ? null : mes(a);
+    const c = ctx.c; await lirePrixDe([a]); if (!epure(c)) await lireAn([a]); const p = lignesDe(c, a.id)[0], m = epure(c) ? null : mes(a); if (a.prix === null) return { dit: `Le prix ${deN(a)} n’arrive pas en ce moment. Réessayez dans un instant.`, liens: [[`Voir ${bas(a)}`, `#/actif/${a.id}`]] };
     if (brut(c)) return { dit: `${a.n} : ${prixDe(a)}${a.v === null ? '' : `, ${varDe(a.v)}`}.`, nu: true, liens: [], apres: (d) => fiche(d, a, ctx) };
-    const plus = m && m.rsi !== null ? ` RSI à ${nb(m.rsi, 0)}${m.m50 === null ? '' : `, ${nb(Math.abs(m.m50), 1)} % ${m.m50 < 0 ? 'sous' : 'au-dessus de'} sa moyenne de 50 jours`}${a.prix ? `, ${nb(Math.abs((a.prix / m.haut - 1) * 100), 1)} % sous son plus haut d’un an` : ''}.` : '';
+    const plus = m && m.rsi !== null ? ` RSI à ${nb(m.rsi, 0)}${m.m50 === null ? '' : Math.abs(m.m50) < .05 ? ', juste sur sa moyenne de 50 jours' : `, ${nb(Math.abs(m.m50), 1)} % ${m.m50 < 0 ? 'sous' : 'au-dessus de'} sa moyenne de 50 jours`}${!a.prix ? '' : a.prix / m.haut > .9995 ? ', à son plus haut d’un an' : `, ${nb((1 - a.prix / m.haut) * 100, 1)} % sous son plus haut d’un an`}.` : '';
     return { dit: `${vaut(a)}${plus}${sienne(c, a)}`, apres: (d) => { poser(d, carte(a)); ctx.surveiller?.(); }, liens: [[`Voir ${bas(a)}`, `#/actif/${a.id}`], p ? ['Vendre', () => vendreActif(ctx, a.id)] : ['Acheter, en fictif', `#/actif/${a.id}/ordre`], ['Me prévenir d’un prix', () => poserAlerte(ctx, a.id)]] };
   },
   async comparer(ctx, { actifs }) {
-    const c = ctx.c; await lirePrixDe(actifs); await lireAn(actifs); const l = actifs.map((a) => [a, mes(a)]).filter(([, m]) => m && m.atr !== null).sort((x, y) => y[1].atr - x[1].atr), [h] = l, b = l[l.length - 1];
+    const c = ctx.c; await lirePrixDe(actifs); await lireAn(actifs); if (actifs.every((a) => a.prix === null)) return { dit: 'Leurs prix n’arrivent pas en ce moment. Réessayez dans un instant.', liens: [] }; const l = actifs.map((a) => [a, mes(a)]).filter(([, m]) => m && m.atr !== null).sort((x, y) => y[1].atr - x[1].atr), [h] = l, b = l[l.length - 1];
     return { dit: brut(c) ? actifs.map((a) => a.n).join(', ') + '.' : l.length > 1 && h[1].atr > b[1].atr * 1.15 ? `${sujet(h[0])} bouge plus : ${nb(h[1].atr, 1)} % un jour ordinaire, contre ${nb(b[1].atr, 1)} % pour ${bas(b[0])}. Plus un prix bouge, plus on peut gagner ou perdre vite.` : 'Les voici côte à côte. Ces chiffres disent le passé, pas la suite.', nu: brut(c), apres: (d) => comparaison(d, actifs, c), liens: [] };
   },
   async positions(ctx) {

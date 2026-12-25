@@ -1,5 +1,6 @@
-// Les vrais graphiques des leçons. Chaque marché a les siens : un passage choisi dans l'histoire d'un de ses actifs, et ce que la leçon y montre.
-import { actif } from '../mondes.js';
+// Les graphiques des leçons, tous sur les prix d'exemple (« fige »), même chez une vraie personne : une leçon montre toujours le même dessin.
+// Chaque marché a les siens : un passage choisi dans l'histoire d'un de ses actifs, et ce que la leçon y montre.
+import { actif, fige } from '../mondes.js';
 import { bougies, suite, ind, essai, rejouer } from './moteur.js';
 import { depart, surLui } from './strategie.js';
 
@@ -56,9 +57,9 @@ const TOURS = {
 };
 const JOURS = [['btc',2724],['al',1622],['msft',1792],['gaz',1695],['usdjpy',1959]]; // une journée à refaire heure par heure
 export const reglage = { crypto: ['bnb', 735], europe: ['airbus', 585], usa: ['spx', 710], or: ['argent', 935], devises: ['gbpusd', 1485] }; // deux années de suite : la règle réglée sur la première déçoit la seconde
-const ouvrir = ([id, de, n, reste, p]) => { const q = (i) => (Array.isArray(i) ? i.map(q) : de + i); return { id, A: actif(id), S: bougies(id), amp: ind.amplitude(id, 'j'), de, vu: de + n, a: de + n + reste, p: p.map(q) }; };
-export const extrait = (cle, m) => ouvrir(D[cle][RANG[m.id]]), tours = (cle, m) => TOURS[cle][m.id].map(ouvrir), jourDe = (m) => { const [id, i] = JOURS[RANG[m.id]]; return { id, i, A: actif(id), S: bougies(id) }; };
-export function recent(m, n = 62, id = m.actifs[0]) { const S = bougies(id); return { id, A: actif(id), S, amp: ind.amplitude(id, 'j'), de: S.n - n, vu: S.n, a: S.n, p: [] }; }
+const ouvrir = ([vrai, de, n, reste, p]) => { const id = fige(vrai), q = (i) => (Array.isArray(i) ? i.map(q) : de + i); return { id, A: actif(id), S: bougies(id), amp: ind.amplitude(id, 'j'), de, vu: de + n, a: de + n + reste, p: p.map(q) }; };
+export const extrait = (cle, m) => ouvrir(D[cle][RANG[m.id]]), tours = (cle, m) => TOURS[cle][m.id].map(ouvrir), jourDe = (m) => { const [vrai, i] = JOURS[RANG[m.id]], id = fige(vrai); return { id, i, A: actif(id), S: bougies(id) }; };
+export function recent(m, n = 62, vrai = m.actifs[0]) { const id = fige(vrai), S = bougies(id); return { id, A: actif(id), S, amp: ind.amplitude(id, 'j'), de: S.n - n, vu: S.n, a: S.n, p: [] }; }
 export const COMMUN = { b: 'j', trait: false, axes: true, air: 1, muet: true, lignes: [], nomsLibres: true };
 // ce que l'on pose sur le graphique
 export const sousLui = (S, i, n) => ({ i, v: S.l[i], n, dy: 19 }), surLuiMeme = (S, i, n) => ({ i, v: S.h[i], n, dy: -19 });
@@ -93,7 +94,7 @@ const IMAGES = {
   22: (m) => { const x = extrait('trou', m), [s, q] = x.p, v = stopTroue(x); return { x, o: tout(x, { lignes: [{ v, nom: 'votre stop', classe: 'stop' }], zones: [{ i0: q, i1: q, classe: 'baisse' }], sol: 8, mots: x.S.o[q] < v ? [{ i: q, v: x.S.o[q], t: 'vous sortez là', cote: 'g' }] : [] }), marche: [s - 9, s] }; },
   24: (m) => { const x = extrait('plan/gagne', m), s = x.p[0], px = x.S.c[s], u = x.amp[s]; return { x, o: tout(x, { vu: x.vu, position: { i0: s, i1: x.a - 1, px, stop: px - 2 * u, but: px + 4 * u, r: 1 }, mots: [{ i: (s + x.a - 1) / 2 + .3, v: px + 2 * u, t: 'si j’ai raison', cote: 'c' }, { i: s, v: px, t: 'j’entre', cote: 'g' }, { i: (s + x.a - 1) / 2 + .3, v: px - u, t: 'si j’ai tort', cote: 'c' }] }), marche: [s - 20, s] }; },
   25: (m) => { const x = extrait('fibo', m), [i, j, k] = x.p, b = x.S.l[i], h = x.S.h[j]; return { x, o: tout(x, { lignes: [38.2, 50, 61.8].map((p) => ({ v: h - (h - b) * p / 100, nom: `${Math.round(p)} %`, doux: true })), traits: [{ i0: i, v0: b, i1: j, v1: h }], mots: [{ i: k, v: x.S.l[k], t: 'le retour', cote: 'b' }] }), marche: [j, k] }; },
-  26: (m) => { const s = depart(m.id), id = m.actifs[0], l = surLui(s, id), r = rejouer(l), S = suite(id, l.bougie), n = r.t.length; return { x: { id, A: actif(id), S }, dit: 'cinq ans de prix', o: { ...COMMUN, S, b: l.bougie, de: S.n - n, a: S.n, trait: true, nu: true, air: Math.round(n * .02), essais: r.essais.map((e) => ({ i0: e.i0, i1: e.i1, px: e.px, sortie: e.sortie, r: e.r })) }, marche: [S.n - n + 90, S.n - 60], trait: true }; },
+  26: (m) => { const s = depart(m.id), id = fige(m.actifs[0]), l = surLui(s, id), r = rejouer(l), S = suite(id, l.bougie), n = r.t.length; return { x: { id, A: actif(id), S }, dit: 'exemple dessiné, cinq ans de prix', o: { ...COMMUN, S, b: l.bougie, de: S.n - n, a: S.n, trait: true, nu: true, air: Math.round(n * .02), essais: r.essais.map((e) => ({ i0: e.i0, i1: e.i1, px: e.px, sortie: e.sortie, r: e.r })) }, marche: [S.n - n + 90, S.n - 60], trait: true }; },
   28: (m) => { const x = extrait('structure', m), p = x.p; return { x, o: tout(x, { sol: 20, traits: p.slice(1).map((i, k) => ({ i0: p[k], v0: k % 2 ? x.S.h[p[k]] : x.S.l[p[k]], i1: i, v1: k % 2 ? x.S.l[i] : x.S.h[i], classe: 'fin' })) }), pts: [p[0], p[2], p[4]].map((i, k) => sousLui(x.S, i, k + 1)) }; },
   29: (m) => { const x = extrait('droite', m), [i, j, k] = x.p, l = x.S.l; return { x, o: tout(x, { sol: 20, traits: [{ i0: i, v0: l[i], i1: x.a - 1, v1: surDroite(i, l[i], k, l[k], x.a - 1) }] }), pts: [i, j, k].map((q, r) => sousLui(x.S, q, r + 1)) }; },
   30: (m) => { const x = extrait('cassure/vraie', m), s = x.p[x.p.length - 1]; return { x, o: tout(x, { lignes: [{ v: plafond(x, s), nom: 'le plafond', cote: 'd' }], zones: [{ i0: s, i1: s, nom: 'il sort' }] }), marche: [x.p[0], s - 6, x.a - 2] }; },

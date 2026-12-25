@@ -285,7 +285,8 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 /* les blocs, que chacun range à sa façon */
 .blocs{position:relative;display:flex;flex-wrap:wrap;gap:20px;margin-top:22px}
 .bloc{position:relative;display:flex;flex-direction:column;flex:1 1 370px;border-radius:30px;background:var(--craie);container-type:inline-size;transition:background .4s}
-@media (min-width:821px){.bloc:not(.etendu){max-width:calc(50% - 10px)}}
+@media (min-width:821px){.bloc:not(.etendu):not(:last-child){max-width:calc(50% - 10px)}} /* le dernier, s'il est seul sur sa ligne, la remplit */
+.bloc h3+.doux{margin-top:12px}
 .bloc.etendu{flex:2 1 660px}
 .bloc-actifs .mini-courbe path{stroke:#7D9092}
 .bloc-dedans{display:flex;flex-direction:column;flex:1 0 auto;padding:26px 28px}
@@ -381,14 +382,15 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .jours i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#EFEADE;font:700 14px/1 var(--texte);color:#3E5254}
 .jours .oui{background:var(--laiton);color:var(--encre)}
 .mosaique{flex:1;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:16px;min-height:236px}
-.mosaique button{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;grid-column:span 2;padding:13px 14px;border:0;border-radius:18px;text-align:left;transition:transform .35s var(--ressort)}
+.mosaique button{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;grid-column:span 2;padding:13px 14px;border:0;border-radius:18px;text-align:left;transition:transform .35s var(--ressort);container-type:inline-size}
 .mosaique button:nth-child(-n+2){grid-column:span 3}
 .mosaique button:hover{transform:scale(1.025)}
-.mosaique b{font:800 17px/1.12 var(--titre);letter-spacing:-.02em;overflow-wrap:anywhere}
-.mosaique button:first-child b,.mosaique button:nth-child(2) b{font-size:21px}
+.mosaique b{--tient:calc(100cqi/(var(--l,8)*.57));font:800 clamp(15px,var(--tient),17px)/1.12 var(--titre);letter-spacing:-.02em;overflow-wrap:anywhere}
+.mosaique button:nth-child(-n+2) b{font-size:clamp(15px,var(--tient),21px)}
 .mosaique span{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
 .mosaique.n4 button,.mosaique.n2 button{grid-column:span 3}
 .mosaique.n5 button:nth-child(n+3),.mosaique.n6 button:nth-child(n+3){grid-column:span 2}
+@container (max-width:430px){.mosaique.longs button:nth-child(n+3){grid-column:span 3}.mosaique.longs button:last-child:nth-child(odd){grid-column:1/-1}}
 .phrase{margin-top:14px;font:600 20px/1.5 var(--texte);text-wrap:pretty}
 .phrase i{font-style:normal;padding:2px 9px;border-radius:9px;background:var(--mc);white-space:nowrap}
 .veille{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 18px;margin-top:auto;padding-top:18px}

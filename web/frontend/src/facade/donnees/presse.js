@@ -9,7 +9,9 @@ const GARDE = 6e5, ENCORE = 6e4, AGE = 36 * 36e5, la = { l: null, luA: 0, jusqua
 export const presseRecue = () => ({ l: la.l && la.l.filter((x) => Date.now() - x.quand < AGE), luA: la.luA, rate: la.l && la.l.length ? '' : la.rate, version: la.version });
 /** Faut-il encore attendre avant de montrer quelque chose ? */
 export const presseAttendue = () => !la.rate && (!la.l || (Date.now() - la.luA > 2 * GARDE && Date.now() > la.jusqua));
-const propre = (x) => { const quand = Date.parse(x.heure); return /^https:\/\//.test(x.lien || '') && x.titre && quand ? { id: String(x.id), t: String(x.titre), source: String(x.source || ''), lien: x.lien, quand } : null; };
+// un titre arrive avec les guillemets et les apostrophes d'une machine : on lui rend ceux de l'imprimerie, sans toucher à un mot
+const imprimer = (t) => t.replace(/["“”]([^"“”]+)["“”]/g, (_, d) => `«\u00a0${d.trim()}\u00a0»`).replace(/(?<=\p{L})'(?=\p{L})/gu, '’');
+const propre = (x) => { const quand = Date.parse(x.heure); return /^https:\/\//.test(x.lien || '') && x.titre && quand ? { id: String(x.id), t: imprimer(String(x.titre)), source: String(x.source || ''), lien: x.lien, quand } : null; };
 /** Relit la presse si elle a vieilli. encore : la personne le demande. */
 export function lirePresse(encore) {
   if (Date.now() < la.jusqua && !(encore && la.rate)) return la.route || Promise.resolve();

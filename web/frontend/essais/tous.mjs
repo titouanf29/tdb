@@ -3,7 +3,7 @@ import { spawn } from 'child_process'; import { mkdirSync, writeFileSync } from 
 const ICI = dirname(fileURLToPath(import.meta.url)), [mot = '', combien = '3'] = process.argv.slice(2), VUES = join(ICI, 'vues'), JOURNAL = join(VUES, 'journal'); mkdirSync(JOURNAL, { recursive: true });
 const P = { L: '390', H: '844' }, O = { L: '1280', H: '800' }, T = [];
 const jeux = (f, noms, ...formats) => { for (const env of formats) for (const j of noms.split(' ')) T.push([f, [j], env]); };
-T.push(['questions.js', ['tout'], {}], ['questions.js', ['tout', 'ancien'], {}], ['questions.js', ['tout', 'complet'], {}]);
+T.push(['urgences.js', [], {}], ['questions.js', ['tout'], {}], ['questions.js', ['tout', 'ancien'], {}], ['questions.js', ['tout', 'complet'], {}]);
 jeux('essais.js', 'jeu telephone question nav calme sans3d perte pertefin largeurs', {});
 jeux('essais-espace.js', 'entree inscription argent alertes ranger recherche portes mots atelier mesregles lecon gestes vivant moi nord retour liens fiches1 panneaux reprise etapes nordsait clavier', O, P);
 jeux('essais-temps.js', 'clavier doigt paysage calme coupe mystere vite elle entrees', {});

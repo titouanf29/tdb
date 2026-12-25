@@ -1,9 +1,10 @@
 // Les 37 leçons en court : l'idée, puis une question. Les titres et les chapitres sont ceux du vrai site.
 import { LECONS } from '../mondes.js';
 
+// le thème, ses leçons, et son nom court pour un tableau
 export const CHAPITRES = [
-  ['Comprendre les marchés', [2, 12, 13]], ['Lire un graphique', [1, 3, 28, 29, 33, 34, 35]], ['Passer un ordre, et ce qu’il coûte', [15, 14, 16, 17, 18, 36, 21, 22]], ['Gérer son risque', [7, 19, 20, 24]],
-  ['Les signaux du prix', [30, 31, 37, 32, 10]], ['Les indicateurs', [6, 4, 8, 9, 25]], ['S’entraîner et tenir', [23, 26, 11, 27]], ['Un marché de A à Z : l’or', [5]],
+  ['Comprendre les marchés', [2, 12, 13], 'Marchés'], ['Lire un graphique', [1, 3, 28, 29, 33, 34, 35], 'Graphique'], ['Passer un ordre, et ce qu’il coûte', [15, 14, 16, 17, 18, 36, 21, 22], 'Ordres et coûts'], ['Gérer son risque', [7, 19, 20, 24], 'Risque'],
+  ['Les signaux du prix', [30, 31, 37, 32, 10], 'Signaux'], ['Les indicateurs', [6, 4, 8, 9, 25], 'Indicateurs'], ['S’entraîner et tenir', [23, 26, 11, 27], 'Entraînement'], ['Un marché de A à Z : l’or', [5], 'Or'],
 ];
 // numéro : [l'idée, la question, trois réponses, la bonne, pourquoi]
 const L = {

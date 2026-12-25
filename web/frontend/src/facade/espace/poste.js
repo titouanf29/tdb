@@ -71,7 +71,7 @@ const auStop = (p) => (p.stop ? valeur(p, p.stop) - p.mise - (p.frais || 0) : nu
 const COLS_POSITIONS = [
   NOM, { id: 'valeur', nom: 'Valeur', tel: true, v: (x) => valeur(x.p), html: (x) => euros(valeur(x.p)) },
   { id: 'gain', nom: 'Gain', dit: 'Gain ou perte, frais d’achat compris', v: (x) => (sansPrix(x) ? null : gain(x.p)), html: (x) => (sansPrix(x) ? RIEN : `<span class="${teint(gain(x.p))}">${signe(gain(x.p))}</span><small>${pct(gain(x.p) / x.p.mise * 100, 1)}</small>`) }, { ...JOUR },
-  { id: 'qte', nom: 'Quantité', html: (x) => quantite(x.p) }, { id: 'px', nom: 'Revient', dit: 'Prix de revient', html: (x) => prixDe(x.a, x.p.px) }, { ...DERNIER, tel: false },
+  { id: 'qte', nom: 'Quantité', html: (x) => quantite(x.p).replace(' engagés', '') }, { id: 'px', nom: 'Revient', dit: 'Prix de revient', html: (x) => prixDe(x.a, x.p.px) }, { ...DERNIER, tel: false },
   { id: 'stop', nom: 'Stop', dit: 'Distance du stop au dernier prix', v: (x) => (x.p.stop && x.a.prix ? Math.abs(x.p.stop / x.a.prix - 1) : null), html: (x) => (x.p.stop ? prixDe(x.a, x.p.stop) + loin(x, x.p.stop) : '<span class="tb-fort">sans</span>') },
   { id: 'but', nom: 'Objectif', dit: 'Distance de l’objectif au dernier prix', v: (x) => (x.p.but && x.a.prix ? Math.abs(x.p.but / x.a.prix - 1) : null), html: (x) => (x.p.but ? prixDe(x.a, x.p.but) + loin(x, x.p.but) : RIEN) },
   { id: 'risque', nom: 'Au stop', dit: 'Résultat si le stop est touché', v: (x) => auStop(x.p), html: (x) => { const v = auStop(x.p); return v === null ? RIEN : signe(v); } },

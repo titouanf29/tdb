@@ -20,6 +20,8 @@ export function enReel(oui) { if (oui === reel.oui) return false; reel.oui = oui
 export const fige = (id) => { if (!reel.oui || id[0] === '~') return id; const k = '~' + id; if (!TOUS.has(k)) TOUS.set(k, { ...TOUS.get(id), ...EXEMPLES.get(id), id: k, fige: true }); return k; };
 const nb = (v, d) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\s/g, '\u202f');
 // pas encore de prix : trois points ; la source n'en a pas : on le dit. Jamais un zéro, jamais un exemple.
+/** Un prix choisi par la personne, dans une phrase : « 3 500 $ », pas « 3 500,0 $ ». */
+export const prixVoulu = (a, v) => (Number.isInteger(v) && a.dec < 2 ? nb(v, 0) + a.unite.replace(' ', '\u00a0') : prixDe(a, v));
 export const prixDe = (a, v = a.prix) => (v === null || v === undefined ? (a.muet ? 'Indisponible' : '…') : nb(v, a.dec) + a.unite.replace(' ', '\u00a0'));
 export const varDe = (v) => { if (v === null || v === undefined) return ''; const r = +v.toFixed(2); return `${r > 0 ? '+' : r < 0 ? '−' : ''}${nb(Math.abs(r), 2)}\u202f%`; };
 export const jeton = (a, t = '') => `<span class="jeton ${t}" style="background:${a.fond};color:${a.encre}">${a.s}</span>`;

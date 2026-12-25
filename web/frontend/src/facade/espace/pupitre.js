@@ -2,7 +2,7 @@
 import { $, $$, esc, poser, typo, calme, survol } from './commun.js';
 import { icone } from '../cases.js';
 import { actif } from './compte.js';
-import { monde, prixDe } from '../mondes.js';
+import { monde } from '../mondes.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { enDanger } from '../nord.js';
 import { chercher } from './recherche.js';

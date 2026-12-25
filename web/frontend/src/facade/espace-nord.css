@@ -90,8 +90,8 @@
 .pu-cours .signee{font-weight:700;font-size:16px}.pu-cours .signee.plus{color:var(--hausse)}.pu-cours .signee.moins{color:var(--baisse)}
 .pu-jour{margin-left:7px}
 .pu-mes{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:1px;margin:14px 0 0;border-radius:14px;overflow:clip;background:#E3DCCB}
-.pu-mes>div{padding:9px 12px 10px;background:#F9F6EF}
-.pu-mes dt{font-size:15px;line-height:1.2;color:var(--gris);white-space:nowrap}
+.pu-mes>div{display:flex;flex-direction:column;justify-content:space-between;padding:9px 12px 10px;background:#F9F6EF}
+.pu-mes dt{font-size:15px;line-height:1.2;color:var(--gris)}
 .pu-mes dd{margin:3px 0 0;font:700 18px/1.15 var(--texte);font-variant-numeric:tabular-nums;white-space:nowrap}
 @container (max-width:900px){.pu-mes{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @container (max-width:460px){.pu-mes{grid-template-columns:repeat(2,minmax(0,1fr))}.pu-tete .jeton{width:38px;height:38px}.pu-tete b{font-size:19px}}

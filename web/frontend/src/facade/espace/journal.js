@@ -52,7 +52,9 @@ export const pourMoi = (c) => duJour(c).filter((x) => x.pour);
 /** Les plus utiles d'abord : ce qu'il a ou suit, ce dont on voit l'effet, le plus récent ; et une seule fois chaque nouvelle. */
 export function meilleurs(c, n = 3) {
   const suit = suitDe(c), note = (x) => { const s = x.l.touche[x.eux[0]] || [0, 0]; return (x.eux.some((id) => suit.has(id)) ? 5 : 0) + (x.l.doute || (x.l.prevu && !x.l.surprise) ? -2 : 0) + (x.l.constat ? 2 : s[0] ? 4 : 0) + s[1]; }, vus = new Set();
-  return pourMoi(c).map((x, i) => [x, note(x), i]).sort((a, b) => b[1] - a[1] || (c.vrai ? a[2] - b[2] : b[2] - a[2])).map(([x]) => x).filter((x) => { const k = x.l.quoi + x.eux[0]; if (vus.has(k)) return false; vus.add(k); return true; }).slice(0, n);
+  const l = pourMoi(c).map((x, i) => [x, note(x), i]).sort((a, b) => b[1] - a[1] || (c.vrai ? a[2] - b[2] : b[2] - a[2])).map(([x]) => x).filter((x) => { const k = x.l.quoi + x.eux[0]; if (vus.has(k)) return false; vus.add(k); return true; });
+  // pour qui débute, une nouvelle par actif d'abord : la même pastille trois fois de suite n'apprend rien
+  if (c.niveau) return l.slice(0, n); const un = l.filter((x, i) => l.findIndex((y) => y.eux[0] === x.eux[0]) === i); return [...un, ...l.filter((x) => !un.includes(x))].slice(0, n);
 }
 const NOMBRES = ['Zéro', 'Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix'];
 const enLettres = (n) => NOMBRES[n] || String(n);

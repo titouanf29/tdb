@@ -46,7 +46,7 @@ const JEUX = {
   },
   async entrees() { // les portes du jeu : l'accueil, l'onglet, la fiche d'un actif, la recherche
     const o = await ouvrir({ l: 390, h: 844, dist }), p = o.p; await o.compte({ monde: 'or', niveau: 0, but: 'comprendre' }); const ou = () => p.evaluate(() => location.hash), vise = async (nom, f, r) => { await f(); await pause(p, 1900); ok(nom, r.test(await ou()), await ou()); };
-    await vise('l’accueil', () => p.locator('#espace .bloc [data-vers^="temps"]', { hasText: 'Jouer la suite' }).first().tap(), /^#\/temps\/or\/\d{4}/); await o.aller('accueil'); await vise('l’onglet', () => p.tap('.onglets [data-vers="jouer"]'), /^#\/jouer$/); await vise('« Choisir une époque »', () => p.locator('#espace .ecran-bande:not(.part) [data-vers="temps"]').first().tap(), /^#\/temps/); await vise('la croix ramène', () => p.locator('#espace .ecran-bande:not(.part) .vo-haut button').first().tap(), /^#\/jouer$/);
+    await vise('l’accueil', () => p.locator('#espace .bloc [data-vers^="temps"]', { hasText: 'Jouer la suite' }).first().tap(), /^#\/temps\/[a-z]+\/\d{4}/); await o.aller('accueil'); await vise('l’onglet', () => p.tap('.onglets [data-vers="jouer"]'), /^#\/jouer$/); await vise('« Choisir une époque »', () => p.locator('#espace .ecran-bande:not(.part) [data-vers="temps"]').first().tap(), /^#\/temps/); await vise('la croix ramène', () => p.locator('#espace .ecran-bande:not(.part) .vo-haut button').first().tap(), /^#\/jouer$/);
     await o.aller('actif/or'); await vise('la fiche de l’or', () => p.locator('#espace .ecran:not(.part) [data-vers^="temps"], #espace [data-vers^="temps"]').locator('visible=true').first().tap(), /^#\/temps\/or/); await fin(o);
   },
 };
