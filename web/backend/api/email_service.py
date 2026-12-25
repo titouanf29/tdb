@@ -216,68 +216,60 @@ async def _send(to: str, subject: str, html: str) -> None:
 
 # ── Gabarit ────────────────────────────────────────────────────────────────
 #
-# L'IDENTITÉ DU SITE, JUSQUE DANS LA BOÎTE DE RÉCEPTION (web/docs/identite.md).
-# Les e-mails partaient en violet sur fond noir avec un émoji 📈 en guise de
-# logo : rien de CaptenTDB. Ils reprennent maintenant le ciel clair, la
-# feuille blanche, le logo, les titres en serif, l'étiquette italique au trait
-# ambre et le bouton à l'encre avec son point ambre.
+# L'IDENTITÉ DU SITE, JUSQUE DANS LA BOÎTE DE RÉCEPTION (web/docs/identite.md) :
+# le pétrole en tête avec Nord posé au bord de la feuille, l'ivoire autour, le
+# bouton corail.
 #
 # Écrit pour les messageries, pas pour un navigateur : mise en page en
 # tableaux, styles en ligne (Gmail et Outlook ignorent une partie des
-# feuilles de style), logo en PNG (le SVG n'y est pas affiché), polices de
-# repli Georgia et Arial quand Fraunces et Plus Jakarta Sans ne chargent pas.
+# feuilles de style), image en PNG (ni SVG ni WebP partout).
 
-_ENCRE = "#0B1726"
-_ENCRE_2 = "#3A4A5C"
-_ENCRE_3 = "#6B7A8C"
-_AMBRE = "#E5A83A"
-_AMBRE_FONCE = "#C98A1E"
-_CIEL = "#E6EDF4"
-_FILET = "#DCE3EB"
+_ENCRE = "#062226"
+_ENCRE_2 = "#24403F"
+_ENCRE_3 = "#455A5D"
+_IVOIRE = "#F5F2EA"
+_PETROLE = "#06282C"
+_CORAIL = "#FF6B45"
+_FILET = "#E3DDCE"
 # Aucune police chargée depuis un tiers : une feuille Google Fonts dans un
 # e-mail envoie l'adresse IP du lecteur à Google à l'ouverture (ce que le
-# site lui-même ne fait pas). Les polices du système, Public Sans quand elle
-# est installée, comme la charte du site.
-_SERIF = "'Public Sans', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
-_SANS = "'Public Sans', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
+# site lui-même ne fait pas). Les polices du système, donc.
+_SANS = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
 
 
 def _esc(v) -> str:
     return _html.escape(str(v or ""))
 
 
-def _p(texte: str, taille: int = 15, couleur: str = _ENCRE_2, marge: str = "0 0 16px") -> str:
-    return (f'<p style="margin:{marge};font-family:{_SANS};font-size:{taille}px;line-height:1.6;'
+def _p(texte: str, taille: int = 16, couleur: str = _ENCRE_2, marge: str = "0 0 16px") -> str:
+    return (f'<p style="margin:{marge};font-family:{_SANS};font-size:{taille}px;line-height:1.55;'
             f'color:{couleur};">{texte}</p>')
 
 
 def _fort(texte: str) -> str:
-    return f'<strong style="color:{_ENCRE};font-weight:600;">{texte}</strong>'
+    return f'<strong style="color:{_ENCRE};font-weight:700;">{texte}</strong>'
 
 
 def _bouton(url: str, texte: str) -> str:
-    """Le bouton du site : encre, point ambre, flèche ambre."""
+    """Le bouton du site : corail, texte à l'encre, tout rond."""
     return f"""<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;">
-  <tr><td bgcolor="{_ENCRE}" style="border-radius:12px;">
-    <a href="{url}" target="_blank" style="display:inline-block;padding:14px 26px;font-family:{_SANS};
-       font-size:15px;font-weight:600;color:#F6F2EA;text-decoration:none;border-radius:12px;">
-      <span style="color:{_AMBRE};">&#9679;</span>&nbsp;&nbsp;{texte}&nbsp;&nbsp;<span style="color:{_AMBRE};">&#8594;</span>
-    </a>
+  <tr><td bgcolor="{_CORAIL}" style="border-radius:999px;">
+    <a href="{url}" target="_blank" style="display:inline-block;padding:16px 28px;font-family:{_SANS};
+       font-size:17px;font-weight:700;color:{_ENCRE};text-decoration:none;border-radius:999px;">{texte}</a>
   </td></tr>
 </table>"""
 
 
 def _lien_secours(url: str) -> str:
-    return (_p("Si le bouton ne s'ouvre pas, copiez ce lien dans votre navigateur :", 13, _ENCRE_3, "0 0 6px")
-            + f'<p style="margin:0 0 8px;font-family:{_SANS};font-size:12px;line-height:1.5;word-break:break-all;">'
+    return (_p("Si le bouton ne s'ouvre pas, copiez ce lien dans votre navigateur :", 14, _ENCRE_3, "0 0 6px")
+            + f'<p style="margin:0 0 8px;font-family:{_SANS};font-size:13px;line-height:1.5;word-break:break-all;">'
               f'<a href="{url}" style="color:{_ENCRE_2};text-decoration:underline;">{url}</a></p>')
 
 
-def _gabarit(etiquette: str, titre: str, contenu: str, apercu: str = "") -> str:
-    """La lettre complète. `etiquette` : la petite ligne en italique au-dessus
-    du titre ; `apercu` : la phrase que la messagerie affiche à côté de l'objet."""
+def _gabarit(nord: str, titre: str, contenu: str, apercu: str = "") -> str:
+    """La lettre complète. `nord` : ce que dit Nord, dans sa bulle ;
+    `apercu` : la phrase que la messagerie affiche à côté de l'objet."""
     site = adresse_site()
-    logo = f"{site}/icons/icon-192.png"
     return f"""<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -286,34 +278,37 @@ def _gabarit(etiquette: str, titre: str, contenu: str, apercu: str = "") -> str:
   <meta name="color-scheme" content="light only">
   <title>{_esc(titre)}</title>
 </head>
-<body style="margin:0;padding:0;background:{_CIEL};">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:{_CIEL};">{_esc(apercu)}</div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{_CIEL}" style="background:{_CIEL};">
-    <tr><td align="center" style="padding:36px 14px 28px;">
+<body style="margin:0;padding:0;background:{_IVOIRE};">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:{_IVOIRE};">{_esc(apercu)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{_IVOIRE}" style="background:{_IVOIRE};">
+    <tr><td align="center" style="padding:28px 14px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
-        <!-- Le logo et le nom, comme en tête du site. -->
-        <tr><td style="padding:0 6px 18px;">
-          <a href="{site}" target="_blank" style="text-decoration:none;">
-            <img src="{logo}" width="40" height="40" alt="CaptenTDB" style="vertical-align:middle;border:0;border-radius:10px;">
-            <span style="vertical-align:middle;margin-left:10px;font-family:{_SERIF};font-size:22px;font-weight:600;color:{_ENCRE};">CaptenTDB</span>
-          </a>
+        <!-- Le nom du site, et Nord posé au bord de la feuille. -->
+        <tr><td bgcolor="{_PETROLE}" style="background:{_PETROLE};border-radius:24px 24px 0 0;padding:26px 22px 0 28px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td valign="top" style="padding:0 12px 0 0;">
+              <a href="{site}" target="_blank" style="font-family:{_SANS};font-size:22px;line-height:1.2;font-weight:800;color:{_IVOIRE};text-decoration:none;">CaptenTDB</a>
+            </td>
+            <td rowspan="2" width="96" align="right" valign="bottom" style="width:96px;line-height:0;font-size:0;">
+              <img src="{site}/marque/nord-courrier.png" width="96" alt="Nord" style="display:block;width:96px;height:auto;border:0;">
+            </td>
+          </tr><tr>
+            <td align="right" valign="top" style="padding:14px 12px 24px 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+                <td bgcolor="{_IVOIRE}" style="background:{_IVOIRE};border-radius:16px 16px 4px 16px;padding:10px 15px;font-family:{_SANS};font-size:15px;line-height:1.35;font-weight:600;color:{_ENCRE};">{_esc(nord)}</td>
+              </tr></table>
+            </td>
+          </tr></table>
         </td></tr>
         <!-- La feuille. -->
-        <tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:18px;border:1px solid {_FILET};padding:36px 34px 30px;">
-          <p style="margin:0 0 10px;font-family:{_SERIF};font-style:italic;font-size:16px;color:{_ENCRE_3};">
-            <span style="display:inline-block;width:22px;height:2px;background:{_AMBRE};vertical-align:middle;margin-right:8px;"></span>{_esc(etiquette)}
-          </p>
-          <h1 style="margin:0 0 18px;font-family:{_SERIF};font-size:26px;line-height:1.2;font-weight:500;color:{_ENCRE};">{_esc(titre)}</h1>
+        <tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:0 0 24px 24px;padding:32px 28px 28px;">
+          <h1 style="margin:0 0 18px;font-family:{_SANS};font-size:26px;line-height:1.2;font-weight:800;color:{_ENCRE};">{_esc(titre)}</h1>
           {contenu}
         </td></tr>
-        <!-- Le colophon. -->
-        <tr><td style="padding:22px 8px 0;">
-          <p style="margin:0 0 8px;font-family:{_SERIF};font-style:italic;font-size:14px;line-height:1.55;color:{_ENCRE_2};">
-            Imaginé et construit en France. Les cours sont réels, l'argent ne l'est pas.
-          </p>
-          <p style="margin:0;font-family:{_SANS};font-size:12px;line-height:1.55;color:{_ENCRE_3};">
-            CaptenTDB est un simulateur éducatif : aucun conseil en investissement, aucun fonds collecté.
-            Cet e-mail a été envoyé automatiquement, merci de ne pas y répondre.
+        <tr><td style="padding:20px 28px 0;">
+          <p style="margin:0;font-family:{_SANS};font-size:13px;line-height:1.55;color:{_ENCRE_3};">
+            Les cours sont réels, l'argent ne l'est pas. CaptenTDB est un simulateur éducatif : aucun conseil en
+            investissement, aucun fonds collecté. Cet e-mail a été envoyé automatiquement, merci de ne pas y répondre.
             <a href="{site}" style="color:{_ENCRE_3};">{site.replace("https://", "")}</a>
           </p>
         </td></tr>
@@ -326,14 +321,14 @@ def _gabarit(etiquette: str, titre: str, contenu: str, apercu: str = "") -> str:
 
 def _base_template(content: str) -> str:
     """Ancien point d'entrée (e-mail de test de l'administration)."""
-    return _gabarit("Message de CaptenTDB", "CaptenTDB", content)
+    return _gabarit("Un message pour vous.", "CaptenTDB", content)
 
 
 async def send_verification_email(to: str, username: str, token: str) -> None:
     """Le lien qui confirme l'adresse du compte."""
     url = f"{adresse_site()}/verify-email?token={token}"
     html = _gabarit(
-        "Bienvenue à bord", "Confirmez votre adresse e-mail",
+        "Bienvenue à bord !", "Confirmez votre adresse e-mail",
         _p(f"Bonjour {_fort(_esc(username))},")
         + _p("Merci de rejoindre CaptenTDB. Votre espace est déjà ouvert ; un clic suffit pour confirmer "
              f"que cette adresse est bien la vôtre. Le lien reste valable {_fort('24 heures')}.")
@@ -341,8 +336,8 @@ async def send_verification_email(to: str, username: str, token: str) -> None:
         + _lien_secours(url)
         + _p("Votre adresse ne sert qu'à votre compte : vous reconnecter, récupérer votre mot de passe, "
              "et le reçu si vous prenez Premium. Pas de newsletter, pas de publicité, et elle n'est jamais "
-             "vendue ni cédée.", 13, _ENCRE_3, "16px 0 0")
-        + _p("Vous n'avez pas créé de compte ? Ignorez simplement cet e-mail.", 13, _ENCRE_3, "8px 0 0"),
+             "vendue ni cédée.", 14, _ENCRE_3, "16px 0 0")
+        + _p("Vous n'avez pas créé de compte ? Ignorez simplement cet e-mail.", 14, _ENCRE_3, "8px 0 0"),
         apercu="Un clic pour confirmer votre adresse. Pas de newsletter, pas de publicité.",
     )
     await _send(to, "Confirmez votre adresse e-mail · CaptenTDB", html)
@@ -352,14 +347,14 @@ async def send_password_reset_email(to: str, username: str, token: str) -> None:
     """Le lien de réinitialisation du mot de passe."""
     url = f"{adresse_site()}/reset-password?token={token}"
     html = _gabarit(
-        "Mot de passe oublié", "Choisissez un nouveau mot de passe",
+        "Ça arrive à tout le monde.", "Choisissez un nouveau mot de passe",
         _p(f"Bonjour {_fort(_esc(username))},")
         + _p("Vous avez demandé à changer de mot de passe. Le lien ci-dessous vous y mène ; il reste "
              f"valable {_fort('1 heure')} et ne sert qu'une fois.")
         + _bouton(url, "Choisir un nouveau mot de passe")
         + _lien_secours(url)
         + _p("Vous n'avez rien demandé ? Ignorez cet e-mail : votre mot de passe ne change pas, "
-             "et personne ne peut l'utiliser sans ce lien.", 13, _ENCRE_3, "16px 0 0"),
+             "et personne ne peut l'utiliser sans ce lien.", 14, _ENCRE_3, "16px 0 0"),
         apercu="Le lien pour choisir un nouveau mot de passe, valable une heure.",
     )
     await _send(to, "Votre nouveau mot de passe · CaptenTDB", html)
@@ -373,7 +368,7 @@ async def send_confirmation_abonnement(to: str, username: str, prix: str, fin_re
     formulaire. Stripe envoie le reçu ; ceci est le contrat."""
     site = adresse_site()
     html = _gabarit(
-        "Premium", "Votre abonnement Premium est actif",
+        "Merci !", "Votre abonnement Premium est actif",
         _p(f"Bonjour {_fort(_esc(username))},")
         + _p(f"Merci ! Votre abonnement {_fort('CaptenTDB Premium')} est activé : {_fort(_esc(prix) + ' par mois')}, "
              "renouvelé automatiquement chaque mois.")

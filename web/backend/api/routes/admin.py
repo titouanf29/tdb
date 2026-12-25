@@ -196,7 +196,7 @@ async def email_test(data: EmailTestRequest, admin: dict = Depends(get_admin_use
     if "@" not in to:
         raise HTTPException(status_code=400, detail="Adresse de destination invalide.")
     html = e._gabarit(
-        "Administration", "L'envoi d'e-mails fonctionne",
+        "Un, deux, un, deux. Je vous entends.", "L'envoi d'e-mails fonctionne",
         e._p("Si vous lisez ceci, CaptenTDB sait envoyer ses e-mails. Les liens de confirmation "
              "d'adresse et de mot de passe oublié arriveront de la même façon, sous cette forme.")
         + e._bouton(e.adresse_site(), "Ouvrir le site"),
