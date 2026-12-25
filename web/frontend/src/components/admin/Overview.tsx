@@ -5,7 +5,7 @@ import { AlertTriangle, ArrowRight, Check } from "lucide-react";
 import { adminAPI, type AdminAIHealth, type Aujourdhui, type AvecAvant, type TroisPeriodes } from "@/lib/api";
 import { Num, Panel, Text } from "@/components/design-system";
 import { Courbe } from "./Courbe";
-import { leJour, pluriel, quand } from "./outils";
+import { leJour, panneDeNord, pluriel, quand } from "./outils";
 
 /**
  * Aujourd'hui : ce qui demande une action, puis qui est venu.
@@ -15,38 +15,37 @@ import { leJour, pluriel, quand } from "./outils";
  * d'alertes toujours vertes se lit en diagonale au bout de trois jours.
  */
 
-interface Alerte { cle: string; urgent?: boolean; titre: string; detail: string; vers: string }
+/** `vers` : la rubrique. `voir` : le bloc de cette rubrique où l'on arrive. */
+interface Alerte { cle: string; urgent?: boolean; titre: string; detail: string; vers: string; voir?: string }
 
 function construireAlertes(d: Aujourdhui, ia: AdminAIHealth | null): Alerte[] {
   const out: Alerte[] = [];
-  // La maintenance en premier : elle coupe le site pour tout le monde, et
-  // c'est le réglage qu'on oublie d'avoir activé.
-  if (d.site.maintenance) out.push({ cle: "maintenance", urgent: true, titre: "Le site est en maintenance", detail: "Personne d’autre que vous ne peut entrer.", vers: "operations" });
+  // Le site fermé en premier : il l'est pour tout le monde, et c'est le réglage qu'on oublie.
+  if (d.site.maintenance) out.push({ cle: "ferme", urgent: true, titre: "Le site est fermé au public", detail: "Seule l’équipe peut entrer. Touchez pour le rouvrir.", vers: "operations", voir: "ouverture" });
   const m = d.messages.sans_reponse;
   if (m > 0) out.push({ cle: "messages", titre: `${pluriel(m, "personne attend", "personnes attendent")} votre réponse`, detail: m > 1 ? "Elles vous ont écrit." : "Elle vous a écrit.", vers: "support" });
   const s = d.signalements.a_traiter;
-  if (s > 0) out.push({ cle: "signalements", titre: `${pluriel(s, "message signalé", "messages signalés")} dans la communauté`, detail: "À garder, à masquer ou à supprimer.", vers: "support" });
-  if (d.actifs_demandes > 0) out.push({ cle: "actifs", titre: pluriel(d.actifs_demandes, "actif demandé", "actifs demandés"), detail: "Des gens cherchent un actif absent du site.", vers: "support" });
-  if (d.site.erreurs_24h > 0) out.push({ cle: "erreurs", titre: `${pluriel(d.site.erreurs_24h, "erreur")} du site en 24 heures`, detail: `La dernière\u00a0: ${quand(d.site.derniere_erreur)}.`, vers: "operations" });
-  if (ia && !ia.ok) out.push({ cle: "ia", titre: "Nord ne répond plus aux questions libres", detail: "À voir dans «\u00a0Le site\u00a0», puis «\u00a0Réglages techniques\u00a0».", vers: "operations" });
-  if (!d.site.inscriptions_ouvertes) out.push({ cle: "inscriptions", titre: "Les inscriptions sont fermées", detail: "Aucun nouveau compte ne peut être créé.", vers: "operations" });
+  if (s > 0) out.push({ cle: "signalements", titre: `${pluriel(s, "message signalé", "messages signalés")} dans la Communauté`, detail: "À garder, à masquer ou à supprimer.", vers: "support", voir: "signalements" });
+  if (d.actifs_demandes > 0) out.push({ cle: "actifs", titre: pluriel(d.actifs_demandes, "actif demandé", "actifs demandés"), detail: "Des gens cherchent un actif absent du site.", vers: "support", voir: "actifs" });
+  if (d.site.erreurs_24h > 0) out.push({ cle: "erreurs", titre: `${pluriel(d.site.erreurs_24h, "erreur")} du site en 24 heures`, detail: `La dernière\u00a0: ${quand(d.site.derniere_erreur)}.`, vers: "operations", voir: "erreurs" });
+  if (ia && !ia.ok) out.push({ cle: "nord", titre: "Nord ne répond pas aux questions libres", detail: panneDeNord(ia), vers: "operations", voir: "nord" });
+  if (!d.site.inscriptions_ouvertes) out.push({ cle: "inscriptions", titre: "Les inscriptions sont fermées", detail: "Aucun nouveau compte ne peut être créé.", vers: "operations", voir: "ouverture" });
   return out;
 }
 
-/** L'évolution, dite en mots : « 3 de plus que… ». Sans mesure avant, on le dit. */
-function evolution(v: AvecAvant, avant: string): { texte: string; ton: "up" | "down" | "ink" } {
-  if (v.avant == null) return { texte: "Pas encore de comparaison", ton: "ink" };
+/** L'évolution, dite en mots : « 3 de plus que… ». Sans mesure avant, on le dit. Le vert et le rouge restent aux prix. */
+function evolution(v: AvecAvant, avant: string): string {
+  if (v.avant == null) return "Pas encore de comparaison";
   const e = v.n - v.avant;
-  if (!e) return { texte: `Autant que ${avant}`, ton: "ink" };
-  return { texte: `${Math.abs(e).toLocaleString("fr-FR")} de ${e > 0 ? "plus" : "moins"} que ${avant}`, ton: e > 0 ? "up" : "down" };
+  return e ? `${Math.abs(e).toLocaleString("fr-FR")} de ${e > 0 ? "plus" : "moins"} que ${avant}` : `Autant que ${avant}`;
 }
 
-function Nombre({ titre, valeur, note, ton = "ink" }: Readonly<{ titre: string; valeur: number; note: string; ton?: "up" | "down" | "ink" }>) {
+function Nombre({ titre, valeur, note }: Readonly<{ titre: string; valeur: number; note: string }>) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-t py-3 first:border-t-0 sm:block sm:border-t-0 sm:py-0" style={{ borderColor: "var(--cap-line)" }}>
       <div className="text-[1rem]" style={{ color: "var(--cap-ink)" }}>{titre}</div>
       <Num className="row-span-2 text-[1.9rem] font-semibold leading-none sm:my-2 sm:block sm:text-[2.2rem]">{valeur.toLocaleString("fr-FR")}</Num>
-      <div className="text-[0.9375rem]" style={{ color: ton === "ink" ? "var(--cap-ink-2)" : `var(--cap-${ton})` }}>{note}</div>
+      <div className="text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>{note}</div>
     </div>
   );
 }
@@ -54,19 +53,16 @@ function Nombre({ titre, valeur, note, ton = "ink" }: Readonly<{ titre: string; 
 function Periodes({ d }: Readonly<{ d: TroisPeriodes }>) {
   return (
     <div className="sm:grid sm:grid-cols-3 sm:gap-6">
-      {/* La journée n'est pas finie : la comparer à hier en vert ou en rouge
-          annoncerait chaque matin une mauvaise nouvelle. */}
+      {/* La journée n'est pas finie : « 3 de moins qu'hier » annoncerait chaque matin une mauvaise nouvelle. */}
       <Nombre titre="Aujourd’hui" valeur={d.aujourdhui.n}
         note={d.aujourdhui.avant == null ? "Pas encore de comparaison" : `${d.aujourdhui.avant.toLocaleString("fr-FR")} hier, sur toute la journée`} />
-      {([["7 derniers jours", d.jours_7, "les 7 jours d’avant"], ["30 derniers jours", d.jours_30, "les 30 jours d’avant"]] as const).map(([t, v, a]) => {
-        const e = evolution(v, a);
-        return <Nombre key={t} titre={t} valeur={v.n} note={e.texte} ton={e.ton} />;
-      })}
+      <Nombre titre="7 derniers jours" valeur={d.jours_7.n} note={evolution(d.jours_7, "les 7 jours d’avant")} />
+      <Nombre titre="30 derniers jours" valeur={d.jours_30.n} note={evolution(d.jours_30, "les 30 jours d’avant")} />
     </div>
   );
 }
 
-export function Overview({ d, onGo }: Readonly<{ d: Aujourdhui | null; onGo: (section: string) => void }>) {
+export function Overview({ d, onGo }: Readonly<{ d: Aujourdhui | null; onGo: (section: string, compte: null, voir?: string) => void }>) {
   const [ia, setIa] = useState<AdminAIHealth | null>(null);
   // Un vrai appel à chaque fournisseur : une fois à l'ouverture, pas en boucle.
   useEffect(() => { adminAPI.getAIHealth().then(setIa).catch(() => setIa(null)); }, []);
@@ -83,7 +79,7 @@ export function Overview({ d, onGo }: Readonly<{ d: Aujourdhui | null; onGo: (se
           <ul className="-my-2 cap-lignes">
             {alertes.map((a) => (
               <li key={a.cle}>
-                <button type="button" onClick={() => onGo(a.vers)} className="flex min-h-[44px] w-full items-start gap-3 py-3.5 text-left">
+                <button type="button" onClick={() => onGo(a.vers, null, a.voir)} className="flex min-h-[44px] w-full items-start gap-3 py-3.5 text-left">
                   <AlertTriangle aria-hidden className="mt-0.5 h-5 w-5 shrink-0" style={{ color: a.urgent ? "var(--cap-down)" : "var(--cap-amber-ink)" }} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[1rem] font-semibold" style={{ color: "var(--cap-ink)" }}>{a.titre}</span>
@@ -104,10 +100,10 @@ export function Overview({ d, onGo }: Readonly<{ d: Aujourdhui | null; onGo: (se
         </Panel>
       )}
 
-      <Panel title="Qui est venu" hint={d.mesure_depuis ? `Les personnes ayant un compte, sans l’équipe. Compté depuis le ${leJour(d.mesure_depuis)}.` : "Les personnes ayant un compte, sans l’équipe."}>
+      <Panel title="Qui est venu" action={{ label: "Voir les personnes", href: "/admin?section=users" }} hint={d.mesure_depuis ? `Les personnes ayant un compte, sans l’équipe. Compté depuis le ${leJour(d.mesure_depuis)}.` : "Les personnes ayant un compte, sans l’équipe."}>
         <Periodes d={d.venus} />
       </Panel>
-      <Panel title="Nouveaux comptes" hint={`${pluriel(d.comptes, "compte")} en tout.`}>
+      <Panel title="Nouveaux comptes" action={{ label: "Voir les nouveaux", href: "/admin?section=users&voir=nouveaux" }} hint={`${pluriel(d.comptes, "compte")} en tout.`}>
         <Periodes d={d.nouveaux} />
       </Panel>
 
@@ -123,7 +119,7 @@ export function Overview({ d, onGo }: Readonly<{ d: Aujourdhui | null; onGo: (se
       <Panel title="État du site">
         <ul className="space-y-2.5">
           {([
-            [!d.site.maintenance, "Le site est ouvert", "Le site est en maintenance"],
+            [!d.site.maintenance, "Le site est ouvert", "Le site est fermé au public"],
             [d.site.inscriptions_ouvertes, "Les inscriptions sont ouvertes", "Les inscriptions sont fermées"],
             [!d.site.erreurs_24h, "Aucune erreur depuis 24 heures", `${pluriel(d.site.erreurs_24h, "erreur")} depuis 24 heures`],
           ] as const).map(([bien, oui, non]) => {
