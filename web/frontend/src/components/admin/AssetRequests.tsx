@@ -4,22 +4,22 @@ import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { adminAPI, type ActifAjoute, type AdminAssetRequest } from "@/lib/api";
 import {
-  Button, DUR, EASE, EmptyState, Field, FormError, Panel, Text, TextInput,
+  Button, DUR, EASE, Field, FormError, Panel, Text, TextInput,
 } from "@/components/design-system";
 
 /**
- * Les actifs que les utilisateurs réclament, et ceux qu'on ajoute.
+ * Les actifs que les gens réclament, et ceux qu'on ajoute.
  *
  * Une demande se traite en étapes, parce qu'un nom ne suffit presque jamais :
- * « Soitec », c'est SOI.PA à Paris, et c'est au client qu'on le demande quand
- * on doute.
+ * « Soitec », c'est SOI.PA à Paris, et c'est à la personne qu'on le demande
+ * quand on doute.
  *
- *   1. Demander une précision : la question part dans « Écrire à l'équipe » du
- *      client, qui y répond ; l'échange se lit ici, dans la ligne.
+ *   1. Demander une précision : la question part dans « Écrire à l'équipe »,
+ *      la personne y répond ; l'échange se lit ici, dans la ligne.
  *   2. Accepter : la demande passe « en cours d'ajout ».
- *   3. Ajouté : le symbole Yahoo, le nom et le marché exacts. Le serveur
- *      vérifie que le symbole renvoie un cours, ajoute l'actif au site, et
- *      prévient le client.
+ *   3. Ajouter au site : le code Yahoo, le nom et le marché exacts. Le serveur
+ *      vérifie que le code renvoie un cours, ajoute l'actif, et prévient la
+ *      personne.
  *
  * Un actif demandé ailleurs (par e-mail, de vive voix) s'ajoute directement,
  * avec le formulaire du bas.
@@ -94,7 +94,7 @@ function Ligne({ r, onFait }: { r: AdminAssetRequest; onFait: () => Promise<void
           </div>
           {r.reason && <Text size="small" className="mt-1 max-w-[44rem]">«&nbsp;{r.reason}&nbsp;»</Text>}
           <Text size="caption" className="mt-1">
-            {r.username || r.email || `compte #${r.user_id}`}
+            {r.username || r.email || "Compte supprimé"}
             {r.admin_notes ? `, note\u00a0: ${r.admin_notes}` : ""}
           </Text>
           {/* L'échange de précisions, tant que la demande est en cours. */}
@@ -102,7 +102,7 @@ function Ligne({ r, onFait }: { r: AdminAssetRequest; onFait: () => Promise<void
             <div className="mt-2 max-w-[44rem] rounded-[18px] px-3 py-2"
               style={{ backgroundColor: r.dernier_de_admin ? "var(--cap-surface-2)" : "color-mix(in srgb, var(--cap-ambre) 12%, var(--cap-surface))" }}>
               <Text size="caption">
-                {r.dernier_de_admin ? "Votre question, en attente de réponse\u00a0:" : "Le client a répondu\u00a0:"}
+                {r.dernier_de_admin ? "Votre question, en attente de réponse\u00a0:" : "Sa réponse\u00a0:"}
               </Text>
               <Text size="small" tone="ink" className="mt-0.5 whitespace-pre-wrap">{r.dernier_message}</Text>
             </div>
@@ -120,7 +120,7 @@ function Ligne({ r, onFait }: { r: AdminAssetRequest; onFait: () => Promise<void
                 Accepter
               </Button>
             )}
-            <Button size="md" onClick={() => setMode(mode === "ajout" ? null : "ajout")}>Ajouté</Button>
+            <Button size="md" onClick={() => setMode(mode === "ajout" ? null : "ajout")}>Ajouter au site</Button>
             <Button variant="quiet" size="md" onClick={() => setMode(mode === "refus" ? null : "refus")}>Refuser</Button>
           </div>
         )}
@@ -138,7 +138,7 @@ function Ligne({ r, onFait }: { r: AdminAssetRequest; onFait: () => Promise<void
                   e.preventDefault();
                   faire(() => adminAPI.assetRequestAdded(r.id, symbole.trim(), nom.trim() || undefined, marche || undefined));
                 }}>
-                  <Field label="Symbole Yahoo" htmlFor={`s-${r.id}`} hint="Ex. SOI.PA, ARG.PA, PLTR">
+                  <Field label="Son code sur Yahoo Finance" htmlFor={`s-${r.id}`} hint="Par exemple SOI.PA pour Soitec">
                     <TextInput id={`s-${r.id}`} value={symbole} onChange={(v) => setSymbole(v.toUpperCase())} required />
                   </Field>
                   <Field label="Nom affiché" htmlFor={`n-${r.id}`}>
@@ -149,9 +149,9 @@ function Ligne({ r, onFait }: { r: AdminAssetRequest; onFait: () => Promise<void
                   </Field>
                   <div className="sm:col-span-3 flex flex-wrap items-center gap-3">
                     <Button type="submit" size="md" disabled={occupe || !symbole.trim()}>
-                      {occupe ? "Vérification du cours…" : "Ajouter et prévenir le client"}
+                      {occupe ? "Vérification du cours…" : "Ajouter et prévenir la personne"}
                     </Button>
-                    <Text size="caption">Le symbole doit renvoyer un cours, sinon rien n’est ajouté.</Text>
+                    <Text size="caption">Si aucun prix n’arrive avec ce code, rien n’est ajouté.</Text>
                   </div>
                 </form>
               ) : (
@@ -163,7 +163,7 @@ function Ligne({ r, onFait }: { r: AdminAssetRequest; onFait: () => Promise<void
                     : adminAPI.assetRequestAction(r.id, "reject", texte.trim()));
                 }}>
                   <label htmlFor={`q-${r.id}`} className="block text-[0.9375rem] font-medium" style={{ color: "var(--cap-ink)" }}>
-                    {mode === "question" ? "Votre question au client" : "La raison du refus (le client la lira)"}
+                    {mode === "question" ? "Votre question" : "La raison du refus, que la personne lira"}
                   </label>
                   <textarea id={`q-${r.id}`} rows={3} value={texte} onChange={(e) => setTexte(e.target.value)}
                     className="w-full resize-y rounded-[18px] px-3.5 py-3 text-[1rem] outline-none" style={champ}
@@ -202,7 +202,7 @@ function AjoutDirect({ onFait }: { onFait: () => Promise<void> }) {
       } catch (err) { setErreur(err instanceof Error ? err.message : "Ajout impossible."); }
       finally { setOccupe(false); }
     }}>
-      <Field label="Symbole Yahoo" htmlFor="ad-s" hint="Ex. SOI.PA pour Soitec">
+      <Field label="Son code sur Yahoo Finance" htmlFor="ad-s" hint="Par exemple SOI.PA pour Soitec">
         <TextInput id="ad-s" value={symbole} onChange={(v) => setSymbole(v.toUpperCase())} required />
       </Field>
       <Field label="Nom affiché" htmlFor="ad-n">
@@ -211,11 +211,11 @@ function AjoutDirect({ onFait }: { onFait: () => Promise<void> }) {
       <Field label="Marché" htmlFor="ad-m">
         <ChoixMarche id="ad-m" value={marche} onChange={setMarche} />
       </Field>
-<div className="sm:pt-[1.85rem]">      <Button type="submit" size="md" disabled={occupe || !symbole.trim()}>
-        {occupe ? "Vérification…" : "Ajouter"}
-      </Button></div>
+      <div className="sm:pt-[1.85rem]">
+        <Button type="submit" variant="secondary" disabled={occupe || !symbole.trim()}>{occupe ? "Vérification…" : "Ajouter"}</Button>
+      </div>
       {erreur && <div className="sm:col-span-4"><FormError>{erreur}</FormError></div>}
-      {ok && <Text size="small" tone="up" className="sm:col-span-4">{ok}</Text>}
+      {ok && <Text size="small" tone="ink" className="sm:col-span-4">{ok}</Text>}
     </form>
   );
 }
@@ -224,9 +224,10 @@ export function AssetRequests() {
   const [rows, setRows] = useState<AdminAssetRequest[]>([]);
   const [ajoutes, setAjoutes] = useState<ActifAjoute[]>([]);
   const [charge, setCharge] = useState(true);
+  const [rate, setRate] = useState(false);
 
   const charger = useCallback(async () => {
-    try { setRows((await adminAPI.getAssetRequests()).requests || []); } catch { setRows([]); }
+    try { setRows((await adminAPI.getAssetRequests()).requests || []); setRate(false); } catch { setRate(true); }
     try { setAjoutes((await adminAPI.getAddedAssets()).actifs || []); } catch { setAjoutes([]); }
     setCharge(false);
   }, []);
@@ -242,16 +243,18 @@ export function AssetRequests() {
   const aTraiter = rows.filter((r) => OUVERTS.includes(r.status)).length;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <Panel
-        title="Demandes d’actifs"
-        hint="Demander une précision, accepter, puis «&nbsp;Ajouté&nbsp;» quand l’actif est sur le site&nbsp;: le client est prévenu à chaque étape utile."
+        title="Actifs demandés"
+        hint="Des actions, des cryptos ou des matières premières que les gens n’ont pas trouvées sur le site. Ils sont prévenus de votre réponse."
         aside={aTraiter > 0 ? <Text size="caption" as="span">{aTraiter} à traiter</Text> : undefined}
       >
         {charge ? (
-          <Text size="caption">Chargement…</Text>
+          <Text size="small">Chargement…</Text>
+        ) : rate ? (
+          <Text size="small" tone="ink">Les demandes n’ont pas pu être lues. Réessayez dans un instant.</Text>
         ) : triees.length === 0 ? (
-          <EmptyState title="Aucune demande" description="Personne n’a encore réclamé d’actif absent." />
+          <Text size="small">Aucune demande pour l’instant.</Text>
         ) : (
           <ul className="cap-lignes">
             {triees.map((r) => <Ligne key={r.id} r={r} onFait={charger} />)}
@@ -261,7 +264,7 @@ export function AssetRequests() {
 
       <Panel
         title="Ajouter un actif"
-        hint="Pour un actif demandé hors du site. Le symbole est vérifié auprès des cours avant d’être ajouté."
+        hint="Pour un actif qu’on vous a demandé de vive voix ou par e-mail."
       >
         <AjoutDirect onFait={charger} />
         {ajoutes.length > 0 && (

@@ -4,25 +4,13 @@ import { sommeSignee } from "@/lib/typo";
 import { useCallback, useEffect, useState } from "react";
 import { adminAPI, type AdminPosition } from "@/lib/api";
 import { fr } from "@/lib/SettingsContext";
-import {
-  Button, EmptyState, FormError, Modal, Num, Panel, SegmentedControl, Text,
-} from "@/components/design-system";
-import { leJour } from "./outils";
+import { Button, Num, Panel, SegmentedControl, Text } from "@/components/design-system";
+import { Confirmer } from "./Confirmer";
+import { leJour, pluriel } from "./outils";
 
 /**
- * Les achats fictifs, sans dire à qui ils sont : l'actif, le montant et la
- * date suffisent pour retrouver celui dont quelqu'un nous parle.
- *
- * Le composant existait, la route aussi — et rien ne les reliait : l'écran
- * d'administration définissait ce bloc, le compilait, et ne l'affichait
- * jamais. Cent trente-huit lignes livrées à chaque déploiement et
- * inatteignables.
- *
- * Ce qu'on y fait vraiment : repérer une position aberrante — un levier
- * démesuré, une somme qui n'a pas de sens, un actif qui ne devrait pas être
- * tradable — et la fermer. C'est une action de dernier recours sur le compte
- * de quelqu'un d'autre, donc elle demande une confirmation qui nomme ce
- * qu'elle va faire, pas un « êtes-vous sûr ».
+ * Les achats fictifs, sans dire à qui ils sont : l'actif, le montant et la date suffisent pour retrouver celui dont
+ * quelqu'un nous parle. On ne vient ici que pour en fermer un qui n'a pas de sens ou qui reste coincé.
  */
 
 export function Positions({ money }: { money: (v: number) => string }) {
@@ -33,6 +21,7 @@ export function Positions({ money }: { money: (v: number) => string }) {
   const [aFermer, setAFermer] = useState<AdminPosition | null>(null);
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState("");
+  const [rate, setRate] = useState(false);
 
   const charger = useCallback(async () => {
     setCharge(true);
@@ -40,9 +29,9 @@ export function Positions({ money }: { money: (v: number) => string }) {
       const d = await adminAPI.getPositions(statut, 1, 50);
       setRows(d.positions || []);
       setTotal(d.total || 0);
+      setRate(false);
     } catch {
-      setRows([]);
-      setTotal(0);
+      setRate(true);
     } finally {
       setCharge(false);
     }
@@ -59,7 +48,7 @@ export function Positions({ money }: { money: (v: number) => string }) {
       setAFermer(null);
       await charger();
     } catch (e) {
-      setErreur(e instanceof Error ? e.message : "La position n’a pas pu être fermée.");
+      setErreur(e instanceof Error ? e.message : "Cet achat n’a pas pu être fermé.");
     } finally {
       setOccupe(false);
     }
@@ -68,33 +57,30 @@ export function Positions({ money }: { money: (v: number) => string }) {
   return (
     <>
       <Panel
-        title="Achats fictifs en cours"
+        title="Achats fictifs"
         hint="Pour débloquer un achat fictif resté coincé."
         repliable="admin_positions"
       >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <Text size="caption" as="span">{fr(total, 0)} au total</Text>
+            <Text size="caption" as="span">{pluriel(total, "achat")}</Text>
             <SegmentedControl
               size="md"
               options={[
-                { value: "open", label: "Ouvertes" },
-                { value: "closed", label: "Fermées" },
-                { value: "all", label: "Toutes" },
+                { value: "open", label: "En cours" },
+                { value: "closed", label: "Fermés" },
+                { value: "all", label: "Tous" },
               ]}
               value={statut}
               onChange={(v) => setStatut(v as typeof statut)}
-              aria-label="Statut"
+              aria-label="Quels achats"
             />
           </div>
         {charge ? (
-          <Text size="caption">Chargement…</Text>
+          <Text size="small">Chargement…</Text>
+        ) : rate ? (
+          <Text size="small" tone="ink">La liste n’a pas pu être lue. Réessayez dans un instant.</Text>
         ) : rows.length === 0 ? (
-          <EmptyState
-            title="Aucune position"
-            description={statut === "open"
-              ? "Personne n’a de position ouverte en ce moment."
-              : "Rien à afficher pour ce filtre."}
-          />
+          <Text size="small">{statut === "open" ? "Personne n’a d’achat en cours en ce moment." : "Aucun achat ici."}</Text>
         ) : (
           <ul className="cap-lignes">
             {rows.map((p) => {
@@ -146,31 +132,15 @@ export function Positions({ money }: { money: (v: number) => string }) {
         )}
       </Panel>
 
-      <Modal open={!!aFermer} onClose={() => setAFermer(null)} title="Fermer">
+      <Confirmer question={aFermer && `Fermer cet achat de ${aFermer.symbol}\u00a0?`} oui="Fermer cet achat" occupe={occupe} erreur={erreur}
+        onOui={fermer} onNon={() => setAFermer(null)}>
         {aFermer && (
-          <>
-            {/* La confirmation nomme ce qui va se passer et sur quelle position.
-                « Êtes-vous sûr ? » ne fait que demander de recliquer. */}
-            <Text size="small" tone="ink">
-              La position {aFermer.symbol} ouverte le {leJour(aFermer.created_at)} sera fermée sans gain ni
-              perte, et l’argent engagé rendu. La personne n’en sera pas avertie.
-            </Text>
-            <Text size="caption" className="mt-2">
-              {money(aFermer.amount)} engagés
-              {(aFermer.leverage ?? 1) > 1 ? ` avec un levier ×${aFermer.leverage}` : ""}.
-            </Text>
-            {erreur && <div className="mt-3"><FormError>{erreur}</FormError></div>}
-            <div className="mt-5 flex flex-wrap gap-2.5">
-              <Button size="md" onClick={fermer} disabled={occupe}>
-                {occupe ? "Un instant…" : "Fermer cette position"}
-              </Button>
-              <Button variant="quiet" size="md" onClick={() => setAFermer(null)} disabled={occupe}>
-                Annuler
-              </Button>
-            </div>
-          </>
+          <Text size="small" tone="ink">
+            Ouvert le {leJour(aFermer.created_at)}, {money(aFermer.amount)} engagés{(aFermer.leverage ?? 1) > 1 ? ` avec un levier ×${aFermer.leverage}` : ""}. Il
+            sera fermé sans gain ni perte, et l’argent engagé rendu. La personne n’en sera pas avertie.
+          </Text>
         )}
-      </Modal>
+      </Confirmer>
     </>
   );
 }
