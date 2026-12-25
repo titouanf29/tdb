@@ -13,16 +13,17 @@ export const quandEst = (S, i, b) => (b === 'h' ? (i >= S.n - 1 && !S.clos ? 'ma
 /** La même, en court : pour une liste d'essais. */
 export const quandCourt = (S, i, b) => (HORLOGE.includes(b) ? `${D.jjP(S.t[i])}, ${D.heure(S.t[i])}` : (Date.now() - S.t[i] > 300 * 864e5 ? D.jjAn : D.jj)(S.t[i])).replace(/^1 /, '1er ');
 
-// les repères de l'axe du temps : [indice, importance, texte]
+// les repères de l'axe du temps : [indice, importance, texte, et son rang parmi les jours, pour les bougies de quelques minutes à quelques heures]
 const jalons = new WeakMap();
 function repereTemps(S, b) {
-  let r = jalons.get(S); if (r) return r; r = []; let av = null;
+  let r = jalons.get(S); if (r) return r; r = []; let av = null, rang = 0;
   for (let i = 0; i < S.n; i++) {
-    const d = new Date(S.t[i]), p = av; av = d; if (HORLOGE.includes(b)) { const h = D.heure(d); if (p && D.jjP(p) !== D.jjP(d)) r.push([i, d.getUTCDay() === 1 ? 3 : 2, D.jjP(d)]); else if (/00$/.test(h)) r.push([i, parseInt(h, 10) % 3 ? 0 : 1, `${parseInt(h, 10)}\u00a0h`]); continue; } if (b === 'h' || b === 'H') { const h = D.heure(d), e = parseInt(h, 10), pile = /00$/.test(h), jr = D.sem(d); if (b === 'H') { if (!p || D.sem(p) !== jr) r.push([i, 3, jr]); } else if (pile) r.push([i, e % 6 === 0 ? 3 : e % 3 === 0 ? 2 : e % 2 === 0 ? 1 : 0, `${e}\u00a0h`]); continue; }
+    const d = new Date(S.t[i]), p = av; av = d; if (HORLOGE.includes(b)) { const h = D.heure(d); if (p && D.jjP(p) !== D.jjP(d)) r.push([i, d.getUTCDay() === 1 ? 3 : 2, D.jjP(d), rang++]); else if (/00$/.test(h)) r.push([i, parseInt(h, 10) % 3 ? 0 : 1, `${parseInt(h, 10)}\u00a0h`]); continue; } if (b === 'h' || b === 'H') { const h = D.heure(d), e = parseInt(h, 10), pile = /00$/.test(h), jr = D.sem(d); if (b === 'H') { if (!p || D.sem(p) !== jr) r.push([i, 3, jr]); } else if (pile) r.push([i, e % 6 === 0 ? 3 : e % 3 === 0 ? 2 : e % 2 === 0 ? 1 : 0, `${e}\u00a0h`]); continue; }
     if (!p) continue; const a = d.getUTCFullYear() !== p.getUTCFullYear(), m = d.getUTCMonth() !== p.getUTCMonth(); if (a) r.push([i, 4, D.an(d)]); else if (m && b !== 'M') r.push([i, d.getUTCMonth() % 3 ? 2 : 3, D.mois(d)]); else if (b === 'j' && d.getUTCDay() === 1) r.push([i, 0, D.jj(d)]);
   }
   jalons.set(S, r); return r;
 }
+const PAR_HEURE = { m: 12, q: 4, u: 1, U: .25 }; // combien de bougies font une heure
 const moindre = (e) => { const k = 10 ** Math.floor(Math.log10(e) + 1e-9), m = e / k; return (m > 4.9 ? 2.5 : m > 2.4 ? 2 : m > 1.9 ? 1 : .5) * k; }; // le nombre rond juste en dessous
 const rond = (x) => { const e = 10 ** Math.floor(Math.log10(x)), m = x / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * e; };
 
@@ -41,13 +42,13 @@ export function chandelles(hote, o) {
   const dec = (e) => { const k = Math.floor(Math.log10(e) + 1e-9); return Math.min(5, Math.max(0, -k + (Math.abs(e / 10 ** k - 2.5) < .01 ? 1 : 0))); }, /* de 2,5 en 2,5, on écrit la virgule */ netDe = (mi, ma, HP) => {
     // qui trade déjà lit une échelle : autant de prix qu'il en faut, sans jamais en poser deux l'un sur l'autre. Celui du moment en cache un : s'il y a la place, on resserre d'un cran
     if (T.reperes) {
-      const m = T.marge || 0, b = 12 + (T.volume && T.S.v ? 26 : 0) + (T.sol || 0), u = (ma - mi) / Math.max(1, HP - 14 - m - b), air = (ma - mi) * .1, h = Math.min(ma + air, ma + (5 + m) * u), z = Math.max(mi - air, mi - (b - 4) * u), px = T.sansPrix || T.a < N() - 1 ? NaN : T.S.c[N() - 1];
-      const lignes = (e) => { let n = 0, vus = 0; for (let v = Math.ceil(z / e - 1e-9) * e; v <= h + e * 1e-9; v += e) { n++; if (!(Math.abs(v - px) <= 17 * u)) vus++; } return [n, vus]; };
-      let e = rond(ma - mi); for (let k = 0; k < 12; k++) { const p = moindre(e), [n, vus] = lignes(e); if (!((n < T.reperes && p / u >= 19) || (vus < T.reperes && p / u >= 27))) break; e = p; } return e;
+      const m = T.marge || 0, b = 12 + (T.volume && T.S.v ? 26 : 0) + (T.sol || 0), u = (ma - mi) / Math.max(1, HP - 14 - m - b), air = (ma - mi) * .1, h = Math.min(ma + air, ma + (5 + m) * u), z = Math.max(mi - air, mi - (b - 4) * u, sousZero() ? -Infinity : 0), px = T.sansPrix || T.a < N() - 1 ? NaN : T.S.c[N() - 1];
+      const lignes = (e) => { let n = 0, vus = 0; for (let v = Math.ceil(z / e - 1e-9) * e; v <= h + e * 1e-9; v += e) { n++; if (!(Math.abs(v - px) <= 18 * u)) vus++; } return [n, vus]; };
+      let e = rond(ma - mi); for (let k = 0; k < 12; k++) { const p = moindre(e), [n, vus] = lignes(e); if (!((n < T.reperes && p / u >= 17) || (vus < T.reperes && p / u >= 27))) break; e = p; } return e;
     }
     let e = rond((ma - mi) / Math.max(2, Math.min(5, HP / 52))); const libre = HP - 30 - (T.volume && T.S.v ? 26 : 0) - (T.marge || 0) - (T.sol || 0); for (let k = 0; k < 2 && HP > 130 && Math.floor(ma / e) - Math.ceil(mi / e) < 2; k++) { const p = moindre(e); if (p / (ma - mi) * libre < 22) break; e = p; } return e; }, /* au moins trois repères, s'il y a la place */ axe = (v, e) => (Math.abs(v) < e / 1e3 ? 0 : v).toLocaleString('fr-FR', { minimumFractionDigits: dec(e), maximumFractionDigits: dec(e) }).replace(/\s/g, '\u202f'), FOND = 24, haut = () => 14 + V.g;
   // les étages du dessous (RSI, MACD…). Ils se partagent la place : plus il y en a, moins chacun est haut, et l'on passe d'un nombre à l'autre sans saut
-  const etages = () => (Array.isArray(T.sous) ? T.sous : T.sous ? [T.sous] : []), hautSous = (n = V.s) => Math.round(borne(H * (n <= 1 ? .27 : n <= 2 ? .27 - (n - 1) * .07 : .2 - (n - 2) * .035), 58, Math.max(96, H * .17))), dessous = (n = V.s) => n * (hautSous(n) + 12);
+  const etages = () => { const l = Array.isArray(T.sous) ? T.sous : T.sous ? [T.sous] : []; let n = l.length; while (n > 1 && H && H - FOND - dessous(n) < 110) n--; return n < l.length ? l.slice(0, n) : l; } /* un écran couché n'en montre qu'un : les bougies d'abord */, hautSous = (n = V.s) => Math.round(borne(H * (n <= 1 ? .27 : n <= 2 ? .27 - (n - 1) * .07 : .2 - (n - 2) * .035), 58, Math.max(96, H * .17))), dessous = (n = V.s) => n * (hautSous(n) + 12);
   const bas = () => 12 + V.v * 26 + V.f, largeur = () => W - V.x * MD, plein = () => H - V.x * FOND, hp = () => plein() - dessous();
   const pas = () => largeur() / Math.max(1e-6, V.a - V.de - V.u), X = (i) => (i - V.de + .5 * (1 - V.u)) * pas(), Y = (v) => haut() + (V.ma - v) / (V.ma - V.mi) * (hp() - haut() - bas());
   function etendue(de, a) {
@@ -128,12 +129,21 @@ export function chandelles(hote, o) {
   }
   const voileFin = () => (voile > .97 ? 1 : 0);
   const serre = (y, d) => (T.lignes || []).some((l) => l.prise && Math.abs(Y(l.v) - y) < d);
+  // un prix n'est presque jamais négatif : sous zéro, l'échelle ne dit rien, sauf si l'actif y est vraiment passé
+  const sousZero = () => (T.S.l || T.S.c).some((v) => v < 0);
+  // de quelques minutes à quelques heures : tous les jours s'ils tiennent, avec des heures rondes entre eux ; sinon les lundis, ou un jour sur deux, sur trois, toujours les mêmes quand on fait glisser
+  function datesVues(S, i0, bout) {
+    const R = repereTemps(S, T.b), l = R.filter((r) => r[0] >= i0 && r[0] <= bout), h = PAR_HEURE[T.b]; if (!h) return l;
+    const J = R.filter((r) => r[1] > 1), jours = l.filter((r) => r[1] > 1), un = (J[J.length - 1]?.[0] - J[0]?.[0]) / (J.length - 1) * pas(), k = Math.ceil(90 / un), lundis = jours.filter((r) => r[1] === 3);
+    if (k > 1) return lundis.length > 2 ? lundis : jours.filter((r) => !(r[3] % k));
+    const e = [1, 2, 3, 4, 6, 12].find((k) => k * h * pas() >= 58); return e ? [...jours, ...l.filter((r) => r[1] < 2 && !(parseInt(r[2], 10) % e)).map(([i, , t]) => [i, 1, t])] : jours;
+  }
   // les prix à droite, les dates en bas
   function axes(i0, i1, L, HP) {
     const k = V.x; grille.style.opacity = gIci.style.opacity = k; if (k < .02) { grille.innerHTML = ''; gIci.style.display = 'none'; dessinerSous(L, HP); return; } const e = netDe(V.mi, V.ma, HP), S = T.S, ci = auPrix(), yi = Y(ci), la = !T.sansPrix && voile >= 1 && yi > 0 && yi < HP + 4 && T.a >= N() - 1; let h = '';
-    for (let v = Math.ceil((V.mi - (V.ma - V.mi) * .1) / e) * e; v <= V.ma + (V.ma - V.mi) * .1; v += e) { const y = Y(v); if (y < 9 || y > HP - 4) continue; h += `<path d="M0 ${f1(y)}H${f1(L)}"/>`; if ((!la || Math.abs(y - yi) > 17) && !serre(y, 18)) h += `<text x="${f1(L + 8)}" y="${f1(y + 4.5)}">${axe(v, e)}</text>`; }
+    for (let v = Math.ceil((V.mi - (V.ma - V.mi) * .1) / e) * e; v <= V.ma + (V.ma - V.mi) * .1; v += e) { const y = Y(v); if (y < 9 || y > HP - 4 || (v < -e / 2 && !sousZero())) continue; h += `<path d="M0 ${f1(y)}H${f1(L)}"/>`; if ((!la || Math.abs(y - yi) > 18) && !serre(y, 18)) h += `<text x="${f1(L + 8)}" y="${f1(y + 4.5)}">${axe(v, e)}</text>`; }
     // d'abord les années, puis les trimestres, les mois, les semaines : une famille entière, ou rien, pour garder des écarts réguliers
-    const y0 = plein(), pris = [], bout = Math.min(S.n - 1, Math.ceil(V.a)), ph = T.b === 'q' ? pas() * 4 : T.b === 'm' ? pas() * 12 : 0, tous = ph ? [1, 2, 3, 4, 6, 12].find((k) => k * ph >= 58) || 24 : 1, l = repereTemps(S, T.b).filter((r) => r[0] >= i0 && r[0] <= bout && (!ph || r[1] > 1 || !(parseInt(r[2], 10) % tous))).map((r) => (ph && r[1] < 2 ? [r[0], 1, r[2]] : r)); for (let imp = 4; imp >= 0; imp--) { const f = l.filter((r) => r[1] === imp).map(([i, , t]) => [X(i), t.length * 4.1 + 8, t]).filter(([x, w]) => x - w >= -8 && x + w <= L + 26), la = []; for (const z of f) if (![...pris, ...la].some((y) => Math.abs(y[0] - z[0]) < y[1] + z[1] + 8)) la.push(z); if (f.length && la.length < f.length * .7 && pris.length > 1) break; pris.push(...la); for (const [x, , t] of la) h += `<text x="${f1(x)}" y="${f1(y0 + 18)}" text-anchor="middle"${imp > 3 ? ' class="fort"' : ''}>${t}</text>`; }
+    const y0 = plein(), pris = [], bout = Math.min(S.n - 1, Math.ceil(V.a)), l = datesVues(S, i0, bout); for (let imp = 4; imp >= 0; imp--) { const f = l.filter((r) => r[1] === imp).map(([i, , t]) => [X(i), t.length * 4.1 + 8, t]).filter(([x, w]) => x - w >= -8 && x + w <= L + 26), la = []; for (const z of f) if (![...pris, ...la].some((y) => Math.abs(y[0] - z[0]) < y[1] + z[1] + 8)) la.push(z); if (f.length && la.length < f.length * .7 && pris.length > 1) break; pris.push(...la); for (const [x, , t] of la) h += `<text x="${f1(x)}" y="${f1(y0 + 18)}" text-anchor="middle"${imp > 3 ? ' class="fort"' : ''}>${t}</text>`; }
     if (T.sansDates) h = h.replace(/<text x="[^"]*" y="[^"]*" text-anchor="middle"[^>]*>[^<]*<\/text>/g, ''); grille.innerHTML = h + `<path class="k-pied" d="M0 ${f1(y0)}H${f1(L)}"/>`; gIci.style.display = la ? '' : 'none'; if (la) { const [f, r, t] = gIci.children; f.setAttribute('d', `M0 ${f1(yi)}H${f1(L)}`); r.setAttribute('x', f1(L + 2)); r.setAttribute('y', f1(yi - 11)); r.setAttribute('width', f1(MD - 2)); t.setAttribute('x', f1(L + 8)); t.setAttribute('y', f1(yi + 4.8)); t.textContent = axe(ci, fin1).slice(0, 9); r.style.display = t.style.display = serre(yi, 23) ? 'none' : ''; }
     dessinerSous(L, HP);
   }

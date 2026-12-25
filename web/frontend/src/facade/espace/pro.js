@@ -1,6 +1,6 @@
 // La page d'un actif pour qui trade déjà : un graphique à plusieurs échelles, des repères que l'on empile, un ordre où tout se tape.
 // Des chiffres, presque pas de phrases. Les deux autres profils ont leur propre page (fiche.js).
-import { $, $$, esc, poser, typo, calme, borne, attendre } from './commun.js';
+import { $, $$, esc, poser, typo, calme, borne, attendre, centrer } from './commun.js';
 import { icone } from '../cases.js';
 import { jeton, prixDe, varDe } from '../mondes.js';
 import { symboleDe } from '../donnees/symboles.js';
@@ -14,6 +14,8 @@ import { chandelles, quandEst, leJour } from './bougies.js';
 import { etiquettes, traits, clocheDit, alertee, grand, lieu, etoile, basculerSuivi, vendreActif, poserAlerte } from './marches.js';
 import { lirePrixEcrit, lireMontantEcrit, changerSorties } from './sorties.js';
 import { mesures } from './poste.js';
+import { enGrand } from './plein.js';
+import { deuxDoigts, bords } from './doigts.js';
 import { blocEssais, monterEssais, poserEssais } from './essais.js';
 import { blocAnalyse, monterAnalyse } from './analyse.js';
 import { cartePourquoi, suivrePourquoi } from './presse.js';
@@ -30,6 +32,9 @@ const aLa = (a, b) => recue(a.id, brute(b)) !== null, taille = (c, a) => { const
 const avecVolume = (a) => a.classe !== 'indice' && a.monde !== 'devises';
 // le VWAP repart de zéro à chaque séance : au-delà de quatre heures, il n'y a rien à tracer. Son bouton le dit, et ne reste pas allumé pour rien
 const enSeance = (c, a) => TAILLES.filter(([k]) => minute(k) && (!c.vrai || aLa(a, k))).map((x) => x[1]), sansVwap = (c, a) => { const l = enSeance(c, a); return l.length ? `Le VWAP se lit en ${l.slice(0, -1).join(', ')}${l.length > 1 ? ' ou ' : ''}${l[l.length - 1]}.` : 'Pas de VWAP pour cet actif : ses bougies les plus courtes durent un jour.'; };
+// combien de bougies il faut à chaque repère pour qu'il trace quelque chose ; en dessous, même règle. Rend la raison, ou rien
+const BESOIN = { m20: 20, m50: 50, m200: 200, bandes: 20, rsi: 15, macd: 26, atr: 15 };
+const manque = (c, a, b, k) => { if (k === 'juste') return minute(b) ? '' : sansVwap(c, a); const n = suite(a.id, b).n; return n >= (BESOIN[k] || 0) ? '' : `${[...SUR, ...SOUS].find((x) => x[0] === k)[1]} : il faut ${BESOIN[k]} bougies, cet actif n’en a que ${n} à cette unité de temps.`; };
 
 /* ---------- petits morceaux ---------- */
 const signeDe = (v, d) => { const r = +v.toFixed(d); return `${r > 0 ? '+' : r < 0 ? '−' : ''}${nb(Math.abs(r), d)}`; }; // le MACD se lit d'abord à son signe
@@ -93,16 +98,19 @@ export const noter = (ctx, a) => ctx.tiroir(`<form class="n-boite"><h2 tabindex=
 // un contrat à terme dit son échéance : « NG=F, févr. 2027 »
 const code = (a) => `${esc(symboleDe(a.id))}${a.echeance ? `, ${new Date(a.echeance + '-15').toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' })}` : ''}${a.ou === 'Crypto' ? '' : `, ${lieu(a)}`}`;
 
+// quatre coins : ils s'écartent pour agrandir, ils rentrent pour réduire
+const COINS = (grand) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${grand ? 'M9.500 4.500V9.500H4.500M19.500 9.500H14.500V4.500M14.500 19.500V14.500H19.500M4.500 14.500H9.500V19.500' : 'M4.500 9.500V4.500H9.500M14.500 4.500H19.500V9.500M19.500 14.500V19.500H14.500M9.500 19.500H4.500V14.500'}"/></svg>`;
+
 /* ---------- la page ---------- */
 export const page = {
   besoins: (c, a) => [...new Set(['j', brute(taille(c, a))])].map((x) => [a.id, x]),
   bande(c, a) {
-    exiger(a.id); exigerPrix(a.id); const b = taille(c, a), sur = surDe(c), sous = sousDe(c), bouton = (de, k, t, on, dit = '', muet = false) => `<button type="button" data-${de}="${k}" aria-pressed="${on && !muet}"${muet ? ' aria-disabled="true"' : ''}${dit ? ` aria-label="${dit}"` : ''}>${t}</button>`;
+    exiger(a.id); exigerPrix(a.id); const b = taille(c, a), sur = surDe(c), sous = sousDe(c), non = (k) => !!manque(c, a, b, k), bouton = (de, k, t, on, dit = '', muet = false) => `<button type="button" data-${de}="${k}" aria-pressed="${on && !muet}"${muet ? ' aria-disabled="true"' : ''}${dit ? ` aria-label="${dit}"` : ''}>${t}</button>`;
     return `<div class="x-tete"><button type="button" class="rond-clair" data-vers="marches" aria-label="Retour aux marchés">${icone('retour')}</button>${jeton(a, 'grand')}<div><h1 tabindex="-1">${a.n}</h1><small id="x-code">${code(a)}</small></div><p class="x-prix"><b class="chiffres" id="x-prix">${prixDe(a)}</b><span class="a-gain" id="x-var"></span></p>${etoile(c, a)}<button type="button" class="rond-clair cloche${alertee(c, a) ? ' posee' : ''}" data-alerter aria-label="${esc(clocheDit(c, a))}">${icone('cloche')}</button></div>
     <div class="x-alertes" id="x-alertes">${etiquettes(c, a)}</div>
-    <div class="xp-poste"><div class="xp-barre"><div class="periodes" role="group" aria-label="Taille des bougies">${TAILLES.filter(([k]) => !c.vrai || aLa(a, k)).map(([k, t, , dit]) => bouton('taille', k, t, k === b, dit)).join('')}</div><div class="xp-zoom" role="group" aria-label="Fenêtre du graphique"><button type="button" data-fen="avant" aria-label="Plus tôt">${icone('retour')}</button><button type="button" data-fen="apres" aria-label="Plus tard">${icone('retour')}</button><button type="button" data-fen="loin" aria-label="Voir plus de bougies">−</button><button type="button" data-fen="pres" aria-label="Voir moins de bougies">+</button></div></div>
-    <div class="xp-cadre"><div class="xp-lu"><p class="pk-lu" id="xp-lu"></p><p class="pk-lu xp-reperes" id="xp-reperes"></p></div><div class="x-courbe" id="x-courbe" data-etages="${sous.length}"></div></div>
-    <div class="xp-indics" role="group" aria-label="Repères sur le graphique">${SUR.filter(([k]) => (k !== 'vol' && k !== 'juste') || avecVolume(a)).map(([k, t]) => bouton('sur', k, t, sur.includes(k), '', k === 'juste' && !minute(b))).join('')}<i class="xp-trait" aria-hidden="true"></i>${SOUS.map(([k, t]) => bouton('sous', k, t, sous.includes(k), '', !sous.includes(k) && sous.length >= PLACES())).join('')}<button type="button" class="xp-essai" data-sans-essais aria-label="Retirer les essais du graphique" hidden></button></div></div>
+    <div class="xp-poste"><div class="xp-barre"><p class="xp-titre"></p><div class="periodes" role="group" aria-label="Taille des bougies">${TAILLES.filter(([k]) => !c.vrai || aLa(a, k)).map(([k, t, , dit]) => bouton('taille', k, t, k === b, dit)).join('')}</div><div class="xp-zoom" role="group" aria-label="Fenêtre du graphique"><button type="button" data-fen="avant" aria-label="Plus tôt">${icone('retour')}</button><button type="button" data-fen="apres" aria-label="Plus tard">${icone('retour')}</button><button type="button" data-fen="loin" data-touche="-" aria-label="Voir plus de bougies">−</button><button type="button" data-fen="pres" data-touche="+" aria-label="Voir moins de bougies">+</button><button type="button" data-grand data-touche="f" aria-label="Agrandir le graphique">${COINS(false)}</button></div></div>
+    <div class="xp-cadre"><div class="xp-lu"><p class="pk-lu" id="xp-lu"></p><p class="pk-lu xp-reperes" id="xp-reperes"></p></div><div class="x-courbe" id="x-courbe" data-etages="${sous.filter((k) => !non(k)).length}"></div></div>
+    <div class="xp-indics" role="group" aria-label="Repères sur le graphique">${SUR.filter(([k]) => (k !== 'vol' && k !== 'juste') || avecVolume(a)).map(([k, t]) => bouton('sur', k, t, sur.includes(k), '', non(k))).join('')}<i class="xp-trait" aria-hidden="true"></i>${SOUS.map(([k, t]) => bouton('sous', k, t, sous.includes(k), '', non(k) || (!sous.includes(k) && sous.length >= PLACES()))).join('')}<button type="button" class="xp-essai" data-sans-essais aria-label="Retirer les essais du graphique" hidden></button></div></div>
     <div class="x-ordre"><div class="x-dessus"><i class="place-nord" data-pose="derriere" data-ry="-.12"></i></div><div class="ticket-carte" data-ticket></div></div>`;
   },
   feuille(c, a) {
@@ -118,38 +126,48 @@ const chiffresTenue = (p, a) => `${une('Valeur', euros(valeur(p)))}${une('Gain',
 const chiffres = (a) => { const m = mesures(a.id); if (!m) return '<p class="doux">Pas de cours sur un an.</p>'; const loin = (v) => (a.prix ? pct((v / a.prix - 1) * 100, 1) : ''); return `<dl class="p-stats douze">${une('Jour', couleur(a.v, 2))}${une('1 semaine', couleur(m.p5))}${une('1 mois', couleur(m.p21))}${une('3 mois', couleur(m.p63))}${une('1 an', couleur(m.an))}${une('RSI 14', ou(m.rsi, (v) => nb(v, 0)))}${une('ATR 14', ou(m.atr, (v) => `${nb(v, 1)}\u202f%`))}${une('Écart à la MM50', ou(m.m50, (v) => pct(v, 1)))}${une('Écart à la MM200', ou(m.m200, (v) => pct(v, 1)))}${avecVolume(a) ? une('Volume', ou(m.vol !== null && m.vol < .05 ? null : m.vol, (v) => `× ${nb(v, 1)}`)) : une('Écart à la MM20', ou(m.m20, (v) => pct(v, 1)))}${une('Plus haut, 1 an', prixDe(a, m.haut), '', loin(m.haut))}${une('Plus bas, 1 an', prixDe(a, m.bas), '', loin(m.bas))}</dl>`; };
 
 export function monter(z, ctx, a, geste) {
-  const c = ctx.c, hote = $('#x-courbe', z), lu = $('#xp-lu', z), reperes = $('#xp-reperes', z), fmt = (v) => prixDe(a, v); let b = taille(c, a), vues = grand() ? 120 : 52, recul = 0, doigt = -1, prevu = null, relues = Date.now(), tire = null, montre = null;
+  const c = ctx.c, hote = $('#x-courbe', z), lu = $('#xp-lu', z), reperes = $('#xp-reperes', z), fmt = (v) => prixDe(a, v); let b = taille(c, a), vues = grand() ? 120 : 52, recul = 0, doigt = -1, prevu = null, relues = Date.now(), tire = null, montre = null, large = false; const couche = matchMedia('(max-height:500px) and (orientation:landscape)'); // en grand sur un téléphone couché, un seul panneau tient sous les bougies
   c.missions[1] = 1; ctx.garder();
-  const serie = () => suite(a.id, b), courbes = () => surDe(c).filter((k) => 'm20m50m200juste'.includes(k)).map((k) => { const [, nom, classe] = SUR.find((x) => x[0] === k); if (k === 'juste') return minute(b) && avecVolume(a) ? { k: nom, vals: ind.juste(a.id, b), classe } : null; return { k: nom, vals: ind.moyenne(a.id, +k.slice(1), b), classe }; }).filter(Boolean);
+  const serie = () => suite(a.id, b), la = (k) => !manque(c, a, b, k), dessous = () => sousDe(c).filter(la).slice(0, large && couche.matches ? 1 : 3), courbes = () => surDe(c).filter((k) => 'm20m50m200juste'.includes(k) && la(k)).map((k) => { const [, nom, classe] = SUR.find((x) => x[0] === k); if (k === 'juste') return avecVolume(a) ? { k: nom, vals: ind.juste(a.id, b), classe } : null; return { k: nom, vals: ind.moyenne(a.id, +k.slice(1), b), classe }; }).filter(Boolean);
   const lignes = () => { const p = position(c, a.id), l = []; if (p) { l.push({ v: p.px, classe: 'k-revient', nom: 'Prix de revient', doux: true, libre: true }); if (p.stop && !prevu) l.push({ v: p.stop, classe: 'k-stop', nom: 'Stop', doux: true, libre: true }); if (p.but && !prevu) l.push({ v: p.but, classe: 'k-but', nom: 'Objectif', doux: true, libre: true }); } if (prevu?.stop) l.push({ v: prevu.stop, classe: 'k-stop k-prevu', nom: 'Stop', libre: true }); if (prevu?.but) l.push({ v: prevu.but, classe: 'k-but k-prevu', nom: 'Objectif', libre: true }); return [...l, ...traits(c, a)]; };
   const fenetre = () => { const n = serie().n, N = borne(vues, Math.min(12, n), n), a1 = borne(n - recul, N, n); return { de: a1 - N, a: a1, air: recul > .5 ? 0 : Math.max(2, Math.round(N * .03)) }; };
-  const options = () => { const sur = surDe(c), s = sousDe(c); return { S: serie(), b, ...fenetre(), volume: sur.includes('vol') && avecVolume(a), moyenneVolume: sur.includes('vol') && avecVolume(a) ? ind.volume(a.id, b) : null, nappe: sur.includes('bandes') ? ind.bandes(a.id, b) : null, courbes: courbes(), sous: s.map(panneau), lignes: lignes(), ...essaisIci() }; };
+  const options = () => { const sur = surDe(c).filter(la), s = dessous(); return { S: serie(), b, ...fenetre(), volume: sur.includes('vol') && avecVolume(a), moyenneVolume: sur.includes('vol') && avecVolume(a) ? ind.volume(a.id, b) : null, nappe: sur.includes('bandes') ? ind.bandes(a.id, b) : null, courbes: courbes(), sous: s.map(panneau), lignes: lignes(), ...essaisIci() }; };
   const panneau = (k) => { if (k === 'rsi') return { k, vals: ind.rsi(a.id, b), seuils: [30, 70], nom: 'RSI 14' }; if (k === 'macd') return { k, ...ind.macd(a.id, b), seuils: [0], nom: 'MACD 12, 26, 9' }; const S = serie(); return { k: 'autre', vals: ind.amplitude(a.id, b).map((v, i) => (v === null ? null : v / S.c[i] * 100)), echelle: true, fmt: (v) => nb(v, [0, 1, 2].find((d) => Math.abs(v - +v.toFixed(d)) < 1e-9) ?? 3), nom: 'ATR 14, en %' }; };
   const essaisIci = () => { if (!montre || montre.b !== b) return { essais: [], position: null }; const e = montre.k === null ? null : montre.l[montre.k]; return { essais: e ? [] : montre.l.map((x) => ({ i0: x.i0, i1: x.i1, px: x.px, sortie: x.sortie, r: x.r, vente: montre.vente })), position: e ? { i0: e.i0, i1: e.i1, px: e.px, stop: e.stop, but: e.but, sortie: e.sortie, r: e.r, vente: montre.vente } : null }; };
   // les chiffres de la bougie sous le doigt, sinon de la dernière
-  const lire = (i) => { doigt = i; const S = serie(), k = i < 0 ? S.n - 1 : i, v = k ? (S.c[k] / S.c[k - 1] - 1) * 100 : null, r = ind.rsi(a.id, b)[k], amp = ind.amplitude(a.id, b)[k]; lu.innerHTML = typo(`<b>${quandEst(S, k, b)}</b> <span>O ${fmt(S.o[k])}</span> <span>H ${fmt(S.h[k])}</span> <span>B ${fmt(S.l[k])}</span> <span>C ${fmt(S.c[k])}</span>${v === null ? '' : ` <span class="${teint(v)}">${pct(v, 2)}</span>`}${c.vrai && S.v && S.v[k] ? ` <span>Vol. ${abrege(S.v[k])}</span>` : ''}`); const l = courbes(), s = sousDe(c), M = s.includes('macd') ? ind.macd(a.id, b) : null, dm = borne(Math.ceil(2 - Math.log10(amp || S.c[k] / 100)), 0, 9), de = (t) => { const v = M[t][k]; return v === null || v === undefined ? '·' : signeDe(v, dm); };
+  const lire = (i) => { doigt = i; const S = serie(), k = i < 0 ? S.n - 1 : i, v = k ? (S.c[k] / S.c[k - 1] - 1) * 100 : null, r = ind.rsi(a.id, b)[k], amp = ind.amplitude(a.id, b)[k]; lu.innerHTML = typo(`<b>${quandEst(S, k, b)}</b> <span>O ${fmt(S.o[k])}</span> <span>H ${fmt(S.h[k])}</span> <span>B ${fmt(S.l[k])}</span> <span>C ${fmt(S.c[k])}</span>${v === null ? '' : ` <span class="${teint(v)}">${pct(v, 2)}</span>`}${c.vrai && S.v && S.v[k] ? ` <span>Vol. ${abrege(S.v[k])}</span>` : ''}`); const l = courbes(), s = dessous(), M = s.includes('macd') ? ind.macd(a.id, b) : null, dm = borne(Math.ceil(2 - Math.log10(amp || S.c[k] / 100)), 0, 9), de = (t) => { const v = M[t][k]; return v === null || v === undefined ? '·' : signeDe(v, dm); };
     reperes.innerHTML = typo([...l.map((x) => `<span class="xp-pt"><i class="l-${x.classe}"></i>${x.k} ${x.vals[k] ? fmt(x.vals[k]) : '·'}</span>`), ...(l.length > 2 ? ['<i class="xp-saut"></i>'] : []), `<span>RSI ${r === null || r === undefined ? '·' : nb(r, 0)}</span>`, ...(M ? [`<span class="xp-pt xp-macd"><i class="l-un"></i>MACD ${de('m')}</span>`, `<span class="xp-pt xp-macd"><i class="l-deux"></i>signal ${de('s')}</span>`, `<span class="xp-macd">hist. ${de('h')}</span>`] : []), `<span class="xp-atr${s.includes('atr') ? ' la' : ''}">ATR ${amp ? `${nb(amp / S.c[k] * 100, 2)} %` : '·'}</span>`].join(' ')); tenir(); };
   // un chiffre plus long passe à la ligne : le graphique ne doit pas descendre et remonter sous le doigt
   let tenue = 0; const tenir = () => { const e = lu.parentNode; if (doigt < 0) { tenue = 0; e.style.minHeight = ''; return; } const h = e.offsetHeight; if (h > tenue) { tenue = h; e.style.minHeight = h + 'px'; } };
-  const entete = () => { $('#x-code', z).innerHTML = code(a); $('#x-prix', z).textContent = fmt(a.prix); const v = $('#x-var', z); v.className = 'a-gain ' + (a.v === null ? '' : teint(a.v)); v.innerHTML = a.v === null ? '' : typo(`${icone(flecheDe(a.v))}${varDe(a.v)}`); };
+  const entete = () => { $('#x-code', z).innerHTML = code(a); $('#x-prix', z).textContent = fmt(a.prix); const v = $('#x-var', z); v.className = 'a-gain ' + (a.v === null ? '' : teint(a.v)); v.innerHTML = a.v === null ? '' : typo(`${icone(flecheDe(a.v))}${varDe(a.v)}`); poser($('.xp-titre', z), `<b>${esc(a.n)}</b> <span>${fmt(a.prix)}</span>${a.v === null ? '' : ` <span class="${teint(a.v)}">${varDe(a.v)}</span>`}`); };
   const g = chandelles(hote, { ...options(), axes: true, dec: a.dec, fmt, nom: `Prix, ${a.n}`, survol: (i) => { if (!tire) lire(i); }, clavier: (e) => { const k = { '+': 'pres', '-': 'loin', PageUp: 'avant', PageDown: 'apres' }[e.key]; if (k) glisserVers(k); return !!k; } }); entete(); lire(-1); setTimeout(() => g.tracer(700), 60);
   const boutons = () => { const n = serie().n; for (const x of $$('[data-fen]', z)) x.disabled = { avant: n - recul - vues <= 0, apres: recul < .5, loin: vues >= n, pres: vues <= 16 }[x.dataset.fen]; }; boutons();
   function glisserVers(k) { const n = serie().n; if (k === 'pres') vues = Math.max(16, Math.round(vues / 1.6)); else if (k === 'loin') vues = Math.min(n, Math.round(vues * 1.6)); else recul = borne(recul + (k === 'avant' ? 1 : -1) * Math.round(vues * .6), 0, Math.max(0, n - vues)); recul = borne(recul, 0, Math.max(0, n - vues)); g.changer(fenetre(), 320); boutons(); }
   const refaire = (ms = 420) => { g.changer(options(), ms); if (doigt < 0) lire(-1); boutons(); };
-  // à la souris, on attrape le graphique et on le fait glisser ; au doigt, on lit les bougies, et les deux flèches font glisser
+  // à la souris, on attrape le graphique et on le fait glisser ; au doigt, un seul lit les bougies, et deux font glisser et zooment
   const fil = new AbortController(), S1 = { signal: fil.signal };
   hote.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button) return; tire = { i: g.indice(e.clientX), id: e.pointerId }; }, S1);
   hote.addEventListener('pointermove', (e) => { if (!tire || e.pointerId !== tire.id) return; const d = g.indice(e.clientX) - tire.i; if (!tire.va && Math.abs(d) * g.pas() < 5) return; if (!tire.va) { tire.va = true; hote.classList.add('tenu'); try { hote.setPointerCapture(e.pointerId); } catch { /* tant pis */ } } recul = borne(recul + d, 0, Math.max(0, serie().n - vues)); g.changer(fenetre(), 0); }, S1);
   for (const n of ['pointerup', 'pointercancel']) hote.addEventListener(n, () => { if (!tire) return; const va = tire.va; tire = null; hote.classList.remove('tenu'); if (va) { recul = Math.round(recul); g.changer(fenetre(), 160); boutons(); } }, S1);
   hote.addEventListener('wheel', (e) => { if (!e.ctrlKey && Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); const n = serie().n; if (e.ctrlKey) vues = borne(vues * (1 + borne(e.deltaY, -60, 60) / 240), Math.min(16, n), n); else recul += -e.deltaX * .12 * vues / 100; recul = borne(recul, 0, Math.max(0, n - vues)); g.changer(fenetre(), 0); boutons(); }, { ...S1, passive: false }); // la molette seule fait défiler la page, comme partout
 
-  const changer = (k, suite) => ctx.avec([[a.id, brute(k)]], () => { if (!z.isConnected) return; if (c.vrai && !aLa(a, k)) { const x = $(`[data-taille="${k}"]`, z); if (x) x.hidden = true; ctx.dire(`Pas de bougies de ${TAILLES.find((y) => y[0] === k)[1]} pour cet actif.`); return; } b = pro(c).b = k; recul = 0; ctx.garder(); presser('taille', (y) => y === b); dits(); suite?.(); refaire(); });
+  let pince = null; deuxDoigts(hote, {
+    debut(m) { pince = { vues, d: m.d, i: g.indice(m.x) + .5 }; g.changer(fenetre(), 0); },
+    // la bougie qui était entre les deux doigts y reste
+    bouge(m) { const n = serie().n, part = (m.x - hote.getBoundingClientRect().left) / g.bord; vues = borne(pince.vues * pince.d / m.d, Math.min(16, n), n); recul = borne(n - vues - (pince.i - part * vues), 0, Math.max(0, n - vues)); g.changer(fenetre(), 0); },
+    fin() { vues = Math.round(vues); recul = Math.round(recul); g.changer(fenetre(), 160); boutons(); },
+  }, fil.signal);
+  const unites = $('.periodes', z), auMilieu = (doux) => centrer(unites, $('[aria-pressed="true"]', unites), doux); for (const r of [unites, $('.xp-indics', z)]) bords(r, fil.signal); auMilieu();
+  couche.addEventListener('change', () => { if (large) refaire(0); }, S1);
+  const grandir = $('[data-grand]', z), plein = enGrand($('.xp-poste', z), ctx, (oui) => { large = oui; grandir.innerHTML = COINS(oui); grandir.setAttribute('aria-label', oui ? 'Réduire le graphique' : 'Agrandir le graphique'); refaire(0); auMilieu(); if (oui && !$('.xp-poste', z).contains(document.activeElement)) grandir.focus({ preventScroll: true }); });
+
+  const changer = (k, suite) => ctx.avec([[a.id, brute(k)]], () => { if (!z.isConnected) return; if (c.vrai && !aLa(a, k)) { const x = $(`[data-taille="${k}"]`, z); if (x) x.hidden = true; ctx.dire(`Pas de bougies de ${TAILLES.find((y) => y[0] === k)[1]} pour cet actif.`); return; } b = pro(c).b = k; recul = 0; ctx.garder(); presser('taille', (y) => y === b); auMilieu(true); dits(); suite?.(); refaire(); });
   const presser = (de, on) => { for (const y of $$(`[data-${de}]`, z)) y.setAttribute('aria-pressed', on(y.dataset[de])); };
   // allumé : on le voit. Grisé : il n'a rien à montrer à cette unité, ou il n'y a plus de place ; un toucher dit pourquoi
   const dits = () => {
-    const s = sousDe(c), sur = surDe(c), muet = (d) => (d.sur ? d.sur === 'juste' && !minute(b) : !s.includes(d.sous) && s.length >= PLACES());
+    const s = sousDe(c), sur = surDe(c), muet = (d) => !la(d.sur || d.sous) || (!!d.sous && !s.includes(d.sous) && s.length >= PLACES());
     for (const x of $$('.xp-indics [data-sur],.xp-indics [data-sous]', z)) { const d = x.dataset, non = muet(d); x.setAttribute('aria-pressed', !non && (d.sur ? sur.includes(d.sur) : s.includes(d.sous))); if (non) x.setAttribute('aria-disabled', 'true'); else x.removeAttribute('aria-disabled'); }
-    hote.dataset.etages = s.length;
+    hote.dataset.etages = dessous().length;
   };
   // une stratégie rejouée plus bas : ses entrées et ses sorties viennent sur le graphique, ou un seul essai, avec son stop et son objectif
   const dire = () => { const x = $('[data-sans-essais]', z); x.hidden = !montre || montre.b !== b; if (!x.hidden) poser(x, `${esc(montre.nom)}${icone('croix')}`); };
@@ -157,11 +175,11 @@ export function monter(z, ctx, a, geste) {
   const alertes = () => { poser($('#x-alertes', z), etiquettes(c, a)); const k = $('.cloche', z); k.classList.toggle('posee', alertee(c, a)); k.setAttribute('aria-label', typo(clocheDit(c, a))); g.changer({ lignes: lignes() }, 0); };
   z.addEventListener('click', (e) => {
     const x = e.target.closest('button'); if (!x) return; const d = x.dataset;
-    if (x.getAttribute('aria-disabled') === 'true') { ctx.dire(d.sur ? sansVwap(c, a) : 'Deux panneaux au plus sur un téléphone. Éteignez-en un d’abord.'); return; }
+    if (x.getAttribute('aria-disabled') === 'true') { ctx.dire(manque(c, a, b, d.sur || d.sous) || 'Deux panneaux au plus sur un téléphone. Éteignez-en un d’abord.'); return; }
     if (d.taille) changer(d.taille, dire); else if ('sansEssais' in d) { montre = null; dire(); refaire(); $(`[data-taille="${b}"]`, z).focus({ preventScroll: true }); }
     else if (d.sur) { const l = surDe(c), i = l.indexOf(d.sur); if (i < 0) l.push(d.sur); else l.splice(i, 1); pro(c).sur = l; ctx.garder(); dits(); refaire(); }
     else if (d.sous) { const l = sousDe(c), i = l.indexOf(d.sous); if (i < 0) l.push(d.sous); else l.splice(i, 1); pro(c).sous = l; ctx.garder(); dits(); refaire(); }
-    else if (d.fen) glisserVers(d.fen); else if (d.suivre) basculerSuivi(ctx, x); else if ('alerter' in d) poserAlerte(ctx, a.id);
+    else if (d.fen) glisserVers(d.fen); else if ('grand' in d) plein.basculer(); else if (d.suivre) basculerSuivi(ctx, x); else if ('alerter' in d) poserAlerte(ctx, a.id);
     else if (d.oter) { const l = c.alertes, i = +d.oter, [y] = l.splice(i, 1); ctx.garder(); alertes(); $('.cloche', z).focus({ preventScroll: true }); ctx.dire('Alerte retirée.', ['Annuler', () => { l.splice(i, 0, y); ctx.garder(); if (z.isConnected) alertes(); }]); }
   }, S1);
   const achat = () => { prevu = null; if (z.isConnected) refaire(0); }; ctx.racine.addEventListener('alertes', alertes); ctx.racine.addEventListener('achat', achat); ctx.racine.addEventListener('essais', essais);
@@ -169,7 +187,7 @@ export function monter(z, ctx, a, geste) {
   const suivre = () => { if (!z.isConnected || tire) return; try { entete(); if (doigt < 0) refaire(0); } catch (e) { if (!(e instanceof SansCours)) throw e; } }, veille = c.vrai ? ctx.auCours((ids) => { if (!ids.has(a.id)) return; suivre(); if (Date.now() - relues > 95e3 && ouvert(a)) { relues = Date.now(); lireBougies([[a.id, brute(b)]]).then(suivre, () => {}); } }) : null;
   let clore = null; if (grand()) { clore = ticketPro($('[data-ticket]', z), ctx, a, { prevu: (v) => { prevu = v; if (z.isConnected) g.changer({ lignes: lignes() }, 0); } }); if (geste === 'ordre') setTimeout(() => $('[data-champ="mise"]', z)?.focus({ preventScroll: true }), 620); } else if (geste === 'ordre') setTimeout(() => ouvrirOrdre(ctx, a), calme.matches ? 0 : 520);
   if (geste === 'strategie') setTimeout(() => z.isConnected && poserEssais(ctx, a), calme.matches ? 0 : 560);
-  return () => { fil.abort(); veille?.(); g.fermer(); clore?.(); ctx.racine.removeEventListener('alertes', alertes); ctx.racine.removeEventListener('achat', achat); ctx.racine.removeEventListener('essais', essais); };
+  return () => { fil.abort(); plein.fermer(); veille?.(); g.fermer(); clore?.(); ctx.racine.removeEventListener('alertes', alertes); ctx.racine.removeEventListener('achat', achat); ctx.racine.removeEventListener('essais', essais); };
 }
 
 export function monterFeuille(f, ctx, a) {
