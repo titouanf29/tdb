@@ -1,6 +1,8 @@
 /** Les petites choses communes aux écrans d’administration. */
 
-const n = (v: number, mot: string) => `il y a ${v} ${mot}${v > 1 && mot !== "mois" ? "s" : ""}`;
+import type { AdminAIHealth } from "@/lib/api";
+
+const n = (v: number, mot: string) => `il y a ${v}\u00a0${mot}${v > 1 && mot !== "mois" ? "s" : ""}`;
 
 /** « il y a 2 heures », « il y a 3 jours ». */
 export function depuis(iso?: string | null): string {
@@ -16,11 +18,14 @@ export function depuis(iso?: string | null): string {
   return n(Math.floor(jours / 365), "an");
 }
 
+/** « 1er janvier » : le navigateur écrit « 1 janvier ». */
+const premier = (jour: string) => jour.replace(/(^|\s)1 (?=[a-zéû])/, "$11er ");
+
 /** « 24 décembre à 15 h 03 », toujours à l’heure de Paris. */
 export function quand(iso?: string | null): string {
   const d = new Date(iso || "");
   if (Number.isNaN(d.getTime())) return "";
-  const jour = d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" });
+  const jour = premier(d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Europe/Paris" }));
   const heure = d.toLocaleTimeString("fr-FR", { hour: "numeric", minute: "2-digit", timeZone: "Europe/Paris" });
   return `${jour} à ${heure.replace(":", " h ")}`;
 }
@@ -28,12 +33,19 @@ export function quand(iso?: string | null): string {
 /** « 24 décembre 2026 ». */
 export function leJour(iso?: string | null): string {
   const d = new Date(iso || "");
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
+  return Number.isNaN(d.getTime()) ? "" : premier(d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }));
 }
 
 /** Un jour seul (AAAA-MM-JJ), lu à midi pour ne pas glisser d’un fuseau. */
 export function jourSeul(j: string, options: Intl.DateTimeFormatOptions): string {
-  return new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", options);
+  return premier(new Date(`${j}T12:00:00`).toLocaleDateString("fr-FR", options));
+}
+
+/** Un jour à venir : « demain », sinon « le 27 décembre ». */
+export function leJourVenu(j: string): string {
+  const auj = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" });
+  const demain = new Date(Date.parse(`${auj}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  return j <= auj ? "aujourd’hui" : j === demain ? "demain" : `le ${jourSeul(j, { day: "numeric", month: "long" })}`;
 }
 
 /** « 1 personne », « 12 personnes ». */
@@ -49,3 +61,14 @@ export const zoneTexte = {
 
 export const CLASSE_ZONE =
   "w-full resize-y rounded-[12px] px-3.5 py-3 text-[1rem] leading-[1.5] placeholder:text-[color:var(--cap-ink-2)]";
+
+/** Pourquoi Nord se tait, et à qui le confier. Aucun mot technique : le détail reste replié dans « Le site ». */
+export function panneDeNord(ia: AdminAIHealth): string {
+  const confier = "À confier à la personne qui gère le serveur.", siDure = "Si cela dure, confiez-le à la personne qui gère le serveur.";
+  switch (ia.raison) {
+    case "sans_cle": return `Il manque la clé de l’IA. ${confier}`;
+    case "cle_refusee": return `La clé de l’IA est refusée. ${confier}`;
+    case "limite": return `L’IA a atteint sa limite de questions pour le moment. ${siDure}`;
+    default: return `Le service de l’IA ne répond pas. ${siDure}`;
+  }
+}
