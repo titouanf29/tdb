@@ -14,7 +14,7 @@ export const lirePrixEcrit = (t) => { const s = t.replace(/[\s€$£¥]/g, '').r
 const ecrire = (a, v) => (v ? nb(v, a.dec) : '');
 
 export function changerSorties(ctx, id) {
-  const c = ctx.c, a = actif(id), p = position(c, id); if (!p) { ctx.dire('Vos ordres avancés se règlent sur leur page.', ['Y aller', () => location.assign(pageDuSite('/trading'))]); return; }
+  const c = ctx.c, a = actif(id), p = position(c, id); if (!p) { ctx.dire('Vos ordres avancés se règlent sur leur page.', ['Y aller', () => location.assign(pageDuSite('/trading?from=espace'))]); return; }
   const net = (v) => +v.toFixed(a.dec), pas = brut(c) && !manque(id, 'a') ? ordinaire(id) : 0; // qui trade déjà compte en ATR et en R ; les autres, en %
   const puces = (k) => (pas ? (k === 'stop' ? [1, 2, 3] : [1, 2, 3]).map((n) => `<button type="button" data-puce="${n}" data-de="${k}">${n} ${k === 'stop' ? 'ATR' : 'R'}</button>`) : (k === 'stop' ? [2, 5, 10] : [5, 10, 20]).map((n) => `<button type="button" data-puce="${n}" data-de="${k}">${k === 'stop' ? '−' : '+'}${n}\u202f%</button>`)).join('');
   const champ = (k, nom) => `<div class="s-ligne ${k}"><label class="champ"><span>${nom}</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="14" data-prix="${k}" value="${ecrire(a, p[k])}" placeholder="aucun" aria-describedby="s-${k}"></label><div class="t-puces s-puces">${puces(k)}<button type="button" data-puce="0" data-de="${k}">Aucun</button></div><p class="s-dit" id="s-${k}" aria-live="polite"></p></div>`;

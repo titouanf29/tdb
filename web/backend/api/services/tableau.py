@@ -1,0 +1,400 @@
+"""Le tableau de tous les actifs : une ligne de chiffres par actif, prête d'avance.
+
+La page « Tous les actifs » trie et filtre près de huit cents noms. Demander
+leurs bougies à chaque visite coûterait huit cents requêtes ; elles sont donc
+lues ici, en tâche de fond, par paquets, et seules les lignes restent en
+mémoire. La page est servie aussitôt, avec l'heure de la lecture.
+
+LES MÊMES CHIFFRES QUE LA FAÇADE. `ligne` refait le calcul de `mesures(id)`
+(web/frontend/src/facade/espace/poste.js) : `tests/test_tableau.py` compare les
+deux sur les mêmes bougies, au dixième près. Changer l'un, c'est changer l'autre.
+
+LE COÛT CHEZ YAHOO, mesuré le 24 décembre 2026 : une requête par actif, soit
+793 requêtes et 22 Mo pour tout relire ; un paquet de quarante en une à deux
+secondes. Un tour prend un paquet, puis attend : la première lecture dure neuf
+minutes, sans jamais bousculer la source ni le reste du site. Ensuite, un actif
+n'est relu que s'il a pu changer (voir `a_relire`).
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import math
+import os
+import sys
+import tempfile
+import time
+import uuid
+from contextlib import asynccontextmanager, suppress
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import numpy as np
+
+logger = logging.getLogger(__name__)
+
+PAQUET = 40            # actifs lus à la fois
+PAUSE = 25.0           # secondes entre deux paquets
+FRAIS = 15 * 60        # quelqu'un regarde ce marché, et il est ouvert
+TIEDE = 3 * 3600       # personne ne regarde, il est ouvert
+JOURNEE = 20 * 3600    # fermé : au plus une fois par jour
+REGARDE = 30 * 60      # combien de temps une visite compte
+ECHEC = 3600           # un actif muet n'est pas redemandé avant
+PERIME = 6 * 86400     # au-delà, une ligne n'est plus servie : ses chiffres sont ceux d'une autre semaine
+
+MONDES = ("crypto", "europe", "usa", "or", "devises", "asie")
+
+# symbole -> ce que `ligne` a rendu, plus « lu » (secondes, horloge) et « vif » (marché ouvert à la lecture)
+_LIGNES: dict[str, dict] = {}
+_ECHECS: dict[str, float] = {}
+_VUS: dict[str, float] = {}
+_ECRITS: dict[str, tuple[int, bytes]] = {}
+_version = 0
+
+
+# ── Une ligne ────────────────────────────────────────────────────────────────
+
+def _rsi(c: list[float], n: int = 14) -> float | None:
+    if len(c) <= n:
+        return None
+    h = b = 0.0
+    for i in range(1, len(c)):
+        d = c[i] - c[i - 1]
+        u, v = max(0.0, d), max(0.0, -d)
+        h, b = (h + u / n, b + v / n) if i <= n else ((h * (n - 1) + u) / n, (b * (n - 1) + v) / n)
+    return 100 - 100 / (1 + h / b) if b else 100.0
+
+
+def _amplitude(h: list[float], b: list[float], c: list[float], n: int = 14) -> float | None:
+    if len(c) <= n:
+        return None
+    s = 0.0
+    for i in range(1, len(c)):
+        d = max(h[i], c[i - 1]) - min(b[i], c[i - 1])
+        s = s + d / n if i <= n else (s * (n - 1) + d) / n
+    return s
+
+
+def change_de_contrat(b: dict) -> bool:
+    """La dernière bougie d'un contrat à terme vient-elle peut-être du contrat suivant ?
+
+    Un contrat s'échange presque sans arrêt : d'ordinaire, il ouvre à un ou deux
+    dixièmes de sa clôture. Quand la source passe au contrat suivant, l'écart est
+    d'un coup sans rapport avec cela, et la variation du jour ne dit plus rien.
+    Un vrai saut (une nouvelle du week-end) y ressemble : dans le doute, on ne
+    publie pas de variation. Se tromper ici retire un chiffre, jamais n'en invente.
+    """
+    o, c, h, l = b["o"], b["c"], b["h"], b["l"]
+    if len(c) < 30:
+        return False
+    sauts = [abs(o[i] / c[i - 1] - 1) for i in range(max(1, len(c) - 60), len(c) - 1)]
+    amplitude = float(np.median([(h[i] - l[i]) / c[i] for i in range(len(c) - 21, len(c) - 1)]))
+    dernier = abs(o[-1] / c[-2] - 1)
+    referme = l[-1] <= c[-2] <= h[-1]  # le prix est repassé par la clôture d'avant : c'est le même contrat
+    return not referme and dernier > .005 and dernier > 5 * float(np.median(sauts)) and dernier > .6 * amplitude
+
+
+def ligne(b: dict, classe: str, monde: str, close: bool) -> dict | None:
+    """Les chiffres d'un actif. `b` : ses bougies d'un jour, sur un an, comme les rend `bougies` (market.py).
+
+    `close` : sa séance est finie, donc sa dernière bougie aussi. Ce qu'on ne
+    peut pas calculer vaut null, jamais zéro.
+    """
+    c, n = b["c"], len(b["c"]) - 1
+    if n < 1:
+        return None
+    p = c[n]
+
+    def il_y_a(k: int):
+        return (p / c[n - k] - 1) * 100 if n >= k else None
+
+    def ecart(k: int):
+        return (p / (math.fsum(c[n - k + 1:]) / k) - 1) * 100 if n + 1 >= k else None
+
+    # Une semaine, un mois, un an : en séances pour une action, en jours pour une crypto, qui cote aussi le week-end.
+    crypto = monde == "crypto"
+    an = 365 if crypto else 252
+    de, depuis = max(0, n + 1 - an), max(0, n - an)
+    amp, vol, v = _amplitude(b["h"], b["l"], c), None, b.get("v")
+    fini = n if close else n - 1
+    if v and classe not in ("indice", "devise") and fini >= 20:
+        avant = sum(v[fini - 20:fini]) / 20
+        vol = v[fini] / avant if avant and v[fini] else None
+    # Une séance absente entre les deux dernières bougies : l'écart n'est pas celui d'un jour. Une crypto
+    # cote sans arrêt, et sa journée part de son ouverture, à minuit : la source oublie parfois la bougie
+    # de la veille pendant quelques heures, l'ouverture du jour la remplace.
+    trou = b["t"][n] - b["t"][n - 1] > (1.5 if crypto else 6) * 864e5
+    jour = il_y_a(1) if not trou else (p / b["o"][n] - 1) * 100 if crypto and b["o"][n] else None
+    contrat = classe == "matiere" and change_de_contrat(b)
+    out = {"prix": p, "jour": None if contrat else jour, "p5": il_y_a(7 if crypto else 5),
+           "p21": il_y_a(30 if crypto else 22), "an": (p / c[depuis] - 1) * 100 if n - depuis > an - 17 else None, "rsi": _rsi(c),
+           "atr": amp / p * 100 if amp else None, "m50": ecart(50), "m200": ecart(200), "vol": vol,
+           "haut": max(p, *b["h"][de:]), "bas": min(p, *b["l"][de:]), "seance": b["t"][n]}
+    for k in ("jour", "p5", "p21", "an", "rsi", "atr", "m50", "m200", "vol"):
+        if out[k] is not None:
+            out[k] = round(out[k], 2) if math.isfinite(out[k]) else None
+    if contrat:
+        out["contrat"] = True
+    return out
+
+
+def echanges(b: dict, classe: str, echelle: int = 1) -> float | None:
+    """Ce qui change de mains un jour ordinaire : un montant dans la monnaie de l'actif, ou un nombre
+    de contrats pour une matière première. None : la source ne le compte pas."""
+    v, c = b.get("v"), b["c"]
+    if classe in ("indice", "devise"):
+        return None
+    if not v:
+        return 0.0
+    v, c = v[-21:-1], c[-21:-1]
+    # Le volume d'une crypto est déjà un montant en dollars.
+    tel_quel = classe in ("crypto", "matiere")
+    return float(np.median([x if tel_quel else x * p / echelle for x, p in zip(v, c)])) if v else 0.0
+
+
+# ── Lire, un paquet à la fois ────────────────────────────────────────────────
+
+def _maintenant() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _vif(symbol: str, t: datetime) -> bool:
+    """Le marché cote, ou vient de fermer : ses cours arrivent encore, avec leur retard."""
+    from ..routes._seances import retard_annonce, seance_ouverte
+    return seance_ouverte(symbol, t) or seance_ouverte(symbol, t - timedelta(minutes=retard_annonce(symbol) + 15))
+
+
+def a_relire(symbol: str, monde: str, t: datetime) -> bool:
+    """Cet actif a-t-il pu changer depuis sa dernière lecture, et quelqu'un le regarde-t-il ?"""
+    s, x = t.timestamp(), _LIGNES.get(symbol)
+    if s - _ECHECS.get(symbol, -1e12) < ECHEC:
+        return False
+    if x is None:
+        return True
+    age = s - x["lu"]
+    if _vif(symbol, t):
+        return age > (FRAIS if s - _VUS.get(monde, -1e12) < REGARDE else TIEDE)
+    return x["vif"] or age > JOURNEE  # la clôture, puis plus rien jusqu'à demain
+
+
+def prochains(t: datetime | None = None) -> list[str]:
+    """Le prochain paquet : d'abord ce que l'on n'a jamais lu, et les marchés que l'on regarde."""
+    from ..routes.market import catalogue_actifs
+    t = t or _maintenant()
+    s = t.timestamp()
+    l = [a for a in catalogue_actifs() if a_relire(a["symbol"], a["monde"], t)]
+    l.sort(key=lambda a: (a["symbol"] in _LIGNES, s - _VUS.get(a["monde"], -1e12) > REGARDE,
+                          _LIGNES.get(a["symbol"], {}).get("lu", 0)))
+    return [a["symbol"] for a in l[:PAQUET]]
+
+
+def _calculer(cadres: dict, t: datetime) -> dict[str, dict]:
+    from ..routes._prices import _cloture_des_devises
+    from ..routes._seances import seance_ouverte
+    from ..routes.market import bougies, fiche_catalogue
+    out = {}
+    for s, df in cadres.items():
+        with suppress(Exception):  # une série tordue ne prive pas les autres
+            a = fiche_catalogue(s)
+            b = bougies(_cloture_des_devises(df, s, "1d"), s, "1d")
+            x = b and ligne(b, a["classe"], a["monde"], not seance_ouverte(s, t))
+            if x:
+                out[s] = {**x, "echange": echanges(b, a["classe"], a.get("echelle", 1)),
+                          "lu": t.timestamp(), "vif": _vif(s, t)}
+    return out
+
+
+async def lire(symbols: list[str]) -> int:
+    """Lit un paquet et range ses lignes. Rend le nombre d'actifs trouvés.
+
+    Les bougies ne vont pas dans le cache des fiches : huit cents séries d'un
+    coup en chasseraient celles que les visiteurs regardent.
+    """
+    global _version
+    from ..routes import _prices
+    t = _maintenant()
+    cadres = {s: df for s, df in ((s, _prices._en_cache(s, "1y", "1d")) for s in symbols) if df is not None}
+    # Une série gardée depuis moins de dix minutes suffit ; plus vieille, elle raterait une clôture.
+    cadres = {s: df for s, df in cadres.items() if time.time() - df.attrs.get("lu", 0) < 600}
+    reste = [s for s in symbols if s not in cadres]
+    if reste:
+        cadres.update(await _prices._download_ohlcv_batch(reste, "1y", "1d") or {})
+    neuves = await asyncio.get_running_loop().run_in_executor(None, _calculer, cadres, t)
+    for s in symbols:
+        if s in neuves:
+            _LIGNES[s] = neuves[s]
+            _ECHECS.pop(s, None)
+        else:
+            _ECHECS[s] = t.timestamp()
+    _version += 1
+    return len(neuves)
+
+
+# ── La copie sur le disque ───────────────────────────────────────────────────
+# Une mise en ligne vide la mémoire : sans copie, chaque redémarrage relirait
+# huit cents actifs. Le dossier est celui du jeu (DONNEES_DIR).
+
+def _fichier() -> Path:
+    return Path(os.getenv("DONNEES_DIR") or Path(tempfile.gettempdir()) / "captentdb") / "tableau.json"
+
+
+def _garder() -> None:
+    f = _fichier()
+    with suppress(OSError):
+        f.parent.mkdir(parents=True, exist_ok=True)
+        t = f.with_name(f"{f.name}.{uuid.uuid4().hex}")
+        t.write_text(json.dumps(_LIGNES, separators=(",", ":")), encoding="utf-8")
+        t.replace(f)
+
+
+def _reprendre() -> None:
+    global _version
+    with suppress(OSError, ValueError, TypeError, KeyError):
+        d = json.loads(_fichier().read_text(encoding="utf-8"))
+        limite, maintenant = time.time() - PERIME, time.time() + 60
+        for s, x in d.items():
+            if limite < x["lu"] < maintenant and x["prix"] > 0 and "seance" in x:
+                _LIGNES.setdefault(s, x)
+        _version += 1
+
+
+# ── La tâche de fond ─────────────────────────────────────────────────────────
+
+async def tour() -> int:
+    """Un paquet, ou rien. Ne lève jamais."""
+    try:
+        l = prochains()
+        if not l:
+            return 0
+        n = await lire(l)
+        if not n:
+            logger.info("tableau : %d actifs demandés, aucun reçu", len(l))
+        await asyncio.get_running_loop().run_in_executor(None, _garder)
+        return n
+    except Exception as e:
+        logger.warning("tableau : à refaire plus tard (%s)", type(e).__name__)
+        return 0
+
+
+async def boucle() -> None:
+    await asyncio.get_running_loop().run_in_executor(None, _reprendre)
+    # Après la démo de l'accueil et le jeu, qui demandent eux aussi des cours au démarrage.
+    await asyncio.sleep(40)
+    vides = 0
+    while True:
+        l = prochains()
+        n = await tour() if l else 0
+        # Deux paquets vides de suite : la source se tait, on la laisse respirer.
+        vides = vides + 1 if l and not n else 0
+        await asyncio.sleep(600 if vides > 1 else PAUSE)
+
+
+@asynccontextmanager
+async def vie(_app):
+    """La tâche vit avec le routeur du marché : le site la démarre et l'arrête avec lui. Jamais pendant les tests."""
+    tache = None if "pytest" in sys.modules else asyncio.create_task(boucle())
+    try:
+        yield
+    finally:
+        if tache:
+            tache.cancel()
+
+
+# ── Servir ───────────────────────────────────────────────────────────────────
+
+def _du_monde(mondes) -> list[dict]:
+    from ..routes.market import catalogue_actifs
+    return [a for a in catalogue_actifs() if a["monde"] in mondes]
+
+
+def _maj(l: list[dict]) -> str | None:
+    """L'heure de la plus ancienne lecture : tout ce qui est rendu est au moins aussi frais."""
+    return (datetime.fromtimestamp(min(x["lu"] for x in l), timezone.utc).isoformat(timespec="seconds") if l else None)
+
+
+CHAMPS = ("prix", "jour", "p5", "p21", "an", "rsi", "atr", "m50", "m200", "vol", "haut", "bas", "seance", "contrat")
+
+
+def _publier(s: str, x: dict) -> dict:
+    return {"symbol": s, **{k: x[k] for k in CHAMPS if k in x}}
+
+
+def _bonnes(actifs: list[dict]) -> dict[str, dict]:
+    limite = time.time() - PERIME
+    return {a["symbol"]: _LIGNES[a["symbol"]] for a in actifs
+            if a["symbol"] in _LIGNES and _LIGNES[a["symbol"]]["lu"] > limite}
+
+
+def tableau(monde: str) -> bytes:
+    """Les lignes d'un marché (« tous » : de tous), en JSON déjà écrit."""
+    maintenant = time.time()
+    mondes = MONDES if monde == "tous" else (monde,)
+    for m in mondes:
+        _VUS[m] = maintenant
+    garde = _ECRITS.get(monde)
+    if garde and garde[0] == _version:
+        return garde[1]
+    actifs = _du_monde(mondes)
+    l = _bonnes(actifs)
+    corps = {"lignes": [_publier(s, x) for s, x in l.items()], "maj": _maj(list(l.values())),
+             "partiel": any(a["symbol"] not in _LIGNES and a["symbol"] not in _ECHECS for a in actifs)}
+    octets = json.dumps(corps, separators=(",", ":")).encode()
+    _ECRITS[monde] = (_version, octets)
+    return octets
+
+
+# Moins d'un million d'euros échangés un jour ordinaire : quelques ordres
+# suffisent à déplacer le prix, et sa variation ne dit rien du marché. Pour un
+# contrat à terme, la source compte des contrats : l'aluminium et le platine
+# passent des semaines à zéro, l'argent change d'échéance, et leur dernière
+# bougie ne se compare pas à celle d'avant.
+MINI_ECHANGE, MINI_CONTRATS = 1_000_000, 1000
+# La peur mesurée sur le S&P 500 : elle ne s'achète pas, et sa baisse est une bonne nouvelle.
+HORS_CLASSEMENT = frozenset({"^VIX"})
+
+
+def _en_euros(v: float | None, devise: str) -> float | None:
+    from ..routes.market import _TAUX
+    if v is None or devise == "EUR":
+        return v
+    # Sans taux lu, un ordre de grandeur suffit pour ce seuil ; il ne s'affiche nulle part.
+    taux = _TAUX["taux"].get(devise) or {"USD": 1.1, "GBP": .85, "CHF": .95, "JPY": 170, "HKD": 8.5,
+                                         "KRW": 1500, "CNY": 7.8, "INR": 98}.get(devise)
+    return v / taux if taux else 0.0
+
+
+def compte_au_classement(a: dict, x: dict, seance: float) -> bool:
+    """Une variation que l'on peut mettre en avant : du dernier jour, sur un actif vraiment échangé."""
+    if x["jour"] is None or x.get("contrat") or x["seance"] < seance or a["symbol"] in HORS_CLASSEMENT:
+        return False
+    # Un titre divisé dont la source n'a pas encore corrigé l'historique « perd » la moitié de son prix.
+    if a["classe"] != "crypto" and abs(x["jour"]) > 45:
+        return False
+    if a["classe"] == "matiere":
+        return (x.get("echange") or 0) >= MINI_CONTRATS
+    e = _en_euros(x.get("echange"), a["devise"])
+    return e is None or e >= MINI_ECHANGE
+
+
+def bouge(mondes: list[str], n: int) -> dict:
+    """Les plus fortes hausses et baisses de ces marchés, à leur dernière séance."""
+    maintenant = time.time()
+    hausses, baisses, lus = [], [], []
+    for m in mondes:
+        _VUS[m] = maintenant
+        actifs = _du_monde((m,))
+        l = _bonnes(actifs)
+        if not l:
+            continue
+        # La dernière séance de ce marché : celle que la moitié de ses actifs a déjà. Ceux qui sont restés avant sont fermés, ou figés.
+        dates = sorted((x["seance"] for x in l.values()), reverse=True)
+        seance = dates[len(dates) // 2]
+        bons = [(a, l[a["symbol"]]) for a in actifs
+                if a["symbol"] in l and compte_au_classement(a, l[a["symbol"]], seance)]
+        lus += [x for _, x in bons]
+        hausses += [(x["jour"], a, x) for a, x in bons if x["jour"] > 0]
+        baisses += [(x["jour"], a, x) for a, x in bons if x["jour"] < 0]
+    ecrire = lambda l: [{**_publier(a["symbol"], x), "monde": a["monde"]} for _, a, x in l[:n]]  # noqa: E731
+    return {"hausses": ecrire(sorted(hausses, key=lambda t: -t[0])),
+            "baisses": ecrire(sorted(baisses, key=lambda t: t[0])), "maj": _maj(lus)}

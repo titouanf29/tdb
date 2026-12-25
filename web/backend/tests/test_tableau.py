@@ -1,0 +1,235 @@
+"""Le tableau de tous les actifs : les mêmes chiffres que la façade, rien d'inventé, et une source ménagée."""
+import asyncio
+import json
+import math
+import random
+import subprocess
+import time
+from datetime import datetime, timedelta, timezone
+
+import pandas as pd
+import pytest
+from fastapi.testclient import TestClient
+
+from main import app
+from api.routes import _prices, market
+from api.services import tableau as T
+from .test_strategie_croisee import FACADE, ICI, _node_convient
+
+client = TestClient(app)
+JOUR = 864e5
+UTC = timezone.utc
+
+
+def _ip():
+    return {"X-Forwarded-For": ".".join(["10"] + [str(random.randint(1, 250)) for _ in range(3)])}
+
+
+@pytest.fixture(scope="module")
+def compte():
+    n = int(time.time() * 1000)
+    r = client.post("/api/auth/register", headers=_ip(), json={
+        "email": f"tableau.{n}@example.com", "password": "Bonjour2026", "first_name": "Zoé",
+        "username": f"tabl{n % 10**7}"})
+    assert r.status_code == 201, r.text
+    return {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+
+@pytest.fixture(autouse=True)
+def propre(monkeypatch, tmp_path):
+    monkeypatch.setenv("DONNEES_DIR", str(tmp_path))
+    for garde in (T._LIGNES, T._ECHECS, T._VUS, T._ECRITS, _prices._OHLCV_CACHE):
+        garde.clear()
+
+
+def serie(n=300, graine=1, volume=5e6, prix=100.0, fin=None):
+    """Des bougies d'un jour, en semaine, dans la forme de market.bougies."""
+    r, c, b = random.Random(graine), prix, {k: [] for k in "tohlcv"}
+    t = fin or datetime(2026, 12, 23, tzinfo=UTC)
+    dates = []
+    while len(dates) < n:
+        if t.weekday() < 5:
+            dates.append(t)
+        t -= timedelta(days=1)
+    for d in reversed(dates):
+        o = c * (1 + r.gauss(0, .002))
+        c = o * (1 + r.gauss(0, .015))
+        b["t"].append(int(d.timestamp() * 1000)); b["o"].append(o); b["c"].append(c)
+        b["h"].append(max(o, c) * (1 + abs(r.gauss(0, .004)))); b["l"].append(min(o, c) * (1 - abs(r.gauss(0, .004))))
+        b["v"].append(int(volume * r.uniform(.5, 1.5)))
+    return b
+
+
+def cadre(b):
+    return pd.DataFrame({"Open": b["o"], "High": b["h"], "Low": b["l"], "Close": b["c"], "Volume": b["v"] or 0},
+                        index=pd.to_datetime(b["t"], unit="ms"))
+
+
+# ── Les chiffres ─────────────────────────────────────────────────────────────
+
+def test_les_memes_chiffres_que_la_facade():
+    if not FACADE.is_dir() or not _node_convient():
+        pytest.skip("la façade ou Node manque")
+    cas = [{"monde": m, "classe": k, "clos": clos, "b": serie(n, g)}
+           for g, (m, k, clos, n) in enumerate([
+               ("usa", "action", True, 252), ("usa", "action", False, 253), ("europe", "action", True, 256),
+               ("crypto", "crypto", False, 366), ("devises", "devise", False, 260), ("europe", "indice", True, 255),
+               ("or", "matiere", False, 251), ("usa", "action", True, 136), ("usa", "action", False, 30),
+               ("asie", "action", True, 12), ("usa", "fonds", True, 3)])]
+    r = subprocess.run(["node", "--no-warnings", str(ICI / "tableau.mjs"), str(FACADE)], input=json.dumps(cas),
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stderr
+    for x, la in zip(cas, json.loads(r.stdout)):
+        ici = T.ligne(x["b"], x["classe"], x["monde"], x["clos"])
+        # La façade mesure aussi trois mois (p63), que le tableau ne montre pas.
+        for k in ("p5", "p21", "an", "rsi", "atr", "m50", "m200", "vol", "haut", "bas"):
+            v = la[k]
+            assert (v is None) == (ici[k] is None), (x["monde"], len(x["b"]["c"]), k, v, ici[k])
+            assert v is None or abs(v - ici[k]) < .1, (x["monde"], k, v, ici[k])
+
+
+def test_ce_qui_manque_vaut_null():
+    x = T.ligne(serie(12), "action", "usa", True)
+    assert [k for k in ("p21", "an", "rsi", "atr", "m50", "m200", "vol") if x[k] is not None] == []
+    assert x["jour"] is not None and x["p5"] is not None
+    assert T.ligne(serie(1), "action", "usa", True) is None
+
+
+def test_des_jours_absents_ne_font_pas_une_variation_du_jour():
+    b = serie(60)
+    for k in b:
+        del b[k][-9:-1]
+    assert T.ligne(b, "action", "usa", True)["jour"] is None
+
+
+def test_une_crypto_sans_sa_bougie_de_la_veille():
+    """La source l'oublie quelques heures après minuit : la journée part alors de l'ouverture, pas de l'avant-veille."""
+    b = serie(300)
+    b["t"] = [b["t"][-1] - 864e5 * (299 - i) for i in range(300)]
+    b["t"][-1] += 864e5
+    b["o"][-1], b["c"][-2], b["c"][-1] = 100.0, 95.0, 101.0
+    assert T.ligne(b, "crypto", "crypto", False)["jour"] == 1.0
+
+
+def test_un_contrat_qui_change_d_echeance():
+    b = serie(120)
+    assert not T.change_de_contrat(b)
+    for k in "ohlc":
+        b[k][-1] = b[k][-1] * .88
+    x = T.ligne(b, "matiere", "or", False)
+    assert x["contrat"] and x["jour"] is None
+    assert "contrat" not in T.ligne(b, "action", "usa", False)  # une action qui chute de 12 % a vraiment chuté
+    b["h"][-1] = b["c"][-2] * 1.001  # le prix est repassé par la clôture d'avant : c'est le même contrat
+    assert not T.change_de_contrat(b)
+
+
+# ── Ce qui bouge ─────────────────────────────────────────────────────────────
+
+def poser(symbol, jour, **plus):
+    a = market.fiche_catalogue(symbol)
+    x = {**T.ligne(serie(60), a["classe"], a["monde"], True), "jour": jour, "echange": 5e8,
+         "lu": time.time(), "vif": False, **plus}
+    T._LIGNES[symbol] = x
+    return x
+
+
+def test_bouge_ecarte_ce_qui_ne_veut_rien_dire(compte):
+    veille = poser("AAPL", 1.0)["seance"] - JOUR
+    poser("MSFT", 3.0); poser("NVDA", -2.0); poser("TSLA", None)
+    poser("KO", 9.0, echange=2e5)              # presque pas échangé
+    poser("PEP", 8.0, seance=veille)           # resté à la veille
+    poser("GE", 96.0)                          # un titre divisé
+    poser("^VIX", -7.0, echange=None)
+    poser("GC=F", .8, echange=9e4); poser("NG=F", None, contrat=True); poser("PL=F", 4.0, echange=0)
+    r = client.get("/api/market/bouge?mondes=usa,or&n=3", headers={**compte, **_ip()})
+    assert r.status_code == 200
+    d = r.json()
+    assert [x["symbol"] for x in d["hausses"]] == ["MSFT", "AAPL", "GC=F"]
+    assert [x["symbol"] for x in d["baisses"]] == ["NVDA"]
+    assert d["hausses"][0]["monde"] == "usa" and datetime.fromisoformat(d["maj"])
+    assert client.get("/api/market/bouge?mondes=lune", headers={**compte, **_ip()}).status_code == 404
+
+
+def test_bouge_sans_rien(compte):
+    assert client.get("/api/market/bouge?mondes=usa", headers={**compte, **_ip()}).json() == {
+        "hausses": [], "baisses": [], "maj": None}
+
+
+# ── La route ─────────────────────────────────────────────────────────────────
+
+def test_le_tableau_d_un_marche(compte):
+    vide = client.get("/api/market/tableau?monde=usa", headers={**compte, **_ip()}).json()
+    assert vide == {"lignes": [], "maj": None, "partiel": True}
+    poser("AAPL", 1.0); poser("AI.PA", 2.0); T._version += 1
+    d = client.get("/api/market/tableau?monde=usa", headers={**compte, **_ip()}).json()
+    assert [x["symbol"] for x in d["lignes"]] == ["AAPL"] and d["partiel"]
+    assert set(d["lignes"][0]) == {"symbol", "prix", "jour", "p5", "p21", "an", "rsi", "atr", "m50", "m200", "vol",
+                                   "haut", "bas", "seance"}
+    assert len(client.get("/api/market/tableau", headers={**compte, **_ip()}).json()["lignes"]) == 2
+    assert client.get("/api/market/tableau?monde=lune", headers={**compte, **_ip()}).status_code == 404
+    assert client.get("/api/market/tableau?monde=usa", headers=_ip()).status_code in (401, 403)
+
+
+def test_une_ligne_trop_vieille_ne_sort_plus(compte):
+    poser("AAPL", 1.0, lu=time.time() - T.PERIME - 60)
+    assert client.get("/api/market/tableau?monde=usa", headers={**compte, **_ip()}).json()["lignes"] == []
+
+
+# ── Lire sans bousculer la source ────────────────────────────────────────────
+
+def test_un_paquet_lu_range_et_garde(monkeypatch):
+    demandes = []
+
+    def groupe(symbols, period, interval):
+        demandes.append((len(symbols), period, interval))
+        return {s: cadre(serie(260, i)) for i, s in enumerate(symbols) if s != "MSFT"}
+    monkeypatch.setattr(_prices, "_download_ohlcv_batch_sync", groupe)
+    assert asyncio.run(T.lire(["AAPL", "MSFT", "BTC-USD"])) == 2
+    assert demandes == [(3, "1y", "1d")]
+    assert set(T._LIGNES) == {"AAPL", "BTC-USD"} and "MSFT" in T._ECHECS
+    assert not _prices._OHLCV_CACHE  # les séries des visiteurs gardent leur place
+    T._garder(); garde = dict(T._LIGNES); T._LIGNES.clear(); T._reprendre()
+    assert T._LIGNES == garde
+
+
+def test_la_source_muette_n_arrete_rien(monkeypatch):
+    monkeypatch.setattr(_prices, "_download_ohlcv_batch_sync", lambda *a: {})
+    poser("AAPL", 1.0, lu=time.time() - 5 * 86400)
+    assert asyncio.run(T.tour()) == 0
+    assert "AAPL" in T._LIGNES and len(T._ECHECS) == T.PAQUET
+
+
+def test_on_ne_relit_que_ce_qui_a_pu_changer():
+    seance, nuit = datetime(2026, 12, 22, 18, 0, tzinfo=UTC), datetime(2026, 12, 22, 23, 30, tzinfo=UTC)
+    assert T.a_relire("AAPL", "usa", seance)  # jamais lu
+    T._LIGNES["AAPL"] = {"lu": seance.timestamp(), "vif": True}
+    dans = lambda m: seance + timedelta(minutes=m)  # noqa: E731
+    assert not T.a_relire("AAPL", "usa", dans(20))      # personne ne regarde
+    T._VUS["usa"] = dans(20).timestamp()
+    assert T.a_relire("AAPL", "usa", dans(20)) and not T.a_relire("AAPL", "usa", dans(10))
+    assert T.a_relire("AAPL", "usa", nuit)              # la clôture
+    T._LIGNES["AAPL"] = {"lu": nuit.timestamp(), "vif": False}
+    assert not T.a_relire("AAPL", "usa", nuit + timedelta(hours=6))
+    T._ECHECS["AAPL"] = nuit.timestamp()
+    assert not T.a_relire("AAPL", "usa", nuit + timedelta(minutes=30))
+
+
+def test_les_marches_regardes_passent_devant():
+    T._VUS["devises"] = time.time()
+    assert market.fiche_catalogue(T.prochains()[0])["monde"] == "devises"
+    assert len(T.prochains()) == T.PAQUET
+
+
+def test_pas_de_tache_de_fond_pendant_les_essais():
+    async def vivre():
+        avant = len(asyncio.all_tasks())
+        async with T.vie(app):
+            return len(asyncio.all_tasks()) - avant
+    assert asyncio.run(vivre()) == 0
+
+
+def test_rien_que_des_nombres_finis():
+    b = serie(260)
+    b["c"][-1] = b["c"][-2]
+    x = T.ligne({**b, "v": [0] * 260}, "action", "usa", True)
+    assert x["vol"] is None and all(math.isfinite(v) for v in x.values() if v is not None)

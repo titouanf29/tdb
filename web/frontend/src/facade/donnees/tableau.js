@@ -1,0 +1,62 @@
+// Les chiffres de tous les actifs. Le serveur les calcule en tâche de fond (backend/api/services/tableau.py) ; ici on les demande marché par marché, et on les garde un moment.
+import { MONDES } from '../mondes.js';
+import { appeler } from './reseau.js';
+import { catalogue, connu, decimales, lignesDuCatalogue, ranger, symboleDe, trouverTous } from './symboles.js';
+
+const FRAIS = 18e4, ENCORE = 25e3; // trois minutes ; moins longtemps tant que le serveur n'a pas fini de le remplir
+const lots = new Map(), rangs = new Map(), routes = new Map(), dates = new Map();
+const lotDe = (m) => { const a = lots.get(m), b = m === 'tous' ? null : lots.get('tous'); return b && (!a || b.lu > a.lu) ? b : a || null; };
+const bon = (t) => !!t && Date.now() - t.lu < (t.partiel ? ENCORE : FRAIS);
+/** Ce que l'on sait déjà d'un marché : { maj, partiel, lu }, ou rien. */
+export const etatDuTableau = (m = 'tous') => lotDe(m);
+/** Lire un marché, ou « tous ». Rend tout de suite ce qui est encore frais. */
+export function lireTableau(m = 'tous', encore = false) {
+  if (!encore && bon(lotDe(m))) return Promise.resolve(lotDe(m)); if (routes.has(m)) return routes.get(m);
+  const p = appeler('/api/market/tableau?monde=' + m).then((r) => { for (const x of r.lignes) rangs.set(x.symbol, x); dates.clear(); const t = { maj: r.maj ? Date.parse(r.maj) : null, partiel: !!r.partiel, lu: Date.now() }; lots.set(m, t); return t; }).finally(() => routes.delete(m));
+  routes.set(m, p); return p;
+}
+export const oublierTableau = () => { lots.clear(); rangs.clear(); bouges.clear(); };
+/** La ligne de chiffres d'un actif, ou null. Ses prix sont remis dans l'unité que le site affiche. */
+export function rangDe(a) { const x = rangs.get(symboleDe(a.id)); if (!x) return null; if (!x.pose) { const k = a.echelle || 1; Object.assign(x, { prix: x.prix / k, haut: x.haut / k, bas: x.bas / k, pose: true }); } if (a.prix === null && (a.deplus || a.monde === 'crypto')) a.dec = decimales(a, x.prix); return x; }
+// un prix lu il y a peu vaut mieux que celui du tableau
+const lu = (a) => a.prix !== null && !a.ancien && a.lu && Date.now() - a.lu < 3e5;
+export const prixIci = (a, x) => (lu(a) || !x ? a.prix : x.prix), jourIci = (a, x) => (lu(a) || !x ? a.v : x.jour);
+
+/** Tous les actifs du site, rangés : chacun devient un actif de la façade. */
+let ranges = null; export async function tousLesActifs() { const l = await catalogue(); if (!ranges || ranges.de !== l) ranges = { de: l, l: l.map(ranger), place: new Map(l.map((x) => [x.symbol, x.place])) }; return ranges.l; }
+// la place où il cote ; les actifs d'exemple, eux, n'en ont pas : celle de leur marché
+export const placeDe = (a) => ranges?.place.get(symboleDe(a.id)) || a.place || (a.monde === 'usa' ? 'New York' : a.monde === 'europe' ? 'Europe' : '');
+export const actifsLus = () => (lignesDuCatalogue() && ranges ? ranges.l : null);
+// « google », « louis vuitton » : les noms d'usage voyagent avec le catalogue, que le navigateur garde une journée
+let usages = {}, demande = null; export const surnoms = () => usages;
+export const lireSurnoms = () => (demande ||= tousLesActifs().then(() => appeler('/api/market/catalogue')).then((r) => { usages = r.surnoms || {}; }).catch(() => { demande = null; }));
+
+/* ---------- ce qui bouge le plus ---------- */
+const bouges = new Map(), cleB = (ms, n) => [...ms].sort() + ' ' + n, rangeB = (l) => l.filter((x) => connu(x.symbol)).map((x) => ({ a: connu(x.symbol), l: rangDe(connu(x.symbol)) || x }));
+export const bougeDe = (ms, n) => bouges.get(cleB(ms, n)) || null;
+/** Les plus fortes variations de ces marchés, sur tous leurs actifs : { hausses, baisses : [{ a, l }], maj, lu }. */
+export async function lireBouge(ms, n = 5) {
+  const k = cleB(ms, n), deja = bouges.get(k); if (deja && Date.now() - deja.lu < 12e4) return deja; if (routes.has(k)) return routes.get(k);
+  const p = (async () => { const r = await appeler(`/api/market/bouge?mondes=${[...ms].join(',')}&n=${n}`), l = [...r.hausses, ...r.baisses]; await trouverTous(l.map((x) => x.symbol)); for (const x of l) rangs.set(x.symbol, { ...x }); const b = { hausses: rangeB(r.hausses), baisses: rangeB(r.baisses), maj: r.maj ? Date.parse(r.maj) : null, lu: Date.now() }; bouges.set(k, b); return b; })().finally(() => routes.delete(k));
+  routes.set(k, p); return p;
+}
+
+/* ---------- l'heure de ces chiffres ---------- */
+const H = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: 'numeric', minute: '2-digit' }), J = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }), N = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' });
+/** « 14 h 05 », ou « mercredi 23 décembre » si ce n'est pas d'aujourd'hui. */
+export const quandMaj = (t) => (!t ? '' : J.format(t) === J.format(Date.now()) ? H.format(t).replace(/^0?(\d+)\D(\d\d).*$/, '$1 h $2') : N.format(t));
+/** La séance d'une ligne, si ce n'est pas celle d'aujourd'hui : « mercredi ». */
+export const seanceDe = (x) => (!x || !x.seance || new Date(x.seance).toISOString().slice(0, 10) >= J.format(Date.now()) ? '' : new Date(x.seance).toLocaleDateString('fr-FR', { timeZone: 'UTC', weekday: 'long' }));
+// la dernière séance d'un marché : celle que la moitié de ses actifs a déjà
+const derniere = (m) => { if (!dates.has(m)) { const l = ranges.l.filter((y) => y.monde === m).map((y) => rangs.get(symboleDe(y.id))?.seance).filter(Boolean).sort((p, q) => q - p); dates.set(m, l[l.length >> 1] || 0); } return dates.get(m); };
+/** Le jour d'une ligne restée en arrière de son marché (Bourse fermée ce jour-là, titre figé), sinon rien : l'en-tête dit déjà de quand sont les autres. */
+export function enRetard(a, x) {
+  if (!x?.seance || lu(a) || !ranges) return ''; const d = derniere(a.monde);
+  return x.seance < d ? new Date(x.seance).toLocaleDateString('fr-FR', { timeZone: 'UTC', ...(d - x.seance < 6 * 864e5 ? { weekday: 'long' } : { day: 'numeric', month: 'long' }) }) : '';
+}
+/** De quand sont les chiffres d'un marché : sa dernière séance si elle est passée, l'heure de la lecture sinon. « tout » mélange les deux, et le dit. */
+export function deQuand(m) {
+  const t = lotDe(m === 'tout' ? 'tous' : m); if (!t?.maj) return ''; if (m === 'tout') return 'Dernière séance de chaque marché'; const d = ranges ? derniere(m) : 0;
+  return d && new Date(d).toISOString().slice(0, 10) < J.format(Date.now()) ? `Séance de ${N.format(d + 432e5)}` : `Chiffres de ${quandMaj(t.maj)}`;
+}
+export const familleDe = (a) => (a.classe === 'fonds' || a.classe === 'indice' || a.classe === 'crypto' || a.classe === 'matiere' || a.classe === 'devise' ? a.classe : 'action'), MARCHES = [...MONDES.map((m) => m.id), 'asie'];

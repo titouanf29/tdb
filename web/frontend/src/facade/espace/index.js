@@ -7,6 +7,7 @@ import { connexion, inscription, connaissance, dejaDit } from './entree.js';
 import { logout } from '../../lib/auth.ts';
 import { accueil } from './accueil.js';
 import { marches, filtrer } from './marches.js';
+import { tous, enVue } from './tous.js';
 import { fiche } from './fiche.js';
 import { seance } from './seance.js';
 import { presse } from './presse.js';
@@ -21,6 +22,8 @@ import { SansCours, manque } from './moteur.js';
 import { moi } from './moi.js';
 import { nordEcran } from './parler.js';
 import { chercher } from './recherche.js';
+import { creerCloche } from './cloche.js';
+import { equipe } from './equipe.js';
 import { creerVisite } from './visite.js';
 import { epure, brut } from './simple.js';
 import { aSuivre } from './poste.js';
@@ -31,9 +34,9 @@ import { entrerVrai, sortirVrai, lireBougies, lirePrix, lireActif, redemander, r
 import { idDe, catalogue, ranger } from '../donnees/symboles.js';
 import { jeton, prixDe, varDe, actif } from '../mondes.js';
 
-const ECRANS = { connexion, inscription, connaissance, accueil, marches, presse, actif: fiche, seance, apprendre, lecon: leconEcran, jouer, temps, regles, creer, atelier, moi, nord: nordEcran };
+const ECRANS = { connexion, inscription, connaissance, accueil, marches, tous, presse, actif: fiche, seance, apprendre, lecon: leconEcran, jouer, temps, regles, creer, atelier, moi, equipe, nord: nordEcran };
 const ONGLETS = [['accueil', 'accueil', 'Accueil'], ['marches', 'courbe', 'Marchés'], ['nord', null, 'Nord'], ['apprendre', 'livre', 'Apprendre'], ['jouer', 'rejouer', 'S’entraîner']];
-const PARENT = { actif: 'marches', presse: 'marches', lecon: 'apprendre', temps: 'jouer', seance: 'jouer', regles: 'jouer', creer: 'jouer', atelier: 'jouer', moi: '' }, TENU = { accueil: 1, nord: 1, presse: 1, marches: 1, actif: 2, regles: 1, creer: 2, jouer: 1, temps: 3, moi: 1 }; // ce qui dépasse ce rang dans l'adresse est un geste, pas un écran
+const PARENT = { actif: 'marches', tous: 'marches', presse: 'marches', lecon: 'apprendre', temps: 'jouer', seance: 'jouer', regles: 'jouer', creer: 'jouer', atelier: 'jouer', moi: '', equipe: '' }, TENU = { accueil: 1, nord: 1, presse: 1, marches: 1, actif: 2, regles: 1, creer: 2, jouer: 1, temps: 3, moi: 1 }; // ce qui dépasse ce rang dans l'adresse est un geste, pas un écran
 // un compte effacé ne revient pas : ni par la touche Retour, ni après un rechargement
 const VIERGE = 'captentdb-vierge', vierge = (oui) => { try { if (oui === undefined) return !!sessionStorage.getItem(VIERGE); if (oui) sessionStorage.setItem(VIERGE, '1'); else sessionStorage.removeItem(VIERGE); } catch { /* tant pis */ } return false; };
 const SORTIE = ['Quitter la maquette', 'Quitter']; // sur le site, ce bouton ne sert qu'à la connexion et à l'inscription : en visite, le ruban le remplace
@@ -53,7 +56,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   racine.innerHTML = `<div class="ruban" id="e-ruban" hidden></div><header class="tete" id="e-tete"><button type="button" class="logo" data-logo aria-label="CaptenTDB, accueil"><svg width="37" height="42" aria-hidden="true"><use href="#marque"/></svg><span>CaptenTDB</span></button>
     <nav class="onglets" aria-label="Mon espace"><i class="onglets-marque" aria-hidden="true"></i>${ONGLETS.map(lien).join('')}</nav>
     <button type="button" class="chercher" data-chercher aria-label="Chercher un actif, une leçon, un mot"><svg width="22" height="22" aria-hidden="true"><use href="#i-loupe"/></svg><span>Un actif, une leçon, un mot</span></button>
-    <button type="button" class="avatar" data-vers="moi" aria-label="Mon espace"></button><button type="button" class="quitter" data-quitter><span>${SORTIE[0]}</span></button></header>
+    <button type="button" class="cloche-b" data-cloche aria-haspopup="dialog" aria-label="Vos avis">${icone('cloche')}<i class="cl-n" aria-hidden="true" hidden></i></button><button type="button" class="avatar" data-vers="moi" aria-label="Mon espace"></button><button type="button" class="quitter" data-quitter><span>${SORTIE[0]}</span></button></header>
   <main class="page-e"><div class="bande" id="e-bande"><div class="bande-fond" id="e-fond"></div><div class="nappe-e" id="e-nappe" aria-hidden="true"></div><div class="bande-zone" id="e-zone"></div></div>
   <div class="hote-3d hote-espace" id="e-hote" aria-hidden="true"></div>
   <div class="feuille-e" id="e-feuille"></div></main>
@@ -73,6 +76,8 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     ouvrir(neuf) { c = neuf; vierge(false); habiller(); }, garder: () => garder(c),
     // chez soi : ce qui attend part d'abord, puis la session se ferme et l'on revient à la présentation
     async deconnecter(el) { await compte.vider().catch(() => {}); await logout(); compte.oublier(); choisirBase(false); quitter({ el }); },
+    // le compte vient d'être suspendu : il ne reste qu'une porte, écrire à l'équipe (entree.js)
+    suspendre(refus) { if (!c || !c.vrai) return; ctx.ferme = refus; compte.oublier(); c = null; ctx.voir(); aller('connexion', { remplace: true }); },
     effacer() { oublier(); vierge(true); aller('inscription', { sens: -1 }); c = null; ctx.voir(); }, // tout recommencer : on repart de la première question
     humeur(h, sens = 1, duree) { tenir(); scene.humeur(h, t(), sens, duree); },
     // la bulle de Nord, sur l'écran en cours
@@ -93,6 +98,8 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     teindre, aller, sortir: quitter, tiroir, annoncer: (t) => { annonce.textContent = typo(t); }, chercher: () => chercher(ctx), get revient() { return revient; },
     // l'inscription avance d'une question : une entrée de plus dans l'historique
     etape(question, neuve) { const s = history.state || {}; return ecrire({ question, tour, rang: (s.rang || 0) + (neuve ? 1 : 0), pousse: !!neuve || !!s.pousse }, neuve); },
+    // la même page, autrement filtrée : l'adresse le dit, sans redessiner l'écran
+    situer(chemin) { ici = chemin; args = chemin.split('/').slice(1); const { espace, ...reste } = history.state || {}; ecrire(reste); },
     auRetour(f) { auRetour = f; }, inscrit() { faits.add(tour); }, tenir: () => tenir(60),
     // Nord fait visiter : quand le compte vient d'être créé, ou plus tard si on le lui demande. Si l'on touche autre chose avant qu'il commence, il n'insiste pas.
     visiter(ms = 1250) { racine.classList.add('en-visite'); clearTimeout(ctx.visiter.t); ctx.visiter.t = setTimeout(() => { if (ouvert && $('dialog.ferme[open]', racine)) { ctx.visiter(120); return; } if (!ouvert || visite || ici !== 'accueil' || $('dialog[open]', racine)) { racine.classList.remove('en-visite'); return; } commencerVisite(); }, calme.matches ? 40 : ms); },
@@ -104,7 +111,8 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     foulard() { scene.nouer(c.foulard || palette(c).couleur, .35, t()); photographier('p' + (c.foulard || palette(c).couleur), c.foulard || palette(c).couleur, 900); },
   };
 
-  function habiller() { const p = palette(c); ctx.voir(); mode = c.ici; racine.style.cssText = teintes(p); couleurs = p; scene.monde({ ...monde(c.ici), couleur: c.foulard || p.couleur, clair: p.clair }, t(), true); document.documentElement.style.setProperty('--foulard', c.foulard || p.couleur); $('.avatar', tete).textContent = c.pseudo.charAt(0).toUpperCase(); photographier('p' + (c.foulard || p.couleur), c.foulard || p.couleur, 1200); }
+  const cloche = creerCloche(ctx, $('[data-cloche]', tete));
+  function habiller() { cloche.suivre(); const p = palette(c); ctx.voir(); mode = c.ici; racine.style.cssText = teintes(p); couleurs = p; scene.monde({ ...monde(c.ici), couleur: c.foulard || p.couleur, clair: p.clair }, t(), true); document.documentElement.style.setProperty('--foulard', c.foulard || p.couleur); $('.avatar', tete).textContent = c.pseudo.charAt(0).toUpperCase(); photographier('p' + (c.foulard || p.couleur), c.foulard || p.couleur, 1200); }
   function teindre(m, el) {
     const p = c && c.couleur ? palette(c) : c ? palette({ ...c, ici: m.id && MONDES.some((x) => x.id === m.id) ? m.id : c.ici, couleur: c.couleur }) : m, avant = couleurs || p; couleurs = p; scene.monde({ ...(MONDES.find((x) => x.id === m.id) || monde(c ? c.ici : 'europe')), couleur: (c && c.foulard) || p.couleur, clair: p.clair }, t());
     document.documentElement.style.setProperty('--foulard', (c && c.foulard) || p.couleur); photographier('p' + ((c && c.foulard) || p.couleur), (c && c.foulard) || p.couleur, 1500);
@@ -137,11 +145,11 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     if (!z.isConnected || !ouvert || ou !== ici || z.classList.contains('part')) return; const avait = z.contains(document.activeElement), y = scrollY, fixe = args; args = demande; rendre(z, f); args = fixe; if (!z.isConnected) return; if (avait) $('h1', z)?.focus({ preventScroll: true }); scrollTo({ top: y, behavior: 'instant' }); if (!calme.matches) for (const v of [z, f]) v.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
   }
   // chez soi, les prix affichés se mettent à jour tout seuls : vite sur un actif, tranquillement ailleurs
-  const surveiller = () => { if (c && c.vrai) regarder(racine, { rythme: racine.dataset.ecran === 'actif' ? (c.rythme === 'minutes' ? 6e3 : 15e3) : brut(c) && racine.dataset.ecran === 'accueil' ? 2e4 : 6e4, aussi: () => ({ accueil: () => [...c.positions.map((p) => p.id), ...monde(c.ici).actifs, ...(brut(c) ? aSuivre(c) : []), ...(c.regleOn ? siennes(c)[c.active]?.actifs || [] : [])], jouer: () => c.positions.map((p) => p.id), actif: () => [args[0]], seance: () => [args[0]] }[racine.dataset.ecran]?.() || []) }); };
+  const surveiller = () => { if (c && c.vrai) regarder(racine, { rythme: racine.dataset.ecran === 'actif' ? (c.rythme === 'minutes' ? 6e3 : 15e3) : brut(c) && racine.dataset.ecran === 'accueil' ? 2e4 : 6e4, aussi: () => ({ accueil: () => [...c.positions.map((p) => p.id), ...monde(c.ici).actifs, ...(brut(c) ? aSuivre(c) : []), ...(c.regleOn ? siennes(c)[c.active]?.actifs || [] : [])], jouer: () => c.positions.map((p) => p.id), tous: enVue, actif: () => [args[0]], seance: () => [args[0]] }[racine.dataset.ecran]?.() || []) }); };
   const poserRuban = (oui) => { if (oui === !ruban.hidden) return; ruban.hidden = !oui; racine.classList.toggle('en-exemple', oui); if (oui) { ruban.innerHTML = RUBAN(); typoDans(ruban); } }, enHaut = () => (ruban.hidden ? 0 : ruban.offsetHeight);
   const rang = (n) => { const p = PARENT[n] ?? n, i = ONGLETS.findIndex((o) => o[0] === p); return n === 'moi' ? 9 : i < 0 ? -1 : i + (p !== n ? .5 : 0); };
   function aller(chemin, o = {}) {
-    let [nom, ...reste] = String(chemin).split('/'); if (!ECRANS[nom]) [nom, reste] = ['accueil', []]; if (nom === 'actif' || nom === 'seance') { const a = deLAdresse(reste[0]); if (a) reste[0] = a.id; else { if (chezSoi() && compte.la() && !o.cherche) { chercherAilleurs(reste[0]).then((oui) => { if (ouvert) { aller(oui ? chemin : 'marches', { ...o, cherche: true }); if (!oui) ctx.dire('Cet actif n’est pas sur le site.'); } }); return; } [nom, reste] = ['marches', []]; } } else if (nom === 'lecon' && !LECONS[reste[0]]) [nom, reste] = ['apprendre', []]; 
+    let [nom, ...reste] = String(chemin).split('/'); if (nom === 'marche') nom = 'marches'; if (!ECRANS[nom]) [nom, reste] = ['accueil', []]; if (nom === 'actif' || nom === 'seance') { const a = deLAdresse(reste[0]); if (a) reste[0] = a.id; else { if (chezSoi() && compte.la() && !o.cherche) { chercherAilleurs(reste[0]).then((oui) => { if (ouvert) { aller(oui ? chemin : 'marches', { ...o, cherche: true }); if (!oui) ctx.dire('Cet actif n’est pas sur le site.'); } }); return; } [nom, reste] = ['marches', []]; } } else if (nom === 'lecon' && !LECONS[reste[0]]) [nom, reste] = ['apprendre', []]; 
     // le compte affiché suit l'adresse : chez soi, le vrai, venu du serveur ; en visite, celui de Camille
     if (nom === 'connexion' || nom === 'inscription') { /* on n'est encore personne */ } else if (chezSoi()) { if (!compte.la()) [nom, reste] = ['connexion', [[nom, ...reste].join('/')]]; else { entrerVrai(compte.c.connus); if (c !== compte.c) ctx.ouvrir(compte.c); if (c.inconnu && nom !== 'connaissance' && !dejaDit(c)) [nom, reste] = ['connaissance', [[nom, ...reste].join('/')]]; } } else if (!c || c === compte.c || c.vrai) { sortirVrai(); const r = relire(); if (!r && vierge()) [nom, reste] = ['inscription', []]; else ctx.ouvrir(r || ancien(mondeVitrine() || 'crypto')); }
     if (nom === 'regles' && !siennes(c).length) [nom, reste] = ['creer', []]; if (nom === 'creer' && !reste.length && brut(c)) [nom, reste] = ['atelier', ['neuve']]; if (nom === 'atelier' && !reste.length && !siennes(c).length) reste = ['neuve']; // pas encore de stratégie : on en crée une

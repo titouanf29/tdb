@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 from config import MARKETS
 
 from ..database import execute_query, execute_write
-from ._search import chercher, preparer
+from ._search import ALIAS, chercher, preparer
 from ._seances import cadran_du_jour, horaire_de, jour_de_seance
 from ._universe import EXTRA_CRYPTO, PLACES, STABLECOINS, classify, extend_market
 from ._figures import (detecter as detecter_figures, verdict as verdict_figure,
@@ -50,7 +50,9 @@ METHODE_FIGURES = {
 }
 from .auth import get_current_user
 
-router = APIRouter()
+from ..services import tableau as _tableau
+
+router = APIRouter(lifespan=_tableau.vie)
 limiter = Limiter(key_func=cle_client)
 # Un symbole de cotation, rien d'autre : il part dans l'adresse d'une requête.
 # `\Z` et non `$`, qui laisse passer un retour à la ligne final.
@@ -162,8 +164,8 @@ SYMBOL_NAMES: dict = {
     "KNIN.SW": "Kühne+Nagel", "GIVN.SW": "Givaudan", "SREN.SW": "Swiss Re",
     "HOLN.SW": "Holcim", "GEBN.SW": "Geberit", "SOON.SW": "Sonova", "LISN.SW": "Lindt & Sprüngli",
     # ---- USA Tech / Mega Cap ----
-    "AAPL": "Apple", "MSFT": "Microsoft", "NVDA": "Nvidia", "GOOGL": "Alphabet A",
-    "GOOG": "Alphabet C", "AMZN": "Amazon", "META": "Meta Platforms", "TSLA": "Tesla",
+    "AAPL": "Apple", "MSFT": "Microsoft", "NVDA": "Nvidia", "GOOGL": "Google (Alphabet)",
+    "GOOG": "Google (Alphabet C)", "AMZN": "Amazon", "META": "Meta (Facebook)", "TSLA": "Tesla",
     "AVGO": "Broadcom", "ORCL": "Oracle", "AMD": "AMD", "INTC": "Intel",
     "QCOM": "Qualcomm", "TXN": "Texas Instruments", "MU": "Micron Technology",
     "AMAT": "Applied Materials", "LRCX": "Lam Research", "KLAC": "KLA Corp",
@@ -635,7 +637,11 @@ def catalogue_actifs() -> list[dict]:
 @limiter.limit("30/minute")
 async def get_catalogue(request: Request):
     """Tous les actifs, sans leur prix : de quoi remplir les listes et la recherche."""
-    return Response(json.dumps({"actifs": catalogue_actifs()}, ensure_ascii=False, separators=(",", ":")),
+    # Les noms d'usage (« google », « louis vuitton ») voyagent avec : la façade cherche sans rappeler le serveur.
+    # Sauf ceux qui ne désignent aucune société cotée ici : proposer Microsoft à qui tape « chatgpt » serait inventer.
+    cotes = {a["symbol"] for a in catalogue_actifs()}
+    surnoms = {k: v for k, v in ALIAS.items() if v in cotes and k not in {"tiktok", "chatgpt", "openai"}}
+    return Response(json.dumps({"actifs": catalogue_actifs(), "surnoms": surnoms}, ensure_ascii=False, separators=(",", ":")),
                     media_type="application/json", headers={"Cache-Control": "public, max-age=86400"})
 
 
@@ -875,6 +881,37 @@ async def get_traits(request: Request, symbols: str = Query(..., max_length=2000
     ecrits = await asyncio.get_running_loop().run_in_executor(None, _ecrire_series, frames, "5d", "15m", True)
     return Response(b'{"traits":{' + b",".join(json.dumps(s).encode() + b":" + ecrits[s] for s in voulus if s in ecrits)
                     + b"}}", media_type="application/json")
+
+
+# ── Le tableau de tous les actifs ────────────────────────────────────────────
+
+def _mondes(texte: str) -> list[str]:
+    l = list(dict.fromkeys(m.strip() for m in texte.split(",") if m.strip()))
+    if not l or any(m not in _tableau.MONDES for m in l):
+        raise HTTPException(status_code=404, detail="Ce marché n'existe pas.")
+    return l
+
+
+@router.get("/tableau")
+@limiter.limit("60/minute")
+async def get_tableau(request: Request, monde: str = Query(default="tous", max_length=20),
+                      current_user: dict = Depends(get_current_user)):
+    """Une ligne de chiffres par actif d'un marché, calculée d'avance (services/tableau.py).
+
+    `maj` : l'heure de la plus ancienne ligne. `partiel` : des actifs n'ont pas
+    encore été lus. Les prix sont ceux de la source, comme dans /prices.
+    """
+    if monde != "tous":
+        _mondes(monde)
+    return Response(_tableau.tableau(monde), media_type="application/json", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/bouge")
+@limiter.limit("60/minute")
+async def get_bouge(request: Request, mondes: str = Query(..., max_length=60), n: int = Query(default=5, ge=1, le=20),
+                    current_user: dict = Depends(get_current_user)):
+    """Les plus fortes variations de ces marchés, à leur dernière séance."""
+    return _tableau.bouge(_mondes(mondes), n)
 
 
 # ── FX ───────────────────────────────────────────────────────────────────────

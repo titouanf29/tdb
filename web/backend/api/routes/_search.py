@@ -8,8 +8,8 @@ sur deux.
 
 Le plus révélateur n'était pas les fautes de frappe :
 
-    « google »    rien          le nom stocké est « Alphabet A »
-    « facebook »  rien          le nom stocké est « Meta Platforms »
+    « google »    rien          le nom stocké était « Alphabet A »
+    « facebook »  rien          le nom stocké était « Meta Platforms »
     « société générale » rien   l'accent ne correspond à aucun caractère
     « total energies »   rien   le nom stocké est « TotalEnergies », sans espace
     « meta »      Rheinmetall   « meta » est une sous-chaîne de « RheinMETAll »
