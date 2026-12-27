@@ -204,9 +204,13 @@ function ecrireAlerte(ctx, a, fin) {
     dejaPosees(d, ctx, a); dire(); if (!c.vrai) return undefined; ctx.surveiller(); return ctx.auCours((ids) => { if (ids.has(a.id) && d.isConnected) dire(); });
   } });
 }
+// le nombre d'alertes d'un compte a une limite
+const plein = (ctx) => { const c = ctx.c; if (!c.vrai || c.alertes.length < (c.limites.alertes || 30)) return false; ctx.dire(`Vous avez déjà ${c.alertes.length} alertes, c’est le maximum.`, ['En retirer une', () => mesAlertes(ctx)]); return true; };
+/** Une alerte à un prix déjà choisi, un niveau du graphique par exemple : posée en un toucher. */
+export function alerteA(ctx, a, px) { if (a.prix === null || plein(ctx)) return; if (garderAlerte(ctx, a, +px.toFixed(a.dec), () => {}, null)) ctx.dire('Cette alerte est déjà posée.'); }
 export function poserAlerte(ctx, id, fin) {
   const a = actif(id), c = ctx.c; if (a.prix === null) { ctx.dire(`Le prix de ${a.n} n’est pas encore arrivé. Réessayez dans un instant.`); return; }
-  if (c.vrai && c.alertes.length >= (c.limites.alertes || 30)) { ctx.dire(`Vous avez déjà ${c.alertes.length} alertes, c’est le maximum.`, ['En retirer une', () => mesAlertes(ctx)]); return; }
+  if (plein(ctx)) return;
   if (brut(c)) { ecrireAlerte(ctx, a, fin); return; }
   let k = -3, ecrit = null; const tape = !epure(c), px = () => ecrit ?? +(a.prix * (1 + k / 100)).toPrecision(a.dec === 4 ? 5 : 4); // ecrit : un prix tapé se garde tel quel
   ctx.tiroir(`<div class="alerter">${jeton(a, 'grand')}<h2 tabindex="-1">Prévenez-moi si ${bas(a)}</h2><p class="alerter-phrase"><span></span><b></b></p><input type="range" min="-15" max="15" step="0.5" value="${k}" aria-label="Prix de l’alerte"><p class="graduations"><span>−15 %</span><span>${prixDe(a)} maintenant</span><span>+15 %</span></p>${tape ? '<label class="champ alerter-ecrit"><span>Ou écrivez le prix</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="14" enterkeyhint="done" data-prix></label>' : ''}<button type="button" class="bouton plein-large" data-oui>Me prévenir</button><p class="alerter-dit" role="status"></p><ul class="alerter-deja"></ul><p class="doux">Le site vérifie toutes les 3 minutes, même fermé. Vous recevez une notification.</p></div>`, { monter: (d, clore) => {

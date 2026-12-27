@@ -361,8 +361,8 @@ html:has(.sous-grand){overflow:hidden}
   .coups button{grid-template-columns:minmax(0,1fr) 92px}
 }
 
-/* au téléphone, debout ou couché, deux doigts suffisent */
-@media (max-width:820px),(max-height:500px) and (pointer:coarse){.xp-zoom [data-fen]{display:none}}
+/* au téléphone couché, deux doigts suffisent */
+@media (max-height:500px) and (pointer:coarse){.xp-zoom :is([data-fen],.xp-loupe){display:none}}
 /* couché : toute la hauteur va au graphique */
 @media (max-height:500px) and (orientation:landscape){
   .en-grand .xp-indics{display:none}
