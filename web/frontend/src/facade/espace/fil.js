@@ -5,12 +5,13 @@ import { actif, monde, MONDES } from './compte.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { presseRecue, presseAttendue, lirePresse, suivrePresse } from '../donnees/presse.js';
 import { duJour, heureDe, jourDuTitre, surActif } from './journal.js';
+import { fait } from './lecteur.js';
 
 const tri = (d, plein) => `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${d > 0 ? 'M6 1.6L11 10.4H1z' : 'M6 10.4L1 1.6h10z'}"${plein ? '' : ' class="creux"'}/></svg>`;
 /** Le sens d'un titre pour un actif : [signe, en toutes lettres, couleur]. Creux : le prix l'a déjà fait. */
 export function sens(l, id) {
-  const s = l.touche[id]?.[0] || 0; if (l.ecarte || l.inconnu) return ['·', 'cité', '']; if (l.contredit || l.doute) return ['?', 'pas confirmé', '']; if (l.prevu && !l.surprise) return ['=', 'attendu', ''];
-  if (!s) return ['·', 'effet inconnu', '']; return l.constat ? [tri(s), s > 0 ? 'a déjà monté' : 'a déjà baissé', s > 0 ? 'plus' : 'moins'] : [tri(s, true), s > 0 ? 'plutôt favorable' : 'plutôt défavorable', s > 0 ? 'plus' : 'moins'];
+  const s = l.touche[id]?.[0] || 0; if (l.ecarte || l.inconnu || l.cite) return ['·', 'cité', '']; if (fait(l, id)) return [tri(s), s > 0 ? 'a déjà monté' : 'a déjà baissé', s > 0 ? 'plus' : 'moins']; if (l.contredit || l.doute) return ['?', 'pas confirmé', '']; if (l.prevu && !l.surprise) return ['=', 'attendu', ''];
+  if (!s) return ['·', 'effet inconnu', '']; return [tri(s, true), s > 0 ? 'plutôt favorable' : 'plutôt défavorable', s > 0 ? 'plus' : 'moins'];
 }
 // une paire se note comme sur les écrans de change : EUR/USD
 const court = (a) => { const s = symboleDe(a.id), p = /^([A-Z]{3})([A-Z]{3})=X$/.exec(s); return p ? `${p[1]}/${p[2]}` : a.classe === 'action' || a.classe === 'fonds' ? s.split('.')[0] : a.classe === 'crypto' ? s.split('-')[0] : a.n; };

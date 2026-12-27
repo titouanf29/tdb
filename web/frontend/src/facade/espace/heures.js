@@ -16,11 +16,11 @@ function imprevu(m, t, depuis) {
   if (!reel.oui || !['europe', 'usa', 'asie'].includes(m.id) || t - depuis < 30 * MIN) return false;
   const l = m.actifs.map(actif).filter((a) => a.jour && a.lu > t - 10 * MIN); return l.length > 1 && l.every((a) => a.jour / JOUR < quantieme(t));
 }
-/** Ouvert, fermé, et dans combien de temps ça change : { oui, dit } */
+/** Ouvert, fermé, et dans combien de temps ça change : { oui, dit }. Un jour de fête : { fete, reprise } en plus, pour le dire en deux phrases. */
 export function ouverture(m, t = Date.now()) {
   const p = places(m); if (!p.length) return { oui: true, dit: 'Ouvert, toujours' }; const f = fermeture(p, t);
   if (f && !imprevu(m, t, prochaineOuverture(p, t - 14 * HEURE))) { const pause = prochaineOuverture(p, f) - f; return { oui: true, dit: f - t > 12 * HEURE || pause <= 2 * HEURE ? 'Ouvert' : `Ouvert encore ${duree(f - t)}` }; } // l'heure de pause de la nuit n'est pas une fermeture
-  const o = prochaineOuverture(p, f || t), j = dans(o, t); if (!f && (!j || o - t < 6 * HEURE)) return { oui: false, dit: `Ouvre dans ${duree(o - t)}` }; const fete = jourFerme(p[0], midi(t)); return { oui: false, dit: `Fermé${fete ? ` aujourd’hui : ${fete.nom}` : ''}, reprise ${reprise(o, j)}` };
+  const o = prochaineOuverture(p, f || t), j = dans(o, t); if (!f && (!j || o - t < 6 * HEURE)) return { oui: false, dit: `Ouvre dans ${duree(o - t)}` }; const fete = jourFerme(p[0], midi(t)); return { oui: false, dit: `Fermé${fete ? ` aujourd’hui : ${fete.nom}` : ''}, reprise ${reprise(o, j)}`, ...(fete ? { fete: fete.nom, reprise: reprise(o, j) } : {}) };
 }
 /** Ce que ce jour a de particulier, en une phrase : « Aujourd’hui, c’est fermé : Noël. » Vide un jour ordinaire. */
 export function exception(m, t = Date.now()) {

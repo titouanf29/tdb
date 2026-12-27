@@ -91,7 +91,7 @@ function suspendu(f, ctx, phrase, clefs) {
 export const connexion = {
   explique: () => (seule ? 'C’est une maquette : rien n’est envoyé, rien n’est gardé.' : 'Votre e-mail, votre mot de passe,\net c’est ouvert.'),
   titre: 'Se connecter', sortie: ['Retour à la présentation', 'Retour'], plein: true, nu: true, classe: 'entree', monde: () => null,
-  bande: () => (!seule && connecte() ? DEJA() : carte(['Vous revoilà !', 'Vous m’avez manqué.'], `${adresse('c-mail', seule ? 'camille@exemple.fr' : deja, 'username')}${secret('c-mdp', seule ? 'maquette1' : '', 'current-password')}
+  bande: (c, ...ou) => (!seule && connecte() ? DEJA() : carte(ou[0] === 'equipe' ? ['Écrire à l’équipe', 'Connectez-vous, je vous y emmène.'] : ['Vous revoilà !', 'Vous m’avez manqué.'], `${adresse('c-mail', seule ? 'camille@exemple.fr' : deja, 'username')}${secret('c-mdp', seule ? 'maquette1' : '', 'current-password')}
       ${seule ? '' : accordee('reste', false, RESTE)}<p class="erreur" role="alert" hidden></p>
       <button class="bouton plein-large" type="submit"><span>Entrer dans mon monde</span></button>
       <p class="entree-bas">${seule ? '<button type="button" class="lien-simple" data-oubli>Mot de passe oublié ?</button>' : '<a class="lien-simple" href="/forgot-password">Mot de passe oublié ?</a>'}<button type="button" class="lien-simple" data-vers="inscription">Créer mon compte</button></p>

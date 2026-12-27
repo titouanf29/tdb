@@ -72,9 +72,10 @@
 .tp-ordres.un{grid-template-columns:minmax(0,1fr)}
 .tp-ordres .bouton{min-width:0;min-height:72px;padding:8px 12px;border-radius:24px;white-space:nowrap}
 .tp-ordres .bouton>svg{flex:none;width:28px;height:28px;stroke-width:2.6}
-.tp-ordres .bouton span{display:grid;gap:3px;text-align:left}
+.tp-ordres .bouton span{display:grid;gap:3px;min-width:0;text-align:left}
 .tp-ordres .bouton span b{font:800 19px/1 var(--titre)}
 .tp-ordres .bouton small{font-size:15px;font-weight:500;line-height:1.1}
+.tp-ordres.un .bouton small{white-space:normal;text-wrap:balance}
 .tp-achat{background:#7FE3B1!important}.tp-achat:hover{background:#95F2C5!important}
 .tp-vente{background:#FFA6AE!important}.tp-vente:hover{background:#FFB9C0!important}
 [data-vue="adaptee"] .tp-achat{background:#9FD6FF!important}[data-vue="adaptee"] .tp-vente{background:#FFB45E!important}

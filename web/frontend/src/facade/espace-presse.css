@@ -292,7 +292,7 @@
 .fi-l>a:visited{color:#4A5F62}
 .fi-l>small{font-size:15px;color:var(--gris)}
 .fi-as{display:flex;flex-wrap:wrap;min-width:0;align-items:center;gap:0 4px}
-.fi-as>small{font-size:15px;color:var(--gris)}
+.fi-as>small{padding:0 8px;font-size:15px;color:var(--gris)}
 .fi-a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 8px;border:0;border-radius:10px;background:none;color:var(--encre);font:700 15px/1.1 var(--texte);white-space:nowrap;cursor:pointer}
 .fi-a:hover{background:var(--ivoire)}
 .fi-a i{display:grid;place-items:center;min-width:12px;font-style:normal;color:var(--gris)}

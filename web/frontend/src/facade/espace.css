@@ -484,6 +484,7 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .bande .etoile[aria-pressed="true"]{color:var(--laiton)}
 .journee{display:flex;align-items:center;gap:22px}
 .journee .cadran24{flex:none;stroke:none;--arc:var(--m)}
+.journee .c-heures{font:600 10.6px/1 var(--texte);font-variant-numeric:tabular-nums}
 .journee h2{font-size:23px}
 .journee p{margin-top:6px;color:var(--encre);line-height:1.35}
 .journee .doux{font-size:16px}

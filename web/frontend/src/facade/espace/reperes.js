@@ -2,7 +2,7 @@
 // Les phrases « maintenant » sont calculées sur les bougies ; celles qui expliquent comment lire viennent de l'étude des marchés (heures, taxes, volumes vérifiés).
 import { actif, monde, nb, pct } from './compte.js';
 import { prixDe, reel } from '../mondes.js';
-import { horairesEnClair, placesDe } from '../../lib/seances.ts';
+import { horairesEnClair, placesDe, jourRaccourci } from '../../lib/seances.ts';
 import { horaireDe, duJourMeme, exception } from './heures.js';
 import { symboleDe, ranger } from '../donnees/symboles.js';
 import { bougies, suite, ind, ordinaire, origine, aVolume, seance, derniere, frais, parAnnee, VITE, vite as serre, dehors, recue, SansCours } from './moteur.js';
@@ -28,14 +28,17 @@ const aligner = (S, id) => { const R = bougies(id); if (!reel.oui) return R.c; l
 // la dernière bougie finie : l'avant-dernière tant que le marché est ouvert, la dernière une fois qu'il est fermé. On la compare aux vingt d'avant, sans la compter dans sa propre moyenne
 const foisLeVolume = (S, m) => { const i = S.n - (S.clos ? 1 : 2); return S.v[i] / m[i - 1]; }, 
   // une séance refaite avec ses cinq minutes n'a pas tout son volume, l'enchère de clôture n'y est pas : on lit celle d'avant, que la source a donnée entière
-  volume = (id) => { const S = bougies(id), J = recue(id, 'j') || recue(id, 'a'); return foisLeVolume(S.clos && J && J.n < S.n ? { ...S, clos: false } : S, ind.volume(id, 'j')); };
+  entiere = (id) => { const S = bougies(id), J = recue(id, 'j') || recue(id, 'a'); return S.clos && J && J.n < S.n ? { ...S, clos: false } : S; },
+  volume = (id) => foisLeVolume(entiere(id), ind.volume(id, 'j')),
+  // la veille de Noël, on n'échange qu'une demi-journée : la fête de cette séance-là, ou null
+  courte = (a) => { if (!reel.oui) return null; const S = entiere(a.id), p = placesDe(symboleDe(a.id)), t = S.t[S.n - (S.clos ? 1 : 2)]; return p.length && t ? jourRaccourci(p[0], new Date(t).getTime() + 12 * 36e5) : null; };
 
 // une année en cours ou commencée en route n'a pas « fini » : elle se dessine, elle ne se compte pas
 const entieres = (a) => { const S = suite(a.id, 's'), ici = new Date().getUTCFullYear(); return parAnnee(a.id).filter((x) => x.an < ici && (x.i0 || new Date(S.t[0]).getTime() < Date.UTC(x.an, 0, 12))); };
 const moy = (nom, l, lire) => ({ nom, icone: 'courbe', lecon: 6, vue: l[l.length - 1] > 100 ? 'a' : 't', ou: 'mtac', pose: (a) => ({ courbes: l.map((n, i) => ({ vals: ind.moyenne(a.id, n, 'j'), classe: i ? 'deux' : 'un', nom: `${n} jours` })) }), lire, legende: l.map((n) => `${n} jours`) });
 const M = (a, n) => fin(ind.moyenne(a.id, n, 'j')), P = (a) => fin(bougies(a.id).c), Rs = (a) => fin(ind.rsi(a.id, 'j'));
 const rsi = (seuils, comment, dire) => ({ nom: 'RSI', icone: 'rejouer', lecon: 4, vue: 't', ou: 'mta', pose: (a) => ({ sous: { k: 'rsi', vals: ind.rsi(a.id, 'j'), seuils, nom: 'RSI 14' } }), lire: (a) => [dire(Rs(a)), comment] });
-const vol = (comment) => ({ nom: 'Volume', icone: 'grille', lecon: 37, vue: 't', ou: 'mta', pose: (a) => ({ volume: true, moyenneVolume: ind.volume(a.id, 'j') }), lire: (a) => { const v = volume(a.id); return [`La dernière séance finie : ${nb(v, 1)} fois le volume habituel.`, comment]; } });
+const vol = (comment) => ({ nom: 'Volume', icone: 'grille', lecon: 37, vue: 't', ou: 'mta', pose: (a) => ({ volume: true, moyenneVolume: ind.volume(a.id, 'j') }), lire: (a) => { const v = volume(a.id), x = courte(a); return x ? [`La dernière séance était écourtée, ${x.nom} : ${nb(v, 1)} fois le volume habituel.`, 'Une demi-journée ne dit rien. Attendez une séance entière.'] : [`La dernière séance finie : ${nb(v, 1)} fois le volume habituel.`, comment]; } });
 const note = (r) => (r > 70 ? 'beaucoup de hausse en peu de temps' : r < 30 ? 'beaucoup de baisse en peu de temps' : r > 55 ? 'plutôt haut, sans excès' : r < 45 ? 'plutôt bas, sans excès' : 'ni haut, ni bas');
 // sur les petites bougies : la séance d'avant, et la dernière
 const veille = (a) => { const S = bougies(a.id), i = S.n - 2; return { h: S.h[i], b: S.l[i], c: S.c[i] }; }, p2 = (v) => `${nb(Math.abs(v), Math.abs(v) < 1 ? 2 : 1)} %`, taille = (b) => `${VITE[b].pas} minutes`;
@@ -64,7 +67,7 @@ export const INDICS = {
   rsi50: rsi([30, 50, 70], 'La ligne de 50 suffit : au-dessus, les hausses dominent depuis deux semaines.', (r) => `Son RSI est à ${nb(r, 0)} : depuis deux semaines, ${Math.abs(r - 50) < 2 ? 'hausses et baisses s’équilibrent' : r > 50 ? 'les hausses dominent' : 'les baisses dominent'}.`),
   jour: { nom: 'Jour ordinaire', icone: 'cloche', lecon: 19, vue: 'm', ou: 'jsmt', pose: (a) => { const S = bougies(a.id), i = S.n - 2, d = ind.amplitude(a.id, 'j')[i]; return { lignes: [{ v: S.c[i] + d, classe: 'k-jour', nom: 'Un jour ordinaire' }, { v: S.c[i] - d, classe: 'k-jour', nom: '' }] }; }, lire: (a) => { const o = ordinaire(a.id); return [`En ce moment, le prix parcourt environ ${p1(o)} par jour, soit ${prixDe(a, a.prix * o / 100)}.`, 'Du plus bas au plus haut de la journée. C’est la mesure pour un stop : plus près, il saute au premier frisson.']; } },
   volCrypto: vol('Comparez un samedi à d’autres samedis : le week-end, on échange environ 40 % de moins.'),
-  volEurope: vol('Jugez-le après 17 h 40 : la clôture pèse très lourd, parfois la moitié des échanges.'),
+  volEurope: vol('En cours de séance, il trompe : la clôture pèse très lourd, parfois la moitié des échanges.'),
   volUsa: vol('Regardez surtout de 15 h 30 à 22 h : la nuit, presque personne n’échange.'),
   volAilleurs: vol('Deux fois plus que d’habitude, c’est qu’il se passe quelque chose. Reste à savoir quoi.'),
   canal: { nom: 'Plus haut du mois', icone: 'etoile', lecon: 30, vue: 't', ou: 'mta', pose: (a) => { const k = ind.canal(a.id, 20, 'j'); return { nappe: { h: k.h, b: k.b, classe: 'canal' } }; }, lire: (a) => { const k = ind.canal(a.id, 20, 'j'); const h = fin(k.h), l = fin(k.b); return [P(a) > h ? `Le prix est au-dessus de son plus haut des 20 jours d’avant, ${prixDe(a, h)}.` : P(a) < l ? `Le prix est sous son plus bas des 20 jours d’avant, ${prixDe(a, l)}.` : `Depuis 20 jours, le prix reste entre ${prixDe(a, l)} et ${prixDe(a, h)}.`, 'Vous repérez d’un coup d’œil le plus haut et le plus bas du mois. En sortir, c’est une cassure.']; } },

@@ -42,7 +42,8 @@ const listeHtml = (c) => { const l = epure(c) && filtre !== 'suivis' ? listeDe(c
 const bas1 = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 // la journée de ce marché : un cadran de 24 heures, l'aiguille sur maintenant
 const raccourcie = (m) => { const x = ouverture(m).dit.includes('aujourd’hui') ? '' : exception(m); return x ? `<strong>${x}</strong> ` : ''; }; // un jour de fête, l'aiguille le dit déjà
-const journee = (c) => { const m = monde(filtre === 'suivis' ? c.ici : filtre); return `${cadran24({ ...m, plages: journeeDe(m) }, 148)}<div><h2>${horaireDe(m)}</h2><p>${m.horaire2.charAt(0).toUpperCase()}${m.horaire2.slice(1)}.</p><p class="doux">${raccourcie(m)}L’aiguille, c’est maintenant : ${bas1(ouverture(m).dit)}.</p></div>`; };
+const maintenant = (m) => { const o = ouverture(m); return o.fete ? `<strong>Fermé aujourd’hui : ${o.fete}.</strong> Reprise ${o.reprise}.` : `${raccourcie(m)}L’aiguille, c’est maintenant : ${bas1(o.dit)}.`; };
+const journee = (c) => { const m = monde(filtre === 'suivis' ? c.ici : filtre); return `${cadran24({ ...m, plages: journeeDe(m) }, 156, undefined, true)}<div><h2>${horaireDe(m)}</h2><p>${m.horaire2.charAt(0).toUpperCase()}${m.horaire2.slice(1)}.</p><p class="doux">${maintenant(m)}</p></div>`; };
 // le retard des prix de la liste, dit en une ligne
 const pied = (c) => { if (!c.vrai) return 'Prix d’exemple. Sur le site, les vrais prix, avec 15 à 30 minutes de retard selon la Bourse.'; const p = [...new Set(listeDe(c).flatMap((a) => placesDe(symboleDe(a.id))))], r = fraicheurDuGroupe(p).replace(/'/g, '’'); return `Vrais prix, ${filtre !== 'suivis' && !ouverture(monde(filtre)).oui ? 'à la fin de la dernière séance' : r === 'en direct' ? 'en direct' : `avec ${r}`}. Rien ici n’est un conseil d’investissement.`; };
 export const visible = (s) => `${s}:not(details:not([open]) *)`; // ce qui est encore replié, Nord n'en parle pas

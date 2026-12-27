@@ -3,8 +3,8 @@
 import { mkdtempSync, rmSync } from 'fs'; import { dirname, join } from 'path'; import { fileURLToPath } from 'url'; import { tmpdir } from 'os'; import { execFileSync } from 'child_process';
 const ICI = dirname(fileURLToPath(import.meta.url)), d = mkdtempSync(join(tmpdir(), 'el-')), s = join(d, 'l.mjs');
 execFileSync('npx', ['esbuild', join(ICI, '../src/facade/espace/lecteur.js'), '--bundle', '--format=esm', '--platform=node', '--outfile=' + s, '--log-level=error'], { cwd: join(ICI, '..') });
-const { lireTitre, apprendre } = await import(s); rmSync(d, { recursive: true, force: true });
-apprendre([['ORA.PA', 'Orange'], ['STLAM.MI', 'Stellantis'], ['C', 'Citigroup'], ['CELH', 'Celsius'], ['NVDA', 'NVIDIA'], ['ASML.AS', 'ASML'], ['AAPL', 'Apple'], ['BTC-USD', 'Bitcoin', 'crypto']].map(([symbol, nom, classe = 'action']) => ({ symbol, nom, classe }))); // le reste vient du catalogue du serveur
+const { lireTitre, apprendre, fait, poids } = await import(s); rmSync(d, { recursive: true, force: true });
+apprendre([['ORA.PA', 'Orange'], ['STLAM.MI', 'Stellantis'], ['C', 'Citigroup'], ['CELH', 'Celsius'], ['ALO.PA', 'Alstom'], ['RNO.PA', 'Renault'], ['MC.PA', 'LVMH'], ['NVDA', 'NVIDIA'], ['ASML.AS', 'ASML'], ['AAPL', 'Apple'], ['BTC-USD', 'Bitcoin', 'crypto']].map(([symbol, nom, classe = 'action']) => ({ symbol, nom, classe }))); // le reste vient du catalogue du serveur
 const T = [
   ['La Fed baisse ses taux d’un quart de point', 'spx 1'],
   ['La Fed relève ses taux d’un quart de point', 'spx -1'],
@@ -26,6 +26,8 @@ const T = [
   ['Stellantis ferme une usine, faute de ventes', 'STLAM.MI 0'],
   ['Le Zimbabwe achète de l’or pour ses réserves', 'or'],
   ['Une médaille d’or pour la nageuse de seize ans', 'rien'],
+  ['Des cartes à jouer vendues à prix d’or', 'rien'],
+  ['L’or noir recule à Londres', 'pas or'],
   ['Le bitcoin va atteindre un million, promet un influenceur', 'btc 0'],
   ['Une météorite traverse le ciel de Bretagne', 'rien'],
   ['Apple dévoile un nouveau téléphone', 'aapl'],
@@ -37,4 +39,11 @@ for (const [t, veut] of T) {
   const [id, a, b] = veut.split(' '), deja = a === 'déjà', sens = deja ? +b : a === undefined ? null : +a, vu = l.touche?.[id]?.[0] || 0;
   const bon = veut === 'rien' ? !tous.length : id === 'pas' ? !tous.includes(a) : tous.includes(id) && (sens === null || vu === sens) && (!deja || !!l.constat); if (!bon) { ko++; console.log('NON', t, '| attendu :', veut, '| lu :', tous.map((i) => `${i} ${l.touche?.[i]?.[0] ?? 0}`).join(', ') || 'rien', l.constat ? '(déjà)' : ''); }
 }
-if (!voir) { console.log(`lecteur : ${T.length - ko} oui, ${ko} non`); process.exit(ko ? 1 : 0); }
+// un prix qui a déjà bougé d'après le titre : il ne « peut » plus monter, et il ne pèse plus rien dans l'analyse
+const FAITS = [
+  ['Bourse de Paris : porté par la baisse des taux de la BCE, le CAC 40 termine en hausse', 'cac', 1], ['Bourse de Paris : le CAC 40 finit la semaine en hausse', 'cac', 1], ['Le CAC 40 signe une hausse de 1 % sur la semaine', 'cac', 1], ['Le CAC 40 finit l’année en baisse', 'cac', -1],
+  ['Le pétrole grimpe en raison de l’escalade des attaques au Moyen-Orient', 'petrole', 1], ['LVMH chute après avoir abaissé ses objectifs', 'lvmh', -1], ['Alstom progresse après un contrat au Brésil', 'ALO.PA', 1],
+  ['La BCE baisse ses taux', 'cac', 0], ['Alstom décroche un contrat au Brésil', 'ALO.PA', 0], ['Renault affiche une baisse de 5 % de ses ventes', 'RNO.PA', 0], ['Le bitcoin affiche une baisse de la volatilité', 'btc', 0],
+];
+for (const [t, id, v] of FAITS) { const l = lireTitre(t); if (fait(l, id) !== v || (v && poids(l, id))) { ko++; console.log('NON', t, '| déjà attendu :', v, '| lu :', fait(l, id), 'poids', poids(l, id)); } }
+if (!voir) { console.log(`lecteur : ${T.length + FAITS.length - ko} oui, ${ko} non`); process.exit(ko ? 1 : 0); }

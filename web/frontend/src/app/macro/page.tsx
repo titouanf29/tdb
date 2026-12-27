@@ -72,6 +72,9 @@ function dans(quand: string): string {
   return `dans ${j} jour${j > 1 ? "s" : ""}`;
 }
 
+/** Passée, et sans lecture : « si c'est plus ferme que prévu » n'a plus de sens, et l'on dit que le résultat manque. */
+const sansResultat = (a: AnnonceMacro) => !dans(a.quand) && a.lecture == null && a.statut !== "publie" && a.statut !== "en_cours";
+
 /** Ce que la fiche dit d'une annonce sans lecture : elle vient, elle sort à l'instant, ou il n'y en aura pas. */
 function resultatAttendu(f: FicheMacro): string {
   const avenir = dans(f.quand), affichera = `${f.officiel ? "la décision lue dans le communiqué officiel, " : ""}la réaction des marchés, et l’effet sur chacun des actifs ci-dessous`;
@@ -171,7 +174,7 @@ function Agenda() {
               {suite && <Text size="small" className="mt-5">{suite}</Text>}
             </Panel>
             {!debute && passees.length > 0 && (
-              <Panel title="Ces sept derniers jours"><Jours jours={passees} toutes={importance === "Medium"} niveau={niveau} /></Panel>
+              <Panel title="Ces sept derniers jours" hint={passees.some((j) => j.items.some(sansResultat)) ? "Sans la mention «\u00a0Publié\u00a0», nous n’avons pas le résultat." : undefined}><Jours jours={passees} toutes={importance === "Medium"} niveau={niveau} /></Panel>
             )}
           </>
         )}
@@ -222,7 +225,7 @@ function LigneAnnonce({ a, toutes, niveau, expliquer }: { a: AnnonceMacro; toute
               {chiffresDe(a, niveau === 2)}
             </Text>
           )}
-          {niveau > 0 && hauts.length + bas.length > 0 && (
+          {niveau > 0 && !sansResultat(a) && hauts.length + bas.length > 0 && (
             <Text as="span" size="small" className="mt-1 block">
               {a.lecture ? "Vos actifs\u00a0: " : "Si c’est plus ferme que prévu\u00a0: "}
               {hauts.length > 0 && <><b style={{ color: "var(--cap-up)" }}><span aria-hidden>▲</span> plutôt en hausse</b>&nbsp;: {noms(hauts)}{bas.length > 0 && ". "}</>}
@@ -376,7 +379,7 @@ function Fiche({ id }: { id: number }) {
             </Panel>
           ) : touches(f.impacts_vous).length > 0 && (
             <Panel
-              title="Ce que ça change pour vos actifs"
+              title={sansResultat(f) ? "Ce que ce genre d’annonce change" : "Ce que ça change pour vos actifs"}
               hint={f.lecture != null
                 ? "Selon la lecture du marché, et ce que l’historique dit de chaque actif."
                 : "Le sens dépend de la surprise\u00a0: plus ferme ou plus souple qu’attendu."}

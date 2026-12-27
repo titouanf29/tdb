@@ -27,7 +27,7 @@ export function Pied({ niveau }: { niveau?: number }) {
         </div>
       )}
       <nav aria-label="Informations">
-        {niveau == null && <><Lien href="/cours">Toutes les leçons</Lien><Lien href="/actifs">Les analyses du jour</Lien></>}
+        {niveau == null && <><Lien href="/cours">Toutes les leçons</Lien><Lien href="/actifs">Les analyses du jour</Lien><Lien href="/login?suite=equipe%2Fnouveau">Écrire à l’équipe</Lien></>}
         <Lien href="/mentions-legales">Mentions légales</Lien>
         <Lien href="/cgu">Conditions d’utilisation</Lien>
         <Lien href="/cgv">Conditions de vente</Lien>

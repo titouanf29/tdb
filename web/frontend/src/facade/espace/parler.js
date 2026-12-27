@@ -9,9 +9,9 @@ import { seule } from '../adresses.js';
 import { rythmeDe } from './rythme.js';
 import { RYTHMES } from '../rythmes.js';
 import { phraseRegle, active, sansTrou, comprendre, recul } from './strategie.js';
-import { trier, duJour, pourMoi, bilan, analyse, surActif, pressee, sujet, bas } from './journal.js';
+import { trier, duJour, pourMoi, bilan, analyse, surActif, pressee, penche, sujet, bas } from './journal.js';
 import { SansCours } from './moteur.js';
-import { CRANS, predit } from './lecteur.js';
+import { CRANS, predit, fait } from './lecteur.js';
 import { guide, dernierRecours, montrerActif, rienAVendre, duMetal } from './guide.js';
 import { chercher } from './recherche.js';
 import { epure, brut } from './simple.js';
@@ -44,7 +44,7 @@ function titreLu(question, c) {
   for (const t of question.split(/[?!;\n]|\.\s|,\s*(?=(?:je|j.|on|que|qu.|faut|dois|c.est|tu|vous|est-ce)\b)/i).map((x) => x.trim().replace(ANNONCE, '').replace(/^[«"\s]+|[»".\s]+$/g, ''))) {
     const q = lire(t); if (q.split(' ').length < 3 || /^(pourquoi|comment|quand|combien|quel|quelle|qui|ou|est-ce|c'est|qu'|que|a quoi|explique|parle|dis|peux|pouvez|dois|faut|je|j'|on|mon|ma|mes|tu|vous|si|et)\b/.test(q) || /\b(je|j'ai|mon|ma|mes|moi)\b/.test(q)) continue;
     const x = trier(c, t, true), l = x.l; if (l.ecarte) return [`${l.ecarte} Je ne change rien.`, [['Voir comment je trie', '#/presse']]]; if (l.constat) return [`${l.parce} Je ne change rien.`, [['Voir comment je trie', '#/presse']]]; if (!x.pour) continue;
-    const id = x.eux[0], muet = !pressee([x], id); return [`${l.quoi} ${l.parce} ${l.verifie || ''} ${muet ? (l.contredit ? 'Ça ne se confirme pas, je ne change rien.' : l.doute ? 'Ce n’est pas encore confirmé, je ne change rien.' : l.prevu && !l.surprise ? 'Tout le monde s’y attendait : c’est sans doute déjà dans le prix.' : 'Je ne change rien.') : regard(c, id, [x])} ${CONSTAT}`.replace(/\s+/g, ' '), [['Voir ma lecture', `#/presse/lire/${encodeURIComponent(t)}`], [`Voir ${bas(actif(id))}`, `#/actif/${id}`]]];
+    const id = x.eux[0], muet = !pressee([x], id); return [`${l.quoi} ${l.parce} ${l.verifie || ''} ${muet ? (fait(l, id) ? `Le prix a déjà ${fait(l, id) > 0 ? 'monté' : 'baissé'}, je ne change rien.` : l.contredit ? 'Ça ne se confirme pas, je ne change rien.' : l.doute ? 'Ce n’est pas encore confirmé, je ne change rien.' : l.prevu && !l.surprise ? 'Tout le monde s’y attendait : c’est sans doute déjà dans le prix.' : 'Je ne change rien.') : regard(c, id, [x])} ${CONSTAT}`.replace(/\s+/g, ' '), [['Voir ma lecture', `#/presse/lire/${encodeURIComponent(t)}`], [`Voir ${bas(actif(id))}`, `#/actif/${id}`]]];
   } return null;
 }
 // une envie de rythme : « je veux faire du day trading », « je veux investir sur dix ans »
@@ -52,7 +52,7 @@ const ENVIES = { minutes: /\bscalp(ing|er|eur|euse)?\b/, jour: /\bday.?trad(ing|
 const SUIT = { minutes: 'On y guette chaque rebond, et l’heure des annonces.', jour: 'On y surveille les rebonds, l’ouverture et les annonces du jour.', semaines: 'On y suit la tendance, et les grandes nouvelles.', annees: 'On y regarde la tendance longue, et la santé des entreprises.' };
 const nomme = (q) => (reel.oui && actifsNommes(q).actifs[0]) || ACTIFS.find((x) => (x.id !== 'argent' || duMetal(lire(q))) && new RegExp(`\\b${x.id === 'or' ? "(?:l'|d'|mon |notre |votre )or" : lire(x.n).split(/[ /]/)[0]}\\b`).test(lire(q)));
 // en visite, les titres d'exemple répondent ; chez soi, la presse a son écran
-const presseDe = (c) => (y, v) => { const l = nouvelles(c, y.id), x = l.find((k) => Math.sign(pressee([k], y.id)) === Math.sign(v)) || l[0]; return x ? `Côté presse : « ${citer(x.t)} ». ${x.l.quoi}` : 'La presse n’en dit rien ce matin.'; };
+const presseDe = (c) => (y, v) => { const l = nouvelles(c, y.id), x = l.find((k) => penche(k, y.id) === Math.sign(v)) || l[0]; return x ? `Côté presse : « ${citer(x.t)} ». ${x.l.quoi}` : 'La presse n’en dit rien ce matin.'; };
 const pourquoiLui = (c, question) => cause(c, question, nomme(question), { fait: bouge, presse: presseDe(c) });
 export function chezVousPour(c, question) {
   const sien = surLeCompte(c, question); if (sien) return sien; // ce que son compte a gagné ou perdu : un vrai chiffre, avant toute phrase écrite d'avance

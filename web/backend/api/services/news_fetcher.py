@@ -412,6 +412,8 @@ def _texte_simple(brut: str) -> str:
     """Un titre sans balise ni entité, sur une ligne. Deux passes : certains flux échappent deux fois."""
     t = html.unescape(html.unescape(brut or ""))
     t = re.sub(r"\s+", " ", re.sub(r"</?[a-zA-Z][^<>]*(?:>|$)", " ", t))
+    # Le robot d'une rédaction pose le nom d'une société au milieu d'un mot : « raPPR (ex Pinault Printemps)ocher ».
+    t = re.sub(r"(?<=[a-zà-ÿ])([A-Z]{2,6}) \([^()]{2,40}\)(?=[a-zà-ÿ])", lambda m: m[1].lower(), t)
     # Les caractères invisibles : certains retournent le sens de lecture du titre à l'écran.
     return "".join(c for c in t if unicodedata.category(c) not in ("Cc", "Cf", "Co", "Cs")).strip()
 

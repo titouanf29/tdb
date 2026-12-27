@@ -4,7 +4,7 @@ import { icone } from '../cases.js';
 import { jeton, varDe } from '../mondes.js';
 import { actif, ACTIFS, monde } from './compte.js';
 import { propre } from '../nord.js';
-import { MOTS, poids } from './lecteur.js';
+import { MOTS, poids, fait } from './lecteur.js';
 import { duJour, trier, bilan, meilleurs, A_ESSAYER, analyse, coursDuRegard, surActif, partie, dejaVu, sujet, bas } from './journal.js';
 import { cadran, animer } from './cadran.js';
 import { rythmeDe } from './rythme.js';
@@ -19,10 +19,10 @@ export const souligne = (l) => { let r = '', k = 0; for (const [i, j, c] of l.ma
 const muet = (l) => l.contredit || l.doute || (l.prevu && !l.surprise), sens = (l, id) => (muet(l) ? 0 : l.touche[id]?.[0] || 0);
 // l'effet, et sur quoi : « peut faire monter l'or ». Jamais une certitude
 const pousse = (s, id) => `peut faire ${s > 0 ? 'monter' : 'baisser'} ${bas(actif(id))}`;
-const mot = (l, id) => { const s = l.touche[id]?.[0] || 0; return l.constat && s ? `${bas(actif(id))} a déjà ${s > 0 ? 'monté' : 'baissé'}` : l.contredit ? 'pas confirmé' : l.doute ? (s ? `${pousse(s, id)}, si c’est confirmé` : 'pas encore sûr') : l.prevu && !l.surprise ? 'déjà dans le prix' : s ? pousse(s, id) : `${bas(actif(id))} : ${MOTS[0]}`; };
+const mot = (l, id) => { const s = l.touche[id]?.[0] || 0; return fait(l, id) ? `${bas(actif(id))} a déjà ${s > 0 ? 'monté' : 'baissé'}` : l.contredit ? 'pas confirmé' : l.doute ? (s ? `${pousse(s, id)}, si c’est confirmé` : 'pas encore sûr') : l.prevu && !l.surprise ? 'déjà dans le prix' : s ? pousse(s, id) : l.cite ? `parle ${chez(actif(id))}` : `${bas(actif(id))} : ${MOTS[0]}`; };
 const fleche = (s) => icone(s > 0 ? 'monte' : s < 0 ? 'baisse' : 'egal'), teinte = (s) => (s > 0 ? 'plus' : s < 0 ? 'moins' : 'egal');
 export const effet = (l, id) => { const s = sens(l, id); return `<small class="pr-effet ${teinte(s)}">${fleche(s)}<span>${mot(l, id)}</span></small>`; };
-const POURQUOI_PAS = (l, id) => (l.constat ? 'Le prix a déjà bougé : je ne change rien.' : l.contredit ? 'Ça ne se confirme pas : je ne change rien.' : l.doute ? 'Pas encore confirmé : je ne change rien.' : l.prevu && !l.surprise ? 'Tout le monde s’y attendait : je ne change rien.' : sens(l, id) ? '' : 'Je ne sais pas de quel côté ça ira : je ne change rien.');
+const POURQUOI_PAS = (l, id) => (fait(l, id) ? 'Le prix a déjà bougé : je ne change rien.' : l.contredit ? 'Ça ne se confirme pas : je ne change rien.' : l.doute ? 'Pas encore confirmé : je ne change rien.' : l.prevu && !l.surprise ? 'Tout le monde s’y attendait : je ne change rien.' : sens(l, id) ? '' : l.cite ? 'Le titre ne dit pas ce qui change : je ne change rien.' : 'Je ne sais pas de quel côté ça ira : je ne change rien.');
 // sans ses cours, pas d'aiguille : la phrase suffit
 const regard = (c, x, id) => { let an; try { an = analyse(c, id, [x]); } catch (e) { if (!(e instanceof SansCours)) throw e; return `<h4>Pour ${bas(actif(id))}</h4><p class="pr-nouvelle">${effet(x.l, id)}</p>`; } const pas = POURQUOI_PAS(x.l, id), a = pas ? an.de : an.a; return `<h4>Mon regard sur ${bas(actif(id))}</h4><p class="pr-nouvelle">La nouvelle : ${effet(x.l, id)}</p>${cadran(an.de, a, pas || an.dit)}${a === an.de ? '' : '<p class="pr-legende"><i></i>sans la presse</p>'}`; };
 const SAVOIR = (l) => l.verifie || (l.doute ? 'Le titre dit « pourrait » ou « selon des sources ». Une rumeur ne bouge rien chez moi.' : l.prevu && !l.surprise ? 'Quand tout le monde sait déjà, le prix a déjà bougé.' : '');
@@ -57,9 +57,9 @@ const QUI = { spx: '500 grandes entreprises américaines', cac: '40 grandes entr
 const qui = (a) => QUI[a.id] || { action: 'une entreprise', crypto: 'une cryptomonnaie', matiere: 'une matière première', devise: 'une monnaie face à une autre', fonds: 'un panier d’actifs', indice: 'un groupe d’entreprises' }[a.classe] || '';
 /** Ce que la nouvelle change, en deux phrases sans un mot de métier. */
 export function enClair(x, id = x.eux[0]) {
-  const l = x.l, s = l.touche[id]?.[0] || 0, a = actif(id); if (l.contredit) return '<b>Je n’ai pas pu le confirmer.</b> Mieux vaut attendre.'; if (l.doute) return '<b>Ce n’est pas encore fait.</b> Le titre parle de ce qui pourrait arriver.'; if (l.prevu && !l.surprise) return '<b>Tout le monde s’y attendait.</b> Le prix a sans doute déjà bougé avant.';
-  if (l.constat && s) return `<b>${sujet(a)} a ${s > 0 ? 'monté' : 'baissé'}.</b> C’est déjà fait : le prix que vous voyez en tient compte.`;
-  return `<b>${esc(l.quoi)}</b> ${esc(l.parce)}${s ? ` Ça ${pousse(s, id)}.` : ''}`;
+  const l = x.l, s = l.touche[id]?.[0] || 0, a = actif(id), deja = fait(l, id), monte = s > 0 ? 'monté' : 'baissé'; if (deja && (l.constat || l.contredit || l.doute || l.prevu)) return `<b>${sujet(a)} a ${monte}.</b> C’est déjà fait : le prix que vous voyez en tient compte.`;
+  if (l.contredit) return '<b>Je n’ai pas pu le confirmer.</b> Mieux vaut attendre.'; if (l.doute) return '<b>Ce n’est pas encore fait.</b> Le titre parle de ce qui pourrait arriver.'; if (l.prevu && !l.surprise) return '<b>Tout le monde s’y attendait.</b> Le prix a sans doute déjà bougé avant.';
+  return `<b>${esc(l.quoi)}</b> ${esc(l.parce)}${deja ? ` Le prix a déjà ${monte}.` : s ? ` Ça ${pousse(s, id)}.` : l.cite ? '' : ` Pour ${bas(a)}, personne ne sait de quel côté ça ira.`}`;
 }
 const article = (x) => (x.lien ? `<a class="ps-lire" href="${esc(x.lien)}" target="_blank" rel="noopener noreferrer">Lire l’article<span class="invisible"> « ${citer(esc(x.t))} », nouvel onglet</span></a>` : '');
 const nouvelle = (x, h = 'h3', id = x.eux[0]) => `<li class="ps-une"><button type="button" class="ps-qui" data-vers="actif/${id}">${jeton(actif(id))}<span><b>${actif(id).n}</b><small>${qui(actif(id))}</small></span></button><div><${h}>${esc(x.t)}</${h}><p>${enClair(x, id)}</p><p class="ps-bas"><small>${venu(x)}</small>${article(x)}</p></div></li>`;

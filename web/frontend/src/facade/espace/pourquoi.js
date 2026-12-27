@@ -7,7 +7,7 @@ import { dossierDe, lireDossier } from '../donnees/analyse.js';
 import { lirePresse } from '../donnees/presse.js';
 import { quandDit } from './agir.js';
 import { duJourMeme } from './heures.js';
-import { surActif, pressee } from './journal.js';
+import { surActif, penche } from './journal.js';
 import { titreDe } from './lecture.js';
 import { ordinaire } from './moteur.js';
 import { bas, reperesDe, sujet } from './reperes.js';
@@ -53,7 +53,7 @@ const lesSemaines = (g, jour) => { const e = g?.etat; if (e !== 'agite' && e !==
 // il croit voir une hausse, et le jour dit le contraire : la durée où il a raison
 const ouCestVrai = (d, sens, v) => { if (!d || !sens || Math.sign(v || 0) === sens) return ''; const [k, dit] = PALIERS.find(([k]) => { const x = d.horizons[k]; return x && Math.sign(x.variation) === sens && Math.abs(x.variation) >= .5; }) || []; return k ? `Sur ${dit}, oui : ${pct(d.horizons[k].variation, 1)}.` : ''; };
 // un titre qui va dans le sens du jour, ou qui n'en a pas ; ni une rumeur, ni une nouvelle démentie
-const leTitre = (c, a) => { const s = Math.sign(a.v || 0), l = surActif(c, a.id).filter((x) => !x.l.doute && !x.l.contredit && !/\b(pourrai|serai|aurai)(t|ent)\b|\brumeurs?\b/i.test(x.t)), e = (x) => Math.sign(pressee([x], a.id)), x = l.find((x) => s && e(x) === s) || l.find((x) => !e(x)); return x ? `« ${citer(x.t)} »${x.source ? ` (${x.source})` : ''}` : ''; };
+const leTitre = (c, a) => { const s = Math.sign(a.v || 0), l = surActif(c, a.id).filter((x) => !x.l.doute && !x.l.contredit && !/\b(pourrai|serai|aurai)(t|ent)\b|\brumeurs?\b/i.test(x.t)), e = (x) => penche(x, a.id), x = l.find((x) => s && e(x) === s) || l.find((x) => !e(x)); return x ? `« ${citer(x.t)} »${x.source ? ` (${x.source})` : ''}` : ''; };
 const bougePar = (c, a) => (epure(c) ? reperesDe(a).bouge?.replace(/ à \d+ h( \d+)?|, souvent après \d+ h/g, '') : reperesDe(a).bouge)?.replace(' : ', ', car ');
 const compte = (c, a) => { const l = c.positions.filter((p) => p.id === a.id); if (!l.length || a.prix === null) return ''; const g = l.reduce((s, p) => s + gain(p), 0); return `Votre ligne : ${euros(l.reduce((s, p) => s + valeur(p), 0))}, soit ${signe(g)} depuis l’achat.`; };
 /** [phrase, liens], ou null si la question parle d'autre chose. fait : « Le bitcoin perd 1,12 % aujourd'hui. » presse : en visite seulement, ce que disent les titres d'exemple. */

@@ -88,13 +88,14 @@ export function simple(x, b = 'j') {
   switch (x.k) {
     case 'tendance': return x.sens === 'sous' ? 'le prix est plutôt en baisse' : 'le prix est plutôt en hausse';
     case 'croisement': return x.sens === 'sous' ? 'la baisse prend de la vitesse' : 'la hausse prend de la vitesse';
-    case 'rsi': return { sous: x.v <= 35 ? 'il vient de beaucoup baisser' : x.v <= 50 ? 'il a plutôt baissé ces derniers temps' : 'il n’a pas trop monté ces derniers temps', sur: x.v >= 60 ? 'il vient de beaucoup monter' : 'il a plutôt monté ces derniers temps', remonte: x.v <= 50 ? 'il a baissé puis il repart' : 'il accélère vers le haut', retombe: x.v >= 60 ? 'il avait beaucoup monté et il s’essouffle' : 'il perd son élan' }[x.sens];
+    case 'rsi': return { sous: x.v <= 35 ? 'il vient de beaucoup baisser' : x.v <= 50 ? 'il a plutôt baissé ces derniers temps' : 'il n’a pas trop monté ces derniers temps', sur: x.v >= 60 ? 'il vient de beaucoup monter' : 'il a plutôt monté ces derniers temps', remonte: x.v <= 50 ? 'il a baissé puis repart' : 'il accélère vers le haut', retombe: x.v >= 60 ? 'il avait beaucoup monté et s’essouffle' : 'il perd son élan' }[x.sens];
     case 'cassure': return `${x.sens === 'bas' ? 'il passe sous son plus bas' : 'il dépasse son plus haut'} des ${x.n} ${b === 'j' ? 'derniers jours' : `dernières ${unites(b)}`}`;
     case 'macd': return ['monte', 'sur'].includes(x.sens) ? 'le mouvement se tourne vers le haut' : 'le mouvement se tourne vers le bas';
     default: return 'on en échange bien plus que d’habitude';
   }
 }
-export const simplement = (s) => { const l = s.conditions.map((x) => simple(x, s.bougie)); return l.length ? enListe([...new Set(l)], s.lien === 'une' ? 'ou bien' : 'et') : '…'; };
+// se lit après « quand » : « quand le prix monte, et qu'il a baissé puis repart »
+export const simplement = (s) => { const [un, ...l] = new Set(s.conditions.map((x) => simple(x, s.bougie))), que = (t) => (/^(il|on)\b/.test(t) ? `qu’${t}` : `que ${t}`); return !un ? '…' : [un, ...l.map((t, i) => (s.lien === 'une' ? `ou bien quand ${t}` : `${i === l.length - 1 ? 'et ' : ''}${que(t)}`))].join(', '); };
 // la même condition, dite au moment de vendre
 const enSortie = (x, b) => (x.k === 'tendance' ? `il se met à ${x.sens === 'sous' ? 'baisser' : 'monter'}` : x.k === 'rsi' && x.sens === 'remonte' ? 'il est remonté' : x.k === 'rsi' && x.sens === 'sur' && x.v >= 60 ? 'il a beaucoup monté' : simple(x, b));
 export const simplesSorties = (s) => enListe([`le prix ${s.sens === 'vente' ? 'monte' : 'baisse'} trop`, ...(libre(s) ? [] : ['j’ai assez gagné']), ...(s.sortie ? [enSortie(s.sortie, s.bougie)] : []), 'le temps est écoulé'], 'ou');
@@ -110,6 +111,8 @@ export function motsDe(s) {
   if (id && s.actifs.length > 1) l.push([{ s: 'Semaine ordinaire', q: 'Quart d’heure ordinaire', m: 'Cinq minutes ordinaires' }[b] || 'Journée ordinaire', `Ce n’est pas une durée, c’est une distance : ce que le prix parcourt d’habitude, par exemple ${nb(ordinaire(id, b), vite(b) ? 2 : 1)}\u202f% pour ${leNom(actif(id))}.`]);
   l.push(['Stop', 'Le prix où l’on sort si l’on s’est trompé, choisi avant d’acheter : c’est lui qui limite la perte.']); return l;
 }
+/** La même, sans un mot de métier : pour qui débute. */
+export const phraseSimple = (s) => `J’achète quand ${simplement(s)}. Je vends si ${simplesSorties(s)}.`;
 export const phraseRegle = (s) => `J’achète quand ${direConditions(s)}. Je sors si ${enListe(direSorties(s), 'ou')}.`;
 // en trois mots, pour une étiquette
 export const court = (x) => ({ tendance: () => `Prix ${x.sens === 'sous' ? '<' : '>'} moyenne ${x.n}`, croisement: () => `Moyenne ${x.a} ${x.sens === 'sous' ? '<' : '>'} ${x.b}`, rsi: () => `RSI ${{ sous: '<', sur: '>', remonte: 'repasse', retombe: 'retombe à' }[x.sens]} ${x.v}`, cassure: () => `Plus ${x.sens === 'bas' ? 'bas' : 'haut'} de ${x.n}`, macd: () => 'MACD', volume: () => `Volume x${fois(x.x)}` })[x.k]();

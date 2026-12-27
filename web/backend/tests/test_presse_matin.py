@@ -215,3 +215,13 @@ def test_un_titre_sans_caractere_invisible_ni_balise_ouverte():
     flux = _flux(_article("L'or \u202emonte\u200b vite", "https://a.fr/1", _il_y_a(hours=1)),
                  _article("Le blé &lt;img src=x onerror=alert(1)", "https://a.fr/2", _il_y_a(hours=2)))
     assert [t["titre"] for t in nf.lire_flux(flux, "S")] == ["L'or monte vite", "Le blé"]
+
+
+@pytest.mark.parametrize("brut, attendu", [
+    ("L'once se raPPR (ex Pinault Printemps)ocher à nouveau des 5.000 dollars", "L'once se rapprocher à nouveau des 5.000 dollars"),
+    ("Kering (ex PPR) recule", "Kering (ex PPR) recule"),
+    ("PPR (ex Pinault Printemps) ouvre une usine", "PPR (ex Pinault Printemps) ouvre une usine"),
+    ("L'iPhone (Apple) baisse", "L'iPhone (Apple) baisse"),
+])
+def test_un_mot_coupe_par_un_nom_de_societe_est_recolle(brut, attendu):
+    assert nf._texte_simple(brut) == attendu
