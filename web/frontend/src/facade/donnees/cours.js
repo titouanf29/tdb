@@ -5,11 +5,12 @@ import { oublierScores } from './signes.js';
 import { actif, reel, enReel, prixDe, varDe, trace } from '../mondes.js';
 import { alimenter, recue, bouger, oublierCours, dehors, vite } from '../espace/moteur.js';
 import { TAUX } from '../espace/compte.js';
-import { placesDe, estOuvert } from '../../lib/seances.ts';
+import { placesDe, estOuvert, jourFerme } from '../../lib/seances.ts';
 import { appeler } from './reseau.js';
 import { symboleDe, idDe, decimales } from './symboles.js';
 
 dehors.ouvert = (a) => estOuvert(placesDe(symboleDe(a.id)));
+dehors.ferie = (a, jour) => { const [p] = placesDe(symboleDe(a.id)); return !!p && !!jourFerme(p, jour + 11 * 36e5); };
 export const ouvert = (a) => dehors.ouvert(a);
 const fini = (v) => typeof v === 'number' && Number.isFinite(v), par = (l, n) => Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, i * n + n));
 

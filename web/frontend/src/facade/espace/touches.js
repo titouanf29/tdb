@@ -41,11 +41,11 @@ const K = (...l) => l.map((x) => (Array.isArray(x) ? `<kbd><span aria-hidden="tr
 const LISTE = [
   ['Partout', [[K('/'), 'Chercher'], [K('?'), 'Cette liste'], [K('Échap'), 'Fermer, réduire']]],
   ['Dans un tableau', [[K(['↑', 'Flèche haut'], ['↓', 'Flèche bas']), 'Changer de ligne'], [K('Entrée'), 'Ouvrir, refermer']]],
-  ['Page d’un actif', [[K('f'), 'Graphique en plein écran'], [K('+', ['−', 'Moins']), 'Zoomer, dézoomer'], [K(['←', 'Flèche gauche'], ['→', 'Flèche droite']), 'Bougie par bougie'], [K(['Page ↑', 'Page haut'], ['Page ↓', 'Page bas']), 'En plein écran : plus tôt, plus tard']]],
+  ['Page d’un actif', [[K('f'), 'Graphique en plein écran'], [K('e'), 'Expliquer un chiffre'], [K('+', ['−', 'Moins']), 'Zoomer, dézoomer'], [K(['←', 'Flèche gauche'], ['→', 'Flèche droite']), 'Bougie par bougie'], [K(['Page ↑', 'Page haut'], ['Page ↓', 'Page bas']), 'En plein écran : plus tôt, plus tard']]],
   ['Remonter le temps', [[K(['→', 'Flèche droite']), 'Avancer'], [K('Espace'), 'Lecture, pause'], [K('A', 'V'), 'Acheter, vendre'], [K('S'), 'Sortir'], [K('E'), 'Stop à l’entrée']]],
 ];
 export const ouvrirTouches = (ctx) => ctx.tiroir(`<h2>Au clavier</h2><div class="touches">${LISTE.map(([t, l]) => `<section><h3>${t}</h3><dl>${l.map(([k, dit]) => `<div><dt>${k}</dt><dd>${dit}</dd></div>`).join('')}</dl></section>`).join('')}</div>
-  <div class="touches-une"><label class="bascule"><input type="checkbox" data-une${actives(ctx.c) ? ' checked' : ''}><i></i><span>Raccourcis d’une touche</span></label><p>Coupés, ${K('/')} ${K('?')} ${K('f')} ${K('+')} ${K(['−', 'Moins'])} ne font plus rien.</p></div>`, { classe: 'tiroir-touches', monter(d) { $('[data-une]', d).addEventListener('change', (e) => { (ctx.c.pro ||= {}).touches = e.target.checked; ctx.garder(); }); } });
+  <div class="touches-une"><label class="bascule"><input type="checkbox" data-une${actives(ctx.c) ? ' checked' : ''}><i></i><span>Raccourcis d’une touche</span></label><p>Coupés, ${K('/')} ${K('?')} ${K('f')} ${K('e')} ${K('+')} ${K(['−', 'Moins'])} ne font plus rien.</p></div>`, { classe: 'tiroir-touches', monter(d) { $('[data-une]', d).addEventListener('change', (e) => { (ctx.c.pro ||= {}).touches = e.target.checked; ctx.garder(); }); } });
 /** Le bouton qui ouvre la liste, pour qui ne connaît pas « ? ». Au doigt, il ne se montre pas. */
 export const boutonTouches = '<button type="button" class="lien-simple b-touches" data-touches aria-label="Touches du clavier">Clavier</button>';
 

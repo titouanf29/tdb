@@ -158,14 +158,14 @@ export function chandelles(hote, o) {
   }
   function etage(s, h0, h, L, i0, i1) {
     let mi = 0, ma = 100, t = '';
-    if (s.k === 'macd') { ma = 1e-9; for (let i = i0; i <= i1; i++) for (const v of [s.m[i], s.s[i], s.h[i]]) if (v !== null) ma = Math.max(ma, Math.abs(v)); mi = -ma; } else if (s.k === 'autre') { mi = Infinity; ma = -Infinity; for (let i = i0; i <= i1; i++) if (s.vals[i] !== null) { mi = Math.min(mi, s.vals[i]); ma = Math.max(ma, s.vals[i]); } if (!(ma >= mi)) return ['', '']; } else { mi = 12; ma = 88; }
+    if (s.k === 'macd') { ma = 1e-9; for (let i = i0; i <= i1; i++) for (const v of [s.m[i], s.s[i], s.h[i]]) if (v !== null) ma = Math.max(ma, Math.abs(v)); mi = -ma; } else if (s.k === 'autre') { mi = Infinity; ma = -Infinity; for (const l of [s.vals, ...(s.autres || []).map((x) => x.vals)]) for (let i = i0; i <= i1; i++) if (l[i] !== null) { mi = Math.min(mi, l[i]); ma = Math.max(ma, l[i]); } if (!(ma >= mi)) return ['', '']; if (s.bornes) { mi = Math.min(mi, s.bornes[0]); ma = Math.max(ma, s.bornes[1]); } } else { mi = 12; ma = 88; }
     const y = (v) => h0 + 6 + (ma - v) / (ma - mi || 1) * (h - 12); let d = `<path class="k-pied" d="M0 ${f1(h0)}H${f1(L)}"/>`;
     // sans seuils connus, un ou deux nombres ronds donnent l'échelle ; le MACD se lit autour de zéro
     const seuils = s.seuils || (s.echelle && ma > mi ? (() => { const e = rond((ma - mi) / 2), r = []; for (let v = Math.ceil(mi / e) * e; v <= ma; v += e) if (y(v) > h0 + 10 && y(v) < h0 + h - 6) r.push(v); return r.slice(0, 2); })() : []);
     if (s.k === 'macd') { const P = pas(), l = borne(P * .6, 1, 12); let u = '', b = ''; for (let i = i0; i <= i1; i++) { const v = s.h[i]; if (v === null) continue; const p = `M${f1(X(i) - l / 2)} ${f1(y(0))}V${f1(y(v))}h${f1(l)}V${f1(y(0))}z`; if (v >= 0) u += p; else b += p; } for (const v of seuils) d += `<path class="k-seuil" d="M0 ${f1(y(v))}H${f1(L)}"/>`; d += `<path class="k-volume monte" d="${u}"/><path class="k-volume baisse" d="${b}"/><path class="k-moy un" d="${chemin(s.m, y)}"/><path class="k-moy deux" d="${chemin(s.s, y)}"/>`; }
-    else { for (const v of seuils) d += `<path class="k-seuil" d="M0 ${f1(y(v))}H${f1(L)}"/>`; d += `<path class="k-moy ${s.classe || 'un'}" d="${chemin(s.vals, y)}"/>`; }
+    else { for (const v of seuils) d += `<path class="k-seuil" d="M0 ${f1(y(v))}H${f1(L)}"/>`; for (const x of s.autres || []) d += `<path class="k-moy ${x.classe}" d="${chemin(x.vals, y)}"/>`; d += `<path class="k-moy ${s.classe || 'un'}" d="${chemin(s.vals, y)}"/>`; }
     for (const v of seuils) t += `<text x="${f1(L + 8)}" y="${f1(y(v) + 4.5)}">${s.fmt ? s.fmt(v) : v}</text>`;
-    return [d + `<rect class="k-dessous" y="${f1(h0 + 2)}" width="${f1(s.nom.length * 7.4 * ampleur + 6)}" height="21" rx="6"/><text class="k-nom" x="2" y="${f1(h0 + 17)}">${s.nom}</text>`, t];
+    return [d + `<rect class="k-dessous" y="${f1(h0 + 2)}" width="${f1([...s.nom].reduce((l, x) => l + (' ,.'.includes(x) ? 3.9 : 8.3), 4) * ampleur)}" height="21" rx="6"/><text class="k-nom" x="2" y="${f1(h0 + 17)}">${s.nom}</text>`, t];
   }
   /* ---------- le doigt, la souris, les flèches ---------- */
   function curseur() {

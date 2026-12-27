@@ -29,7 +29,7 @@ export const exiger = (id, b = 'j') => { if (VRAI_ICI(id)) lue(id, vite(b) ? b :
 // et le prix du moment : sans lui, la page d'un actif n'a rien à dire
 export const exigerPrix = (id) => { if (VRAI_ICI(id) && actif(id).prix === null) throw new SansCours(id, 'prix', actif(id).muet); };
 // ce marché est-il ouvert en ce moment ? Posé par donnees/cours.js, qui connaît les horaires des places
-export const dehors = { ouvert: () => false, contrat() {} };
+export const dehors = { ouvert: () => false, ferie: () => false, contrat() {} };
 
 /* ---------- les prix ---------- */
 // L'écart type d'une journée, en %. L'ordre de grandeur est celui du vrai marché (relevé sur cinq ans pour les plus suivis), pour que « un jour ordinaire » veuille dire quelque chose.
@@ -52,7 +52,7 @@ export const parAn = (id) => (actif(id).monde === 'crypto' ? 365 : 252), CINQ_AN
 // L'heure de Paris, un jour donné : une séance ouvre à heure fixe, ici.
 const FH = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false }), decalage = (jour) => garde('@', jour, () => (+FH.format(jour + 432e5) + 12) % 24);
 const aParis = (jour, h) => jour + (h - decalage(jour)) * 36e5, plage = (a) => (a.monde === 'crypto' ? null : monde(a.monde).plages[0]); // la crypto change de jour à minuit, en temps universel
-export const debutDe = (a, jour) => (plage(a) ? aParis(jour, plage(a)[0]) : jour), finDe = (a, jour) => (plage(a) ? aParis(jour, plage(a)[1]) : jour + JOUR), ouvre = (a, jour) => { const d = new Date(jour).getUTCDay(); return a.monde === 'crypto' || (d > 0 && d < 6); };
+export const debutDe = (a, jour) => (plage(a) ? aParis(jour, plage(a)[0]) : jour), finDe = (a, jour) => (plage(a) ? aParis(jour, plage(a)[1]) : jour + JOUR), ouvre = (a, jour) => { const d = new Date(jour).getUTCDay(); return a.monde === 'crypto' || (d > 0 && d < 6 && !(Date.now() - jour < 90 * JOUR && dehors.ferie(a, jour))); };
 // la dernière séance commencée depuis plus d'une heure ; chez soi, celle de la dernière bougie reçue
 export const derniere = (a) => { if (VRAI_ICI(a.id)) { const S = bougies(a.id); return S.t[S.n - 1]; } let j = Math.floor(Date.now() / JOUR) * JOUR; while (!ouvre(a, j) || Date.now() < debutDe(a, j) + 36e5) j -= JOUR; return j; };
 // Dix ans de bougies d'un jour : des humeurs qui changent tous les trois mois, des jours calmes et des jours agités, et un dernier prix qui tombe juste.
@@ -69,7 +69,7 @@ const inventees = (cle) => {
   }
   const i0 = n - parAn(id) * 5, pente = (100 * Math.log(CINQ[id] || 1.2) - (c[n - 2] - c[i0])) / (n - 2 - i0), [fois, ample] = AVANT[id] || [1.5, 1], p1 = 100 * Math.log(fois) / i0, brute = (c[i0] - c[0]) / i0, prix0 = (i0 - n + 2) * pente;
   // avant : on retire la pente tirée au sort, on resserre les écarts, on remet la bonne
-  const avant = (x, i) => c[i0] + prix0 - (i0 - i) * p1 + (x - (c[0] + i * brute)) * ample, prix = (x, i) => a.prix * Math.exp(((i < i0 ? avant(x, i) : x + (i >= n - 1 ? 0 : (i - n + 2) * pente)) - l) / 100); return { o: o.map(prix), h: h.map(prix), l: b.map(prix), c: c.map(prix), v: aVolume({ ...a, id }) ? v : null, t, n };
+  const avant = (x, i) => c[i0] + prix0 - (i0 - i) * p1 + (x - (c[0] + i * brute)) * ample, prix = (x, i) => a.prix * Math.exp(((i < i0 ? avant(x, i) : x + (i >= n - 1 ? 0 : (i - n + 2) * pente)) - l) / 100); return { o: o.map(prix), h: h.map(prix), l: b.map(prix), c: c.map(prix), v: aVolume({ ...a, id }) ? v : null, t, n, clos: Date.now() >= finDe(a, t[n - 1]) };
 };
 // Chez soi : les jours reçus, et la séance en cours par-dessus, refaite avec ses cinq minutes et le prix du moment.
 function jours(id) {
@@ -143,12 +143,25 @@ export function rsi(p, n = 14) {
 export function amplitude(S, n = 14) { const r = Array(S.n).fill(null); let s = 0; for (let i = 1; i < S.n; i++) { const d = Math.max(S.h[i], S.c[i - 1]) - Math.min(S.l[i], S.c[i - 1]); if (i <= n) s += d / n; else s = (s * (n - 1) + d) / n; if (i >= n) r[i] = s; } return r; }
 export function macd(p) { const a = expo(p, 12), b = expo(p, 26), m = p.map((_, i) => (b[i] === null ? null : a[i] - b[i])), s = expo(m, 9); return { m, s, h: m.map((x, i) => (s[i] === null ? null : x - s[i])) }; }
 export function bandes(p, n = 20, k = 2) { const m = moyenne(p, n), h = [], b = []; for (let i = 0; i < p.length; i++) { if (m[i] === null) { h.push(null); b.push(null); continue; } let s = 0; for (let j = i - n + 1; j <= i; j++) s += (p[j] - m[i]) ** 2; const e = Math.sqrt(s / n) * k; h.push(m[i] + e); b.push(m[i] - e); } return { m, h, b }; }
+// le lissage de Wilder, amorcé par la moyenne des n premières valeurs ; p commence quand il y a quelque chose
+export function wilder(p, n, de = 0) { const r = Array(p.length).fill(null); if (p.length - de < n) return r; let e = 0; for (let i = de; i < de + n; i++) e += p[i]; e /= n; r[de + n - 1] = e; for (let i = de + n; i < p.length; i++) r[i] = e += (p[i] - e) / n; return r; }
+/** La force d'une tendance (ADX), et la poussée de chaque côté (DI+, DI−) : trois courbes, alignées sur les bougies. */
+export function directions(S, n = 14) {
+  const plus = [0], moins = [0], tr = [0]; for (let i = 1; i < S.n; i++) { const u = S.h[i] - S.h[i - 1], d = S.l[i - 1] - S.l[i]; plus.push(u > d && u > 0 ? u : 0); moins.push(d > u && d > 0 ? d : 0); tr.push(Math.max(S.h[i], S.c[i], S.c[i - 1]) - Math.min(S.l[i], S.c[i], S.c[i - 1])); }
+  const a = wilder(tr, n, 1), p = wilder(plus, n, 1), m = wilder(moins, n, 1), P = p.map((x, i) => (a[i] ? 100 * x / a[i] : null)), M = m.map((x, i) => (a[i] ? 100 * x / a[i] : null)), dx = [], ou = []; for (let i = 0; i < S.n; i++) { if (P[i] === null || !(P[i] + M[i])) continue; dx.push(100 * Math.abs(P[i] - M[i]) / (P[i] + M[i])); ou.push(i); }
+  const x = wilder(dx, n), r = Array(S.n).fill(null); ou.forEach((i, j) => { r[i] = x[j]; }); return { adx: r, plus: P, moins: M };
+}
+/** Le stochastique lent : où finit le prix entre le plus bas et le plus haut des n dernières bougies, de 0 à 100, lissé sur trois ; puis son signal. */
+export function stochastique(S, n = 14) {
+  const brut = S.c.map((x, i) => { if (i < n - 1) return null; let h = -Infinity, b = Infinity; for (let j = i - n + 1; j <= i; j++) { if (S.h[j] > h) h = S.h[j]; if (S.l[j] < b) b = S.l[j]; } return h > b ? (x - b) / (h - b) * 100 : 50; }), trois = (l) => l.map((x, i) => (i < 2 || l[i - 2] === null ? null : (x + l[i - 1] + l[i - 2]) / 3)), k = trois(brut); return { k, d: trois(k), brut };
+}
 // le plus haut et le plus bas des n bougies d'avant, sans compter celle du jour
 export function canal(S, n) { const h = Array(S.n).fill(null), b = Array(S.n).fill(null); for (let i = n; i < S.n; i++) { let x = -Infinity, y = Infinity; for (let j = i - n; j < i; j++) { if (S.h[j] > x) x = S.h[j]; if (S.l[j] < y) y = S.l[j]; } h[i] = x; b[i] = y; } return { h, b }; }
 export const ind = {
   moyenne: (id, n, b) => garde(id, `m${b}${n}`, () => moyenne(suite(id, b).c, n)), rsi: (id, b) => garde(id, `r${b}`, () => rsi(suite(id, b).c)), amplitude: (id, b) => garde(id, `a${b}`, () => amplitude(suite(id, b))),
   macd: (id, b) => garde(id, `d${b}`, () => macd(suite(id, b).c)), bandes: (id, b) => garde(id, `z${b}`, () => bandes(suite(id, b).c)), canal: (id, n, b) => garde(id, `c${b}${n}`, () => canal(suite(id, b), n)), // le prix moyen du jour, pesé par les volumes : il repart de zéro à chaque séance
   juste: (id, b) => garde(id, `w${b}`, () => { const S = suite(id, b), neuf = new Set(S.debuts), r = []; let p = 0, q = 0; for (let i = 0; i < S.n; i++) { if (neuf.has(i)) p = q = 0; const v = S.v ? S.v[i] : 1, m = (S.h[i] + S.l[i] + S.c[i]) / 3; p += m * v; q += v; r.push(q > 0 ? p / q : m); } return r; }), // la première bougie d'une séance arrive parfois sans volume
+  sto: (id, b) => garde(id, `sto${b}`, () => stochastique(suite(id, b))), adx: (id, b) => garde(id, `adx${b}`, () => directions(suite(id, b))),
   // de combien le prix est sous son plus haut, en %
   chute: (id, b) => garde(id, `u${b}`, () => { let h = 0; return suite(id, b).c.map((x) => { h = Math.max(h, x); return (x / h - 1) * 100; }); }), volume: (id, b) => garde(id, `v${b}`, () => { const v = suite(id, b).v; return v && moyenne(v, 20); }),
 };

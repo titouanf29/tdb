@@ -45,7 +45,7 @@ function lecture(a, d) {
 
 /* les tableaux */
 const RIEN = '<span class="tb-rien" role="img" aria-label="pas de chiffre">·</span>', ou = (v, f) => (v === null || v === undefined ? RIEN : f(v)), col = (v, n = 1) => ou(v, (x) => `<span class="${teint(x)}">${pct(x, n)}</span>`), stat = (t, v, dit = '') => `<div><dt>${t}</dt><dd>${v}${dit ? ` <small>${dit}</small>` : ''}</dd></div>`;
-const tab = (nom, tetes, lignes, classe = '') => `<div class="an-tour"><table class="an-t ${classe}"><caption class="invisible">${nom}</caption><thead><tr>${tetes.map((t, i) => `<th scope="col"${i && t !== 'Événement' ? '' : ' class="g"'}>${t}</th>`).join('')}</tr></thead><tbody>${lignes.join('')}</tbody></table></div>`, rang = (t, ...v) => `<tr><th scope="row">${t}</th>${v.map((x) => `<td>${x}</td>`).join('')}</tr>`;
+const tab = (nom, tetes, lignes, classe = '') => `<div class="an-tour"><table class="an-t ${classe}"><caption class="invisible">${nom}</caption><thead><tr>${tetes.map((t, i) => `<th scope="col"${i && t !== 'Événement' ? '' : ' class="g"'}>${t || '<span class="invisible">Mesure</span>'}</th>`).join('')}</tr></thead><tbody>${lignes.join('')}</tbody></table></div>`, rang = (t, ...v) => `<tr><th scope="row">${t}</th>${v.map((x) => `<td>${x}</td>`).join('')}</tr>`;
 const carte = (titre, html, dit = '', large = false) => (html ? `<section class="carte${large ? ' an-large' : ''}"><div class="tete-bloc"><h2>${titre}</h2>${dit ? `<small>${dit}</small>` : ''}</div>${html}</section>` : '');
 const NOMS = { jour: 'Jour', semaine: 'Semaine', mois: 'Mois' }, FLECHE = { hausse: '<span class="plus" role="img" aria-label="hausse">▲</span>', baisse: '<span class="moins" role="img" aria-label="baisse">▼</span>', plat: '<span role="img" aria-label="sans direction">■</span>' }, SUR = { dessus: '> MM200', dessous: '< MM200' }, SENS = { hausse: 'mois +', baisse: 'mois −', plat: 'mois plat' };
 function tableaux(a, d) {
@@ -78,10 +78,12 @@ export const blocScore = (c, id) => (!actif(id) ? '' : `<div class="an-bloc" dat
 /** L'analyse, tout de suite : le dossier s'il est déjà là, une attente sinon. */
 export const blocAnalyse = (c, id) => (actif(id) ? `<div class="an-bloc" data-analyse="${esc(id)}">${ici(c, id)[1]}</div>` : '');
 /** Va chercher le dossier, le pose, le tient à jour. Rend de quoi tout arrêter. */
+// un tableau plus large que l'écran se fait défiler, au doigt et au clavier
+const tourner = (o) => { for (const x of $$('.an-tour', o)) { const large = x.scrollWidth > x.clientWidth + 1; if (large) { x.tabIndex = 0; x.setAttribute('role', 'group'); x.setAttribute('aria-label', $('caption', x).textContent); } else { x.removeAttribute('tabindex'); x.removeAttribute('role'); x.removeAttribute('aria-label'); } } };
 export function monterAnalyse(r, ctx, id) {
   const c = ctx.c, a = actif(id), z = a && $(`[data-analyse="${CSS.escape(a.id)}"]`, r), y = a && $(`[data-analyse-score="${CSS.escape(a.id)}"]`, r); if (!z) return () => {}; let fin = false, minuterie = 0, reste = 3; const fil = new AbortController();
   // ce que la personne avait ouvert le reste ; ce qui n'a pas changé n'est pas réécrit
-  const mettre = (o, html) => { if (!o || o.dit === html) return; o.dit = html; const ouverts = $$('details[open]', o).map((x) => x.dataset.pt), ou = o.contains(document.activeElement) ? document.activeElement.closest('[data-pt]')?.dataset.pt : null, vues = !!$('.sc-roue[data-vu]', o); poser(o, html); for (const k of ouverts) { const x = $(`[data-pt="${k}"]`, o); if (x) x.open = true; } if (ou) $(`[data-pt="${ou}"] summary`, o)?.focus({ preventScroll: true }); if (vues) for (const x of $$('.sc-roue', o)) x.dataset.vu = 1; remplir(o); };
+  const mettre = (o, html) => { if (!o || o.dit === html) return; o.dit = html; const ouverts = $$('details[open]', o).map((x) => x.dataset.pt), ou = o.contains(document.activeElement) ? document.activeElement.closest('[data-pt]')?.dataset.pt : null, vues = !!$('.sc-roue[data-vu]', o); poser(o, html); for (const k of ouverts) { const x = $(`[data-pt="${k}"]`, o); if (x) x.open = true; } if (ou) $(`[data-pt="${ou}"] summary`, o)?.focus({ preventScroll: true }); if (vues) for (const x of $$('.sc-roue', o)) x.dataset.vu = 1; remplir(o); tourner(o); };
   const dire = ([haut, bas]) => { mettre(y, haut); mettre(z, bas); };
   const lire = async () => {
     clearTimeout(minuterie); let d; const avant = dossierDe(a.id);
@@ -91,8 +93,8 @@ export function monterAnalyse(r, ctx, id) {
     if (d.attend.length && reste-- > 0) minuterie = setTimeout(lire, 4500); // l'agenda ou les comptes arrivent après
   };
   r.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if ('anEncore' in b.dataset) { dire(attente(c)); z.tabIndex = -1; z.focus({ preventScroll: true }); lire(); } }, { signal: fil.signal });
-  const veille = c.vrai ? ctx.auCours((ids) => { if (ids.has(a.id) && !document.hidden) lire(); }) : null; remplir(z); if (y) remplir(y); lire();
-  return () => { fin = true; clearTimeout(minuterie); fil.abort(); veille?.(); };
+  const veille = c.vrai ? ctx.auCours((ids) => { if (ids.has(a.id) && !document.hidden) lire(); }) : null; const taille = new ResizeObserver(() => tourner(z)); taille.observe(z); remplir(z); if (y) remplir(y); lire();
+  return () => { fin = true; clearTimeout(minuterie); fil.abort(); taille.disconnect(); veille?.(); };
 }
 /** Toucher la pastille mène au score, là où il s'explique. */
 export function allerAuScore(ctx) { const k = $('.feuille-e [data-score]', ctx.racine); if (!k) return; k.focus({ preventScroll: true }); k.scrollIntoView({ block: 'start', behavior: calme.matches ? 'auto' : 'smooth' }); }

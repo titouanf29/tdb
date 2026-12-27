@@ -81,11 +81,11 @@
 .brut :is(.w-graphe,.bc-courbe)::before{content:"";position:absolute;inset:-16px -14px -10px;border-radius:22px;background:var(--k-fond)}
 .brut .k-volume{opacity:1}
 .brut .k-volume.monte{fill:var(--vol-monte)}.brut .k-volume.baisse{fill:var(--vol-baisse)}
-.brut .k-moy.un{stroke:var(--c-un)}.brut .k-moy.deux{stroke:var(--c-deux)}.brut .k-moy.trois{stroke:var(--c-trois)}.brut .k-moy.quatre{stroke:var(--c-quatre)}
+.brut .k-moy.un{stroke:var(--c-un)}.brut .k-moy.deux{stroke:var(--c-deux)}.brut .k-moy.trois{stroke:var(--c-trois)}.brut .k-moy.quatre{stroke:var(--c-quatre)}.brut .k-moy.monte{stroke:var(--monte)}.brut .k-moy.tombe{stroke:var(--tombe)}
 .brut :is(.k-legende,.xp-pt) i{background:var(--c-un)}
 .brut :is(.k-legende .l-deux i,.xp-pt .l-deux){background:var(--c-deux)}
 .brut :is(.k-legende .l-trois i,.xp-pt .l-trois){background:repeating-linear-gradient(90deg,var(--c-trois) 0 5px,transparent 5px 8px)}
-.brut :is(.k-legende .l-quatre i,.xp-pt .l-quatre){background:var(--c-quatre)}
+.brut :is(.k-legende .l-quatre i,.xp-pt .l-quatre){background:var(--c-quatre)}.brut .xp-pt .l-monte{background:var(--monte)}.brut .xp-pt .l-tombe{background:var(--tombe)}
 .brut .k-gain{fill:color-mix(in srgb,var(--monte) 18%,transparent)}.brut .k-perte{fill:color-mix(in srgb,var(--tombe) 22%,transparent)}
 .brut .k-croix rect{fill:#3C5358}
 .brut .kandelle .g-date{background:#3C5358}
@@ -107,6 +107,7 @@
 .pk-gestes .lien-simple{margin:0}
 .pk-rien{grid-column:1/-1;margin:10px 0 0;color:var(--gris)}
 .k-ligne.k-revient path{stroke:var(--ivoire);stroke-dasharray:none;stroke-width:1.4}
+.k-ligne.k-niveau path{stroke:#B9C7C4;stroke-dasharray:2 5;stroke-width:1.6}
 .k-ligne.k-stop path{stroke:var(--tombe)}.k-ligne.k-but path{stroke:var(--monte)}
 @container (max-width:760px){
   .pk{grid-template-columns:minmax(0,1fr)}
@@ -258,6 +259,8 @@ html:has(.sous-grand){overflow:hidden}
 .xp-indics{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:12px}
 .xp-indics button{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 15px;border:0;border-radius:999px;background:rgba(6,34,38,.2);color:var(--ivoire);font:600 16px/1 var(--texte);white-space:nowrap;transition:background .2s,color .2s}
 .xp-indics button:hover{background:rgba(6,34,38,.34)}
+.xp-indics .appel{animation:appel 1.1s ease-in-out 2}
+@keyframes appel{50%{box-shadow:0 0 0 7px rgba(245,242,234,.34)}}
 .xp-indics [aria-pressed="true"],.xp-indics [aria-pressed="true"]:hover{background:var(--ivoire);color:var(--encre)}
 .xp-indics [hidden]{display:none}
 .xp-indics [aria-disabled="true"],.xp-indics [aria-disabled="true"]:hover{background:none;box-shadow:inset 0 0 0 1.5px rgba(245,242,234,.3);color:rgba(245,242,234,.62);cursor:default}

@@ -1,17 +1,11 @@
 // Le dossier d'un actif, refait dans le navigateur, pour la visite : ses prix sont des exemples, la méthode est la vraie (donnees/exemple.js s'en sert). Chez soi, il vient du serveur (backend/api/services/dossier_actif.py).
 // Un essai compare les deux sur les mêmes bougies (backend/tests/test_dossier_croise.py) : on ne change rien ici sans le changer là-bas.
-import { bougies, semaines, mois, origine, pivots, moyenne, rsi, amplitude } from './moteur.js';
+import { bougies, semaines, mois, origine, pivots, moyenne, rsi, amplitude, directions } from './moteur.js';
 import { lisse, lireBougies } from './signes.js';
 
 const JOUR = 864e5, PLAT_AN = 10, PLAT = 1.1, MINI_CAS = 30, SAUTS_MAX = 5, somme = (l) => l.reduce((s, x) => s + x, 0);
-// le lissage de Wilder, amorcé par la moyenne des n premières valeurs ; p commence quand il y a quelque chose
-function wilder(p, n, de = 0) { const r = Array(p.length).fill(null); if (p.length - de < n) return r; let e = somme(p.slice(de, de + n)) / n; r[de + n - 1] = e; for (let i = de + n; i < p.length; i++) r[i] = e += (p[i] - e) / n; return r; }
-/** ADX, DI+ et DI− sur n bougies ; zéro partout quand il n'y a pas de quoi. */
-function adx(S, n = 14) {
-  const plus = [0], moins = [0], tr = [0]; for (let i = 1; i < S.n; i++) { const u = S.h[i] - S.h[i - 1], d = S.l[i - 1] - S.l[i]; plus.push(u > d && u > 0 ? u : 0); moins.push(d > u && d > 0 ? d : 0); tr.push(Math.max(S.h[i], S.c[i], S.c[i - 1]) - Math.min(S.l[i], S.c[i], S.c[i - 1])); }
-  const a = wilder(tr, n, 1), p = wilder(plus, n, 1), m = wilder(moins, n, 1), P = p.map((x, i) => (a[i] ? 100 * x / a[i] : null)), M = m.map((x, i) => (a[i] ? 100 * x / a[i] : null)), dx = [], ou = []; for (let i = 0; i < S.n; i++) { if (P[i] === null || !(P[i] + M[i])) continue; dx.push(100 * Math.abs(P[i] - M[i]) / (P[i] + M[i])); ou.push(i); }
-  const x = wilder(dx, n), der = (l) => l[l.length - 1] ?? 0; return { adx: der(x), plus: der(P), moins: der(M) };
-}
+/** ADX, DI+ et DI− du moment ; zéro partout quand il n'y a pas de quoi. */
+const adx = (S) => { const d = directions(S), der = (l) => l.filter((x) => x !== null).pop() ?? 0; return { adx: der(d.adx), plus: der(d.plus), moins: der(d.moins) }; };
 // l'arrondi de Python : une moitié exacte va vers le chiffre pair
 const rondPair = (v) => { const f = Math.floor(v), r = v - f; return r === .5 ? f + (f % 2) : Math.round(v); }, rond1 = (x) => (Number.isInteger(x * 4) && (x * 4) % 2 ? rondPair(x * 10) / 10 : +x.toFixed(1));
 /** Où tombe la dernière valeur dans sa propre histoire, de 0 à 100 ; null sous soixante valeurs. */
