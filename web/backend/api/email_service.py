@@ -241,6 +241,34 @@ def _esc(v) -> str:
     return _html.escape(str(v or ""))
 
 
+# Des lettres, trois mots au plus. Le prénom est écrit par la personne, et
+# l'adresse donnée peut être celle d'une autre : « Gagnez 500 € sur
+# exemple.com » ne part pas sous notre nom.
+_PRENOM = re.compile(r"[^\W\d_]+(?:[ '’-][^\W\d_]+){0,2}")
+
+
+def appel(personne: dict) -> str:
+    """Le nom par lequel un e-mail salue quelqu'un : son prénom, comme sur le
+    site. Le pseudo, que l'inscription fabrique (« lea7303 »), ne sert que si
+    le prénom manque ou n'en est pas un."""
+    prenom = " ".join(str(personne.get("first_name") or "").split())
+    return prenom if len(prenom) <= 30 and _PRENOM.fullmatch(prenom) else str(personne.get("username") or "")
+
+
+_BALISE = re.compile(r"(<[^>]*>)")
+
+
+def _typo(html: str) -> str:
+    """L'écriture du site, dans le texte seul : l'apostrophe courbe, l'espace
+    qui ne se coupe pas avant « : ; ! ? » ni entre un nombre et son unité. Les
+    balises, donc les adresses des liens, ne bougent pas."""
+    def net(t: str) -> str:
+        t = t.replace("&#x27;", "’").replace("'", "’").replace("« ", "«\u00a0")
+        t = re.sub(r" (?=[;:!?»%€])", "\u00a0", t)
+        return re.sub(r"(?<=\d) (?=(?:heures?|jours?|mois)\b)", "\u00a0", t)
+    return "".join(m if m.startswith("<") else net(m) for m in _BALISE.split(html))
+
+
 def _p(texte: str, taille: int = 16, couleur: str = _ENCRE_2, marge: str = "0 0 16px") -> str:
     return (f'<p style="margin:{marge};font-family:{_SANS};font-size:{taille}px;line-height:1.55;'
             f'color:{couleur};">{texte}</p>')
@@ -270,7 +298,7 @@ def _gabarit(nord: str, titre: str, contenu: str, apercu: str = "") -> str:
     """La lettre complète. `nord` : ce que dit Nord, dans sa bulle ;
     `apercu` : la phrase que la messagerie affiche à côté de l'objet."""
     site = adresse_site()
-    return f"""<!DOCTYPE html>
+    return _typo(f"""<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
@@ -316,7 +344,7 @@ def _gabarit(nord: str, titre: str, contenu: str, apercu: str = "") -> str:
     </td></tr>
   </table>
 </body>
-</html>"""
+</html>""")
 
 
 def _base_template(content: str) -> str:
@@ -324,12 +352,12 @@ def _base_template(content: str) -> str:
     return _gabarit("Un message pour vous.", "CaptenTDB", content)
 
 
-async def send_verification_email(to: str, username: str, token: str) -> None:
+async def send_verification_email(to: str, nom: str, token: str) -> None:
     """Le lien qui confirme l'adresse du compte."""
     url = f"{adresse_site()}/verify-email?token={token}"
     html = _gabarit(
         "Bienvenue à bord !", "Confirmez votre adresse e-mail",
-        _p(f"Bonjour {_fort(_esc(username))},")
+        _p(f"Bonjour {_fort(_esc(nom))},")
         + _p("Merci de rejoindre CaptenTDB. Votre espace est déjà ouvert ; un clic suffit pour confirmer "
              f"que cette adresse est bien la vôtre. Le lien reste valable {_fort('24 heures')}.")
         + _bouton(url, "Confirmer mon adresse")
@@ -343,12 +371,12 @@ async def send_verification_email(to: str, username: str, token: str) -> None:
     await _send(to, "Confirmez votre adresse e-mail · CaptenTDB", html)
 
 
-async def send_password_reset_email(to: str, username: str, token: str) -> None:
+async def send_password_reset_email(to: str, nom: str, token: str) -> None:
     """Le lien de réinitialisation du mot de passe."""
     url = f"{adresse_site()}/reset-password?token={token}"
     html = _gabarit(
         "Ça arrive à tout le monde.", "Choisissez un nouveau mot de passe",
-        _p(f"Bonjour {_fort(_esc(username))},")
+        _p(f"Bonjour {_fort(_esc(nom))},")
         + _p("Vous avez demandé à changer de mot de passe. Le lien ci-dessous vous y mène ; il reste "
              f"valable {_fort('1 heure')} et ne sert qu'une fois.")
         + _bouton(url, "Choisir un nouveau mot de passe")
@@ -357,10 +385,10 @@ async def send_password_reset_email(to: str, username: str, token: str) -> None:
              "et personne ne peut l'utiliser sans ce lien.", 14, _ENCRE_3, "16px 0 0"),
         apercu="Le lien pour choisir un nouveau mot de passe, valable une heure.",
     )
-    await _send(to, "Votre nouveau mot de passe · CaptenTDB", html)
+    await _send(to, "Choisissez un nouveau mot de passe · CaptenTDB", html)
 
 
-async def send_confirmation_abonnement(to: str, username: str, prix: str, fin_retractation: str,
+async def send_confirmation_abonnement(to: str, nom: str, prix: str, fin_retractation: str,
                                        editeur_ligne: str) -> None:
     """La confirmation du contrat sur un support durable, exigée à la vente à
     distance (code de la consommation, art. L.221-13) : ce qui a été acheté,
@@ -369,7 +397,7 @@ async def send_confirmation_abonnement(to: str, username: str, prix: str, fin_re
     site = adresse_site()
     html = _gabarit(
         "Merci !", "Votre abonnement Premium est actif",
-        _p(f"Bonjour {_fort(_esc(username))},")
+        _p(f"Bonjour {_fort(_esc(nom))},")
         + _p(f"Merci ! Votre abonnement {_fort('CaptenTDB Premium')} est activé : {_fort(_esc(prix) + ' par mois')}, "
              "renouvelé automatiquement chaque mois.")
         + _p(f"{_fort('Résilier')} : à tout moment depuis la page Premium (« Résilier mon abonnement »). "

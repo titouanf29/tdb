@@ -26,7 +26,7 @@ from ..limite import cle_client  # voir limite.py
 from slowapi.util import get_remote_address
 
 from ..database import execute_query, execute_write, create_admin_notification
-from ..email_service import send_verification_email, send_password_reset_email, EMAIL_ENABLED
+from ..email_service import appel, send_verification_email, send_password_reset_email, EMAIL_ENABLED
 from ..temps import PARIS
 from ._fr import jour_fr
 
@@ -528,7 +528,7 @@ async def register(request: Request, response: Response, data: RegisterRequest):
     verifie = False
     if EMAIL_ENABLED:
         jeton = await _create_verification_token(user["id"])
-        asyncio.create_task(_envoyer_verification(user["email"], user["username"], jeton))
+        asyncio.create_task(_envoyer_verification(user["email"], appel(user), jeton))
     else:
         await execute_write("UPDATE web_users SET email_verified = 1 WHERE id = ?", (user["id"],))
         verifie = True
@@ -571,10 +571,10 @@ async def _prevenir_les_admins(user: dict) -> None:
         logging.getLogger(__name__).warning("équipe non prévenue de l'inscription %s : %s", user.get("id"), e)
 
 
-async def _envoyer_verification(email: str, username: str, jeton: str) -> None:
+async def _envoyer_verification(email: str, nom: str, jeton: str) -> None:
     """En tâche de fond : l'inscription n'attend pas le fournisseur d'e-mail."""
     try:
-        await send_verification_email(email, username, jeton)
+        await send_verification_email(email, nom, jeton)
     except Exception as e:  # le compte existe ; le bandeau permet de renvoyer le lien
         logging.getLogger(__name__).error("E-mail de vérification non envoyé : %s", e)
 
@@ -716,7 +716,7 @@ async def resend_verification(request: Request, data: dict):
         return neutre
     user = users[0]
     token = await _create_verification_token(user["id"])
-    asyncio.create_task(_envoyer_verification(email, user["username"], token))
+    asyncio.create_task(_envoyer_verification(email, appel(user), token))
     return neutre
 
 
@@ -838,9 +838,9 @@ class ResetPasswordRequest(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
-async def _envoyer_lien(email: str, username: str, jeton: str) -> None:
+async def _envoyer_lien(email: str, nom: str, jeton: str) -> None:
     try:
-        await send_password_reset_email(email, username, jeton)
+        await send_password_reset_email(email, nom, jeton)
     except Exception as exc:  # jamais d'échec visible : la réponse est déjà partie
         _log.error("envoi du lien de réinitialisation impossible : %s", exc)
 
@@ -851,7 +851,7 @@ async def forgot_password(request: Request, data: ForgotPasswordRequest):
     """Envoie un lien de réinitialisation. Répond pareil dans tous les cas."""
     email = data.email.strip().lower()
     users = await execute_query(
-        "SELECT id, username, email, is_active, suspendu_le, suspendu_motif, suspendu_jusqu_au "
+        "SELECT id, username, first_name, email, is_active, suspendu_le, suspendu_motif, suspendu_jusqu_au "
         "FROM web_users WHERE email = ?", (email,)
     )
     # Compte inexistant ou suspendu : même réponse, aucun e-mail.
@@ -882,7 +882,7 @@ async def forgot_password(request: Request, data: ForgotPasswordRequest):
     )
 
     if EMAIL_ENABLED:
-        asyncio.create_task(_envoyer_lien(u["email"], u["username"], jeton))
+        asyncio.create_task(_envoyer_lien(u["email"], appel(u), jeton))
     else:
         # Rien ne peut partir : l'exploitant doit le savoir, l'utilisateur
         # reçoit la même réponse (la lui changer révélerait que le compte existe).

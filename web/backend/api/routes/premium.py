@@ -567,11 +567,11 @@ async def traiter_evenement(event) -> None:
             (maintenant.isoformat(), expire(fin), cid, sid, fin,
              maintenant.isoformat() if premiere else u.get("premium_souscrit_le"), u["id"]))
         try:
-            from ..email_service import send_confirmation_abonnement
+            from ..email_service import appel, send_confirmation_abonnement
             e = editeur()
             ligne = ", ".join(x for x in (e["identite"], e["adresse"], e["email"]) if x) or "CaptenTDB"
             fin_r = (maintenant + timedelta(days=RETRACTATION_JOURS)).strftime("%d/%m/%Y")
-            await send_confirmation_abonnement(u["email"], u.get("username") or "", _prix_texte(), fin_r, ligne)
+            await send_confirmation_abonnement(u["email"], appel(u), _prix_texte(), fin_r, ligne)
         except Exception as ex:
             import logging
             logging.getLogger(__name__).warning("confirmation d'abonnement non envoyée : %s", ex)
