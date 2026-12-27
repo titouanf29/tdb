@@ -19,7 +19,7 @@ const court = (t) => (t.length > 84 ? t.slice(0, 82).replace(/\s+\S*$/, '') + '�
 function presse(c) {
   if (c.vrai && presseAttendue()) return ['Un instant', '', ['Je lis les titres du jour, et je vous dis.', 'Voir la presse', 'presse', '', 'Je lis les titres du jour.']]; if (c.vrai && !duJour(c).length) return ['Pas reçue', '', ['Les journaux ne répondent pas. Je n’invente rien.', 'Réessayer', 'presse', '', 'Les journaux ne répondent pas.']];
   const l = pourMoi(c), n = l.length, ex = c.vrai ? '' : ' (exemple)'; if (!n) return ['Rien', 'calme', ['Aucun titre ne vous concerne aujourd’hui.', 'Voir les écartés', 'presse', 'On peut souffler', 'Rien pour vous.']];
-  const id = c.positions.map((p) => p.id).find((x) => pressee(l, x) <= -2); if (id) return ['Prudence', 'prudence', ['Une nouvelle pèse sur ce que vous avez.', 'Comprendre', 'presse', sujet(actif(id)), 'Une nouvelle pèse :']];
+  const p = c.positions.find((x) => (x.sens === 'SHORT' ? -1 : 1) * pressee(l, x.id) <= -2); if (p) return ['Prudence', 'prudence', [p.sens === 'SHORT' ? 'Une bonne nouvelle joue contre votre vente à découvert.' : 'Une nouvelle pèse sur ce que vous avez.', 'Comprendre', 'presse', sujet(actif(p.id)), p.sens === 'SHORT' ? 'Une bonne nouvelle, contre vous :' : 'Une nouvelle pèse :']];
   const un = court(meilleurs(c, 1)[0].t); return [`${n} à lire`, 'voir', [n > 1 ? `${LETTRES[n] || `${n} titres`} pour vous, dont celui-ci${ex} :` : `Un titre pour vous${ex} :`, 'Lire avec Nord', 'presse', un, c.vrai ? 'À lire :' : 'Titres d’exemple :', `${n} pour vous`]];
 }
 function strategie(c) {

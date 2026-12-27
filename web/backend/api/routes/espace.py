@@ -391,7 +391,8 @@ def _fini(v) -> bool:
         return False  # un entier de 400 chiffres : lisible en JSON, pas comme un nombre
 
 
-_est_simple = W.au_comptant  # la seule ligne que l'espace sait regrouper et vendre
+# Les deux lignes que l'espace sait regrouper et fermer : un achat, une vente à découvert, sans levier. Le reste garde sa page.
+_LIGNES = {"LONG": W.au_comptant, "SHORT": W.a_decouvert}
 
 
 def _nom(symbole: str) -> str:
@@ -399,14 +400,14 @@ def _nom(symbole: str) -> str:
     return SYMBOL_NAMES.get(symbole, symbole)
 
 
-async def _ouvertes(wid: str, uid: int, symbole: str | None = None, aussi=()) -> tuple[list[dict], list[dict], dict]:
+async def _ouvertes(wid: str, uid: int, symbole: str | None = None, aussi=(), sens: str = "LONG") -> tuple[list[dict], list[dict], dict]:
     """Les positions ouvertes avec leur cours, celles que cette lecture a fermées, et les cours lus.
 
     Lire exécute les stops et les objectifs atteints, comme /wallet/positions."""
     rows = await execute_query(f"SELECT * FROM positions WHERE user_id = ? AND {W.OUVERTES} ORDER BY created_at, id",
                                (wid,)) or []
     if symbole:
-        rows = [p for p in rows if p["symbol"] == symbole and _est_simple(p)]
+        rows = [p for p in rows if p["symbol"] == symbole and _LIGNES[sens](p)]
     cours = await _cours([p["symbol"] for p in rows] + list(aussi))
     await W._price_positions(rows, cours)
     fermees = await W._execute_levels(wid, rows, uid)
@@ -447,9 +448,13 @@ def _resultat_du_jour(p: dict, cours: dict, aujourdhui: date) -> float:
     return vaut - max(0.0, mise + W.resultat_brut(p, veille))
 
 
-def _ligne(ps: list[dict], simple: bool) -> dict:
-    """Une ligne de l'espace. `ps` : les achats regroupés, du plus ancien au plus récent."""
+def _ligne(ps: list[dict]) -> dict:
+    """Une ligne de l'espace. `ps` : les achats, ou les ventes à découvert, regroupés du plus ancien au plus récent.
+
+    `simple` : un achat sans levier. `decouvert` : une vente à découvert sans levier. Ni l'un ni l'autre : un ordre
+    avancé, qui se ferme sur sa page."""
     p = ps[-1]
+    simple = W.au_comptant(p)
     mise = sum(float(x.get("amount") or 0) for x in ps)
     entrees = [(float(x.get("amount") or 0), float(x.get("entry_price") or 0)) for x in ps]
     titres = sum(m / e for m, e in entrees if e > 0)
@@ -472,27 +477,33 @@ def _ligne(ps: list[dict], simple: bool) -> dict:
         "prix": p["current_price"] if cote else None,
         "jour": p.get("day_change_percent") if cote and _fini(p.get("day_change_percent")) else None,
         "stop": p.get("stop_loss"), "objectif": p.get("take_profit"),
-        "sens": (p.get("direction") or "LONG").upper(), "levier": int(p.get("leverage") or 1),
-        "produit": p.get("instrument") or "cfd", "simple": simple, "depuis": ps[0].get("created_at"),
+        "sens": W.sens_de(p), "levier": int(p.get("leverage") or 1),
+        "produit": p.get("instrument") or "cfd", "simple": simple, "decouvert": W.a_decouvert(p),
+        "depuis": ps[0].get("created_at"),
     }
     if p.get("contrat"):
         ligne["echeance"] = _contrats.mois_de(p["contrat"])  # la page ne compare pas `px` au prix d'un autre contrat
     if not simple:
-        # Le cours où cette ligne se ferme d'office : la barrière, ou la mise mangée.
-        ligne["liquidation"] = W.niveau_de_sortie_forcee(p)
+        # Le cours où cette ligne se ferme d'office : la barrière, ou la mise mangée. Le premier touché, s'il y en a plusieurs.
+        ligne["liquidation"] = min((v for x in ps if (v := W.niveau_de_sortie_forcee(x)) is not None), default=None)
     return ligne
 
 
 def _lignes(ouvertes: list[dict]) -> list[dict]:
-    groupes: dict[str, list[dict]] = {}
+    groupes: dict[tuple, list[dict]] = {}
     lignes = []
     for p in ouvertes:
-        if _est_simple(p):
-            groupes.setdefault(p["symbol"], []).append(p)
+        if W.sans_levier(p):
+            groupes.setdefault((p["symbol"], W.sens_de(p)), []).append(p)
         else:
-            lignes.append(_ligne([p], False))
-    lignes += [_ligne(ps, True) for ps in groupes.values()]
+            lignes.append(_ligne([p]))
+    lignes += [_ligne(ps) for ps in groupes.values()]
     return sorted(lignes, key=lambda x: str(x["depuis"]), reverse=True)
+
+
+def _sa_ligne(pf: dict, symbole: str, sens: str) -> dict | None:
+    cle = "simple" if sens == "LONG" else "decouvert"
+    return next((x for x in pf["lignes"] if x[cle] and x["symbol"] == symbole), None)
 
 
 def _raison(p: dict) -> str:
@@ -556,7 +567,7 @@ async def _portefeuille(user: dict) -> dict:
         "achats": int(compte[0]["n"]) if compte else 0,
         "realise": round(float(compte[0]["realise"] or 0), 2) if compte else 0,
         "lignes": _lignes(ouvertes),
-        "fermees": [{"id": p["id"], "symbol": p["symbol"], "nom": _nom(p["symbol"]), "raison": _raison(p),
+        "fermees": [{"id": p["id"], "symbol": p["symbol"], "nom": _nom(p["symbol"]), "raison": _raison(p), "sens": W.sens_de(p),
                      "gain": round(float(p.get("realized_pnl") or 0), 2), "mise": round(float(p.get("amount") or 0), 2),
                      "le": p.get("closed_at"),
                      # Fermée par cette lecture même : la page peut le dire tout de suite.
@@ -755,6 +766,11 @@ class Sorties(BaseModel):
     symbol: Any = None
     stop: Any = None
     objectif: Any = None
+    sens: Any = None  # « SHORT » : la vente à découvert ; rien : l'achat
+
+
+# Ce que l'on ouvre, puis ce qui le ferme : une clé d'ordre ne sert qu'à un seul de ces quatre gestes.
+_GESTES = {"LONG": ("acheter", "vendre"), "SHORT": ("decouvrir", "racheter")}
 
 
 def _symbole(v) -> str:
@@ -786,23 +802,35 @@ def _sans_cours(symbole: str) -> Refus:
                       "réessayez dans quelques minutes.", "prix")
 
 
-def _verifier_niveaux(cours: float, stop: float | None, objectif: float | None) -> None:
+def _verifier_niveaux(cours: float, stop: float | None, objectif: float | None, sens: str = "LONG", d_office: float | None = None) -> None:
+    """Le stop du côté de la perte, l'objectif du côté du gain. `d_office` : là où une vente à découvert a tout perdu."""
+    ici = W.fmt_price(cours)
+    if sens == "SHORT":
+        if stop is not None and stop <= cours:
+            raise Refus(400, f"À la vente à découvert, le stop se place au-dessus du cours du moment ({ici}).", "niveau")
+        if stop is not None and d_office and stop >= d_office:
+            raise Refus(400, f"Ce stop est trop loin : à {W.fmt_price(d_office)}, toute la mise serait déjà perdue.", "niveau")
+        if objectif is not None and objectif >= cours:
+            raise Refus(400, f"À la vente à découvert, l'objectif se place sous le cours du moment ({ici}).", "niveau")
+        return
     if stop is not None and stop >= cours:
-        raise Refus(400, f"Le stop doit être sous le cours du moment ({W.fmt_price(cours)}).", "niveau")
+        raise Refus(400, f"Le stop doit être sous le cours du moment ({ici}).", "niveau")
     if objectif is not None and objectif <= cours:
-        raise Refus(400, f"L'objectif doit être au-dessus du cours du moment ({W.fmt_price(cours)}).", "niveau")
+        raise Refus(400, f"L'objectif doit être au-dessus du cours du moment ({ici}).", "niveau")
 
 
-_SIMPLE = f"{W.OUVERTES} AND direction = 'LONG' AND COALESCE(leverage, 1) = 1 AND COALESCE(instrument, 'cfd') = 'cfd'"
+# `sens` vient toujours de _GESTES, jamais de la requête.
+_SA_LIGNE = {s: f"{W.OUVERTES} AND direction = '{s}' AND COALESCE(leverage, 1) = 1 AND COALESCE(instrument, 'cfd') = 'cfd'"
+             for s in _GESTES}
 
 
-async def _sorties_voulues(tx, wid: str, symbole: str, envoyes: set, stop, objectif, contrat=None) -> tuple:
+async def _sorties_voulues(tx, wid: str, symbole: str, envoyes: set, stop, objectif, contrat=None, sens: str = "LONG") -> tuple:
     """Une sortie non envoyée garde celle de la ligne : racheter ne doit pas retirer
     un stop sans le dire. Un null, lui, l'enlève.
 
     Relue ICI, portefeuille verrouillé : lue avant, elle effaçait le stop que l'on
     posait au même instant depuis un autre écran."""
-    r = await tx.lire(f"SELECT stop_loss, take_profit, contrat FROM positions WHERE user_id = ? AND symbol = ? AND {_SIMPLE} "
+    r = await tx.lire(f"SELECT stop_loss, take_profit, contrat FROM positions WHERE user_id = ? AND symbol = ? AND {_SA_LIGNE[sens]} "
                       "ORDER BY created_at DESC, id DESC LIMIT 1", (wid, symbole))
     if r and contrat and r[0]["contrat"] not in (None, contrat):
         # La ligne vient de passer au contrat suivant : ces niveaux ont été choisis sur l'ancien prix.
@@ -814,8 +842,8 @@ async def _sorties_voulues(tx, wid: str, symbole: str, envoyes: set, stop, objec
     return stop, objectif
 
 
-async def _poser_les_sorties(tx, wid: str, symbole: str, stop, objectif) -> int:
-    return await tx.ecrire(f"UPDATE positions SET stop_loss = ?, take_profit = ? WHERE user_id = ? AND symbol = ? AND {_SIMPLE}",
+async def _poser_les_sorties(tx, wid: str, symbole: str, stop, objectif, sens: str = "LONG") -> int:
+    return await tx.ecrire(f"UPDATE positions SET stop_loss = ?, take_profit = ? WHERE user_id = ? AND symbol = ? AND {_SA_LIGNE[sens]}",
                            (stop, objectif, wid, symbole))
 
 
@@ -851,16 +879,17 @@ async def _deja_passe(user: dict, cle: str, geste: str, symbole: str) -> dict | 
 async def _finir(user: dict, cle: str, geste: str, symbole: str, corps: dict) -> dict:
     """Ajoute le portefeuille à la réponse, et la garde. L'ordre est déjà passé :
     rien ici ne doit le faire passer pour un échec."""
+    ouvre = next((s for s, (ouvrir, _) in _GESTES.items() if ouvrir == geste), None)
     try:
         pf = await _portefeuille(user)
         corps = {**corps, "portefeuille": pf}
-        if geste == "acheter":
-            corps["ligne"] = next((x for x in pf["lignes"] if x["simple"] and x["symbol"] == symbole), None)
+        if ouvre:
+            corps["ligne"] = _sa_ligne(pf, symbole, ouvre)
         await execute_write("UPDATE espace_ordres SET reponse = ? WHERE user_id = ? AND cle = ?",
                             (json.dumps({"geste": geste, "symbol": symbole, "corps": corps}), user["id"], cle))
     except Exception as e:
         logger.warning("espace : ordre passé, portefeuille illisible (%s)", type(e).__name__)
-        corps = {"ligne": None, "portefeuille": None, **corps} if geste == "acheter" else {"portefeuille": None, **corps}
+        corps = {"ligne": None, "portefeuille": None, **corps} if ouvre else {"portefeuille": None, **corps}
     return corps
 
 
@@ -868,20 +897,33 @@ async def _finir(user: dict, cle: str, geste: str, symbole: str, corps: dict) ->
 @limiter.limit("30/minute")
 async def acheter(request: Request, data: Achat, current_user: dict = Depends(get_current_user)):
     """Un achat au comptant, en euros, au cours du moment."""
+    return await _ouvrir(current_user, data, "LONG")
+
+
+@router.post("/decouvert")
+@limiter.limit("30/minute")
+async def vendre_a_decouvert(request: Request, data: Achat, current_user: dict = Depends(get_current_user)):
+    """Une vente à découvert sans levier : elle gagne quand le prix baisse, et perd quand il monte.
+
+    La mise est retenue, et c'est tout ce que l'on peut perdre ici : quand le prix a doublé, la ligne se ferme d'office."""
+    return await _ouvrir(current_user, data, "SHORT")
+
+
+async def _ouvrir(user: dict, data: Achat, sens: str) -> dict:
     from .market import _fetch_quote_data
     await init()
-    user, uid, wid = current_user, current_user["id"], W.get_user_id(current_user)
+    uid, wid, geste = user["id"], W.get_user_id(user), _GESTES[sens][0]
     symbole, cle = _symbole(data.symbol), _cle(data.cle)
-    deja = await _deja_passe(user, cle, "acheter", symbole)
+    deja = await _deja_passe(user, cle, geste, symbole)
     if deja:
         return deja
     if not _fini(data.montant) or data.montant < MONTANT_MIN:
-        raise Refus(400, "Un achat commence à 10 €.", "montant")
+        raise Refus(400, f"{'Un achat' if sens == 'LONG' else 'Une vente à découvert'} commence à 10 €.", "montant")
     mise = round(float(data.montant), 2)
     stop, objectif = _niveau(data.stop, "Le stop"), _niveau(data.objectif, "L'objectif")
 
-    # Un stop déjà touché sur cette ligne passe avant l'achat.
-    await _ouvertes(wid, uid, symbole)
+    # Un stop déjà touché sur cette ligne passe avant l'ordre.
+    await _ouvertes(wid, uid, symbole, sens=sens)
     devis = await _fetch_quote_data(symbole)
     cours = devis.get("price") if devis else None
     if not _fini(cours) or cours <= 0:
@@ -890,7 +932,7 @@ async def acheter(request: Request, data: Achat, current_user: dict = Depends(ge
 
     _, courtier, tarif = await W._reglages_ordre(user)
     cout = frais_de(courtier, tarif, symbole)
-    frais, taxe, change = cout.par_ordre(mise), taxe_sur(symbole, mise), await W.taux_du_moment(symbole)
+    frais, taxe, change = cout.par_ordre(mise), taxe_sur(symbole, mise, sens), await W.taux_du_moment(symbole)
     maxi = (await get_user_limits(user))["max_positions"]
     if not await execute_query("SELECT user_id FROM wallet WHERE user_id = ?", (wid,)):
         await W.creer_portefeuille(wid)
@@ -899,30 +941,30 @@ async def acheter(request: Request, data: Achat, current_user: dict = Depends(ge
     try:
         async with W.transaction() as tx:
             await tx.verrouiller(wid)
-            await _reserver(tx, uid, cle, "acheter", symbole, corps)
-            stop, objectif = await _sorties_voulues(tx, wid, symbole, data.model_fields_set, stop, objectif, contrat)
-            _verifier_niveaux(cours, stop, objectif)
+            await _reserver(tx, uid, cle, geste, symbole, corps)
+            stop, objectif = await _sorties_voulues(tx, wid, symbole, data.model_fields_set, stop, objectif, contrat, sens)
+            _verifier_niveaux(cours, stop, objectif, sens, W.prix_de_liquidation(cours, sens, 1))
             await W.inscrire_position(tx, wid, {
-                "symbol": symbole, "direction": "LONG", "entry_price": cours, "quantity": quantite, "amount": mise,
+                "symbol": symbole, "direction": sens, "entry_price": cours, "quantity": quantite, "amount": mise,
                 "leverage": 1, "take_profit": objectif, "stop_loss": stop, "created_at": cree_le,
                 "instrument": "cfd", "frais": frais, "frais_taux": cout.taux, "taxe": taxe, "taux_change": change,
                 "contrat": contrat}, maxi)
             # Une seule sortie pour toute la ligne : la dernière choisie.
-            await _poser_les_sorties(tx, wid, symbole, stop, objectif)
+            await _poser_les_sorties(tx, wid, symbole, stop, objectif, sens)
     except _DejaPasse:
-        return await _deja_passe(user, cle, "acheter", symbole)
+        return await _deja_passe(user, cle, geste, symbole)
     except Refus as r:
         if r.code != "limite":
             raise
-        raise Refus(403, f"Vous avez déjà {maxi} achats en cours, c'est le maximum. "
+        raise Refus(403, f"Vous avez déjà {maxi} {'achats' if sens == 'LONG' else 'positions'} en cours, c'est le maximum. "
                          "Il faut fermer une ligne avant d'en ouvrir une autre.", "limite") from None
 
-    await W._journal_ouverture(wid, symbole, "LONG", cours, quantite, mise, 1, stop, objectif, cree_le, "cfd")
+    await W._journal_ouverture(wid, symbole, sens, cours, quantite, mise, 1, stop, objectif, cree_le, "cfd")
     from ..services import evenements
     await evenements.noter(uid, "position")
     from .missions import cocher
     await cocher(user, "position_open")
-    return await _finir(user, cle, "acheter", symbole, corps)
+    return await _finir(user, cle, geste, symbole, corps)
 
 
 @router.post("/vendre")
@@ -931,19 +973,30 @@ async def vendre(request: Request, data: Vente, current_user: dict = Depends(get
     """La ligne simple de l'actif, entière ou en partie, d'un bloc : tout ce qui est demandé est vendu, ou rien.
 
     Une part se prend sur chaque achat de la ligne, dans la même proportion : son prix d'achat moyen ne change pas."""
+    return await _fermer(current_user, data, "LONG")
+
+
+@router.post("/racheter")
+@limiter.limit("30/minute")
+async def racheter(request: Request, data: Vente, current_user: dict = Depends(get_current_user)):
+    """Ferme la vente à découvert de l'actif, entière ou en partie, comme `vendre` ferme un achat."""
+    return await _fermer(current_user, data, "SHORT")
+
+
+async def _fermer(user: dict, data: Vente, sens: str) -> dict:
     await init()
-    user, uid, wid = current_user, current_user["id"], W.get_user_id(current_user)
+    uid, wid, geste = user["id"], W.get_user_id(user), _GESTES[sens][1]
     symbole, part, cle = _symbole(data.symbol), W.part_lue(data.part), _cle(data.cle)
-    deja = await _deja_passe(user, cle, "vendre", symbole)
+    deja = await _deja_passe(user, cle, geste, symbole)
     if deja:
         return deja
-    absente = Refus(404, f"Vous n'avez rien à vendre sur {_nom(symbole)}.", "ligne")
+    absente = Refus(404, f"Vous n'avez {'rien à vendre' if sens == 'LONG' else 'pas de vente à découvert'} sur {_nom(symbole)}.", "ligne")
     # Un stop touché pendant que l'on appuyait sur « Vendre » : il ferme à son
     # niveau, et c'est bien une vente. On rend ce qu'il a rendu.
-    ouvertes, par_niveau, _ = await _ouvertes(wid, uid, symbole)
+    ouvertes, par_niveau, _ = await _ouvertes(wid, uid, symbole, sens=sens)
     if not ouvertes and not par_niveau:
         # Le même envoi, reparti après une coupure, a pu vendre à l'instant.
-        deja = await _deja_passe(user, cle, "vendre", symbole)
+        deja = await _deja_passe(user, cle, geste, symbole)
         if deja:
             return deja
         raise absente
@@ -968,11 +1021,11 @@ async def vendre(request: Request, data: Vente, current_user: dict = Depends(get
                     recu, gain = recu + v["credit"], gain + v["realise"]
                     frais, taxe = frais + v["frais"], taxe + v["rendue"]
             corps.update(recu=round(recu, 2), gain=round(gain, 2), frais=round(frais, 2), taxe_rendue=round(taxe, 2))
-            await _reserver(tx, uid, cle, "vendre", symbole, corps)
+            await _reserver(tx, uid, cle, geste, symbole, corps)
             if not vendues and not par_niveau:
                 raise absente  # vendue entre-temps, depuis un autre écran
     except _DejaPasse:
-        return await _deja_passe(user, cle, "vendre", symbole)
+        return await _deja_passe(user, cle, geste, symbole)
 
     style = await W._trading_style(uid)
     for v in vendues:
@@ -982,7 +1035,7 @@ async def vendre(request: Request, data: Vente, current_user: dict = Depends(get
                                    v["partielle"])
         except Exception as e:
             logger.warning("espace : journal de vente non écrit (%s)", type(e).__name__)
-    return await _finir(user, cle, "vendre", symbole, corps)
+    return await _finir(user, cle, geste, symbole, corps)
 
 
 @router.patch("/sorties")
@@ -992,8 +1045,11 @@ async def changer_sorties(request: Request, data: Sorties, current_user: dict = 
     remonter au-dessus du prix d'achat. Un champ absent ne change pas, null enlève."""
     user, uid, wid = current_user, current_user["id"], W.get_user_id(current_user)
     symbole = _symbole(data.symbol)
+    if data.sens not in (None, *_GESTES):
+        raise Refus(400, "Le sens de la ligne n'est pas reconnu.", "sens")
+    sens = data.sens or "LONG"
     stop, objectif = _niveau(data.stop, "Le stop"), _niveau(data.objectif, "L'objectif")
-    ouvertes, _, cours = await _ouvertes(wid, uid, symbole)
+    ouvertes, _, cours = await _ouvertes(wid, uid, symbole, sens=sens)
     absente = Refus(404, f"Vous n'avez pas de ligne sur {_nom(symbole)}.", "ligne")
     if not ouvertes:
         raise absente
@@ -1001,16 +1057,16 @@ async def changer_sorties(request: Request, data: Sorties, current_user: dict = 
     async with W.transaction() as tx:
         await tx.verrouiller(wid)
         stop, objectif = await _sorties_voulues(tx, wid, symbole, data.model_fields_set, stop, objectif,
-                                                _contrats.contrat_cote(symbole, c))
+                                                _contrats.contrat_cote(symbole, c), sens)
         if stop is not None or objectif is not None:
             if not c:
                 raise _sans_cours(symbole)
-            _verifier_niveaux(float(c["price"]), stop, objectif)
-        if not await _poser_les_sorties(tx, wid, symbole, stop, objectif):
+            _verifier_niveaux(float(c["price"]), stop, objectif, sens,
+                              min((v for p in ouvertes if (v := W.niveau_de_sortie_forcee(p)) is not None), default=None))
+        if not await _poser_les_sorties(tx, wid, symbole, stop, objectif, sens):
             raise absente
     pf = await _portefeuille(user)
-    return {"ok": True, "ligne": next((x for x in pf["lignes"] if x["simple"] and x["symbol"] == symbole), None),
-            "portefeuille": pf}
+    return {"ok": True, "ligne": _sa_ligne(pf, symbole, sens), "portefeuille": pf}
 
 
 @router.post("/recommencer")

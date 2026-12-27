@@ -551,14 +551,14 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .z-nom.stop{background:var(--baisse)}
 .t-sorties{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
 .t-sortie{container-type:inline-size;padding:11px 8px 8px;border-radius:20px;background:#FBE9EB;text-align:center}
-@container (max-width:158px){.t-sortie output{font-size:15px;letter-spacing:-.02em}}
+@container (max-width:158px){.t-sortie output{font-size:15px/*part .3*/;letter-spacing:-.02em}}
 .t-sortie.but{background:#E2F4EB}
 .t-sortie p{font-size:15px;line-height:1.2;color:#3C5154}
 .t-sortie>b{display:block;margin-top:3px;font:900 25px/1.1 var(--titre);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .t-sortie [role="group"]{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
 .t-sortie button{width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.8);font:700 22px/1 var(--texte);transition:background .2s}
 .t-sortie button:hover{background:#fff}
-.t-sortie output{font:800 17px/1 var(--titre);font-variant-numeric:tabular-nums;white-space:nowrap}
+.t-sortie output{font:800 17px/*part .3*//1 var(--titre);font-variant-numeric:tabular-nums;white-space:nowrap}
 .t-avis{min-height:23px;margin-top:10px;font-size:16px;line-height:1.38;color:var(--gris)}
 .t-avis.gros,.t-avis.inverse{color:#8E1A2C;font-weight:600}
 .t-boite .bouton{margin-top:8px}
@@ -939,7 +939,7 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
   .barre-ordre{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:50;display:grid;grid-template-columns:1.5fr 1fr;gap:10px;width:min(520px,100% - 20px);padding:9px;border-radius:999px;background:var(--craie);box-shadow:0 22px 50px -18px rgba(6,34,38,.5),0 2px 6px rgba(6,34,38,.12);transform:translate(-50%,190%);visibility:hidden;transition:transform .35s var(--doux),visibility 0s .35s}
   [data-ecran="actif"] .barre-ordre{transform:translate(-50%,0);visibility:visible;transition:transform .5s var(--ressort) .08s,visibility 0s}
   .barre-ordre .bouton{min-height:52px}
-  .tenue [data-vendre]{display:none} /* le bouton est déjà en bas */
+  .tenue.en-bas [data-vendre]{display:none} /* le bouton est déjà dans la barre */
   .fe-actif{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 }
 

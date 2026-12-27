@@ -327,12 +327,12 @@
 
 /* Nord dit une ligne ou trois : sa bulle grandit vers le haut, et rien d'autre ne bouge */
 @media (min-width:1000px){.x-dessus{height:172px;min-height:0}}
-@media (min-width:1000px) and (max-width:1330px),(min-width:1000px) and (max-height:800px){
+@media (min-width:1000px) and (max-width:1330px),(min-width:1000px) and (max-height:860px){
   .x-dessus{gap:4px}.x-dessus .place-nord{width:clamp(92px,9vw,122px);height:76px}
   .x-bulle{max-width:none;margin-bottom:12px;padding:11px 12px 12px 15px}.x-bulle .mot-nord{font-size:16px;line-height:1.32}
   .x-choix{flex-wrap:nowrap;gap:6px;margin-top:9px}.x-choix button{padding:0 9px;font-size:15px}.x-choix .long{display:none}.x-choix .court{display:inline}
 }
-@media (min-width:1000px) and (max-height:800px){
+@media (min-width:1000px) and (max-height:860px){
   .x-dessus{height:clamp(128px,100svh - 616px,172px)}
   .e-actif{padding-top:80px;padding-bottom:calc(var(--bord) + 12px)}.ticket-carte{padding:13px 20px 15px}.t-zones{height:clamp(72px,11.5svh,104px)}
 }

@@ -186,10 +186,23 @@ def frais_entree(pos: dict) -> float:
     return float((pos.get("frais_ordre") if v is None else v) or 0)
 
 
+def sens_de(pos: dict) -> str:
+    return (pos.get("direction") or "LONG").upper()
+
+
+def sans_levier(pos: dict) -> bool:
+    """Ni levier ni turbo, à l'achat ou à la vente à découvert : l'espace en regroupe plusieurs sur une seule ligne."""
+    return int(pos.get("leverage") or 1) == 1 and not _turbo_(pos)
+
+
 def au_comptant(pos: dict) -> bool:
-    """Un achat sans levier ni turbo : l'espace en regroupe plusieurs sur une seule ligne."""
-    return ((pos.get("direction") or "LONG").upper() == "LONG" and int(pos.get("leverage") or 1) == 1
-            and not _turbo_(pos))
+    """Un achat sans levier ni turbo."""
+    return sens_de(pos) == "LONG" and sans_levier(pos)
+
+
+def a_decouvert(pos: dict) -> bool:
+    """Une vente à découvert sans levier ni turbo."""
+    return sens_de(pos) == "SHORT" and sans_levier(pos)
 
 
 def suit_le_montant(pos: dict) -> bool:
@@ -203,12 +216,13 @@ def suit_le_montant(pos: dict) -> bool:
 
 
 def deja_paye(pos: dict, payes: set) -> bool:
-    """Le montant fixe d'un courtier se paie une fois par ordre : une ligne au comptant achetée en trois fois se vend
+    """Le montant fixe d'un courtier se paie une fois par ordre : une ligne sans levier ouverte en trois fois se ferme
     quand même en un seul. `payes` retient les lignes déjà servies."""
-    if not au_comptant(pos) or suit_le_montant(pos):
+    if not sans_levier(pos) or suit_le_montant(pos):
         return False
-    vu = pos["symbol"] in payes
-    payes.add(pos["symbol"])
+    ligne = (pos["symbol"], sens_de(pos))
+    vu = ligne in payes
+    payes.add(ligne)
     return vu
 
 
@@ -579,6 +593,10 @@ async def _execute_levels(user_id, positions: list, numeric_id=None) -> list:
                     (f"Le cours a touché la barrière à {fmt_price(level)}, et le turbo ne vaut plus rien : "
                      f"{fmt_eur(realized)}. C'est le risque propre aux turbos."
                      if hit == "liquidation" and pos.get("instrument") == "turbo" else
+                     f"Le prix a doublé depuis votre vente à découvert, et toute la mise y est passée : "
+                     f"{fmt_eur(realized)}, à {fmt_price(level)}. La position a été fermée d'office. "
+                     "Dans la vraie vie, la perte peut dépasser la mise."
+                     if hit == "liquidation" and sans_levier(pos) else
                      f"Le levier ×{pos.get('leverage')} a consommé toute la marge à "
                      f"{fmt_price(level)} : {fmt_eur(realized)}. La position a été fermée "
                      "d'office : c'est ce qu'un courtier appelle un appel de marge."
@@ -664,16 +682,21 @@ def prix_de_liquidation(entry: float, direction: str, leverage: float) -> float 
     entrée, donc un mouvement de entrée ÷ levier contre soi rend exactement
     la marge. À levier 1, un achat ne se liquide qu'à zéro — ce qui est la
     réalité d'un achat comptant, et c'est pourquoi la fonction rend None.
+
+    Une VENTE à levier 1, elle, a tout perdu quand le prix a doublé. Elle
+    restait ouverte, à zéro, et reprenait de la valeur si le prix revenait :
+    aucun courtier ne laisse faire cela.
     """
     try:
         lev = float(leverage or 1)
         entry = float(entry)
     except (TypeError, ValueError):
         return None
-    if lev <= 1 or entry <= 0:
+    long = (direction or "LONG").upper() == "LONG"
+    if entry <= 0 or lev < 1 or (long and lev <= 1):
         return None
     ecart = entry / lev
-    return entry - ecart if (direction or "LONG").upper() == "LONG" else entry + ecart
+    return entry - ecart if long else entry + ecart
 
 
 def _px(value: float) -> float:

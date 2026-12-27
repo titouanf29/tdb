@@ -68,7 +68,7 @@ export const PRECIS = [
   [/^(l')?exposition$/, 'Exposition', 'Mise multipliée par le levier. Dans un essai de stratégie : la part du temps passée en position.', 18],
   [/^(le )?mieux que le hasard$|^(le )?hasard$/, 'Mieux que le hasard', 'Part des 300 tirages battus : autant d’achats, mêmes sorties, dates au hasard. Sous 90, l’avantage peut tenir à la chance.', 26],
   [/^(un |le )?turbos?$/, 'Turbo', 'Valeur : (cours − financement) ÷ parité. La barrière touchée, il est désactivé, sans retour possible.', 36],
-  [/^(la )?liquidation$|^(le )?(prix|cours) de liquidation$/, 'Liquidation', 'Cours où la perte atteint la mise : 100 ÷ levier, en % du prix d’entrée. À ×5, un mouvement contraire de 20 %.', 18],
+  [/^(la )?liquidation$|^(le )?(prix|cours) de liquidation$|^ferm(e|ee|eture) d.?office$/, 'Liquidation', 'Cours où la perte atteint la mise : 100 ÷ levier, en % du prix d’entrée. À ×5, un mouvement contraire de 20 % ; à découvert sans levier, un prix doublé.', 18],
   [/^(la )?(perf|performance)( (ytd|depuis janv(ier)?))?$|^(ytd|year to date|depuis janv(ier)?)$/, 'Performance', 'Variation du prix entre deux clôtures, sans les dividendes. « Depuis janv. » part de la dernière clôture de l’année d’avant : c’est le YTD des plateformes.', 1],
   [/^(la )?parite$/, 'Parité', 'Nombre de turbos pour une unité de l’actif. Elle divise le prix du titre, pas le risque.', 36],
 ];

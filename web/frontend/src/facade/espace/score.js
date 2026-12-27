@@ -38,6 +38,9 @@ export function carteScore(d, { monde, repere, simple, exemple }) {
 /** Le score à côté d'un ticket, vu depuis le sens que l'on prépare. */
 export const scoreTicket = (s, sens = 'hausse') => `<div class="sc-ticket">${roue(s, 'sc-m')}<p><b>${s.mot}</b><span>${direSens(s, sens)}</span><small>${AVERTIR_COURT} <button type="button" class="lien-simple" data-sc-voir>Pourquoi ce score</button></small></p></div>`;
 
+/** Le même, sur une ligne, sous le bouton d'un ordre : le chiffre, et ce qu'il dit du côté choisi. */
+export const scoreEnLigne = (s, sens = 'hausse') => `<p class="sc-fil">${mini(s)}<span><b>${direSens(s, sens)}</b> <small>Le score de Nord, pas un conseil.</small></span></p>`;
+
 /** Les roues qui arrivent se remplissent, une seule fois, quand on les voit. L'état final est déjà dans la page : sans animation, rien ne manque. */
 export function remplir(racine) {
   const L = $$('.sc-roue:not([data-vu])', racine); for (const r of L) r.dataset.vu = 1; if (!L.length || calme.matches) return;

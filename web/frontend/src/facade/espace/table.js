@@ -1,6 +1,6 @@
 // Un tableau de chiffres, pour qui trade déjà. Les colonnes se trient, au doigt ou au clavier ; toucher une ligne ouvre l'actif, ou déplie la suite juste dessous.
 // Au téléphone, les colonnes marquées « tel » restent en place, et des pastilles choisissent celle qui les accompagne : rien ne défile de côté.
-import { $, $$, esc, poser, typo, calme } from './commun.js';
+import { $, $$, esc, poser, calme } from './commun.js';
 import { icone } from '../cases.js';
 
 /* Une colonne : { id, nom, dit : le nom en entier, v(x) : ce qui trie (un nombre, un mot, ou null) ; sans v, elle ne se trie pas, html(x), tel : toujours là au téléphone, sens : le premier tri, 1 croissant ou -1 décroissant }
@@ -45,6 +45,6 @@ export function monterTable(r, o) {
   noter(); if (o.plus && e.ouvert !== null) deplier(e.ouvert); const ch = $('[data-tb-la][aria-pressed="true"]', z() || r); if (ch) ch.parentNode.scrollLeft = ch.offsetLeft - ch.parentNode.offsetLeft - 40; // la colonne choisie se voit, même en bout de rangée
   return {
     refaire, fermer() { clore(); vu?.disconnect(); fil.abort(); },
-    relire(cles) { const t = z(); if (!t) return; for (const x of o.lignes) { const k = o.cle(x); if (!cles.has(k)) continue; const l = $(`tr[data-ligne="${CSS.escape(k)}"]`, t); if (l) o.colonnes.forEach((c, i) => { const h = i && typo(c.html(x)), td = l.children[i]; if (i && td._dit !== h) { td._dit = h; td.innerHTML = h; if (c.vif) { const v = c.vif(x); if (!calme.matches && !rien(v) && !rien(td._v) && v !== td._v) td.animate([{ backgroundColor: v > td._v ? 'rgba(11,107,71,.2)' : 'rgba(180,35,58,.2)' }, { backgroundColor: 'transparent' }], { duration: 1100, easing: 'ease-out' }); td._v = v; } } }); if (k === e.ouvert) suite?.relire?.(); } },
+    relire(cles) { const t = z(); if (!t) return; for (const x of o.lignes) { const k = o.cle(x); if (!cles.has(k)) continue; const l = $(`tr[data-ligne="${CSS.escape(k)}"]`, t); if (l) o.colonnes.forEach((c, i) => { const h = i && c.html(x), td = l.children[i]; if (i && td._dit !== h) { td._dit = h; poser(td, h); if (c.vif) { const v = c.vif(x); if (!calme.matches && !rien(v) && !rien(td._v) && v !== td._v) td.animate([{ backgroundColor: v > td._v ? 'rgba(11,107,71,.2)' : 'rgba(180,35,58,.2)' }, { backgroundColor: 'transparent' }], { duration: 1100, easing: 'ease-out' }); td._v = v; } } }); if (k === e.ouvert) suite?.relire?.(); } },
   };
 }

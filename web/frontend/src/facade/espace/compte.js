@@ -16,6 +16,8 @@ const cent = (v) => Math.round(v * 100) / 100; // au centime : ce que l'on lit e
 // Un contrat à terme : tant que la ligne n’est pas passée au contrat du prix affiché, elle garde le dernier prix du sien (vu).
 const sien = (p) => { const a = actif(p.id); return p.echeance && a.echeance && a.echeance !== p.echeance ? p.vu ?? null : a.prix; };
 export const valeur = (p, x = sien(p)) => { return x === null || !(p.px > 0) ? p.mise : p.simple === false ? cent(Math.max(0, p.mise * (1 + (p.sens === 'SHORT' ? -1 : 1) * (p.levier || 1) * (x / p.px - 1)))) : cent(p.mise * x / p.px); };
+/** Ce qu'une ligne pèse sur le marché, signé : un achat pèse ce qu'il vaut ; une vente à découvert, ce qu'il faudrait racheter, en négatif. */
+export const poids = (p, x = sien(p)) => (p.simple !== false ? valeur(p, x) : x === null || !(p.px > 0) ? 0 : (p.sens === 'SHORT' ? -1 : 1) * p.mise * (p.levier || 1) * x / p.px);
 // ce que l'achat a coûté en plus de la mise compte dès le départ, comme sur le serveur
 export const gain = (p) => cent(valeur(p) - p.mise - (p.frais || 0));
 // ce que donnera la ligne vendue à ce prix, l'ordre de vente payé : c'est ce que vaut un stop, ou un objectif
@@ -33,6 +35,7 @@ export const desFrais = (frais, taxe = 0) => `${euros(frais + taxe, 2)} de frais
 export const teint = (v) => (Math.abs(v) < .005 ? 'nul' : v > 0 ? 'plus' : 'moins'), flecheDe = (v) => ({ plus: 'monte', moins: 'baisse', nul: 'egal' })[teint(v)];
 /** Le nombre de titres, d'onces ou de bitcoins. Chez soi, le serveur le tient depuis l'achat ; pour un ordre que l'on prépare, il se compte au prix et au taux du moment. */
 export function quantite(p) {
+  if (p.decouvert) { const u = enEuros(actif(p.id)); return `${quantite({ id: p.id, mise: p.mise, px: p.px, quantite: p.quantite ?? (u ? -poids(p) / u : 0) }).replace(' engagés', '')} à découvert`; }
   const a = actif(p.id), u = enEuros(a), q = p.quantite !== undefined ? p.quantite || 0 : u ? valeur(p) / u : 0;
   if (p.simple === false) return `${p.sens === 'SHORT' ? 'Vente à découvert' : 'Achat'}${p.levier > 1 ? `, levier ${p.levier}` : ''}`;
   if (a.monde === 'devises' || !q) return `${euros(p.mise, 0)} engagés`;
@@ -67,7 +70,11 @@ export function regler(c, o) { const suit = parDefaut(c), avant = c.niveau; Obje
 // une leçon quittée au milieu : où l'on en était
 export const enCours = (c, n) => c.encours?.n === n && c.encours.k > 0;
 export const total = (c) => c.especes + c.positions.reduce((s, p) => s + valeur(p), 0);
-export const position = (c, id) => c.positions.find((p) => p.id === id && p.simple !== false);
+export const position = (c, id) => c.positions.find((p) => p.id === id && p.simple !== false), decouverte = (c, id) => c.positions.find((p) => p.id === id && p.decouvert);
+/** La ligne d'un actif, dans un sens : l'achat, ou la vente à découvert (SHORT). */
+export const laLigne = (c, id, sens = 'LONG') => (sens === 'SHORT' ? decouverte : position)(c, id);
+/** Celles que l'on referme d'ici. Avec un levier, ou un turbo, un ordre a sa page. */
+export const dIci = (p) => p.simple !== false || !!p.decouvert, sensDe = (p) => (p.sens === 'SHORT' ? 'SHORT' : 'LONG');
 export const estLue = (c, n) => c.lues.includes(n);
 // la route d'un monde, selon le niveau
 export function route(c, m = monde(c.ici)) { const r = c.niveau === 2 ? [19, ...m.parcours.slice(-3), 24, 26, 37, 11, 28] : c.niveau === 1 && c.neuf ? [...m.parcours.slice(1), 24, 26] : m.parcours; return r.filter((n, i, t) => t.indexOf(n) === i).slice(0, 7).map((n) => LECONS[n]); }
@@ -75,13 +82,14 @@ export const prochaine = (c, m) => { const r = route(c, m); return r.find((l) =>
 // où l'on en est : la route, le rang de l'étape en cours (0 pour la première), et celle d'après
 export const etape = (c) => { const r = route(c), i = r.findIndex((l) => !estLue(c, l.n)); return { r, i: i < 0 ? r.length : i, fini: i < 0, ici: r[i], apres: i < 0 ? null : r.slice(i + 1).find((l) => !estLue(c, l.n)) }; };
 
-export function acheter(c, id, mise, stop, but) {
-  const a = actif(id), p = position(c, id); if (mise > c.especes + .005 || mise <= 0) return false; c.especes = +(c.especes - mise).toFixed(2);
-  if (p) { const v = valeur(p) + mise; p.px = v ? (p.mise + mise) * a.prix / v : a.prix; p.mise += mise; Object.assign(p, { stop, but }); } else c.positions.unshift({ id, mise, px: a.prix, stop, but });
+export function acheter(c, id, mise, stop, but, sens = 'LONG') {
+  const a = actif(id), p = laLigne(c, id, sens), court = sens === 'SHORT'; if (mise > c.especes + .005 || mise <= 0) return false; c.especes = +(c.especes - mise).toFixed(2);
+  if (p && court) { p.px = (p.mise + mise) / (p.mise / p.px + mise / a.prix); p.mise += mise; Object.assign(p, { stop, but, liquidation: 2 * p.px }); }
+  else if (p) { const v = valeur(p) + mise; p.px = v ? (p.mise + mise) * a.prix / v : a.prix; p.mise += mise; Object.assign(p, { stop, but }); } else c.positions.unshift({ id, mise, px: a.prix, stop, but, ...(court ? { simple: false, decouvert: true, sens, levier: 1, liquidation: 2 * a.prix } : {}) }); // à découvert, tout est perdu quand le prix a doublé
   if (!c.achats && !c.blocs.includes('actifs')) c.blocs.unshift('actifs'); c.achats = (c.achats || 0) + 1; // au premier achat, ce que l'on possède prend sa place sur l'accueil
   if (!c.suivis.includes(id)) c.suivis.unshift(id); return true;
 }
-export function vendre(c, id, part = 1) { const p = position(c, id); if (!p) return 0; const { recu, gain: g } = vente(p, part); c.especes = +(c.especes + recu).toFixed(2); if (part < 1) p.mise = cent(p.mise - cent(p.mise * part)); else c.positions = c.positions.filter((x) => x !== p); return g; }
+export function vendre(c, id, part = 1, sens = 'LONG') { const p = laLigne(c, id, sens); if (!p) return 0; const { recu, gain: g } = vente(p, part); c.especes = +(c.especes + recu).toFixed(2); if (part < 1) p.mise = cent(p.mise - cent(p.mise * part)); else c.positions = c.positions.filter((x) => x !== p); return g; }
 
 // L'histoire du portefeuille : une suite d'exemple, toujours la même, qui finit sur le total d'aujourd'hui.
 const DEPARTS = { s: 10281.38, m: 10121.73, t: 10000 }, POINTS = { j: 49, s: 57, m: 61, t: 97 }, RELIEF = { j: 8, s: 38, m: 74, t: 118 };

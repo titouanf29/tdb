@@ -5,7 +5,7 @@ import { jeton, prixDe, prixVoulu, teintes, varDe } from '../mondes.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { lireBougies, redemander } from '../donnees/cours.js';
 import { bougeDe, jourIci, lireBouge, prixIci, seanceDe } from '../donnees/tableau.js';
-import { euros, signe, pct, nb, total, valeur, gain, vendue, quantite, teint, actif, monde, MONDES } from './compte.js';
+import { euros, signe, pct, nb, total, valeur, gain, vendue, quantite, teint, actif, monde, MONDES, sensDe, dIci } from './compte.js';
 import { suite, ind, manque, recue, rejouer, origine, VRAI_ICI } from './moteur.js';
 import { active, coursDe, enBref, veiller } from './strategie.js';
 import { chandelles, quandEst } from './bougies.js';
@@ -14,6 +14,7 @@ import { boutonTouches, ouvrirTouches } from './touches.js';
 import { traits, poserAlerte } from './marches.js';
 import { vendreActif } from './vendre.js';
 import { changerSorties } from './sorties.js';
+import { refermer } from './decouvert.js';
 import { duJourMeme, nomDuJour } from './heures.js';
 import { pageDuSite } from '../adresses.js';
 import { filCourt } from './fil.js';
@@ -35,7 +36,7 @@ export function mesures(id) {
 const RIEN = '<span class="tb-rien" aria-label="pas de chiffre">·</span>', M = (x, k) => mesures(x.a.id)?.[k] ?? null, chiffre = (v, f) => (v === null || v === undefined ? RIEN : f(v));
 export const enCouleur = (v, d = 1) => chiffre(v, (x) => `<span class="${teint(x)}">${pct(x, d)}</span>`);
 const colonne = (id, nom, dit, f) => ({ id, nom, dit, v: (x) => M(x, id), html: (x) => (manque(x.a.id, 'a') ? '<span class="tb-rien">…</span>' : f(M(x, id))) });
-export const NOM = { id: 'nom', nom: 'Actif', sens: 1, v: (x) => x.a.n, html: (x) => `${jeton(x.a)}<span><b>${esc(x.a.n)}</b><small>${esc(symboleDe(x.a.id))}</small></span>` };
+export const NOM = { id: 'nom', nom: 'Actif', sens: 1, v: (x) => x.a.n, html: (x) => `${jeton(x.a)}<span><b>${esc(x.a.n)}</b><small>${x.p?.decouvert ? 'À découvert' : esc(symboleDe(x.a.id))}</small></span>` };
 export const DERNIER = { id: 'der', nom: 'Dernier', tel: true, vif: (x) => x.a.prix, html: (x) => prixDe(x.a) }, JOUR = { id: 'jour', nom: 'Jour', dit: 'Variation de la séance', v: (x) => x.a.v, html: (x) => enCouleur(x.a.v, 2) };
 // le même que dans « Tous les actifs » (tous.js importe ce fichier-ci)
 const SCORE = { id: 'score', nom: 'Score', dit: 'Score de Nord : de quel côté penchent douze signes', tel: true, v: (x) => scoreIci(x.a.id)?.n ?? null, html: (x) => mini(scoreIci(x.a.id)) };
@@ -50,18 +51,18 @@ export const MESURES = [
 /* ---------- la suite d'une ligne : le graphique, les niveaux, les gestes ---------- */
 const niveau = (t, v, a) => `<div><dt>${t}</dt><dd>${prixDe(a, v)}<small>${a.prix ? pct((v / a.prix - 1) * 100, 1) : ''}</small></dd></div>`;
 export function deplier(d, a, ctx, p) {
-  const c = ctx.c, gestes = `<div class="pk-gestes">${p ? `<button type="button" class="bouton petit" data-vendre="${a.id}">Vendre</button><button type="button" class="bouton encre petit" data-sorties="${a.id}">Stop, objectif</button>` : `<button type="button" class="bouton petit" data-vers="actif/${a.id}/ordre">Acheter</button><button type="button" class="bouton encre petit" data-alerter="${a.id}">Alerte</button>`}<button type="button" class="lien-simple" data-vers="actif/${a.id}">Ouvrir la fiche</button></div>`;
+  const c = ctx.c, gestes = `<div class="pk-gestes">${p && !dIci(p) ? `<a class="bouton petit" href="${pageDuSite('/trading?from=espace')}">Gérer cet ordre</a>` : p ? `<button type="button" class="bouton petit" data-vendre="${a.id}" data-sens="${sensDe(p)}">${refermer(sensDe(p))}</button><button type="button" class="bouton encre petit" data-sorties="${a.id}" data-sens="${sensDe(p)}">Stop, objectif</button>` : `<button type="button" class="bouton petit" data-vers="actif/${a.id}/ordre">Acheter</button><button type="button" class="bouton encre petit" data-alerter="${a.id}">Alerte</button>`}<button type="button" class="lien-simple" data-vers="actif/${a.id}">Ouvrir la fiche</button></div>`;
   if (!mesures(a.id)) { poser(d, `<div class="pk"><p class="pk-rien">${manque(a.id, 'a') ? 'Un instant…' : 'Pas de cours sur un an pour cet actif.'}</p>${gestes}</div>`); return null; }
   const niveaux = (m) => `${p && p.stop ? niveau('Stop', p.stop, a) : ''}${p && p.but ? niveau('Objectif', p.but, a) : ''}${niveau('Plus haut, 1 an', m.haut, a)}${niveau('Plus bas, 1 an', m.bas, a)}${p ? '' : `<div><dt>Depuis un an</dt><dd>${m.an === null ? RIEN : pct(m.an, 1)}</dd></div>`}`;
   poser(d, `<div class="pk" style="${teintes(monde(a.monde))}"><div class="pk-g"><p class="pk-lu"></p><div class="pk-k"></div></div><div class="pk-d"><dl>${niveaux(mesures(a.id))}</dl>${gestes}</div></div>`);
   const lu = $('.pk-lu', d), fmt = (v) => prixDe(a, v), L = d.offsetWidth > 720 ? 130 : 62; let ici = -1;
   const dire = (i) => { ici = i; const S = mesures(a.id).S, k = i < 0 ? S.n - 1 : i; lu.innerHTML = typo(`<b>${quandEst(S, k, 'j')}</b> <span>O ${fmt(S.o[k])}</span> <span>H ${fmt(S.h[k])}</span> <span>B ${fmt(S.l[k])}</span> <span>C ${fmt(S.c[k])}</span>`); };
   const options = () => { const S = mesures(a.id).S; return { S, b: 'j', de: Math.max(0, S.n - L), a: S.n, volume: true, moyenneVolume: ind.volume(a.id, 'j'), courbes: [{ vals: ind.moyenne(a.id, 200, 'j'), classe: 'un', nom: '200 jours' }, { vals: ind.moyenne(a.id, 50, 'j'), classe: 'deux', nom: '50 jours' }],
-    lignes: [...(p ? [{ v: p.px, classe: 'k-revient', nom: 'Prix de revient' }, ...(p.stop ? [{ v: p.stop, classe: 'k-stop', nom: 'Stop', doux: true }] : []), ...(p.but ? [{ v: p.but, classe: 'k-but', nom: 'Objectif', doux: true }] : [])] : []), ...traits(c, a)] }; };
+    lignes: [...(p ? [{ v: p.px, classe: 'k-revient', nom: p.decouvert ? 'Vendu à découvert' : 'Prix de revient' }, ...(p.stop ? [{ v: p.stop, classe: 'k-stop', nom: 'Stop', doux: true }] : []), ...(p.but ? [{ v: p.but, classe: 'k-but', nom: 'Objectif', doux: true }] : [])] : []), ...traits(c, a)] }; };
   const g = chandelles($('.pk-k', d), { ...options(), axes: true, air: 2, dec: a.dec, nomsLibres: true, fmt, nom: `Prix, ${a.n}, en journées`, survol: dire }); dire(-1);
   return { fermer: () => g.fermer(), relire: () => { g.changer(options(), 0); if (ici < 0) dire(-1); $('dl', d).innerHTML = typo(niveaux(mesures(a.id))); } };
 }
-const gestesDe = (r, ctx) => r.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.vendre) { e.stopPropagation(); vendreActif(ctx, b.dataset.vendre); } else if (b.dataset.sorties) changerSorties(ctx, b.dataset.sorties); else if (b.dataset.alerter) poserAlerte(ctx, b.dataset.alerter, () => ctx.rafraichir()); });
+const gestesDe = (r, ctx) => r.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.vendre) { e.stopPropagation(); vendreActif(ctx, b.dataset.vendre, null, b.dataset.sens); } else if (b.dataset.sorties) changerSorties(ctx, b.dataset.sorties, b.dataset.sens); else if (b.dataset.alerter) poserAlerte(ctx, b.dataset.alerter, () => ctx.rafraichir()); });
 // un bloc fait d'un tableau : il se relit quand les prix bougent, et demande ce qui lui manque
 function vivre(r, ctx, opts, ids) {
   let o = null, T = null; const monter = () => { T?.fermer(); o = opts(ctx.c, ctx); T = o.lignes.length ? monterTable(r, o) : null; }; monter(); gestesDe(r, ctx);
@@ -78,8 +79,8 @@ const optsVeille = (c, ctx) => { const l = suivis(c); return { id: 'veille', nom
 const auStop = (p) => (p.stop ? vendue(p, p.stop) : null), sansPrix = (x) => x.a.prix === null, loin = (x, v) => (x.a.prix ? `<small>${pct((v / x.a.prix - 1) * 100, 1)}</small>` : '');
 const COLS_POSITIONS = [
   NOM, { id: 'valeur', nom: 'Valeur', tel: true, v: (x) => valeur(x.p), html: (x) => euros(valeur(x.p)) },
-  { id: 'gain', nom: 'Gain', dit: 'Gain ou perte, frais d’achat compris', v: (x) => (sansPrix(x) ? null : gain(x.p)), html: (x) => (sansPrix(x) ? RIEN : `<span class="${teint(gain(x.p))}">${signe(gain(x.p))}</span><small>${pct(gain(x.p) / x.p.mise * 100, 1)}</small>`) }, { ...JOUR },
-  { id: 'qte', nom: 'Quantité', html: (x) => quantite(x.p).replace(' engagés', '') }, { id: 'px', nom: 'Revient', dit: 'Prix de revient', html: (x) => prixDe(x.a, x.p.px) }, { ...DERNIER, tel: false },
+  { id: 'gain', nom: 'Gain', dit: 'Gain ou perte, frais d’entrée compris', v: (x) => (sansPrix(x) ? null : gain(x.p)), html: (x) => (sansPrix(x) ? RIEN : `<span class="${teint(gain(x.p))}">${signe(gain(x.p))}</span><small>${pct(gain(x.p) / x.p.mise * 100, 1)}</small>`) }, { ...JOUR },
+  { id: 'qte', nom: 'Quantité', html: (x) => (x.p.decouvert ? '−' : '') + quantite(x.p).replace(/ engagés| à découvert/, '') }, { id: 'px', nom: 'Entrée', dit: 'Prix de revient d’un achat, prix de vente d’une position à découvert', html: (x) => prixDe(x.a, x.p.px) }, { ...DERNIER, tel: false },
   { id: 'stop', nom: 'Stop', dit: 'Distance du stop au dernier prix', v: (x) => (x.p.stop && x.a.prix ? Math.abs(x.p.stop / x.a.prix - 1) : null), html: (x) => (x.p.stop ? prixDe(x.a, x.p.stop) + loin(x, x.p.stop) : '<span class="tb-fort">sans</span>') },
   { id: 'but', nom: 'Objectif', dit: 'Distance de l’objectif au dernier prix', v: (x) => (x.p.but && x.a.prix ? Math.abs(x.p.but / x.a.prix - 1) : null), html: (x) => (x.p.but ? prixDe(x.a, x.p.but) + loin(x, x.p.but) : RIEN) },
   { id: 'risque', nom: 'Au stop', dit: 'Résultat si le stop est touché, tous frais compris', v: (x) => auStop(x.p), html: (x) => { const v = auStop(x.p); return v === null ? RIEN : signe(v); } },

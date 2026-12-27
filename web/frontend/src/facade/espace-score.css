@@ -48,7 +48,7 @@
 .sc-puce:hover{background:rgba(6,34,38,.44)}
 .sc-puce[data-sens="hausse"]{--plein:#7FE0AE}.sc-puce[data-sens="baisse"]{--plein:#FF9DAA}.sc-puce[data-sens="plat"]{--plein:#CFD9D6}
 .sc-rond{flex:none;position:relative;display:grid;place-items:center;width:44px;height:44px}
-.sc-rond b{grid-area:1/1;font:800 16px/1 var(--titre);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.sc-rond b{grid-area:1/1;font:800 16px/*part .2*//1 var(--titre);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .sc-rond circle{stroke-width:9}
 .sc-dit small{display:block;font-weight:500;font-size:15px;line-height:1.15;color:var(--brume)}
 .sc-dit span{display:block;font-weight:700;font-size:16px;line-height:1.2;white-space:nowrap}
@@ -56,7 +56,7 @@
 /* ---------- le petit anneau des listes ---------- */
 .sc-mini{--plein:#728588;position:relative;display:inline-block;vertical-align:middle;padding-right:9px;color:var(--encre)}
 .sc-mini .sc-rond{width:42px;height:42px}
-.sc-mini .sc-rond b{font-size:15px}
+.sc-mini .sc-rond b{font-size:15px/*part .2*/}
 .sc-mini>svg{position:absolute;right:0;bottom:-2px;width:20px;height:20px;padding:3px;border-radius:50%;background:var(--sc-fond,var(--craie));stroke-width:3;color:var(--mot,var(--gris))}
 .sc-mini.rien{color:var(--gris)}
 
@@ -91,6 +91,67 @@
 .sc-ticket p>span{display:block;margin-top:3px;font-weight:600;font-size:16px}
 .sc-ticket p>small{display:block;margin-top:5px;font-size:15px;line-height:1.35;color:var(--gris)}
 .sc-ticket .lien-simple{display:inline;min-height:0;margin:0;padding:4px 0;font-size:inherit;color:var(--encre);white-space:nowrap}
+
+/* sous le bouton d'un ordre, sur une ligne */
+.sc-fil{display:flex;align-items:center;gap:12px;margin:12px 0 0;font-size:15px;line-height:1.35}
+.sc-fil .sc-mini{flex:none}
+.sc-fil b{font-weight:600}
+.sc-fil small{font-size:15px;color:var(--gris)}
+
+/* ---------- de quel côté : acheter, ou vendre à découvert ---------- */
+.t-selon{margin:14px 0 0;font-weight:600;font-size:17px}
+.t-sens{position:relative;display:grid;grid-template-columns:calc(100% * var(--k)) minmax(0,1fr);margin-top:12px;padding:4px;border-radius:26px;background:var(--ivoire);isolation:isolate}
+.t-selon+.t-sens{margin-top:7px}
+.t-sens::before{content:"";position:absolute;z-index:-1;top:4px;bottom:4px;left:4px;right:calc(4px + (100% - 8px) * (1 - var(--k)));border-radius:22px;background:var(--encre);transition:left .36s var(--doux),right .36s var(--doux)}
+.t-sens[data-la="SHORT"]::before{left:calc(4px + (100% - 8px) * var(--k));right:4px}
+.t-sens button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:6px 8px;border:0;border-radius:22px;background:none;color:var(--encre);font:700 16px/1.15 var(--texte);transition:color .2s}
+.t-sens [aria-pressed="true"]{color:var(--ivoire)}
+.t-sens svg{flex:none;width:19px;height:19px;stroke-width:2.8}
+.t-dit{margin:9px 0 0;font-size:16px;line-height:1.38;text-wrap:pretty}
+.t-dit:empty{display:none}
+.t-mise small{display:block;margin-top:3px;font-weight:500;font-size:15px;line-height:1.15;color:var(--gris);font-variant-numeric:tabular-nums}
+.x-ordre .t-boite>:is(.t-selon,.t-sens):nth-child(2){margin-top:0}
+.t-dit .lien-simple{position:relative;display:inline;min-height:0;margin:-5px 0;padding:5px 0;font-size:inherit;white-space:nowrap}
+.t-dit .lien-simple::after{content:"";position:absolute;inset:-8px -6px}
+.t-boite .bouton.plein-large{padding-block:8px;line-height:1.12}
+/* une ligne est déjà ouverte de l'autre côté */
+.t-face{margin-top:10px;padding:12px 16px 4px;border-radius:18px;background:var(--ivoire);font-size:16px;line-height:1.4}
+.t-face p{margin:0;text-wrap:pretty}
+.t-face .lien-simple{min-height:44px;margin:0}
+.o-pro .t-face{display:flex;align-items:center;gap:14px;margin-top:8px;padding:4px 14px;font-size:15px;line-height:1.3}
+.o-pro .t-face p{flex:1}
+.o-pro .t-dit{margin-top:8px;color:var(--gris)}
+/* sur un écran d'ordinateur, le bouton de l'ordre reste visible sans défiler, dans les deux sens */
+@media (min-width:1000px) and (min-height:861px){.x-ordre .t-zones{height:clamp(96px,100svh - 782px,190px)}}
+@media (min-width:1000px) and (max-height:860px){.brut .x-dessus{height:70px}.x-ordre .o-bilan>div{padding:3px 0}.x-ordre .o-bilan{margin-top:6px}}
+/* neuf chiffres pour une vente à découvert : le dernier prend toute sa ligne */
+.xp-tenue .p-stats>:last-child:nth-child(4n+1){grid-column:1/-1}
+@container (max-width:560px){.xp-tenue .p-stats>:last-child:nth-child(odd){grid-column:1/-1}}
+/* ce que l'on a, puis l'analyse : le même vide qu'entre deux cartes */
+.carte+.an-bloc{margin-top:20px}.xp-bas>.an-bloc{margin-top:0}
+@media (max-width:820px){.carte+.an-bloc{margin-top:14px}.x-bas .carte+.an-bloc{margin-top:0}}
+.v-decouvert{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:12px 0 0}
+.v-decouvert svg{width:20px;height:20px}
+
+/* comment ça marche */
+.d-boite p{margin:12px 0 0;font-size:17px;line-height:1.5;text-wrap:pretty}
+.d-deux{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.d-deux figure{margin:0;padding:12px 12px 14px;border-radius:22px;background:var(--ivoire)}
+.d-deux svg{display:block;width:100%;height:auto}
+.d-deux figcaption{margin-top:8px;font-size:16px;line-height:1.35;text-wrap:pretty}
+.d-gain{fill:#CBEBDB;stroke:none}.d-perte{fill:#F9D5D9;stroke:none}
+.d-niveau{fill:none;stroke:var(--encre);stroke-width:2;stroke-dasharray:4 5}
+.d-prix{fill:none;stroke:var(--encre);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.d-deux circle{fill:var(--encre);stroke:var(--ivoire);stroke-width:3}
+.d-deux text{fill:var(--encre);stroke:none;font:600 14px/1 var(--texte)}
+.d-boite .d-exemple{margin-top:14px;padding:14px 18px;border-radius:18px;background:var(--ivoire);font-size:16px;line-height:1.45}
+.d-boite h3{margin:24px 0 0;font:800 20px/1.2 var(--titre)}
+.d-boite dl{margin:6px 0 0}
+.d-boite dl>div{padding:13px 0;border-top:1px solid #ECE7DB}.d-boite dl>div:first-child{border-top:0}
+.d-boite dt{font:800 17px/1.3 var(--titre)}
+.d-boite dd{margin:4px 0 0;font-size:16px;line-height:1.45;text-wrap:pretty}
+.d-boite .bouton{margin-top:12px}
+@media (max-width:359px){.d-deux{grid-template-columns:minmax(0,1fr)}}
 
 /* ---------- comment il se calcule ---------- */
 .sc-comment p{margin:12px 0 0;font-size:17px;line-height:1.5;text-wrap:pretty}

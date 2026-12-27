@@ -19,8 +19,8 @@ export function prixDort(a, sec, t = Date.now()) {
   return sec ? `Prix ${jour ? 'de clôture' : `de ${nom || 'la dernière séance'}`}, marché fermé ${f.quand}, réouverture ${f.rouvre}.` : `Ce prix est ${jour ? 'le dernier de la journée' : `celui de la dernière séance${nom && `, ${nom}`}`} : le marché est fermé ${f.quand}, et il rouvre ${f.rouvre}.`;
 }
 /** Passer un ordre quand ça dort. Ici, il passe au dernier prix ; chez un courtier, il attendrait l'ouverture. Vide quand ça cote, pour une crypto, et en visite. */
-export function ordreFerme(a, { sec = false, vente = false } = {}, t = Date.now()) {
-  const f = reel.oui && a.prix !== null && ferme(a, t); return f ? direOrdreFerme(f, !a.jour ? '' : duJourMeme(a, t) ? 'jour' : nomDuJour(a), { sec, verbe: vente ? 'vendez' : 'achetez' }) : '';
+export function ordreFerme(a, { sec = false, vente = false, verbe = vente ? 'vendez' : 'achetez' } = {}, t = Date.now()) {
+  const f = reel.oui && a.prix !== null && ferme(a, t); return f ? direOrdreFerme(f, !a.jour ? '' : duJourMeme(a, t) ? 'jour' : nomDuJour(a), { sec, verbe }) : '';
 }
 /** « Le prix ne bougera pas avant lundi à 15 h 30. » : après un achat, on ne guette pas l'écran pour rien. */
 export const prixFige = (a, t = Date.now()) => { const f = reel.oui && ferme(a, t); return f ? `Le prix ne bougera pas avant ${/^dans /.test(f.rouvre) ? 'l’ouverture, ' : ''}${f.rouvre}.` : ''; };

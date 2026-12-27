@@ -275,7 +275,7 @@ export default function TradingPage() {
    */
   const liquidation = turbo
     ? devis?.barriere ?? null
-    : leverage > 1 && price > 0
+    : price > 0 && (leverage > 1 || direction === "SHORT") // sans levier, une vente à découvert perd toute sa mise quand le prix a doublé
       ? (direction === "LONG" ? price - price / leverage : price + price / leverage)
       : null;
 
