@@ -60,6 +60,9 @@ Ces étapes viennent de la documentation de Railway. Elles n'ont pas été essay
 
 ## 3. Le jour de l'ouverture
 
+Si les textes du site changent, les inscrits en ont été prévenus au moins 15 jours avant, par une
+annonce : la politique de confidentialité le promet.
+
 1. Sauvegarder la base : dans Railway, service PostgreSQL, faire une sauvegarde.
 2. Fermer le site depuis l'administration (maintenance). Les administrateurs y entrent encore.
 3. Fusionner la nouvelle version dans la branche que suit le site : elle est écrite dans
