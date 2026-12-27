@@ -136,7 +136,13 @@ async def executer(fn, *args):
 
 
 def arreter() -> None:
+    """À l'arrêt du serveur. Prévenir le groupe ne suffit pas : uvicorn s'éteint
+    avant que ses processus aient reçu le mot, et ils restaient seuls, 50 Mo
+    chacun. Ils ne font que des calculs, rien n'est perdu à les arrêter net."""
     global _POOL
     if _POOL is not None:
+        processus = list((getattr(_POOL, "_processes", None) or {}).values())
         _POOL.shutdown(wait=False, cancel_futures=True)
+        for p in processus:
+            p.terminate()
         _POOL = None
