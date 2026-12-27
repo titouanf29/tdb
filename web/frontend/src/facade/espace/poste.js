@@ -10,9 +10,11 @@ import { suite, ind, manque, recue, rejouer, origine, VRAI_ICI } from './moteur.
 import { active, coursDe, enBref, veiller } from './strategie.js';
 import { chandelles, quandEst } from './bougies.js';
 import { table, monterTable } from './table.js';
+import { boutonTouches, ouvrirTouches } from './touches.js';
 import { traits, poserAlerte, vendreActif } from './marches.js';
 import { changerSorties } from './sorties.js';
 import { duJourMeme, nomDuJour } from './heures.js';
+import { pageDuSite } from '../adresses.js';
 import { filCourt } from './fil.js';
 import { vivreBloc } from './presse.js';
 import { agendaDe, lireAgenda, oublierAgenda, heureDite, jourDit, dateDite, suiteDite } from './agenda.js';
@@ -51,7 +53,7 @@ export function deplier(d, a, ctx, p) {
   const dire = (i) => { ici = i; const S = mesures(a.id).S, k = i < 0 ? S.n - 1 : i; lu.innerHTML = typo(`<b>${quandEst(S, k, 'j')}</b> <span>O ${fmt(S.o[k])}</span> <span>H ${fmt(S.h[k])}</span> <span>B ${fmt(S.l[k])}</span> <span>C ${fmt(S.c[k])}</span>`); };
   const options = () => { const S = mesures(a.id).S; return { S, b: 'j', de: Math.max(0, S.n - L), a: S.n, volume: true, moyenneVolume: ind.volume(a.id, 'j'), courbes: [{ vals: ind.moyenne(a.id, 200, 'j'), classe: 'un', nom: '200 jours' }, { vals: ind.moyenne(a.id, 50, 'j'), classe: 'deux', nom: '50 jours' }],
     lignes: [...(p ? [{ v: p.px, classe: 'k-revient', nom: 'Prix de revient' }, ...(p.stop ? [{ v: p.stop, classe: 'k-stop', nom: 'Stop', doux: true }] : []), ...(p.but ? [{ v: p.but, classe: 'k-but', nom: 'Objectif', doux: true }] : [])] : []), ...traits(c, a)] }; };
-  const g = chandelles($('.pk-k', d), { ...options(), axes: true, air: 2, nomsLibres: true, fmt, nom: `Prix, ${a.n}, en journées`, survol: dire }); dire(-1);
+  const g = chandelles($('.pk-k', d), { ...options(), axes: true, air: 2, dec: a.dec, nomsLibres: true, fmt, nom: `Prix, ${a.n}, en journées`, survol: dire }); dire(-1);
   return { fermer: () => g.fermer(), relire: () => { g.changer(options(), 0); if (ici < 0) dire(-1); $('dl', d).innerHTML = typo(niveaux(mesures(a.id))); } };
 }
 const gestesDe = (r, ctx) => r.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.vendre) { e.stopPropagation(); vendreActif(ctx, b.dataset.vendre); } else if (b.dataset.sorties) changerSorties(ctx, b.dataset.sorties); else if (b.dataset.alerter) poserAlerte(ctx, b.dataset.alerter, () => ctx.rafraichir()); });
@@ -108,7 +110,7 @@ export const statistiques = (r) => { const T = (r.fin / 10000 - 1) * 100, G = (r
 
 /** Les blocs de l'accueil, version poste : ils remplacent ceux du même nom. */
 export const POSTES = {
-  veille: { nom: 'Liste suivie', large: true, html: (c) => `<div class="tete-bloc"><h3>${c.suivis.length ? 'Liste suivie' : `Liste, côté ${monde(c.ici).cote}`}</h3><button type="button" class="lien-simple" data-vers="tous">Tous les actifs</button></div>${table(optsVeille(c))}`, monter: (r, ctx) => vivre(r, ctx, optsVeille, (c) => suivis(c).map((a) => a.id)) },
+  veille: { nom: 'Liste suivie', large: true, html: (c) => `<div class="tete-bloc"><h3>${c.suivis.length ? 'Liste suivie' : `Liste, côté ${monde(c.ici).cote}`}</h3><span class="b-cote">${boutonTouches}<button type="button" class="lien-simple" data-vers="tous">Tous les actifs</button></span></div>${table(optsVeille(c))}`, monter(r, ctx) { r.addEventListener('click', (e) => { if (e.target.closest('[data-touches]')) ouvrirTouches(ctx); }); return vivre(r, ctx, optsVeille, (c) => suivis(c).map((a) => a.id)); } },
   actifs: { nom: 'Positions', large: true, html: (c) => `<div class="tete-bloc"><h3>Positions</h3>${c.positions.length ? `<small>${c.positions.length} ouverte${c.positions.length > 1 ? 's' : ''}</small>` : ''}</div>${c.positions.length ? table(optsPositions(c)) : `<p class="doux">Aucune position. ${euros(c.especes)} fictifs disponibles.</p><button type="button" class="bouton encre petit" data-acheter>Passer un ordre</button>`}`, monter: (r, ctx) => vivre(r, ctx, optsPositions, (c) => c.positions.map((p) => p.id)) },
   alertes: { nom: 'Alertes', html: (c) => `<div class="tete-bloc"><h3>Alertes</h3><button type="button" class="lien-simple" data-alerte="neuve">Nouvelle</button></div>${table(optsAlertes(c))}`,
     monter(r, ctx) { const refaire = vivre(r, ctx, optsAlertes, () => []); r.addEventListener('click', (e) => { const b = e.target.closest('[data-oter]'); if (!b) return; ctx.c.alertes.splice(+b.dataset.oter, 1); ctx.garder(); poser(r, POSTES.alertes.html(ctx.c)); refaire(); $('button', r).focus({ preventScroll: true }); }); return refaire; } },
@@ -122,11 +124,16 @@ export const POSTES = {
 };
 
 /* ---------- la bande : l'argent, le risque, et rien d'autre ---------- */
-const part = (v, t) => (t ? ` <small>${nb(v / t * 100, v && v / t < .1 ? 1 : 0)}\u202f%</small>` : '');
+const part = (v, t) => (t ? `${nb(v / t * 100, v && v / t < .1 ? 1 : 0)}\u202f%, ` : '');
+/** Ce qui est gagné ou perdu pour de bon, frais compris. Chez soi, le serveur en tient la somme, celle de l'historique ; dans le compte d'exemple, c'est ce qui n'est ni le départ, ni le gain des lignes ouvertes. */
+const realise = (c, latent) => (c.vrai ? c.realise ?? null : Math.round((total(c) - 10000 - latent) * 100) / 100), gagne = (v) => [v ? signe(v) : euros(0), v ? teint(v) : ''];
 export function chiffresPoste(c) {
-  const T = total(c), place = T - c.especes, L = c.positions, g = L.reduce((s, p) => s + gain(p), 0), avec = L.filter((p) => p.stop), r = avec.reduce((s, p) => s + auStop(p), 0), sans = L.length - avec.length, une = (t, v, k = '') => `<div><dt>${t}</dt><dd class="${k}">${v}</dd></div>`;
-  return une('Disponible', euros(c.especes)) + une('Investi', `${euros(place)}${part(place, T)}`) + une('Gain latent', L.length ? signe(g) : euros(0), L.length ? teint(g) : '') + une('Au stop', avec.length ? signe(r) : L.length ? 'aucun' : euros(0)) + une('Positions', `${L.length}${sans ? ` <small>${sans} sans stop</small>` : ''}`) + une('Alertes', String(c.alertes.length));
+  const T = total(c), place = T - c.especes, L = c.positions, g = L.reduce((s, p) => s + gain(p), 0), avec = L.filter((p) => p.stop), r = avec.reduce((s, p) => s + auStop(p), 0), sans = L.length - avec.length, vendu = realise(c, g), une = (t, v, k = '', de = '') => `<div><dt>${t}</dt><dd class="${k}">${v}</dd>${de ? `<dd class="p-de">${de}</dd>` : ''}</div>`;
+  return une('Disponible', euros(c.especes)) + une('Investi', euros(place), '', L.length ? `${part(place, T)}${L.length} position${L.length > 1 ? 's' : ''}` : '') + une('Gain latent', ...gagne(g)) + une('Réalisé', ...(vendu === null ? [RIEN, ''] : gagne(vendu)), c.vrai && c.fermees.length ? `<a class="lien-simple" href="${pageDuSite('/wallet#historique')}">Historique</a>` : '')
+    + une('Au stop', avec.length ? signe(r) : L.length ? 'aucun' : euros(0), '', avec.length && sans ? `${sans} sans stop` : '') + une('Alertes', String(c.alertes.length));
 }
+/** Un prix bouge : seules les cases qui changent se redessinent. Le lien vers l'historique reste sous le doigt, et sous le clavier. */
+export function poserChiffres(dl, c) { const t = document.createElement('dl'); t.innerHTML = typo(chiffresPoste(c)); [...t.children].forEach((n, i) => { const x = dl.children[i]; if (!x) dl.append(n); else if (x.innerHTML !== n.innerHTML) x.replaceWith(n); }); }
 export const bandePoste = (c, { pastilles, periodes, gestes }) => `<div class="a-mots"><h1 class="a-bonjour" tabindex="-1">Portefeuille fictif</h1><div class="pastilles" role="group" aria-label="Vos mondes">${pastilles}</div>
       <p class="a-solde"><b class="chiffres" id="a-total">${euros(total(c))}</b><span class="a-gain" id="a-gain"></span></p></div>
     <div class="a-courbe" id="a-courbe"></div>${periodes}

@@ -8,7 +8,7 @@ jeux('essais.js', 'jeu telephone question nav calme sans3d perte pertefin largeu
 jeux('essais-espace.js', 'entree inscription argent alertes ranger recherche portes mots atelier mesregles lecon gestes vivant moi nord retour liens fiches1 panneaux reprise etapes nordsait clavier', O, P);
 jeux('essais-temps.js', 'clavier doigt paysage calme coupe mystere vite elle entrees', {});
 jeux('partie.js', 'premiere suite bilan an vente semaine', {}); jeux('partie-gardee.js', 'reprise strategie nouvelles gestes phrases', {});
-jeux('details.js', 'blocs journal strategie reglages presse seance', {}); jeux('retouches.js', 'annee mystere garde nouvelles retour bulle note bilan presse', {});
+jeux('details.js', 'blocs journal strategie reglages presse seance', {}); jeux('graphe.js', 'fond echelle panneaux grises grand doigts clavier accueil visite', {}); jeux('retouches.js', 'annee mystere garde nouvelles retour bulle note bilan presse', {});
 T.push(['essais-lecteur.mjs', [], {}]); jeux('essais-presse.js', 'voyants tri essai jeu ia nord fiche recherche profils', O, P);
 T.push(['visite-essais.js', ['390', '844'], {}], ['visite-essais.js', ['1280', '800'], {}]);
 T.push(['tard.js', ['390'], {}], ['tard.js', ['1280'], {}]);

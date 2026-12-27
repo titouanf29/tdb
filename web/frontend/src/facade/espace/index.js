@@ -18,6 +18,7 @@ import { siPerdue } from '../donnees/reseau.js';
 import { entrerVrai, sortirVrai, lireBougies, lirePrix, lireActif, redemander, regarder, auCours, neRienDire } from '../donnees/cours.js';
 import { idDe, catalogue, ranger } from '../donnees/symboles.js';
 import { jeton, prixDe, varDe, actif } from '../mondes.js';
+import { touches, ligneTenue } from './touches.js';
 
 // Les écrans de l'arrivée sont là d'emblée. Les autres viennent quand on les ouvre, ou un peu avant : quand rien ne presse, ou dès qu'un doigt approche de leur porte.
 const ECRANS = { connexion, inscription, connaissance, accueil, marches }, tard = (venir, donner) => { const t = () => (t.va ||= venir().then((m) => { if (donner) Object.assign(ECRANS, donner(m)); return (t.la = m); }, (e) => { t.va = null; t.rates = (t.rates || 0) + 1; throw e; })); return t; };
@@ -97,13 +98,13 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     // la même page, autrement filtrée : l'adresse le dit, sans redessiner l'écran
     situer(chemin) { ici = chemin; args = chemin.split('/').slice(1); const { espace, ...reste } = history.state || {}; ecrire(reste); },
     auRetour(f) { auRetour = f; }, inscrit() { faits.add(tour); }, tenir: () => tenir(60),
-    // Nord fait visiter : quand le compte vient d'être créé, ou plus tard si on le lui demande. Si l'on touche autre chose avant qu'il commence, il n'insiste pas.
-    visiter(ms = 1250) { racine.classList.add('en-visite'); clearTimeout(ctx.visiter.t); const guide = VISITE(), non = () => racine.classList.remove('en-visite'), commencer = (m) => { if (ouvert && $('dialog.ferme[open]', racine)) { ctx.visiter(120); return; } if (!ouvert || visite || ici !== 'accueil' || $('dialog[open]', racine)) { non(); return; } commencerVisite(m.creerVisite); }; guide.catch(() => {}); ctx.visiter.t = setTimeout(() => (VISITE.la ? commencer(VISITE.la) : guide.then(commencer, non)), calme.matches ? 40 : ms); },
+    // Nord fait visiter : quand le compte vient d'être créé, ou plus tard si on le lui demande. Si l'on touche autre chose avant qu'il commence, il n'insiste pas. Qui trade déjà n'est pas visité d'office : le menu suffit.
+    visiter(ms) { if (ms === undefined && c && brut(c)) return; racine.classList.add('en-visite'); clearTimeout(ctx.visiter.t); const guide = VISITE(), non = () => racine.classList.remove('en-visite'), commencer = (m) => { if (ouvert && $('dialog.ferme[open]', racine)) { ctx.visiter(120); return; } if (!ouvert || visite || ici !== 'accueil' || $('dialog[open]', racine)) { non(); return; } commencerVisite(m.creerVisite); }; guide.catch(() => {}); ctx.visiter.t = setTimeout(() => (VISITE.la ? commencer(VISITE.la) : guide.then(commencer, non)), calme.matches ? 40 : ms ?? 1250); },
     // changer de monde : la couleur part du bouton, le petit monde de Nord se transforme
     changerMonde(id, el) { if (!c.mondes.includes(id)) c.mondes.push(id); c.ici = mode = id; delete c.marche; filtrer(null); garder(c); teindre(monde(id), el); ctx.humeur('joie'); },
     // regarder un autre marché, sans changer de monde : l'écran en prend la couleur
     accorder(id, el) { if (!id || id === mode) return false; mode = id; teindre(monde(id), el); return true; },
-    rafraichir() { if (!ecran) return; const y = scrollY, [z, f] = [zone, feuille].map((h) => { const v = h.lastElementChild, n = v.cloneNode(false); v.replaceWith(n); return n; }); rendre(z, f); scrollTo({ top: y, behavior: 'instant' }); if (document.activeElement === document.body) $('h1', z)?.focus({ preventScroll: true }); },
+    rafraichir() { if (!ecran) return; const y = scrollY, ligne = ligneTenue(racine), [z, f] = [zone, feuille].map((h) => { const v = h.lastElementChild, n = v.cloneNode(false); v.replaceWith(n); return n; }); rendre(z, f); scrollTo({ top: y, behavior: 'instant' }); if (document.activeElement === document.body) (ligne() || $('h1', z))?.focus({ preventScroll: true }); },
     foulard() { scene.nouer(c.foulard || palette(c).couleur, .35, t()); photographier('p' + (c.foulard || palette(c).couleur), c.foulard || palette(c).couleur, 900); },
   };
 
@@ -251,7 +252,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     const b = e.target.closest('[data-vers],[data-chercher],[data-quitter],[data-logo]'); if (!b) return; if (b.matches('[data-chercher]')) { rechercher(); return; } if (b.matches('[data-quitter]')) { quitter(); return; } if (b.matches('[data-logo]')) { if (ecran?.nu) quitter(); else aller('accueil'); return; }
     e.preventDefault(); const v = b.querySelector('.jeton'), r = v && v.getBoundingClientRect(); vider(); aller(b.dataset.vers, { apres: r && b.dataset.vers.startsWith('actif/') ? (z) => ecran.accueillir?.(z, r) : null });
   });
-  addEventListener('keydown', (e) => { if (!ouvert || !c || ecran?.nu) return; if ((e.key === '/' && !e.target.closest('input,textarea,select')) || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey))) { if ($('dialog[open]')) return; e.preventDefault(); rechercher(); } });
+  addEventListener('keydown', (e) => { if (!ouvert || !c || ecran?.nu || touches(e, ctx)) return; if ((e.key === '/' && !e.target.closest('input,textarea,select')) || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey))) { if ($('dialog[open]')) return; e.preventDefault(); rechercher(); } });
   addEventListener('scroll', () => { if (ouvert) tete.classList.toggle('posee', scrollY > 12); }, { passive: true }); addEventListener('resize', () => { if (ouvert) serrer(); if (ouvert) marquer($('.onglets [aria-current]', tete)); });
 
   /* ---------- Nord, en 3D, là où l'écran lui garde une place ---------- */
@@ -325,7 +326,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     sortir(c ? c.ici : null, () => { if (fermer) { fermer(); fermer = null; } vider(true); if (enRoute) enRoute(); chez = P.la = false; parole.classList.remove('la'); onglets.classList.remove('sorti'); ecran = null; ici = ''; place = null; vise = null; zone.replaceChildren(); feuille.replaceChildren(); bref.hidden = true; sortirVrai(); }, o.el || $('[data-quitter]', tete));
   }
   /* ---------- chez soi : le compte vit aussi ailleurs ---------- */
-  const etat = () => JSON.stringify([c.especes, c.positions.map((p) => [p.id, p.mise, p.stop, p.but, p.echeance]), c.suivis, c.alertes, c.lues, c.missions, c.serie, c.strategies.length, c.notes.length, c.nonLues, c.nonLus]), occupe = () => !!$('dialog[open]', racine) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || !!visite || racine.classList.contains('range') || !!ecran?.plein;
+  const etat = () => JSON.stringify([c.especes, c.positions.map((p) => [p.id, p.mise, p.stop, p.but, p.echeance]), c.suivis, c.alertes, c.lues, c.missions, c.serie, c.strategies.length, c.notes.length, c.nonLues, c.nonLus]), occupe = () => !!$('dialog[open]', racine) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || !!visite || racine.classList.contains('range') || racine.classList.contains('sous-grand') || !!ecran?.plein;
   compte.brancher({ dire: (texte) => { if (ouvert) ctx.dire(texte); }, change: () => { if (ouvert && c && c.vrai && ici === 'accueil' && !occupe()) ctx.rafraichir(); } });
   // la session a expiré, ou s'est fermée ailleurs : on se reconnecte, puis on revient où l'on en était
   const perdre = (dit) => { if (!ouvert || !c || !c.vrai) return; const ou = ici; compte.oublier(); c = null; ctx.voir(); aller('connexion/' + ou, { remplace: true }); ctx.dire(dit); };

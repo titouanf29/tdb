@@ -5,7 +5,7 @@ import { useTeinte } from "@/lib/teinte";
 import { sommeSignee } from "@/lib/typo";
 import { getAssetName } from "@/lib/assetInfo";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import {
   walletAPI,
@@ -121,6 +121,21 @@ export default function WalletPage() {
   useEffect(() => {
     load().finally(() => setLoading(false));
   }, [load]);
+
+  /* « Historique », à l'accueil de qui trade déjà, mène ici avec #historique :
+     les ventes tout de suite, sans descendre ni changer d'onglet. La courbe
+     arrive après et repousse le tableau : on y revient, dans les premières
+     secondes seulement. Après, c'est la personne qui a la main. */
+  const arrivee = useRef(0);
+  useEffect(() => {
+    if (loading || window.location.hash !== "#historique") return;
+    arrivee.current ||= Date.now();
+    if (Date.now() - arrivee.current > 4000) return;
+    setTab("closed");
+    // après le sous-menu, qui ramène la page en haut quand il se met en place
+    const t = setTimeout(() => document.getElementById("historique")?.scrollIntoView(), 150);
+    return () => clearTimeout(t);
+  }, [loading, courbe]);
 
   /* La cadence suit l'horizon déclaré, elle n'est plus la même pour tout le
      monde. Trente secondes fixes étaient à la fois trop lentes et trop
@@ -455,7 +470,7 @@ export default function WalletPage() {
               ? `Touchez un actif pour sa fiche complète.${retard ? ` Les cours ont jusqu’à ${retard} min de retard.` : ""}`
               : "Touchez une ligne pour son récapitulatif et sa note de journal."}
           aside={
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <div id="historique" className="flex scroll-mt-32 flex-wrap items-center gap-x-2 gap-y-1">
               {tab === "open" && (
                 <RefreshTimer
                   remaining={remaining}

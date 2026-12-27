@@ -20,7 +20,7 @@ const ligne = (l) => { const id = idDe(l.symbol), e = ech(id); return { id, ids:
 export async function poserArgent(p) {
   await trouverTous([...p.lignes, ...p.fermees]); const cible = c; if (!cible) return; const lignes = p.lignes.map(ligne);
   cible.connus = p.lignes.map((l) => ({ id: idDe(l.symbol), prix: l.prix, jour: l.jour })); poserConnus(cible.connus);
-  Object.assign(cible, { positions: lignes, especes: p.especes, matin: p.matin, achats: p.achats, depart: p.depart, fermees: p.fermees.map((f) => ({ ...f, id: idDe(f.symbol), n: f.id })), courbes: {} });
+  Object.assign(cible, { positions: lignes, especes: p.especes, matin: p.matin, achats: p.achats, realise: p.realise, depart: p.depart, fermees: p.fermees.map((f) => ({ ...f, id: idDe(f.symbol), n: f.id })), courbes: {} });
 }
 const MISSIONS = ['daily_lesson', 'daily_analysis', 'daily_scan'];
 function traduire(e) {

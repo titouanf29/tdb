@@ -8,18 +8,18 @@ import { epure } from './simple.js';
 const PI = Math.PI, doux = (u) => u * u * (3 - 2 * u), lent = (u) => 1 - (1 - u) ** 3, mele = (a, b, u) => a + (b - a) * u;
 const QUESTIONS = { crypto: 'Pourquoi ça bouge autant ?', europe: 'C’est quoi, un dividende ?', usa: 'C’est quoi, un ETF ?', or: 'Pourquoi l’or bouge-t-il ?', devises: 'C’est quoi, le forex ?' };
 
-/* Les arrêts. eclaire : ce que la lumière montre ; chez : Nord y est à sa place, pas sur sa carte ; cote : où poser la carte sur un grand écran, par ordre de préférence ;
+/* Les arrêts. eclaire : ce que la lumière montre, et après la virgule ce qui en tient lieu chez qui trade déjà ; chez : Nord y est à sa place, pas sur sa carte ; cote : où poser la carte sur un grand écran, par ordre de préférence ;
    debut : ce qui s'anime à l'arrivée ; jeu : ce qu'il fait pendant qu'on lit */
 const ARRETS = [
-  { ecran: 'accueil', t: (c) => `Bienvenue chez vous, ${c.pseudo}.`, d: 'Suivez-moi, je vous fais visiter.', eclaire: '.a-nord .place-nord', rond: true, chez: true, cote: ['gauche', 'dessus'], humeur: 'salue', bref: 2200 },
+  { ecran: 'accueil', t: (c) => `Bienvenue chez vous, ${c.pseudo}.`, d: 'Suivez-moi, je vous fais visiter.', eclaire: '.a-nord .place-nord,.p-bas .place-nord', rond: true, chez: true, cote: ['gauche', 'dessus'], humeur: 'salue', bref: 2200 },
   { ecran: 'accueil', t: (c) => (total(c) === 10000 ? '10 000 € pour essayer' : 'Votre argent d’essai'), d: 'De l’argent fictif : ici, se tromper ne coûte rien.', eclaire: '.a-solde', cote: ['droite', 'dessous'], humeur: 'montre', debut: (o) => { const e = o.dans('#a-total')[0]; if (e) compter(e, 0, total(o.c), euros, 1200); } },
   { ecran: 'accueil', t: 'Tout part d’ici', d: (c) => (epure(c) ? 'Acheter un actif, ou vous entraîner d’abord.' : 'Acheter, vendre, être prévenu, vous entraîner.'), eclaire: '.a-gestes', marge: 12, cote: ['droite', 'dessus'], humeur: 'montre', jeu: (o) => o.sauter('.a-gestes button') },
   { ecran: 'marches', t: 'Vos marchés', d: 'Touchez un nom, je vous l’explique.', eclaire: '.carte.liste', marge: 0, cote: ['droite', 'gauche', 'dessus'], humeur: 'montre', jeu: (o) => o.toucher('.liste .ligne-avec') },
   { ecran: 'marches', t: 'Ce qui fait bouger les prix', d: 'Je lis la presse, et je garde ce qui vous concerne.', eclaire: '.m-presse', marge: 0, cote: ['gauche', 'droite', 'dessous'], humeur: 'cherche' },
-  { ecran: 'apprendre', t: 'Apprendre, pas à pas', d: 'Des leçons courtes, une étape après l’autre.', eclaire: '.route', marge: 6, cote: ['coin', 'dessous'], jeu: (o) => o.sauter('.route li button', 255) },
-  { ecran: 'jouer', t: 'Et si l’on remontait le temps ?', d: 'De vrais prix d’avant. Vous achetez, vous vendez, sans risque.', eclaire: '.tr-dit', marge: 10, cote: ['dessus', 'gauche', 'dessous'], humeur: 'montre', jeu: (o) => o.cascade('.tr-gestes .bouton') },
+  { ecran: 'apprendre', t: 'Apprendre, pas à pas', d: 'Des leçons courtes, une étape après l’autre.', eclaire: '.route,.ap-table', marge: 6, cote: ['coin', 'dessous'], jeu: (o) => o.sauter('.route li button', 255) },
+  { ecran: 'jouer', t: 'Et si l’on remontait le temps ?', d: 'De vrais prix d’avant. Vous achetez, vous vendez, sans risque.', eclaire: '.tr-dit,.ap-suite', marge: 10, cote: ['dessus', 'gauche', 'dessous'], humeur: 'montre', jeu: (o) => o.cascade('.tr-gestes .bouton') },
   { ecran: 'nord', t: 'Posez-moi vos questions', d: 'Sur les marchés comme sur le site. Je suis là pour ça.', eclaire: '.causer-e .demande', marge: 8, chez: true, cote: ['dessous', 'dessus', 'gauche'], humeur: 'parle', jeu: (o) => o.ecrire('.causer-e .demande input', [QUESTIONS[o.c.ici] || QUESTIONS.europe, 'Comment poser une alerte ?']), plus: 900 },
-  { ecran: 'accueil', t: 'À vous de découvrir !', d: 'Une question ? N’hésitez pas, je suis juste là.', eclaire: '.a-nord .place-nord', rond: true, chez: true, cote: ['gauche', 'dessus'], humeur: 'joie', fin: true },
+  { ecran: 'accueil', t: 'À vous de découvrir !', d: 'Une question ? N’hésitez pas, je suis juste là.', eclaire: '.a-nord .place-nord,.p-bas .place-nord', rond: true, chez: true, cote: ['gauche', 'dessus'], humeur: 'joie', fin: true },
 ];
 const CHAPITRES = [...new Set(ARRETS.map((a, i) => (a.fin ? null : a.ecran)).filter(Boolean))]; // un trait par onglet
 const partDe = (k, u) => { const a = ARRETS[k], l = ARRETS.map((x, i) => [x, i]).filter(([x]) => x.ecran === a.ecran && !x.fin); return a.fin ? [CHAPITRES.length, 0] : [CHAPITRES.indexOf(a.ecran), (l.findIndex(([, i]) => i === k) + u) / l.length]; };
@@ -104,7 +104,7 @@ export function creerVisite({ ctx, racine, scene, veiller, tete, onglets, logis,
   };
 
   /* ---------- le film ---------- */
-  const eclaireDe = (a) => () => { const r = boite(a); if (!r) return null; const b = Math.min(r.b, a.rond ? 1e9 : Math.max(cadre.fond, r.h + 60)); return { x: r.g, y: r.h, w: r.d - r.g, h: b - r.h, r: r.r }; };
+  const eclaireDe = (a) => () => { const r = boite(a); if (!r) return a.rond ? { x: -W, y: -H, w: 3 * W, h: 3 * H, r: 0 } : null; /* sans place à lui, toute la page est éclairée */ const b = Math.min(r.b, a.rond ? 1e9 : Math.max(cadre.fond, r.h + 60)); return { x: r.g, y: r.h, w: r.d - r.g, h: b - r.h, r: r.r }; };
   // il va toucher l'onglet : par-dessous s'il est en haut de l'écran, à pieds joints s'il est en bas
   function* ouvrir(a) {
     const b = $(`[data-vers="${a.ecran}"]`, onglets), h = zone().haut, au = () => { const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: h ? r.bottom + R * .98 : r.top - R * .9, R: R * .94, ry: 0 }; }; replier(); vise = () => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top]; };
