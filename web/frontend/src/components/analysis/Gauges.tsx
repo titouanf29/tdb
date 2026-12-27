@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import { DUR, EASE, Num, Text } from "@/components/design-system";
-import { fr } from "@/lib/SettingsContext";
+import { fr, frSigned } from "@/lib/SettingsContext";
 
 /**
  * Two small pictures that replace two lists.
@@ -42,7 +42,7 @@ export function FactorBars({ directions }: { directions: Record<string, number> 
                 {FACTOR_LABELS[key] ?? key}
               </span>
               <Num tone={v > 0.1 ? "up" : v < -0.1 ? "down" : "muted"} className="text-[0.9375rem]">
-                {v > 0 ? "+" : v < 0 ? "−" : ""}{fr(Math.abs(v), 2)}
+                {frSigned(v, 2)}
               </Num>
             </div>
 

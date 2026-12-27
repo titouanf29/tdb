@@ -26,7 +26,9 @@ def positions(uid, statut="open"):
 
 
 def vieillir(uid):
+    """La position et sa ligne au journal portent la même heure : c'est elle qui les relie à la vente."""
     ecrire("UPDATE positions SET created_at = ? WHERE user_id = ?", HIER, f"web_{uid}")
+    ecrire("UPDATE trading_journal SET entry_time = ? WHERE user_id = ?", HIER, f"web_{uid}")
 
 
 def fermer(h, pid, attendu=200, **k):

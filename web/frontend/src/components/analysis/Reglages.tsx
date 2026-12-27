@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { ChevronDown, Loader2, Search } from "lucide-react";
 import type { Favorite } from "@/lib/api";
-import { fr } from "@/lib/SettingsContext";
+import { fr, frSigned, tonSigne } from "@/lib/SettingsContext";
 import { TRADING_STYLES, TRADING_STYLE_IDS, type TradingStyleId, type TradingStyleProfile } from "@/lib/tradingStyle";
 import { NIVEAUX_RISQUE, RISQUE, type NiveauRisque } from "@/lib/risque";
 import { Button, SegmentedControl, Text } from "@/components/design-system";
@@ -94,7 +94,7 @@ export function Reglages(p: Props) {
             return (
               <button key={f.symbol} type="button" onClick={() => p.onChoisir(f.symbol)} aria-pressed={f.symbol === p.symbol} className="cap-pastille shrink-0">
                 {f.name || f.symbol}
-                <span className="cap-num" style={{ color: v >= 0 ? "var(--cap-up)" : "var(--cap-down)" }}>{v > 0 ? "+" : v < 0 ? "−" : ""}{fr(Math.abs(v), 1)}&nbsp;%</span>
+                <span className="cap-num" style={{ color: { up: "var(--cap-up)", down: "var(--cap-down)", muted: "inherit" }[tonSigne(v, 1)] }}>{frSigned(v, 1)}&nbsp;%</span>
               </button>
             );
           })}

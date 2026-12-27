@@ -99,7 +99,7 @@ def _instant(v) -> Optional[float]:
 _AVANT, _APRES = 120, 600
 
 
-def _ranger_les_notes(entrees: list[dict], notes: list[dict]) -> list[dict]:
+def ranger_les_notes(entrees: list[dict], notes: list[dict]) -> list[dict]:
     """Chaque phrase de l'espace rejoint l'achat dont elle parle, sous `raisons`. Rend celles qui ne parlent d'aucun.
 
     « Noté dans votre journal », disait l'achat, et la page Journal ne montrait rien : il y avait deux journaux.
@@ -193,7 +193,7 @@ async def list_entries(
     query += " ORDER BY created_at DESC"
     entrees = [_row_to_dict(r) for r in await execute_query(query, tuple(params)) or []]
     await espace.init()
-    libres = _ranger_les_notes(entrees, await espace.notes_de(current_user["id"]))
+    libres = ranger_les_notes(entrees, await espace.notes_de(current_user["id"]))
     return {"entries": entrees, **({} if result or symbol else {"notes": libres})}
 
 

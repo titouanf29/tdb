@@ -35,9 +35,8 @@ def _effacer(c, h, mdp=MDP):
 
 
 async def _tables_neuves():
-    """Celles du lot de l'espace, si elles ne sont pas encore là, et celles qui
-    ne naissent qu'à la première visite."""
-    from api.routes import community, strategies
+    """Celles qui ne naissent qu'à la première visite, dans leur vraie forme."""
+    from api.routes import community, espace, strategies
     from api.services import defi, evenements, notifications
     from api.routes import _lectures
     await evenements.init()
@@ -46,13 +45,7 @@ async def _tables_neuves():
     await defi.init()
     await _lectures.init()
     await strategies._table()
-    cle = "SERIAL PRIMARY KEY" if USE_POSTGRES else "INTEGER PRIMARY KEY AUTOINCREMENT"
-    for sql in (
-        "CREATE TABLE IF NOT EXISTS espace_reglages (user_id INTEGER PRIMARY KEY, reglages TEXT NOT NULL, maj TEXT NOT NULL)",
-        f"CREATE TABLE IF NOT EXISTS espace_notes (id {cle}, user_id INTEGER NOT NULL, sujet TEXT, texte TEXT NOT NULL, cree_le TEXT NOT NULL)",
-        "CREATE TABLE IF NOT EXISTS espace_ordres (user_id INTEGER NOT NULL, cle TEXT NOT NULL, reponse TEXT, cree_le TEXT NOT NULL, PRIMARY KEY (user_id, cle))",
-    ):
-        await execute_write(sql)
+    await espace.init()
 
 
 async def _remplir(uid, autre):

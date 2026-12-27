@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { getAssetName } from "@/lib/assetInfo";
+import { lireLigne, reunir, separer } from "@/lib/journal";
 import { journalAPI } from "@/lib/api";
 import type { JournalDraft } from "@/lib/journalDraft";
 import { Button, FormError, Nord, Drawer, Heading, Num, Text } from "@/components/design-system";
@@ -17,9 +18,9 @@ import { Button, FormError, Nord, Drawer, Heading, Num, Text } from "@/component
  * moment-là, on ne s'en souvient plus, et le journal reste vide — c'est ce
  * qui lui arrivait ici.
  *
- * Trois choix, dont deux sans effort : enregistrer tel quel, compléter, ou
- * passer. Le brouillon est déjà rempli de tout ce que le site sait ; ce que
- * l'utilisateur ajoute est la seule chose qu'il est le seul à connaître.
+ * Deux choix : ajouter un mot, ou passer. La ligne du journal existe déjà,
+ * remplie de tout ce que le site sait ; ce que l'utilisateur ajoute est la
+ * seule chose qu'il est le seul à connaître.
  *
  * Le conseil est affiché AVANT le formulaire et séparément, parce qu'il se
  * lit même par quelqu'un qui va cliquer « Plus tard ». C'est le seul retour
@@ -44,7 +45,7 @@ export function JournalPrompt({
   // les notes du trade précédent.
   useEffect(() => {
     if (draft) {
-      setNotes(typo(draft.post_trade_notes));
+      setNotes(separer(draft).apres);
       setSaved(false);
       setError("");
     }
@@ -53,15 +54,18 @@ export function JournalPrompt({
   if (!draft) return <Drawer open={false} onClose={onClose}><span /></Drawer>;
 
   const win = draft.pnl > 0;
+  const aGarder = reunir(separer(draft), "", notes).post_trade_notes;
 
   const save = async () => {
+    if (!lireLigne({ post_trade_notes: notes }).mots.length)
+      return setError("Rien d’écrit pour l’instant. Le trade, lui, est déjà dans votre journal.");
     setBusy(true);
     setError("");
     try {
       // La clôture a déjà écrit la ligne : la note la complète. Sans ligne
       // (réponse sans identifiant), on la crée comme avant.
       if (draft.journal_entry_id) {
-        await journalAPI.update(draft.journal_entry_id, { post_trade_notes: notes });
+        await journalAPI.update(draft.journal_entry_id, { post_trade_notes: aGarder });
         setSaved(true);
         return;
       }
@@ -78,7 +82,7 @@ export function JournalPrompt({
         result: draft.result,
         pnl: draft.pnl,
         pre_trade_notes: draft.pre_trade_notes,
-        post_trade_notes: notes,
+        post_trade_notes: aGarder,
       });
       setSaved(true);
     } catch (err) {
@@ -165,7 +169,7 @@ export function JournalPrompt({
               id="journal-notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              rows={9}
+              rows={4}
               className="cap-champ mt-2.5 resize-y"
             />
           </div>

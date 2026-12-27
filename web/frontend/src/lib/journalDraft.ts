@@ -1,5 +1,6 @@
 import type { Position } from "@/lib/api";
 import type { TradingStyleProfile } from "@/lib/tradingStyle";
+import { sommeSignee } from "@/lib/typo";
 
 /**
  * Ce qu'on propose d'écrire dans le journal quand un trade vient d'être clos.
@@ -181,7 +182,7 @@ export function draftFromPosition(
     p.stop_loss != null || p.take_profit != null
       ? `Plan\u00a0: stop ${p.stop_loss != null ? fmtShort(p.stop_loss) : "aucun"}, objectif ${p.take_profit != null ? fmtShort(p.take_profit) : "aucun"}${rr != null ? `, rapport 1\u00a0: ${rr.toLocaleString("fr-FR")}` : ""}.`
       : "Aucun niveau n’était posé au départ.",
-    `Résultat\u00a0: ${pnl >= 0 ? "+" : ""}${fmtMoney(pnl)} sur ${fmtMoney(p.amount)} engagés.`,
+    `Résultat\u00a0: ${sommeSignee(pnl, fmtMoney)} sur ${fmtMoney(p.amount)} engagés.`,
     "",
     "Pourquoi suis-je entré\u00a0? ",
   ].join("\n");

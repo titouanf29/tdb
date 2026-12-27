@@ -11,7 +11,7 @@ import {
   macroAPI,
   type AnnonceMacro, type FicheMacro, type ImpactMacro,
 } from "@/lib/api";
-import { fr } from "@/lib/SettingsContext";
+import { fr, frSigned, tonSigne } from "@/lib/SettingsContext";
 import { Attente, Bande, Lien, Checkbox, Panel, SegmentedControl, Num, Text } from "@/components/design-system";
 
 /**
@@ -333,8 +333,8 @@ function Fiche({ id }: { id: number }) {
                 {r.reaction.map((x) => (
                   <li key={x.symbole} className="flex items-baseline justify-between gap-3 py-2">
                     <Text size="small" tone="ink" as="span">{x.nom}</Text>
-                    <Num tone={x.variation > 0 ? "up" : x.variation < 0 ? "down" : "muted"} className="shrink-0 text-[0.9375rem]">
-                      {x.variation > 0 ? "+" : x.variation < 0 ? "−" : ""}{fr(Math.abs(x.variation), x.unite === "pb" ? 0 : 2)} {x.unite === "pb" ? "pb" : "%"}
+                    <Num tone={tonSigne(x.variation, x.unite === "pb" ? 0 : 2)} className="shrink-0 text-[0.9375rem]">
+                      {frSigned(x.variation, x.unite === "pb" ? 0 : 2)} {x.unite === "pb" ? "pb" : "%"}
                     </Num>
                   </li>
                 ))}
@@ -462,8 +462,8 @@ function LigneImpact({ x, lecture }: { x: ImpactMacro; lecture: number | null })
       {ouvert && m && m.n ? (
         <div className="mt-2 grid grid-cols-2 gap-3 rounded-[18px] p-3 sm:grid-cols-4" style={{ backgroundColor: "var(--cap-surface-2)" }}>
           <Chiffre label="Décisions étudiées" valeur={String(m.n)} />
-          {m.moyenne_durs != null && <Chiffre label={`Jours fermes (${m.n_durs})`} valeur={`${m.moyenne_durs > 0 ? "+" : ""}${fr(m.moyenne_durs, 2)}\u00a0%`} ton={m.moyenne_durs} />}
-          {m.moyenne_doux != null && <Chiffre label={`Jours souples (${m.n_doux})`} valeur={`${m.moyenne_doux > 0 ? "+" : ""}${fr(m.moyenne_doux, 2)}\u00a0%`} ton={m.moyenne_doux} />}
+          {m.moyenne_durs != null && <Chiffre label={`Jours fermes (${m.n_durs})`} valeur={`${frSigned(m.moyenne_durs, 2)}\u00a0%`} ton={m.moyenne_durs} />}
+          {m.moyenne_doux != null && <Chiffre label={`Jours souples (${m.n_doux})`} valeur={`${frSigned(m.moyenne_doux, 2)}\u00a0%`} ton={m.moyenne_doux} />}
           {m.amplification != null && <Chiffre label="Mouvement, face à un jour normal" valeur={`×${fr(m.amplification, 2)}`} />}
           {m.t != null && <Chiffre label="Solidité (t)" valeur={fr(m.t, 1)} />}
           {m.regularite != null && <Chiffre label="Régularité" valeur={`${m.regularite}\u00a0%`} />}

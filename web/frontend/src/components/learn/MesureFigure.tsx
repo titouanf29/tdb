@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { marketAPI, type FiguresMesure, type StatFigure } from "@/lib/api";
-import { fr } from "@/lib/SettingsContext";
+import { fr, frSigned } from "@/lib/SettingsContext";
 
 /**
  * Ce que nos propres données disent d'une figure — dans le cours.
@@ -37,7 +37,7 @@ const VERDICT: Record<StatFigure["verdict"], { mot: string; couleur: string }> =
   trop_peu: { mot: "Trop peu de cas", couleur: "var(--cap-ink-3)" },
 };
 
-const signe = (v: number | null) => (v == null ? "n.d." : `${v > 0 ? "+" : ""}${fr(v, 1)}`);
+const signe = (v: number | null) => (v == null ? "n.d." : frSigned(v, 1));
 
 function useMesure() {
   const [m, setM] = useState<FiguresMesure | null>(null);

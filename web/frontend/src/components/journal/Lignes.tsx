@@ -5,11 +5,10 @@ import { Num, Text } from "@/components/design-system";
 import type { JournalEntry, NoteJournal } from "@/lib/api";
 import { getAssetName } from "@/lib/assetInfo";
 import { duree, enCours, lireLigne } from "@/lib/journal";
-import { leJour } from "@/lib/quand";
+import { leJour, lHeure } from "@/lib/quand";
 import { sommeSignee, typo } from "@/lib/typo";
 
 const maj = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-const heure = (t: string) => { const d = new Date(t); return `${d.getHours()}\u00a0h\u00a0${String(d.getMinutes()).padStart(2, "0")}`; };
 const teinte = (v?: number | null) => (v == null || v === 0 ? "ink" : v > 0 ? "up" : "down") as "ink" | "up" | "down";
 
 /** Vos mots, entre guillemets. La croix les retire. */
@@ -56,7 +55,7 @@ export function LigneTrade({ e, simple, money, prix, onEdit, onDelete, onOter }:
   const jours = simple
     ? du && du === au ? [`${ouvre} et ${ferme} ${du}`] : [du && `${ouvre} ${du}`, au && `${ferme} ${au}`]
     : [
-      e.exit_time ? `${leJour(e.exit_time)}, ${heure(e.exit_time)}` : e.entry_time && `ouvert ${leJour(e.entry_time)}, ${heure(e.entry_time)}`,
+      e.exit_time ? `${leJour(e.exit_time)}, ${lHeure(e.exit_time)}` : e.entry_time && `ouvert ${leJour(e.entry_time)}, ${lHeure(e.entry_time)}`,
       duree(e.entry_time, e.exit_time) && `tenu ${duree(e.entry_time, e.exit_time)}`,
       SORTIES[e.setup ?? ""],
     ];

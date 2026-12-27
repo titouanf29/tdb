@@ -532,13 +532,13 @@ async def rappels() -> None:
         if not banque:
             continue
         nom = FAMILLES[ev["famille"]]["nom"]
-        heure = datetime.fromisoformat(ev["quand"]).astimezone(calendrier.FRANCFORT).strftime("%H:%M")
+        heure = heure_fr(datetime.fromisoformat(ev["quand"]).astimezone(calendrier.FRANCFORT))
         for uid, positions in (await _exposes(banque)).items():
             if uid in voulus.get(ev["id"], ()) or await _deja(ev["id"], uid, "rappel"):
                 continue
             liste = ", ".join(n for _, n, _ in positions[:3])
             await _notifier(uid, f"Dans une heure : {nom}",
-                            f"À {heure} (Paris). Vos positions exposées : {liste}. Autour de l'annonce, les cours "
+                            f"À {heure}, heure de Paris. Vos positions exposées : {liste}. Autour de l'annonce, les cours "
                             "peuvent bondir en quelques secondes et un stop trop serré peut sauter.",
                             f"/macro?e={ev['id']}")
             await execute_write("INSERT INTO macro_notifie (evenement_id, user_id, genre) VALUES (?, ?, 'rappel')",

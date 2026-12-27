@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from main import app
 from api.database import execute_write
+from api.services import mots_du_journal
 from api.services import rappel_journal as R
 from api.temps import PARIS
 
@@ -23,22 +24,22 @@ def test_la_fenetre_du_soir():
     assert R.jour_d_envoi(datetime(2026, 11, 8, 19, 0, tzinfo=PARIS)) == "2026-11-08"   # le dimanche aussi
 
 
-def test_une_note_du_jour_compte_une_trace_automatique_non():
-    jour = "2026-11-03"
-    fermees = [{"symbol": "MC.PA", "realized_pnl": 12.0, "closed_at": "2026-11-03T14:00:00+00:00"},
-               {"symbol": "GC=F", "realized_pnl": -4.0, "closed_at": "2026-11-03T15:00:00+00:00"},
-               {"symbol": "AAPL", "realized_pnl": 1.0, "closed_at": "2026-11-02T15:00:00+00:00"}]
-    notes = [
-        # LVMH : écrite par la personne ce jour.
-        {"symbol": "MC.PA", "setup": None, "created_at": "2026-11-03T14:30:00+00:00", "updated_at": "2026-11-03T14:30:00+00:00"},
-        # Or : la trace automatique du stop, jamais reprise.
-        {"symbol": "GC=F", "setup": "stop", "created_at": "2026-11-03T15:00:00+00:00", "updated_at": "2026-11-03T15:00:00+00:00"},
-    ]
-    manquantes = R.sans_note(fermees, notes, jour)
-    assert [p["symbol"] for p in manquantes] == ["GC=F"]   # AAPL est d'hier, LVMH est noté
-    # La trace reprise plus tard dans la journée devient une note.
-    notes[1]["updated_at"] = "2026-11-03T18:00:00+00:00"
-    assert R.sans_note(fermees, notes, jour) == []
+def test_un_mot_de_la_personne_compte_une_ligne_du_site_non():
+    jour, a = "2026-11-03", "2026-11-03T09:00:00+00:00"
+    fermees = [{"symbol": s, "realized_pnl": 1.0, "created_at": a, "closed_at": f"{j}T15:00:00+00:00"}
+               for s, j in (("MC.PA", jour), ("GC=F", jour), ("AAPL", "2026-11-02"))]
+    faits = "Achat.\nEntrée à 100,00, sortie à 99,00 après 6 h.\nClôture automatique sur le stop.\n\nPourquoi suis-je entré ? "
+    lignes = [{"symbol": s, "entry_time": a, "created_at": a, "pre_trade_notes": faits,
+               "post_trade_notes": "• Le stop a fait son travail.\n\nCe que je referais pareil : \nCe que je changerais : "} for s in ("MC.PA", "GC=F")]
+    lignes[0]["post_trade_notes"] += "attendre la clôture."
+
+    def manquantes(*autres):
+        l = [{**x, "notee": bool(mots_du_journal.mots(x))} for x in [*lignes, *autres]]
+        return [p["symbol"] for p in R.sans_note(fermees, l, jour)]
+    assert manquantes() == ["GC=F"]                                     # AAPL est d'hier, LVMH a son mot
+    note = {"symbol": "GC=F", "entry_time": None, "post_trade_notes": "Entré trop tôt."}
+    assert manquantes({**note, "created_at": "2026-11-03T18:00:00+00:00"}) == []       # ajoutée à la main, depuis
+    assert manquantes({**note, "created_at": "2026-11-01T18:00:00+00:00"}) == ["GC=F"]  # d'un trade d'avant
 
 
 def test_les_phrases():

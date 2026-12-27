@@ -5,7 +5,8 @@ export function typo(texte: string): string {
     .replace(/(CAC|S&P|Nasdaq|FTSE|Nikkei|Stoxx) (?=\d)/g, "$1\u00a0").replace(/ ([:;?!»%€])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\d) (h|min)\b( (?=\d\d\b))?/g, (_, n, u, suite) => `${n}\u00a0${u}${suite ? "\u00a0" : ""}`);
 }
 
-/** Une somme avec son signe : « +12,50 € », « −93,00 € », et rien devant zéro. */
+/** Une somme avec son signe : « +12,50 € », « −93,00 € », et rien devant ce qui se lit zéro. */
 export function sommeSignee(v: number, ecrire: (v: number) => string): string {
-  return `${v > 0 ? "+" : v < 0 ? "−" : ""}${ecrire(Math.abs(v))}`;
+  const somme = ecrire(Math.abs(v));
+  return /[1-9]/.test(somme) ? `${v > 0 ? "+" : "−"}${somme}` : somme;
 }

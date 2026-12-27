@@ -5,7 +5,7 @@ import Link from "next/link";
 import { getAssetName } from "@/lib/assetInfo";
 import { Loader2 } from "lucide-react";
 import { nimboSuiviAPI, type BilanHorizon, type PropositionSuivie, type SuiviNimbo, type SurDix } from "@/lib/api";
-import { fr } from "@/lib/SettingsContext";
+import { fr, frSigned } from "@/lib/SettingsContext";
 import { formatCours } from "@/lib/devise";
 import { Bande, Panel, Text } from "@/components/design-system";
 
@@ -107,7 +107,7 @@ function Horizon({ h }: { h: BilanHorizon }) {
               <strong>{h.compte.objectif}</strong> objectif{h.compte.objectif > 1 ? "s" : ""},{" "}
               <strong>{h.compte.stop}</strong> stop{h.compte.stop > 1 ? "s" : ""},{" "}
               <strong>{h.compte.echeance}</strong> à l’échéance
-              {h.r_moyen != null && <>, {h.r_moyen >= 0 ? "+" : "−"}{fr(Math.abs(h.r_moyen), 2)} R par trade en moyenne</>}
+              {h.r_moyen != null && <>, {frSigned(h.r_moyen, 2)} R par trade en moyenne</>}
               {h.r_erreur != null && <> (± {fr(h.r_erreur, 2)})</>}.
             </Text>
           </div>
@@ -151,7 +151,7 @@ function Dernieres({ liste }: { liste: PropositionSuivie[] }) {
             </div>
             <span className="text-[0.9375rem] font-medium" style={{ color: COULEUR_STATUT[p.statut] }}>
               {NOM_STATUT[p.statut]}
-              {p.r != null && <span className="cap-num ml-2">{p.r >= 0 ? "+" : "−"}{fr(Math.abs(p.r), 2)} R</span>}
+              {p.r != null && <span className="cap-num ml-2">{frSigned(p.r, 2)} R</span>}
             </span>
           </li>
         ))}

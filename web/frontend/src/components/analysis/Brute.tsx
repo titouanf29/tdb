@@ -2,7 +2,7 @@
 
 import { ArrowRight } from "lucide-react";
 import type { Analysis, Dossier } from "@/lib/api";
-import { fr, frSigned, useFormatSomme } from "@/lib/SettingsContext";
+import { fr, frSigned, tonSigne, useFormatSomme } from "@/lib/SettingsContext";
 import { buildReasons } from "@/lib/explain";
 import { fraisParOrdre, resultatNet } from "@/lib/frais";
 import { typo } from "@/lib/typo";
@@ -24,7 +24,7 @@ import type { VerdictProps } from "./Verdict";
 type Ton = "up" | "down" | "ink";
 const pct = (v: number | null | undefined, d = 2) => (v == null || !Number.isFinite(v) ? "n.d." : `${frSigned(v, d)}\u00a0%`);
 /** La couleur suit ce qui est écrit : un écart qui se lit « 0,0 » n'est ni vert ni rouge. */
-const ton = (v: number | null | undefined, d = 1): Ton => { const lu = v == null ? 0 : Number(v.toFixed(d)); return !lu ? "ink" : lu > 0 ? "up" : "down"; };
+const ton = (v: number | null | undefined, d = 1): Ton => { const t = tonSigne(v, d); return t === "muted" ? "ink" : t; };
 const COULEUR: Record<Ton, string> = { up: "var(--cap-up)", down: "var(--cap-down)", ink: "var(--cap-ink)" };
 
 function Case({ nom, v, t = "ink", sous }: { nom: string; v: string; t?: Ton; sous?: string }) {

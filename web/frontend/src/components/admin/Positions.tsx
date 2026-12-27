@@ -3,7 +3,7 @@
 import { sommeSignee } from "@/lib/typo";
 import { useCallback, useEffect, useState } from "react";
 import { adminAPI, type AdminPosition } from "@/lib/api";
-import { fr } from "@/lib/SettingsContext";
+import { fr, tonSigne } from "@/lib/SettingsContext";
 import { Button, Num, Panel, SegmentedControl, Text } from "@/components/design-system";
 import { Confirmer } from "./Confirmer";
 import { leJour, pluriel } from "./outils";
@@ -114,7 +114,7 @@ export function Positions({ money }: { money: (v: number) => string }) {
 
                   <div className="flex items-center gap-4">
                     {p.status === "closed" ? (
-                      <Num tone={(p.realized_pnl ?? 0) >= 0 ? "up" : "down"} className="text-[0.9375rem]">
+                      <Num tone={tonSigne(p.realized_pnl)} className="text-[0.9375rem]">
                         {p.realized_pnl != null
                           ? `${sommeSignee(p.realized_pnl, money)}`
                           : ""}

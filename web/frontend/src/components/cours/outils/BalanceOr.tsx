@@ -38,7 +38,7 @@ export function BalanceOr() {
   const baisse = moteurs.filter((m) => effet(m, v[m]) === -1);
   const angle = (baisse.length - hausse.length) * 7; // positif : le côté droit (baisse) descend
 
-  const W = 340, C = 170, L = 120, Y = 66;
+  const W = 340, C = 170, L = 110, Y = 66;
   const rad = (angle * Math.PI) / 180;
   const gx = C - L * Math.cos(rad), gy = Y - L * Math.sin(rad);
   const dx = C + L * Math.cos(rad), dy = Y + L * Math.sin(rad);
@@ -49,12 +49,12 @@ export function BalanceOr() {
       <line x1={34} y1={34} x2={0} y2={0} stroke="var(--cap-ink-3)" strokeWidth="1" />
       <path d="M-42,34 L42,34 L34,42 L-34,42 Z" fill="var(--cap-ink-2)" />
       {poids.map((m, k) => (
-        <g key={m} transform={`translate(0, ${24 - k * 21})`}>
-          <rect x={-30} y={-9} width={60} height={19} rx={4} fill={couleur} opacity="0.9" />
-          <text x={0} y={5} textAnchor="middle" fontSize="11.5" fontWeight="700" fill="var(--cap-surface)">{NOMS[m]}</text>
+        <g key={m} transform={`translate(0, ${22 - k * 23})`}>
+          <rect x={-33} y={-10} width={66} height={21} rx={5} fill={couleur} />
+          <text x={0} y={5} textAnchor="middle" fontSize="14.5" fontWeight="700" fill="var(--cap-surface)">{NOMS[m]}</text>
         </g>
       ))}
-      <text x={0} y={60} textAnchor="middle" fontSize="12" fontWeight="600" fill={couleur}>{titre}</text>
+      <text x={0} y={62} textAnchor="middle" fontSize="14.5" fontWeight="600" fill={couleur}>{titre}</text>
     </g>
   );
 

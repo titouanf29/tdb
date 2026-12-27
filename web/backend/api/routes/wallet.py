@@ -421,18 +421,22 @@ async def _journal_trace(user_id, rev: dict, partielle: bool = False) -> int | N
         ferme = rev.get("closed_by")
         setup = ("stop" if ferme == "stop_loss" else "objectif" if ferme == "take_profit"
                  else "liquidation" if ferme == "liquidation" else "manuel")
-        # La ligne écrite à l'ouverture, s'il y en a une : on la complète.
+        # La ligne écrite à l'ouverture de CETTE position, reconnue à son heure d'entrée : on la complète. Deux achats
+        # du même actif ont chacun la leur ; en prenant la dernière, vendre les deux échangeait leurs résultats.
         ouverte = await execute_query(
-            "SELECT id, pre_trade_notes FROM trading_journal WHERE user_id = ? AND symbol = ? AND setup = 'ouverture' "
-            "AND exit_time IS NULL ORDER BY id DESC LIMIT 1", (user_id, rev["symbol"])) if not partielle else None
+            "SELECT id, pre_trade_notes, post_trade_notes FROM trading_journal WHERE user_id = ? AND symbol = ? "
+            "AND setup = 'ouverture' AND exit_time IS NULL AND entry_time = ? ORDER BY id DESC LIMIT 1",
+            (user_id, rev["symbol"], rev["entry_time"])) if not partielle else None
         if ouverte:
             avant = (ouverte[0].get("pre_trade_notes") or "").strip()
             notes_avant = rev["pre_trade_notes"] if not avant else (avant if not rev["pre_trade_notes"] else f"{avant} {rev['pre_trade_notes']}")
+            # Ce que la personne avait déjà mis dans « Après » reste, sous le constat du site.
+            notes_apres = "\n".join(x for x in (rev["post_trade_notes"], (ouverte[0].get("post_trade_notes") or "").strip()) if x)
             await execute_write(
                 """UPDATE trading_journal SET setup = ?, exit_time = ?, exit_price = ?, risk_reward = ?, result = ?, pnl = ?,
                    quantity = ?, pre_trade_notes = ?, post_trade_notes = ?, updated_at = ? WHERE id = ? AND user_id = ?""",
                 (setup, rev["exit_time"], rev["exit_price"], rev["risk_reward"], rev["result"], rev["pnl"],
-                 rev["quantity"], notes_avant, rev["post_trade_notes"], now, int(ouverte[0]["id"]), user_id))
+                 rev["quantity"], notes_avant, notes_apres, now, int(ouverte[0]["id"]), user_id))
             return int(ouverte[0]["id"])
         await execute_write(
             """INSERT INTO trading_journal

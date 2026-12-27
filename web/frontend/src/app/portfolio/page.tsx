@@ -13,7 +13,7 @@ import {
   portfolioAPI,
   type CreatePositionData, type PortfolioSummary, type RealPosition,
 } from "@/lib/api";
-import { fr, useSettings, convertCurrency } from "@/lib/SettingsContext";
+import { frSigned, tonSigne, useSettings, convertCurrency } from "@/lib/SettingsContext";
 import {
   Attente, Bande, Button, EmptyState, Field, FormError, TextInput, Modal, Panel, SegmentedControl, Tableau,
   Heading, Num, Text,
@@ -46,8 +46,8 @@ const EMPTY_FORM: CreatePositionData = {
 };
 
 /** « +47,0 % » en vert, « −3,2 % » en rouge : la couleur suit le signe, pas la place dans le classement. */
-function pctSigne(v: number): string { return `${v > 0 ? "+" : v < 0 ? "−" : ""}${fr(Math.abs(v), 1)}\u00a0%`; }
-function tonPct(v: number): "up" | "down" | "ink" { return v > 0 ? "up" : v < 0 ? "down" : "ink"; }
+function pctSigne(v: number): string { return `${frSigned(v, 1)}\u00a0%`; }
+function tonPct(v: number, d = 1): "up" | "down" | "ink" { const t = tonSigne(v, d); return t === "muted" ? "ink" : t; }
 
 type SaisieLue = { symbole: string; quantite: number; prix: number; date: string } | { erreur: string };
 
@@ -225,7 +225,7 @@ export default function PortfolioPage() {
     { cle: "qte", titre: "Quantité", droite: true, rendu: (p) => p.quantity.toLocaleString("fr-FR", { maximumFractionDigits: 6 }), valeur: (p) => p.quantity },
     { cle: "entree", titre: "Entrée", droite: true, rendu: (p) => money(p.entry_price), valeur: (p) => p.entry_price },
     { cle: "cours", titre: tab === "open" ? "Cours" : "Sortie", droite: true, rendu: (p) => { const v = tab === "open" ? p.current_price : p.exit_price; return v == null ? "n.d." : money(v); }, valeur: (p) => (tab === "open" ? p.current_price : p.exit_price) ?? 0 },
-    { cle: "pnl", titre: "Résultat", droite: true, rendu: (p) => { const { pnl } = resultatDe(p); return pnl == null ? "n.d." : <Num tone={tonPct(pnl)}>{sommeSignee(pnl, money)}</Num>; }, valeur: (p) => resultatDe(p).pnl ?? 0 },
+    { cle: "pnl", titre: "Résultat", droite: true, rendu: (p) => { const { pnl } = resultatDe(p); return pnl == null ? "n.d." : <Num tone={tonPct(pnl, 2)}>{sommeSignee(pnl, money)}</Num>; }, valeur: (p) => resultatDe(p).pnl ?? 0 },
     { cle: "pct", titre: "%", droite: true, rendu: (p) => { const { pct } = resultatDe(p); return pct == null ? "n.d." : <Num tone={tonPct(pct)}>{pctSigne(pct)}</Num>; }, valeur: (p) => resultatDe(p).pct ?? 0 },
     { cle: "courtier", titre: "Courtier", rendu: (p) => p.broker || "n.d.", valeur: (p) => p.broker ?? "" },
     { cle: "gestes", titre: "Gestes", rendu: (p) => (
@@ -255,7 +255,7 @@ export default function PortfolioPage() {
               </div>
               <div>
                 <Num
-                  tone={tonPct(summary.unrealized_pnl)}
+                  tone={tonPct(summary.unrealized_pnl, 2)}
                   className="text-[1.5rem] font-bold leading-none"
                 >
                   {sommeSignee(summary.unrealized_pnl, money)}
@@ -266,7 +266,7 @@ export default function PortfolioPage() {
               </div>
               <div>
                 <Num
-                  tone={tonPct(summary.realized_pnl)}
+                  tone={tonPct(summary.realized_pnl, 2)}
                   className="text-[1.5rem] font-bold leading-none"
                 >
                   {sommeSignee(summary.realized_pnl, money)}
@@ -535,7 +535,7 @@ function PositionRow({
               <Num className="block text-[1rem]">{money(p.exit_price)}</Num>
             )}
             {pnl != null && (
-              <Num tone={pnl >= 0 ? "up" : "down"} className="mt-0.5 block text-[0.9375rem]">
+              <Num tone={tonSigne(pnl)} className="mt-0.5 block text-[0.9375rem]">
                 {sommeSignee(pnl, money)}
                 {pct != null && `, ${pctSigne(pct)}`}
               </Num>

@@ -5,6 +5,7 @@ import { Button, FormError, Panel, Text } from "@/components/design-system";
 import { soigner } from "@/lib/cours/liens";
 import { notificationsAPI, pushAPI, type AppareilPush, type PreferencesNotif } from "@/lib/api";
 import { etatPush, type EtatPush } from "@/lib/push";
+import { leJour, lHeure } from "@/lib/quand";
 
 /** Un appareil vient d'être abonné ou désabonné (NotificationsAppareil). */
 export const EVT_PUSH = "tdb:push-change";
@@ -152,8 +153,7 @@ function quand(iso: string | null): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })
-    + (Date.now() - d.getTime() < 86_400_000 ? ` à ${d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : "");
+  return leJour(iso) + (Date.now() - d.getTime() < 86_400_000 ? ` à ${lHeure(iso)}` : "");
 }
 
 /**
@@ -189,8 +189,8 @@ export function MesAppareils() {
             <div className="min-w-0">
               <span className="block font-bold">{a.nom}</span>
               <Text size="caption" className="mt-0.5">
-                Depuis le {quand(a.depuis)}.{" "}
-                {a.dernier_envoi ? `Dernière notification reçue le ${quand(a.dernier_envoi)}.` : "Aucune notification reçue pour l’instant."}
+                Depuis {quand(a.depuis)}.{" "}
+                {a.dernier_envoi ? `Dernière notification reçue ${quand(a.dernier_envoi)}.` : "Aucune notification reçue pour l’instant."}
                 {a.echecs > 0 && ` ${a.echecs} envoi${a.echecs > 1 ? "s" : ""} refusé${a.echecs > 1 ? "s" : ""} récemment\u00a0: si rien n’arrive, réactivez les notifications sur cet appareil.`}
               </Text>
             </div>

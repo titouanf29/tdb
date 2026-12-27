@@ -2,7 +2,7 @@
 
 import { Star } from "lucide-react";
 import type { Analysis } from "@/lib/api";
-import { fr } from "@/lib/SettingsContext";
+import { frSigned, tonSigne } from "@/lib/SettingsContext";
 import { getAssetName } from "@/lib/assetInfo";
 import { fraicheur } from "@/lib/seances";
 import { typo } from "@/lib/typo";
@@ -18,7 +18,7 @@ export const nomDe = (a: Analysis) => {
   return nom !== a.symbol ? nom : a.company?.name || nom;
 };
 
-const variation = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fr(Math.abs(v), 2)}\u00a0%`;
+const variation = (v: number) => `${frSigned(v, 2)}\u00a0%`;
 
 /** Quel actif, à quel prix, et de quand. Le prix est la dernière cotation connue, pas celle du chargement de la page. */
 export function EnTete({ a, version, assetPrice, live, ticker, cadence, suivi, onSuivre }: {
@@ -46,7 +46,7 @@ export function EnTete({ a, version, assetPrice, live, ticker, cadence, suivi, o
         {nom !== a.symbol && <span style={{ color: "var(--cap-ink-3)" }}>{a.symbol}</span>}
         <span className="-mx-2">{etoile}</span>
         <LiveNum value={live?.price ?? a.price.current} format={assetPrice} className="text-[1.75rem] font-extrabold leading-none" />
-        <LiveNum value={change} format={variation} tone={change >= 0 ? "up" : "down"} className="text-[1.1875rem] font-bold" />
+        <LiveNum value={change} format={variation} tone={tonSigne(change)} className="text-[1.1875rem] font-bold" />
         <Text size="caption" as="span" className="first-letter:uppercase">{typo(fraicheur(a.symbol))}{code.endsWith("=F") ? `, contrat à terme${COMPTANT[code] ? `, pas ${COMPTANT[code]}` : ""}` : ""}</Text>
         {horloge}
       </div>
@@ -61,7 +61,7 @@ export function EnTete({ a, version, assetPrice, live, ticker, cadence, suivi, o
       </div>
       <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <LiveNum value={live?.price ?? a.price.current} format={assetPrice} className="text-[2.1rem] font-extrabold" />
-        <LiveNum value={change} format={variation} tone={change >= 0 ? "up" : "down"} className="text-[1.25rem] font-bold" />
+        <LiveNum value={change} format={variation} tone={tonSigne(change)} className="text-[1.25rem] font-bold" />
         {/* Relu toutes les cinq secondes, un cours de Paris a quand même quinze minutes : le compteur seul laissait croire au direct. */}
         <Text size="caption" as="span" className="first-letter:uppercase">{typo(fraicheur(a.symbol))}</Text>
         {version > 0 && horloge}

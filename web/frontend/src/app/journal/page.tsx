@@ -3,9 +3,10 @@
 import type { Colonne } from "@/components/design-system";
 import { SaisieNombre } from "@/components/app/SaisieNombre";
 import { getAssetName } from "@/lib/assetInfo";
-import { duree, enCours, instantDe, lireLigne } from "@/lib/journal";
+import { duree, enCours, instantDe, lireLigne, reunir, separer } from "@/lib/journal";
+import { leMoment } from "@/lib/quand";
 import { useTeinte } from "@/lib/teinte";
-import { sommeSignee } from "@/lib/typo";
+import { sommeSignee, typo } from "@/lib/typo";
 import { LignePhrase, LigneTrade, Mots } from "@/components/journal/Lignes";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
@@ -13,7 +14,7 @@ import {
   journalAPI,
   type JournalEntry, type JournalEntryCreate, type JournalStats, type NoteJournal,
 } from "@/lib/api";
-import { fr, useSettings, convertCurrency, useFormatAssetPrice } from "@/lib/SettingsContext";
+import { fr, tonSigne, useSettings, convertCurrency, useFormatAssetPrice } from "@/lib/SettingsContext";
 import {
   Attente, Bande, Button, EmptyState, Field, FormError, TextInput, Modal, Panel, SegmentedControl, Tableau,
   Heading, Num, Text,
@@ -107,6 +108,7 @@ export default function JournalPage() {
   };
 
   const startEdit = (e: JournalEntry) => {
+    const { avant, apres } = separer(e);
     setEditing(e);
     setForm({
       symbol: e.symbol,
@@ -117,8 +119,8 @@ export default function JournalPage() {
       result: e.result,
       pnl: e.pnl,
       risk_reward: e.risk_reward,
-      pre_trade_notes: e.pre_trade_notes ?? "",
-      post_trade_notes: e.post_trade_notes ?? "",
+      pre_trade_notes: avant,
+      post_trade_notes: apres,
     });
     setError("");
     setFormOpen(true);
@@ -130,7 +132,8 @@ export default function JournalPage() {
     setBusy(true);
     setError("");
     try {
-      const payload = { ...form, symbol: form.symbol.trim().toUpperCase() };
+      const notes = reunir(separer(editing ?? {}), form.pre_trade_notes, form.post_trade_notes);
+      const payload = { ...form, ...notes, symbol: form.symbol.trim().toUpperCase() };
       if (editing) await journalAPI.update(editing.id, payload);
       else await journalAPI.create(payload);
       setFormOpen(false);
@@ -239,7 +242,7 @@ export default function JournalPage() {
               </div>
               <div>
                 <Num
-                  tone={stats.total_pnl >= 0 ? "up" : "down"}
+                  tone={tonSigne(stats.total_pnl)}
                   className="text-[1.5rem] font-bold leading-none"
                 >
                   {sommeSignee(stats.total_pnl, money)}
@@ -301,7 +304,7 @@ export default function JournalPage() {
         {lue && (
           <>
             <Heading level={3}>{lue.q || "Votre phrase"}</Heading>
-            <div className="mt-3"><Mots texte={lue.t} quand={new Date(lue.j).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })} /></div>
+            <div className="mt-3"><Mots texte={lue.t} quand={leMoment(lue.j)} /></div>
             <Button variant="secondary" size="md" className="mt-6" onClick={() => { oterNote(lue); setLue(null); }}>Retirer</Button>
           </>
         )}
@@ -310,6 +313,7 @@ export default function JournalPage() {
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title="Entrée de journal">
         <Heading level={3}>{editing ? getAssetName(editing.symbol) : "Nouvelle entrée"}</Heading>
         {editing?.raisons?.map((n) => <Mots key={n.id} texte={n.t} />)}
+        {editing && lireLigne(editing).constats.map((c) => <Text key={c} size="small" className="mt-3">{typo(c)}</Text>)}
 
         <form onSubmit={save} className="mt-6 space-y-4" noValidate>
           {error && <FormError>{error}</FormError>}

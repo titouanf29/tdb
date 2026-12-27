@@ -6,6 +6,8 @@ import { communityAPI, type CommunityMessage, type DefiSemaine } from "@/lib/api
 import { useAuth } from "@/lib/AuthContext";
 import { usePremium } from "@/lib/PremiumContext";
 import { useTeinte } from "@/lib/teinte";
+import { frSigned, tonSigne } from "@/lib/SettingsContext";
+import { lHeure } from "@/lib/quand";
 import { typo } from "@/lib/typo";
 import { Bande, Lien, Button, EmptyState, FormError, Nord, Panel, Text } from "@/components/design-system";
 
@@ -207,12 +209,12 @@ function auteur(m: CommunityMessage) {
 }
 
 function heure(iso: string) {
-  const d = new Date(iso), h = d.toLocaleTimeString("fr-FR", { hour: "numeric", minute: "2-digit" }).replace(/^0/, "").replace(":", " h ");
+  const d = new Date(iso), h = lHeure(iso);
   return new Date().toDateString() === d.toDateString() ? h : `${d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}, ${h}`;
 }
 
-const pct = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0%`;
-const ton = (v: number) => (v > 0 ? "var(--cap-up)" : v < 0 ? "var(--cap-down)" : "var(--cap-ink-3)");
+const pct = (v: number) => `${frSigned(v, 1)}\u00a0%`;
+const ton = (v: number) => ({ up: "var(--cap-up)", down: "var(--cap-down)", muted: "var(--cap-ink-3)" })[tonSigne(v, 1)];
 
 /* ── Une publication du fil ──────────────────────────────────────────── */
 

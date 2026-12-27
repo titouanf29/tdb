@@ -5,7 +5,8 @@ import type { JournalEntry } from "@/lib/api";
  *
  * À chaque achat et à chaque vente, le serveur écrit seul les faits dans « Avant » et ses remarques dans « Après »
  * (backend, _trade_review.py et wallet.py), avec des débuts de phrase à compléter. Relue des mois plus tard, une ligne
- * ne doit pas répéter des chiffres déjà affichés, ni montrer une question restée sans réponse.
+ * ne doit pas répéter des chiffres déjà affichés, ni montrer une question restée sans réponse. Le serveur fait la même
+ * lecture pour ses rappels (services/mots_du_journal.py) : les mêmes exemples tiennent les deux (essais/journal.json).
  */
 
 const N = String.raw`[\d\s\u00a0\u202f.,]+`;
@@ -20,18 +21,33 @@ const FAITS = [
 const QUESTION = /^Pourquoi suis-je entré\s?\?\s*/;
 const AMORCE = /^Ce que je (referais pareil|changerais)\s?:$/;
 
-const lignes = (t?: string | null) => (t ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+type Textes = { pre_trade_notes?: string | null; post_trade_notes?: string | null };
+/** Ce que le site a écrit (`faits`, `constats`) et ce que la personne y a mis (`avant`, `apres`). */
+export type Voix = { faits: string[]; avant: string; constats: string[]; apres: string };
 
-export function lireLigne(e: Pick<JournalEntry, "pre_trade_notes" | "post_trade_notes">): { mots: string[]; constats: string[] } {
-  const avant = lignes((e.pre_trade_notes ?? "").replace(OUVERTURE, ""))
-    .map((l) => l.replace(ENTETE, "").trim())
-    .filter((l) => l && !FAITS.some((f) => f.test(l)))
-    .map((l) => l.replace(QUESTION, "")).filter(Boolean);
-  const apres = lignes(e.post_trade_notes);
-  return {
-    mots: [...avant, ...apres.filter((l) => !l.startsWith("•") && !AMORCE.test(l))],
-    constats: apres.filter((l) => l.startsWith("•")).map((l) => l.replace(/^•\s*/, "")),
-  };
+/** Les deux voix d'une ligne. On ne corrige que la seconde ; la première revient telle quelle avec `reunir`. */
+export function separer(e: Textes): Voix {
+  const brut = e.pre_trade_notes ?? "", faits = (brut.match(OUVERTURE) ?? []).map((f) => f.trim()), avant: string[] = [];
+  for (const l of brut.replace(OUVERTURE, "").split("\n").map((x) => x.trim())) {
+    const tete = ENTETE.exec(l), reste = (tete ? l.slice(0, tete.index) : l).trim();
+    if (tete) faits.push(tete[0].trim());
+    if (FAITS.some((f) => f.test(reste))) faits.push(reste);
+    else avant.push(reste.replace(QUESTION, ""));
+  }
+  const apres = (e.post_trade_notes ?? "").split("\n").map((x) => x.trim()), du = (l: string) => l.startsWith("•");
+  return { faits, avant: avant.join("\n").trim(), constats: apres.filter(du), apres: apres.filter((l) => !du(l)).map((l) => (AMORCE.test(l) ? `${l} ` : l)).join("\n").replace(/^\n+|\n+$/g, "") };
+}
+
+/** À l'enregistrement, les deux voix se rejoignent. */
+export function reunir(site: Pick<Voix, "faits" | "constats">, avant = "", apres = ""): { pre_trade_notes: string; post_trade_notes: string } {
+  const joindre = (du: string[], elle: string) => [...du, elle.trim()].filter(Boolean).join("\n");
+  return { pre_trade_notes: joindre(site.faits, avant), post_trade_notes: joindre(site.constats, apres) };
+}
+
+const pleines = (t: string) => t.split("\n").filter(Boolean);
+export function lireLigne(e: Textes): { mots: string[]; constats: string[] } {
+  const v = separer(e);
+  return { mots: [...pleines(v.avant), ...pleines(v.apres).filter((l) => !AMORCE.test(l.trim()))], constats: v.constats.map((l) => l.replace(/^•\s*/, "")) };
 }
 
 /** Un achat que rien n'a encore refermé : la ligne attend sa sortie. */

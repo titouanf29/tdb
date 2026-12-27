@@ -7,7 +7,7 @@ import {
   analysisAPI, missionsAPI,
   type ScanEvent, type ScanIntent, type ScanQuota, type ScanResultItem, type ScanUniverse,
 } from "@/lib/api";
-import { fr, useSettings } from "@/lib/SettingsContext";
+import { fr, frSigned, tonSigne, useSettings } from "@/lib/SettingsContext";
 import { formatCours } from "@/lib/devise";
 import { TRADING_STYLE_IDS, TRADING_STYLES, useTradingStyle } from "@/lib/tradingStyle";
 import { NIVEAUX_RISQUE, RISQUE, niveauRisque } from "@/lib/risque";
@@ -564,8 +564,8 @@ export default function ScannerPage() {
   );
 }
 
-const signe = (n: number | null | undefined, d = 1) => (n == null ? "n.d." : `${n > 0 ? "+" : n < 0 ? "−" : ""}${fr(Math.abs(n), d)}`);
-const Var = ({ v }: { v: number | null | undefined }) => <Num tone={!v ? "muted" : v > 0 ? "up" : "down"}>{signe(v)}{v != null && "\u00a0%"}</Num>;
+const signe = (n: number | null | undefined, d = 1) => (n == null ? "n.d." : frSigned(n, d));
+const Var = ({ v }: { v: number | null | undefined }) => <Num tone={tonSigne(v, 1)}>{signe(v)}{v != null && "\u00a0%"}</Num>;
 
 /** Tout, d'un coup, pour qui sait lire : une ligne par actif, chaque colonne se trie. */
 function TableauScan({ lignes, tf }: { lignes: ScanResultItem[]; tf: string }) {

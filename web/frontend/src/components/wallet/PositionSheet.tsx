@@ -9,7 +9,7 @@ import type { Position } from "@/lib/api";
 import { Button, LiveNum, Drawer, Heading, Num, Text } from "@/components/design-system";
 import { PlanBar } from "@/components/analysis/PlanBar";
 import { estOuvert, placesDe } from "@/lib/seances";
-import { frResultat } from "@/lib/SettingsContext";
+import { frResultat, tonSigne } from "@/lib/SettingsContext";
 import { venteDe } from "@/lib/frais";
 import { direTitres } from "@/lib/titres";
 
@@ -139,14 +139,14 @@ export function PositionSheet({
             <LiveNum
               value={pnl}
               format={(v) => `${sommeSignee(v, money)}`}
-              tone={pnl >= 0 ? "up" : "down"}
+              tone={tonSigne(pnl)}
               className="block text-[1.3rem]"
             />
             {pct != null && (
               <LiveNum
                 value={pct}
                 format={frResultat}
-                tone={pnl >= 0 ? "up" : "down"}
+                tone={tonSigne(pnl)}
                 className="block text-[0.9375rem]"
               />
             )}

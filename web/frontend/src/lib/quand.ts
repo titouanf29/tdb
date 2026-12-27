@@ -17,6 +17,14 @@ export function ilYA(iso: string, maintenant: number = Date.now()): string {
 /** L'heure d'une annonce : « 16 h », « 14 h 30 ». */
 export const heureFr = (h: string): string => h.replace(/^0?(\d{1,2}):(\d{2})$/, (_, a, m) => (m === "00" ? `${a}\u00a0h` : `${a}\u00a0h\u00a0${m}`));
 
+/** L'heure d'un instant : « 9 h 05 », « 13 h ». Celle de la personne, ou celle de Paris si on la demande. */
+export const lHeure = (t: number | string, timeZone?: string): string =>
+  heureFr(new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone }));
+
+/** « 27 décembre 2026 à 13 h 53 ». */
+export const leMoment = (t: number | string): string =>
+  `${new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }).replace(/^1 /, "1er ")} à ${lHeure(t)}`;
+
 /** « d'hier », « d'il y a 3 jours », « du 12 octobre » : après « votre lecture ». */
 export function deQuand(iso: string, maintenant: number = Date.now()): string {
   const j = jours(iso, maintenant);

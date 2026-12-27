@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { Lien } from "@/components/app/Lien";
 import { CaptenLogo } from "@/components/design-system/Logo";
 import { Nord } from "@/components/design-system/Nord";
+import { lHeure } from "@/lib/quand";
 
 const DEFAUT = "Le site est fermé le temps d’une mise à jour. Revenez dans un moment.";
 
-const HEURE = new Intl.DateTimeFormat("fr-FR", { hour: "numeric", minute: "2-digit" });
 /** « dans 2 h 05 », « dans 12 min », « d’une minute à l’autre ». Jamais de secondes : personne ne sait finir à la seconde. */
 function reste(ms: number): string {
   const min = Math.ceil(ms / 60_000);
@@ -35,7 +35,7 @@ export function MaintenanceScreen({ message, endTime }: { message?: string; endT
           <p className="mt-3 text-[1.125rem]" role="status">{message || DEFAUT}</p>
           {Number.isFinite(fin) && (
             <p className="mt-5 text-[1.375rem] leading-tight" style={{ fontFamily: "var(--titre)", fontWeight: 800 }}>
-              Retour prévu {fin > maintenant ? `à ${HEURE.format(fin).replace(":", "\u00a0h\u00a0")}, ${reste(fin - maintenant)}` : "d’une minute à l’autre"}.
+              Retour prévu {fin > maintenant ? `à ${lHeure(fin)}, ${reste(fin - maintenant)}` : "d’une minute à l’autre"}.
             </p>
           )}
           <p className="mt-5">Votre compte, vos positions et votre journal n’ont pas bougé. Cette page se rouvre toute seule.</p>

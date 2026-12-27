@@ -1,7 +1,7 @@
 "use client";
 
 import { sommeSignee, typo } from "@/lib/typo";
-import { heureFr, ilYA } from "@/lib/quand";
+import { heureFr, ilYA, lHeure } from "@/lib/quand";
 import { useTeinte } from "@/lib/teinte";
 import { chiffresDe, unParNom } from "@/lib/macro";
 
@@ -12,7 +12,7 @@ import {
   semaineAPI, APIError,
   type ActifSemaine, type EvenementMacro, type PreparationSemaine,
 } from "@/lib/api";
-import { fr, useSettings, convertCurrency, useFormatAssetPrice } from "@/lib/SettingsContext";
+import { frSigned, tonSigne, useSettings, convertCurrency, useFormatAssetPrice } from "@/lib/SettingsContext";
 import { Bande, Metric, Panel, Num, Tableau, Text } from "@/components/design-system";
 
 /**
@@ -30,13 +30,11 @@ import { Bande, Metric, Panel, Num, Tableau, Text } from "@/components/design-sy
  * presse attendent, repliés. Qui trade déjà a deux tableaux et ses chiffres.
  */
 
-const signe = (v: number, d = 2) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fr(Math.abs(v), d)}\u00a0%`;
-const ton = (v?: number | null) => (v == null ? "muted" : v > 0 ? "up" : v < 0 ? "down" : "muted") as "up" | "down" | "muted";
+const signe = (v: number, d = 2) => `${frSigned(v, d)}\u00a0%`;
 
 function dateLongue(iso: string) {
-  return new Date(iso).toLocaleString("fr-FR", {
-    weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris",
-  }).replace(/(\d{2}):(\d{2})$/, "$1 h $2");
+  const jour = new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
+  return `${jour} à ${lHeure(iso, "Europe/Paris")}`;
 }
 
 /** Le même mot que sur la page d'analyse, pour le même événement. */
@@ -254,7 +252,7 @@ function Contenu({ d, synthese, syntheseEnCours }: {
                         lisait comme son résultat. C'est l'actif, sur la semaine. */}
                     {p.semaine_pct != null && (
                       <Text size="caption" as="span" className="shrink-0 text-right">
-                        l’actif <Num tone={ton(p.semaine_pct)} className="text-[0.9375rem]">{signe(p.semaine_pct)}</Num> sur la semaine
+                        l’actif <Num tone={tonSigne(p.semaine_pct)} className="text-[0.9375rem]">{signe(p.semaine_pct)}</Num> sur la semaine
                       </Text>
                     )}
                   </li>
@@ -374,7 +372,7 @@ function Contenu({ d, synthese, syntheseEnCours }: {
 /** « Je trade déjà » : la semaine en chiffres, ce qui reste ouvert, puis les actifs, dans deux tableaux qui se trient. */
 function Chiffres({ d, money }: { d: PreparationSemaine; money: (v: number) => string }) {
   const prix = useFormatAssetPrice(), s = d.semaine, rien = <span style={{ color: "var(--cap-ink-3)" }}>n.d.</span>;
-  const pct = (v?: number | null, k = 2) => (v == null ? rien : <Num tone={ton(v)}>{signe(v, k)}</Num>);
+  const pct = (v?: number | null, k = 2) => (v == null ? rien : <Num tone={tonSigne(v, k)}>{signe(v, k)}</Num>);
   const actifs = [...d.actifs.suivis, ...d.actifs.reperes.filter((r) => !d.actifs.suivis.some((a) => a.symbole === r.symbole))];
   const lien = (x: { symbole: string; nom: string }) => (
     <Link href={`/analysis?symbol=${encodeURIComponent(x.symbole)}`} className="inline-flex min-h-[44px] items-center hover:underline">{x.nom}</Link>
@@ -447,7 +445,7 @@ function TableActifs({ actifs, compact }: { actifs: ActifSemaine[]; compact?: bo
           </div>
           {a.disponible && a.semaine_pct != null ? (
             <div className="shrink-0 text-right">
-              <Num tone={ton(a.semaine_pct)} className="block text-[0.9375rem]">{signe(a.semaine_pct)}</Num>
+              <Num tone={tonSigne(a.semaine_pct)} className="block text-[0.9375rem]">{signe(a.semaine_pct)}</Num>
               {!compact && a.mois_pct != null && (
                 <Text size="caption" as="span" className="block">sur un mois {signe(a.mois_pct, 1)}</Text>
               )}

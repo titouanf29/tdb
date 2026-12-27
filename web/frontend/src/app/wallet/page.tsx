@@ -11,7 +11,7 @@ import {
   walletAPI,
   type CourbeWallet, type Position, type SymbolSummary, type TradingStats, type WalletBalance,
 } from "@/lib/api";
-import { fr, frResultat, useSettings, convertCurrency, useFormatAssetPrice } from "@/lib/SettingsContext";
+import { fr, frResultat, frSigned, tonSigne, useSettings, convertCurrency, useFormatAssetPrice } from "@/lib/SettingsContext";
 import {
   Attente, Bande, Button, EmptyState, Field, FormError, TextInput, LiveNum, Modal, Panel, SegmentedControl,
   Tableau, Heading, Num, Text,
@@ -459,14 +459,14 @@ export default function WalletPage() {
               style={{ borderColor: "var(--cap-line)" }}
             >
               <Text size="small" as="span">
-                Meilleur trade <Num tone={stats.best_trade >= 0 ? "up" : "down"}>{sommeSignee(stats.best_trade, money)}</Num>
+                Meilleur trade <Num tone={tonSigne(stats.best_trade)}>{sommeSignee(stats.best_trade, money)}</Num>
               </Text>
               <Text size="small" as="span">
-                Pire trade <Num tone={stats.worst_trade >= 0 ? "up" : "down"}>{sommeSignee(stats.worst_trade, money)}</Num>
+                Pire trade <Num tone={tonSigne(stats.worst_trade)}>{sommeSignee(stats.worst_trade, money)}</Num>
               </Text>
               <Text size="small" as="span">
                 Moyenne{" "}
-                <Num tone={stats.avg_pnl >= 0 ? "up" : "down"}>
+                <Num tone={tonSigne(stats.avg_pnl)}>
                   {sommeSignee(stats.avg_pnl, money)}
                 </Num>
               </Text>
@@ -638,7 +638,7 @@ export default function WalletPage() {
                                 <Text size="caption" as="span" className="mt-0.5 block">
                                   Inchangé depuis l’entrée
                                   {p.day_change_percent != null && p.day_change_percent !== 0
-                                    ? `, séance ${p.day_change_percent > 0 ? "+" : ""}${p.day_change_percent.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0%`
+                                    ? `, séance ${frSigned(p.day_change_percent, 1)}\u00a0%`
                                     : ""}
                                 </Text>
                               ) : (
@@ -659,7 +659,7 @@ export default function WalletPage() {
                                       (pct != null ? `, ${frResultat(pct)}` : "")
                                     );
                                   }}
-                                  tone={p.unrealized_pnl >= 0 ? "up" : "down"}
+                                  tone={tonSigne(p.unrealized_pnl)}
                                   className="mt-0.5 block text-[0.9375rem]"
                                 />
                               )

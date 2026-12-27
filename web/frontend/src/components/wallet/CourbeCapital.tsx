@@ -4,7 +4,7 @@ import { sommeSignee } from "@/lib/typo";
 import { useId, useMemo } from "react";
 import Link from "next/link";
 import { Panel, Text } from "@/components/design-system";
-import { fr, frResultat } from "@/lib/SettingsContext";
+import { fr, frResultat, frSigned } from "@/lib/SettingsContext";
 import type { CourbeWallet, SurDix } from "@/lib/api";
 
 /**
@@ -94,7 +94,7 @@ export function CourbeCapital({ c, money }: { c: CourbeWallet; money: (v: number
           <Text size="small" className="mt-2">
             <strong>{c.issues.objectif}</strong> à l’objectif, <strong>{c.issues.stop}</strong> au stop,{" "}
             <strong>{manuelles}</strong> fermé{manuelles > 1 ? "s" : ""} à la main
-            {c.r_moyen != null && <>, {c.r_moyen >= 0 ? "+" : "−"}{fr(Math.abs(c.r_moyen), 2)} R par trade
+            {c.r_moyen != null && <>, {frSigned(c.r_moyen, 2)} R par trade
               {c.trades_avec_stop < c.trades && <> (sur les {c.trades_avec_stop} avec un stop)</>}</>}.
           </Text>
         </div>

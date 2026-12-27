@@ -1,17 +1,19 @@
 "use client";
 
-import { sommeSignee } from "@/lib/typo";
+import { sommeSignee, typo } from "@/lib/typo";
 import { getAssetName } from "@/lib/assetInfo";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Check, Lightbulb } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { journalAPI, type JournalEntry, type Position } from "@/lib/api";
 import { fr, frResultat } from "@/lib/SettingsContext";
 import { coutEntree } from "@/lib/frais";
+import { duree, lireLigne, reunir, separer } from "@/lib/journal";
+import { leMoment } from "@/lib/quand";
 import { direTitres } from "@/lib/titres";
 import { Mots } from "@/components/journal/Lignes";
-import { Button, Drawer, Heading, Num, Text } from "@/components/design-system";
+import { Button, Drawer, FormError, Heading, Num, Text } from "@/components/design-system";
 
 /**
  * La fiche d'un trade terminé.
@@ -25,32 +27,18 @@ import { Button, Drawer, Heading, Num, Text } from "@/components/design-system";
  *
  *   – LES FAITS, que la mémoire déforme en premier : entrée, sortie, durée,
  *     plan initial, et par quoi la position s'est fermée ;
- *   – LA NOTE DE JOURNAL correspondante, si elle existe. Quand un stop s'est
- *     déclenché, elle a été écrite d'office ; on la retrouve d'ici plutôt que
- *     de fouiller le journal en croisant les dates.
+ *   – LE JOURNAL : les mots de la personne d'un côté, le constat du site de
+ *     l'autre. Le site remplit une ligne à chaque vente ; ce n'est pas une
+ *     note tant qu'elle n'y a rien mis.
  *
- * Quand aucune note n'existe — un trade clôturé à la main dont on a passé la
- * proposition — le bouton mène au journal pour l'écrire. Un trade sans trace
- * est une leçon perdue, et c'est le seul endroit où on s'en rend compte.
+ * Quand elle n'a rien écrit, elle le fait ici, sans changer de page. Un trade
+ * sans un mot est une leçon perdue, et c'est le seul endroit où on s'en rend
+ * compte.
  */
-
-function duree(ouvert?: string, ferme?: string | null): string {
-  if (!ouvert || !ferme) return "n.d.";
-  const a = new Date(ouvert).getTime();
-  const b = new Date(ferme).getTime();
-  if (!Number.isFinite(a) || !Number.isFinite(b) || b < a) return "n.d.";
-  const min = (b - a) / 60000;
-  if (min < 60) return `${Math.round(min)} min`;
-  if (min < 1440) return `${Math.round(min / 60)} h`;
-  return `${Math.round(min / 1440)} jours`;
-}
 
 function quand(iso?: string | null): string {
   if (!iso) return "n.d.";
-  const d = new Date(iso);
-  if (!Number.isFinite(d.getTime())) return "n.d.";
-  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })
-    + " à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  return Number.isFinite(new Date(iso).getTime()) ? leMoment(iso) : "n.d.";
 }
 
 function Line({ label, value, hint }: { label: string; value: React.ReactNode; hint?: string }) {
@@ -83,10 +71,9 @@ export function ClosedSheet({
   const [note, setNote] = useState<JournalEntry | null>(null);
   const [cherche, setCherche] = useState(false);
 
-  /* La note du journal est retrouvée par (symbole, date de sortie) : c'est
-     l'appariement le plus fiable dont on dispose, le journal ne portant pas
-     l'identifiant de la position. Une tolérance de quelques minutes absorbe
-     l'écart entre l'heure de clôture enregistrée et celle de l'écriture. */
+  /* La ligne du journal porte l'heure d'entrée de sa position : deux achats du
+     même actif vendus ensemble ont chacun la leur. Une vente en deux fois en
+     a deux : la plus proche de cette sortie. */
   useEffect(() => {
     if (!p) { setNote(null); return; }
     let vivant = true;
@@ -96,12 +83,9 @@ export function ClosedSheet({
       .then((d) => {
         if (!vivant) return;
         const ferme = p.closed_at ? new Date(p.closed_at).getTime() : null;
-        const trouve = (d.entries || []).find((e) => {
-          if (!e.exit_time || !ferme) return false;
-          const t = new Date(e.exit_time).getTime();
-          return Number.isFinite(t) && Math.abs(t - ferme) < 10 * 60 * 1000;
-        });
-        setNote(trouve ?? null);
+        const ecart = (e: JournalEntry) => (e.exit_time && ferme ? Math.abs(new Date(e.exit_time).getTime() - ferme) : NaN);
+        const proches = (d.entries || []).filter((e) => ecart(e) < 10 * 60 * 1000).sort((a, b) => ecart(a) - ecart(b));
+        setNote(proches.find((e) => e.entry_time === p.created_at) ?? proches[0] ?? null);
       })
       .catch(() => { if (vivant) setNote(null); })
       .finally(() => { if (vivant) setCherche(false); });
@@ -126,6 +110,8 @@ export function ClosedSheet({
     && Math.abs(p.exit_price - p.stop_loss) < Math.max(1e-8, Math.abs(p.stop_loss) * 1e-6);
   const aObjectif = p.take_profit != null && p.exit_price != null
     && Math.abs(p.exit_price - p.take_profit) < Math.max(1e-8, Math.abs(p.take_profit) * 1e-6);
+
+  const { mots, constats } = lireLigne(note ?? {}), raisons = note?.raisons ?? [], ecrit = raisons.length + mots.length > 0;
 
   return (
     <Drawer open onClose={onClose} title={`Trade ${p.name || getAssetName(p.symbol)}`}>
@@ -174,7 +160,7 @@ export function ClosedSheet({
         <Line
           label="Prix de sortie"
           value={p.exit_price != null ? price(p.exit_price) : "n.d."}
-          hint={`Position tenue ${duree(p.created_at, p.closed_at)}`}
+          hint={`Position tenue ${duree(p.created_at, p.closed_at) || "n.d."}`}
         />
         {!!p.frais_payes && (
           <Line label="Frais" value={money(p.frais_payes)} hint="Ouverture et clôture, déjà comptés dans le résultat" />
@@ -187,71 +173,33 @@ export function ClosedSheet({
           <Line label="Stop" value={p.stop_loss != null ? price(p.stop_loss) : "Aucun"}
                 hint={p.stop_loss == null ? "Rien n’arrêtait la perte automatiquement." : undefined} />
           <Line label="Objectif" value={p.take_profit != null ? price(p.take_profit) : "Aucun"} />
-          <Line
-            label="Rapport gain / risque"
-            value={rr != null ? `${fr(rr, 2)} pour 1` : "n.d."}
-            hint={rr != null && rr < 1 ? "Vous risquiez plus que vous ne visiez." : undefined}
-          />
+          {rr != null && <Line label="Rapport gain / risque" value={`${fr(rr, 2)} pour 1`} hint={rr < 1 ? "Vous risquiez plus que vous ne visiez." : undefined} />}
         </div>
       </div>
 
-      {/* La note de journal. C'est elle qui transforme une ligne d'historique
-          en quelque chose dont on apprend. */}
+      {/* Ses mots d'abord. C'est eux qui transforment une ligne d'historique en
+          quelque chose dont on apprend. */}
       <div className="mt-7 border-t pt-5" style={{ borderColor: "var(--cap-line)" }}>
-        <div className="flex items-center gap-2">
-          <BookOpen className="h-5 w-5" style={{ color: "var(--cap-ink-3)" }} />
-          <span className="font-semibold">
-            Votre journal
-          </span>
-        </div>
-
+        <Heading level={4}>Votre journal</Heading>
         {cherche ? (
           <Text size="caption" className="mt-2.5">Recherche de la note…</Text>
-        ) : note ? (
+        ) : (
           <>
-            <div className="mt-2.5 flex items-center gap-1.5">
-              <Check className="h-5 w-5" style={{ color: "var(--cap-up)" }} />
-              <Text size="small" as="span" tone="ink">Ce trade est noté.</Text>
-            </div>
-            {note.raisons?.map((n) => <Mots key={n.id} texte={n.t} />)}
-            {note.post_trade_notes && (
-              <div
-                className="mt-2.5 rounded-[18px] p-3.5"
-                style={{ backgroundColor: "var(--cap-surface-2)" }}
-              >
-                <div className="flex items-center gap-2">
-                  <Lightbulb className="h-5 w-5" style={{ color: "var(--cap-amber)" }} />
-                  <span className="font-semibold">
-                    Ce que disait ce trade
-                  </span>
-                </div>
-                <p
-                  className="mt-2 whitespace-pre-wrap text-[0.9375rem] leading-[1.55]"
-                  style={{ color: "var(--cap-ink-2)" }}
-                >
-                  {note.post_trade_notes.trim()}
-                </p>
+            {raisons.map((n) => <Mots key={n.id} texte={n.t} />)}
+            {mots.length > 0 && <Mots texte={mots.join("\n")} />}
+            {!ecrit && <NoterIci key={p.id} p={p} note={note} onNote={setNote} />}
+            {constats.length > 0 && (
+              <div className="mt-4 space-y-2 rounded-[18px] p-3.5" style={{ backgroundColor: "var(--cap-surface-2)" }}>
+                <p className="font-semibold">Ce que dit ce trade</p>
+                {constats.map((c) => <Text key={c} size="small">{typo(c)}</Text>)}
               </div>
             )}
-            <div className="mt-4">
-              <Button size="md" href="/journal">
+            {ecrit && (
+              <Button variant="secondary" size="md" href="/journal" className="mt-4">
                 Ouvrir le journal
                 <ArrowRight className="h-5 w-5" />
               </Button>
-            </div>
-          </>
-        ) : (
-          <>
-            <Text size="small" className="mt-2.5">
-              Aucune note pour ce trade. C’est en relisant ses trades
-              qu’on repère ce qui se répète.
-            </Text>
-            <div className="mt-4">
-              <Button size="md" href="/journal">
-                Le noter maintenant
-                <ArrowRight className="h-5 w-5" />
-              </Button>
-            </div>
+            )}
           </>
         )}
       </div>
@@ -266,5 +214,43 @@ export function ClosedSheet({
         </Link>
       </div>
     </Drawer>
+  );
+}
+
+/** Rien d'écrit encore : deux lignes suffisent, et elles s'écrivent ici. */
+function NoterIci({ p, note, onNote }: Readonly<{ p: Position; note: JournalEntry | null; onNote: (e: JournalEntry) => void }>) {
+  const [texte, setTexte] = useState("");
+  const [part, setPart] = useState(false);
+  const [rate, setRate] = useState("");
+  const garder = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (part) return;
+    if (!texte.trim()) return setRate("Écrivez un mot d’abord.");
+    setPart(true);
+    setRate("");
+    const pnl = p.realized_pnl ?? undefined, gagne = (pnl ?? 0) > 0 ? "win" as const : (pnl ?? 0) < 0 ? "loss" as const : "breakeven" as const;
+    try {
+      onNote(note
+        ? { ...note, ...(await journalAPI.update(note.id, { post_trade_notes: reunir(separer(note), "", texte).post_trade_notes })) }
+        : await journalAPI.create({
+          symbol: p.symbol, direction: p.direction, entry_time: p.created_at, exit_time: p.closed_at ?? undefined,
+          entry_price: p.entry_price, exit_price: p.exit_price ?? undefined, quantity: p.quantity,
+          result: pnl == null ? undefined : gagne, pnl, post_trade_notes: texte.trim(),
+        }));
+    } catch (err) {
+      setRate(err instanceof Error ? err.message : "Votre note n’est pas partie. Réessayez.");
+    } finally {
+      setPart(false);
+    }
+  };
+  return (
+    <form onSubmit={garder} className="mt-3" noValidate>
+      <label htmlFor="trade-note" className="block text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>
+        Pourquoi ce trade, et le referiez-vous&nbsp;?
+      </label>
+      <textarea id="trade-note" value={texte} onChange={(e) => setTexte(e.target.value)} rows={2} className="cap-champ mt-2 resize-y" />
+      {rate && <div className="mt-3"><FormError>{rate}</FormError></div>}
+      <Button type="submit" size="md" disabled={part} className="mt-3">Noter</Button>
+    </form>
   );
 }

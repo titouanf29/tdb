@@ -410,6 +410,12 @@ export function frSigned(value: number, decimals = 2): string {
   return `${lu > 0 ? "+" : lu < 0 ? "−" : ""}${fr(Math.abs(value), decimals)}`;
 }
 
+/** La couleur d'un écart suit ce qui est écrit : ce qui se lit « 0,0 » n'est ni vert ni rouge. */
+export function tonSigne(value: number | null | undefined, decimals = 2): "up" | "down" | "muted" {
+  const lu = value == null ? 0 : Number(value.toFixed(decimals));
+  return lu > 0 ? "up" : lu < 0 ? "down" : "muted";
+}
+
 /** Le résultat d'une position, en pour cent : une décimale, ou deux sous 0,1 %.
  *  Des frais de 0,20 € sur 1 000 € sont petits, pas nuls : « -0,0 % » ne dit rien. */
 export function frResultat(pct: number): string {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import type { ScanResultItem } from "@/lib/api";
-import { fr } from "@/lib/SettingsContext";
+import { fr, frSigned, tonSigne } from "@/lib/SettingsContext";
 import { formatCours } from "@/lib/devise";
 import { Button, Num, Text, DUR, EASE } from "@/components/design-system";
 
@@ -40,7 +40,6 @@ export function Opportunity({
 }) {
   // Arrondi d'abord : -0,004 % s'affichait « +-0,00 % ».
   const variation = Math.round(item.change * 100) / 100 || 0;
-  const hausse = variation >= 0;
   const href = `/analysis?symbol=${encodeURIComponent(item.symbol)}${timeframe ? `&tf=${timeframe}` : ""}`;
   const avis = item.nimbo;
 
@@ -68,8 +67,8 @@ export function Opportunity({
                 {item.symbol}
               </span>
             )}
-            <Num tone={hausse ? "up" : "down"} className="font-semibold">
-              {variation > 0 ? "+" : variation < 0 ? "−" : ""}{fr(Math.abs(variation), 2)}&nbsp;%
+            <Num tone={tonSigne(variation)} className="font-semibold">
+              {frSigned(variation, 2)}&nbsp;%
             </Num>
           </div>
 

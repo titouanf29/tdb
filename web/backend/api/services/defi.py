@@ -17,6 +17,7 @@ from datetime import date, datetime, time, timedelta, timezone
 
 from ..database import USE_POSTGRES, execute_query, execute_write
 from ..temps import PARIS, aujourdhui_paris, jour_paris
+from . import mots_du_journal
 
 DEFIS = [
     {"id": "stops", "titre": "Tenir ses stops",
@@ -70,11 +71,11 @@ async def progression(user_id: int, defi: dict, lundi: date) -> int:
         r = await execute_query("SELECT COUNT(*) AS n FROM positions WHERE user_id = ? AND status = 'closed' "
                                 "AND stop_loss IS NOT NULL AND closed_at >= ? AND closed_at < ?", (wuid, debut, fin))
     elif defi["id"] == "journal":
+        # Les notes de la personne, pas les lignes que le site remplit seul à chaque achat et à chaque vente.
         try:
-            r = await execute_query("SELECT COUNT(*) AS n FROM trading_journal WHERE user_id = ? AND created_at >= ? "
-                                    "AND created_at < ?", (wuid, debut, fin))
+            return await mots_du_journal.ecrites(user_id, debut, fin)
         except Exception:
-            r = None
+            return 0
     elif defi["id"] == "lecons":
         try:
             rows = await execute_query("SELECT completed_at FROM user_lessons WHERE user_id = ?", (user_id,)) or []

@@ -46,6 +46,7 @@ from ..database import USE_POSTGRES, execute_query, execute_write
 from .auth import get_current_user
 from .market import SYMBOL_NAMES
 from ._fr import nombre_fr
+from ..services import mots_du_journal
 from ..services.depuis import variation
 
 logger = logging.getLogger(__name__)
@@ -221,9 +222,9 @@ async def _ma_semaine(user: dict, debut: datetime, fin: datetime) -> dict:
     pire = min(fermees, key=lambda p: float(p.get("realized_pnl") or 0), default=None)
 
     try:
-        j = await execute_query(
-            "SELECT created_at FROM trading_journal WHERE user_id = ?", (wid,)) or []
-        journal = sum(1 for r in j if (d := _a_dt(r.get("created_at"))) and debut <= d < fin)
+        # Un trade est noté quand la personne y a mis un mot : la ligne que le site écrit seul n'en est pas un.
+        lignes = await mots_du_journal.lignes(user["id"], wid) if fermees else []
+        journal = sum(1 for p in fermees if mots_du_journal.note_sur(p, lignes))
     except Exception:
         journal = 0
 
