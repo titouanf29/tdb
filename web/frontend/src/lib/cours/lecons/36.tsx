@@ -20,7 +20,7 @@ const lecon: LeconSerie = {
       { t: "p", html: "Cette leçon répond à une question reçue. La leçon 18 posait les bases : le levier permet d’ouvrir plus gros que son argent, et la marge est ce que la plateforme bloque. Ici, on regarde <b>ce que ça donne sur un vrai compte</b>, ligne par ligne, comme sur l’écran d’une plateforme. Le compte et le prix sont inventés ; les règles, elles, sont les vraies." },
 
       { t: "h", texte: "Un compte de 1 000 €, une position de 10 000 €" },
-      { t: "p", html: "Vous avez <b>1 000 €</b> sur votre compte. Le levier est de <b>30</b>, le maximum pour un particulier en Europe sur les grandes paires du forex. Vous ouvrez une position de <b>10 000 €</b> : dix fois votre compte, mais pas tout le levier." },
+      { t: "p", html: "Vous avez <b>1 000 €</b> sur votre compte. Le levier est de <b>30</b>, le maximum pour un particulier en Europe sur les grandes paires de devises. Vous ouvrez une position de <b>10 000 €</b> : dix fois votre compte, mais pas tout le levier." },
       { t: "p", html: "La plateforme met de côté une partie de votre argent pour tenir cette position : la <span class=\"mot\">marge</span>, ou marge bloquée. Elle vaut la taille divisée par le levier : 10 000 ÷ 30 = <b>333 €</b>. Cet argent est toujours à vous, mais vous ne pouvez plus vous en servir tant que la position est ouverte." },
 
       { t: "h", texte: "La marge libre : celle qui fond" },
@@ -73,18 +73,18 @@ const lecon: LeconSerie = {
       { t: "p", html: "C’est une protection précieuse, mais regardez ce qu’elle protège : la limite, c’est <b>tout votre compte</b>. Ce n’est pas une façon de gérer son risque." },
 
       { t: "h", texte: "Le vrai bouclier, c’est le stop" },
-      { t: "p", html: "L’appel de marge et la clôture forcée sont des freins d’urgence, pas une stratégie. Celui qui les voit arriver a déjà perdu beaucoup. Le vrai bouclier, c’est le <b>stop loss posé à l’avance</b> : il coupe la perte bien avant." },
+      { t: "p", html: "L’appel de marge et la clôture forcée sont des freins d’urgence, pas une stratégie. Celui qui les voit arriver a déjà perdu beaucoup. Le vrai bouclier, c’est le <b>stop posé à l’avance</b> : il coupe la perte bien avant." },
       {
         t: "graphique",
         cfg: { bougies: baisse, niveaux: [achat, { prix: 99, label: "Stop à 99 : 1 % sous l’achat", couleur: "var(--cap-down)" }, nAppel, nCloture], marques: [{ i: 0, type: "achat", prix: 100 }, { i: 2, type: "croix", prix: 99 }], unite: "heure" },
-        legende: "Le même trade, avec un stop à 99. Il sort à la troisième bougie : 100 € de perte, il reste 900 €, et le niveau de marge était encore à 270 %. L’appel de marge n’est jamais arrivé.",
+        legende: "La même position, avec un stop à 99. Elle sort à la troisième bougie : 100 € de perte, il reste 900 €, et le niveau de marge était encore à 270 %. L’appel de marge n’est jamais arrivé.",
       },
       { t: "qr", items: [
-        { q: "Où vois-je ces chiffres sur une plateforme ?", r: "En bas de l’écran, dans le résumé du compte : la balance (l’argent de départ), la valeur du compte (<em>equity</em>), la marge, la marge libre (<em>free margin</em>) et le niveau de marge (<em>margin level</em>). Ce sont exactement les cinq chiffres de cette leçon." },
+        { q: "Où vois-je ces chiffres sur une plateforme ?", r: "En bas de l’écran, dans le résumé du compte : le solde (<em>balance</em>, l’argent de départ), la valeur du compte (<em>equity</em>), la marge, la marge libre (<em>free margin</em>) et le niveau de marge (<em>margin level</em>). Ce sont exactement les cinq chiffres de cette leçon." },
         { q: "L’appel de marge, c’est un coup de téléphone ?", r: "Le nom vient de là, mais aujourd’hui c’est une alerte à l’écran, parfois un e-mail. Et il n’est pas obligé d’arriver avant la clôture forcée : dans un marché rapide, les deux peuvent se suivre en quelques secondes." },
         { q: "Si je dépose de l’argent pendant l’appel de marge ?", r: "La valeur du compte remonte, et le niveau de marge aussi. Mais remettre de l’argent pour sauver une position perdante, c’est souvent refuser de couper une erreur. Le stop, décidé à froid, évite d’en arriver là." },
       ] },
-      { t: "nimbo", texte: "Sur la page Trading, avant d’ouvrir une position fictive, regardez la taille que vous prenez par rapport à votre compte. Puis posez le stop : c’est lui, et pas la plateforme, qui doit décider de votre pire perte.", humeur: "pointe" },
+      { t: "nimbo", texte: "Sur la page Ordre avancé, avant d’ouvrir une position fictive, regardez la taille que vous prenez par rapport à votre compte. Puis posez le stop : c’est lui, et pas la plateforme, qui doit décider de votre pire perte.", humeur: "pointe" },
     ],
   }],
   mots: [
@@ -110,11 +110,11 @@ const lecon: LeconSerie = {
     { question: "Le prix va contre vous. Qu’est-ce qui diminue ?", options: ["La marge bloquée", "La marge libre", "Le levier"], correct: 1, explanation: "La marge bloquée reste fixe tant que la position est ouverte. Les pertes sont prises sur la marge libre." },
     { question: "Valeur du compte 700 €, marge bloquée 333 €. Quel est le niveau de marge ?", options: ["Environ 210 %", "Environ 48 %", "367 %"], correct: 0, explanation: "Le niveau de marge est la valeur du compte divisée par la marge : 700 ÷ 333 ≈ 2,1, soit 210 %." },
     { question: "Que se passe-t-il quand le niveau de marge tombe à 50 %, pour un particulier en Europe ?", options: ["Rien, c’est une simple alerte", "Le courtier ferme les positions : la clôture forcée", "Le levier passe à 60"], correct: 1, explanation: "À 100 %, c’est l’appel de marge (une alerte, plus rien à ouvrir). À 50 %, le courtier ferme les positions lui-même." },
-    { question: "Quelle est la meilleure protection contre l’appel de marge ?", options: ["Prendre tout le levier", "Déposer de l’argent quand il arrive", "Un stop loss posé à l’avance, avec une taille raisonnable"], correct: 2, explanation: "Un stop coupe la perte bien avant : dans l’exemple, à 1 % de baisse, le niveau de marge est encore à 270 %." },
+    { question: "Quelle est la meilleure protection contre l’appel de marge ?", options: ["Prendre tout le levier", "Déposer de l’argent quand il arrive", "Un stop posé à l’avance, avec une taille raisonnable"], correct: 2, explanation: "Un stop coupe la perte bien avant : dans l’exemple, à 1 % de baisse, le niveau de marge est encore à 270 %." },
   ],
   pratique: [
     { texte: "Ouvrez une position fictive de taille raisonnable, avec un stop posé avant de cliquer.", href: "/trading?from=lecon", bouton: "Prendre position" },
-    { texte: "Notez dans votre journal la taille, le stop et la perte maximale de chaque trade.", href: "/journal", bouton: "Ouvrir le journal" },
+    { texte: "Notez dans votre journal la taille, le stop et la perte maximale de chaque position.", href: "/journal", bouton: "Ouvrir le journal" },
   ],
 };
 

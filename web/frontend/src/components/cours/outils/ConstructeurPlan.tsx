@@ -15,12 +15,12 @@ type Q = { id: string; titre: string; aide: string; exemples: string[] };
 const QUESTIONS: Q[] = [
   { id: "quoi", titre: "Sur quoi, et quand\u00a0?", aide: "Un ou deux marchés, des heures fixes. Pas tout, tout le temps.",
     exemples: ["L’euro-dollar (EUR/USD), de 14 h à 17 h, heure de Paris", "L’or (XAU/USD), de 9 h à 12 h, heure de Paris", "Le DAX, de 9 h à 11 h, heure de Paris"] },
-  { id: "setup", titre: "Mon setup\u00a0: la situation qui me fait entrer", aide: "Précise au point qu’un autre pourrait la reconnaître.",
+  { id: "setup", titre: "Mon signal\u00a0: la situation qui me fait entrer", aide: "Précise au point qu’un autre pourrait la reconnaître.",
     exemples: ["Le prix revient sur un support, et une bougie le rejette (longue mèche basse)", nommer("Le prix casse une résistance, revient dessus, et repart (leçon 31)"), "En tendance haussière, le prix revient sur sa moyenne 20 et rebondit"] },
   { id: "stop", titre: "Mon stop\u00a0: là où mon idée devient fausse", aide: "Un endroit sur le graphique, pas un montant.",
     exemples: ["Juste sous le support, sous la mèche de rejet", "Juste sous l’ancienne résistance devenue support", "Sous le dernier creux"] },
   { id: "risque", titre: "Combien je risque", aide: "Le montant perdu si le stop est touché. 1\u00a0% du compte au plus.", exemples: [] },
-  { id: "sortie", titre: "Où je sors avec un gain", aide: "Votre take profit, décidé avant d’entrer.",
+  { id: "sortie", titre: "Où je sors avec un gain", aide: "Votre objectif, décidé avant d’entrer.",
     exemples: ["Sur le dernier sommet", "Sur la prochaine résistance", "À deux fois mon risque"] },
   { id: "jamais", titre: "Ce que je ne fais jamais", aide: "Les erreurs qui coûtent cher, interdites d’avance.",
     exemples: ["Entrer juste avant une annonce forte (leçon «\u00a0Les annonces économiques\u00a0»)", "Reculer mon stop", "Rentrer tout de suite pour me refaire après une perte", "Entrer le vendredi soir"] },
@@ -49,7 +49,7 @@ export function ConstructeurPlan() {
     "",
     "AVANT CHAQUE POSITION (trois oui, ou je n’entre pas)",
     `[ ] Le bon marché, à la bonne heure\u00a0: ${reponses.quoi?.trim() || "(à écrire)"}`,
-    `[ ] Mon setup est là\u00a0: ${reponses.setup?.trim() || "(à écrire)"}`,
+    `[ ] Mon signal est là\u00a0: ${reponses.setup?.trim() || "(à écrire)"}`,
     `[ ] Mon stop est posé (${reponses.stop?.trim() || "à écrire"}) et ma taille risque ${nf(montant, montant % 1 ? 2 : 0)} $ au plus`,
     `Et jamais\u00a0: ${reponses.jamais?.trim() || "(à écrire)"}`,
     "",
@@ -163,7 +163,7 @@ export function ConstructeurPlan() {
           <ul className="mt-1.5 space-y-1.5 text-[0.93rem]" style={{ color: "var(--cap-ink-2)" }}>
             {[
               `Le bon marché, à la bonne heure\u00a0?`,
-              `Mon setup est là\u00a0?`,
+              `Mon signal est là\u00a0?`,
               `Mon stop est posé, ma taille risque ${nf(montant, montant % 1 ? 2 : 0)} $ au plus\u00a0?`,
             ].map((c) => (
               <li key={c} className="flex items-start gap-2">

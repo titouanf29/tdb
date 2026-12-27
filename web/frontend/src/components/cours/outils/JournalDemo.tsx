@@ -50,7 +50,7 @@ export function FicheJournal({ compte = 2000 }: { compte?: number }) {
             <ChoixInd label="Sens de la position" valeur={sens} onChange={setSens} options={[{ v: "achat", texte: "Achat" }, { v: "vente", texte: "Vente" }]} />
           </div>
           <div className="sm:col-span-2">
-            <Etiquette htmlFor="fj-raison">Pourquoi j’entre (mon setup)</Etiquette>
+            <Etiquette htmlFor="fj-raison">Pourquoi j’entre (mon signal)</Etiquette>
             <textarea id="fj-raison" rows={2} className={champ} style={styleChamp} value={raison} onChange={(e) => setRaison(e.target.value)}
               placeholder="Le prix revient sur le support à 1,0950 et une bougie le rejette." />
           </div>
@@ -97,7 +97,7 @@ export function FicheJournal({ compte = 2000 }: { compte?: number }) {
             <LectureInd ton={manque.length === 0 && !(part != null && part > 1.0001) ? "juste" : "faux"}>
               {manque.length > 0 && <p>Il manque {manque.join(", ")}. Une fiche incomplète ne vous apprendra rien dans une semaine&nbsp;: c’est la raison et le stop qui permettent de comprendre une perte.</p>}
               {part != null && part > 1.0001 && <p className={manque.length ? "mt-1.5" : ""}>Le risque dépasse 1&nbsp;% du compte&nbsp;: en démo, ça ne coûte rien&nbsp;; c’est justement l’endroit pour prendre la bonne habitude.</p>}
-              {manque.length === 0 && !(part != null && part > 1.0001) && <p>Fiche complète, risque sous 1&nbsp;%. Dans une semaine, en la relisant avec les autres, vous saurez si ce setup vous réussit.</p>}
+              {manque.length === 0 && !(part != null && part > 1.0001) && <p>Fiche complète, risque sous 1&nbsp;%. Dans une semaine, en la relisant avec les autres, vous saurez si ce signal vous réussit.</p>}
             </LectureInd>
           </div>
           <div className="mt-2 flex justify-end">
@@ -126,7 +126,7 @@ export function RelectureJournal() {
   const signe = (v: number) => (v > 0 ? `+${nf(v)}` : `−${nf(-v)}`);
   const options = [
     { v: 0, texte: "Le rebond sur support ne marche pas." },
-    { v: 1, texte: "Je recule mon stop, sur des entrées sans setup." },
+    { v: 1, texte: "Je recule mon stop, sur des entrées sans signal." },
     { v: 2, texte: "Je prends trop de positions le mercredi." },
   ];
   return (
@@ -166,7 +166,7 @@ export function RelectureJournal() {
           <LectureInd ton={rep === 1 ? "juste" : "faux"}>
             <p>
               {rep === 1 ? <b style={{ color: "var(--cap-up)" }}>Oui. </b> : <b style={{ color: "var(--cap-down)" }}>Relisez les lignes en rouge. </b>}
-              Les trois rebonds sur support rapportent +98 $. Les trois positions sans setup (la revanche, l’avis, la peur de rater) ont toutes un stop reculé&nbsp;: −135 $.
+              Les trois rebonds sur support rapportent +98 $. Les trois positions sans signal (la revanche, l’avis, la peur de rater) ont toutes un stop reculé&nbsp;: −135 $.
               Avec les stops gardés à 20 pips, elles auraient coûté 20 $ chacune, et la semaine finissait à <b style={{ color: "var(--cap-ink)" }}>+18 $</b> au lieu de <b style={{ color: "var(--cap-ink)" }}>{signe(total)} $</b>.
               Une seule position ne montre rien&nbsp;; c’est la relecture de la semaine qui fait apparaître l’erreur. La règle à ajouter&nbsp;: « je ne recule jamais mon stop ».
             </p>

@@ -62,11 +62,11 @@ const MESSAGES: Message[] = [
   },
   {
     cadre: "Une invitation dans un groupe de discussion",
-    de: "Un groupe «\u00a0VIP signaux\u00a0»",
+    de: "Un groupe «\u00a0Signaux privés\u00a0»",
     arnaque: true,
     phrases: [
       { t: "Rejoignez notre groupe privé de signaux de trading." },
-      { t: "92\u00a0% de trades gagnants depuis trois ans, preuves à l’appui.", s: "preuve", pourquoi: "Un chiffre que personne ne peut vérifier n’est pas une preuve. Les «\u00a0preuves\u00a0» de ces groupes sont des captures choisies." },
+      { t: "92\u00a0% d’opérations gagnantes depuis trois ans, preuves à l’appui.", s: "preuve", pourquoi: "Un chiffre que personne ne peut vérifier n’est pas une preuve. Les «\u00a0preuves\u00a0» de ces groupes sont des captures choisies." },
       { t: "Confiez-nous votre capital\u00a0: nous le doublons en 30 jours.", s: "garanti", pourquoi: "Doubler en un mois, promis d’avance\u00a0: aucune méthode honnête ne peut promettre ça." },
       { t: "Inscriptions réservées aux 50 premiers, ce week-end seulement.", s: "urgence", pourquoi: "Encore l’urgence\u00a0: vous empêcher de vérifier." },
     ],

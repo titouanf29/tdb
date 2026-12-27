@@ -17,9 +17,9 @@ const lecon: LeconSerie = {
   parties: [{
     titre: "",
     blocs: [
-      { t: "p", html: "Le trading attire les escrocs pour une raison simple : il fait rêver, et peu de gens savent comment il fonctionne vraiment. Une <span class=\"mot\">arnaque</span> (en anglais <em>scam</em>) au trading vous promet de l’argent facile pour vous prendre le vôtre. Elles changent de visage tous les mois, mais elles se trahissent presque toujours par les mêmes <b>quatre signes</b>." },
+      { t: "p", html: "Le trading attire les escrocs pour une raison simple : il fait rêver, et peu de gens savent comment il fonctionne vraiment. Une <span class=\"mot\">arnaque</span> (<em>scam</em>) au trading vous promet de l’argent facile pour vous prendre le vôtre. Elles changent de visage tous les mois, mais elles se trahissent presque toujours par les mêmes <b>quatre signes</b>." },
       { t: "h", texte: "Premier signe : des gains garantis" },
-      { t: "p", html: "« 10 % par semaine, garanti. » « Ma méthode ne perd jamais. » En trading, <b>rien n’est garanti, même pour les professionnels</b>. Tout trader honnête perd des trades, des semaines, parfois des mois. Le mot « garanti » à côté d’un gain suffit à fermer la page." },
+      { t: "p", html: "« 10 % par semaine, garanti. » « Ma méthode ne perd jamais. » En trading, <b>rien n’est garanti, même pour les professionnels</b>. Tout trader honnête perd certains jours, certaines semaines, parfois des mois entiers. Le mot « garanti » à côté d’un gain suffit à fermer la page." },
       { t: "p", html: "Faites le calcul. Gagner 10 % par semaine en réinvestissant ses gains, c’est multiplier son argent par 1,1, cinquante-deux fois de suite : <b>plus de 140 fois la mise en un an</b>. 1&nbsp;000&nbsp;€ deviendraient 142&nbsp;000&nbsp;€. La deuxième année, plus de 20 millions." },
       {
         t: "graphique",
@@ -33,7 +33,7 @@ const lecon: LeconSerie = {
         el: <PromesseIntenable />,
       },
       { t: "h", texte: "Deuxième signe : les fausses preuves" },
-      { t: "p", html: "Des captures de comptes couverts de chiffres verts, des voitures de luxe, des montres, des vacances au soleil. Rien de tout cela n’est une preuve. <b>Une capture d’écran se truque en une minute</b>, ou vient d’un compte démo en argent fictif (leçon 23). <b>Une voiture se loue</b> à la journée, une villa aussi. Et un chiffre comme « 92 % de trades gagnants », que personne ne peut vérifier, ne prouve rien." },
+      { t: "p", html: "Des captures de comptes couverts de chiffres verts, des voitures de luxe, des montres, des vacances au soleil. Rien de tout cela n’est une preuve. <b>Une capture d’écran se truque en une minute</b>, ou vient d’un compte démo en argent fictif (leçon 23). <b>Une voiture se loue</b> à la journée, une villa aussi. Et un chiffre comme « 92 % d’opérations gagnantes », que personne ne peut vérifier, ne prouve rien." },
       { t: "p", html: "Posez-vous la question à l’envers : si cette personne gagnait vraiment autant en tradant, pourquoi passerait-elle ses journées à vendre des formations ou des abonnements ? Souvent, son vrai revenu, c’est vous." },
       { t: "h", texte: "Troisième signe : l’urgence" },
       { t: "p", html: "« Plus que trois places. » « L’offre se termine ce soir à minuit. » « Répondez sous 24 heures. » On vous presse <b>pour que vous ne preniez pas le temps de vérifier</b>. Une offre honnête sera encore là demain, et la semaine prochaine. Une décision d’argent qui ne supporte pas une nuit de réflexion est une mauvaise décision." },
@@ -56,7 +56,7 @@ const lecon: LeconSerie = {
         el: <DetecteurArnaque />,
       },
       { t: "h", texte: "La pyramide de Ponzi" },
-      { t: "p", html: "L’arnaque la plus connue porte le nom de Charles Ponzi, qui l’a rendue célèbre aux États-Unis dans les années 1920 : la <span class=\"mot\">pyramide de Ponzi</span> (<em>Ponzi scheme</em>). Le principe : on promet un rendement régulier et élevé, mais <b>il n’y a aucun investissement</b>. Les « gains » des premiers sont payés <b>avec l’argent des nouveaux</b>." },
+      { t: "p", html: "L’arnaque la plus connue porte le nom de Charles Ponzi, qui l’a rendue célèbre aux États-Unis dans les années 1920 : la <span class=\"mot\">pyramide de Ponzi</span>. Le principe : on promet un rendement régulier et élevé, mais <b>il n’y a aucun investissement</b>. Les « gains » des premiers sont payés <b>avec l’argent des nouveaux</b>." },
       { t: "p", html: "Au début, tout marche : les premiers sont payés à l’heure, ils en parlent, d’autres arrivent. Mais pour payer tout le monde, il faut toujours plus de nouveaux. <b>Quand les nouveaux n’arrivent plus, tout s’effondre</b>, d’un coup, et la plupart perdent tout. Faites-la tourner vous-même." },
       {
         t: "outil",
@@ -85,7 +85,7 @@ const lecon: LeconSerie = {
       { t: "p", html: "Ce dernier cas est fréquent : quelques semaines après une première arnaque, un « cabinet de récupération » ou un « avocat » vous contacte et promet de récupérer vos fonds, contre des frais payés d’avance. <b>C’est souvent la deuxième arnaque</b>, parfois par les mêmes escrocs. Si vous êtes victime, portez plainte, prévenez votre banque au plus vite, et signalez-le aux autorités." },
       { t: "piege", html: "<b>Se croire trop malin pour tomber dans le piège.</b> Les victimes ne sont pas naïves : ce sont souvent des gens instruits, à qui l’on a parlé au bon moment, avec patience, parfois pendant des semaines. L’escroc construit une relation de confiance avant de parler d’argent. La seule protection fiable, c’est la règle : jamais d’argent ni de codes à un inconnu, et toujours vérifier dans le registre officiel." },
       { t: "h", texte: "Le vrai trading est lent" },
-      { t: "p", html: "La meilleure défense contre les arnaques, c’est de savoir à quoi ressemble le vrai trading. Il est <b>lent</b> : un plan écrit (leçon 24), des tests sur le passé (leçon 26), des semaines en démo (leçon 23), un petit risque par trade (leçon 19). Et <b>des pertes</b>, aussi, régulières et prévues. La plupart des particuliers qui tradent des CFD perdent de l’argent. Quiconque vous promet le contraire vous ment." },
+      { t: "p", html: "La meilleure défense contre les arnaques, c’est de savoir à quoi ressemble le vrai trading. Il est <b>lent</b> : un plan écrit (leçon 24), des tests sur le passé (leçon 26), des semaines en démo (leçon 23), un petit risque par position (leçon 19). Et <b>des pertes</b>, aussi, régulières et prévues. La plupart des particuliers qui prennent des contrats sur la différence (CFD) perdent de l’argent. Quiconque vous promet le contraire vous ment." },
       { t: "nimbo", texte: "Ici, tout est fictif, et c’est voulu : vous apprenez avec de l’argent qui n’existe pas. Je ne vous demanderai jamais d’argent, de codes, ni de passer par un courtier.", humeur: "prudent" },
     ],
   }],
@@ -113,7 +113,7 @@ const lecon: LeconSerie = {
     { question: "Après une arnaque, un cabinet propose de récupérer votre argent contre 490 € de frais. Que faire ?", options: ["Payer vite, avant que le dossier soit clos", "Refuser : c’est souvent la deuxième arnaque ; porter plainte et prévenir sa banque", "Lui donner vos codes pour qu’il suive l’argent"], correct: 1, explanation: "Les arnaques à la récupération visent les victimes de la première. Ne payez rien d’avance, ne donnez jamais vos codes." },
   ],
   pratique: [
-    { texte: "Entraînez-vous sans risque, en argent fictif : vous verrez à quoi ressemblent de vrais résultats, pertes comprises.", href: "/trading?from=lecon", bouton: "Trader en fictif" },
+    { texte: "Entraînez-vous sans risque, en argent fictif : vous verrez à quoi ressemblent de vrais résultats, pertes comprises.", href: "/trading?from=lecon", bouton: "Prendre position" },
     { texte: "Relisez les mots à retenir pour reconnaître le vocabulaire des escrocs.", href: "/learn/glossaire", bouton: "Ouvrir le glossaire" },
   ],
 };

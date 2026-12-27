@@ -48,7 +48,7 @@ const choix = ["Crédible", "À surveiller"];
 const lecon: LeconSerie = {
   numero: 37,
   accroche: "Sous le graphique, ces petites barres qui montent et descendent : que racontent-elles ?",
-  promesse: "À la fin de cette leçon, vous saurez lire le volume, ce qu’il confirme et ce qu’il ne confirme pas, et pourquoi sur le forex il faut le lire avec prudence.",
+  promesse: "À la fin de cette leçon, vous saurez lire le volume, ce qu’il confirme et ce qu’il ne confirme pas, et pourquoi, sur les devises, il faut le lire avec prudence.",
   parties: [{
     titre: "",
     blocs: [
@@ -99,15 +99,15 @@ const lecon: LeconSerie = {
         el: <VolumeCassure bougies={reglable} ib={40} niveau={4000} />,
       },
 
-      { t: "h", texte: "Le volume qui baisse dans un range ou un triangle" },
-      { t: "p", html: "Dans un range (leçon 34), le prix va et vient, et souvent <b>le volume baisse</b> au fil des allers-retours : le marché se lasse, il attend. Dans un triangle (leçon 35), c’est encore plus net : plus le prix se resserre, moins il s’échange. Puis, à la sortie, le volume <b>se réveille d’un coup</b>. Cette baisse ne dit pas de quel côté le prix sortira. Elle dit que le marché retient son souffle, comme le squeeze des bandes de Bollinger (leçon 9)." },
+      { t: "h", texte: "Le volume qui baisse dans un couloir ou un triangle" },
+      { t: "p", html: "Dans un couloir (leçon 34), le prix va et vient, et souvent <b>le volume baisse</b> au fil des allers-retours : le marché se lasse, il attend. Dans un triangle (leçon 35), c’est encore plus net : plus le prix se resserre, moins il s’échange. Puis, à la sortie, le volume <b>se réveille d’un coup</b>. Cette baisse ne dit pas de quel côté le prix sortira. Elle dit que le marché retient son souffle, comme l’étau des bandes de Bollinger (leçon 9)." },
       {
         t: "scenes",
-        titre: "Le range s’endort, puis se réveille",
+        titre: "Le couloir s’endort, puis se réveille",
         scenes: [
-          { legende: "Un range sous 4 000 $. Regardez les barres : elles baissent de contact en contact.", cfg: { bougies: endormi, unite: "heure", jusqua: 39, panneaux: ["volume"], niveaux: [plafond, { prix: 3946, zone: 6, label: "Support 3 946 $", couleur: "var(--cap-up)" }] } },
+          { legende: "Un couloir sous 4 000 $. Regardez les barres : elles baissent de contact en contact.", cfg: { bougies: endormi, unite: "heure", jusqua: 39, panneaux: ["volume"], niveaux: [plafond, { prix: 3946, zone: 6, label: "Support 3 946 $", couleur: "var(--cap-up)" }] } },
           { legende: "La sortie : une grande bougie verte, et un volume <b>trois fois plus fort</b> que la moyenne.", cfg: { bougies: endormi, unite: "heure", jusqua: 40, panneaux: ["volume"], niveaux: [plafond, { prix: 3946, zone: 6, label: "Support 3 946 $", couleur: "var(--cap-up)" }], surligne: [40] } },
-          { legende: "La hausse continue, avec un volume plus fort qu’au cœur du range.", cfg: { bougies: endormi, unite: "heure", panneaux: ["volume"], niveaux: [plafond], surligne: [40] } },
+          { legende: "La hausse continue, avec un volume plus fort qu’au cœur du couloir.", cfg: { bougies: endormi, unite: "heure", panneaux: ["volume"], niveaux: [plafond], surligne: [40] } },
         ],
       },
       {
@@ -116,15 +116,15 @@ const lecon: LeconSerie = {
         legende: "Un triangle symétrique : à mesure que le prix se resserre, les barres de volume fondent. À la sortie, bougie 44, elles bondissent.",
       },
 
-      { t: "h", texte: "Sur le forex, le volume de la plateforme" },
-      { t: "p", html: "Ici, il faut être honnête. Une action se négocie sur <b>une bourse</b> : toutes les transactions y passent, et le volume affiché est le vrai volume du marché. Le forex, lui, n’a pas de bourse centrale : il se négocie <b>de gré à gré</b> (OTC, over the counter), entre des milliers de banques et de courtiers dans le monde. Personne ne connaît le volume total. L’or au comptant et la plupart des CFD sont dans le même cas." },
-      { t: "p", html: "Ce que votre plateforme affiche alors, c’est <b>son propre volume</b> : souvent le nombre de variations de prix qu’elle a reçues pendant la bougie (le <span class=\"mot\">volume en ticks</span>, tick volume), ou les échanges de ses propres clients. <b>Pas tout le marché.</b> Ce volume suit souvent l’activité réelle : quand le marché s’agite, les prix changent plus souvent. Mais c’est une approximation." },
+      { t: "h", texte: "Sur les devises, le volume de la plateforme" },
+      { t: "p", html: "Ici, il faut être honnête. Une action se négocie sur <b>une bourse</b> : toutes les transactions y passent, et le volume affiché est le vrai volume du marché. Le marché des devises (<em>forex</em>), lui, n’a pas de bourse centrale : il se négocie <b>de gré à gré</b>, entre des milliers de banques et de courtiers dans le monde. Personne ne connaît le volume total. L’or au comptant et la plupart des contrats sur la différence (CFD) sont dans le même cas." },
+      { t: "p", html: "Ce que votre plateforme affiche alors, c’est <b>son propre volume</b> : souvent le nombre de variations de prix qu’elle a reçues pendant la bougie (le <span class=\"mot\">volume en ticks</span> : un tick, c’est un changement de prix), ou les échanges de ses propres clients. <b>Pas tout le marché.</b> Ce volume suit souvent l’activité réelle : quand le marché s’agite, les prix changent plus souvent. Mais c’est une approximation." },
       {
         t: "tableau",
         entetes: ["Le marché", "Ce que montre le volume", "Ce qu’il vaut"],
         lignes: [
           ["Actions, contrats à terme (bourse)", "Toutes les transactions de la bourse", "Une vraie mesure"],
-          ["Forex, or au comptant, CFD", "Le volume de la plateforme, souvent en ticks", "Une approximation de l’activité"],
+          ["Devises, or au comptant, CFD", "Le volume de la plateforme, souvent en ticks", "Une approximation de l’activité"],
           ["Cryptomonnaies", "Le volume de la plateforme d’échange choisie", "Une partie du marché seulement"],
         ],
         legende: "Comparez toujours le volume d’une plateforme à lui-même : une bougie face aux précédentes, jamais une plateforme face à une autre.",
@@ -155,7 +155,7 @@ const lecon: LeconSerie = {
           },
         ]} />,
       },
-      { t: "piege", html: "<b>Prendre le volume pour un signal à lui seul.</b> Une barre géante ne dit pas d’acheter : elle peut accompagner une chute aussi bien qu’une hausse, ou marquer la fin d’un mouvement, quand les derniers retardataires entrent. Lisez-le <b>avec</b> le prix : un niveau, une clôture, un retour. Et sur le forex, souvenez-vous qu’il s’agit du volume de votre plateforme." },
+      { t: "piege", html: "<b>Prendre le volume pour un signal à lui seul.</b> Une barre géante ne dit pas d’acheter : elle peut accompagner une chute aussi bien qu’une hausse, ou marquer la fin d’un mouvement, quand les derniers retardataires entrent. Lisez-le <b>avec</b> le prix : un niveau, une clôture, un retour. Et sur les devises, souvenez-vous qu’il s’agit du volume de votre plateforme." },
       { t: "nimbo", texte: "Sur la page Analyse, la ligne « Volume » compare le volume récent d’un actif à sa moyenne (par exemple 1,8×). Au-dessus de 1, il s’échange plus que d’habitude. C’est un indice de plus, que je ne lis jamais seul.", humeur: "pointe" },
     ],
   }],
@@ -163,28 +163,28 @@ const lecon: LeconSerie = {
     { terme: "Volume", en: "volume", def: "La quantité échangée pendant une bougie : actions, contrats ou lots qui ont changé de mains." },
     { terme: "Barres de volume", en: "volume bars", def: "Les barres sous le graphique, une par bougie, d’autant plus hautes que l’échange a été intense." },
     { terme: "Volume moyen", en: "average volume", def: "La moyenne des volumes des dernières bougies (souvent 20), pour savoir si une barre est forte ou faible." },
-    { terme: "Volume en ticks", en: "tick volume", def: "Le nombre de variations de prix reçues par la plateforme pendant une bougie : le volume affiché sur le forex." },
-    { terme: "Gré à gré", en: "over the counter, OTC", def: "Un marché sans bourse centrale, comme le forex : personne n’y voit le volume total." },
+    { terme: "Volume en ticks", en: "tick volume", def: "Le nombre de variations de prix reçues par la plateforme pendant une bougie : le volume affiché sur les devises." },
+    { terme: "Gré à gré", en: "over the counter, OTC", def: "Un marché sans bourse centrale, comme celui des devises : personne n’y voit le volume total." },
     { terme: "Confirmation", en: "confirmation", def: "Un indice de plus qui va dans le sens de votre lecture, comme un fort volume sur une cassure." },
   ],
   retenir: [
     "Le <b>volume</b>, c’est ce qui s’est échangé pendant une bougie : les barres sous le graphique.",
     "Il mesure <b>l’intérêt du marché</b> pour un mouvement, pas son sens.",
     "Une cassure avec <b>beaucoup de volume</b> est plus crédible ; <b>sans volume</b>, elle est à surveiller.",
-    "Dans un range ou un triangle, le volume <b>baisse souvent</b>, puis se réveille à la sortie.",
-    "Sur le forex, c’est <b>le volume de la plateforme</b>, souvent en ticks : pas tout le marché.",
+    "Dans un couloir ou un triangle, le volume <b>baisse souvent</b>, puis se réveille à la sortie.",
+    "Sur les devises, c’est <b>le volume de la plateforme</b>, souvent en ticks : pas tout le marché.",
     "Le volume est <b>un indice, pas une preuve</b> : il se lit avec le prix, jamais seul.",
   ],
   quiz: [
     { question: "Que représente une barre de volume ?", options: ["Le prix le plus haut de la bougie", "La quantité échangée pendant la bougie", "Le nombre de traders gagnants"], correct: 1, explanation: "Le volume, c’est ce qui a changé de mains entre l’ouverture et la clôture de la bougie." },
     { question: "Une cassure se fait avec trois fois le volume moyen. Qu’en pensez-vous ?", options: ["Elle est plus crédible : beaucoup de monde y a participé", "Elle va forcément continuer", "Le volume n’a aucun rapport"], correct: 0, explanation: "Un fort volume montre l’intérêt du marché : la cassure est plus crédible. Mais rien n’est garanti : c’est un indice, pas une preuve." },
-    { question: "Dans un triangle, le volume baisse peu à peu. Qu’est-ce que cela dit ?", options: ["Que le prix va sortir par le bas", "Que le marché attend, souvent avant une sortie", "Que la plateforme est en panne"], correct: 1, explanation: "Le volume qui fond dans un range ou un triangle montre un marché qui retient son souffle. Il ne dit pas de quel côté il sortira." },
-    { question: "Sur le forex, le volume affiché par votre plateforme est…", options: ["Le volume de tout le marché mondial", "Le volume de la plateforme, souvent en ticks, pas tout le marché", "Toujours faux"], correct: 1, explanation: "Le forex se négocie de gré à gré, sans bourse centrale. La plateforme montre son propre volume : une approximation utile, à comparer à lui-même." },
+    { question: "Dans un triangle, le volume baisse peu à peu. Qu’est-ce que cela dit ?", options: ["Que le prix va sortir par le bas", "Que le marché attend, souvent avant une sortie", "Que la plateforme est en panne"], correct: 1, explanation: "Le volume qui fond dans un couloir ou un triangle montre un marché qui retient son souffle. Il ne dit pas de quel côté il sortira." },
+    { question: "Sur les devises, le volume affiché par votre plateforme est…", options: ["Le volume de tout le marché mondial", "Le volume de la plateforme, souvent en ticks, pas tout le marché", "Toujours faux"], correct: 1, explanation: "Les devises se négocient de gré à gré, sans bourse centrale. La plateforme montre son propre volume : une approximation utile, à comparer à lui-même." },
     { question: "Une cassure sans volume a continué quand même. Le volume s’est-il trompé ?", options: ["Oui, il ne sert à rien", "Non : « à surveiller » ne veut pas dire « fausse », c’est un indice", "Oui, il fallait vendre"], correct: 1, explanation: "Le volume donne des indices, pas des certitudes. Une cassure sans volume demande une confirmation ; elle peut très bien réussir." },
   ],
   pratique: [
     { texte: "Ouvrez l’analyse d’un actif et regardez son volume comparé à la moyenne.", href: "/analysis", bouton: "Ouvrir l’analyse" },
-    { texte: "Repérez une cassure récente dans le scanner et regardez si elle s’est faite avec du volume.", href: "/scanner", bouton: "Ouvrir le scanner" },
+    { texte: "Cherchez une cassure récente et regardez si elle s’est faite avec du volume.", href: "/scanner", bouton: "Chercher une idée" },
   ],
 };
 

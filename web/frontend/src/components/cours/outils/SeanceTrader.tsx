@@ -14,7 +14,7 @@ import { BoutonTenir, ChiffreTenir, ChoixTenir, LienTenir, ResultatTenir, dollar
 
 type Choix = {
   texte: string;
-  /** Gain ou perte, spread compris. */
+  /** Gain ou perte, écart entre achat et vente compris. */
   resultat: number;
   trades: number;
   conforme: boolean;
@@ -27,37 +27,37 @@ type Moment = { heure: string; situation: (perdu: boolean) => string; choix: Cho
 const MOMENTS: Moment[] = [
   {
     heure: "9 h 10",
-    situation: () => "L’euro-dollar vient de monter de 40 pips en dix minutes, sans vous. Sur les réseaux, tout le monde en parle. Votre plan dit\u00a0: acheter seulement sur un retour au support, avec un stop de 20 pips.",
+    situation: () => "L’euro-dollar vient de s’envoler en dix minutes, sans vous. Sur les réseaux, tout le monde en parle. Votre plan dit\u00a0: acheter seulement sur un retour au support, avec un stop de 20 pips.",
     choix: [
-      { texte: "J’achète tout de suite, avant qu’il soit trop tard.", resultat: -26, trades: 1, conforme: false, fait: "Acheté en pleine envolée, sans stop", ressenti: "Peur de rater le train (FOMO)", commentaire: "Vous achetez presque au sommet. Le prix redescend de 25 pips, vous paniquez et coupez\u00a0: −25 $, plus 1 $ de spread. C’est le FOMO\u00a0: sauter dans le train sans plan, juste avant qu’il ralentisse." },
-      { texte: "Je le laisse partir. J’attends mon setup.", resultat: 0, trades: 0, conforme: true, fait: "Rien\u00a0: pas de setup", ressenti: "Un peu de frustration", commentaire: "C’est frustrant de regarder un train partir. Mais un train parti, on le laisse partir\u00a0: il y en aura d’autres. Et celui-ci redescend justement de 25 pips dans l’heure." },
+      { texte: "J’achète tout de suite, avant qu’il soit trop tard.", resultat: -26, trades: 1, conforme: false, fait: "Acheté en pleine envolée, sans stop", ressenti: "Peur de rater le train", commentaire: "Vous achetez presque au sommet. Le prix redescend de 25 pips, vous paniquez et coupez\u00a0: −25 $, plus 1 $ d’écart entre achat et vente. C’est la peur de rater le train\u00a0: sauter dedans sans plan, juste avant qu’il ralentisse." },
+      { texte: "Je le laisse partir. J’attends mon signal.", resultat: 0, trades: 0, conforme: true, fait: "Rien\u00a0: pas de signal", ressenti: "Un peu de frustration", commentaire: "C’est frustrant de regarder un train partir. Mais un train parti, on le laisse partir\u00a0: il y en aura d’autres. Et celui-ci redescend justement de 25 pips dans l’heure." },
     ],
   },
   {
     heure: "10 h 30",
-    situation: () => "Le prix revient sur le support et une bougie le rejette\u00a0: c’est exactement votre setup. Votre plan\u00a0: acheter, stop 20 pips plus bas (20 $), objectif 40 pips plus haut.",
+    situation: () => "Le prix revient sur le support et une bougie le rejette\u00a0: c’est exactement votre signal. Votre plan\u00a0: acheter, stop 20 pips plus bas (20 $), objectif 40 pips plus haut.",
     choix: [
-      { texte: "Je prends le trade, comme prévu, avec le stop.", resultat: -21, trades: 1, conforme: true, fait: "Setup du plan, stop à 20 pips\u00a0: stop touché", ressenti: "Déçu, mais calme", commentaire: "Le stop est touché\u00a0: −20 $, plus 1 $ de spread. C’est pourtant un bon trade\u00a0: il suivait le plan, et la perte est celle que vous aviez décidée. Un bon trade peut perdre\u00a0; ce qui compte, c’est la somme de beaucoup de trades." },
-      { texte: "Je le prends, mais sans stop, pour ne pas être sorti trop tôt.", resultat: -46, trades: 1, conforme: false, fait: "Setup du plan, mais sans stop", ressenti: "Espoir, puis angoisse", commentaire: "Le prix casse le support et descend de 45 pips avant que vous ne coupiez\u00a0: −45 $, plus 1 $ de spread. Plus du double de la perte prévue, pour le même trade." },
-      { texte: "Je n’ose pas\u00a0: et si je perdais\u00a0?", resultat: 0, trades: 0, conforme: false, fait: "Setup du plan, non pris", ressenti: "Peur de perdre", commentaire: "Cette fois, l’hésitation vous évite une perte. Mais un plan qu’on suit seulement quand on le sent n’est plus un plan\u00a0: la prochaine fois, ce sera peut-être le trade gagnant qui manque." },
+      { texte: "J’achète, comme prévu, avec le stop.", resultat: -21, trades: 1, conforme: true, fait: "Signal du plan, stop à 20 pips\u00a0: stop touché", ressenti: "Déçu, mais calme", commentaire: "Le stop est touché\u00a0: −20 $, plus 1 $ d’écart. C’était pourtant une bonne position\u00a0: elle suivait le plan, et la perte est celle que vous aviez décidée. Une bonne position peut perdre\u00a0; ce qui compte, c’est la somme de beaucoup d’entre elles." },
+      { texte: "J’achète, mais sans stop, pour ne pas être sorti trop tôt.", resultat: -46, trades: 1, conforme: false, fait: "Signal du plan, mais sans stop", ressenti: "Espoir, puis angoisse", commentaire: "Le prix casse le support et descend de 45 pips avant que vous ne coupiez\u00a0: −45 $, plus 1 $ d’écart. Plus du double de la perte prévue, pour le même signal." },
+      { texte: "Je n’ose pas\u00a0: et si je perdais\u00a0?", resultat: 0, trades: 0, conforme: false, fait: "Signal du plan, non pris", ressenti: "Peur de perdre", commentaire: "Cette fois, l’hésitation vous évite une perte. Mais un plan qu’on suit seulement quand on le sent n’est plus un plan\u00a0: la prochaine fois, ce sera peut-être le gain qui manque." },
     ],
   },
   {
     heure: "10 h 45",
     situation: (perdu) => perdu
-      ? "Vous êtes dans le rouge sur la journée. Le prix repart, et une petite voix dit\u00a0: «\u00a0reprends un trade, trois fois plus gros (0,30 lot), et tu effaces tout\u00a0»."
-      : "Vous n’avez rien gagné ce matin, et le prix bouge sans vous. Une petite voix dit\u00a0: «\u00a0prends un gros trade (0,30 lot), tu as assez attendu\u00a0».",
+      ? "Vous êtes dans le rouge sur la journée. Le prix repart, et une petite voix dit\u00a0: «\u00a0reprends une position, trois fois plus grosse (0,30 lot), et tu effaces tout\u00a0»."
+      : "Vous n’avez rien gagné ce matin, et le prix bouge sans vous. Une petite voix dit\u00a0: «\u00a0prends une grosse position (0,30 lot), tu as assez attendu\u00a0».",
     choix: [
-      { texte: "Je reprends tout de suite, en 0,30 lot.", resultat: -63, trades: 1, conforme: false, fait: "Trade hors plan, 0,30 lot", ressenti: "Colère, envie de se refaire", commentaire: "Aucun setup, et trois fois la taille\u00a0: 1 pip vaut maintenant 3 $. Le prix recule de 20 pips\u00a0: −60 $, plus 3 $ de spread. C’est le revenge trading\u00a0: vous suivez votre colère, pas votre plan, et la perte grandit." },
-      { texte: "Je coupe l’écran dix minutes et j’écris dans mon journal.", resultat: 0, trades: 0, conforme: true, fait: "Pause, journal écrit", ressenti: "Agacé, puis plus calme", commentaire: "La colère retombe en quelques minutes, une perte ne se rattrape pas en une seule position. Après une perte, la règle la plus simple\u00a0: une pause, jamais un trade plus gros." },
+      { texte: "Je reprends tout de suite, en 0,30 lot.", resultat: -63, trades: 1, conforme: false, fait: "Position hors plan, 0,30 lot", ressenti: "Colère, envie de se refaire", commentaire: "Aucun signal, et trois fois la taille\u00a0: 1 pip vaut maintenant 3 $. Le prix recule de 20 pips\u00a0: −60 $, plus 3 $ d’écart. C’est la revanche\u00a0: vous suivez votre colère, pas votre plan, et la perte grandit." },
+      { texte: "Je coupe l’écran dix minutes et j’écris dans mon journal.", resultat: 0, trades: 0, conforme: true, fait: "Pause, journal écrit", ressenti: "Agacé, puis plus calme", commentaire: "La colère retombe en quelques minutes, une perte ne se rattrape pas en une seule position. Après une perte, la règle la plus simple\u00a0: une pause, jamais une position plus grosse." },
     ],
   },
   {
     heure: "14 h 00",
-    situation: () => "Rien ne se passe depuis deux heures. Le marché est calme, aucun setup en vue. Vous vous ennuyez.",
+    situation: () => "Rien ne se passe depuis deux heures. Le marché est calme, aucun signal en vue. Vous vous ennuyez.",
     choix: [
-      { texte: "Je prends quelques petits trades pour m’occuper.", resultat: -26, trades: 6, conforme: false, fait: "6 petits trades sans setup", ressenti: "Ennui, puis fatigue", commentaire: "Six trades sans raison\u00a0: trois petits gains, trois petites pertes, à peu près rien… sauf le spread, payé six fois (6 $), et deux erreurs de fatigue\u00a0: −26 $ au total. C’est l’overtrading\u00a0: chaque trade coûte, et la fatigue fait faire des erreurs." },
-      { texte: "Je ferme la plateforme\u00a0: pas de setup, pas de trade.", resultat: 0, trades: 0, conforme: true, fait: "Plateforme fermée", ressenti: "Soulagé", commentaire: "Ne rien faire est une décision de trader. Le marché sera encore là demain, avec d’autres setups." },
+      { texte: "Je prends quelques petites positions pour m’occuper.", resultat: -26, trades: 6, conforme: false, fait: "6 petites positions sans signal", ressenti: "Ennui, puis fatigue", commentaire: "Six positions sans raison\u00a0: trois petits gains, trois petites pertes, à peu près rien… sauf l’écart entre achat et vente, payé six fois (6 $), et deux erreurs de fatigue\u00a0: −26 $ au total. En faire trop a un prix\u00a0: chaque position coûte, et la fatigue fait faire des erreurs." },
+      { texte: "Je ferme la plateforme\u00a0: pas de signal, pas de position.", resultat: 0, trades: 0, conforme: true, fait: "Plateforme fermée", ressenti: "Soulagé", commentaire: "Ne rien faire est une décision de trader. Le marché sera encore là demain, avec d’autres signaux." },
     ],
   },
 ];
@@ -81,7 +81,7 @@ export function SeanceTrader() {
       <div className="flex flex-wrap gap-x-8 gap-y-3 border-b pb-3" style={{ borderColor: "var(--cap-line)" }}>
         <ChiffreTenir valeur={`${nombre(2000 + total)} $`} legende="Votre compte (départ 2 000 $)" />
         <ChiffreTenir valeur={dollars(total)} legende="La séance" couleur={total < 0 ? "var(--cap-down)" : undefined} />
-        <ChiffreTenir valeur={String(trades)} legende={trades > 1 ? "Trades" : "Trade"} />
+        <ChiffreTenir valeur={String(trades)} legende={trades > 1 ? "Positions" : "Position"} />
       </div>
 
       <div className="mt-4" aria-live="polite">

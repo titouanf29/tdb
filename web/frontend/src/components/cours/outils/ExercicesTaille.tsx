@@ -54,7 +54,7 @@ export function ExercicesTaille() {
           {n} sur {EXOS.length}
         </p>
         <p className="mt-1 text-[0.98rem]" style={{ color: "var(--cap-ink-2)" }}>
-          {n === EXOS.length ? "Tout juste. Ce calcul vous prendra dix secondes avant chaque trade\u00a0: c’est la meilleure assurance qui soit." : "Reprenez ceux qui ont coincé\u00a0: la méthode est toujours la même, risque, stop, valeur par lot."}
+          {n === EXOS.length ? "Tout juste. Ce calcul vous prendra dix secondes avant chaque position\u00a0: c’est la meilleure assurance qui soit." : "Reprenez ceux qui ont coincé\u00a0: la méthode est toujours la même, risque, stop, valeur par lot."}
         </p>
         <div className="mt-2"><BoutonLien onClick={recommencer}>Recommencer les exercices</BoutonLien></div>
       </div>

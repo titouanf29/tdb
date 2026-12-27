@@ -22,7 +22,8 @@ export function CoursIndex() {
 
   const vues = ORDRE.filter((n) => etatLecon(suivi, n)).length;
   const finies = ORDRE.filter((n) => etatLecon(suivi, n) === "terminee").length;
-  const prochaine = ORDRE.find((n) => DISPONIBLES.has(n) && !etatLecon(suivi, n));
+  // D’abord une leçon jamais vue ; quand l’essentiel de toutes est vu, une leçon entière qui reste à lire.
+  const prochaine = ORDRE.find((n) => DISPONIBLES.has(n) && !etatLecon(suivi, n)) ?? ORDRE.find((n) => DISPONIBLES.has(n) && etatLecon(suivi, n) !== "terminee");
   const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
   const bilan = vues === 0 ? `${FICHES.length} leçons, à lire dans l’ordre que vous voulez.`
     : finies === vues ? `${pluriel(vues, "leçon")} sur ${FICHES.length}, ${vues > 1 ? "lues" : "lue"} en entier.`

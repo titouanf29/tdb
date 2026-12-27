@@ -49,7 +49,7 @@ export function CalculLevier() {
       </div>
       {refus && (
         <p className="mt-2 rounded-[18px] px-4 py-3" role="alert" style={{ color: "var(--cap-ink)", backgroundColor: "#FFE6DD" }}>
-          Pas pour un particulier en Europe&nbsp;: le levier est plafonné à <b>30</b> sur les grandes paires du forex (20 sur l’or). Certains sites étrangers proposent 100 ou 500&nbsp;: c’est justement ce que la règle veut éviter.
+          Pas pour un particulier en Europe&nbsp;: le levier est plafonné à <b>30</b> sur les grandes paires de devises (20 sur l’or). Certains sites étrangers proposent 100 ou 500&nbsp;: c’est justement ce que la règle veut éviter.
         </p>
       )}
 

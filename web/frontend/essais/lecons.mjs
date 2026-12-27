@@ -1,4 +1,4 @@
-// Les 37 leçons : les trois questions de la leçon courte, la leçon entière telle que le serveur l'envoie, ses parties, et le français des dix premières. Sans navigateur. Usage : node lecons.mjs
+// Les 37 leçons : les trois questions de la leçon courte, la leçon entière telle que le serveur l'envoie, ses parties, et leur français. Sans navigateur. Usage : node lecons.mjs
 import { build } from 'esbuild';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,22 +17,25 @@ await build({ absWorkingDir: ici, bundle: true, format: 'cjs', platform: 'node',
   export { FICHES } from './src/lib/cours/catalogue';
   export { decouper } from './src/lib/cours/morceaux';
   export { etatDe } from './src/lib/cours/suivi';
-  export { nommer } from './src/lib/cours/liens';
+  export { nommer, soigner } from './src/lib/cours/liens';
   export { troisQuestions } from './src/facade/espace/questions.js';
   export { versEntiere } from './src/facade/espace/lecons.js';
   export const servir = (lecon) => renderToString(<AuthProvider><LeconVue lecon={lecon} /></AuthProvider>);` } });
 const L = createRequire(import.meta.url)(out); rmSync(dossier, { recursive: true, force: true });
 let bons = 0, ratees = 0; const voir = (quoi, ok, vu = '') => { if (ok) bons++; else { ratees++; console.log(`RATÉ  ${quoi}${vu ? ` : ${vu}` : ''}`); } };
+const net2 = (t) => L.soigner(t).replace(/[\s\u00a0\u202f]+/g, ' '); // un titre de leçon a le droit de nommer ce qu'elle enseigne : « Le spread : ce que vous coûte… »
 const net = (t) => t.replace(/<[^>]*>/g, '').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/[\s\u00a0\u202f]+/g, '');
 const dites = (b) => ({ p: () => [b.html], piege: () => [b.html], exemple: () => [b.titre, b.html], h: () => [b.texte], liste: () => b.items, tableau: () => [...b.entetes, ...b.lignes.flat(), b.legende], qr: () => b.items.flatMap((x) => [x.q, x.r]), graphique: () => [b.legende], scenes: () => [b.titre], outil: () => [b.titre, b.consigne] })[b.t]?.().filter(Boolean) || [];
 // Ce que les leçons disent en français. « trader », « trading », « stop », « pip », « doji » et les sigles restent : le dictionnaire, ou le site entier, les emploie.
 const ANGLAIS = new RegExp(`(?<![\\p{L}\\d])(${'ranges? timeframes? top-down bullish bearish trends? breakouts? pullbacks? trades? tradez stop.loss(es)? take.profits? spreads? squeezes? golds? forex scalp(ing|ers?) swings? day bids? asks? charts? candles? candlesticks? setups? drawdowns? fomo overtrading revenge momentum feelings? timings? mindset scann?ers? brokers? longs shorts? cross golden death backtests? pin hammers? shooting engulfing tops? bottoms? shoulders? wedges? pennants? leverages? margin slippages? gaps? fees? swaps? rollover fake trailing breakeven overbought oversold neckline resistance daily weekly monthly hebdo journaliers? buy sell hold low high close bullrun'.split(' ').join('|')})(?![\\p{L}\\d])`, 'giu');
+// Le mot qu'une leçon enseigne y est chez lui, une fois expliqué : la pin bar, le range. Et l'arnaqueur de la leçon 27 garde son langage.
+const CHEZ_LUI = { 15: /^(long|short)$/i, 23: /^range$/, 27: /^trade$/i, 32: /^(pin|hammer|shooting)$/i, 34: /^ranges?$/i }, AVANCEES = /^(tradez|journaliers?|hebdo)$/i; // passé les dix premières, « en journalier » se dit
 const sansParentheses = (t) => { let k; do { k = t; t = t.replace(/\([^()]*\)/g, ' '); } while (t !== k); return t; };
 
 voir('37 leçons', L.FICHES.length === 37 && Object.keys(L.CHARGEURS).length === 37);
 voir('la leçon entière s’ouvre dans le même onglet', L.versEntiere(7, '#quiz') === 'href="/lecon/7#quiz"', L.versEntiere(7, '#quiz'));
 voir('l’essentiel n’est pas la leçon entière', L.etatDe(null) === null && L.etatDe({ entiere_le: null }) === 'essentiel' && L.etatDe({ entiere_le: '2026-12-24T10:00:00' }) === 'terminee');
-for (const { numero: n, duree } of L.FICHES) {
+for (const { numero: n, duree, titre } of L.FICHES) {
   const lecon = (await L.CHARGEURS[n]()).default, dit = (quoi, ok, vu) => voir(`leçon ${n}, ${quoi}`, ok, vu);
   // la leçon courte : trois questions, une bonne réponse chacune, pas toujours au même endroit
   const q3 = L.troisQuestions(n); dit('trois questions', q3.length === 3 && new Set(q3.map((x) => x.q)).size === 3); dit('la bonne réponse change de place', new Set(q3.map((x) => x.juste)).size > 1, q3.map((x) => x.juste).join(' '));
@@ -46,9 +49,8 @@ for (const { numero: n, duree } of L.FICHES) {
   // ce que le serveur envoie : tout le texte, rien de replié. C'est ce que lisent Google et qui n'a pas de compte.
   const html = L.servir(lecon), page = net(html), manque = [lecon.accroche, lecon.promesse, ...lecon.parties.flatMap((p) => p.blocs.flatMap(dites)), ...lecon.mots.flatMap((m) => [m.terme, m.en?.toLowerCase() === m.terme.toLowerCase() ? '' : m.en || '', m.def]), ...lecon.retenir].filter((t) => !page.includes(net(L.nommer(t)))); dit('tout le texte est dans la page servie', !manque.length, manque.slice(0, 2).join(' | '));
   dit('rien n’est replié dans la page servie', !/ hidden=""/.test(html) && !/<h[23][^>]*><button/.test(html) && !/>Continuer</.test(html));
-  // les dix premières parlent français : un mot anglais n'y vient qu'entre parenthèses, une fois. La petite ligne du vocabulaire, marquée comme anglaise, est faite pour lui.
-  if (n > 10) continue;
+  // elles parlent français : un mot anglais n'y vient qu'entre parenthèses. La petite ligne du vocabulaire, marquée comme anglaise, est faite pour lui.
   const texte = html.replace(/<(\w+)[^>]* lang="en"[^>]*>[^<]*<\/\1>/g, '').replace(/<\/?(b|em|span|a)\b[^>]*>/g, '').replace(/<[^>]*>/g, ' | ').replace(/&#x27;/g, "'").replace(/[\s\u00a0\u202f]+/g, ' '), tout = `${texte} | ${lecon.quiz.flatMap((x) => [x.question, ...x.options, x.explanation]).map(L.nommer).join(' | ')} | ${lecon.parties.flatMap((p) => p.blocs).flatMap((b) => (b.t === 'scenes' ? b.scenes.map((s) => s.legende) : [])).join(' | ').replace(/<[^>]*>/g, '')}`;
-  const nus = [...sansParentheses(tout).matchAll(ANGLAIS)].map((x) => x.input.slice(Math.max(0, x.index - 30), x.index + 25)); dit('pas de mot anglais nu', !nus.length, [...new Set(nus)].slice(0, 6).join(' || '));
+  const nus = [...sansParentheses(tout.replaceAll(net2(titre), ' ')).matchAll(ANGLAIS)].filter((x) => !CHEZ_LUI[n]?.test(x[1]) && !(n > 10 && AVANCEES.test(x[1]))).map((x) => x.input.slice(Math.max(0, x.index - 30), x.index + 25)); dit('pas de mot anglais nu', !nus.length, [...new Set(nus)].slice(0, 6).join(' || '));
 }
 console.log(ratees ? `${bons} bons, ${ratees} ratés` : `tout est bon : ${bons}`); process.exit(ratees ? 1 : 0);

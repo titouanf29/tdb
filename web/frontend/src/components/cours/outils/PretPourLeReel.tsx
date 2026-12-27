@@ -13,8 +13,8 @@ const QUESTIONS = [
   { q: "Je l’ai suivi sur chaque position, sans exception, depuis plusieurs semaines.", bon: true, pourquoi: "Suivre son plan quand c’est facile ne prouve rien\u00a0: il faut des semaines, pertes comprises." },
   { q: "Chaque position est dans mon journal, et je le relis chaque semaine.", bon: true, pourquoi: "Le journal est la seule preuve que vous suivez vraiment votre plan." },
   { q: "Je passe un ordre, je pose un stop et je calcule ma taille sans hésiter.", bon: true, pourquoi: "En réel, une erreur de bouton coûte de l’argent\u00a0: la plateforme doit être une habitude." },
-  { q: "J’ai envie de passer au réel parce que je viens de faire un très bon trade.", bon: false, pourquoi: "Un bon trade est souvent de la chance. C’est la régularité qui compte, pas un coup." },
-  { q: "L’argent que je mettrais, je peux me permettre de le perdre.", bon: true, pourquoi: "La plupart des particuliers perdent de l’argent sur les CFD. N’y mettez jamais l’argent du loyer." },
+  { q: "J’ai envie de passer au réel parce que je viens de faire un très beau gain.", bon: false, pourquoi: "Un beau gain est souvent de la chance. C’est la régularité qui compte, pas un coup." },
+  { q: "L’argent que je mettrais, je peux me permettre de le perdre.", bon: true, pourquoi: "La plupart des particuliers perdent de l’argent avec les contrats sur la différence (CFD). N’y mettez jamais l’argent du loyer." },
 ];
 
 export function PretPourLeReel() {

@@ -11,7 +11,7 @@ const lecon: LeconSerie = {
     titre: "",
     blocs: [
       { t: "h", texte: "Un compte avec de l’argent fictif" },
-      { t: "p", html: "Un <span class=\"mot\">compte démo</span> (<em>demo account</em>) est un compte de trading avec de l’argent fictif. C’est <b>la même plateforme, avec les vrais prix</b>, en direct. Vous achetez, vous vendez, vous voyez vos gains et vos pertes… mais ils ne sont pas réels. On parle aussi de <span class=\"mot\">paper trading</span> : trader « sur le papier »." },
+      { t: "p", html: "Un <span class=\"mot\">compte démo</span> est un compte de trading avec de l’argent fictif. C’est <b>la même plateforme, avec les vrais prix</b>, en direct. Vous achetez, vous vendez, vous voyez vos gains et vos pertes… mais ils ne sont pas réels. On parle aussi de <span class=\"mot\">paper trading</span> : trader « sur le papier »." },
       { t: "p", html: "Presque toutes les plateformes en proposent un, gratuitement. C’est l’endroit idéal pour faire vos erreurs : <b>ici, une erreur ne coûte rien</b>." },
       { t: "h", texte: "Le premier réglage : la somme de départ" },
       { t: "p", html: "À l’ouverture, on vous demande souvent avec combien commencer, et la case propose parfois 100 000 $. C’est un piège. Avec une somme que vous n’avez pas, <b>vous prenez de mauvaises habitudes</b> : des positions trop grosses, des pertes qui ne vous font rien. <b>Mettez-y ce que vous déposeriez vraiment</b>, par exemple 2 000 $." },
@@ -51,7 +51,7 @@ const lecon: LeconSerie = {
         consigne: "Une semaine de démo sur l’euro-dollar, à 0,10 lot. Trouvez l’erreur qui revient.",
         el: <RelectureJournal />,
       },
-      { t: "nimbo", texte: "CaptenTDB est lui-même un compte d’entraînement, en argent virtuel. Dans le Wallet, « Ajuster le solde » vous permet de partir de ce que vous déposeriez vraiment. Et la page Journal est prête : ce que vous attendiez avant d’entrer, ce qui s’est passé, et le résultat.", humeur: "pointe" },
+      { t: "nimbo", texte: "CaptenTDB est lui-même un compte d’entraînement, en argent virtuel. Sur sa page, « Ajuster le solde » vous permet de partir de ce que vous déposeriez vraiment. Et la page Journal est prête : ce que vous attendiez avant d’entrer, ce qui s’est passé, et le résultat.", humeur: "pointe" },
       { t: "h", texte: "Ses limites" },
       { t: "p", html: "Le compte démo apprend beaucoup, mais il ne montre pas tout. Deux choses changent en réel." },
       {
@@ -59,14 +59,14 @@ const lecon: LeconSerie = {
         entetes: ["", "En démo", "En réel"],
         lignes: [
           ["Les émotions", "Vous restez calme : l’argent n’est pas à vous.", "<b>La peur et l’avidité s’en mêlent</b> (leçon 11) : on coupe un gain trop tôt, on recule un stop."],
-          ["L’exécution", "Votre ordre passe souvent tout de suite, au prix affiché.", "Il peut passer à un prix un peu moins bon : <b>le slippage</b> (leçon 22), surtout pendant les annonces."],
+          ["L’exécution", "Votre ordre passe souvent tout de suite, au prix affiché.", "Il peut passer à un prix un peu moins bon : <b>le glissement</b> (leçon 22), surtout pendant les annonces."],
           ["L’argent", "Une perte de 200 $ est un chiffre.", "Une perte de 200 $ est un vrai manque."],
         ],
         legende: "La technique s’apprend en démo. Le calme, lui, se travaille en réel, petit.",
       },
-      { t: "piege", html: "<b>Croire que vos résultats en démo seront vos résultats en réel.</b> Beaucoup de traders gagnent en démo puis perdent en réel : les mêmes règles, mais pas les mêmes mains. Et rien n’est garanti, ni dans un cas ni dans l’autre : <b>la plupart des particuliers perdent de l’argent sur les CFD</b>. Un bon mois en démo n’est pas une preuve." },
+      { t: "piege", html: "<b>Croire que vos résultats en démo seront vos résultats en réel.</b> Beaucoup de traders gagnent en démo puis perdent en réel : les mêmes règles, mais pas les mêmes mains. Et rien n’est garanti, ni dans un cas ni dans l’autre : <b>la plupart des particuliers perdent de l’argent avec ces produits</b>. Un bon mois en démo n’est pas une preuve." },
       { t: "h", texte: "Quand passer au réel" },
-      { t: "p", html: "Pas après un bon trade : un bon trade est souvent de la chance. <b>Quand vous suivez votre plan (leçon 24), sans exception, pendant des semaines</b>. Pertes comprises : c’est quand ça va mal qu’on voit si on suit vraiment ses règles. Votre journal en est la preuve." },
+      { t: "p", html: "Pas après un beau gain : un beau gain est souvent de la chance. <b>Quand vous suivez votre plan (leçon 24), sans exception, pendant des semaines</b>. Pertes comprises : c’est quand ça va mal qu’on voit si on suit vraiment ses règles. Votre journal en est la preuve." },
       {
         t: "outil",
         titre: "Suis-je prêt pour le réel ?",
@@ -76,7 +76,7 @@ const lecon: LeconSerie = {
       {
         t: "exemple",
         titre: "Commencer petit",
-        html: "Sur votre vrai compte de 2 000 $, commencez par exemple à <b>0,01 lot</b>. Sur l’euro-dollar, un pip vaut alors 0,10 $ : avec un stop de 20 pips, vous risquez <b>2 $</b>, soit <b>0,1 %</b> du compte. Vous découvrez vos émotions pour le prix d’un café. Puis montez doucement, sans jamais dépasser <b>1 % de risque</b> (20 $, avec 0,10 lot).",
+        html: "Sur votre vrai compte de 2 000 $, commencez par exemple à <b>0,01 lot</b>. Sur l’euro-dollar, un pip (0,0001) vaut alors 0,10 $ : avec un stop de 20 pips, vous risquez <b>2 $</b>, soit <b>0,1 %</b> du compte. Vous découvrez vos émotions pour le prix d’un café. Puis montez doucement, sans jamais dépasser <b>1 % de risque</b> (20 $, avec 0,10 lot).",
       },
       {
         t: "qr",
@@ -107,11 +107,11 @@ const lecon: LeconSerie = {
     { question: "Vous déposeriez 2 000 $ en réel. Quel capital choisir en démo ?", options: ["100 000 $, pour voir grand", "2 000 $", "Le plus petit possible, 100 $"], correct: 1, explanation: "La même somme qu’en réel : vos tailles, vos gains et vos pertes ressemblent à ceux que vous aurez vraiment." },
     { question: "Avec 100 000 $ fictifs, 1 % de risque et un stop de 20 pips (10 $ le pip par lot), quelle taille prenez-vous l’habitude de taper ?", options: ["0,10 lot", "1 lot", "5 lots"], correct: 2, explanation: "1 000 $ ÷ (20 × 10) = 5 lots. Sur un vrai compte de 2 000 $, ce serait 1 000 $ de risque : la moitié du compte." },
     { question: "Que noter dans un journal de trading, au minimum ?", options: ["Seulement le résultat", "Pourquoi vous entrez, votre stop, votre taille et le résultat", "L’heure de votre café"], correct: 1, explanation: "Le résultat seul ne dit pas pourquoi. La raison et le stop permettent de comprendre une perte, et de voir l’erreur qui revient." },
-    { question: "Qu’est-ce que le compte démo ne vous apprend pas bien ?", options: ["Où sont les boutons", "Le calcul de la taille", "Vos émotions quand l’argent est réel"], correct: 2, explanation: "En démo, on reste calme. En réel, la peur et l’avidité s’en mêlent, et l’exécution peut glisser (slippage)." },
-    { question: "Quand passer au réel ?", options: ["Après un très bon trade", "Quand vous suivez votre plan sans exception depuis des semaines", "Dès la première semaine"], correct: 1, explanation: "Un bon trade peut être de la chance. La preuve, c’est des semaines de plan suivi, pertes comprises. Puis commencez petit, à 0,01 lot." },
+    { question: "Qu’est-ce que le compte démo ne vous apprend pas bien ?", options: ["Où sont les boutons", "Le calcul de la taille", "Vos émotions quand l’argent est réel"], correct: 2, explanation: "En démo, on reste calme. En réel, la peur et l’avidité s’en mêlent, et votre ordre peut passer à un prix un peu moins bon." },
+    { question: "Quand passer au réel ?", options: ["Après un très beau gain", "Quand vous suivez votre plan sans exception depuis des semaines", "Dès la première semaine"], correct: 1, explanation: "Un beau gain peut être de la chance. La preuve, c’est des semaines de plan suivi, pertes comprises. Puis commencez petit, à 0,01 lot." },
   ],
   pratique: [
-    { texte: "Réglez le solde de votre compte d’entraînement sur ce que vous déposeriez vraiment.", href: "/wallet", bouton: "Ouvrir le Wallet" },
+    { texte: "Réglez le solde de votre compte d’entraînement sur ce que vous déposeriez vraiment.", href: "/wallet", bouton: "Ouvrir le compte d’entraînement" },
     { texte: "Notez votre prochaine position d’entraînement dans le journal.", href: "/journal", bouton: "Ouvrir le journal" },
   ],
 };

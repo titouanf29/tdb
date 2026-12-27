@@ -14,16 +14,16 @@ const lecon: LeconSerie = {
     blocs: [
       { t: "h", texte: "Le levier : ouvrir plus gros que son argent" },
       { t: "p", html: "L'<span class=\"mot\">effet de levier</span> (<em>leverage</em>), c’est votre courtier qui vous laisse ouvrir <b>une position plus grosse que votre argent</b>. Avec un levier de 30, chaque euro de votre compte en ouvre trente : <b>1 000 € ouvrent 30 000 €</b>." },
-      { t: "p", html: "Ce que le courtier met de côté sur votre compte pendant que la position est ouverte, c’est la <span class=\"mot\">marge</span> (<em>margin</em>) : une sorte de caution. Ici, 30 000 € ÷ 30 = <b>1 000 €</b> bloqués. Mais attention : <b>vos gains et vos pertes se comptent sur les 30 000 €</b>, pas sur les 1 000." },
+      { t: "p", html: "Ce que le courtier met de côté sur votre compte pendant que la position est ouverte, c’est la <span class=\"mot\">marge</span> : une sorte de caution. Ici, 30 000 € ÷ 30 = <b>1 000 €</b> bloqués. Mais attention : <b>vos gains et vos pertes se comptent sur les 30 000 €</b>, pas sur les 1 000." },
       { t: "exemple", html: "Un compte de <b>1 000 €</b>, un levier de <b>30</b>. Vous ouvrez 30 000 € sur l’euro-dollar, soit <b>0,30 lot</b> (un lot, ce sont 100 000 €, leçon 17). La plateforme bloque 1 000 € de marge. Si l’euro-dollar monte de 1 %, vous gagnez 1 % de 30 000 €, soit <b>300 €</b>. S’il baisse de 1 %, vous perdez 300 €." },
 
       { t: "h", texte: "En Europe, il est plafonné" },
-      { t: "p", html: "Pour un particulier, l’autorité européenne des marchés (l’ESMA) a fixé un <span class=\"mot\">levier maximum</span> (<em>max leverage</em>), selon l’actif :" },
+      { t: "p", html: "Pour un particulier, l’autorité européenne des marchés (l’ESMA) a fixé un <span class=\"mot\">levier maximum</span>, selon l’actif :" },
       {
         t: "tableau",
         entetes: ["L’actif", "Levier maximum (particulier, Europe)", "Marge minimum"],
         lignes: [
-          ["Grandes paires du forex (euro-dollar, dollar-yen…)", "<b>30</b>", "3,33 % de la position"],
+          ["Grandes paires de devises (euro-dollar, dollar-yen…)", "<b>30</b>", "3,33 % de la position"],
           ["Or, autres paires, grands indices", "<b>20</b>", "5 %"],
           ["Matières premières (hors or), petits indices", "10", "10 %"],
           ["Actions", "5", "20 %"],
@@ -67,18 +67,18 @@ const lecon: LeconSerie = {
 
       { t: "h", texte: "L’appel de marge, puis la clôture forcée" },
       { t: "p", html: "Quand une position perd, la perte est prise sur l’argent de votre compte qui n’est pas bloqué. Si les pertes mangent cet argent et commencent à menacer la marge, le courtier vous prévient : c’est l'<span class=\"mot\">appel de marge</span> (<em>margin call</em>). Vous ne pouvez plus ouvrir de position." },
-      { t: "p", html: "Si la perte continue, il ferme vos positions lui-même, au prix du moment, pour que vous ne perdiez pas plus que votre compte : c’est la <span class=\"mot\">clôture forcée</span> (<em>stop out</em>). En Europe, pour un particulier, elle intervient au plus tard quand ce qui reste ne couvre plus que la moitié de la marge. La leçon 36 suit un compte de 1 000 €, chiffre par chiffre, jusqu’à ce moment." },
+      { t: "p", html: "Si la perte continue, il ferme vos positions lui-même, au prix du moment, pour que vous ne perdiez pas plus que votre compte : c’est la <span class=\"mot\">clôture forcée</span>. En Europe, pour un particulier, elle intervient au plus tard quand ce qui reste ne couvre plus que la moitié de la marge. La leçon 36 suit un compte de 1 000 €, chiffre par chiffre, jusqu’à ce moment." },
       { t: "piege", html: "<b>Prendre tout le levier parce qu’il est disponible.</b> Avec la marge qui occupe tout le compte, le moindre recul déclenche l’appel de marge, et un mouvement de moins de 2 % contre vous suffit à déclencher la clôture forcée. Le levier maximum est une limite, pas une recommandation." },
 
       { t: "h", texte: "La bonne taille se choisit avec le stop, pas avec le levier" },
-      { t: "p", html: "La bonne question n’est pas « combien puis-je ouvrir ? », mais « <b>combien suis-je prêt à perdre si mon stop est touché ?</b> ». On part du risque accepté et de la distance du stop, et on en déduit la taille : c’est le <span class=\"mot\">calcul de la taille de position</span> (<em>position sizing</em>), la leçon 19." },
+      { t: "p", html: "La bonne question n’est pas « combien puis-je ouvrir ? », mais « <b>combien suis-je prêt à perdre si mon stop est touché ?</b> ». On part du risque accepté et de la distance du stop, et on en déduit la taille : c’est le <span class=\"mot\">calcul de la taille de position</span>, la leçon 19." },
       { t: "exemple", html: "Un compte de <b>2 000 $</b>, 1 % de risque : <b>20 $</b>. Le stop est à <b>20 pips</b>. Il faut donc 1 $ par pip, soit <b>0,10 lot</b>. Avec un levier de 30, la marge bloquée est d’environ 333 € (10 000 € ÷ 30), une petite partie du compte. Vous auriez pu ouvrir bien plus : vous ne le faites pas, et c’est ce qui protège le compte." },
       { t: "qr", items: [
         { q: "Si le levier ne change pas le risque, pourquoi est-il dangereux ?", r: "Parce qu’il permet d’ouvrir une taille que votre compte ne pourrait pas porter sans lui. Sans levier, avec 1 000 €, vous ne pourriez pas ouvrir 30 000 €. Le danger n’est pas le levier lui-même, c’est la taille qu’il autorise." },
         { q: "Un levier plus faible me protège-t-il ?", r: "Il vous empêche d’ouvrir trop gros, ce qui est déjà beaucoup. Mais à taille égale, le risque est le même. La vraie protection, c’est une taille calculée et un stop posé à l’avance." },
-        { q: "Puis-je perdre plus que mon compte ?", r: "En Europe, pour un particulier sur des CFD, non : la protection contre le solde négatif l’interdit. Mais perdre tout son compte reste tout à fait possible, et c’est déjà beaucoup trop." },
+        { q: "Puis-je perdre plus que mon compte ?", r: "En Europe, pour un particulier, avec un contrat sur la différence (CFD), non : la protection contre le solde négatif l’interdit. Mais perdre tout son compte reste tout à fait possible, et c’est déjà beaucoup trop." },
       ] },
-      { t: "nimbo", texte: "Sur la page Trading, vous choisissez le levier de votre position fictive. Essayez la même taille avec deux leviers différents : la perte sur un même mouvement est identique.", humeur: "pointe" },
+      { t: "nimbo", texte: "Sur la page Ordre avancé, vous choisissez le levier de votre position fictive. Essayez la même taille avec deux leviers différents : la perte sur un même mouvement est identique.", humeur: "pointe" },
     ],
   }],
   mots: [
@@ -102,8 +102,8 @@ const lecon: LeconSerie = {
     { question: "Avec 1 000 € et un levier de 30, quelle position pouvez-vous ouvrir au maximum ?", options: ["1 030 €", "30 000 €", "3 000 €"], correct: 1, explanation: "Avec un levier de 30, chaque euro en ouvre trente : 1 000 × 30 = 30 000 €." },
     { question: "Vous ouvrez 0,10 lot d’euro-dollar. Vous passez le levier de 10 à 30. Que devient la valeur du pip ?", options: ["Elle triple", "Elle ne change pas : 1 $", "Elle est divisée par trois"], correct: 1, explanation: "La valeur du pip dépend seulement de la taille. Le levier ne change que la marge bloquée." },
     { question: "30 000 € ouverts avec un compte de 1 000 €. Le prix va de 1 % contre vous. Que perdez-vous ?", options: ["10 €", "300 €, soit 30 % du compte", "1 000 €"], correct: 1, explanation: "La perte se compte sur toute la position : 1 % de 30 000 €, soit 300 €, presque un tiers du compte." },
-    { question: "Quel est le levier maximum pour un particulier, en Europe, sur l’or ?", options: ["20", "30", "100"], correct: 0, explanation: "30 sur les grandes paires du forex, 20 sur l’or et les grands indices, 2 sur les cryptos." },
-    { question: "Comment choisir la taille de sa position ?", options: ["Avec le levier maximum disponible", "Avec la distance de son stop loss et le risque accepté", "Au hasard, puis ajuster"], correct: 1, explanation: "On part de ce qu’on accepte de perdre et de la distance du stop, et on en déduit la taille. C’est la leçon 19." },
+    { question: "Quel est le levier maximum pour un particulier, en Europe, sur l’or ?", options: ["20", "30", "100"], correct: 0, explanation: "30 sur les grandes paires de devises, 20 sur l’or et les grands indices, 2 sur les cryptos." },
+    { question: "Comment choisir la taille de sa position ?", options: ["Avec le levier maximum disponible", "Avec la distance de son stop et le risque accepté", "Au hasard, puis ajuster"], correct: 1, explanation: "On part de ce qu’on accepte de perdre et de la distance du stop, et on en déduit la taille. C’est la leçon 19." },
   ],
   pratique: [
     { texte: "Ouvrez une position fictive avec deux leviers différents, à taille égale, et comparez.", href: "/trading?from=lecon", bouton: "Prendre position" },

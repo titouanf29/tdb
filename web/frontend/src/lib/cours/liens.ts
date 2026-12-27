@@ -9,9 +9,9 @@ import { CHAPITRES, ORDRE, fiche } from "./catalogue";
 
 const titre = (n: number) => fiche(n)?.court;
 
-/** L’apostrophe courbe, et l’espace insécable devant une ponctuation double : « Lire le prix : ce qu’il dit » ne se coupe plus avant les deux-points. */
+/** L’apostrophe courbe, et l’espace insécable devant une ponctuation double, un pourcentage ou une monnaie : « Lire le prix : ce qu’il dit » ne se coupe plus avant les deux-points, ni « 4 000 $ » avant le dollar. */
 export const soigner = (texte: string) =>
-  texte.replace(/(\p{L})'(?=[\p{L}\d«<])/gu, "$1’").replace(/ ([:;?!»%€])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
+  texte.replace(/(\p{L})'(?=[\p{L}\d«<])/gu, "$1’").replace(/ ([:;?!»%€$])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
 
 function remplacer(texte: string, lien: boolean): string {
   const nom = (n: number) => {

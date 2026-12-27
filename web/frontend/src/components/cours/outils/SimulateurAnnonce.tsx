@@ -205,8 +205,8 @@ export function SimulateurAnnonce() {
           {fin >= 0 && <circle cx={x(fin)} cy={y(prix[fin])} r="3.5" fill="var(--cap-ambre)" />}
         </svg>
         <div className="mt-1 flex flex-wrap justify-between gap-x-4 text-[0.88rem]" style={{ color: "var(--cap-ink-3)" }}>
-          <span>La bande bleue&nbsp;: l’écart entre achat et vente, le spread.</span>
-          <span className="tabular-nums" aria-live="off">Spread&nbsp;: <b style={{ color: spread[fin] > 2 ? "var(--cap-down)" : "var(--cap-ink)" }}>{nb(spread[fin], 1)} pip</b></span>
+          <span>La bande bleue&nbsp;: l’écart entre achat et vente.</span>
+          <span className="tabular-nums" aria-live="off">Écart&nbsp;: <b style={{ color: spread[fin] > 2 ? "var(--cap-down)" : "var(--cap-ink)" }}>{nb(spread[fin], 1)} pip</b></span>
         </div>
       </div>
 
@@ -223,11 +223,11 @@ export function SimulateurAnnonce() {
               : `${A.sens.replace(/\.$/, "")}${surprise < 0 ? " (ici, c’est l’inverse\u00a0: surprise à la baisse, dollar plus faible, euro-dollar en hausse)." : "."} Le prix a sauté de ${nb(Math.abs(mouvement))} pips environ, puis il est revenu en partie\u00a0: c’est l’aller-retour, fréquent juste après une annonce.`}
           </p>
           {prono && (
-            <p className="mt-2">Votre pronostic&nbsp;: {directionVue == null ? "sans surprise, ni l’un ni l’autre ne s’est vraiment produit." : prono === directionVue ? "juste, cette fois. Mais remarquez qu’avec le saut et le spread, avoir raison ne suffit pas toujours." : "le prix est parti dans l’autre sens. C’est pour ça qu’on ne parie pas sur une annonce."}</p>
+            <p className="mt-2">Votre pronostic&nbsp;: {directionVue == null ? "sans surprise, ni l’un ni l’autre ne s’est vraiment produit." : prono === directionVue ? "juste, cette fois. Mais remarquez qu’avec le saut et l’écart, avoir raison ne suffit pas toujours." : "le prix est parti dans l’autre sens. C’est pour ça qu’on ne parie pas sur une annonce."}</p>
           )}
-          <p className="mt-2">Le <b>spread</b> est passé de 0,8 pip à près de 6 pips pendant quelques secondes, puis il est revenu.</p>
+          <p className="mt-2">L’<b>écart entre achat et vente</b> est passé de 0,8 pip à près de 6 pips pendant quelques secondes, puis il est revenu.</p>
           {position === "achat" && (iStop >= 0 ? (
-            <p className="mt-2">Votre <b>stop à 1,0980</b> a été exécuté à <b>{nb(sortie, 4)}</b>&nbsp;: <b style={{ color: "var(--cap-down)" }}>{nb(glissement, 1)} pips plus loin</b> que prévu. C’est le <b>slippage</b>. Avec 0,10 lot, la perte est de <b style={{ color: "var(--cap-down)" }}>{nb(-resultat, 0)} $</b> au lieu des 20 $ prévus (1 % d’un compte de 2 000 $).</p>
+            <p className="mt-2">Votre <b>stop à 1,0980</b> a été exécuté à <b>{nb(sortie, 4)}</b>&nbsp;: <b style={{ color: "var(--cap-down)" }}>{nb(glissement, 1)} pips plus loin</b> que prévu. C’est le <b>glissement</b>. Avec 0,10 lot, la perte est de <b style={{ color: "var(--cap-down)" }}>{nb(-resultat, 0)} $</b> au lieu des 20 $ prévus (1 % d’un compte de 2 000 $).</p>
           ) : (
             <p className="mt-2">Votre stop n’a pas été touché. Votre achat est à <b style={{ color: ton(resultat) }}>{signe(resultat, 0)} $</b> (0,10 lot) au bout de dix minutes{resultat > 0 ? ", mais un chiffre dans l’autre sens l’aurait coupé, peut-être plus loin que prévu" : ""}.</p>
           ))}

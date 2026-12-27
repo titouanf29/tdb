@@ -72,7 +72,7 @@ export function GapStop() {
           ? `Le lundi, le prix rouvre à ${prix(ouverture)}, au-dessus du stop\u00a0: rien ne se passe à l’ouverture. Le stop reste en place, à 20 $.`
           : ouverture === STOP
             ? "Le prix rouvre pile sur le stop\u00a0: il part à 1,0980, perte de 20 $, comme prévu."
-            : `Le prix rouvre à ${prix(ouverture)}, sans passer par 1,0980. Le stop part au premier prix disponible\u00a0: perte de ${usd(perte)} au lieu de 20 $, soit ${usd(perte - 20)} de slippage.`}
+            : `Le prix rouvre à ${prix(ouverture)}, sans passer par 1,0980. Le stop part au premier prix disponible\u00a0: perte de ${usd(perte)} au lieu de 20 $, soit ${usd(perte - 20)} de glissement.`}
       </Verdict>
     </div>
   );

@@ -68,7 +68,7 @@ export function ClasseSommetsCreux({ bougies, points, conclusion }: {
         <RetourLire ton={verifie ? (justes === aClasser.length ? "juste" : "faux") : null}>
           {!verifie
             ? "Comparez chaque point au précédent du même genre\u00a0: un sommet au sommet d’avant, un creux au creux d’avant."
-            : <><b>{justes} sur {aClasser.length}.</b> <span style={{ color: "var(--cap-ink-2)" }}>HH&nbsp;: sommet plus haut (higher high). HL&nbsp;: creux plus haut (higher low). LH&nbsp;: sommet plus bas (lower high). LL&nbsp;: creux plus bas (lower low). {conclusion}</span></>}
+            : <><b>{justes} sur {aClasser.length}.</b> <span style={{ color: "var(--cap-ink-2)" }}>Sur les graphiques, on les note HH (sommet plus haut), HL (creux plus haut), LH (sommet plus bas) et LL (creux plus bas). {conclusion}</span></>}
         </RetourLire>
         <div className="flex items-center gap-2">
           {(verifie || Object.keys(rep).length > 0) && <RecommencerLire onClick={() => { setRep({}); setVerifie(false); }} />}

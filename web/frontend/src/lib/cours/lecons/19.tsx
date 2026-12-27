@@ -13,21 +13,21 @@ const ENTREE = { prix: 1.1, label: "Entrée 1,1000", couleur: "var(--cap-ink)", 
 
 const lecon: LeconSerie = {
   numero: 19,
-  accroche: "Combien de lots prendre ? Trop, et un seul trade peut vous coûter très cher.",
+  accroche: "Combien de lots prendre ? Trop, et une seule perte peut vous coûter très cher.",
   promesse: "À la fin de cette leçon, vous saurez calculer la taille de n’importe quelle position en trois étapes, pour ne jamais risquer plus que ce que vous avez décidé.",
   parties: [{
     titre: "",
     blocs: [
       { t: "h", texte: "La question que tout le monde se pose mal" },
-      { t: "p", html: "Beaucoup de débutants choisissent leur taille au feeling : « 1 lot, ça sonne bien », « 0,50, parce que je le sens ». C’est à l’envers. La taille n’est pas un choix d’humeur : c’est <b>le résultat d’un calcul</b>. On part de ce qu’on accepte de perdre (leçon 7), on regarde où se trouve le stop, et la taille en découle. Ce calcul s’appelle le <span class=\"mot\">position sizing</span>, le dimensionnement de la position." },
-      { t: "p", html: "Trop gros, et un seul trade coûte très cher : 1 lot sur l’euro-dollar, avec un stop à 20 pips, c’est 200 $ de perte, 10 % d’un compte de 2 000 $. Bien calculé, le même trade coûte 20 $." },
+      { t: "p", html: "Beaucoup de débutants choisissent leur taille au jugé : « 1 lot, ça sonne bien », « 0,50, parce que je le sens ». C’est à l’envers. La taille n’est pas un choix d’humeur : c’est <b>le résultat d’un calcul</b>. On part de ce qu’on accepte de perdre (leçon 7), on regarde où se trouve le stop, et la taille en découle. C’est le <span class=\"mot\">calcul de la taille de position</span> (<em>position sizing</em>)." },
+      { t: "p", html: "Trop gros, et une seule perte coûte très cher : 1 lot sur l’euro-dollar, avec un stop à 20 pips, c’est 200 $ de perte, 10 % d’un compte de 2 000 $. Bien calculée, la même perte coûte 20 $." },
 
       { t: "h", texte: "Étape 1 : votre risque en argent" },
-      { t: "p", html: "Tout commence par le <span class=\"mot\">risque par trade</span>, en dollars. Sur un compte de <b>2 000 $</b>, avec la règle du 1 % (leçon 7) : <b>20 $</b>. C’est la somme que vous perdrez si le stop est touché. Ni plus, ni moins." },
+      { t: "p", html: "Tout commence par le <span class=\"mot\">risque par position</span>, en dollars. Sur un compte de <b>2 000 $</b>, avec la règle du 1 % (leçon 7) : <b>20 $</b>. C’est la somme que vous perdrez si le stop est touché. Ni plus, ni moins." },
       { t: "p", html: "Gardez un compte <b>en dollars</b> quand vous tradez l’euro-dollar ou l’or : leurs gains et leurs pertes se comptent en dollars. Avec un compte en euros, il faudrait convertir à chaque calcul, et le taux de change changerait un peu le résultat. Une seule monnaie, c’est un calcul de moins et une erreur en moins." },
 
       { t: "h", texte: "Étape 2 : la distance de votre stop" },
-      { t: "p", html: "Le <span class=\"mot\">stop loss</span> se pose <b>d’abord, sur le graphique</b>, là où votre idée devient fausse : sous le dernier creux, avec un peu de marge (leçon 7). Puis vous mesurez sa distance à l’entrée, en pips (leçon 17)." },
+      { t: "p", html: "Le <span class=\"mot\">stop</span> se pose <b>d’abord, sur le graphique</b>, là où votre idée devient fausse : sous le dernier creux, avec un peu de marge (leçon 7). Puis vous mesurez sa distance à l’entrée, en pips (leçon 17)." },
       {
         t: "graphique",
         cfg: { bougies: euro, niveaux: [ENTREE, { prix: 1.098, label: "Stop 1,0980 : 20 pips", couleur: "var(--cap-down)", pointille: false, epaisseur: 2 }], marques: [{ i: 40, type: "achat", label: "Achat" }, { i: 33, type: "point" }], zones: [{ i0: 33, i1: 40, p0: 1.098, p1: 1.1, couleur: "var(--cap-down)" }], unite: "heure" },
@@ -35,7 +35,7 @@ const lecon: LeconSerie = {
       },
 
       { t: "h", texte: "Étape 3 : ce que vaut un pip, pour un lot" },
-      { t: "p", html: "Dernière pièce : la <span class=\"mot\">valeur du pip</span> (en anglais <em>pip value</em>) pour une position d’un lot. Sur l’euro-dollar, avec un compte en dollars, <b>un pip vaut 10 $ pour un lot</b> (leçon 17). Pour 0,10 lot, il vaut 1 $ ; pour 0,01 lot, 0,10 $." },
+      { t: "p", html: "Dernière pièce : la <span class=\"mot\">valeur du pip</span> pour une position d’un lot. Sur l’euro-dollar, avec un compte en dollars, <b>un pip vaut 10 $ pour un lot</b> (leçon 17). Pour 0,10 lot, il vaut 1 $ ; pour 0,01 lot, 0,10 $." },
 
       { t: "h", texte: "Le calcul, puis la vérification" },
       {
@@ -82,12 +82,12 @@ const lecon: LeconSerie = {
       },
 
       { t: "h", texte: "Entre deux tailles, toujours vers le bas" },
-      { t: "p", html: "Les tailles se donnent au centième de lot : 0,12, 0,13, jamais 0,125. Quand le calcul tombe entre deux, on <span class=\"mot\">arrondit vers le bas</span> (<em>round down</em>) : on reste sous son risque, jamais au-dessus." },
+      { t: "p", html: "Les tailles se donnent au centième de lot : 0,12, 0,13, jamais 0,125. Quand le calcul tombe entre deux, on <span class=\"mot\">arrondit vers le bas</span> : on reste sous son risque, jamais au-dessus." },
       {
         t: "exemple",
         html: "Stop à <b>16 pips</b> sur l’euro-dollar : un lot perdrait 160 $. 20 $ ÷ 160 $ = <b>0,125</b>. Vers le bas : <b>0,12 lot</b>. Vérification : 16 pips × 1,20 $ = 19,20 $, un peu moins de 20 $. Arrondi à 0,13, vous risqueriez 20,80 $.",
       },
-      { t: "p", html: "Et si le calcul tombe sous 0,01 lot, la plus petite taille possible ? Par exemple un stop de 25 $ sur l’or : 20 $ ÷ 2 500 $ = 0,008 lot. Même 0,01 lot risquerait 25 $. Ce trade est trop gros pour le compte : <b>on passe son tour</b>. On ne rapproche pas le stop pour faire entrer la taille, il ne serait plus là où l’idée devient fausse." },
+      { t: "p", html: "Et si le calcul tombe sous 0,01 lot, la plus petite taille possible ? Par exemple un stop de 25 $ sur l’or : 20 $ ÷ 2 500 $ = 0,008 lot. Même 0,01 lot risquerait 25 $. Cette position est trop grosse pour le compte : <b>on passe son tour</b>. On ne rapproche pas le stop pour faire entrer la taille, il ne serait plus là où l’idée devient fausse." },
       {
         t: "outil",
         titre: "Cinq calculs à faire",
@@ -98,19 +98,19 @@ const lecon: LeconSerie = {
       { t: "piege", html: "<b>Choisir la taille d’abord, puis caser le stop.</b> « Je veux 0,20 lot, donc mon stop sera à 10 pips. » Le stop se retrouve n’importe où, souvent trop près, et saute au premier mouvement. L’ordre est toujours le même : <b>le stop sur le graphique, puis la taille</b>. Et le levier (leçon 18) ne change rien à ce calcul : il dit ce que vous pouvez ouvrir, pas ce que vous devez risquer." },
       {
         t: "qr", items: [
-          { q: "Faut-il refaire le calcul à chaque trade ?", r: "Oui, parce que le stop change à chaque trade. Le risque (20 $) reste le même tant que le compte ne bouge pas beaucoup ; la distance du stop, elle, change tout le temps. Dix secondes de calcul." },
+          { q: "Faut-il refaire le calcul à chaque fois ?", r: "Oui, parce que le stop change à chaque position. Le risque (20 $) reste le même tant que le compte ne bouge pas beaucoup ; la distance du stop, elle, change tout le temps. Dix secondes de calcul." },
           { q: "Et quand le compte grandit ou baisse ?", r: "Recalculez le risque de temps en temps : 1 % de 2 200 $, c’est 22 $ ; 1 % de 1 800 $, 18 $. Après une série de pertes, le risque en dollars baisse tout seul, et c’est une bonne chose." },
           { q: "Mon compte est en euros. Comment faire ?", r: "Convertissez votre risque en dollars avant le calcul : avec l’euro à 1,1000, 20 € valent 22 $. Puis faites les trois étapes en dollars. C’est faisable, mais un compte en dollars évite cette étape." },
-          { q: "Les frais comptent-ils dans le risque ?", r: "Un peu : le spread (leçon 16), la commission et le swap (leçon 21) s’ajoutent à la perte du stop. Pour être exact, gardez une petite marge, ou retirez les frais prévus du risque avant de diviser." },
+          { q: "Les frais comptent-ils dans le risque ?", r: "Un peu : l’écart entre achat et vente (leçon 16), la commission et les frais de nuit (leçon 21) s’ajoutent à la perte du stop. Pour être exact, gardez une petite marge, ou retirez les frais prévus du risque avant de diviser." },
         ],
       },
-      { t: "nimbo", texte: "Sur la page Trading, posez votre stop et choisissez votre part de risque : je calcule la taille pour vous et j’affiche ce que coûterait le stop. Refaites le calcul de tête pour vérifier, c’est le meilleur entraînement.", humeur: "pointe" },
+      { t: "nimbo", texte: "Sur la page Ordre avancé, posez votre stop et choisissez votre part de risque : je calcule la taille pour vous et j’affiche ce que coûterait le stop. Refaites le calcul de tête pour vérifier, c’est le meilleur entraînement.", humeur: "pointe" },
     ],
   }],
   mots: [
     { terme: "Taille de position", en: "position sizing", def: "Le calcul du nombre de lots à prendre pour que le stop coûte exactement le risque choisi." },
-    { terme: "Risque par trade", en: "risk per trade", def: "Ce que vous perdez si le stop est touché, en argent : 1 % de 2 000 $, soit 20 $." },
-    { terme: "Stop loss", en: "stop loss", def: "L’ordre qui ferme la position si le prix va contre vous. On le place d’abord, et sa distance donne la taille." },
+    { terme: "Risque par position", en: "risk per trade", def: "Ce que vous perdez si le stop est touché, en argent : 1 % de 2 000 $, soit 20 $." },
+    { terme: "Stop", en: "stop loss", def: "L’ordre qui ferme la position si le prix va contre vous. On le place d’abord, et sa distance donne la taille." },
     { terme: "Valeur du pip", en: "pip value", def: "Ce que rapporte ou coûte un pip pour une taille donnée : 10 $ pour un lot sur l’euro-dollar." },
     { terme: "Arrondir vers le bas", en: "round down", def: "Garder le centième de lot inférieur quand le calcul tombe entre deux tailles : 0,125 devient 0,12." },
   ],
@@ -130,8 +130,8 @@ const lecon: LeconSerie = {
     { question: "Dans quel ordre faire les choses ?", options: ["La taille, puis le stop", "Le stop sur le graphique, puis la taille", "Le levier, puis la taille"], correct: 1, explanation: "Le stop se place là où l’idée devient fausse. Sa distance, avec le risque choisi, donne la taille." },
   ],
   pratique: [
-    { texte: "Posez un stop sur un trade fictif et laissez la page calculer la taille. Refaites le calcul de tête.", href: "/trading?from=lecon", bouton: "Prendre position" },
-    { texte: "Notez dans votre journal la taille et le risque de chaque trade.", href: "/journal", bouton: "Ouvrir le journal" },
+    { texte: "Posez un stop sur une position fictive et laissez la page calculer la taille. Refaites le calcul de tête.", href: "/trading?from=lecon", bouton: "Prendre position" },
+    { texte: "Notez dans votre journal la taille et le risque de chaque position.", href: "/journal", bouton: "Ouvrir le journal" },
   ],
 };
 
