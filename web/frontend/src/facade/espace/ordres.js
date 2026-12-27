@@ -36,6 +36,18 @@ export function actifsNommes(question, sec = false, apres = false) {
   return { actifs, reste: reste.join(' ') };
 }
 
+/* ---------- hésiter entre deux ---------- */
+const PETITS = /^(?:(?:le|la|les|l'|du|de|des|d'|une?|actions?)\s*)*$/, AUTRE_LIEN = /\b(?:liens?|rapports?|relations?|correl\w*|convert\w*|conversion|echang\w*)\b/, PAS_UN_CHOIX = /^(?:pourquoi|pk|quand|a quelle heure|combien)\b/;
+// le nom qui commence ces mots, ou qui les finit
+function unNom(mots, fin) { for (let n = Math.min(4, mots.length); n; n--) { const t = (fin ? mots.slice(-n) : mots.slice(0, n)).join(' '), r = actifsNommes(t, /^(?:de )?(?:l')?argent$/i.test(t), true); if (r.actifs.length === 1 && PETITS.test(r.reste)) return r.actifs[0]; } return null; }
+/** « or ou btc ? », « le mieux entre Apple et Nvidia », « la différence entre l'or et le bitcoin » : les actifs entre lesquels on hésite, ou null. */
+export function hesite(question) {
+  const t = question.replace(/[’ʼ‘`´]/g, "'").replace(/[?!;:«»"()]+|\.(?=\s|$)/g, ' ').trim(), q = lire(t), e = t.search(/\bentre\s/i); if (AUTRE_LIEN.test(q) || PAS_UN_CHOIX.test(q) || (e < 0 && !/\sou\s/i.test(t))) return null;
+  const l = []; for (const p of t.slice(e < 0 ? 0 : e + 6).split(e < 0 ? /\s*,\s*(?:ou\s+)?|\s+ou\s+/i : /\s*,\s*(?:(?:et|ou)\s+)?|\s+(?:et|ou)\s+/i)) { const a = unNom(p.split(/\s+/).filter(Boolean), !l.length); if (a) { if (!l.includes(a)) l.push(a); } else if (l.length > 1) break; else l.length = 0; }
+  // « gagner plus ou de l'argent » : l'argent n'est le métal qu'à côté d'un autre
+  return l.length > 1 && !(l.some((a) => a.id === 'argent') && !l.some((a) => a.id !== 'argent' && a.monde === 'or')) ? l.slice(0, 4) : null;
+}
+
 /* ---------- reconnaître un prix ---------- */
 /** « 3 700 », « 1,085 », « 62k », « -5 % » : { v } ou { pour } en %, ou null */
 export function prixEcrit(t) {
@@ -74,6 +86,7 @@ const nue = (t) => t.replace(/[-+−]?\d[\d ]*(?:[.,]\d+)?\s?(?:k\b|%|€|\$|£)
 export function entendre(question, sec = false) {
   const q = lire(question).replace(/[?!.\s]+$/, ''), clair = enClair(q); if (!q) return null; if (G.positions.test(clair)) return { geste: 'positions' }; if (G.alertes.test(clair)) return { geste: 'alertes' };
   if (sec) { if (/^(aide|help|\?|commandes?)$/.test(q)) return { geste: 'aide' }; if (/^(efface[rz]?|clear|vider?|nettoie)$/.test(q)) return { geste: 'effacer' }; if (/^(suivis?|liste|watchlist)$/.test(q)) return { geste: 'suivis' }; }
+  const choix = !G.alerte.test(clair) && !G.previens.test(clair) && !G.stop.test(clair) && hesite(question); if (choix) return { geste: 'comparer', actifs: choix, lequel: !/\bdiff/.test(q) };
   if (DOUTE.test(clair)) return null;
   const k = ['alerte', 'previens', 'stop', 'comparer', 'lacher', 'suivre', 'acheter', 'vendre', 'ouvrir', 'montrer'].find((x) => G[x].test(clair)), sansVerbe = k ? question.replace(/[’ʼ‘`´]/g, "'").replace(/[?!.\s]+$/, '') : question, court = q.split(' ').length;
   // le verbe s'enlève du texte d'origine, pour garder ses majuscules

@@ -172,6 +172,7 @@ export const MOTS = [
   ['Place boursière', 'La Bourse où un titre s’échange : Paris, New York, Francfort. Ses horaires sont les siens, et le prix y est donné dans sa monnaie.', 12],
   ['Indice de référence', 'L’indice auquel on compare un actif : le CAC 40 pour une action française, le S&P 500 pour une américaine. Il dit si l’actif fait mieux que son marché.', 2],
   ['Performance', 'De combien un prix a changé sur une durée, en %. +10 % en un an : 100 € en sont devenus 110.', 1],
+  ['Pourcentage', 'Une part sur cent : 5 %, c’est 5 pour 100. Un prix qui gagne 5 % passe de 100 € à 105 €.', 1],
   ['Horizon', 'Le temps que l’on se donne : quelques heures, quelques semaines, des années. Il décide des bougies que l’on regarde, et de la place du stop.', 24],
   ['Comptant', 'Acheter avec son argent, sans levier : on paie tout, et l’on possède ce que l’on achète. On ne peut pas perdre plus que sa mise.', 14],
   ['Indicateur', 'Un calcul fait sur les prix passés, et dessiné sous le graphique ou dessus : le RSI, une moyenne mobile. Il résume ce qui a été, il ne prédit pas.', 4],
