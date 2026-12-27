@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Aujourdhui } from "@/lib/api";
 import { Panel, SegmentedControl } from "@/components/design-system";
+import { Repli } from "./Repli";
 import { jourSeul, pluriel } from "./outils";
 
 /**
@@ -67,9 +68,7 @@ export function Courbe({ courbe }: Readonly<{ courbe: Aujourdhui["courbe"] }>) {
         <span aria-hidden className="cap-num -mt-2 text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>{max}</span>
       </div>
 
-      <details className="mt-3">
-        <summary className="flex min-h-[44px] cursor-pointer items-center text-[1rem] font-semibold underline decoration-[color:var(--cap-ambre)] decoration-2 underline-offset-[6px]"
-          style={{ color: "var(--cap-ink)" }}>Voir tous les chiffres</summary>
+      <Repli titre="Voir tous les chiffres" className="mt-3">
         <table className="mt-2 w-full text-[1rem]">
           <thead><tr style={{ color: "var(--cap-ink-2)" }}>
             {["Jour", "Venues", "Nouveaux"].map((t, i) => <th key={t} scope="col" className={`py-2 font-semibold ${i ? "text-right" : "text-left"}`}>{t}</th>)}
@@ -84,7 +83,7 @@ export function Courbe({ courbe }: Readonly<{ courbe: Aujourdhui["courbe"] }>) {
             ))}
           </tbody>
         </table>
-      </details>
+      </Repli>
     </Panel>
   );
 }

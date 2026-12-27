@@ -5,9 +5,10 @@ import { createPortal } from "react-dom";
 import { Search } from "lucide-react";
 import { adminAPI, type ActiviteCompte, type AdminUser, type AdminUserDetails } from "@/lib/api";
 import { GOALS, MARKETS } from "@/lib/profileQuestions";
-import {
-  Button, Drawer, EmptyState, Field, FormError, Heading, Panel, SegmentedControl, Text, TextInput,
-} from "@/components/design-system";
+import { Button, Drawer, EmptyState, Field, FormError, Heading, Panel, Text, TextInput } from "@/components/design-system";
+import { Choix } from "./Choix";
+import { useFenetre } from "./Confirmer";
+import { Repli } from "./Repli";
 import { CLASSE_ZONE, depuis, leJour, pluriel, quand, zoneTexte } from "./outils";
 
 /**
@@ -22,18 +23,21 @@ const PAR_PAGE = 50;
 type Vue = "venue" | "inscription" | "suspendus";
 const nom = (u: AdminUser) => u.first_name || u.username || u.email;
 
-export function Users({ money, ouvrirId, onOuvrir, onEcrire }: Readonly<{
+export function Users({ money, voir, ouvrirId, onOuvrir, onEcrire }: Readonly<{
   money: (v: number) => string;
+  /** « nouveaux » : la liste commence par les derniers inscrits. */
+  voir: string | null;
   /** La fiche ouverte vient de l'adresse : une notification y mène, et la touche Retour la referme. */
   ouvrirId: number | null;
   onOuvrir: (id: number | null) => void;
   onEcrire: (id: number) => void;
 }>) {
   const [q, setQ] = useState("");
-  const [vue, setVue] = useState<Vue>("venue");
+  const [vue, setVue] = useState<Vue>(voir === "nouveaux" ? "inscription" : "venue");
   const [rows, setRows] = useState<AdminUser[]>([]);
   const [total, setTotal] = useState(0);
   const [etat, setEtat] = useState<"charge" | "pret" | "erreur">("charge");
+  const [fait, setFait] = useState("");
   const demande = useRef(0);
   const [monte, setMonte] = useState(false);
   useEffect(() => setMonte(true), []);
@@ -69,9 +73,10 @@ export function Users({ money, ouvrirId, onOuvrir, onEcrire }: Readonly<{
             placeholder="Prénom, pseudo ou e-mail"
             className="h-12 w-full rounded-[18px] pl-10 pr-3.5 text-[1rem] placeholder:text-[color:var(--cap-ink-2)]" style={zoneTexte} />
         </div>
-        <SegmentedControl className="mt-3 gap-x-0" aria-label="Ordre de la liste" value={vue} onChange={setVue} options={[
+        <Choix className="mt-3" aria-label="Qui voir d’abord" value={vue} onChange={setVue} options={[
           { value: "venue", label: "Derniers vus" }, { value: "inscription", label: "Nouveaux" }, { value: "suspendus", label: "Suspendus" },
         ]} />
+        <div role="status">{fait && <Text size="small" tone="ink" className="mt-4 font-semibold">{fait}</Text>}</div>
 
         <div className="mt-4" aria-live="polite">
           {etat === "charge" ? <Text size="small">Chargement…</Text>
@@ -81,7 +86,9 @@ export function Users({ money, ouvrirId, onOuvrir, onEcrire }: Readonly<{
                 description={q ? "Essayez une autre orthographe, ou une partie de l’adresse." : ""} />
             ) : (
               <>
-                <Text size="small">{pluriel(total, "compte")}</Text>
+                <div className="flex justify-between gap-4 text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>
+                  <span>{pluriel(total, "compte")}</span><span>{vue === "inscription" ? "Inscription" : "Dernière venue"}</span>
+                </div>
                 <ul className="mt-1 cap-lignes">
                   {rows.map((u) => (
                     <li key={u.id}>
@@ -113,7 +120,7 @@ export function Users({ money, ouvrirId, onOuvrir, onEcrire }: Readonly<{
       {monte && createPortal(
         <Drawer open={ouvrirId != null} onClose={fermer} title="Fiche du compte">
           {ouvrirId != null && (
-            <Fiche key={ouvrirId} id={ouvrirId} money={money} onFermer={fermer} onChange={() => charger(1)} onEcrire={onEcrire} />
+            <Fiche key={ouvrirId} id={ouvrirId} money={money} onFermer={fermer} onChange={(dit) => { charger(1); setFait(dit ?? ""); }} onEcrire={onEcrire} />
           )}
         </Drawer>, document.querySelector(".cap") ?? document.body)}
     </>
@@ -136,7 +143,7 @@ function Bloc({ titre, children }: Readonly<{ titre: string; children: React.Rea
   );
 }
 
-function Lignes({ lignes }: Readonly<{ lignes: [string, string][] }>) {
+function Lignes({ lignes }: Readonly<{ lignes: [string, React.ReactNode][] }>) {
   return (
     <dl>
       {lignes.map(([t, v]) => (
@@ -149,8 +156,14 @@ function Lignes({ lignes }: Readonly<{ lignes: [string, string][] }>) {
   );
 }
 
+/** « 1 jour depuis son inscription », « 12 jours depuis son inscription, dont 4 ces 30 derniers jours ». */
+const enTout = (n: number, recent: number, mot: string, suite = "") =>
+  `${pluriel(n, mot, mot === "fois" ? "fois" : undefined)}${suite}${recent < n ? `, dont ${recent.toLocaleString("fr-FR")} ces 30 derniers jours` : ""}`;
+
 function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
-  id: number; money: (v: number) => string; onFermer: () => void; onChange: () => void; onEcrire: (id: number) => void;
+  id: number; money: (v: number) => string; onFermer: () => void;
+  /** `dit` : ce qui vient d'être fait, quand la fiche se ferme avec. */
+  onChange: (dit?: string) => void; onEcrire: (id: number) => void;
 }>) {
   const [d, setD] = useState<AdminUserDetails | null>(null);
   const [a, setA] = useState<ActiviteCompte | null>(null);
@@ -161,6 +174,26 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
   const [saisie, setSaisie] = useState("");
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState("");
+  const [fait, setFait] = useState("");
+  const fiche = useFenetre<HTMLDivElement>();
+  const question = useRef<HTMLHeadingElement>(null);
+  // D'où l'on est parti vers une question : « Annuler » y ramène, sans perdre sa place dans la fiche.
+  const depart = useRef<{ haut: number; bouton: Element | null } | null>(null);
+
+  /* La question d'un geste prend toute la fiche, en haut, le curseur dans la case à remplir. Elle s'ouvrait au milieu, hors
+     de l'écran : on ne voyait qu'un bouton pâle, sans savoir ce qu'il attendait. */
+  useEffect(() => {
+    const boite = fiche.current?.closest<HTMLElement>('[role="dialog"]');
+    if (!boite) return;
+    if (geste) {
+      boite.scrollTop = 0;
+      (boite.querySelector<HTMLElement>("#f-motif, #f-solde, #f-supprimer") ?? question.current)?.focus({ preventScroll: true });
+    } else if (depart.current) {
+      boite.scrollTop = depart.current.haut;
+      (depart.current.bouton as HTMLElement | null)?.focus?.({ preventScroll: true });
+      depart.current = null;
+    }
+  }, [geste, fiche]);
 
   const charger = useCallback(async () => {
     try { setD(await adminAPI.getUserDetails(id)); }
@@ -171,17 +204,25 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
     adminAPI.getUserActivity(id).then(setA).catch(() => setA(null));
   }, [id, charger]);
 
-  if (absent) return <><FormError>{absent}</FormError><Button variant="secondary" className="mt-5" onClick={onFermer}>Fermer</Button></>;
-  if (!d) return <Text size="small">Chargement…</Text>;
+  if (absent || !d) return (
+    <div ref={fiche} tabIndex={-1} className="!outline-none">
+      {absent ? <><div className="pr-12"><FormError>{absent}</FormError></div><Button variant="secondary" className="mt-5" onClick={onFermer}>Fermer</Button></>
+        : <Text size="small">Chargement…</Text>}
+    </div>
+  );
 
   const u = d.user, qui = nom(u);
-  const choisir = (g: Geste | null) => { setGeste(g); setErreur(""); setSaisie(""); };
+  const choisir = (g: Geste) => {
+    depart.current = { haut: fiche.current?.closest('[role="dialog"]')?.scrollTop ?? 0, bouton: document.activeElement };
+    setGeste(g); setErreur(""); setSaisie(""); setFait("");
+  };
   // La suppression se confirme en recopiant l'adresse : un clic de trop ne
   // doit pas pouvoir effacer quelqu'un.
   const recopie = saisie.trim().toLowerCase() === u.email.toLowerCase();
   const pret = geste === "suspendre" ? motif.trim().length >= 3 : geste === "supprimer" ? recopie : geste === "solde" ? saisie.trim() !== "" : true;
 
   const agir = async () => {
+    if (!geste) return;
     setOccupe(true); setErreur("");
     try {
       if (geste === "suspendre") await adminAPI.suspendre(id, motif.trim(), duree);
@@ -194,12 +235,14 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
         await adminAPI.adjustWallet(id, v, "Depuis la fiche");
       } else if (geste === "supprimer") {
         await adminAPI.performUserAction(id, "delete");
-        onChange(); onFermer();
+        onChange(`Le compte de ${qui} est supprimé.`); onFermer();
         return;
       }
-      choisir(null); setMotif("");
       onChange();
       await charger();
+      // C'est fait : la fiche se relit du début, avec ce qui vient de changer.
+      depart.current = { haut: 0, bouton: fiche.current };
+      setFait(FAIT[geste]); setGeste(null); setMotif("");
     } catch (e) {
       setErreur(e instanceof Error ? e.message : "Le geste n’a pas abouti.");
     } finally { setOccupe(false); }
@@ -213,6 +256,16 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
     equipe: u.is_admin ? `${qui} n’aura plus accès à cet espace.` : `${qui} aura accès à tout cet espace\u00a0: les comptes, les messages, les réglages.`,
     supprimer: `Le compte de ${qui} et toutes ses données seront effacés. Un abonnement en cours est d’abord arrêté. C’est définitif.`,
   };
+  const QUESTION: Record<Geste, string> = {
+    suspendre: `Suspendre ${qui}\u00a0?`, rouvrir: `Rouvrir le compte de ${qui}\u00a0?`, solde: `Changer l’argent fictif de ${qui}`,
+    zero: `Remettre ${qui} à 10\u00a0000\u00a0€\u00a0?`, equipe: u.is_admin ? `Retirer ${qui} de l’équipe\u00a0?` : `Ajouter ${qui} à l’équipe\u00a0?`,
+    supprimer: `Supprimer le compte de ${qui}\u00a0?`,
+  };
+  const FAIT: Record<Geste, string> = {
+    suspendre: "C’est fait\u00a0: ce compte est suspendu.", rouvrir: "C’est fait\u00a0: ce compte est rouvert.", solde: "C’est fait\u00a0: son argent fictif a changé.",
+    zero: "C’est fait\u00a0: son argent fictif est revenu à 10\u00a0000\u00a0€.", equipe: u.is_admin ? "C’est fait\u00a0: plus d’accès à cet espace." : "C’est fait\u00a0: ce compte fait partie de l’équipe.",
+    supprimer: "",
+  };
   const VALIDER: Record<Geste, string> = {
     suspendre: "Suspendre ce compte", rouvrir: "Rouvrir ce compte", solde: "Changer le montant", zero: "Remettre à 10\u00a0000\u00a0€",
     equipe: u.is_admin ? "Retirer de l’équipe" : "Ajouter à l’équipe", supprimer: "Supprimer définitivement",
@@ -221,41 +274,25 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
   const faits = (a?.usages ?? []).filter((x) => x.fois > 0);
 
   return (
-    <>
-      <div className="pr-10">
-        <Heading level={3} as="h2">{qui}</Heading>
+    <div ref={fiche} tabIndex={-1} className="!outline-none">
+      <div className="pr-12">
+        <Heading level={3} as="h2" className="break-words">{qui}</Heading>
         <Text size="small" className="mt-1 break-words">{u.email}</Text>
       </div>
 
-      {u.suspension && (
-        <div className="mt-4 rounded-[18px] p-4 text-[1rem]" style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink)" }}>
-          <strong style={{ color: "var(--cap-down)" }}>
-            {u.suspension.jusqu_au ? `Suspendu jusqu’au ${quand(u.suspension.jusqu_au)}` : "Suspendu, sans date de fin"}
-          </strong>
-          <p className="mt-1">Motif montré&nbsp;: {u.suspension.motif}</p>
-        </div>
-      )}
-
-      <div className="mt-4">
-        <Lignes lignes={[
-          ["Inscription", leJour(u.created_at)],
-          ["Dernière venue", depuis(u.vu_le)],
-          ...(a ? [["Jours venus", `${a.jours_venus}, dont ${a.jours_venus_30j} en 30 jours`] as [string, string]] : []),
-        ]} />
-      </div>
-
-      {geste ? (
+      {geste && (
         <form className="mt-5 rounded-[18px] p-4" style={{ backgroundColor: "var(--cap-surface-2)" }}
           onSubmit={(e) => { e.preventDefault(); if (pret && !occupe) agir(); }} noValidate>
-          <Text size="small" tone="ink">{EXPLICATION[geste]}</Text>
+          <h3 ref={question} tabIndex={-1} className="break-words text-[1.3125rem]" style={{ color: "var(--cap-ink)" }}>{QUESTION[geste]}</h3>
+          <Text size="small" tone="ink" className="mt-2">{EXPLICATION[geste]}</Text>
           {geste === "suspendre" && (
             <>
               <Field label={`Motif, que ${qui} lira`} htmlFor="f-motif" className="mt-4">
                 <textarea id="f-motif" rows={3} maxLength={300} value={motif} onChange={(e) => setMotif(e.target.value)}
-                  className={CLASSE_ZONE} style={zoneTexte} placeholder="Des insultes dans la communauté" />
+                  className={CLASSE_ZONE} style={{ ...zoneTexte, backgroundColor: "var(--craie)" }} placeholder="Des insultes dans la communauté" />
               </Field>
               <fieldset className="mt-4">
-                <legend className="text-[0.9375rem] font-medium" style={{ color: "var(--cap-ink)" }}>Pendant combien de temps</legend>
+                <legend className="text-[1rem] font-semibold" style={{ color: "var(--cap-ink)" }}>Pendant combien de temps</legend>
                 {DUREES.map(([v, t]) => (
                   <label key={v} className="flex min-h-[44px] cursor-pointer items-center gap-3 text-[1rem]" style={{ color: "var(--cap-ink)" }}>
                     <input type="radio" name="duree" value={v} checked={duree === v} onChange={() => setDuree(v)}
@@ -268,31 +305,51 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
           )}
           {geste === "solde" && (
             <Field label="Montant en euros, avec un moins pour retirer" htmlFor="f-solde" className="mt-4">
-              <TextInput id="f-solde" value={saisie} onChange={setSaisie} placeholder="500 ou -250" />
+              <TextInput id="f-solde" value={saisie} onChange={setSaisie} placeholder="500 ou -250" className="!bg-[color:var(--craie)]" />
             </Field>
           )}
           {geste === "supprimer" && (
             <Field label={`Pour confirmer, recopiez ${u.email}`} htmlFor="f-supprimer" className="mt-4">
-              <TextInput id="f-supprimer" value={saisie} onChange={setSaisie} autoComplete="off" />
+              <TextInput id="f-supprimer" value={saisie} onChange={setSaisie} autoComplete="off" className="!bg-[color:var(--craie)]" />
             </Field>
           )}
           {erreur && <div className="mt-3"><FormError>{erreur}</FormError></div>}
           <div className="mt-4 flex flex-wrap gap-2.5">
             <Button type="submit" disabled={occupe || !pret}>{occupe ? "Un instant…" : VALIDER[geste]}</Button>
-            <Button variant="secondary" onClick={() => choisir(null)} disabled={occupe}>Annuler</Button>
+            <Button variant="secondary" onClick={() => { setGeste(null); setErreur(""); }} disabled={occupe}>Annuler</Button>
           </div>
         </form>
-      ) : (
-        <div className="mt-5 flex flex-wrap gap-2.5">
-          <Button onClick={() => onEcrire(id)}>Écrire un message</Button>
-          {u.suspendu ? <Button variant="secondary" onClick={() => choisir("rouvrir")}>Rouvrir le compte</Button>
-            : !u.is_admin && <Button variant="secondary" onClick={() => choisir("suspendre")}>Suspendre</Button>}
+      )}
+
+      {/* Le reste de la fiche attend derrière la question. */}
+      <div hidden={!!geste}>
+      <div role="status">{fait && <Text size="small" tone="ink" className="mt-4 font-semibold">{fait}</Text>}</div>
+      {u.suspension && (
+        <div className="mt-4 rounded-[18px] p-4 text-[1rem]" style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink)" }}>
+          <strong style={{ color: "var(--cap-down)" }}>
+            {u.suspension.jusqu_au ? `Suspendu jusqu’au ${quand(u.suspension.jusqu_au)}` : "Suspendu, sans date de fin"}
+          </strong>
+          <p className="mt-1 break-words">Motif montré&nbsp;: {u.suspension.motif}</p>
         </div>
       )}
 
+      <div className="mt-4">
+        <Lignes lignes={[
+          ["Dernière venue", <>{depuis(u.vu_le)}{u.vu_le && <span className="block text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>{quand(u.vu_le)}</span>}</>],
+          ["Inscription", leJour(u.created_at)],
+          ...(a ? [["Venues", enTout(a.jours_venus, a.jours_venus_30j, "jour", " depuis son inscription")] as [string, string]] : []),
+        ]} />
+      </div>
+
+      <div className="mt-5 flex flex-wrap gap-2.5">
+        <Button onClick={() => onEcrire(id)}>Écrire un message</Button>
+        {u.suspendu ? <Button variant="secondary" onClick={() => choisir("rouvrir")}>Rouvrir le compte</Button>
+          : !u.is_admin && <Button variant="secondary" onClick={() => choisir("suspendre")}>Suspendre</Button>}
+      </div>
+
       <Bloc titre="À quoi lui sert le site">
         {!a ? <Text size="small">Indisponible pour le moment.</Text>
-          : faits.length ? <Lignes lignes={faits.map((x) => [x.libelle, `${x.fois} fois, dont ${x.fois_30j} en 30 jours`])} />
+          : faits.length ? <Lignes lignes={faits.map((x) => [x.libelle, enTout(x.fois, x.fois_30j, "fois")])} />
           : <Text size="small">Rien de compté pour l’instant.</Text>}
       </Bloc>
 
@@ -313,23 +370,21 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
         ]} />
       </Bloc>
 
-      {!geste && (
-        <details className="mt-7 border-t pt-2" style={{ borderColor: "var(--cap-line)" }}>
-          <summary className="flex min-h-[44px] cursor-pointer items-center text-[1rem] font-semibold" style={{ color: "var(--cap-ink)" }}>Autres gestes</summary>
-          <div className="mt-2 flex flex-col items-start gap-2.5">
-            {d.wallet && <Button variant="secondary" onClick={() => choisir("solde")}>Changer son argent fictif</Button>}
-            {d.wallet && <Button variant="secondary" onClick={() => choisir("zero")}>Remettre à 10&nbsp;000&nbsp;€</Button>}
-            {!u.suspendu && <Button variant="secondary" onClick={() => choisir("equipe")}>{u.is_admin ? "Retirer de l’équipe" : "Ajouter à l’équipe"}</Button>}
-            {!u.is_admin && (
-              <button type="button" onClick={() => choisir("supprimer")} className="min-h-[44px] px-1 font-bold underline underline-offset-[6px]" style={{ color: "var(--cap-down)" }}>
-                Supprimer le compte
-              </button>
-            )}
-          </div>
-        </details>
-      )}
+      <Repli titre="Autres gestes" className="mt-7">
+        <div className="mt-2 flex flex-col items-start gap-2.5">
+          {d.wallet && <Button variant="secondary" onClick={() => choisir("solde")}>Changer son argent fictif</Button>}
+          {d.wallet && <Button variant="secondary" onClick={() => choisir("zero")}>Remettre à 10&nbsp;000&nbsp;€</Button>}
+          {!u.suspendu && <Button variant="secondary" onClick={() => choisir("equipe")}>{u.is_admin ? "Retirer de l’équipe" : "Ajouter à l’équipe"}</Button>}
+          {!u.is_admin && (
+            <button type="button" onClick={() => choisir("supprimer")} className="min-h-[44px] px-1 font-bold underline underline-offset-[6px]" style={{ color: "var(--cap-down)" }}>
+              Supprimer le compte
+            </button>
+          )}
+        </div>
+      </Repli>
 
       <Button variant="secondary" className="mt-7 w-full" onClick={onFermer}>Fermer la fiche</Button>
-    </>
+      </div>
+    </div>
   );
 }

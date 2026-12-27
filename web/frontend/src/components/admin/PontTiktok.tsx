@@ -5,7 +5,8 @@ import { pontAPI, type PontTiktok as Etat } from "@/lib/api";
 import Link from "next/link";
 import { fiche } from "@/lib/cours/catalogue";
 import { DISPONIBLES } from "@/lib/cours/lecons";
-import { EmptyState, Panel, Text } from "@/components/design-system";
+import { Panel, Text } from "@/components/design-system";
+import { quand } from "./outils";
 
 /**
  * Apprendre face au TikTok : chaque leçon de la série, ce que le Studio en dit
@@ -66,7 +67,7 @@ export function PontTiktok() {
         </Text>
       )}
       {etat && etat.configure && !etat.maj && (
-        <EmptyState title="Rien reçu du Studio pour l’instant" description="Dès que le Studio aura envoyé la série, les leçons apparaîtront ici." />
+        <Text size="small">Rien reçu du Studio pour l’instant. Les leçons apparaîtront ici dès qu’il aura envoyé la série.</Text>
       )}
       {etat && etat.maj && (
         <>
@@ -74,7 +75,7 @@ export function PontTiktok() {
             <b style={{ color: "var(--cap-ink)" }}>{publiees.length}</b> leçon{publiees.length > 1 ? "s" : ""} publiée{publiees.length > 1 ? "s" : ""} sur TikTok&nbsp;;{" "}
             <b style={{ color: aEcrire.length ? "var(--cap-down)" : "var(--cap-up)" }}>{aEcrire.length}</b> sans leçon complète dans Apprendre.
             <span className="ml-2 text-[0.9375rem]" style={{ color: "var(--cap-ink-4)" }}>
-              Reçu du Studio le {new Date(etat.maj).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
+              Reçu du Studio le {quand(etat.maj)}
             </span>
           </p>
           <ul className="mt-4 cap-lignes">

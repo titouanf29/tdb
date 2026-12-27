@@ -1817,6 +1817,7 @@ export interface AdminAssetRequest {
   user_id: number;
   email?: string;
   username?: string;
+  first_name?: string | null;
   symbol: string;
   asset_name?: string;
   asset_type?: string;
@@ -1853,6 +1854,8 @@ export interface AdminChangelog {
 export interface AdminAIHealth {
   ok: boolean;
   serving: string | null;
+  /** Pourquoi elle se tait. null : elle répond. */
+  raison: "sans_cle" | "cle_refusee" | "limite" | "muette" | null;
   providers: {
     provider: string;
     key: boolean;
@@ -1900,6 +1903,8 @@ export const pontAPI = {
 
 export interface TauxRetention { oui: number; total: number; taux: number | null }
 export interface Retention {
+  /** « Est-ce que les gens reviennent ? » `premier_chiffre` : le jour où l'on saura combien reviennent le lendemain, ou null si on le sait déjà. */
+  reponse: { inscrits: number; revenus: number; du_jour: number; premier_chiffre: string | null };
   debut_mesure: string | null;
   cohorte: number;
   activation: TauxRetention;
@@ -1918,7 +1923,11 @@ export interface Retention {
   petit_nombre: number;
 }
 /** « pas_encore » : le délai n'est écoulé pour personne. « petit » : dire « 3 sur 7 », pas un pourcentage. */
-export interface CaseRetour extends TauxRetention { etat: "ok" | "pas_encore" | "vide"; petit: boolean }
+export interface CaseRetour extends TauxRetention {
+  etat: "ok" | "pas_encore" | "vide"; petit: boolean;
+  /** « pas_encore » : le jour où ce chiffre arrivera (AAAA-MM-JJ). */
+  des?: string;
+}
 export interface SemaineInscription {
   debut: string; inscrits: number;
   lendemain: CaseRetour; jours_7: CaseRetour; jours_30: CaseRetour;
@@ -2037,7 +2046,7 @@ export const adminAPI = {
     }),
 
   getBroadcasts: (limit = 20) =>
-    fetchAPI<{ broadcasts: AdminBroadcast[] }>(`/api/admin/broadcasts?limit=${limit}`),
+    fetchAPI<{ broadcasts: AdminBroadcast[]; destinataires: { personnes: number; suspendus: number } }>(`/api/admin/broadcasts?limit=${limit}`),
 
   // Settings
   getSettings: () => fetchAPI<{ settings: AdminSetting[] }>("/api/admin/settings"),
@@ -2477,17 +2486,17 @@ export interface AdminAuditEntry {
   details: string;
   created_at: string;
   admin_email?: string;
+  admin_nom?: string | null;
+  /** Ce qui a été fait, en français, sans numéro. */
+  phrase: string;
+  /** Deux gestes pareils de suite font une seule ligne : combien ils étaient. */
+  fois: number;
+  /** De qui parle la ligne. `nom` et `email` sont null si le compte n'existe plus. */
+  personne: { id: number; nom: string | null; email: string | null } | null;
 }
 
 export interface AdminAuditLogResponse {
-  logs: {
-    id: number;
-    admin_id: number;
-    action: string;
-    details: string;
-    created_at: string;
-    admin_email?: string;
-  }[];
+  logs: AdminAuditEntry[];
   total: number;
   page: number;
   limit: number;

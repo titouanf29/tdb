@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from main import app
 from api.database import execute_query, execute_write
 from api.services import evenements
-from api.services.retention import calculer, chemin, par_semaine_d_inscription
+from api.services.retention import calculer, chemin, par_semaine_d_inscription, reponse
 
 client = TestClient(app)
 
@@ -102,6 +102,8 @@ def test_par_semaine_d_inscription_pas_encore_et_petits_nombres():
     assert avril["inscrits"] == 1 and avril["lendemain"]["oui"] == 1
     assert avril["jours_30"]["etat"] == "pas_encore" and avril["jours_30"]["taux"] is None
     assert ici["lendemain"]["etat"] == "pas_encore"
+    # « Pas encore », mais on sait quand : le jour d'après le délai du premier inscrit.
+    assert ici["lendemain"]["des"] == "2026-04-17" and avril["jours_30"]["des"] == "2026-05-09" and "des" not in mars["jours_30"]
     assert r["2026-03-09"]["lendemain"]["etat"] == "vide"
     assert sum(s["inscrits"] for s in r.values()) == 4 and len(r) == 12
     # Sans mesure, aucun chiffre plutôt qu'un faux zéro.
@@ -175,3 +177,27 @@ def test_le_dernier_jour_doit_etre_fini():
     r = le(date(2026, 4, 16))
     assert (r["2026-04-13"]["lendemain"]["oui"], r["2026-04-13"]["lendemain"]["total"]) == (0, 1)
     assert r["2026-04-06"]["jours_7"]["total"] == 1
+
+
+def test_la_reponse_est_ce_que_les_gens_reviennent():
+    def inscrits(*jours):
+        return [{"id": i, "created_at": f"2026-04-{j:02d}T09:00:00+00:00"} for i, j in enumerate(jours, 1)]
+    auj, debut = date(2026, 4, 15), "2026-04-01T00:00:00+00:00"
+    # Deux inscrits hier, un aujourd'hui ; un seul est revenu. Le premier chiffre du lendemain tombe demain.
+    venues = {1: {date(2026, 4, 14), auj}, 2: {date(2026, 4, 14)}, 3: {auj}}
+    assert reponse(inscrits(14, 14, 15), venues, debut, auj) == {
+        "inscrits": 3, "revenus": 1, "du_jour": 1, "premier_chiffre": "2026-04-16"}
+    # Tous arrivés aujourd'hui : personne n'a pu revenir, ce n'est pas « zéro ».
+    r = reponse(inscrits(15, 15), {1: {auj}}, debut, auj)
+    assert r["du_jour"] == r["inscrits"] == 2 and r["premier_chiffre"] == "2026-04-17"
+    # Avec du recul, le chiffre existe déjà.
+    assert reponse(inscrits(10), {}, debut, auj)["premier_chiffre"] is None
+    assert reponse([], {}, None, auj) == {"inscrits": 0, "revenus": 0, "du_jour": 0, "premier_chiffre": None}
+
+
+def test_la_reponse_et_les_premiers_pas_disent_le_meme_nombre():
+    uid, h = _inscrire("chefm")
+    asyncio.run(execute_write("UPDATE web_users SET is_admin = 1 WHERE id = ?", (uid,)))
+    d = client.get("/api/admin/retention", headers=h).json()
+    pas = {e["cle"]: e["oui"] for e in d["chemin"]["etapes"]}
+    assert (d["reponse"]["inscrits"], d["reponse"]["revenus"]) == (pas["inscrit"], pas["retour"])

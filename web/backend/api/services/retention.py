@@ -95,8 +95,31 @@ def par_semaine_d_inscription(inscrits: list[dict], venues: dict[int, set[date]]
             revenus = sum(1 for uid, j in attendus
                           if any(j + timedelta(days=n) in venues.get(uid, ()) for n in range(de, a + 1)))
             ligne[cle] = _case(revenus, len(attendus), len(gens))
+            if ligne[cle]["etat"] == "pas_encore":
+                # Le jour où le premier d'entre eux aura son délai derrière lui.
+                ligne[cle]["des"] = (min(j for _, j in gens) + timedelta(days=a + 1)).isoformat()
         semaines.append(ligne)
     return semaines
+
+
+def reponse(inscrits: list[dict], venues: dict[int, set[date]], debut: str | None,
+            aujourdhui: date | None = None) -> dict:
+    """« Est-ce que les gens reviennent ? » : combien l'ont déjà fait, un autre
+    jour que celui de leur inscription. Inscrit aujourd'hui, on ne peut pas
+    encore l'avoir fait : `du_jour` compte ceux-là. `premier_chiffre` : le jour
+    où l'on saura combien reviennent le lendemain ; None, on le sait déjà."""
+    aujourdhui = aujourdhui or aujourdhui_paris()
+    debut_j = _jour(debut) if debut else None
+    gens = {int(u["id"]): j for u in inscrits if (j := _jour(u["created_at"])) and debut_j and j >= debut_j}
+    premier = min(gens.values(), default=None)
+    _, _, fin = RETOURS[0]
+    des = premier + timedelta(days=fin + 1) if premier else None
+    return {
+        "inscrits": len(gens),
+        "revenus": sum(1 for uid, j in gens.items() if any(v > j for v in venues.get(uid, ()))),
+        "du_jour": sum(1 for j in gens.values() if j >= aujourdhui),
+        "premier_chiffre": des.isoformat() if des and des > aujourdhui else None,
+    }
 
 
 def chemin(inscrits: list[dict], venues: dict[int, set[date]], ont_lu: set[int], ont_achete: set[int],

@@ -5,8 +5,8 @@ d'écrire : les alertes de prix sont restées cassées sous PostgreSQL sans que
 personne le sache. Ici, chaque erreur non gérée est notée (en mémoire, les
 cinquante dernières) ; dès que SEUIL erreurs tombent en FENETRE secondes,
 l'équipe est prévenue, une fois par heure au plus, avec la route la plus
-touchée et le type d'erreur. L'écran Exploitation de l'administration montre
-les dernières erreurs.
+touchée et le type d'erreur. « Le site », dans l'administration, montre les
+dernières erreurs.
 
 Rien ne part chez un tiers, et rien ici ne peut faire échouer une requête.
 """
@@ -62,9 +62,9 @@ async def _prevenir(fenetre: list[dict]) -> None:
         route, n_route = Counter(e["route"] for e in fenetre).most_common(1)[0]
         erreur = Counter(e["erreur"] for e in fenetre if e["route"] == route).most_common(1)[0][0]
         titre = "Le site renvoie des erreurs"
-        message = (f"{len(fenetre)} erreurs serveur en {FENETRE // 60} minutes, dont {n_route} sur {route} "
-                   f"({erreur}). Le détail est dans Administration, Exploitation.")
-        lien = "/admin?section=operations"
+        message = (f"{len(fenetre)} erreurs en {FENETRE // 60} minutes. À confier à la personne qui gère le serveur, "
+                   f"avec ce détail : {n_route} sur {route} ({erreur}). La liste est dans l'administration, « Le site ».")
+        lien = "/admin?section=operations&voir=erreurs"
         cle = f"erreurs:{datetime.now(timezone.utc).strftime('%Y-%m-%dT%H')}"
         for a in await execute_query("SELECT id FROM web_users WHERE is_admin = 1") or []:
             await notifier(a["id"], "admin_erreurs", titre, message, lien, cle=cle)

@@ -4,7 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Search } from "lucide-react";
 import { adminAPI, type FilPersonne, type LigneBoite } from "@/lib/api";
 import { Button, EmptyState, Field, FormError, Panel, SegmentedControl, Text, TextInput } from "@/components/design-system";
+import { typo } from "@/lib/typo";
 import { CLASSE_ZONE, depuis, quand, zoneTexte } from "./outils";
+
+/** Les teintes que les gens voient de leur côté (src/facade/espace.css) : sans fond, leurs mots flottaient dans la carte. */
+const BULLES = { vous: "#E4ECE8", eux: "var(--ivoire)" };
 
 /**
  * Les messages : une ligne par personne, celles qui attendent d'abord.
@@ -56,8 +60,7 @@ export function Messages({ avec, onOuvrir, onFiche, onChange }: Readonly<{
             {erreur ? <FormError>{erreur}</FormError>
               : !lignes ? <Text size="small">Chargement…</Text>
               : lignes.length === 0 ? (
-                <EmptyState title={q ? "Rien trouvé" : filtre === "sans_reponse" ? "Personne n’attend" : "Aucun message"}
-                  description={q ? "Essayez un autre mot." : "Pour écrire à quelqu’un, ouvrez sa fiche dans «\u00a0Comptes\u00a0»."} />
+                <Text size="small">{q ? "Rien trouvé. Essayez un autre mot." : filtre === "sans_reponse" ? "Personne n’attend de réponse." : "Personne ne vous a encore écrit."}</Text>
               ) : (
                 <ul className="cap-lignes">
                   {lignes.map((c) => (
@@ -84,6 +87,8 @@ export function Messages({ avec, onOuvrir, onFiche, onChange }: Readonly<{
                 </ul>
               )}
           </div>
+          <Button href="/admin?section=users" variant="secondary" className="mt-4">Écrire à quelqu’un d’autre</Button>
+          <Text size="small" className="mt-2">Choisissez la personne dans «&nbsp;Comptes&nbsp;», puis «&nbsp;Écrire un message&nbsp;».</Text>
         </Panel>
       </div>
 
@@ -146,7 +151,7 @@ function Fil({ id, onRetour, onFiche, onChange }: Readonly<{ id: number; onRetou
                 {conversations.map((c) => (
                   <section key={c.id}>
                     <h3 className="text-[1rem] font-semibold" style={{ color: "var(--cap-ink)" }}>
-                      {c.sujet}{c.etat === "fermee" && <span className="font-normal" style={{ color: "var(--cap-ink-2)" }}>, réglé</span>}
+                      {typo(c.sujet)}{c.etat === "fermee" && <span className="font-normal" style={{ color: "var(--cap-ink-2)" }}>, réglé</span>}
                     </h3>
                     <ol className="mt-3 flex flex-col gap-4">
                       {c.messages.map((m) => (
@@ -155,8 +160,7 @@ function Fil({ id, onRetour, onFiche, onChange }: Readonly<{ id: number; onRetou
                             {m.de === "equipe" ? "Vous" : qui}, {quand(m.le)}
                           </p>
                           <div className="mt-1 whitespace-pre-wrap break-words rounded-[18px] px-4 py-3 text-[1rem] leading-[1.55]"
-                            style={{ color: "var(--cap-ink)", backgroundColor: m.de === "equipe" ? "var(--cap-surface-2)" : "var(--cap-surface)",
-                              border: 0 }}>
+                            style={{ color: "var(--cap-ink)", backgroundColor: m.de === "equipe" ? BULLES.vous : BULLES.eux }}>
                             {m.texte}
                           </div>
                         </li>
@@ -179,6 +183,8 @@ function Fil({ id, onRetour, onFiche, onChange }: Readonly<{ id: number; onRetou
                 <Button type="submit" disabled={occupe || !texte.trim()}>{occupe ? "Un instant…" : "Envoyer"}</Button>
                 {ouverte && <Button variant="secondary" disabled={occupe} onClick={() => faire(() => adminAPI.regler(id))}>C’est réglé</Button>}
                 <Button variant="secondary" onClick={() => onFiche(id)}>Voir sa fiche</Button>
+                {/* « Un actif qui manque » : l'endroit où l'ajouter est au bout de la liste des messages. */}
+                {conversations.some((c) => c.etat === "ouverte" && /\bactif\b/i.test(c.sujet)) && <Button variant="secondary" href="/admin?section=support&voir=actifs">Ajouter un actif</Button>}
               </div>
             </form>
           </>

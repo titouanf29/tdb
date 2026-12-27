@@ -13,9 +13,10 @@ import json
 import logging
 import math
 import os
+import re
 
 from ..database import execute_query, execute_write, create_user_notification
-from ..services import messages_equipe, usages
+from ..services import journal_admin, messages_equipe, usages
 from ..temps import PARIS
 from .auth import get_current_user, suspension_de
 from ._fr import jour_fr, nombre_fr
@@ -212,6 +213,18 @@ async def email_test(data: EmailTestRequest, admin: dict = Depends(get_admin_use
     return {"ok": True, "to": to, "voie": voie, **_etat_email()}
 
 
+def _panne_ia(resultats: list[dict]) -> Optional[str]:
+    """Pourquoi l'IA se tait, en un mot que l'écran traduit : la clé manque, elle
+    est refusée, la limite est atteinte, ou le service est muet. None : elle répond."""
+    if any(r["ok"] for r in resultats):
+        return None
+    essayes = [r for r in resultats if r["key"]]
+    if not essayes:
+        return "sans_cle"
+    codes = {m[1] for r in essayes if (m := re.search(r"a répondu (\d{3})", r["detail"] or ""))}
+    return "cle_refusee" if codes & {"401", "403"} else "limite" if "429" in codes else "muette"
+
+
 @router.get("/ai-health")
 async def ai_health(admin: dict = Depends(get_admin_user)):
     """Quel fournisseur répond, avec quel modèle, en combien de temps.
@@ -230,6 +243,7 @@ async def ai_health(admin: dict = Depends(get_admin_user)):
     return {
         "ok": bool(usable),
         "serving": usable[0]["provider"] if usable else None,
+        "raison": _panne_ia(results),
         "providers": results,
     }
 
@@ -285,6 +299,7 @@ async def get_retention(admin: dict = Depends(get_admin_user)):
     venues = await usages.jours_de_venue(il_y_a_120j, inscrits)
     faits = await usages.premiers_pas(il_y_a_120j)
     return {
+        "reponse": retention.reponse(inscrits, venues, debut),
         **retention.calculer(inscrits, gestes, abonnes, debut),
         "inscriptions": retention.par_semaine_d_inscription(inscrits, venues, debut),
         "chemin": retention.chemin(inscrits, venues, faits["lecon"], faits["achat"], debut),
@@ -323,7 +338,9 @@ async def get_aujourdhui(admin: dict = Depends(get_admin_user)):
         "signalements": {"a_traiter": await combien(
                              "SELECT COUNT(DISTINCT message_id) AS n FROM community_signalements WHERE traite = 0"),
                          **await recus("community_signalements", "cree_le")},
-        "actifs_demandes": await combien("SELECT COUNT(*) AS n FROM asset_requests WHERE status = 'pending'"),
+        # Une demande acceptée attend encore l'équipe : l'actif n'est pas sur le site. Une précision demandée, non :
+        # la réponse de la personne arrive dans les messages, où elle compte déjà.
+        "actifs_demandes": await combien("SELECT COUNT(*) AS n FROM asset_requests WHERE status IN ('pending', 'accepted')"),
         "site": {
             "maintenance": reglages.get("maintenance_mode") == "true",
             "inscriptions_ouvertes": reglages.get("registration_enabled") != "false",
@@ -496,7 +513,9 @@ async def get_all_users(
                           "AND (u.suspendu_jusqu_au IS NULL OR u.suspendu_jusqu_au > ?)")
         params.append(datetime.now(timezone.utc).isoformat())
     ou = f"WHERE {' AND '.join(conditions)}" if conditions else ""
-    vu = "COALESCE(u.last_active, u.last_login, u.created_at)"
+    # La plus récente des deux traces, comme `vu_le` : la liste se lit dans l'ordre de ce qu'elle affiche.
+    vu = ("CASE WHEN COALESCE(u.last_login, '') > COALESCE(u.last_active, '') THEN u.last_login "
+          "ELSE COALESCE(u.last_active, u.created_at) END")
     ordre = f"{vu} DESC, u.id DESC" if tri == "venue" else "u.created_at DESC, u.id DESC"
 
     users = await execute_query(f"""
@@ -826,6 +845,34 @@ async def adjust_user_wallet(user_id: int, adjustment: WalletAdjustment, admin: 
     }
 
 
+async def _destinataires() -> dict:
+    """Qui lira une annonce : tous les comptes, sauf l'équipe et les comptes
+    suspendus, qui n'entrent plus."""
+    tous = await execute_query("SELECT COUNT(*) AS n FROM web_users WHERE COALESCE(is_admin, 0) = 0")
+    douteux = await execute_query(
+        "SELECT is_active, suspendu_le, suspendu_motif, suspendu_jusqu_au FROM web_users "
+        "WHERE COALESCE(is_admin, 0) = 0 AND (is_active = 0 OR suspendu_le IS NOT NULL)") or []
+    suspendus = sum(1 for u in douteux if suspension_de(u))
+    return {"personnes": int(tous[0]["n"]) - suspendus, "suspendus": suspendus}
+
+
+async def _hors_du_fil(mot: dict, texte: str) -> None:
+    """Une annonce retirée l'est partout : le même mot quitte aussi la
+    Communauté, où `_dans_le_fil` l'avait mis juste après."""
+    from .community import init_communaute
+    await init_communaute()
+    for m in await execute_query(
+            "SELECT id, donnees FROM community_messages WHERE genre = 'equipe' AND is_deleted = 0 AND user_id = ? "
+            "AND content = ? AND created_at >= ? ORDER BY id", (mot["admin_id"], texte, mot["created_at"])) or []:
+        try:
+            titre = json.loads(m["donnees"] or "{}").get("titre")
+        except ValueError:
+            continue
+        if titre == mot["title"]:
+            await execute_write("UPDATE community_messages SET is_deleted = 1 WHERE id = ?", (m["id"],))
+            return
+
+
 async def _dans_le_fil(admin_id: int, titre: str, texte: str) -> None:
     """Les mots de l'équipe s'affichent aussi dans la Communauté : le fil a
     toujours de quoi être lu, et on peut y répondre."""
@@ -859,7 +906,7 @@ async def send_broadcast(message: BroadcastMessage, admin: dict = Depends(get_ad
 
 @router.get("/broadcasts")
 async def get_broadcasts(limit: int = 20, admin: dict = Depends(get_admin_user)):
-    """Get recent broadcasts"""
+    """Les annonces envoyées, et combien de personnes liront la prochaine."""
 
     broadcasts = await execute_query("""
         SELECT b.*, u.email as admin_email
@@ -869,7 +916,7 @@ async def get_broadcasts(limit: int = 20, admin: dict = Depends(get_admin_user))
         LIMIT ?
     """, (limit,))
 
-    return {"broadcasts": broadcasts or []}
+    return {"broadcasts": broadcasts or [], "destinataires": await _destinataires()}
 
 
 @router.get("/broadcasts/public")
@@ -896,9 +943,13 @@ async def get_public_broadcasts(limit: int = 5, current_user: dict = Depends(get
 
 @router.delete("/broadcast/{broadcast_id}")
 async def delete_broadcast(broadcast_id: int, admin: dict = Depends(get_admin_user)):
-    """Delete a broadcast message."""
+    """Retirer une annonce : de la cloche de chacun, et de la Communauté."""
+    a = await execute_query("SELECT * FROM admin_broadcasts WHERE id = ?", (broadcast_id,))
+    if not a:
+        raise HTTPException(status_code=404, detail="Cette annonce est déjà supprimée.")
     await execute_write("DELETE FROM admin_broadcasts WHERE id = ?", (broadcast_id,))
-    await log_admin_action(admin["id"], "delete_broadcast", f"Deleted broadcast {broadcast_id}")
+    await _hors_du_fil(a[0], a[0]["message"])
+    await log_admin_action(admin["id"], "delete_broadcast", f"Annonce supprimée : {a[0]['title']}")
     return {"success": True}
 
 
@@ -933,10 +984,14 @@ async def get_changelogs(limit: int = 20, admin: dict = Depends(get_admin_user))
 
 @router.delete("/changelog/{changelog_id}")
 async def delete_changelog(changelog_id: int, admin: dict = Depends(get_admin_user)):
-    """Delete a changelog entry."""
+    """Retirer une nouveauté, de la même façon qu'une annonce."""
+    c = await execute_query("SELECT * FROM admin_changelogs WHERE id = ?", (changelog_id,))
+    if not c:
+        raise HTTPException(status_code=404, detail="Cette nouveauté est déjà supprimée.")
     await execute_write("DELETE FROM user_changelog_reads WHERE changelog_id = ?", (changelog_id,))
     await execute_write("DELETE FROM admin_changelogs WHERE id = ?", (changelog_id,))
-    await log_admin_action(admin["id"], "delete_changelog", f"Deleted changelog {changelog_id}")
+    await _hors_du_fil(c[0], c[0]["content"])
+    await log_admin_action(admin["id"], "delete_changelog", f"Nouveauté supprimée : {c[0]['title']}")
     return {"success": True}
 
 
@@ -989,6 +1044,14 @@ async def get_system_settings(admin: dict = Depends(get_admin_user)):
     return {"settings": settings or []}
 
 
+# Ouvrir et fermer le site, ce sont les deux gestes que tout le monde voit : ils
+# laissent une ligne au journal, comme les autres.
+_REGLAGES_DITS = {
+    ("maintenance_mode", "true"): "Site fermé au public", ("maintenance_mode", "false"): "Site rouvert au public",
+    ("registration_enabled", "false"): "Inscriptions fermées", ("registration_enabled", "true"): "Inscriptions rouvertes",
+}
+
+
 @router.post("/settings")
 async def update_system_setting(setting: SystemSetting, admin: dict = Depends(get_admin_user)):
     """Update or create system setting"""
@@ -1020,6 +1083,11 @@ async def update_system_setting(setting: SystemSetting, admin: dict = Depends(ge
         else:
             for k in ("maintenance_end_time", "maintenance_started_at"):
                 await _upsert_setting(k, "", _now)
+
+    if (existing[0]["value"] if existing else None) != setting.value:
+        # Jamais la valeur d'un réglage inconnu : ce peut être un secret.
+        await log_admin_action(admin["id"], "reglage", _REGLAGES_DITS.get(
+            (setting.key, setting.value), f"Réglage changé : {setting.key[:60]}"))
 
     return {"success": True, "key": setting.key, "value": setting.value}
 
@@ -1160,21 +1228,21 @@ async def get_audit_log(
     limit: int = 50,
     admin: dict = Depends(get_admin_user)
 ):
-    """Get admin audit log"""
-    offset = (page - 1) * limit
-
+    """Ce que l'équipe a fait, du plus récent au plus ancien, en français et avec
+    des noms (services/journal_admin.py)."""
+    page, limit = max(1, min(page, 100_000)), max(1, min(limit, 200))
     logs = await execute_query("""
-        SELECT l.*, u.email as admin_email
+        SELECT l.*, u.email AS admin_email, COALESCE(NULLIF(u.first_name, ''), u.username) AS admin_nom
         FROM admin_audit_log l
         LEFT JOIN web_users u ON l.admin_id = u.id
-        ORDER BY l.created_at DESC
+        ORDER BY l.created_at DESC, l.id DESC
         LIMIT ? OFFSET ?
-    """, (limit, offset))
+    """, (limit, (page - 1) * limit))
 
     total = await execute_query("SELECT COUNT(*) as count FROM admin_audit_log")
 
     return {
-        "logs": logs or [],
+        "logs": await journal_admin.raconter(logs or []),
         "total": total[0]["count"] if total else 0,
         "page": page,
         "limit": limit
@@ -1336,7 +1404,7 @@ async def get_asset_requests(
     """Les demandes d'actif, avec le dernier message de l'échange de précisions."""
     offset = (page - 1) * limit
     base = """
-        SELECT r.*, u.email, u.username,
+        SELECT r.*, u.email, u.username, u.first_name,
                (SELECT message FROM admin_ticket_messages WHERE ticket_id = r.ticket_id ORDER BY created_at DESC LIMIT 1) AS dernier_message,
                (SELECT is_admin FROM admin_ticket_messages WHERE ticket_id = r.ticket_id ORDER BY created_at DESC LIMIT 1) AS dernier_de_admin
         FROM asset_requests r
@@ -1466,7 +1534,7 @@ async def _verifier_symbole(symbol: str) -> float:
     if not prix:
         raise HTTPException(
             status_code=422,
-            detail=f"Aucun cours trouvé pour {symbol}. Vérifiez le symbole Yahoo (ex. SOI.PA pour Soitec à Paris).")
+            detail=f"Aucun prix trouvé avec le code {symbol}. Vérifiez-le sur Yahoo Finance : SOI.PA pour Soitec, par exemple.")
     return float(prix)
 
 
@@ -1514,7 +1582,7 @@ async def add_asset_direct(data: AssetAjout, admin: dict = Depends(get_admin_use
     from ._actifs_ajoutes import ajouter
     symbol = data.symbol.strip().upper()
     if not symbol:
-        raise HTTPException(status_code=422, detail="Indiquez le symbole Yahoo.")
+        raise HTTPException(status_code=422, detail="Indiquez son code sur Yahoo Finance.")
     prix = await _verifier_symbole(symbol)
     marche = await ajouter(symbol, (data.name or "").strip() or None, None, None, admin["id"], data.market)
     await log_admin_action(admin["id"], "asset_added", f"{symbol} added directly")
