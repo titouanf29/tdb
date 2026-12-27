@@ -39,7 +39,7 @@ const LIGNES: {
   unite?: (v: number) => string;
 }[] = [
   { nom: "Scans du marché", lire: (l) => l.scanner_scans_per_day, unite: (v) => `${v} par jour` },
-  { nom: "Questions à Nord", lire: (l) => l.ai_messages_per_day, unite: (v) => `${v} par jour` },
+  { nom: "Questions à Nord sur une analyse", lire: (l) => l.ai_messages_per_day, unite: (v) => `${v} par jour` },
   { nom: "Positions ouvertes en même temps", lire: (l) => l.max_positions },
   { nom: "Actifs suivis", lire: (l) => l.max_favorites },
 ];

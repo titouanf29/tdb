@@ -1,5 +1,5 @@
 // node anciens.mjs : les iPhone restés avant iOS 16.4, dont Safari ne connaît pas le « regard en arrière » des expressions régulières.
-// 1. tete.js le leur apprend : mêmes réponses qu'un navigateur qui sait ; 2. Nord y comprend toujours le langage parlé ; 3. aucun fichier fabriqué ne l'écrit en dur, ni un drapeau trop récent (v, d) : un seul suffirait, et le site ne démarrerait pas.
+// 1. tete.js le leur apprend : mêmes réponses qu'un navigateur qui sait ; 2. Nord y comprend toujours le langage parlé ; 3. aucun fichier fabriqué ne l'écrit en dur, ni un drapeau trop récent (v, d) : un seul suffirait, et le site ne démarrerait pas ; 4. les seuils des cases s'écrivent comme anciens.js sait les traduire.
 import { build, transform } from 'esbuild';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -34,4 +34,10 @@ const acorn = await import('acorn').catch(() => null), tous = (d) => (existsSync
 const fichiers = [...tous(process.env.DIST || join(ici, 'public/facade')), ...tous(join(ici, '.next/static/chunks'))]; let lus = 0; const mauvais = [];
 if (acorn) for (const f of fichiers) { const t = readFileSync(f, 'utf8'); acorn.parse(t, { ecmaVersion: 'latest', sourceType: /\bimport\b|\bexport\b/.test(t) ? 'module' : 'script', allowHashBang: true, onToken: (k) => { if (k.type.label === 'regexp' && (/\(\?<[=!]/.test(k.value.pattern) || /[vd]/.test(k.value.flags))) mauvais.push(`${f.replace(ici + '/', '')} : /${k.value.pattern.slice(0, 80)}/`); } }); lus++; }
 voir(`aucun regard en arrière écrit en dur (${lus} fichiers lus)`, !mauvais.length, [...new Set(mauvais)].slice(0, 6).join('\n   ')); if (!lus) console.log('   rien de fabriqué à lire : node scripts/facade.mjs d’abord');
+
+/* ---------- 4. les seuils des cases ---------- */
+// src/facade/anciens.js traduit « @container (min-width:…) » en px ou en rem, et rien d'autre : une autre écriture s'appliquerait partout, tout le temps
+const feuilles = readdirSync(join(ici, 'src/facade')).filter((f) => /\.css$/.test(f)); let conditions = 0;
+for (const f of feuilles) for (const [ligne] of readFileSync(join(ici, 'src/facade', f), 'utf8').matchAll(/@container[^{]*/g)) { conditions++; voir(`${f} : « ${ligne.trim()} » se traduit`, /^@container ?\((?:min|max)-width: ?[\d.]+(?:px|rem)\)(?: and \((?:min|max)-width: ?[\d.]+(?:px|rem)\))*$/.test(ligne.trim()), ligne.trim()); }
+voir(`${conditions} seuils de case lus`, conditions > 30, String(conditions));
 console.log(`${bons} bons, ${rates} ratés`); process.exit(rates ? 1 : 0);

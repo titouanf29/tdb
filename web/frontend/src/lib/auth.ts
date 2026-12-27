@@ -60,10 +60,17 @@ export const removeToken = (): void => {
     "tdb_recent_analyses",
     "tdb_last_login_date",
     "tdb_profile_prefs",
+    "tdb_teinte", // le prénom, la couleur et le niveau (lib/teinte.ts)
+    "tdb_scan_selection",
+    "tdb_parcours_analyse",
+    "tdb_parcours_suivi",
+    "tdb_parcours_termine",
   ].forEach((k) => {
     try { localStorage.removeItem(k); } catch { /* private mode / quota */ }
   });
-  try { sessionStorage.removeItem("tdb_welcome_shown"); } catch { /* ignore */ }
+  ["tdb_welcome_shown", "tdb_scan_note"].forEach((k) => {
+    try { sessionStorage.removeItem(k); } catch { /* ignore */ }
+  });
 };
 
 export const getUser = (): User | null => {

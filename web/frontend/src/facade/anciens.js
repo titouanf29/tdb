@@ -6,11 +6,11 @@
 const sait = (quoi, comment) => typeof CSS !== 'undefined' && CSS.supports(quoi, comment);
 const MANQUE = { cases: !sait('container-type', 'inline-size'), coupe: !sait('overflow', 'clip'), melange: !sait('color', 'color-mix(in srgb,red,blue)'), depart: typeof CSSPropertyRule === 'undefined' };
 
-const seuils = new Set(), boites = new Set(); // « z760 » : 760 px au plus ; « a640 » : 640 px au moins. Et les cases à mesurer.
+const seuils = new Set(), boites = new Set(); // « z760 » : 760 px au plus ; « a640 » : 640 px au moins ; « a40r » : 40 fois la taille du texte. Et les cases à mesurer.
 function virgules(s) { const l = []; let p = 0, k = 0; for (let i = 0; i < s.length; i++) { const c = s[i]; if (c === '(' || c === '[') p++; else if (c === ')' || c === ']') p--; else if (c === ',' && !p) { l.push(s.slice(k, i)); k = i + 1; } } return [...l, s.slice(k)]; }
 const chaque = (css, f) => css.replace(/([^{}]+)\{([^{}]*)\}/g, (tout, ou, corps) => (ou.trim()[0] === '@' ? tout : f(ou, corps)));
 // La case la plus proche décide. Elle tient dans les autres : si l'une d'elles est assez étroite, la plus proche l'est aussi ; et elles sont toutes assez larges, ou la plus proche ne l'est pas.
-const condition = (texte) => [...texte.matchAll(/(min|max)-width:([\d.]+)px/g)].map(([, m, n]) => { const c = (m === 'max' ? 'z' : 'a') + n; seuils.add(c); return `:where([data-tient~=${c}] *)` + (m === 'max' ? '' : `:where(:not([data-tient]:not([data-tient~=${c}]) *))`); }).join('');
+const condition = (texte) => [...texte.matchAll(/(min|max)-width:([\d.]+)(px|rem)/g)].map(([, m, n, u]) => { const c = (m === 'max' ? 'z' : 'a') + n + (u === 'rem' ? 'r' : ''); seuils.add(c); return `:where([data-tient~=${c}] *)` + (m === 'max' ? '' : `:where(:not([data-tient]:not([data-tient~=${c}]) *))`); }).join('');
 const poser = (css, si) => chaque(css, (ou, corps) => virgules(ou).map((s) => s.replace(/(::?(?:before|after)|::[\w-]+(?:\([^)]*\))?)?$/, (fin) => si + fin)).join(',') + `{${corps}}`);
 function lesCases(css) {
   chaque(css, (ou, corps) => { if (corps.includes('container-type:')) boites.add(ou.replace(/^[^]*;/, '').trim()); return ''; });
@@ -39,8 +39,9 @@ export function traduire(css, manque = MANQUE) {
 }
 
 const traduites = new WeakSet(), vues = new WeakSet();
-const mesureur = new ResizeObserver((l) => { for (const { target: e, contentRect: r } of l) {
-  e.dataset.tient = [...seuils].filter((s) => (s[0] === 'z' ? r.width <= +s.slice(1) : r.width >= +s.slice(1))).join(' ');
+const seuil = (s, texte) => parseFloat(s.slice(1)) * (s.endsWith('r') ? texte : 1);
+const mesureur = new ResizeObserver((l) => { const texte = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; for (const { target: e, contentRect: r } of l) {
+  e.dataset.tient = [...seuils].filter((s) => (s[0] === 'z' ? r.width <= seuil(s, texte) : r.width >= seuil(s, texte))).join(' ');
   e.style.setProperty('--cq-large', r.width / 100 + 'px'); e.style.setProperty('--cq-haut', r.height / 100 + 'px');
 } });
 function passer() {

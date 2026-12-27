@@ -101,8 +101,8 @@ doivent être vertes. Une ligne en plus vérifie aussi, auprès de Stripe, que
 le prix est actif, en EUR, mensuel et égal à `PREMIUM_PRIX_MENSUEL`. Dès que
 tout est vert :
 
-- la page Premium affiche l'offre et le bouton « S'abonner — payer 5 € par
-  mois » ;
+- la page Premium affiche l'offre et le bouton « Commande avec obligation de
+  paiement : 5 € par mois » ;
 - les limites du compte gratuit (1 scan par jour, 10 questions, 5 positions,
   10 favoris) s'appliquent. Jusque-là, tout le monde avait l'accès complet ;
 - les mentions légales et les CGV publient ton identité (relues toutes les 5

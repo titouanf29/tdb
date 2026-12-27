@@ -8,6 +8,7 @@ import { getToken } from "./auth";
  *
  * Ils vivent sur le compte (GET /api/espace). Une copie reste dans le navigateur pour que la page s'ouvre tout de suite
  * à la bonne couleur : app/layout.tsx la relit avant le premier affichage, ce fichier la remet à jour ensuite.
+ * Elle porte le prénom : `removeToken` (lib/auth.ts) l'efface à la déconnexion, avec le reste.
  * Les couleurs elles-mêmes sont dans styles/cadre.css, une règle par `data-teinte`.
  */
 export const CLE_TEINTE = "tdb_teinte";
@@ -26,12 +27,6 @@ function poser(t: Teinte | null) {
   if (t?.foulard && /^#[0-9a-f]{6}$/i.test(t.foulard)) h.style.setProperty("--foulard", t.foulard); else h.style.removeProperty("--foulard");
   if (t) h.dataset.niveau = String(t.niveau); else delete h.dataset.niveau;
   if (t && t.taille > 100) h.dataset.taille = String(t.taille); else delete h.dataset.taille;
-}
-
-export function oublierTeinte() {
-  try { localStorage.removeItem(CLE_TEINTE); } catch { /* navigation privée */ }
-  poser(null);
-  window.dispatchEvent(new Event(EVT));
 }
 
 let demande: Promise<void> | null = null;
