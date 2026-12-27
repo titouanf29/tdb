@@ -64,6 +64,8 @@ const valeur = (d, argent) => { const e = d.entreprise; if (!e || (!e.per && !vr
   dit: perte ? 'L’entreprise perd de l’argent : le PER ne se calcule pas.' : `Le prix de l’action vaut ${nb(e.per, e.per < 100 ? 1 : 0)} années de bénéfice.`,
   veut: `C’est le PER : le prix divisé par le bénéfice d’une année. Haut, les acheteurs paient d’avance une croissance qu’ils espèrent ; bas, ils en doutent. Il se compare entre entreprises du même métier. ${comptes}` }; };
 const article = (r0, r = r0.replace(/\u00a0/g, ' ')) => ((/^(CAC|DAX|FTSE|S&P|Dow|NASDAQ|Nikkei|Hang|SMI|KOSPI|BSE|Shanghai|BEL|Bitcoin|Russell)/.test(r) ? 'le ' + (r === 'Bitcoin' ? 'bitcoin' : r) : /^(AEX|IBEX|Euro Stoxx|Indice|Or$)/.test(r) ? 'l’' + (r === 'Or' ? 'or' : r === 'Indice dollar' ? 'indice du dollar' : r) : r)).replace(/ (?=\d)/g, '\u00a0');
+/** « le S&P 500 », « l’or », « Apple » : un repère, avec l'article qui lui va. */
+export const avecArticle = (nom) => article(nom);
 /** Quatre à six points : ce qui ne se sait pas n'y est pas. px : écrire un prix de cet actif ; argent : écrire une grosse somme. */
 /** @type {(d: any, o: { nom: string, px: (v: number) => string, argent: (v: number) => string }) => { id: string, nom: string, chiffre: string, sous: string, teinte?: string, dit: string, veut: string, part?: number, rang?: number }[]} */
 export const points = (d, { nom, px, argent }) => [tendance(d), volatilite(d), niveaux(d, px), force(d, nom), passe(d), valeur(d, argent)].filter(Boolean);

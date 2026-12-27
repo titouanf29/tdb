@@ -927,6 +927,14 @@ async def get_tableau(request: Request, monde: str = Query(default="tous", max_l
     return Response(_tableau.tableau(monde), media_type="application/json", headers={"Cache-Control": "no-store"})
 
 
+@router.get("/signes")
+@limiter.limit("60/minute")
+async def get_signes(request: Request, s: str = Query(..., min_length=1, max_length=600),
+                     current_user: dict = Depends(get_current_user)):
+    """Les douze signes de ces actifs (services/signes.py) : le score d'une liste suivie, sans relire tout un marché."""
+    return await _tableau.des_signes(list(dict.fromkeys(x.strip().upper() for x in s.split(",") if x.strip()))[:_tableau.PAQUET])
+
+
 @router.get("/bouge")
 @limiter.limit("60/minute")
 async def get_bouge(request: Request, mondes: str = Query(..., max_length=60), n: int = Query(default=5, ge=1, le=20),

@@ -1,4 +1,4 @@
-// `calculer` de la façade, lancée hors du navigateur pour tests/test_note_croisee.py.
+// `calculer` de la façade, lancée hors du navigateur pour tests/test_dossier_croise.py.
 // Entrée : [{ monde, classe, enCours, b: {t,o,h,l,c,v}, autre }]. Sortie : le dossier de chaque série, tel que le serveur le rend.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';

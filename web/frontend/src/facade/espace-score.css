@@ -1,0 +1,166 @@
+/* ============ LE SCORE DE NORD : une roue qui se remplit ============ */
+.sc-roue{--plein:#728588;--mot:var(--encre);position:relative;flex:none;display:inline-grid;place-items:center;width:156px;aspect-ratio:1}
+:is(.sc-roue,.sc-mini,.sc-puce,.sc-marque,.sc-douze i,.sc-grand)[data-sens="hausse"]{--plein:var(--sc-hausse,#1C8A5E);--mot:var(--hausse)}
+:is(.sc-roue,.sc-mini,.sc-puce,.sc-marque,.sc-douze i,.sc-grand)[data-sens="baisse"]{--plein:var(--sc-baisse,#D1435A);--mot:var(--baisse)}
+[data-vue="adaptee"]{--sc-hausse:var(--hausse);--sc-baisse:var(--baisse)}
+.sc-roue svg,.sc-rond svg{grid-area:1/1;display:block;width:100%;height:100%;overflow:visible}
+:is(.sc-roue,.sc-rond) circle{fill:none;stroke-width:11}
+:is(.sc-roue,.sc-rond) .fond{stroke:var(--sc-piste,#E9DFCB)}
+:is(.sc-roue,.sc-rond) .plein{stroke:var(--plein);stroke-linecap:round}
+.sc-chiffre{grid-area:1/1;display:grid;justify-items:center;text-align:center}
+.sc-chiffre b{font:900 54px/.92 var(--titre);letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.sc-chiffre small{margin-top:5px;font-weight:600;font-size:15px;line-height:1;color:var(--gris)}
+.sc-roue.sc-m{width:96px}
+.sc-roue.sc-m .sc-chiffre b{font-size:33px}
+.sc-roue.sc-m .sc-chiffre small{display:none}
+
+/* ---------- la carte : la roue, le mot, les douze signes ---------- */
+.sc-carte{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);gap:22px 48px;align-items:center;margin-bottom:20px;scroll-margin-top:100px}
+.sc-carte:focus{outline:0}
+.sc-carte.seule{grid-template-columns:minmax(0,1fr)}
+.sc-tete{display:grid;grid-template-columns:auto minmax(0,1fr);gap:26px;align-items:center}
+.sc-carte .sc-mots h2{margin:0;font:700 17px/1.2 var(--texte);letter-spacing:0;color:var(--gris)}
+.sc-grand{margin:6px 0 14px;font:800 28px/1.12 var(--titre);letter-spacing:-.025em;color:var(--mot,var(--encre));text-wrap:balance}
+.sc-douze{display:flex;gap:4px;max-width:250px}
+.sc-douze i{flex:1 1 0;height:18px;border-radius:5px;background:var(--plein,#BFC9C8)}
+.sc-compte{margin:12px 0 0;font-size:16px;line-height:1.42;text-wrap:pretty}
+.sc-familles>details{border-top:1px solid #ECE7DB}
+.sc-familles>details:first-child{border-top:0}
+.sc-familles summary{display:grid;grid-template-columns:34px minmax(0,1fr) 22px;align-items:center;gap:14px;min-height:64px;margin:0 -12px;padding:9px 12px;border-radius:16px;font-size:16px;line-height:1.35;cursor:pointer;list-style:none;transition:background .18s}
+.sc-familles summary::-webkit-details-marker{display:none}
+.sc-familles summary:hover{background:#FBF8F1}
+.sc-familles summary b{display:block;margin-bottom:1px;font:800 18px/1.25 var(--titre);letter-spacing:-.012em}
+.sc-familles summary>svg{width:22px;height:22px;color:var(--gris);transition:transform .25s}
+.sc-familles [open]>summary>svg{transform:rotate(180deg)}
+.sc-familles ul{display:grid;gap:9px;margin:2px 0 14px;padding:14px 16px;border-radius:18px;background:var(--ivoire);list-style:none}
+.sc-familles li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:11px;font-size:16px;line-height:1.4}
+.sc-marque{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#EEE8DB;color:var(--encre)}
+.sc-marque svg{width:19px;height:19px;stroke-width:2.4}
+.sc-marque[data-sens="hausse"]{background:color-mix(in srgb,var(--plein) 17%,#fff);color:var(--hausse)}
+.sc-marque[data-sens="baisse"]{background:color-mix(in srgb,var(--plein) 15%,#fff);color:var(--baisse)}
+.sc-familles li .sc-marque{width:24px;height:24px}
+.sc-familles li .sc-marque svg{width:14px;height:14px;stroke-width:2.8}
+.sc-avis{grid-column:1/-1;margin:0;padding-top:16px;border-top:1px solid #ECE7DB;font-size:16px;line-height:1.45;color:var(--gris);text-wrap:pretty}
+.sc-avis .lien-simple{display:inline;min-height:0;margin:0;padding:4px 0;font-size:inherit;white-space:nowrap}
+
+/* ---------- la pastille, près du prix ---------- */
+.sc-puce{--sc-piste:rgba(245,242,234,.24);display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:4px 18px 4px 5px;border:0;border-radius:999px;background:rgba(6,34,38,.3);color:var(--ivoire);text-align:left;transition:background .2s}
+.sc-puce:hover{background:rgba(6,34,38,.44)}
+.sc-puce[data-sens="hausse"]{--plein:#7FE0AE}.sc-puce[data-sens="baisse"]{--plein:#FF9DAA}.sc-puce[data-sens="plat"]{--plein:#CFD9D6}
+.sc-rond{flex:none;position:relative;display:grid;place-items:center;width:44px;height:44px}
+.sc-rond b{grid-area:1/1;font:800 16px/1 var(--titre);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.sc-rond circle{stroke-width:9}
+.sc-dit small{display:block;font-weight:500;font-size:15px;line-height:1.15;color:var(--brume)}
+.sc-dit span{display:block;font-weight:700;font-size:16px;line-height:1.2;white-space:nowrap}
+
+/* ---------- le petit anneau des listes ---------- */
+.sc-mini{--plein:#728588;position:relative;display:inline-block;vertical-align:middle;padding-right:9px;color:var(--encre)}
+.sc-mini .sc-rond{width:42px;height:42px}
+.sc-mini .sc-rond b{font-size:15px}
+.sc-mini>svg{position:absolute;right:0;bottom:-2px;width:20px;height:20px;padding:3px;border-radius:50%;background:var(--sc-fond,var(--craie));stroke-width:3;color:var(--mot,var(--gris))}
+.sc-mini.rien{color:var(--gris)}
+
+/* ---------- dans une liste simple : l'anneau autour du logo ---------- */
+.sc-tour{--plein:#728588;position:relative;flex:none;display:grid;place-items:center;width:58px;height:58px}
+.sc-tour[data-sens="hausse"]{--plein:var(--sc-hausse,#1C8A5E)}.sc-tour[data-sens="baisse"]{--plein:var(--sc-baisse,#D1435A)}
+.sc-tour>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.sc-tour circle{fill:none;stroke-width:7}.sc-tour .fond{stroke:#E9DFCB}.sc-tour .plein{stroke:var(--plein);stroke-linecap:round}
+.ligne-actif .sc-tour .jeton{width:42px;height:42px}
+.sc-ligne{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-weight:600;color:var(--gris)}
+@media (max-width:374px){.sc-ligne .sc-vers{display:none}}
+.sc-ligne svg{flex:none;width:17px;height:17px;stroke-width:2.6;color:var(--gris)}
+.sc-ligne[data-sens="hausse"] svg{color:var(--hausse)}.sc-ligne[data-sens="baisse"] svg{color:var(--baisse)}
+.sc-pied{margin:14px 0 0;padding-top:14px;border-top:1px solid #ECE7DB;font-size:15px;line-height:1.45;color:var(--gris);text-wrap:pretty}
+.sc-pied .lien-simple{display:inline;min-height:0;margin:0;padding:4px 0;font-size:inherit;white-space:nowrap}
+@media (max-width:820px){.sc-tour{width:52px;height:52px}.ligne-actif .sc-tour .jeton{width:38px;height:38px}}
+
+/* au téléphone, l'anneau prend la place du logo : quatre colonnes, et rien ne se touche */
+@container (max-width:460px){
+  .tb:has([data-c="score"]) tbody .jeton{display:none!important}
+  .tb:has(th[data-c="score"]) [data-c="nom"]{width:30%!important;max-width:none}
+  .tb:has(th[data-c="score"]) [data-c].la{width:22%}
+  .tb:has(th[data-c="score"]) [data-c="score"]{width:19%}
+  .tb:has(th[data-c="score"]) tbody td{font-size:15px!important}
+}
+@container (max-width:310px){.sc-mini .sc-rond{width:38px;height:38px}}
+
+/* ---------- à côté d'un ticket ---------- */
+.sc-ticket{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.sc-ticket p{margin:0;font-size:15px;line-height:1.35}
+.sc-ticket p>b{display:block;font:800 19px/1.15 var(--titre);letter-spacing:-.015em}
+.sc-ticket p>span{display:block;margin-top:3px;font-weight:600;font-size:16px}
+.sc-ticket p>small{display:block;margin-top:5px;font-size:15px;line-height:1.35;color:var(--gris)}
+.sc-ticket .lien-simple{display:inline;min-height:0;margin:0;padding:4px 0;font-size:inherit;color:var(--encre);white-space:nowrap}
+
+/* ---------- comment il se calcule ---------- */
+.sc-comment p{margin:12px 0 0;font-size:17px;line-height:1.5;text-wrap:pretty}
+.sc-comment .sc-douze{max-width:none;margin-top:18px}
+.sc-comment ul{display:grid;gap:12px;margin:18px 0;padding:18px 20px;border-radius:22px;background:var(--craie);list-style:none}
+.sc-comment li b{display:block;font:800 17px/1.3 var(--titre)}
+.sc-comment li span{font-size:16px;line-height:1.42}
+.sc-comment h3{margin:22px 0 0;font:800 20px/1.2 var(--titre)}
+.sc-comment .sc-avis{margin-top:18px}
+
+@media (max-width:1100px){.sc-carte{grid-template-columns:minmax(0,1fr)}.sc-familles{border-top:1px solid #ECE7DB;padding-top:6px}}
+@media (max-width:820px){
+  .sc-carte{gap:16px;margin-bottom:14px;scroll-margin-top:76px}
+  .sc-tete{gap:18px}
+  .sc-roue{width:124px}.sc-chiffre b{font-size:44px}
+  .sc-grand{margin:4px 0 11px;font-size:23px}
+  .sc-carte .sc-mots h2{font-size:16px}
+  .sc-tete .sc-compte{margin-top:10px}
+}
+@media (max-width:360px){.sc-tete{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.sc-douze{margin-inline:auto}}
+.espace.serre .sc-tete{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
+
+/* ---------- ce qu'il faut regarder, dans l'ordre ---------- */
+.rg-tete p{margin:6px 0 0;font-size:17px;line-height:1.4;color:var(--gris)}
+.rg-l{display:grid;justify-items:stretch;margin:10px 0 0;padding:0;list-style:none;counter-reset:rg}
+.rg-l>li{display:grid;grid-template-columns:260px minmax(0,1fr) auto;align-items:center;gap:10px 30px;padding:20px 0;border-top:1px solid #ECE7DB;counter-increment:rg}
+.rg-l>li:first-child{border-top:0}
+.rg-l>li:last-child{padding-bottom:4px}
+.rg-mots h3{display:flex;align-items:center;gap:11px;margin:0;font:800 21px/1.2 var(--titre);letter-spacing:-.018em}
+.rg-mots h3::before{content:counter(rg);display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--encre);color:var(--ivoire);font:800 16px/1 var(--titre)}
+.rg-mots p{margin:8px 0 0;font-size:17px;line-height:1.45;text-wrap:pretty}
+.rg-mots .rg-piege{margin-top:10px;padding:12px 16px;border-radius:18px;background:var(--ivoire);font-size:16px}
+.rg-mots .doux{font-size:16px}
+.rg-vue{display:grid;justify-items:stretch;align-items:center;min-height:104px}
+.rg-vue>.an-date{justify-self:center}
+.rg-dessin{display:block;width:100%;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.rg-prix{stroke:var(--encre);stroke-width:3}
+.rg-fond{stroke:#9DADAE;stroke-width:2.6}
+.rg-moy{stroke:#3B52C1;stroke-width:3;stroke-dasharray:1 7}
+.rg-ici{fill:var(--corail);stroke:var(--craie);stroke-width:3}
+.rg-dessin rect{stroke:none}.rg-barre{fill:#BFCBC9}.rg-fort{fill:var(--encre)}
+.rg-seuil{stroke:var(--braise);stroke-width:2.2;stroke-dasharray:6 6}
+.rg-palier{stroke:var(--braise);stroke-width:2.2;stroke-dasharray:6 6}
+.rg-dessin text{fill:var(--braise);stroke:var(--craie);stroke-width:5px;stroke-linejoin:round;paint-order:stroke;font:700 14px/1 var(--texte);font-variant-numeric:tabular-nums}
+
+/* ---------- près du prix, et dans ce que Nord raconte ---------- */
+.x-score{min-height:52px}
+.x-score:empty{min-width:190px}
+.x-prix>.x-score{justify-self:start}
+/* le score, la variation et le passage aux bougies tiennent sur une ligne */
+@media (min-width:821px){.x-prix:has(>.x-score){grid-template-columns:auto minmax(0,1fr) auto;gap:10px 22px}}
+@media (max-width:820px){.x-prix:has(>.x-score){display:flex;flex-wrap:wrap;gap:8px 12px}.x-prix>.x-combien{flex:1 1 100%}.x-prix>.x-score{order:3;min-height:46px}.x-prix>.x-etat{order:2}.x-prix>.en-bougies{order:4}.x-score .sc-puce{gap:8px;min-height:46px;padding-right:15px}.x-score .sc-rond{width:38px;height:38px}.x-score .sc-rond b{font-size:15px}.x-score .sc-dit small{display:none}}
+.r-arret{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 18px}
+.r-arret>.r-dit{grid-column:1/-1}
+.r-arret>.sc-roue+.r-dit{grid-column:2}
+.r-arret .r-dit>b{display:block;margin-bottom:3px;padding-right:44px;font:800 19px/1.2 var(--titre);letter-spacing:-.015em}
+@media (max-width:1100px){.rg-l>li{grid-template-columns:200px minmax(0,1fr);gap:12px 24px}.rg-l>li>.bouton{grid-column:2;justify-self:start}}
+@media (max-width:820px){
+  .rg-l>li{grid-template-columns:minmax(0,1fr);gap:12px;padding:20px 0}
+  .rg-l>li>.bouton{grid-column:1}
+  .rg-vue{min-height:0;max-width:340px}.rg-vue>.an-date{justify-self:start}
+  .rg-mots h3{font-size:20px}
+}
+
+/* ---------- qui trade déjà : sous l'ordre, et dans le coin du graphique ---------- */
+.xp-score:not(:empty){margin-top:10px;padding:14px 18px;border-radius:26px;background:var(--craie);color:var(--encre)}
+.xp-cadre{position:relative}
+.xp-roue{--sc-piste:rgba(245,242,234,.22);position:absolute;z-index:2;top:8px;right:8px;display:grid;place-items:center;min-width:44px;height:48px;padding:0 8px 0 4px;border:0;border-radius:24px;background:rgba(245,242,234,.08);color:var(--ivoire);transition:background .2s}
+.xp-roue[hidden]{display:none}
+.xp-roue:hover{background:rgba(245,242,234,.18)}
+.xp-roue .sc-mini{--sc-fond:#243639;color:var(--ivoire)}
+.xp-roue .sc-mini[data-sens="hausse"]{--plein:#7FE0AE;--mot:#7FE0AE}.xp-roue .sc-mini[data-sens="baisse"]{--plein:#FF9DAA;--mot:#FF9DAA}.xp-roue .sc-mini[data-sens="plat"]{--plein:#CFD9D6;--mot:#CFD9D6}
+.xp-cadre:has(>.xp-roue:not([hidden]))>.xp-lu{padding-right:92px}

@@ -15,6 +15,8 @@ import { aSuivre } from './poste.js';
 import { seule, chezSoi, connecte, adresseDe, cheminDe, adresseVitrine, choisirBase } from '../adresses.js';
 import { compte, signaler } from '../donnees/compte.js';
 import { siPerdue } from '../donnees/reseau.js';
+import { ouvrirComment } from './score.js';
+import { scoreIci } from '../donnees/signes.js';
 import { entrerVrai, sortirVrai, lireBougies, lirePrix, lireActif, redemander, regarder, auCours, neRienDire } from '../donnees/cours.js';
 import { idDe, catalogue, ranger } from '../donnees/symboles.js';
 import { jeton, prixDe, varDe, actif } from '../mondes.js';
@@ -253,6 +255,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   }
   racine.addEventListener('click', (e) => {
     if (e.target.closest('.place-nord')) { toucherChezLui(); return; }
+    if (e.target.closest('[data-sc-comment]')) { ouvrirComment(ctx, racine.dataset.ecran === 'actif' ? scoreIci(args[0]) : null); return; }
     const b = e.target.closest('[data-vers],[data-chercher],[data-quitter],[data-logo]'); if (!b) return; if (b.matches('[data-chercher]')) { rechercher(); return; } if (b.matches('[data-quitter]')) { quitter(); return; } if (b.matches('[data-logo]')) { if (ecran?.nu) quitter(); else aller('accueil'); return; }
     e.preventDefault(); const v = b.querySelector('.jeton'), r = v && v.getBoundingClientRect(); vider(); aller(b.dataset.vers, { apres: r && b.dataset.vers.startsWith('actif/') ? (z) => ecran.accueillir?.(z, r) : null });
   });

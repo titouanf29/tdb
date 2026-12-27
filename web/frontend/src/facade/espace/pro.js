@@ -21,7 +21,9 @@ import { enGrand } from './plein.js';
 import { deuxDoigts, bords } from './doigts.js';
 import { boutonTouches, ouvrirTouches } from './touches.js';
 import { blocEssais, monterEssais, poserEssais } from './essais.js';
-import { blocAnalyse, monterAnalyse } from './analyse.js';
+import { blocScore, blocAnalyse, monterAnalyse, allerAuScore } from './analyse.js';
+import { mini, scoreTicket, remplir } from './score.js';
+import { scoreIci } from '../donnees/signes.js';
 import { cartePourquoi, suivrePourquoi } from './presse.js';
 
 /* ---------- les réglages du graphique : ils suivent la personne d'un actif à l'autre, et d'un appareil à l'autre ---------- */
@@ -113,15 +115,15 @@ export const page = {
     return `<div class="x-tete"><button type="button" class="rond-clair" data-vers="marches" aria-label="Retour aux marchés">${icone('retour')}</button>${jeton(a, 'grand')}<div><h1 tabindex="-1">${a.n}</h1><small id="x-code">${code(a)}</small></div><p class="x-prix"><b class="chiffres" id="x-prix">${prixDe(a)}</b><span class="a-gain" id="x-var"></span></p>${etoile(c, a)}<button type="button" class="rond-clair cloche${alertee(c, a) ? ' posee' : ''}" data-alerter aria-label="${esc(clocheDit(c, a))}">${icone('cloche')}</button></div>
     <div class="x-alertes" id="x-alertes">${etiquettes(c, a)}</div>
     <div class="xp-poste"><div class="xp-barre"><p class="xp-titre"></p><div class="periodes" role="group" aria-label="Taille des bougies">${TAILLES.filter(([k]) => !c.vrai || aLa(a, k)).map(([k, t, , dit]) => bouton('taille', k, t, k === b, dit)).join('')}</div><div class="xp-zoom" role="group" aria-label="Fenêtre du graphique"><button type="button" data-fen="avant" aria-label="Plus tôt">${icone('retour')}</button><button type="button" data-fen="apres" aria-label="Plus tard">${icone('retour')}</button><button type="button" data-fen="loin" data-touche="-" aria-label="Voir plus de bougies">−</button><button type="button" data-fen="pres" data-touche="+" aria-label="Voir moins de bougies">+</button><button type="button" data-grand data-touche="f" aria-label="Agrandir le graphique">${COINS(false)}</button></div></div>
-    <div class="xp-cadre"><div class="xp-lu"><p class="pk-lu" id="xp-lu"></p><p class="pk-lu xp-reperes" id="xp-reperes"></p></div><div class="x-courbe" id="x-courbe" data-etages="${sous.filter((k) => !non(k)).length}"></div></div>
+    <div class="xp-cadre"><button type="button" class="xp-roue" id="xp-roue" data-sc-voir hidden></button><div class="xp-lu"><p class="pk-lu" id="xp-lu"></p><p class="pk-lu xp-reperes" id="xp-reperes"></p></div><div class="x-courbe" id="x-courbe" data-etages="${sous.filter((k) => !non(k)).length}"></div></div>
     <div class="xp-indics" role="group" aria-label="Repères sur le graphique">${SUR.filter(([k]) => (k !== 'vol' && k !== 'juste') || avecVolume(a)).map(([k, t]) => bouton('sur', k, t, sur.includes(k), '', non(k))).join('')}<i class="xp-trait" aria-hidden="true"></i>${SOUS.map(([k, t]) => bouton('sous', k, t, sous.includes(k), '', non(k) || (!sous.includes(k) && sous.length >= PLACES()))).join('')}<button type="button" class="xp-essai" data-sans-essais aria-label="Retirer les essais du graphique" hidden></button>${boutonTouches}</div></div>
-    <div class="x-ordre"><div class="x-dessus"><i class="place-nord" data-pose="derriere" data-ry="-.12"></i></div><div class="ticket-carte" data-ticket></div></div>`;
+    <div class="x-ordre"><div class="x-dessus"><i class="place-nord" data-pose="derriere" data-ry="-.12"></i></div><div class="ticket-carte" data-ticket></div><div class="xp-score" id="xp-score"></div></div>`;
   },
   feuille(c, a) {
     const p = position(c, a.id), autres = avances(c, a), notes = c.notes.filter((n) => n.q === a.n).slice(0, 4);
     const tenue = p ? `<section class="carte xp-tenue"><div class="tete-bloc"><h2>Position</h2><span class="xp-gestes"><button type="button" class="bouton petit" data-vendre="${a.id}">Vendre</button><button type="button" class="bouton encre petit" data-sorties>Stop, objectif</button></span></div><dl class="p-stats" data-tenue>${chiffresTenue(p, a)}</dl></section>` : '';
     const levier = autres.length ? `<section class="carte"><div class="tete-bloc"><h2>Ordres avancés</h2><a class="lien-simple" href="${pageDuSite('/trading?from=espace')}">Gérer</a></div>${autres.map((x) => `<dl class="p-stats">${une('Sens', esc(quantite(x)))}${une('Valeur', euros(valeur(x)))}${une('Gain', signe(gain(x)), teint(gain(x)))}${une('Entrée', prixDe(a, x.px))}</dl>`).join('')}</section>` : '';
-    return `<div class="xp-bas">${tenue}${levier}<section class="carte xp-chiffres"><h2>Chiffres</h2>${chiffres(a)}</section>${blocAnalyse(c, a.id)}${cartePourquoi(c, a)}${blocEssais(c, a)}
+    return `<div class="xp-bas">${tenue}${levier}${blocScore(c, a.id)}<section class="carte xp-chiffres"><h2>Chiffres</h2>${chiffres(a)}</section>${blocAnalyse(c, a.id)}${cartePourquoi(c, a)}${blocEssais(c, a)}
       <section class="carte xp-notes"><div class="tete-bloc"><h2>Notes</h2><button type="button" class="lien-simple" data-noter>Ajouter</button></div>${notes.length ? `<ul>${notes.map((n) => `<li><p>${esc(n.t)}</p>${n.j ? `<small>${leJour(n.j)}</small>` : ''}</li>`).join('')}</ul>` : '<p class="doux">Aucune note sur cet actif.</p>'}</section></div>
       <p class="pied-e">${!c.vrai ? 'Prix d’exemple.' : a.ancien ? `Dernier cours connu, celui du ${leJour(a.jour)}.` : `Vrai prix, ${fraicheur(symboleDe(a.id)).replace(/'/g, '’')}.`} Rien ici n’est un conseil d’investissement.</p>`;
   },
@@ -185,15 +187,17 @@ export function monter(z, ctx, a, geste) {
     if (d.taille) changer(d.taille, dire); else if ('sansEssais' in d) { montre = null; dire(); refaire(); $(`[data-taille="${b}"]`, z).focus({ preventScroll: true }); }
     else if (d.sur) { const l = surDe(c), i = l.indexOf(d.sur); if (i < 0) l.push(d.sur); else l.splice(i, 1); pro(c).sur = l; ctx.garder(); dits(); refaire(); }
     else if (d.sous) { const l = sousDe(c), i = l.indexOf(d.sous); if (i < 0) l.push(d.sous); else l.splice(i, 1); pro(c).sous = l; ctx.garder(); dits(); refaire(); }
-    else if (d.fen) glisserVers(d.fen); else if ('grand' in d) plein.basculer(); else if ('touches' in d) ouvrirTouches(ctx); else if (d.suivre) basculerSuivi(ctx, x); else if ('alerter' in d) poserAlerte(ctx, a.id);
+    else if (d.fen) glisserVers(d.fen); else if ('grand' in d) plein.basculer(); else if ('touches' in d) ouvrirTouches(ctx); else if ('scVoir' in d) { if (large) plein.basculer(); allerAuScore(ctx); } else if (d.suivre) basculerSuivi(ctx, x); else if ('alerter' in d) poserAlerte(ctx, a.id);
     else if (d.oter) { const l = c.alertes, i = +d.oter, [y] = l.splice(i, 1); ctx.garder(); alertes(); $('.cloche', z).focus({ preventScroll: true }); ctx.dire('Alerte retirée.', ['Annuler', () => { l.splice(i, 0, y); ctx.garder(); if (z.isConnected) alertes(); }]); }
   }, S1);
+  // le score : dans un coin du graphique, et sous l'ordre. Il arrive avec le dossier, puis le suit
+  const noter = () => { const s = scoreIci(a.id), o = $('#xp-roue', z), t = $('#xp-score', z), h = s ? mini(s) : ''; if (o.dit === h) return; o.dit = h; o.hidden = !s; poser(o, h); poser(t, s ? scoreTicket(s) : ''); remplir(t); }; noter(); ctx.racine.addEventListener('dossier', noter);
   const achat = () => { prevu = null; if (z.isConnected) refaire(0); }; ctx.racine.addEventListener('alertes', alertes); ctx.racine.addEventListener('achat', achat); ctx.racine.addEventListener('essais', essais);
   // le prix bouge : la dernière bougie le suit, et la série se relit de temps en temps. Rien ne change sous le doigt
   const suivre = () => { if (!z.isConnected || tire) return; try { entete(); if (doigt < 0) refaire(0); } catch (e) { if (!(e instanceof SansCours)) throw e; } }, veille = c.vrai ? ctx.auCours((ids) => { if (!ids.has(a.id)) return; suivre(); if (Date.now() - relues > 95e3 && ouvert(a)) { relues = Date.now(); lireBougies([[a.id, brute(b)]]).then(suivre, () => {}); } }) : null;
   let clore = null; if (grand()) { clore = ticketPro($('[data-ticket]', z), ctx, a, { prevu: (v) => { prevu = v; if (z.isConnected) g.changer({ lignes: lignes() }, 0); } }); if (geste === 'ordre') setTimeout(() => $('[data-champ="mise"]', z)?.focus({ preventScroll: true }), 620); } else if (geste === 'ordre') setTimeout(() => ouvrirOrdre(ctx, a), calme.matches ? 0 : 520);
   if (geste === 'strategie') setTimeout(() => z.isConnected && poserEssais(ctx, a), calme.matches ? 0 : 560);
-  return () => { fil.abort(); plein.fermer(); veille?.(); g.fermer(); clore?.(); ctx.racine.removeEventListener('alertes', alertes); ctx.racine.removeEventListener('achat', achat); ctx.racine.removeEventListener('essais', essais); };
+  return () => { fil.abort(); plein.fermer(); veille?.(); g.fermer(); clore?.(); ctx.racine.removeEventListener('alertes', alertes); ctx.racine.removeEventListener('achat', achat); ctx.racine.removeEventListener('essais', essais); ctx.racine.removeEventListener('dossier', noter); };
 }
 
 export function monterFeuille(f, ctx, a) {

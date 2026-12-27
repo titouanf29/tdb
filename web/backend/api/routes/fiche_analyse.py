@@ -1,14 +1,18 @@
 """
 GET /api/market/fiche/{symbol} : le dossier d'analyse d'un actif, en faits.
 
-Trois étages, du plus sûr au plus fragile. Les calculs sur les bougies
-(services/dossier_actif.py), toujours là. La note du moteur, refaite avec les
-mêmes portes que la page d'analyse. Et ce que d'autres savent (comptes de
-l'entreprise, rendez-vous) : attendu deux secondes au plus, puis `attend` dit
-ce qui manque encore, et la page repasse le chercher.
+Deux étages, du plus sûr au plus fragile. Les calculs sur les bougies et le
+score (services/dossier_actif.py), toujours là. Et ce que d'autres savent
+(comptes de l'entreprise, rendez-vous) : attendu deux secondes au plus, puis
+`attend` dit ce qui manque encore, et la page repasse le chercher.
 
 Le dossier est le même pour tout le monde : calculé une fois, gardé tant que
 les bougies n'ont pas été relues. Rien de personnel n'y entre.
+
+LE SCORE est celui des douze signes (services/signes.py), le même que dans les
+listes. La note du moteur (_scoring.py) classe les idées du scanner : elle
+cherche des prix très écartés de leur moyenne, et ne se montre que là-bas. Deux
+notes sur cent pour un même actif, sur un même écran, n'en feraient lire aucune.
 """
 from __future__ import annotations
 
@@ -25,11 +29,7 @@ from slowapi import Limiter
 from ..limite import cle_client
 from ..services import dossier_actif
 from ._evenements import _a_une_publication, _prochaine_publication_sync, pendant_le_plan
-from ._figures import appliquer_figures
-from ._market_context import apply_context_gate, benchmark_for, compute_market_context
 from ._qualite import controle
-from ._scoring import (ENGINE_VERSION, poids_de_la_note, apply_htf_gate, bougies_notees, compute_score, derniere_bougie_en_cours,
-                       extension_validee, htf_from_primary, htf_trend, jours_par_bougie)
 from ._seances import cadran_du_jour, horaire_de, jour_de_seance, retard_annonce
 from .auth import get_current_user
 
@@ -71,49 +71,6 @@ def repere_de(fiche: dict) -> str | None:
 def nom_de(symbol: str | None) -> str | None:
     from .market import SYMBOL_NAMES
     return None if symbol is None else "Indice dollar" if symbol == _DOLLAR else SYMBOL_NAMES.get(symbol, symbol)
-
-
-# ── La note du moteur ────────────────────────────────────────────────────────
-
-def note_moteur(df, repere_df, repere: str | None, prix: float | None) -> dict | None:
-    """La note de la page d'analyse en journalier, porte après porte (analysis.analyze_asset, mêmes appels).
-
-    Le score brut, puis ce que chaque porte lui ajoute ou lui retire : l'écran
-    doit pouvoir dire d'où vient le chiffre."""
-    h = bougies_notees(df, "1d")
-    if len(h) < 60:
-        return None
-    S = compute_score(h["High"], h["Low"], h["Close"], h["Volume"], current_price=prix or float(h["Close"].dropna().iloc[-1]),
-                      partial_last=derniere_bougie_en_cours(h, "1d"), extension=extension_validee("1d"),
-                      jours_par_bougie=jours_par_bougie(h, "1d"))
-    brut = note = S["final_score"]
-    fond = regime = None
-    htf = htf_from_primary(h, "1d")
-    if htf:
-        fond = htf_trend(htf[1])
-        note, *_ = apply_htf_gate(note, fond, htf[0])
-    apres_fond = note
-    if repere is not None and repere_df is not None and not repere_df.empty:
-        contexte = compute_market_context(h["Close"], bougies_notees(repere_df, "1d")["Close"], repere)
-        regime = (contexte or {}).get("regime")
-        note, *_ = apply_context_gate(note, contexte)
-    apres_marche = note
-    note, *_ = appliquer_figures(note, h, "1d", S["current_price"])
-    n = dossier_actif._n
-    # L'écart à la moyenne de 200 jours pèse plus que tout le reste : le taire ferait
-    # mentir les cinq autres, dont la somme ne donnerait pas la note.
-    etiree = S.get("extension_score") is not None
-    return {
-        "version": ENGINE_VERSION, "unite": "jour", "note": int(round(note)), "brut": int(round(brut)),
-        "composantes": {"technique": S["technical_score"], "tendance": S["trend_score"], "volume": S["volume_score"],
-                        "elan": S["momentum_score"], "stabilite": S["volatility_score"],
-                        **({"etirement": S["extension_score"]} if etiree else {})},
-        "poids": poids_de_la_note(etiree),
-        "etirement": n(S["extension_atr"], 1), "accord": n(S["factor_agreement"], 0),
-        "portes": {"fond": n(apres_fond - brut, 1), "marche": n(apres_marche - apres_fond, 1), "figures": n(note - apres_marche, 1)},
-        "fond": {"BULLISH": "hausse", "BEARISH": "baisse", "NEUTRAL": "plat"}.get(str(fond)),
-        "marche": {"BULL": "hausse", "BEAR": "baisse", "NEUTRAL": "plat"}.get(str(regime)), "repere": nom_de(repere),
-    }
 
 
 # ── L'entreprise ─────────────────────────────────────────────────────────────
@@ -212,7 +169,7 @@ def en_cours(symbol: str, dernier: int, ici: datetime | None = None) -> bool:
     return ici < datetime(jour.year, jour.month, jour.day, tzinfo=fuseau) + timedelta(minutes=minutes)
 
 
-def _calculs(df, repere_df, repere, note_repere, note_df, fiche: dict, vif: dict | None) -> dict:
+def _calculs(df, repere_df, repere, fiche: dict, vif: dict | None) -> dict:
     from .market import bougies
     b = bougies(df, fiche["symbol"], "1d")
     if not b or len(b["c"]) < 30:
@@ -225,11 +182,6 @@ def _calculs(df, repere_df, repere, note_repere, note_df, fiche: dict, vif: dict
                                  point or en_cours(fiche["symbol"], b["t"][-1]))
     if out["force"]:
         out["force"]["repere"] = {"symbol": repere, "nom": nom_de(repere)}
-    try:
-        out["note"] = note_moteur(df, note_df, note_repere, None if fiche["symbol"].endswith("=F") else prix)
-    except Exception as e:
-        logger.warning("note du moteur impossible pour %s : %s", fiche["symbol"], e)
-        out["note"] = None
     q = controle(df, fiche["symbol"])
     out["qualite"] = {"source": df.attrs.get("source") or "yahoo", "retard": retard_annonce(fiche["symbol"]),
                       "niveau": q["niveau"] if q else None, "douteuses": q["incoherentes"] + q["nulles"] + q["pics"] if q else None,
@@ -253,7 +205,7 @@ async def composer(fiche: dict) -> dict:
     from ._prices import fetch_prices, series_ohlcv
     from .analysis import _fetch_ticker_info_sync
     s, boucle = fiche["symbol"], asyncio.get_running_loop()
-    repere, moteur = repere_de(fiche), benchmark_for(s)
+    repere = repere_de(fiche)
 
     async def savoir():
         info = {}
@@ -267,15 +219,14 @@ async def composer(fiche: dict) -> dict:
     infos = asyncio.ensure_future(savoir())
     dates = asyncio.ensure_future(agenda(asyncio.shield(infos)))
     vif = asyncio.ensure_future(fetch_prices([s]))
-    frames = await series_ohlcv(list(dict.fromkeys(x for x in (s, repere, moteur) if x)), "10y", "1d")
+    frames = await series_ohlcv(list(dict.fromkeys(x for x in (s, repere) if x)), "10y", "1d")
     df = frames.get(s)
     if df is None or df.empty:
         for t in (infos, dates, vif):
             t.cancel()
         return {}
     direct, _ = await _borne(vif, {})
-    faits = await boucle.run_in_executor(None, _calculs, df, frames.get(repere) if repere else None, repere, moteur,
-                                         frames.get(moteur) if moteur else None, fiche, direct.get(s))
+    faits = await boucle.run_in_executor(None, _calculs, df, frames.get(repere) if repere else None, repere, fiche, direct.get(s))
     if not faits:
         return {}
     (info, la), (rdv, su) = await asyncio.gather(_borne(infos, {}), _borne(dates, []))

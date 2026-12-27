@@ -121,9 +121,10 @@ export const MOTS = [
   ['Cas semblables', 'Les autres fois où le prix était dans la même situation, depuis des années. On regarde ce qu’il a fait un mois après : c’est du passé, pas une prévision.', 26],
   ['Médiane', 'La valeur du milieu : la moitié des cas font plus, l’autre moitié fait moins. Un cas extrême ne la déplace pas, contrairement à la moyenne.', 26],
   ['Quartile', 'On range tous les cas du plus bas au plus haut, puis on coupe en quatre. Un cas sur quatre est sous le quartile bas, un sur quatre est au-dessus du quartile haut.', 26],
-  ['Note du moteur', 'Une note de 0 à 100, calculée sur les prix et les volumes passés. Vers 100, ils penchent à la hausse ; vers 0, à la baisse : la suite, personne ne la connaît.', 1],
-  ['Portes', 'Les corrections de la fin du calcul, dans la note du moteur. Une action qui monte dans un marché qui baisse y perd des points, par exemple.', 1],
-  ['Stabilité', 'Une part de la note du moteur : haute quand le prix est plus calme que d’habitude, basse quand il s’agite. Elle y pèse très peu.', 19],
+  ['Score de Nord', 'La roue du site, de 0 à 100. Elle compte de quel côté penchent douze signes lus sur les prix passés. À 50, ils se partagent ; à 100, ils vont tous du même côté. Elle dit où en est le prix, pas où il va.', 1],
+  ['Note du scanner', 'Une autre note de 0 à 100, celle de la recherche d’idées. Elle cherche des prix très loin de leur moyenne : elle peut donc dire autre chose que le score de Nord.', 1],
+  ['Portes', 'Les corrections de la fin du calcul, dans la note du scanner. Une action qui monte dans un marché qui baisse y perd des points, par exemple.', 1],
+  ['Stabilité', 'Une part de la note du scanner : haute quand le prix est plus calme que d’habitude, basse quand il s’agite. Elle y pèse très peu.', 19],
   ['Saut de contrat', 'Un contrat à terme a une date de fin : on passe alors au suivant, et la courbe peut sauter. Ce saut-là n’est ni un gain, ni une perte.', 5],
   ['Indice dollar', 'Ce que vaut le dollar face à six grandes monnaies, en un chiffre. Quand il monte, ce qui se paie en dollars, comme l’or, coûte plus cher au reste du monde.', 5],
   // le ticket, vos lignes, et l'ordre avancé

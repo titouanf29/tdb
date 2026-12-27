@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from main import app
 from api.routes import _prices, market
-from api.services import tableau as T
+from api.services import signes as G, tableau as T
 from .test_strategie_croisee import FACADE, ICI, _node_convient
 
 client = TestClient(app)
@@ -38,7 +38,7 @@ def compte():
 @pytest.fixture(autouse=True)
 def propre(monkeypatch, tmp_path):
     monkeypatch.setenv("DONNEES_DIR", str(tmp_path))
-    for garde in (T._LIGNES, T._ECHECS, T._VUS, T._ECRITS, _prices._OHLCV_CACHE):
+    for garde in (T._LIGNES, T._ECHECS, T._VUS, T._ECRITS, T._REPERES, _prices._OHLCV_CACHE):
         garde.clear()
 
 
@@ -164,10 +164,30 @@ def test_le_tableau_d_un_marche(compte):
     d = client.get("/api/market/tableau?monde=usa", headers={**compte, **_ip()}).json()
     assert [x["symbol"] for x in d["lignes"]] == ["AAPL"] and d["partiel"]
     assert set(d["lignes"][0]) == {"symbol", "prix", "jour", "p5", "p21", "an", "rsi", "atr", "m50", "m200", "vol",
-                                   "haut", "bas", "seance"}
+                                   "haut", "bas", "seance", "signes"}
     assert len(client.get("/api/market/tableau", headers={**compte, **_ip()}).json()["lignes"]) == 2
     assert client.get("/api/market/tableau?monde=lune", headers={**compte, **_ip()}).status_code == 404
     assert client.get("/api/market/tableau?monde=usa", headers=_ip()).status_code in (401, 403)
+
+
+def test_les_signes_d_une_liste(compte, monkeypatch):
+    lus = []
+
+    def groupe(symbols, period, interval):
+        lus.append(sorted(symbols))
+        return {s: cadre(serie(280, i)) for i, s in enumerate(symbols) if s != "MSFT"}
+    monkeypatch.setattr(_prices, "_download_ohlcv_batch_sync", groupe)
+    poser("AAPL", 1.0, signes="+++0-+++0-+.")
+    demander = lambda q: client.get(f"/api/market/signes?s={q}", headers={**compte, **_ip()})  # noqa: E731
+    assert demander("AAPL").json()["signes"] == {"AAPL": "+++0-+++0-+."} and not lus
+    # ce que le tableau n'a pas encore se lit tout de suite, une seule fois ; un inconnu n'est jamais demandé
+    d = demander("aapl,AI.PA,MSFT,PAS-UN-ACTIF").json()["signes"]
+    assert set(d) == {"AAPL", "AI.PA"} and len(d["AI.PA"]) == 12 and lus[0] == ["AI.PA", "MSFT"]
+    n = len(lus)
+    demander("AI.PA,MSFT")
+    assert len(lus) == n
+    assert demander("").status_code == 422
+    assert client.get("/api/market/signes?s=AAPL", headers=_ip()).status_code in (401, 403)
 
 
 def test_une_ligne_trop_vieille_ne_sort_plus(compte):
@@ -185,7 +205,11 @@ def test_un_paquet_lu_range_et_garde(monkeypatch):
         return {s: cadre(serie(260, i)) for i, s in enumerate(symbols) if s != "MSFT"}
     monkeypatch.setattr(_prices, "_download_ohlcv_batch_sync", groupe)
     assert asyncio.run(T.lire(["AAPL", "MSFT", "BTC-USD"])) == 2
-    assert demandes == [(3, "13mo", "1d")]
+    # trois actifs, puis le S&P 500, à quoi les deux premiers et le bitcoin se comparent
+    assert demandes == [(3, "13mo", "1d"), (1, "13mo", "1d")]
+    assert len(T._LIGNES["AAPL"]["signes"]) == 12 and T._LIGNES["AAPL"]["signes"][G.CLES.index("force")] != "."
+    asyncio.run(T.lire(["AAPL"]))
+    assert demandes[2:] == [(1, "13mo", "1d")]   # le repère sert une demi-heure
     assert set(T._LIGNES) == {"AAPL", "BTC-USD"} and "MSFT" in T._ECHECS
     assert not _prices._OHLCV_CACHE  # les séries des visiteurs gardent leur place
     T._garder(); garde = dict(T._LIGNES); T._LIGNES.clear()
@@ -235,4 +259,5 @@ def test_rien_que_des_nombres_finis():
     b = serie(260)
     b["c"][-1] = b["c"][-2]
     x = T.ligne({**b, "v": [0] * 260}, "action", "usa", True)
+    assert len(x.pop("signes")) == 12
     assert x["vol"] is None and all(math.isfinite(v) for v in x.values() if v is not None)

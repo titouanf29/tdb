@@ -14,6 +14,8 @@ import { table, monterTable } from './table.js';
 import { boutonTouches, ouvrirTouches } from './touches.js';
 import { mesures, enCouleur, deplier } from './poste.js';
 import { basculerSuivi, etoile } from './marches.js';
+import { mini, tour, ligneScore, piedScore } from './score.js';
+import { scoreIci } from '../donnees/signes.js';
 
 /* ---------- ce qui est demandé : le marché, les filtres. Tout tient dans l'adresse ---------- */
 const FAMILLES = [['action', 'Actions'], ['indice', 'Indices'], ['fonds', 'Fonds'], ['crypto', 'Cryptos'], ['matiere', 'Matières premières'], ['devise', 'Devises']];
@@ -55,21 +57,24 @@ const feuilleSimple = (c) => { const siens = MONDES.filter((w) => (m === 'tout' 
 
 /* ---------- les bases : des listes ---------- */
 const droite = (x) => { const j = jourIci(x.a, x.l); return `<b>${prix(x)}</b><small class="signee ${teint(j)}">${varDe(j)}</small>`; };
-const rang = (c, x) => `<div class="ligne-avec" data-l="${esc(x.a.id)}"><button type="button" class="ligne-actif" data-vers="actif/${esc(x.a.id)}">${jeton(x.a)}<span class="qui"><b>${esc(x.a.n)}</b><small>${esc(lieu(x))}</small></span><span class="combien">${droite(x)}</span></button>${etoile(c, x.a)}</div>`;
+const rang = (c, x) => { const s = scoreIci(x.a.id); return `<div class="ligne-avec" data-l="${esc(x.a.id)}"><button type="button" class="ligne-actif" data-vers="actif/${esc(x.a.id)}">${tour(s, jeton(x.a))}<span class="qui"><b>${esc(x.a.n)}</b><small>${s ? ligneScore(s) + (enRetard(x.a, x.l) ? `, ${enRetard(x.a, x.l)}` : '') : esc(lieu(x))}</small></span><span class="combien">${droite(x)}</span></button>${etoile(c, x.a)}</div>`; };
 const triees = (l) => { const t = f.tri || 'monte', j = (x) => jourIci(x.a, x.l); return t === 'az' ? [...l].sort((x, y) => x.a.n.localeCompare(y.a.n, 'fr')) : l.filter((x) => (t === 'monte' ? j(x) > 0 : j(x) < 0)).sort((x, y) => (t === 'monte' ? j(y) - j(x) : j(x) - j(y))); };
 function listeHtml(c) {
   const l = lignesDe(c), F = FAMILLES.map(([id, t]) => [id, t, l.filter((x) => familleDe(x.a) === id).length]).filter((x) => x[2]), ici = triees(l.filter((x) => passe(x))), t = f.tri || 'monte';
   return `${F.length > 1 ? `<div class="t-choix" role="group" aria-label="Famille d’actifs"><button type="button" data-famille="" aria-pressed="${!f.famille}">Tout <small>${l.length}</small></button>${F.map(([id, n, k]) => `<button type="button" data-famille="${id}" aria-pressed="${f.famille === id}">${n} <small>${k}</small></button>`).join('')}</div>` : ''}
     <div class="t-haut"><div class="t-tris" role="group" aria-label="Ordre de la liste">${TRIS.map(([id, n]) => `<button type="button" data-tri="${id}" aria-pressed="${t === id}">${n}</button>`).join('')}</div><p class="t-quand">${quand(c, l)}</p></div>
-    ${ici.length ? `<div class="lignes t-lignes">${ici.slice(0, montre).map((x) => rang(c, x)).join('')}</div>${ici.length > montre ? `<button type="button" class="bouton encre t-suite" data-suite>Voir la suite, ${nb(ici.length - montre, 0)} actifs</button>` : ''}` : `<p class="doux t-rien">${c.vrai && !l.some((x) => x.l) ? 'Les prix du jour arrivent. En attendant, la liste de A à Z est là.' : t === 'monte' ? 'Rien ne monte ici en ce moment.' : t === 'baisse' ? 'Rien ne baisse ici en ce moment.' : 'Aucun actif dans cette famille.'}</p>`}`;
+    ${ici.length ? `<div class="lignes t-lignes">${ici.slice(0, montre).map((x) => rang(c, x)).join('')}</div>${ici.some((x) => scoreIci(x.a.id)) ? piedScore(true) : ''}${ici.length > montre ? `<button type="button" class="bouton encre t-suite" data-suite>Voir la suite, ${nb(ici.length - montre, 0)} actifs</button>` : ''}` : `<p class="doux t-rien">${c.vrai && !l.some((x) => x.l) ? 'Les prix du jour arrivent. En attendant, la liste de A à Z est là.' : t === 'monte' ? 'Rien ne monte ici en ce moment.' : t === 'baisse' ? 'Rien ne baisse ici en ce moment.' : 'Aucun actif dans cette famille.'}</p>`}`;
 }
 
 /* ---------- qui trade déjà : le tableau ---------- */
 const RIEN = '<span class="tb-rien" aria-label="pas de chiffre">·</span>', C = (id, nom, dit, dire) => ({ id, nom, dit, v: (x) => x.l?.[id] ?? null, html: (x) => { const v = x.l?.[id]; return v === null || v === undefined ? RIEN : dire(v); } });
+/** Le score, dans tous les tableaux : trié, il va de ce qui penche le plus vers la hausse à ce qui penche le plus vers la baisse. */
+export const SCORE = { id: 'score', nom: 'Score', dit: 'Score de Nord : de quel côté penchent douze signes', tel: true, v: (x) => scoreIci(x.a.id)?.n ?? null, html: (x) => mini(scoreIci(x.a.id)) };
 export const COLONNES = [
   { id: 'nom', nom: 'Actif', sens: 1, v: (x) => x.a.n, html: (x) => `${jeton(x.a)}<span><b>${esc(x.a.n)}</b><small>${esc(symboleDe(x.a.id))}${ou(x) ? `<span class="t-ou">, ${esc(ou(x))}</span>` : ''}${enRetard(x.a, x.l) ? `, ${enRetard(x.a, x.l)}` : ''}</small></span>` },
   { id: 'der', nom: 'Dernier', tel: true, html: prix },
   { id: 'jour', nom: 'Jour', dit: 'Variation de la séance', v: (x) => jourIci(x.a, x.l), html: (x) => enCouleur(jourIci(x.a, x.l), 2) },
+  SCORE,
   C('p5', '1 sem.', 'Depuis la clôture d’il y a sept jours', (v) => enCouleur(v)), C('p21', '1 mois', 'Depuis la clôture du même jour, un mois plus tôt', (v) => enCouleur(v)), C('an', '1 an', 'Depuis la clôture du même jour, un an plus tôt', (v) => enCouleur(v, 0)),
   C('rsi', 'RSI', 'RSI sur 14 jours', (v) => `<span class="${v >= 70 ? 'tb-fort' : v <= 30 ? 'tb-faible' : ''}">${nb(v, 0)}</span>`),
   C('atr', 'ATR', 'Amplitude moyenne d’une journée, en % du prix', (v) => `${nb(v, 1)}\u202f%`),
@@ -91,7 +96,7 @@ function filtresHtml(c) {
 }
 const poses = () => Object.keys(f).filter((k) => k !== 'tri').length;
 const compteHtml = (c) => { const l = lignesDe(c), n = l.filter((x) => passe(x)).length; return `<p class="t-n" role="status"><b>${n}</b>${n === l.length ? ` actif${n > 1 ? 's' : ''}` : ` sur ${l.length}`}</p><p class="t-quand">${quand(c, l)}</p><button type="button" class="lien-simple" data-effacer${poses() ? '' : ' hidden'}>Effacer les filtres</button>${boutonTouches}`; };
-const feuilleBrute = (c) => `<section class="carte t-tout"><button type="button" class="t-ouvrir" data-filtres aria-expanded="false" aria-controls="t-filtres">${icone('regles')}<span>Filtres</span><b data-poses${poses() ? '' : ' hidden'}>${poses()}</b></button><div class="t-filtres" id="t-filtres">${filtresHtml(c)}</div><div class="t-haut">${compteHtml(c)}</div><div class="t-zone"></div></section><p class="pied-e">${pied(c)}</p>`;
+const feuilleBrute = (c) => `<section class="carte t-tout"><button type="button" class="t-ouvrir" data-filtres aria-expanded="false" aria-controls="t-filtres">${icone('regles')}<span>Filtres</span><b data-poses${poses() ? '' : ' hidden'}>${poses()}</b></button><div class="t-filtres" id="t-filtres">${filtresHtml(c)}</div><div class="t-haut">${compteHtml(c)}</div><div class="t-zone"></div>${piedScore()}</section><p class="pied-e">${pied(c)}</p>`;
 
 /* ---------- l'écran ---------- */
 const etoileI = '<svg width="24" height="24" aria-hidden="true"><use href="#i-grille"/></svg>', pastille = (id) => { const w = id === 'tout' ? null : monde(id); return `<button type="button" data-marche="${id}" aria-pressed="${id === m}"${w ? ` style="--c:${w.couleur}"` : ''}><i>${w ? icone(id === 'asie' ? 'monde' : id) : etoileI}</i><span>${w ? w.court : 'Tous'}</span></button>`; };

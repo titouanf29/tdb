@@ -1,5 +1,7 @@
 // Les vrais cours : les prix du moment, les petites courbes des listes, les bougies, les taux de change.
 // La page ne demande que ce qu'elle montre. Rien n'est inventé : ce qui manque se dit.
+import { oublierDossiers } from './analyse.js';
+import { oublierScores } from './signes.js';
 import { actif, reel, enReel, prixDe, varDe, trace } from '../mondes.js';
 import { alimenter, recue, bouger, oublierCours, dehors, vite } from '../espace/moteur.js';
 import { TAUX } from '../espace/compte.js';
@@ -87,7 +89,7 @@ export const auCours = (f) => { ecouteurs.add(f); return () => ecouteurs.delete(
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden && !arrete) { tour(5000); suivant(); } });
 
 // entrer chez soi, ou en sortir : les prix d'exemple et les vrais ne se croisent jamais. connus : ceux que le portefeuille vient d'apporter
-export function entrerVrai(connus = []) { if (!enReel(true)) return; oublierCours(); age.clear(); poserTaux({}); suivreTaux(); poserConnus(connus); }
+export function entrerVrai(connus = []) { if (!enReel(true)) return; oublierCours(); oublierDossiers(); oublierScores(); age.clear(); poserTaux({}); suivreTaux(); poserConnus(connus); }
 export function poserConnus(l) { if (reel.oui) for (const { id, prix, jour } of l) { const a = actif(id); if (!a || !fini(prix) || (a.lu && Date.now() - a.lu < 2e4)) continue; const p = prix / (a.echelle || 1); if (a.deplus || a.monde === 'crypto') a.dec = decimales(a, p); if (a.prix !== p) { a.prix = p; bouger(id); } a.ancien = false; if (fini(jour)) a.v = jour; } }
-export function sortirVrai() { arrete = true; clearTimeout(minuterie); if (enReel(false)) { oublierCours(); age.clear(); poserTaux(EXEMPLE); tauxLus = 0; } }
+export function sortirVrai() { arrete = true; clearTimeout(minuterie); if (enReel(false)) { oublierCours(); oublierDossiers(); oublierScores(); age.clear(); poserTaux(EXEMPLE); tauxLus = 0; } }
 export { idDe, symboleDe };

@@ -32,6 +32,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import signes
 from .depuis import UN_AN_ET_PLUS, rang
 
 logger = logging.getLogger(__name__)
@@ -44,7 +45,8 @@ JOURNEE = 20 * 3600    # fermé : au plus une fois par jour
 REGARDE = 30 * 60      # combien de temps une visite compte
 ECHEC = 3600           # un actif muet n'est pas redemandé avant
 PERIME = 6 * 86400     # au-delà, une ligne n'est plus servie : ses chiffres sont ceux d'une autre semaine
-REGLE = 2              # à augmenter quand `ligne` compte autrement : les lignes gardées sur le disque sont alors relues
+VIE_REPERE = 1800      # les séries à quoi les actifs se comparent : une vingtaine pour tout le site
+REGLE = 3              # à augmenter quand `ligne` compte autrement : les lignes gardées sur le disque sont alors relues
 
 MONDES = ("crypto", "europe", "usa", "or", "devises", "asie")
 
@@ -53,6 +55,7 @@ _LIGNES: dict[str, dict] = {}
 _ECHECS: dict[str, float] = {}
 _VUS: dict[str, float] = {}
 _ECRITS: dict[str, tuple[int, bytes]] = {}
+_REPERES: dict[str, tuple[float, dict | None]] = {}
 _version = 0
 
 
@@ -79,12 +82,12 @@ def _amplitude(h: list[float], b: list[float], c: list[float], n: int = 14) -> f
     return s
 
 
-def ligne(b: dict, classe: str, monde: str, close: bool, echeance: tuple = (False, None)) -> dict | None:
+def ligne(b: dict, classe: str, monde: str, close: bool, echeance: tuple = (False, None), autre: dict | None = None) -> dict | None:
     """Les chiffres d'un actif. `b` : ses bougies d'un jour, sur treize mois, comme les rend `bougies` (market.py).
 
     `close` : sa séance est finie, donc sa dernière bougie aussi. `echeance` : un
-    contrat à terme vient-il d'en changer, et sa variation juste (_contrats.py). Ce qu'on ne
-    peut pas calculer vaut null, jamais zéro.
+    contrat à terme vient-il d'en changer, et sa variation juste (_contrats.py). `autre` : ce à
+    quoi il se compare, pour ses douze signes. Ce qu'on ne peut pas calculer vaut null, jamais zéro.
     """
     c, n = b["c"], len(b["c"]) - 1
     if n < 1:
@@ -122,6 +125,8 @@ def ligne(b: dict, classe: str, monde: str, close: bool, echeance: tuple = (Fals
             out[k] = round(out[k], 2) if math.isfinite(out[k]) else None
     if contrat:
         out["contrat"] = True
+    if g := signes.lire(b, monde, classe, autre, n + 1 if close else n):
+        out["signes"] = g["signes"]
     return out
 
 
@@ -177,7 +182,24 @@ def prochains(t: datetime | None = None) -> list[str]:
     return [a["symbol"] for a in l[:PAQUET]]
 
 
-def _calculer(cadres: dict, t: datetime, cotes: dict) -> dict[str, dict]:
+async def _reperes(symbols: list[str]) -> dict[str, dict]:
+    """Ce à quoi ces actifs se comparent (le CAC 40 pour Air Liquide), actif par actif."""
+    from ..routes import _prices
+    from ..routes.fiche_analyse import repere_de
+    from ..routes.market import bougies, fiche_catalogue
+    de = {s: r for s in symbols if (r := repere_de(fiche_catalogue(s)))}
+    vieux = [r for r in dict.fromkeys(de.values()) if time.time() - _REPERES.get(r, (0.0, None))[0] > VIE_REPERE]
+    if vieux:
+        lus = {}
+        with suppress(Exception):  # sans repère, un signe manque ; la ligne, elle, reste bonne
+            lus = await _prices._download_ohlcv_batch(vieux, UN_AN_ET_PLUS, "1d") or {}
+        for r in vieux:
+            b = bougies(lus[r], r, "1d") if r in lus else None
+            _REPERES[r] = (time.time(), {"t": b["t"], "c": b["c"]} if b else _REPERES.get(r, (0.0, None))[1])
+    return {s: x for s, r in de.items() if (x := _REPERES[r][1])}
+
+
+def _calculer(cadres: dict, t: datetime, cotes: dict, reperes: dict) -> dict[str, dict]:
     from ..routes._contrats import du_jour
     from ..routes._prices import _cloture_des_devises
     from ..routes._seances import seance_ouverte
@@ -189,7 +211,7 @@ def _calculer(cadres: dict, t: datetime, cotes: dict) -> dict[str, dict]:
             b = bougies(_cloture_des_devises(df, s, "1d"), s, "1d")
             jour = b and datetime.fromtimestamp(b["t"][-1] / 1000, timezone.utc).date()
             x = b and ligne(b, a["classe"], a["monde"], not seance_ouverte(s, t),
-                            du_jour(s, jour, cotes, df.attrs.get("raccord")) if a["classe"] == "matiere" else (False, None))
+                            du_jour(s, jour, cotes, df.attrs.get("raccord")) if a["classe"] == "matiere" else (False, None), reperes.get(s))
             if x:
                 out[s] = {**x, "echange": echanges(b, a["classe"], a.get("echelle", 1)),
                           "lu": t.timestamp(), "vif": _vif(s, t), **({"suivi": c} if (c := df.attrs.get("suivi")) else {})}
@@ -211,7 +233,8 @@ async def lire(symbols: list[str]) -> int:
     reste = [s for s in symbols if s not in cadres]
     if reste:
         cadres.update(await _prices._download_ohlcv_batch(reste, UN_AN_ET_PLUS, "1d") or {})
-    neuves = await asyncio.get_running_loop().run_in_executor(None, _calculer, cadres, t, _contrats.cotes())
+    reperes = await _reperes(list(cadres))
+    neuves = await asyncio.get_running_loop().run_in_executor(None, _calculer, cadres, t, _contrats.cotes(), reperes)
     for s in symbols:
         if s in neuves:
             _LIGNES[s] = neuves[s]
@@ -305,7 +328,7 @@ def _maj(l: list[dict]) -> str | None:
     return (datetime.fromtimestamp(min(x["lu"] for x in l), timezone.utc).isoformat(timespec="seconds") if l else None)
 
 
-CHAMPS = ("prix", "jour", "p5", "p21", "an", "rsi", "atr", "m50", "m200", "vol", "haut", "bas", "seance", "contrat")
+CHAMPS = ("prix", "jour", "p5", "p21", "an", "rsi", "atr", "m50", "m200", "vol", "haut", "bas", "seance", "contrat", "signes")
 
 
 def _publier(s: str, x: dict) -> dict:
@@ -331,6 +354,18 @@ async def preparer(symbols: list[str]) -> None:
     """Au démarrage : ces actifs passent avant les autres, s'ils n'ont pas été repris du disque."""
     if manque := [s for s in symbols if s not in _LIGNES]:
         await lire(manque)
+
+
+async def des_signes(symbols: list[str]) -> dict:
+    """Les douze signes de quelques actifs, pour une liste. Ceux que le tableau n'a pas encore sont lus tout de suite."""
+    from ..routes.market import catalogue_actifs
+    connus = {a["symbol"] for a in catalogue_actifs()}
+    l = [s for s in symbols if s in connus]
+    la, maintenant = quelques(l), time.time()
+    if manque := [s for s in l if s not in la and maintenant - _ECHECS.get(s, -1e12) > ECHEC]:
+        await lire(manque)
+        la = quelques(l)
+    return {"signes": {s: x.get("signes") for s, x in la.items()}, "maj": _maj(list(la.values()))}
 
 
 def tableau(monde: str) -> bytes:

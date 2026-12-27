@@ -20,6 +20,7 @@ import pandas as pd
 
 from ..routes._figures import pivots
 from ..routes._indicators import adx_wilder, atr_wilder, percentile_rank, rsi_wilder
+from . import signes
 from .depuis import RECULS, rang, rangs
 
 JOUR = 86_400_000
@@ -322,4 +323,5 @@ def calculer(b: dict, fiche: dict, autre: dict | None = None, en_cours: bool = F
         "volume": volume(d, r, finies) if fiche["classe"] not in ("indice", "devise") else None,
         "performances": performances(d), "force": force(d, autre, r), "contrat": contrat,
         "passe": {"raison": "echeances"} if contrat and contrat["genant"] else passe(d, ord_, r, finies),
+        "score": signes.lire(b, monde, fiche["classe"], autre, finies),
     }

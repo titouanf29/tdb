@@ -1,5 +1,6 @@
 // Le dossier d'analyse d'un actif, tel que le serveur le calcule (GET /api/market/fiche/…). Gardé cinq minutes, comme là-bas ; ses prix sont ramenés à l'unité que la page affiche.
-import { actif } from '../mondes.js';
+// Dans la visite, le même dossier se calcule ici, sur les prix d'exemple (exemple.js), et la page dit que ce sont des exemples.
+import { actif, reel } from '../mondes.js';
 import { appeler, Refus } from './reseau.js';
 import { symboleDe } from './symboles.js';
 
@@ -14,6 +15,7 @@ function al(id, d) {
 /** Le dossier, ou null si cet actif n'en a pas (trop peu de cours). Une panne se lève : la page la dit, et propose de recommencer. */
 export async function lireDossier(id, ms = VIE) {
   const g = dossiers.get(id); if (g && Date.now() - g.lu < ms) return g.d; if (enVol.has(id)) return enVol.get(id);
+  if (!reel.oui) { const { dossierExemple } = await import('./exemple.js'), d = dossierExemple(id); dossiers.set(id, { d, lu: Date.now() }); return d; }
   const p = appeler('/api/market/fiche/' + encodeURIComponent(symboleDe(id))).then((d) => { const x = al(id, d); if (actif(id)) dossiers.set(id, { d: x, lu: x.attend.length ? Date.now() - VIE : Date.now() }); return x; }, (e) => { if (e instanceof Refus && e.statut === 404) { dossiers.set(id, { d: null, lu: Date.now() }); return null; } throw e; }).finally(() => enVol.delete(id));
   enVol.set(id, p); return p;
 }

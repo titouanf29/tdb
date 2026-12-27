@@ -1,9 +1,21 @@
 // Le dossier d'un actif, refait dans le navigateur, pour la visite : ses prix sont des exemples, la méthode est la vraie (donnees/exemple.js s'en sert). Chez soi, il vient du serveur (backend/api/services/dossier_actif.py).
-// Un essai compare les deux sur les mêmes bougies (backend/tests/test_note_croisee.py) : on ne change rien ici sans le changer là-bas.
+// Un essai compare les deux sur les mêmes bougies (backend/tests/test_dossier_croise.py) : on ne change rien ici sans le changer là-bas.
 import { bougies, semaines, mois, origine, pivots, moyenne, rsi, amplitude } from './moteur.js';
-import { lisse, adx, rangDe, rondPair } from './note.js';
+import { lisse, lireBougies } from './signes.js';
 
 const JOUR = 864e5, PLAT_AN = 10, PLAT = 1.1, MINI_CAS = 30, SAUTS_MAX = 5, somme = (l) => l.reduce((s, x) => s + x, 0);
+// le lissage de Wilder, amorcé par la moyenne des n premières valeurs ; p commence quand il y a quelque chose
+function wilder(p, n, de = 0) { const r = Array(p.length).fill(null); if (p.length - de < n) return r; let e = somme(p.slice(de, de + n)) / n; r[de + n - 1] = e; for (let i = de + n; i < p.length; i++) r[i] = e += (p[i] - e) / n; return r; }
+/** ADX, DI+ et DI− sur n bougies ; zéro partout quand il n'y a pas de quoi. */
+function adx(S, n = 14) {
+  const plus = [0], moins = [0], tr = [0]; for (let i = 1; i < S.n; i++) { const u = S.h[i] - S.h[i - 1], d = S.l[i - 1] - S.l[i]; plus.push(u > d && u > 0 ? u : 0); moins.push(d > u && d > 0 ? d : 0); tr.push(Math.max(S.h[i], S.c[i], S.c[i - 1]) - Math.min(S.l[i], S.c[i], S.c[i - 1])); }
+  const a = wilder(tr, n, 1), p = wilder(plus, n, 1), m = wilder(moins, n, 1), P = p.map((x, i) => (a[i] ? 100 * x / a[i] : null)), M = m.map((x, i) => (a[i] ? 100 * x / a[i] : null)), dx = [], ou = []; for (let i = 0; i < S.n; i++) { if (P[i] === null || !(P[i] + M[i])) continue; dx.push(100 * Math.abs(P[i] - M[i]) / (P[i] + M[i])); ou.push(i); }
+  const x = wilder(dx, n), der = (l) => l[l.length - 1] ?? 0; return { adx: der(x), plus: der(P), moins: der(M) };
+}
+// l'arrondi de Python : une moitié exacte va vers le chiffre pair
+const rondPair = (v) => { const f = Math.floor(v), r = v - f; return r === .5 ? f + (f % 2) : Math.round(v); }, rond1 = (x) => (Number.isInteger(x * 4) && (x * 4) % 2 ? rondPair(x * 10) / 10 : +x.toFixed(1));
+/** Où tombe la dernière valeur dans sa propre histoire, de 0 à 100 ; null sous soixante valeurs. */
+const rangDe = (l) => { const p = l.filter((x) => x !== null && Number.isFinite(x)); if (p.length < 60) return null; const v = p[p.length - 1]; return rond1(p.filter((x) => x < v).length / p.length * 100); };
 const n = (v, d = 4) => (v === null || v === undefined || !Number.isFinite(v) ? null : d ? +v.toFixed(d) : rondPair(v)), leJour = (t) => new Date(t).toISOString().slice(0, 10);
 const part = (l, p) => { const t = [...l].sort((x, y) => x - y), k = (t.length - 1) * p, i = Math.floor(k); return i + 1 < t.length ? t[i] + (t[i + 1] - t[i]) * (k - i) : t[i]; }, milieu = (l) => part(l, .5);
 const rythme = (monde) => (monde === 'crypto' ? { semaine: 7, mois: 30, an: 365 } : { semaine: 5, mois: 22, an: 252 });
@@ -58,5 +70,5 @@ function passe(S, ord, r, finies) {
 /** Tout ce qui se lit dans les bougies de cet actif. autre : les bougies de ce à quoi on le compare. */
 export function calculer(id, { monde, classe }, autre = null, enCours = false) {
   const S = bougies(id), r = rythme(monde), finies = enCours && S.n > 1 ? S.n - 1 : S.n, ord = amplitude(S).map((x, i) => (x === null || !(S.c[i] > 0) ? null : x / S.c[i] * 100)), o = ord[S.n - 1], k = classe === 'matiere' ? sauts(S, ord, r) : null, contrat = k === null ? null : { sauts: k, genant: k >= SAUTS_MAX }; let trous = 0; for (let i = Math.max(1, S.n - r.an + 1); i < S.n; i++) if ((S.t[i] - S.t[i - 1]) / JOUR > (monde === 'crypto' ? 1.5 : 5.5)) trous++;
-  return { prix: n(S.c[S.n - 1], 6), jour: leJour(S.t[S.n - 1]), en_cours: enCours, bougies: S.n, depuis: leJour(S.t[0]), trous, horizons: horizons(S, r, o), temps: [lecture(S, 'jour'), lecture(semaines(id), 'semaine'), lecture(mois(id), 'mois')].filter(Boolean), agitation: agitation(S, ord, r), annee: annee(S), niveaux: niveaux(S, r, o, finies), volume: classe === 'indice' || classe === 'devise' ? null : volume(S, r, finies), performances: performances(S), force: force(S, autre, r), contrat, passe: contrat && contrat.genant ? { raison: 'echeances' } : passe(S, ord, r, finies) };
+  return { prix: n(S.c[S.n - 1], 6), jour: leJour(S.t[S.n - 1]), en_cours: enCours, bougies: S.n, depuis: leJour(S.t[0]), trous, horizons: horizons(S, r, o), temps: [lecture(S, 'jour'), lecture(semaines(id), 'semaine'), lecture(mois(id), 'mois')].filter(Boolean), agitation: agitation(S, ord, r), annee: annee(S), niveaux: niveaux(S, r, o, finies), volume: classe === 'indice' || classe === 'devise' ? null : volume(S, r, finies), performances: performances(S), force: force(S, autre, r), contrat, passe: contrat && contrat.genant ? { raison: 'echeances' } : passe(S, ord, r, finies), score: lireBougies(S, { monde, classe, autre, finies }) };
 }

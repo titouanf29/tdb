@@ -21,6 +21,7 @@ import { invitation, laissee, compteur } from './epoques.js';
 import { titreMissions, listeMissions, serieHtml } from './missions.js';
 import { ligneAdresse, brancherAdresse } from './avis.js';
 import { epure, brut } from './simple.js';
+import { tour, ligneScore } from './score.js';
 import { POSTES, bandePoste, poserChiffres } from './poste.js';
 import { agendaDe, unParNom, lireAgenda, oublierAgenda, heureDite, jourDit, dateDite, suiteDite } from './agenda.js';
 import { cheminDe, adresseDe } from '../adresses.js';
@@ -51,7 +52,7 @@ const bulleDe = ([t, b, v, fort, bref, fortBref]) => `<p>${bref ? `<span class="
 // Deux étiquettes sur les objets du socle : ce que valent les deux noms de ce monde, ou ce que dit l'horloge.
 const POSEES = { crypto: ['btc', 'eth'], europe: ['cac', 'Paris'], usa: ['spx', 'New York'], or: ['or', 'petrole'], devises: ['eurusd', 'usdjpy'] };
 const etiquettes = (c) => { if (epure(c)) return ''; const m = monde(c.ici); return POSEES[m.id].map((x) => { const a = actif(x); return a ? `<button type="button" class="etiquette" data-vers="actif/${a.id}"><b>${a.n}</b><span><span data-px="${a.id}">${prixDe(a)}</span> <i class="signee ${a.v === null ? '' : a.v < 0 ? 'moins' : 'plus'}" data-vr="${a.id}">${varDe(a.v)}</i></span></button>` : `<button type="button" class="etiquette" data-vers="marches"><b>${x}</b><span data-ouvert="${m.id}">${ouverture(m).dit}</span></button>`; }).join(''); };
-export const ligneActif = (a, dit, droite = `<b data-px="${a.id}">${prixDe(a)}</b><small class="signee ${teint(a.v)}" data-vr="${a.id}">${varDe(a.v)}</small>`) => `<button type="button" class="ligne-actif" data-vers="actif/${a.id}">${jeton(a)}<span class="qui"><b>${a.n}</b><small>${dit}</small></span>${mini(a, 74, 30)}<span class="combien">${droite}</span></button>`;
+export const ligneActif = (a, dit, droite = `<b data-px="${a.id}">${prixDe(a)}</b><small class="signee ${teint(a.v)}" data-vr="${a.id}">${varDe(a.v)}</small>`, s = null) => `<button type="button" class="ligne-actif" data-vers="actif/${a.id}">${tour(s, jeton(a))}<span class="qui"><b>${a.n}</b><small>${s ? ligneScore(s) : dit}</small></span>${mini(a, 74, 30)}<span class="combien">${droite}</span></button>`;
 
 /* ---------- les blocs ---------- */
 const chemin = (c) => { const { r, i: k } = etape(c); return `<ol class="chemin" style="--n:${r.length}">${r.map((l, i) => { const lue = estLue(c, l.n); return `<li style="--i:${i}" class="${lue ? 'faite' : i === k ? 'ici' : ''}"><button type="button" data-vers="lecon/${l.n}" aria-label="${esc(`Étape ${i + 1}, ${l.t}${lue ? ', terminée' : i === k ? ', vous en êtes là' : ''}`)}">${lue ? icone('coche') : i + 1}</button></li>`; }).join('')}</ol>`; };

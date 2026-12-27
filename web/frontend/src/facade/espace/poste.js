@@ -18,6 +18,8 @@ import { duJourMeme, nomDuJour } from './heures.js';
 import { pageDuSite } from '../adresses.js';
 import { filCourt } from './fil.js';
 import { vivreBloc } from './presse.js';
+import { mini, piedScore } from './score.js';
+import { scoreIci, lireScores } from '../donnees/signes.js';
 import { agendaDe, lireAgenda, oublierAgenda, heureDite, jourDit, dateDite, suiteDite } from './agenda.js';
 
 /* ---------- ce que dit un an de journées, actif par actif ---------- */
@@ -35,6 +37,8 @@ export const enCouleur = (v, d = 1) => chiffre(v, (x) => `<span class="${teint(x
 const colonne = (id, nom, dit, f) => ({ id, nom, dit, v: (x) => M(x, id), html: (x) => (manque(x.a.id, 'a') ? '<span class="tb-rien">…</span>' : f(M(x, id))) });
 export const NOM = { id: 'nom', nom: 'Actif', sens: 1, v: (x) => x.a.n, html: (x) => `${jeton(x.a)}<span><b>${esc(x.a.n)}</b><small>${esc(symboleDe(x.a.id))}</small></span>` };
 export const DERNIER = { id: 'der', nom: 'Dernier', tel: true, vif: (x) => x.a.prix, html: (x) => prixDe(x.a) }, JOUR = { id: 'jour', nom: 'Jour', dit: 'Variation de la séance', v: (x) => x.a.v, html: (x) => enCouleur(x.a.v, 2) };
+// le même que dans « Tous les actifs » (tous.js importe ce fichier-ci)
+const SCORE = { id: 'score', nom: 'Score', dit: 'Score de Nord : de quel côté penchent douze signes', tel: true, v: (x) => scoreIci(x.a.id)?.n ?? null, html: (x) => mini(scoreIci(x.a.id)) };
 export const MESURES = [
   colonne('p5', '1 sem.', 'Depuis la clôture d’il y a sept jours', enCouleur), colonne('p21', '1 mois', 'Depuis la clôture du même jour, un mois plus tôt', enCouleur),
   colonne('rsi', 'RSI', 'RSI sur 14 jours', (v) => chiffre(v, (x) => `<span class="${x >= 70 ? 'tb-fort' : x <= 30 ? 'tb-faible' : ''}">${nb(x, 0)}</span>`)),
@@ -62,13 +66,14 @@ const gestesDe = (r, ctx) => r.addEventListener('click', (e) => { const b = e.ta
 function vivre(r, ctx, opts, ids) {
   let o = null, T = null; const monter = () => { T?.fermer(); o = opts(ctx.c, ctx); T = o.lignes.length ? monterTable(r, o) : null; }; monter(); gestesDe(r, ctx);
   const chercher = () => { const l = ids(ctx.c).map((id) => [id, 'a']).filter(([id, b]) => manque(id, b)); if (l.length) lireBougies(l).then(() => r.isConnected && T?.refaire(), () => { if (r.isConnected) ctx.dire('Les cours d’un an ne sont pas arrivés.', ['Réessayer', () => { for (const [id, b] of l) redemander(id, b); chercher(); }]); }); };
+  const noter = () => { if (ctx.c.vrai && o.colonnes.includes(SCORE)) lireScores(o.lignes.map((x) => x.a.id)).then((neuf) => neuf && r.isConnected && T?.relire(new Set(o.lignes.map(o.cle)))); }; noter();
   chercher(); if (ctx.c.vrai) ctx.auCours((lus) => T?.relire(new Set(o.lignes.filter((x) => lus.has(x.a.id)).map(o.cle))));
-  return () => { monter(); chercher(); };
+  return () => { monter(); chercher(); noter(); };
 }
 
 /* ---------- la liste suivie ---------- */
 const suivis = (c) => { const l = c.suivis.map(actif).filter(Boolean); return l.length ? l : monde(c.ici).actifs.map(actif); }, large = () => matchMedia('(min-width:821px)').matches;
-const optsVeille = (c, ctx) => { const l = suivis(c); return { id: 'veille', nom: 'Votre liste suivie', colonnes: [NOM, DERNIER, JOUR, ...MESURES], lignes: l.map((a) => ({ a })), cle: (x) => x.a.id, max: 12, ouvert: large() ? l[0]?.id : null, plus: (d, x) => deplier(d, x.a, ctx) }; };
+const optsVeille = (c, ctx) => { const l = suivis(c); return { id: 'veille', nom: 'Votre liste suivie', colonnes: [NOM, DERNIER, JOUR, SCORE, ...MESURES], lignes: l.map((a) => ({ a })), cle: (x) => x.a.id, max: 12, ouvert: large() ? l[0]?.id : null, plus: (d, x) => deplier(d, x.a, ctx) }; };
 /* ---------- les positions ---------- */
 const auStop = (p) => (p.stop ? vendue(p, p.stop) : null), sansPrix = (x) => x.a.prix === null, loin = (x, v) => (x.a.prix ? `<small>${pct((v / x.a.prix - 1) * 100, 1)}</small>` : '');
 const COLS_POSITIONS = [
@@ -111,7 +116,7 @@ export const statistiques = (r) => { const T = (r.fin / 10000 - 1) * 100, G = (r
 
 /** Les blocs de l'accueil, version poste : ils remplacent ceux du même nom. */
 export const POSTES = {
-  veille: { nom: 'Liste suivie', large: true, html: (c) => `<div class="tete-bloc"><h3>${c.suivis.length ? 'Liste suivie' : `Liste, côté ${monde(c.ici).cote}`}</h3><span class="b-cote">${boutonTouches}<button type="button" class="lien-simple" data-vers="tous">Tous les actifs</button></span></div>${table(optsVeille(c))}`, monter(r, ctx) { r.addEventListener('click', (e) => { if (e.target.closest('[data-touches]')) ouvrirTouches(ctx); }); return vivre(r, ctx, optsVeille, (c) => suivis(c).map((a) => a.id)); } },
+  veille: { nom: 'Liste suivie', large: true, html: (c) => `<div class="tete-bloc"><h3>${c.suivis.length ? 'Liste suivie' : `Liste, côté ${monde(c.ici).cote}`}</h3><span class="b-cote">${boutonTouches}<button type="button" class="lien-simple" data-vers="tous">Tous les actifs</button></span></div>${table(optsVeille(c))}${piedScore()}`, monter(r, ctx) { r.addEventListener('click', (e) => { if (e.target.closest('[data-touches]')) ouvrirTouches(ctx); }); return vivre(r, ctx, optsVeille, (c) => suivis(c).map((a) => a.id)); } },
   actifs: { nom: 'Positions', large: true, html: (c) => `<div class="tete-bloc"><h3>Positions</h3>${c.positions.length ? `<small>${c.positions.length} ouverte${c.positions.length > 1 ? 's' : ''}</small>` : ''}</div>${c.positions.length ? table(optsPositions(c)) : `<p class="doux">Aucune position. ${euros(c.especes)} fictifs disponibles.</p><button type="button" class="bouton encre petit" data-acheter>Passer un ordre</button>`}`, monter: (r, ctx) => vivre(r, ctx, optsPositions, (c) => c.positions.map((p) => p.id)) },
   alertes: { nom: 'Alertes', html: (c) => `<div class="tete-bloc"><h3>Alertes</h3><button type="button" class="lien-simple" data-alerte="neuve">Nouvelle</button></div>${table(optsAlertes(c))}`,
     monter(r, ctx) { const refaire = vivre(r, ctx, optsAlertes, () => []); r.addEventListener('click', (e) => { const b = e.target.closest('[data-oter]'); if (!b) return; ctx.c.alertes.splice(+b.dataset.oter, 1); ctx.garder(); poser(r, POSTES.alertes.html(ctx.c)); refaire(); $('button', r).focus({ preventScroll: true }); }); return refaire; } },

@@ -19,7 +19,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.routes import fiche_analyse as F
-from api.routes._scoring import bougies_notees
 from api.routes.auth import get_current_user
 from api.services import dossier_actif as D
 
@@ -178,29 +177,6 @@ def test_un_prix_nul_ne_casse_rien():
 def test_en_cours(symbole, jour, ici, vrai):
     t = int(datetime.fromisoformat(jour).replace(tzinfo=timezone.utc).timestamp() * 1000)
     assert F.en_cours(symbole, t, datetime.fromisoformat(ici).replace(tzinfo=timezone.utc)) is vrai
-
-
-def cadre(b):
-    return pd.DataFrame({"Open": b["o"], "High": b["h"], "Low": b["l"], "Close": b["c"], "Volume": b["v"]},
-                        index=pd.to_datetime(b["t"], unit="ms", utc=True))
-
-
-def test_la_note_ne_depend_pas_du_jour_ou_yahoo_commence():
-    """Nvidia valait 52 sur sa fiche et 53 dans son analyse : trois séances de plus en tête de la série."""
-    df = cadre(bougies(900, 6))
-    vues = [bougies_notees(df[df.index >= df.index[-1] - pd.Timedelta(days=n)], "1d") for n in (731, 727, 1200)]
-    assert all(v.index.equals(vues[0].index) for v in vues) and (vues[0].index[-1] - vues[0].index[0]).days <= 725
-    assert F.note_moteur(df, None, None, None) == F.note_moteur(vues[1], None, None, None)
-    assert bougies_notees(df, "1w") is df
-
-
-@pytest.mark.parametrize("n", [100, 900])
-def test_les_parts_de_la_note_font_la_note(n):
-    x = F.note_moteur(cadre(bougies(n, 6)), None, None, None)
-    assert sum(x["poids"].values()) == pytest.approx(100, abs=.3)
-    assert set(x["poids"]) == set(x["composantes"]) and ("etirement" in x["poids"]) == (n > 200)
-    assert sum(x["poids"][k] * x["composantes"][k] for k in x["poids"]) / 100 == pytest.approx(x["brut"], abs=1.6)
-    assert x["note"] == pytest.approx(x["brut"] + sum(x["portes"].values()), abs=1.1)
 
 
 def test_l_entreprise_sans_comptes_ni_avis():
