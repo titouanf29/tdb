@@ -1062,6 +1062,7 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .attend-bloc .doux{margin-top:12px}
 .att-rate{max-width:560px;margin:10px auto;padding:30px;border-radius:30px;background:var(--craie);text-align:center}
 .att-rate .bouton{margin-top:18px}
+.att-rate .lien-simple{display:block;margin:8px auto 0}
 @media (prefers-reduced-motion:reduce){.att-bas i,.att-lignes i{animation:none;background:#EDE7DA}}
 .b-quand{color:var(--gris);font-weight:600}
 .t-sans .doux{margin:16px 0 6px}

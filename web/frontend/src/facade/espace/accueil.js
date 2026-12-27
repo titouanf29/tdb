@@ -29,6 +29,7 @@ import { SansCours, manque, recue } from './moteur.js';
 import { lireBougies, redemander } from '../donnees/cours.js';
 import { lireCourbe } from '../donnees/valeur.js';
 import { bougeDe, jourIci, lireBouge, seanceDe } from '../donnees/tableau.js';
+import { enPhrase } from '../imprevu.js';
 
 const jour = () => { try { return ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'].indexOf(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'short' }).format(new Date()).slice(0, 3)); } catch { return new Date().getDay(); } };
 export { ouverture };
@@ -117,7 +118,7 @@ function remplir(b, ctx) {
 }
 function patienter(b, ctx) {
   const id = b.dataset.bloc, d = $('.bloc-dedans', b), rater = (dit) => { if (!b.isConnected) return; poser(d, enAttente(ctx.c, id, dit)); $('[data-redemander]', d).addEventListener('click', () => { for (const [x, k] of B(ctx.c, id).besoins(ctx.c)) if (recue(x, k) === null) redemander(x, k); poser(d, enAttente(ctx.c, id)); aller(); }); };
-  const aller = () => { const monde1 = ctx.c.ici, l = B(ctx.c, id).besoins(ctx.c); lireBougies(l).then(() => { if (!b.isConnected || ctx.c.ici !== monde1) return; if (l.some(([x, k]) => recue(x, k) === null)) rater('Les cours ne sont pas arrivés.'); else remplir(b, ctx); }, (e) => rater(e.message)); };
+  const aller = () => { const monde1 = ctx.c.ici, l = B(ctx.c, id).besoins(ctx.c); lireBougies(l).then(() => { if (!b.isConnected || ctx.c.ici !== monde1) return; if (l.some(([x, k]) => recue(x, k) === null)) rater('Les cours ne sont pas arrivés.'); else remplir(b, ctx); }, (e) => rater(enPhrase(e))); };
   if (!window.IntersectionObserver) { aller(); return; } b._vu = new IntersectionObserver((l) => { if (l.some((e) => e.isIntersecting)) { b._vu?.disconnect(); b._vu = null; aller(); } }, { rootMargin: '360px' }); b._vu.observe(b);
 }
 const estLarge = (c, id) => { const l = B(c, id).large; return c.larges[id] ?? !!(typeof l === 'function' ? l(c) : l); };

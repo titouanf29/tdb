@@ -579,7 +579,8 @@ async def _moi(user: dict) -> dict:
 
 async def _suivis(uid: int) -> list[str]:
     return [r["symbol"] for r in await execute_query(
-        "SELECT symbol FROM web_favorites WHERE user_id = ? ORDER BY added_at DESC, id DESC", (uid,)) or []]
+        "SELECT symbol FROM web_favorites WHERE user_id = ? ORDER BY added_at DESC, id DESC", (uid,)) or []
+        if (r["symbol"] or "").strip()]
 
 
 async def _alertes(uid: int) -> list[dict]:

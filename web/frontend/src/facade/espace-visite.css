@@ -7,7 +7,8 @@ html:has(.visite[open]){overflow:auto;scrollbar-gutter:auto;background:none}
 .visite.part .v-lumiere{box-shadow:0 0 0 300vmax rgba(3,27,32,0)}
 .v-onde{position:absolute;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;border:4px solid var(--ivoire);pointer-events:none}
 .v-carte{position:absolute;left:0;top:0;padding:19px 20px 12px;border-radius:26px;background:var(--craie);box-shadow:0 30px 60px -22px rgba(3,20,24,.65),0 2px 8px rgba(3,20,24,.16);visibility:hidden;cursor:default}
-.v-carte.la{visibility:visible}
+/* dit à chaque pièce, et pas seulement à la carte : Chrome oubliait parfois de le transmettre à une ligne en train de s'animer, et la flèche restait invisible */
+.v-carte.la,.v-carte.la *{visibility:visible}
 .v-mot{margin:0}
 .v-mot b{display:block;font:800 25px/1.14 var(--titre);letter-spacing:-.025em;text-wrap:balance}
 .v-mot span{display:block;margin-top:6px;font-size:18px;line-height:1.38;color:var(--gris);text-wrap:pretty}

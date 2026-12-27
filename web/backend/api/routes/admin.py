@@ -276,6 +276,13 @@ async def get_erreurs(admin: dict = Depends(get_admin_user)):
     return [{k: v for k, v in e.items() if k != "t"} for e in surveillance.dernieres()]
 
 
+@router.get("/pannes")
+async def get_pannes(admin: dict = Depends(get_admin_user)):
+    """Les pages qui ont cassé dans le navigateur d'un visiteur : où, quoi, combien de fois. Jamais chez qui."""
+    from ..services import surveillance
+    return surveillance.pages()
+
+
 @router.get("/retention")
 async def get_retention(admin: dict = Depends(get_admin_user)):
     """Qui revient : activation, retours à J1, J7, J30, semaines actives
@@ -329,7 +336,7 @@ async def get_aujourdhui(admin: dict = Depends(get_admin_user)):
 
     reglages = {r["key"]: r["value"] for r in (await execute_query(
         "SELECT key, value FROM admin_settings WHERE key IN ('maintenance_mode', 'registration_enabled')") or [])}
-    erreurs = surveillance.dernieres()
+    erreurs, pannes = surveillance.dernieres(), surveillance.pages()
     hier = (maintenant - timedelta(days=1)).isoformat()
     return {
         **await usages.frequentation(),
@@ -346,6 +353,8 @@ async def get_aujourdhui(admin: dict = Depends(get_admin_user)):
             "inscriptions_ouvertes": reglages.get("registration_enabled") != "false",
             "erreurs_24h": sum(1 for e in erreurs if e["a"] >= hier[:19]),
             "derniere_erreur": erreurs[0]["a"] if erreurs else None,
+            "pannes_24h": sum(1 for p in pannes if p["a"] >= hier[:19]),
+            "derniere_panne": pannes[0]["a"] if pannes else None,
         },
     }
 

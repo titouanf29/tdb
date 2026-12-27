@@ -19,6 +19,7 @@ import { entrerVrai, sortirVrai, lireBougies, lirePrix, lireActif, redemander, r
 import { idDe, catalogue, ranger } from '../donnees/symboles.js';
 import { jeton, prixDe, varDe, actif } from '../mondes.js';
 import { touches, ligneTenue } from './touches.js';
+import { enPhrase, remonter } from '../imprevu.js';
 
 // Les écrans de l'arrivée sont là d'emblée. Les autres viennent quand on les ouvre, ou un peu avant : quand rien ne presse, ou dès qu'un doigt approche de leur porte.
 const ECRANS = { connexion, inscription, connaissance, accueil, marches }, tard = (venir, donner) => { const t = () => (t.va ||= venir().then((m) => { if (donner) Object.assign(ECRANS, donner(m)); return (t.la = m); }, (e) => { t.va = null; t.rates = (t.rates || 0) + 1; throw e; })); return t; };
@@ -90,7 +91,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     // un état passager de l'écran (ranger ses blocs) : la touche Retour en sort, sans quitter la page
     passer(fin) { passager = fin; if (fin) doubler(); },
     // chez soi : des bougies qui manquent se demandent avant le geste ; quand tout est là, le geste part tout de suite
-    avec(liste, f) { const l = liste.filter(([id, b]) => manque(id, b)); if (!l.length) return f(); ctx.humeur('cherche', 1, 2.4); const ou = ici; return lireBougies(l).then(() => (ouvert && ou === ici ? f() : undefined), (e) => { ctx.dire(e.message); }); },
+    avec(liste, f) { const l = liste.filter(([id, b]) => manque(id, b)); if (!l.length) return f(); ctx.humeur('cherche', 1, 2.4); const ou = ici; return lireBougies(l).then(() => (ouvert && ou === ici ? f() : undefined), (e) => { ctx.dire(enPhrase(e)); }); },
     auCours, signaler, surveiller: () => surveiller(), revoir: (ms) => revoir(ms),
     teindre, aller, sortir: quitter, tiroir, annoncer: (t) => { annonce.textContent = typo(t); }, chercher: () => rechercher(), get revient() { return revient; },
     // l'inscription avance d'une question : une entrée de plus dans l'historique
@@ -125,20 +126,23 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     try {
       const haut = ecran.bande(c, ...args), bas = ecran.feuille ? ecran.feuille(c, ...args) : '', id = args[0], barre = ecran.barre ? ecran.barre(c, id) : null;
       poser(z, haut); poser(f, bas); basse.inert = !ecran.barre; if (ecran.barre) { poser(basse, barre); basse.onclick = (e) => ecran.presser(ctx, e, id); } garnir(z); garnir(f); for (const p of $$('.pastilles', z)) centrer(p, $('[aria-pressed="true"]', p)); place = $('.place-nord', z) || $('.place-nord', f);
-      for (const [r, m] of [[z, ecran.monter], [f, ecran.monterFeuille]]) { const x = m && m.call(ecran, r, ctx, ...args); if (typeof x === 'function') l.push(x); }
-    } catch (e) { if (!(e instanceof SansCours)) throw e; fermer(); fermer = null; suivreCours(...patience(z, f, e)); return; }
+      for (const [r, m] of [[z, ecran.monter], [f, ecran.monterFeuille]]) { let x = null; try { x = m && m.call(ecran, r, ctx, ...args); } catch (e) { if (e instanceof SansCours) throw e; remonter(e); } if (typeof x === 'function') l.push(x); } // une partie qui ne s'anime pas ne vide pas l'écran
+    } catch (e) { fermer(); fermer = null; if (e instanceof SansCours) suivreCours(...patience(z, f, e)); else casser(z, f, e); return; }
     surveiller();
   }
+  const titreDe = () => { try { return typeof ecran.titre === 'function' ? ecran.titre(c, ...args) : ecran.titre; } catch { return 'CaptenTDB'; } };
+  // L'écran n'a pas pu se dessiner : on le dit, on propose de recommencer, et l'erreur remonte à l'équipe.
+  function casser(z0, f0, e) { remonter(e); const [z, f] = z0.childElementCount || f0.childElementCount ? neufs(z0, f0) : [z0, f0]; poser(z, ossature(null, titreDe())); basse.inert = true; basse.replaceChildren(); garnir(z); place = $('.place-nord', z); const equipe = c?.vrai && racine.dataset.ecran !== 'equipe'; rater(z, f, 'Cette page ne répond plus.', null, `Votre compte n’a pas changé.${equipe ? ' Si cela recommence, dites-le-nous.' : ''}`, equipe ? '<button type="button" class="lien-simple" data-vers="equipe/nouveau">Écrire à l’équipe</button>' : ''); }
   // Les cours qu'il faut ne sont pas encore là : l'écran prend sa forme, vide, et se remplit dès qu'ils arrivent.
   const neufs = (z, f) => [z, f].map((v) => { const n = v.cloneNode(false); v.replaceWith(n); return n; });
   function patience(z0, f0, e) {
-    const [z, f] = z0.childElementCount ? neufs(z0, f0) : [z0, f0], a = /^(actif|seance)$/.test(racine.dataset.ecran) ? actif(args[0]) : null; poser(z, ossature(a, typeof ecran.titre === 'function' ? ecran.titre(c, ...args) : ecran.titre)); poser(f, ossatureBas); basse.inert = true; basse.replaceChildren(); garnir(z); place = $('.place-nord', z); if (!e.absent) { ctx.humeur('cherche', 1, 6); return [z, f, e]; } rater(z, f, `Les cours de ${actif(e.id)?.n || 'cet actif'} ne sont pas arrivés.`, [e.id, e.b]); return [z, f, null];
+    const [z, f] = z0.childElementCount ? neufs(z0, f0) : [z0, f0], a = /^(actif|seance)$/.test(racine.dataset.ecran) ? actif(args[0]) : null; poser(z, ossature(a, titreDe())); poser(f, ossatureBas); basse.inert = true; basse.replaceChildren(); garnir(z); place = $('.place-nord', z); if (!e.absent) { ctx.humeur('cherche', 1, 6); return [z, f, e]; } rater(z, f, `Les cours de ${actif(e.id)?.n || 'cet actif'} ne sont pas arrivés.`, [e.id, e.b]); return [z, f, null];
   }
-  function rater(z, f, dit, quoi) { const m = $('.mot-nord', z); if (!m) return; m.textContent = typo(dit); ctx.humeur('peine', 1, 2); poser(f, '<div class="att-rate"><p>Cela arrive quand la source est surchargée. Votre compte, lui, n’a pas bougé.</p><button type="button" class="bouton encre" data-encore>Réessayer</button></div>'); $('[data-encore]', f).addEventListener('click', () => { redemander(...quoi); rendre(...neufs(z, f)); }); }
+  function rater(z, f, dit, quoi, pourquoi = 'Cela arrive quand la source est surchargée. Votre compte, lui, n’a pas bougé.', plus = '') { const m = $('.mot-nord', z); if (!m) return; m.textContent = typo(dit); ctx.humeur('peine', 1, 2); poser(f, `<div class="att-rate"><p>${pourquoi}</p><button type="button" class="bouton encre" data-encore>Réessayer</button>${plus}</div>`); $('[data-encore]', f).addEventListener('click', () => { if (quoi) redemander(...quoi); rendre(...neufs(z, f)); }); }
   // le geste demandé avec l'écran (« actif/or/ordre ») attend les cours lui aussi : il se fait quand la page est là
   async function suivreCours(z, f, e) {
     if (!e) { surveiller(); return; } surveiller(); const ou = ici, demande = args, un = /^(actif|seance)$/.test(racine.dataset.ecran) ? args[0] : null, [lu] = await Promise.allSettled([Promise.all([lireBougies([[e.id, e.b]]), un ? lirePrix([un], 8000) : null]).then(() => (un ? lireActif(un) : null)), lireBougies(ecran.besoins?.(c, ...args) || [])]);
-    if (lu.status === 'rejected') { if (z.isConnected && ouvert && ou === ici) rater(z, f, lu.reason.message, [e.id, e.b]); return; }
+    if (lu.status === 'rejected') { if (z.isConnected && ouvert && ou === ici) rater(z, f, enPhrase(lu.reason), [e.id, e.b]); return; }
     if (!z.isConnected || !ouvert || ou !== ici || z.classList.contains('part')) return; const avait = z.contains(document.activeElement), y = scrollY, fixe = args; args = demande; rendre(z, f); args = fixe; if (!z.isConnected) return; if (avait) $('h1', z)?.focus({ preventScroll: true }); scrollTo({ top: y, behavior: 'instant' }); if (!calme.matches) for (const v of [z, f]) v.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' });
   }
   // chez soi, les prix affichés se mettent à jour tout seuls : vite sur un actif, tranquillement ailleurs
@@ -151,7 +155,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     const moi = ++demande, encore = () => moi === demande && ouvert, dire = (html) => { zone.innerHTML = `<p class="attente">${html}</p>`; typoDans(zone); garnir(zone); }; attendu = true; onglet(nom); let long = 0, dit = false;
     if (ecran) long = setTimeout(() => { if (encore()) { dit = true; ctx.dire('J’arrive, une seconde.'); } }, 700); else dire('<span class="mini" data-mini aria-hidden="true"></span>J’ouvre la page…');
     preparer(nom === premierMot(chemin) ? chemin : nom).then(() => { if (!encore()) return; if (dit) ctx.taire(); if (!ecran) zone.replaceChildren(); aller(chemin, o); }, (e) => {
-      if (!encore()) return; attendu = false; const refaire = () => aller(chemin, o); if (ecran) { onglet(ici.split('/')[0]); ctx.dire(e.message, ['Réessayer', refaire]); return; } dire(`<span class="mini" data-mini aria-hidden="true"></span><span>${esc(e.message)}</span><button type="button" class="bouton">Réessayer</button>`); $('button', zone).addEventListener('click', refaire);
+      if (!encore()) return; attendu = false; const refaire = () => aller(chemin, o); if (ecran) { onglet(ici.split('/')[0]); ctx.dire(enPhrase(e), ['Réessayer', refaire]); return; } dire(`<span class="mini" data-mini aria-hidden="true"></span><span>${esc(enPhrase(e))}</span><button type="button" class="bouton">Réessayer</button>`); $('button', zone).addEventListener('click', refaire);
     }).finally(() => clearTimeout(long));
   }
   const rechercher = () => { if (RECHERCHE.la) { RECHERCHE.la.chercher(ctx); return; } const ou = ici; RECHERCHE().then((m) => { if (ouvert && ou === ici && !$('dialog[open]', racine)) m.chercher(ctx); }, () => ctx.dire(COUPE, ['Réessayer', rechercher])); };
@@ -175,7 +179,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     let z = document.createElement('div'), f = document.createElement('div'); z.className = 'ecran-bande ' + (ecran.classe || 'e-' + nom); f.className = 'ecran-feuille fe-' + nom;
     if (vz) { for (const v of [vz, vf]) { v.inert = true; v.classList.add('part'); for (const i of $$('[id]', v)) if (!i.closest('svg')) i.removeAttribute('id'); } } zone.append(z); feuille.append(f); rendre(z, f); [z, f] = [zone.lastElementChild, feuille.lastElementChild]; args = fixe;
     onglet(nom); if (!o.retour) noterRoute(o.remplace); else if (nom === 'inscription') { const s = history.state || {}; tour = s.tour || Date.now(); ecrire({ ...s, question: inscription.question(), tour }); } else if (o.direct || cle !== String(chemin)) { const { partie } = history.state || {}; ecrire({ ...(double ? { double } : {}), ...(partie ? { partie } : {}) }); }
-    scrollTo({ top: o.y || 0, behavior: 'instant' }); if (c) ctx.accorder(ecran.mode ? ecran.mode(c, ...args) : c.ici, premier ? null : $('.jeton,h1', z)); const h1 = bande.offsetHeight, titre = $('h1', z) || $('h1', f); if (!premier || o.focus) titre?.focus({ preventScroll: true }); const nomme = typo(typeof ecran.titre === 'function' ? ecran.titre(c, ...args) : ecran.titre); if (!premier) annonce.textContent = nomme; document.title = `${nomme}, CaptenTDB`;
+    scrollTo({ top: o.y || 0, behavior: 'instant' }); if (c) ctx.accorder(ecran.mode ? ecran.mode(c, ...args) : c.ici, premier ? null : $('.jeton,h1', z)); const h1 = bande.offsetHeight, titre = $('h1', z) || $('h1', f); if (!premier || o.focus) titre?.focus({ preventScroll: true }); const nomme = typo(titreDe()); if (!premier) annonce.textContent = nomme; document.title = `${nomme}, CaptenTDB`;
     if (o.apres) o.apres(z, f); if (c && c.vrai) annoncerVentes();
     const jeter = () => { vz?.remove(); vf?.remove(); enRoute = null; }; if (premier || calme.matches) { jeter(); return; }
     if (o.y > 40) { jeter(); for (const x of [z, f]) x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }); return; } // on revient là où l'on était : rien ne glisse

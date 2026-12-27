@@ -1,7 +1,7 @@
 // Le document de la façade : la page de présentation, et l'espace. Du HTML complet, sans React : c'est ce que lisent
 // Google, un aperçu de lien et un téléphone lent. Les modules (public/facade) l'animent ensuite.
 import { headers } from "next/headers";
-import { CORPS, FICHIERS, STYLE } from "./_page.js";
+import { CORPS, FICHIERS, STYLE, TETE } from "./_page.js";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://captentdb.fr";
 export const TITRE = "CaptenTDB, apprendre le trading sans risquer un euro";
@@ -30,7 +30,7 @@ export async function facade({ titre = TITRE, description = DESCRIPTION, adresse
     + (indexer ? `<link rel="canonical" href="${esc(url)}">` : '<meta name="robots" content="noindex">')
     + `<meta name="theme-color" content="#06282C"><meta name="application-name" content="CaptenTDB"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">`
     + `<meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="CaptenTDB"><meta property="og:url" content="${esc(url)}"><meta property="og:title" content="${esc(titre)}"><meta property="og:description" content="${esc(description)}"><meta property="og:image" content="${SITE}/og-image.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="CaptenTDB, avec Nord, une petite boussole qui sourit"><meta name="twitter:card" content="summary_large_image">`
-    + `<script nonce="${nonce}">${MOMENT}</script><link rel="preload" href="${FICHIERS.titre}" as="font" type="font/woff2" crossorigin>`
+    + `<script nonce="${nonce}">${TETE}${MOMENT}</script><link rel="preload" href="${FICHIERS.titre}" as="font" type="font/woff2" crossorigin>`
     + tot.map((f) => `<link rel="modulepreload" href="${f}" nonce="${nonce}">`).join("")
     + `<style id="style-page">${BASE}${STYLE}</style>${donnees}</head><body>${espace ? CORPS.replace('<div class="espace" id="espace" hidden></div>', ATTENTE) : CORPS}<script type="module" src="${FICHIERS.app}" nonce="${nonce}"></script></body></html>`;
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-cache" } });

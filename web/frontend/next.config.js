@@ -4,6 +4,9 @@ const nextConfig = {
   // Ne pas annoncer « Next.js » dans chaque réponse.
   poweredByHeader: false,
   output: 'standalone',
+  // Cette bibliothèque écrit un « regard en arrière » que les iPhone d'avant iOS 16.4 ne savent pas lire :
+  // passée par notre fabrication, elle s'écrit RegExp("…"), que src/facade/tete.js leur apprend.
+  transpilePackages: ['mdast-util-gfm-autolink-literal'],
   // Le titre et la description toujours DANS <head>, pour tout le monde.
   // Next 15 les envoie sinon en flux, après le contenu, sauf pour une liste
   // de robots dont Googlebot ne fait pas partie : la page arrivait avec son

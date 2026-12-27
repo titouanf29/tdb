@@ -18,9 +18,9 @@ const ech = (id) => actif(id)?.echelle || 1, divise = (v, e) => (nombre(v) === n
 const ligne = (l) => { const id = idDe(l.symbol), e = ech(id); return { id, ids: l.ids, mise: l.mise, px: l.px / e, stop: divise(l.stop, e), but: divise(l.objectif, e), frais: l.frais || 0, taxe: l.taxe || 0, fraisVente: l.frais_vente || 0, fraisFixe: l.frais_fixe || 0, taxeRendue: l.taxe_rendue || 0, quantite: nombre(l.quantite), depuis: l.depuis, ...(l.echeance ? { echeance: l.echeance, vu: divise(l.prix, e) } : {}), ...(l.simple ? {} : { simple: false, sens: l.sens, levier: l.levier, liquidation: divise(l.liquidation, e) }) }; };
 // les espèces et les lignes changent ensemble : jamais l'une sans l'autre
 export async function poserArgent(p) {
-  await trouverTous([...p.lignes, ...p.fermees]); const cible = c; if (!cible) return; const lignes = p.lignes.map(ligne);
-  cible.connus = p.lignes.map((l) => ({ id: idDe(l.symbol), prix: l.prix, jour: l.jour })); poserConnus(cible.connus);
-  Object.assign(cible, { positions: lignes, especes: p.especes, matin: p.matin, achats: p.achats, realise: p.realise, depart: p.depart, fermees: p.fermees.map((f) => ({ ...f, id: idDe(f.symbol), n: f.id })), courbes: {} });
+  await trouverTous([...p.lignes, ...p.fermees]); const cible = c; if (!cible) return; const lignes = p.lignes.filter((l) => l.symbol).map(ligne);
+  cible.connus = p.lignes.filter((l) => l.symbol).map((l) => ({ id: idDe(l.symbol), prix: l.prix, jour: l.jour })); poserConnus(cible.connus);
+  Object.assign(cible, { positions: lignes, especes: p.especes, matin: p.matin, achats: p.achats, realise: p.realise, depart: p.depart, fermees: p.fermees.filter((f) => f.symbol).map((f) => ({ ...f, id: idDe(f.symbol), n: f.id })), courbes: {} });
 }
 const MISSIONS = ['daily_lesson', 'daily_analysis', 'daily_scan'];
 function traduire(e) {
@@ -30,7 +30,7 @@ function traduire(e) {
     v: 1, vrai: true, neuf: true, id: e.moi.id, pseudo: e.moi.prenom || 'Vous', email: e.moi.email, verifie: e.moi.email_verifie, admin: e.moi.admin, premium: e.moi.premium, cree: e.moi.cree_le,
     mondes: mondes.length ? mondes : ['europe'], ici: mondes[0] || 'europe', niveau: p.niveau ?? 0, but: p.but || 'comprendre', rythme: p.rythme || 'semaines', bienvenue: p.bienvenue_vue, inconnu: p.niveau === null || !mondes.length,
     positions: [], especes: 0, matin: 0, achats: 0, depart: 10000, fermees: [], courbes: {},
-    lues: e.lecons ? [...e.lecons.lues] : [], cles: e.lecons ? e.lecons.cles : {}, suivis: (e.suivis || []).map(idDe), alertes: (e.alertes || []).map((a) => ({ id: idDe(a.symbol), n: a.id, px: a.prix / ech(idDe(a.symbol)), sens: a.sens })),
+    lues: e.lecons ? [...e.lecons.lues] : [], cles: e.lecons ? e.lecons.cles : {}, suivis: (e.suivis || []).filter(Boolean).map(idDe), alertes: (e.alertes || []).filter((a) => a.symbol).map((a) => ({ id: idDe(a.symbol), n: a.id, px: a.prix / ech(idDe(a.symbol)), sens: a.sens })),
     missions: MISSIONS.map((id) => (jour.missions.some((m) => m.id === id && m.fait) ? 1 : 0)), serie: jour.serie || 0, semaine: jour.semaine, notes: (e.notes || []).map((n) => ({ n: n.id, q: n.q, t: n.t, j: n.j, s: n.s })),
     strategies: miennes.map((s) => ({ ...s.origine, nom: s.nom, veille: s.active, versions: s.origine.versions || 1, n: s.id, ...(s.surveillable === false ? { sourde: s.raison || '' } : {}) })), active: Math.max(0, actives >= 0 ? actives : miennes.length - 1), regleOn: actives >= 0, figees: l.filter((s) => !atelier(s)).map((s) => ({ n: s.id, nom: s.nom, active: s.active, raison: s.raison })),
     avis: e.avis || null, nonLues: e.notifications?.non_lues || 0, nonLus: e.messages?.non_lus || 0, limites: e.limites || {}, presse: 1, jeu: 1,

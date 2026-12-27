@@ -1,4 +1,4 @@
-"""Les erreurs serveur qui s'enchaînent préviennent l'équipe, une fois par heure."""
+"""Les erreurs serveur qui s'enchaînent préviennent l'équipe, une fois par heure ; les pages qui cassent se signalent."""
 
 import asyncio
 import time
@@ -48,3 +48,41 @@ def test_cinq_erreurs_previennent_l_equipe_une_fois():
     assert "GET /api/test-panne/{symbole}" in notes[0]["message"] and "RuntimeError" in notes[0]["message"]
     liste = client.get("/api/admin/erreurs", headers=h).json()
     assert liste[0]["route"] == "GET /api/test-panne/{symbole}" and liste[0]["detail"] == "panne sur SAN.PA"
+
+
+IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 16_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.3 Mobile/15E148 Safari/604.1"
+ANDROID = "Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 BytedanceWebview"
+
+
+def _signaler(ou, quoi, n, agent=IPHONE):
+    return client.post("/api/evenements/panne", json={"ou": ou, "quoi": quoi},
+                       headers={"X-Forwarded-For": f"10.88.0.{n}", "User-Agent": agent})
+
+
+def test_une_page_qui_casse_se_signale_sans_dire_chez_qui():
+    surveillance._pages.clear()
+    _, h = _admin()
+    # Sans compte : la page qui casse peut être celle de la connexion. Deux fois la même panne font une seule ligne.
+    assert _signaler("/espace/regles?jeton=secret", "TypeError : e.replace is not a function (espace-A1.js:3:12)", 1).json() == {"ok": True}
+    _signaler("/espace/regles", "TypeError : e.replace is not a function (espace-A1.js:3:12)", 2, ANDROID)
+    _signaler("/espace/equipe/48213", "Error : https://captentdb.fr/reset-password?token=abc a cassé", 3)
+    l = client.get("/api/admin/pannes", headers=h).json()
+    assert [(p["ou"], p["fois"]) for p in l] == [("/espace/equipe/N", 1), ("/espace/regles", 2)]
+    assert l[1]["sur"] == ["Safari sur iPhone", "TikTok sur Android"]
+    # Ni l'adresse du visiteur, ni un jeton, ni un compte ne restent.
+    assert not any(x in str(l) for x in ("10.88", "secret", "token", "48213", "user"))
+    vu = client.get("/api/admin/aujourdhui", headers=h).json()["site"]
+    assert vu["pannes_24h"] == 2 and vu["derniere_panne"] == l[0]["a"]
+
+
+def test_les_pannes_ne_remplissent_pas_la_memoire_et_restent_a_l_equipe():
+    surveillance._pages.clear()
+    for i in range(surveillance.PAGES_GARDEES + 20):
+        surveillance.noter_page("/espace", f"panne {i}")
+    assert len(surveillance.pages()) == surveillance.PAGES_GARDEES and surveillance.pages()[0]["quoi"] == f"panne {surveillance.PAGES_GARDEES + 19}"
+    surveillance.noter_page("/espace", "   ")
+    assert surveillance.pages()[0]["quoi"].startswith("panne")
+    assert client.get("/api/admin/pannes").status_code in (401, 403)
+    assert _signaler("/espace", "x" * 900, 9).status_code == 422
+    # Une page folle ne parle pas sans fin.
+    assert 429 in [_signaler("/espace", f"boucle {i}", 10).status_code for i in range(9)]

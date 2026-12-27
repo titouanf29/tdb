@@ -27,7 +27,8 @@ function construireAlertes(d: Aujourdhui, ia: AdminAIHealth | null): Alerte[] {
   const s = d.signalements.a_traiter;
   if (s > 0) out.push({ cle: "signalements", titre: `${pluriel(s, "message signalé", "messages signalés")} dans la Communauté`, detail: "À garder ou à supprimer.", vers: "support", voir: "signalements" });
   if (d.actifs_demandes > 0) out.push({ cle: "actifs", titre: pluriel(d.actifs_demandes, "actif demandé", "actifs demandés"), detail: "Des gens cherchent un actif absent du site.", vers: "support", voir: "actifs" });
-  if (d.site.erreurs_24h > 0) out.push({ cle: "erreurs", titre: `${pluriel(d.site.erreurs_24h, "erreur")} du site en 24 heures`, detail: `La dernière\u00a0: ${quand(d.site.derniere_erreur)}.`, vers: "operations", voir: "erreurs" });
+  if (d.site.erreurs_24h > 0) out.push({ cle: "erreurs", titre: `${pluriel(d.site.erreurs_24h, "erreur")} du site en 24\u00a0heures`, detail: `La dernière\u00a0: ${quand(d.site.derniere_erreur)}.`, vers: "operations", voir: "erreurs" });
+  if (d.site.pannes_24h > 0) out.push({ cle: "pannes", titre: `${pluriel(d.site.pannes_24h, "panne")} dans les pages en 24\u00a0heures`, detail: `La dernière\u00a0: ${quand(d.site.derniere_panne)}.`, vers: "operations", voir: "erreurs" });
   if (ia && !ia.ok) out.push({ cle: "nord", titre: "Nord ne répond pas aux questions libres", detail: panneDeNord(ia), vers: "operations", voir: "nord" });
   if (!d.site.inscriptions_ouvertes) out.push({ cle: "inscriptions", titre: "Les inscriptions sont fermées", detail: "Aucun nouveau compte ne peut être créé.", vers: "operations", voir: "ouverture" });
   return out;
@@ -121,7 +122,7 @@ export function Overview({ d, onGo }: Readonly<{ d: Aujourdhui | null; onGo: (se
           {([
             [!d.site.maintenance, "Le site est ouvert", "Le site est fermé au public"],
             [d.site.inscriptions_ouvertes, "Les inscriptions sont ouvertes", "Les inscriptions sont fermées"],
-            [!d.site.erreurs_24h, "Aucune erreur depuis 24 heures", `${pluriel(d.site.erreurs_24h, "erreur")} depuis 24 heures`],
+            [!d.site.erreurs_24h && !d.site.pannes_24h, "Aucune erreur depuis 24\u00a0heures", `${pluriel(d.site.erreurs_24h + d.site.pannes_24h, "erreur")} depuis 24\u00a0heures`],
           ] as const).map(([bien, oui, non]) => {
             const Icone = bien ? Check : AlertTriangle;
             return (

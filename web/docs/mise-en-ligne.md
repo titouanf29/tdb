@@ -49,6 +49,14 @@ La base se met à jour d'elle-même au démarrage : des tables et des colonnes s
 rien n'est retiré. Les comptes, les favoris, les positions, les leçons lues et les
 stratégies de vos utilisateurs restent en place.
 
+Cela a été répété le 27 décembre 2026, sur une base remplie par la version en ligne
+aujourd'hui, puis ouverte par la nouvelle : aucune ligne perdue, les mêmes soldes, les
+mêmes positions, les mêmes leçons. Des lignes volontairement abîmées n'empêchent plus un
+compte de s'ouvrir. Les personnes connectées le restent.
+
+Celles qui n'avaient jamais choisi leurs marchés voient une fois « Quel est votre
+monde ? », avec « Plus tard ».
+
 Une seule chose peut surprendre : l'ancien site montrait parfois deux prix pour une même matière
 première, selon l'heure. Le nouveau n'en suit qu'un. Ce jour-là, une position fictive ouverte sur le gaz,
 le Brent, l'aluminium ou le bétail peut donc changer de valeur, et son stop partir.
@@ -66,8 +74,13 @@ le Brent, l'aluminium ou le bétail peut donc changer de valeur, et son stop par
 - L'administration : les visites du jour, la fiche d'une personne.
 - La même chose sur un vrai iPhone, avec Safari : c'est le seul navigateur qui n'a pas pu être essayé ici.
 
+Les premiers soirs, regarder « Erreurs du site » dans l'administration, onglet « Le site ».
+Quand une page casse chez quelqu'un, elle y laisse une ligne : l'adresse, l'erreur et le
+genre de navigateur (« Safari, iPhone », « TikTok, Android »). Jamais qui, ni ce qu'il faisait.
+
 ## 4. Revenir en arrière
 
 Dans Railway, chaque service garde ses déploiements : ouvrir le précédent et choisir
 « Redeploy », sur le frontend puis sur le backend. L'ancienne version ignore les
 tables et les colonnes ajoutées : rien n'est à défaire dans la base.
+Ce retour a été répété lui aussi, sur la même base : l'ancienne version relit et écrit tout.

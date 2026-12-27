@@ -1962,7 +1962,7 @@ export interface Aujourdhui {
   messages: { sans_reponse: number; recus_7j: number; recus_7j_avant: number };
   signalements: { a_traiter: number; recus_7j: number; recus_7j_avant: number };
   actifs_demandes: number;
-  site: { maintenance: boolean; inscriptions_ouvertes: boolean; erreurs_24h: number; derniere_erreur: string | null };
+  site: { maintenance: boolean; inscriptions_ouvertes: boolean; erreurs_24h: number; derniere_erreur: string | null; pannes_24h: number; derniere_panne: string | null };
 }
 export interface UsageDuSite {
   cle: string; libelle: string;
@@ -2002,6 +2002,8 @@ export const adminAPI = {
   getDashboard: () => fetchAPI<AdminDashboard>("/api/admin/dashboard"),
   /** Les dernières erreurs serveur (backend services/surveillance.py). */
   erreurs: () => fetchAPI<{ a: string; route: string; erreur: string; detail: string }[]>("/api/admin/erreurs"),
+  /** Les pages qui ont cassé dans le navigateur d'un visiteur : où et quoi, jamais chez qui. */
+  pannes: () => fetchAPI<{ a: string; ou: string; quoi: string; fois: number; sur: string[] }[]>("/api/admin/pannes"),
   /** Qui revient (backend services/retention.py pour les définitions). */
   retention: () => fetchAPI<Retention>("/api/admin/retention"),
 

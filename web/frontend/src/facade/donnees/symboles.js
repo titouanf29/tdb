@@ -39,7 +39,9 @@ export const lignesDuCatalogue = () => lignes;
 // l'actif d'un symbole : tout de suite s'il est connu, sinon après le catalogue. nom : ce que le serveur en a dit.
 export const connu = (s) => actif(idDe(s));
 export async function trouver(s, nom) { const a = connu(s); if (a) return a; const l = lignes || await catalogue().catch(() => null), x = l && l.find((y) => y.symbol === s); return x ? ranger(x) : seul(s, nom); }
-export async function trouverTous(liste) { if (liste.some((x) => !connu(x.symbol || x))) await catalogue().catch(() => null); return Promise.all(liste.map((x) => trouver(x.symbol || x, x.nom))); }
+// une ligne sans symbole, restée d'un très vieux compte, se saute : elle n'empêche pas les autres d'arriver
+const symboleDeLigne = (x) => (typeof x === 'string' ? x : x?.symbol) || '';
+export async function trouverTous(liste) { const l = liste.filter(symboleDeLigne); if (l.some((x) => !connu(symboleDeLigne(x)))) await catalogue().catch(() => null); return Promise.all(l.map((x) => trouver(symboleDeLigne(x), x.nom))); }
 
 // chercher dans tout le catalogue : le début du nom d'abord, puis le symbole, puis n'importe où dans le nom
 const net = (t) => String(t).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');

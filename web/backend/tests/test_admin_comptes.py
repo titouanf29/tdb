@@ -227,7 +227,8 @@ def test_aujourd_hui_et_les_usages_comptent_les_gens_sans_l_equipe():
         assert apres["venus"][quand]["n"] == avant["venus"][quand]["n"] + 1
         assert apres["nouveaux"][quand]["n"] == avant["nouveaux"][quand]["n"] + 1
     assert len(apres["courbe"]) == 30 and apres["courbe"][-1]["venus"] == apres["venus"]["aujourdhui"]["n"]
-    assert set(apres["site"]) == {"maintenance", "inscriptions_ouvertes", "erreurs_24h", "derniere_erreur"}
+    assert set(apres["site"]) == {"maintenance", "inscriptions_ouvertes", "erreurs_24h", "derniere_erreur",
+                                  "pannes_24h", "derniere_panne"}
 
     u_apres = {u["cle"]: u for u in client.get("/api/admin/usages", headers=ah).json()["usages"]}
     assert set(u_apres) == {"lecon", "achat", "jeu", "strategie", "presse", "nord", "alerte", "analyse"}

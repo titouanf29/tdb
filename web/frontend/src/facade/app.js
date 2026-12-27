@@ -14,6 +14,7 @@ import { MONDES, monde, actif as unActif, ecranMonde, teintes } from './mondes.j
 import { ecranAccueil, bilan } from './ecran-accueil.js';
 import { ancien, total } from './espace/compte.js';
 import { seule, situer, relier, lienEspace, cheminDe, adresseDe, adresseVitrine, chezSoi, connecte } from './adresses.js';
+import { enPhrase } from './imprevu.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calme = matchMedia('(prefers-reduced-motion: reduce)'), survol = matchMedia('(hover:hover) and (pointer:fine)');
@@ -634,7 +635,7 @@ function patienter(suite, el, direct, chemin) {
   if (attend) return; attend = el || lieu; if (el) el.setAttribute('aria-busy', 'true'); const long = direct ? 0 : setTimeout(() => direBref('J’ouvre la porte,\nune seconde.', 4000), 900);
   if (direct) { delete racine.dataset.attend; racine.dataset.vue = 'espace'; lieu.hidden = false; if (!$('.attente', lieu)) lieu.innerHTML = '<p class="attente"><span class="mini" data-mini aria-hidden="true"></span>J’ouvre votre espace…</p>'; portraits(lieu); }
   const fin = () => { clearTimeout(long); attend = null; if (el) el.removeAttribute('aria-busy'); };
-  chercherEspace().then(() => Promise.all([sansCompte(chemin) && connecte() ? compte.charger() : null, pieces.preparer(chemin)])).then(() => { fin(); suite(); }, (e) => { fin(); if (e.code === 'suspendu') { entrer('connexion', el, { direct }); return; } if (direct && creerEspace) { lieu.innerHTML = '<p class="attente"><span class="mini" data-mini aria-hidden="true"></span><span></span><button type="button" class="bouton">Réessayer</button></p>'; $('.attente span:nth-child(2)', lieu).textContent = typo(e.message); portraits(lieu); $('button', lieu).addEventListener('click', () => { lieu.replaceChildren(); patienter(suite, el, direct, chemin); }); return; }
+  chercherEspace().then(() => Promise.all([sansCompte(chemin) && connecte() ? compte.charger() : null, pieces.preparer(chemin)])).then(() => { fin(); suite(); }, (e) => { fin(); if (e.code === 'suspendu') { entrer('connexion', el, { direct }); return; } if (direct && creerEspace) { lieu.innerHTML = '<p class="attente"><span class="mini" data-mini aria-hidden="true"></span><span></span><button type="button" class="bouton">Réessayer</button></p>'; $('.attente span:nth-child(2)', lieu).textContent = typo(enPhrase(e)); portraits(lieu); $('button', lieu).addEventListener('click', () => { lieu.replaceChildren(); patienter(suite, el, direct, chemin); }); return; }
     if (!seule && coupures > 1 && navigator.onLine) { location.assign(adresseDe(chemin)); return; } // le site a été mis à jour pendant la visite : la vraie adresse apporte la nouvelle version
     if (direct) { racine.dataset.vue = vue; lieu.hidden = true; lieu.replaceChildren(); history.replaceState(null, '', adresseVitrine()); mesurer(); naviguer(); } direBref('La connexion a coupé.\nOn réessaie ?', 6000); });
 }

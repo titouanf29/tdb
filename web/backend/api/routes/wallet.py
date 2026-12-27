@@ -153,7 +153,7 @@ async def inscrire_position(tx: _Transaction, user_id: str, pos: dict, maxi: int
          pos["leverage"], pos["take_profit"], pos["stop_loss"], pos["created_at"], pos["instrument"],
          pos.get("unites"), pos.get("prix_unitaire"), pos.get("parite"), pos.get("barriere"), frais, en_plus, en_plus,
          pos.get("frais_taux"), taxe, pos.get("taux_change"), pos.get("contrat")))
-    return pid, float((await tx.lire("SELECT balance FROM wallet WHERE user_id = ?", (user_id,)))[0]["balance"])
+    return pid, float((await tx.lire("SELECT balance FROM wallet WHERE user_id = ?", (user_id,)))[0]["balance"] or 0)
 
 
 async def inscrire_cloture(tx: _Transaction, user_id: str, pid: int, sortie_a: float, realise: float,
@@ -815,16 +815,18 @@ async def get_wallet_balance(current_user: dict = Depends(get_current_user)):
     refreshed = await execute_query("SELECT balance FROM wallet WHERE user_id = ?", (user_id,))
     if refreshed:
         wallet = {**wallet, "balance": refreshed[0]["balance"]}
+    # Un solde jamais écrit (une très vieille ligne) se lit zéro, comme partout ailleurs.
+    solde = float(wallet["balance"] or 0)
 
     positions_value = sum(p.get("current_value") or 0 for p in positions)
     total_pnl = sum(p.get("unrealized_pnl") or 0 for p in positions)
 
     return {
-        "balance": wallet["balance"],
-        "currency": wallet.get("currency", "USD"),
+        "balance": solde,
+        "currency": wallet.get("currency") or "USD",
         "total_pnl": round(total_pnl, 2),
         "positions_value": round(positions_value, 2),
-        "total_equity": round(wallet["balance"] + positions_value, 2)
+        "total_equity": round(solde + positions_value, 2)
     }
 
 
@@ -974,7 +976,7 @@ async def open_position(
         "SELECT * FROM wallet WHERE user_id = ?",
         (user_id,)
     )
-    solde = float(wallets[0]["balance"]) if wallets else 0.0
+    solde = float(wallets[0]["balance"] or 0) if wallets else 0.0
 
     # A stop on the wrong side of the entry is not a stop, and a target on the
     # wrong side is already reached. Nothing rejected these, so impossible
@@ -1120,7 +1122,7 @@ async def close_position(
             # Un double toucher, ou un stop arrivé en même temps : déjà vendue.
             raise HTTPException(status_code=404, detail="Position not found")
         r = await tx.lire("SELECT balance FROM wallet WHERE user_id = ?", (user_id,))
-        new_balance = float(r[0]["balance"]) if r else 0.0
+        new_balance = float(r[0]["balance"] or 0) if r else 0.0
     pnl, exit_price = vendue["realise"], vendue["cours"]
     frais = float(vendue.get("frais_payes") or 0) + vendue["frais"] - vendue["rendue"]
 

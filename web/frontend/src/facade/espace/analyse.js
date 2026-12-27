@@ -9,6 +9,7 @@ import { epure, brut } from './simple.js';
 import { sujet } from './reperes.js';
 import { dossierDe, lireDossier } from '../donnees/analyse.js';
 import { ouIlEnEst, agite, enArgent, bientot, direRendezVous, points, titreDe, le } from './lecture.js';
+import { enPhrase } from '../imprevu.js';
 
 const petit = (s) => (/^(Le |La |L’(?!Oréal))/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s), nomDe = (a) => petit(sujet(a));
 const court = (iso) => { const [y, m, j] = iso.split('-'); return `${j}/${m}/${y.slice(2)}`; }, prix = (a) => (v) => esc(prixDe(a, v));
@@ -70,7 +71,7 @@ export function monterAnalyse(r, ctx, id) {
   const dire = (html) => { const ouverts = $$('details[open]', z).map((x) => x.dataset.pt), ou = document.activeElement?.closest?.('[data-pt]')?.dataset.pt; poser(z, html); for (const k of ouverts) { const x = $(`[data-pt="${k}"]`, z); if (x) x.open = true; } if (ou && z !== document.activeElement) $(`[data-pt="${ou}"] summary`, z)?.focus({ preventScroll: true }); };
   const lire = async () => {
     clearTimeout(minuterie); let d; const avant = dossierDe(a.id);
-    try { d = await lireDossier(a.id); } catch (e) { if (!fin && !avant) dire(muet(c, esc(e.message))); return; }
+    try { d = await lireDossier(a.id); } catch (e) { if (!fin && !avant) dire(muet(c, esc(enPhrase(e)))); return; }
     if (fin) return; if (!d) { if (epure(c)) z.hidden = true; else dire(brut(c) ? '<div class="an-brut"><div class="carte an-large"><h2>Analyse</h2><p class="doux">Moins de trente séances connues.</p></div></div>' : '<h2>L’analyse</h2><p class="doux">Trop peu de jours connus pour en dire quelque chose.</p>'); return; }
     if (d !== avant || $('.an-attend', z)) dire(VERSIONS(c, a, d));
     if (d.attend.length && reste-- > 0) minuterie = setTimeout(lire, 4500); // l'agenda ou les comptes arrivent après

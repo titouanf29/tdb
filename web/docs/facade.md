@@ -69,6 +69,24 @@ mène, puis tous, au repos, si la connexion le permet.
 - Dans les essais, `nordEssai.tout()` charge tout d'avance. `essais/tard.js` vérifie
   l'attente, la coupure et la touche Retour.
 
+## Les navigateurs un peu anciens, et les pannes
+
+`tete.js` passe avant tout le reste, sur la façade comme sur les pages React.
+
+- Avant iOS 16.4, Safari ne connaît pas le « regard en arrière » des expressions
+  régulières (`(?<=…)`, `(?<!…)`). Une seule, écrite en dur, et le fichier entier ne se
+  lit plus. `facade.mjs` les écrit donc `RegExp("…")`, et `tete.js` apprend à ces
+  téléphones celles qui sont en tête d'expression. Ailleurs dans l'expression, le regard
+  est retiré : la recherche devient un peu plus large, sans casser. Une bibliothèque qui en
+  écrit une en dur passe par `transpilePackages` (`next.config.js`).
+- Une page qui casse le signale à `POST /api/evenements/panne` : l'adresse sans ses grands
+  nombres, l'erreur, le genre de navigateur. Jamais le compte. L'équipe les lit dans
+  l'administration, « Erreurs du site ». Une erreur attrapée par le code se transmet avec
+  `remonter(e)` (`imprevu.js`) ou `signalerPanne(e)` (`lib/panne.ts`).
+- `enPhrase(e)` donne la phrase du serveur ou la nôtre, jamais celle du navigateur.
+- `essais/anciens.mjs` vérifie les trois : mêmes réponses qu'un navigateur récent, Nord
+  comprend toujours le langage parlé, aucun fichier fabriqué ne garde de regard en arrière.
+
 ## L'affichage simple
 
 Un débutant voit l'affichage simple, les autres l'affichage complet. Chacun
@@ -115,6 +133,7 @@ node essais/partie-gardee.js reprise             # une partie quittée, puis rep
 node essais/details.js blocs journal             # déplacer un bloc, relire son journal
 L=390 H=844 node essais/essais-espace.js argent  # un parcours, sur téléphone
 node essais/questions.js                         # les réponses de Nord, sans navigateur
+node essais/anciens.mjs                          # les iPhone restés avant iOS 16.4, sans navigateur
 node essais/demander.js "c'est quoi un stop"     # une seule question, et sa réponse
 node essais/titres.mjs "La Fed baisse ses taux"  # ce que Nord comprend d'un titre
 node essais/mesure-titres.mjs titres.txt         # combien de vrais titres il garde, un par ligne

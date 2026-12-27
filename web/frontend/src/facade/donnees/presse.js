@@ -3,6 +3,7 @@
 import { appeler } from './reseau.js';
 import { catalogue } from './symboles.js';
 import { apprendre } from '../espace/lecteur.js';
+import { enPhrase } from '../imprevu.js';
 
 const GARDE = 6e5, ENCORE = 6e4, AGE = 36 * 36e5, la = { l: null, luA: 0, jusqua: 0, rate: '', route: null, version: 0 }; let appris = false;
 /** Où en est-on ? l : les titres, du plus récent au plus ancien, ou null. rate : ce qui a manqué, en une phrase. version : change quand le lecteur a appris des noms. */
@@ -18,7 +19,7 @@ export function lirePresse(encore) {
   return la.route ||= Promise.all([appeler('/api/presse/matin'), appris ? null : catalogue().then((l) => { apprendre(l); appris = true; la.version++; }, () => { /* sans le catalogue, il lit les noms qu'il connaît déjà */ })]).then(([r]) => {
     const l = (r.titres || []).map(propre).filter(Boolean).sort((a, b) => b.quand - a.quand);
     Object.assign(la, { l, luA: Date.parse(r.lu_a) || Date.now(), jusqua: Date.now() + (l.length ? GARDE : ENCORE), rate: l.length ? '' : 'Aucun titre reçu. Les journaux ne répondent pas pour l’instant.' });
-  }, (e) => { la.jusqua = Date.now() + ENCORE; if (!la.l) la.rate = e.message; }).finally(() => { la.route = null; });
+  }, (e) => { la.jusqua = Date.now() + ENCORE; if (!la.l) la.rate = enPhrase(e); }).finally(() => { la.route = null; });
 }
 const signe = () => `${la.l ? la.l.map((x) => x.id).join() : ''}|${la.rate}|${la.version}|${presseAttendue()}`;
 /** Tant que l'écran est là et sous les yeux, la presse se relit ; f est appelée quand ce qu'il montre a changé. Rend le ménage. */

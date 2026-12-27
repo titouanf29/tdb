@@ -5,6 +5,7 @@ import { icone } from '../cases.js';
 import { courrier } from '../donnees/avis.js';
 import { epure, brut } from './simple.js';
 import { depuis, bref, nomJour, heureDe, memeJour, dateDe } from './avis.js';
+import { enPhrase } from '../imprevu.js';
 
 const SUJETS = ['Un souci sur le site', 'Une question', 'Une idée'], EN_PLUS = ['Un actif qui manque', 'Mon compte'], SANS = "Message à l'équipe", MAX = 5000; // SANS : le sujet que le serveur donne lui-même
 const brouillons = new Map(), bornes = new Map(); // ce qui est écrit et pas envoyé, et le premier message qui était neuf : rien ne se perd si l'on change d'écran
@@ -72,7 +73,7 @@ export const equipe = {
       if (i < o.children.length || i < l.length) { while (o.children.length > i) o.lastElementChild.remove(); for (const [k, h] of l.slice(i)) { const m = document.createElement('div'); poser(m, h); const li = m.firstElementChild; li.dataset.k = k; o.append(li); if (!calme.matches) li.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.25,1)' }); } if (bas) descendre(true); else if (x.non_lus) $('[data-descendre]', zone).hidden = false; }
       if (cote) { const avait = cote.contains(document.activeElement) && document.activeElement.dataset.vers; poser(cote, `<h2 class="invisible">Vos conversations</h2>${liste(c, courrier.fils, x.id)}`); if (avait) $(`[data-vers="${avait}"]`, cote)?.focus({ preventScroll: true }); } setTimeout(vu, 360);
     }
-    const rater = (e) => { if (arret || courrier.fils) return; poser(zone, `<div class="carte"><h2 tabindex="-1">Vos messages ne sont pas arrivés.</h2><p>${esc(e.message)}</p><button type="button" class="bouton encre petit" data-relire>Réessayer</button></div>`); };
+    const rater = (e) => { if (arret || courrier.fils) return; poser(zone, `<div class="carte"><h2 tabindex="-1">Vos messages ne sont pas arrivés.</h2><p>${esc(enPhrase(e))}</p><button type="button" class="bouton encre petit" data-relire>Réessayer</button></div>`); };
     const demander = () => { const avant = courrier.fils, n = avant?.length; return courrier.relire().then((l) => { if (arret) return; if (!avant || (!$('[data-fil]', zone) && !$('.eq-neuf', zone) && l.length !== n)) mettre(); else if ($('[data-fil]', zone)) suivre(); else if ($('.eq-seule', zone)) poser($('.eq-seule .eq-l', zone), liste(c, l).replace(/^<ul[^>]*>|<\/ul>$/g, '')); }); };
     setTimeout(() => !arret && placer(), 30); demander().catch(rater); for (const x of $$('textarea', zone)) if (x.value) grandir(x);
     const horloge = setInterval(() => { if (!document.hidden) demander().catch(() => {}); }, 1e4), revenir = () => { if (!document.hidden) demander().catch(() => {}); };

@@ -315,3 +315,31 @@ def test_deux_comptes_ne_se_voient_pas():
     assert e["notes"] == [] and "secret" not in json.dumps(e)
     assert client.delete(f"/api/espace/notes/{n['id']}", headers=b).status_code == 404
     assert len(lire(a)["notes"]) == 1
+
+
+def test_de_vieilles_lignes_abimees_n_empechent_pas_d_entrer():
+    """Ce qu'un très vieux site a pu laisser : un solde jamais écrit, un favori sans nom, une position d'un sens et d'une
+    écriture oubliés, des règles illisibles. Le compte s'ouvre quand même, partout."""
+    h, moi = compte()
+    client.get("/api/wallet/balance", headers=h)  # le premier passage crée le portefeuille
+
+    async def abimer():
+        await execute_write("UPDATE wallet SET balance = NULL, currency = NULL WHERE user_id = ?", (f"web_{moi}",))
+        await execute_write("INSERT INTO web_favorites (user_id, symbol, added_at) VALUES (?, ?, ?)", (moi, "", "2025-02-01"))
+        await execute_write("INSERT INTO web_favorites (user_id, symbol, added_at) VALUES (?, ?, ?)", (moi, "AAPL", "2025-02-01"))
+        for symbole, sens, prix in (("btc-usd", "long", 60000), ("FOOBAR", "BUY", 12), ("TSLA", "LONG", 0)):
+            await execute_write(
+                "INSERT INTO positions (user_id, symbol, direction, entry_price, quantity, amount, leverage, status, created_at) "
+                "VALUES (?, ?, ?, ?, 1, 100, NULL, 'open', '2025-03-01 10:00:00')", (f"web_{moi}", symbole, sens, prix))
+        await execute_write("INSERT INTO strategies (user_id, nom, regles, active, created_at, updated_at) "
+                            "VALUES (?, 'Cassée', 'pas du json', 0, '2025-02-01', '2025-02-01')", (moi,))
+    client.get("/api/strategies", headers=h)  # sa table aussi naît au premier passage
+    asyncio.run(abimer())
+
+    e = lire(h)
+    assert e["suivis"] == ["AAPL"] and len(e["portefeuille"]["lignes"]) == 3
+    b = client.get("/api/wallet/balance", headers=h)
+    assert b.status_code == 200 and b.json()["balance"] == 0 and b.json()["currency"] == "USD"
+    for a in ("wallet/stats", "wallet/positions", "wallet/history", "wallet/courbe", "favorites", "strategies", "journal",
+              "users/export", "nord/bilan"):
+        assert client.get(f"/api/{a}", headers=h).status_code == 200, a

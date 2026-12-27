@@ -70,9 +70,12 @@ const COURS = { name: 'cours', setup(b) {
   b.onLoad({ filter: /.*/, namespace: 'cours' }, async ({ path }) => { const l = await lesCours(); return path === 'index' ? { contents: `export const ENTIERES = {${Object.keys(l).map((n) => `${n}: () => import('lecon-${n}')`).join(',')}};` } : { contents: `export default ${JSON.stringify(l[path.slice(6)])}` }; });
 } };
 
+/* ---------- les deux filets de la tête ---------- */
+const tete = async (seule) => (await transform(lire('tete.js'), { minify: true, target: 'es2015', legalComments: 'none', define: { SEULE: String(seule) } })).code.trim().replace(/<\/script/gi, '<\\/script');
+
 /* ---------- les modules ---------- */
 const modules = (styleEspace, plus) => build({
-  absWorkingDir: ICI, bundle: true, splitting: true, format: 'esm', minify: true, target: 'es2020', legalComments: 'none', metafile: true, logLevel: 'error',
+  absWorkingDir: ICI, bundle: true, splitting: true, format: 'esm', minify: true, target: 'es2020', supported: { 'regexp-lookbehind-assertions': false } /* tete.js les apprend aux iPhone d'avant iOS 16.4 */, legalComments: 'none', metafile: true, logLevel: 'error',
   plugins: [{ name: 'style-espace', setup(b) { b.onResolve({ filter: /\/_style\.js$/ }, () => ({ path: 'style-espace', namespace: 'style' })); b.onLoad({ filter: /.*/, namespace: 'style' }, () => ({ contents: styleEspace, loader: 'text' })); } }, COURS], ...plus,
 });
 const poids = (f) => { const t = readFileSync(f); return `${String(t.length).padStart(8)} ${String(gzipSync(t).length).padStart(8)}`; };
@@ -93,7 +96,7 @@ export async function pourLeSite({ silence = false } = {}) {
   const [app, espace, trois] = ['app.js', 'espace.js', 'trois.js'].map(celui), deja = new Set([...chaine(app[0]), ...chaine(espace[0])]);
   const ecrans = Object.fromEntries(sorties.filter(([, o]) => /^src\/facade\/espace\/[a-z-]+\.js$/.test(o.entryPoint || '')).map(([f, o]) => [o.entryPoint.replace(/^.*\/|\.js$/g, ''), [...chaine(f)].filter((x) => !deja.has(x)).map(de)]));
   const fichiers = { app: de(app[0]), avant: suivis(app[1]), espace: de(espace[0]), avantEspace: [...chaine(espace[0])].slice(1).map(de), ecrans, trois: de(trois[0]), titre: urls.titre, texte: urls.texte };
-  writeFileSync(join(SRC, '_page.js'), `// fait par scripts/facade.mjs\nexport const STYLE = ${JSON.stringify(POLICES.map((p) => police(p, urls[p[2]])).join('') + stylePage)};\nexport const CORPS = ${JSON.stringify(adresses(ponctuer(lire('page.html'))).trim())};\nexport const FICHIERS = ${JSON.stringify(fichiers)};\n`);
+  writeFileSync(join(SRC, '_page.js'), `// fait par scripts/facade.mjs\nexport const STYLE = ${JSON.stringify(POLICES.map((p) => police(p, urls[p[2]])).join('') + stylePage)};\nexport const CORPS = ${JSON.stringify(adresses(ponctuer(lire('page.html'))).trim())};\nexport const FICHIERS = ${JSON.stringify(fichiers)};\nexport const TETE = ${JSON.stringify(await tete(false))};\n`);
   for (const f of readdirSync(SORTIE)) if (!faits.has(f)) rmSync(join(SORTIE, f), { force: true });
   if (!silence) for (const [f] of sorties.sort((a, b) => b[1].bytes - a[1].bytes)) console.log(f.replace(/^public\/facade\//, '').padEnd(28), poids(join(ICI, f)));
   return fichiers;
@@ -111,7 +114,7 @@ export async function pageSeule(ou) {
   await modules(styleEspace, { entryPoints: ['src/facade/app.js', 'src/facade/espace.js', 'src/facade/trois.js', ...PRIX.map((p) => ({ in: `src/facade/prix/${p}.js`, out: 'prix-' + p }))].map((e) => (typeof e === 'string' ? { in: e, out: e.replace(/^.*\/|\.js$/g, '') } : e)), outdir: ou, entryNames: '[name]', chunkNames: 'commun-[hash]', define: { SEULE: 'true', IMAGES: JSON.stringify(Object.fromEntries(imgs.map((f) => [f, f]))) } });
   // les polices ferment la page : sur une petite connexion, le texte s'affiche sans les attendre
   const polices = POLICES.map((p) => police(p, 'data:font/woff2;base64,' + readFileSync(join(SRC, 'polices', p[2] + '.woff2')).toString('base64'))).join('');
-  const page = `${lire('seule.html').trim()}\n<script>${MOMENT}</script>\n<link rel="modulepreload" href="app.js">\n<style id="style-page">${stylePage}</style>\n\n${ponctuer(lire('page.html')).trim()}\n\n<style>${polices}</style>\n<script type="module" src="app.js"></script>\n`;
+  const page = `${lire('seule.html').trim()}\n<script>${await tete(true)}${MOMENT}</script>\n<link rel="modulepreload" href="app.js">\n<style id="style-page">${stylePage}</style>\n\n${ponctuer(lire('page.html')).trim()}\n\n<style>${polices}</style>\n<script type="module" src="app.js"></script>\n`;
   writeFileSync(join(ou, 'index.html'), page);
   writeFileSync(join(ou, 'test.html'), `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>${BASE}</style></head><body>${page}</body></html>`);
   for (const f of readdirSync(ou).filter((x) => /\.(js|html)$/.test(x))) console.log(f.padEnd(28), poids(join(ou, f)));

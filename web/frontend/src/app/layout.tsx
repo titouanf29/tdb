@@ -13,6 +13,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ServiceWorker } from "@/components/app/ServiceWorker";
 import { headers } from "next/headers";
 import { NonceProvider } from "@/lib/nonce";
+import { TETE } from "@/facade/_page.js";
 
 /* Les deux polices du site, les fichiers mêmes de la façade (src/facade/polices, licence OFL) : hébergées ici, jamais
  * demandées à un tiers. Leurs chiffres sont tabulaires. */
@@ -92,6 +93,8 @@ export default async function RootLayout({
     // suppressHydrationWarning : le script pose la couleur, le foulard et la taille du texte sur <html> avant React.
     <html lang="fr" suppressHydrationWarning className={`${titre.variable} ${texte.variable}`}>
       <head>
+        {/* Avant tout le reste : les navigateurs un peu anciens, et les pannes signalées à l'équipe (src/facade/tete.js). */}
+        <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: TETE }} />
         {/* Avant le premier affichage : la couleur du compte (lib/teinte.ts), la lecture confortable, les animations. */}
         <script
           nonce={nonce}

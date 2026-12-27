@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { Button } from "@/components/design-system/Button";
 import { Nord } from "@/components/design-system/Nord";
+import { signalerPanne } from "@/lib/panne";
 
 /** Le site vient d'être remplacé par une version neuve : les morceaux de l'ancienne n'existent plus. */
 export const versionNeuve = (e?: Error) =>
@@ -15,10 +16,10 @@ export const versionNeuve = (e?: Error) =>
 export function Panne({ erreur, reessayer }: { erreur?: Error; reessayer: () => void }) {
   const neuve = versionNeuve(erreur);
   useEffect(() => {
-    if (!neuve) return;
+    if (!neuve) { signalerPanne(erreur); return; }
     const t = setTimeout(() => window.location.reload(), 1500);
     return () => clearTimeout(t);
-  }, [neuve]);
+  }, [neuve, erreur]);
   return (
     <div className="cap mx-auto flex min-h-[50vh] max-w-xl flex-col items-center justify-center gap-4 p-6 text-center" role="alert">
       <Nord humeur={neuve ? "content" : "triste"} taille={132} />
