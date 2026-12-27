@@ -129,6 +129,8 @@
 .cap .cap-choisir { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .cap .cap-choisir select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 1rem; }
 .cap .cap-choisir:focus-within { border-color: var(--encre); background: var(--craie); }
+/* Posés dans un creux, un champ, un encart ou une étiquette deviennent blancs : de la même teinte que leur fond, ils ne se voyaient pas. */
+.cap .cap-creux :is(.cap-champ, .cap-encart, .cap-etiquette) { background: var(--craie); }
 .cap .cap-champ[aria-invalid="true"] { border-color: var(--baisse); }
 .cap .cap-erreur { padding: 12px 16px; border-radius: 16px; background: #FBE3E5; color: #8E1A2C; font-weight: 600; line-height: 1.35; }
 .cap .cap-reussite { padding: 12px 16px; border-radius: 16px; background: #DDEFE4; color: #0B4F33; font-weight: 600; line-height: 1.35; }
@@ -141,6 +143,7 @@
 .cap [data-panneau="surface"] { background: var(--cap-surface); }
 .cap [data-panneau="quiet"] { box-shadow: inset 0 0 0 1.5px var(--cap-line); }
 .cap .cap-encart { padding: 14px 18px; border-radius: 18px; background: var(--cap-surface-2); }
+.cap .cap-etiquette { border-radius: 999px; background: var(--cap-surface-2); }
 .cap .cap-encart-titre { font: 800 1.0625rem/1.25 var(--titre); letter-spacing: -.02em; color: var(--encre); }
 .cap a.cap-ligne:hover, .cap .cap-liste > a:hover { background: var(--cap-surface-2); }
 /* Les compléments d'une page : des titres sur un filet, qui se déplient. */

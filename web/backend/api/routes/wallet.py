@@ -1075,7 +1075,7 @@ async def close_position(
     )
 
     if not positions:
-        raise HTTPException(status_code=404, detail="Position not found")
+        raise HTTPException(status_code=404, detail="Cette position n'existe pas, ou n'est plus ouverte.")
 
     position = positions[0]
 
@@ -1120,7 +1120,7 @@ async def close_position(
         vendue = await vendre_position(tx, user_id, position, exit_price, datetime.now(timezone.utc).isoformat(), part)
         if not vendue:
             # Un double toucher, ou un stop arrivé en même temps : déjà vendue.
-            raise HTTPException(status_code=404, detail="Position not found")
+            raise HTTPException(status_code=404, detail="Cette position n'existe pas, ou n'est plus ouverte.")
         r = await tx.lire("SELECT balance FROM wallet WHERE user_id = ?", (user_id,))
         new_balance = float(r[0]["balance"] or 0) if r else 0.0
     pnl, exit_price = vendue["realise"], vendue["cours"]
@@ -1144,7 +1144,7 @@ async def close_position(
 
     return {
         "success": True,
-        "message": f"Position closed: {position['symbol']}",
+        "message": f"Position fermée : {position['symbol']}",
         "liquidated": liquidee,
         "review": rev,
         "journal_entry_id": journal_id,
@@ -1346,7 +1346,7 @@ async def update_position(
         (position_id, user_id)
     )
     if not positions:
-        raise HTTPException(status_code=404, detail="Position not found")
+        raise HTTPException(status_code=404, detail="Cette position n'existe pas, ou n'est plus ouverte.")
 
     # Un niveau inchangé n'est pas rejugé : l'espace permet de remonter un stop
     # au-dessus du prix d'achat pour protéger un gain, et changer seulement
@@ -1362,7 +1362,7 @@ async def update_position(
                                (request.take_profit, request.stop_loss, position_id, positions[0].get("contrat") or "")):
             raise Refus(409, "Cette position vient de changer. Rien n'a bougé : relisez-la, puis réessayez.", "prix")
 
-    return {"success": True, "message": "Position updated"}
+    return {"success": True, "message": "Position mise à jour."}
 
 
 class AddFundsRequest(BaseModel):

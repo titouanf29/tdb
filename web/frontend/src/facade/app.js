@@ -16,6 +16,9 @@ import { ancien, total } from './espace/compte.js';
 import { seule, situer, relier, lienEspace, cheminDe, adresseDe, adresseVitrine, chezSoi, connecte } from './adresses.js';
 import { enPhrase } from './imprevu.js';
 
+// un navigateur d'avant 2023 reçoit les mêmes feuilles de style, traduites
+if (typeof CSSPropertyRule === 'undefined' || ![['container-type', 'inline-size'], ['overflow', 'clip'], ['color', 'color-mix(in srgb,red,blue)']].every(([quoi, comment]) => CSS.supports(quoi, comment))) import('./anciens.js');
+
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const calme = matchMedia('(prefers-reduced-motion: reduce)'), survol = matchMedia('(hover:hover) and (pointer:fine)');
 let vue = 'vitrine'; // ou 'espace', une fois la connexion passée

@@ -54,7 +54,7 @@ export function lireLigne(e: Textes): { mots: string[]; constats: string[] } {
 export const enCours = (e?: Pick<JournalEntry, "setup" | "exit_time" | "result">): boolean => e?.setup === "ouverture" && !e.exit_time && !e.result;
 
 /** L'instant qui range une ligne : sa sortie, sinon son entrée, sinon le jour où elle a été écrite. */
-export const instantDe = (e: JournalEntry): number => new Date(e.exit_time ?? e.entry_time ?? e.created_at).getTime() || 0;
+export const instantDe = (e: JournalEntry): number => [e.exit_time, e.entry_time, e.created_at].map((x) => Date.parse(x ?? "")).find(Number.isFinite) ?? 0;
 
 /** Combien de temps la position a été tenue : la question que pose un journal. */
 export function duree(debut?: string | null, fin?: string | null): string {

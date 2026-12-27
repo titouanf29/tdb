@@ -512,7 +512,7 @@ async def stripe_webhook(request: Request):
     try:
         stripe.Webhook.construct_event(payload, request.headers.get("stripe-signature", ""), secret)
     except Exception:
-        raise HTTPException(status_code=400, detail="Invalid webhook signature")
+        raise HTTPException(status_code=400, detail="Signature du webhook invalide.")
     # Signature vérifiée : on lit le corps comme du JSON ordinaire.
     import json
     event = json.loads(payload)
@@ -761,7 +761,7 @@ async def contact_for_premium(
 
     return {
         "success": True,
-        "message": "Votre demande a ete envoyee. Un admin vous contactera bientot."
+        "message": "Votre demande est envoyée. L'équipe vous répondra."
     }
 
 
@@ -834,7 +834,7 @@ async def process_premium_request(
     )
 
     if not request:
-        raise HTTPException(status_code=404, detail="Request not found")
+        raise HTTPException(status_code=404, detail="Cette demande n'existe plus.")
 
     await execute_write("""
         UPDATE premium_requests
@@ -860,7 +860,7 @@ async def grant_premium(
 
     user = await execute_query("SELECT * FROM web_users WHERE id = ?", (data.user_id,))
     if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Ce compte n'existe plus.")
 
     if data.action == "grant":
         # Calculate expiration if duration specified
@@ -883,7 +883,7 @@ async def grant_premium(
 
         return {
             "success": True,
-            "message": f"Premium accorde a l'utilisateur {data.user_id}" + (f" pour {data.duration_days} jours" if data.duration_days else " (a vie)")
+            "message": "Le Premium est donné" + (f" pour {data.duration_days} jours." if data.duration_days else ", sans date de fin.")
         }
 
     elif data.action == "revoke":
@@ -911,11 +911,11 @@ async def grant_premium(
 
         return {
             "success": True,
-            "message": f"Premium retire de l'utilisateur {data.user_id}"
+            "message": "Le Premium est retiré."
         }
 
     else:
-        raise HTTPException(status_code=400, detail="Invalid action")
+        raise HTTPException(status_code=400, detail="Ce geste n'existe pas.")
 
 
 @router.get("/admin/users")
@@ -941,7 +941,7 @@ async def _get_request_for_user(request_id: int, user_id: int):
         (request_id, user_id)
     )
     if not req:
-        raise HTTPException(status_code=404, detail="Request not found")
+        raise HTTPException(status_code=404, detail="Cette demande n'existe plus.")
     return req[0]
 
 
@@ -1007,7 +1007,7 @@ async def admin_get_request_messages(
     """Admin gets the full conversation thread for a premium request."""
     req = await execute_query("SELECT * FROM premium_requests WHERE id = ?", (request_id,))
     if not req:
-        raise HTTPException(status_code=404, detail="Request not found")
+        raise HTTPException(status_code=404, detail="Cette demande n'existe plus.")
     messages = await _get_request_messages(request_id)
     # Mark user messages as read by admin
     await execute_write("""
@@ -1029,7 +1029,7 @@ async def admin_send_message(
         "SELECT * FROM premium_requests WHERE id = ?", (request_id,)
     )
     if not req:
-        raise HTTPException(status_code=404, detail="Request not found")
+        raise HTTPException(status_code=404, detail="Cette demande n'existe plus.")
     if not body.message.strip():
         raise HTTPException(status_code=400, detail="Message cannot be empty")
 

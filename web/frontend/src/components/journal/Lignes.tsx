@@ -38,6 +38,8 @@ export function LignePhrase({ note, onOter }: Readonly<{ note: NoteJournal; onOt
   );
 }
 
+// une date tapée de travers dans l'ancien journal ne se lit pas : on n'en dit rien
+const lisible = (t?: string | null) => (t && Number.isFinite(Date.parse(t)) ? t : null);
 const SORTIES: Record<string, string> = { stop: "sorti par le stop", objectif: "sorti à l’objectif", liquidation: "liquidé" };
 
 /** Un achat, ou une vente. Au premier profil : l'actif, la somme, les jours, vos mots. Rien d'autre. */
@@ -51,11 +53,12 @@ export function LigneTrade({ e, simple, money, prix, onEdit, onDelete, onOter }:
   onOter: (n: NoteJournal) => void;
 }>) {
   const { mots, constats } = lireLigne(e), nom = getAssetName(e.symbol), achat = e.direction === "LONG";
-  const [ouvre, ferme] = achat ? ["acheté", "vendu"] : ["vendu", "racheté"], du = e.entry_time && leJour(e.entry_time), au = e.exit_time && leJour(e.exit_time);
+  const entree = lisible(e.entry_time), sortie = lisible(e.exit_time);
+  const [ouvre, ferme] = achat ? ["acheté", "vendu"] : ["vendu", "racheté"], du = entree && leJour(entree), au = sortie && leJour(sortie);
   const jours = simple
     ? du && du === au ? [`${ouvre} et ${ferme} ${du}`] : [du && `${ouvre} ${du}`, au && `${ferme} ${au}`]
     : [
-      e.exit_time ? `${leJour(e.exit_time)}, ${lHeure(e.exit_time)}` : e.entry_time && `ouvert ${leJour(e.entry_time)}, ${lHeure(e.entry_time)}`,
+      sortie ? `${leJour(sortie)}, ${lHeure(sortie)}` : entree && `ouvert ${leJour(entree)}, ${lHeure(entree)}`,
       duree(e.entry_time, e.exit_time) && `tenu ${duree(e.entry_time, e.exit_time)}`,
       SORTIES[e.setup ?? ""],
     ];

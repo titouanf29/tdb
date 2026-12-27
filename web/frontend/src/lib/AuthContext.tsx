@@ -123,7 +123,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    * Local state / localStorage are only touched once the write succeeded.
    */
   const setTradingLevel = useCallback(async (level: TradingLevel) => {
-    if (!user) throw new Error("Not authenticated");
+    if (!user) throw new Error("Connectez-vous pour continuer.");
     await settingsAPI.update({ trading_level: level });
     const updated = { ...user, trading_level: level };
     setUser(updated);

@@ -90,7 +90,7 @@ async def get_admin_user(current_user: dict = Depends(get_current_user)):
     if not is_admin:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Access denied. Admin privileges required."
+            detail="Réservé à l'équipe."
         )
 
     return current_user
@@ -909,7 +909,7 @@ async def send_broadcast(message: BroadcastMessage, admin: dict = Depends(get_ad
 
     return {
         "success": True,
-        "message": "Broadcast sent successfully"
+        "message": "L'annonce est envoyée."
     }
 
 
@@ -975,7 +975,7 @@ async def create_changelog(data: ChangelogCreate, admin: dict = Depends(get_admi
     await log_admin_action(admin["id"], "create_changelog", f"Changelog created: {data.title}")
     await _dans_le_fil(admin["id"], data.title, data.content)
 
-    return {"success": True, "message": "Changelog published"}
+    return {"success": True, "message": "La nouveauté est en ligne."}
 
 
 @router.get("/changelogs")
@@ -1296,10 +1296,10 @@ async def force_close_position(position_id: int, admin: dict = Depends(get_admin
 
     position = await execute_query("SELECT * FROM positions WHERE id = ?", (position_id,))
     if not position:
-        raise HTTPException(status_code=404, detail="Position not found")
+        raise HTTPException(status_code=404, detail="Cette position n'existe pas.")
 
     if position[0]["status"] == "closed":
-        raise HTTPException(status_code=400, detail="Position already closed")
+        raise HTTPException(status_code=400, detail="Cette position est déjà fermée.")
 
     # Close with 0 PnL (admin force close). Un résultat nul, donc des frais
     # rendus eux aussi : sinon le trade affiche 0 € et le solde a baissé.
@@ -1323,7 +1323,7 @@ async def force_close_position(position_id: int, admin: dict = Depends(get_admin
 
     await log_admin_action(admin["id"], "force_close_position", f"Force closed position {position_id}")
 
-    return {"success": True, "message": f"Position {position_id} has been closed"}
+    return {"success": True, "message": "La position est fermée, l'argent fictif est rendu."}
 
 
 # ============== HELPER FUNCTIONS ==============
@@ -1681,7 +1681,7 @@ async def get_ticket_detail(ticket_id: int, admin: dict = Depends(get_admin_user
     """, (ticket_id,))
 
     if not ticket:
-        raise HTTPException(status_code=404, detail="Ticket not found")
+        raise HTTPException(status_code=404, detail="Cette conversation n'existe pas.")
 
     messages = await execute_query("""
         SELECT m.*, u.username
@@ -1706,7 +1706,7 @@ async def admin_reply_ticket(ticket_id: int, data: TicketReplyRequest, admin: di
     """Admin reply to a ticket"""
     ticket = await execute_query("SELECT * FROM admin_tickets WHERE id = ?", (ticket_id,))
     if not ticket:
-        raise HTTPException(status_code=404, detail="Ticket not found")
+        raise HTTPException(status_code=404, detail="Cette conversation n'existe pas.")
 
     await _ou_refus(messages_equipe.ecrire_a(admin["id"], ticket[0]["user_id"], data.message, ticket_id=ticket_id))
     await log_admin_action(admin["id"], "ticket_reply", f"Réponse dans la conversation {ticket_id}")
@@ -1781,5 +1781,5 @@ async def marketing_panel(admin: dict = Depends(get_admin_user)):
     """Serve the marketing panel HTML — protected by server-side admin auth."""
     panel_path = Path(__file__).parent.parent.parent / "static" / "panel.html"
     if not panel_path.exists():
-        raise HTTPException(status_code=404, detail="Panel not found")
+        raise HTTPException(status_code=404, detail="Cet écran n'existe pas.")
     return HTMLResponse(content=panel_path.read_text(encoding="utf-8"))

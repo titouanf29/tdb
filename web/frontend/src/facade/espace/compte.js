@@ -15,7 +15,7 @@ const cent = (v) => Math.round(v * 100) / 100; // au centime : ce que l'on lit e
 // Sans prix, une ligne vaut sa mise. Un ordre avancé (vente à découvert, levier) suit son sens, et ne descend pas sous zéro.
 // Un contrat à terme : tant que la ligne n’est pas passée au contrat du prix affiché, elle garde le dernier prix du sien (vu).
 const sien = (p) => { const a = actif(p.id); return p.echeance && a.echeance && a.echeance !== p.echeance ? p.vu ?? null : a.prix; };
-export const valeur = (p, x = sien(p)) => { return x === null ? p.mise : p.simple === false ? cent(Math.max(0, p.mise * (1 + (p.sens === 'SHORT' ? -1 : 1) * (p.levier || 1) * (x / p.px - 1)))) : cent(p.mise * x / p.px); };
+export const valeur = (p, x = sien(p)) => { return x === null || !(p.px > 0) ? p.mise : p.simple === false ? cent(Math.max(0, p.mise * (1 + (p.sens === 'SHORT' ? -1 : 1) * (p.levier || 1) * (x / p.px - 1)))) : cent(p.mise * x / p.px); };
 // ce que l'achat a coûté en plus de la mise compte dès le départ, comme sur le serveur
 export const gain = (p) => cent(valeur(p) - p.mise - (p.frais || 0));
 // ce que donnera la ligne vendue à ce prix, l'ordre de vente payé : c'est ce que vaut un stop, ou un objectif

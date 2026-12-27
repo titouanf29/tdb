@@ -106,8 +106,7 @@ export function MePrevenir({ symbol, nom, cours, assetPrice, reperes }: {
         {miennes.length > 0 && (
           <ul className="flex flex-wrap gap-2" aria-label={`Vos alertes sur ${nom}`}>
             {miennes.map((a) => (
-              <li key={a.id} className="inline-flex items-center gap-1 rounded-full py-1 pl-3 pr-1 text-[0.9375rem]"
-                style={{ backgroundColor: "var(--cap-surface)", color: "var(--cap-ink-2)" }}>
+              <li key={a.id} className="cap-etiquette inline-flex items-center gap-1 py-1 pl-3 pr-1 text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>
                 {a.direction === "above" ? "Au-dessus de" : "En dessous de"} <span className="cap-num" style={{ color: "var(--cap-ink)" }}>{assetPrice(a.target)}</span>
                 <button type="button" onClick={() => supprimer(a)} aria-label={`Supprimer l’alerte ${sensTexte(a.direction)} ${assetPrice(a.target)}`}
                   className="cap-icone">
@@ -130,7 +129,7 @@ export function MePrevenir({ symbol, nom, cours, assetPrice, reperes }: {
             className="overflow-hidden"
           >
             {cree ? (
-              <div className="mt-3 cap-encart !bg-[color:var(--cap-surface)]" role="status">
+              <div className="cap-encart mt-3" role="status">
                 <p className="font-bold" style={{ color: "var(--cap-ink)" }}>
                   C’est noté&nbsp;: vous serez prévenu quand {nom} passera {sensTexte(cree.direction)} {assetPrice(cree.target)}.
                 </p>

@@ -1021,6 +1021,26 @@ async def read_scan_intent(
     return parse_intent(q)
 
 
+_BOUGIES_DE = {"5m": "de 5 minutes", "15m": "de 15 minutes", "30m": "de 30 minutes", "1h": "d'une heure", "4h": "de 4 heures",
+               "1d": "d'un jour", "3d": "de 3 jours", "1w": "d'une semaine", "1mo": "d'un mois"}
+
+
+async def _pas_de_quoi_lire(symbol: str, timeframe: str, jours) -> str:
+    """Ce qu'on dit quand les bougies manquent : des prix qui n'arrivent pas, un nom que personne ne cote,
+    un actif trop jeune, ou une durée de bougie qui ne va pas à cet actif."""
+    from .market import SYMBOL_NAMES
+    try:
+        n = len(await jours)
+    except Exception:
+        n = 0
+    if n == 0:
+        return ("Les prix de cet actif n'arrivent pas pour le moment. Réessayez dans quelques minutes." if symbol in SYMBOL_NAMES
+                else f"Nous n'avons pas de prix pour {symbol}. Vérifiez le nom, ou choisissez-le dans la liste.")
+    if n < 20 or timeframe == "1d":
+        return "Cet actif n'a pas encore assez de prix passés pour une analyse."
+    return f"Cet actif n'a pas assez de bougies {_BOUGIES_DE.get(timeframe, 'de cette durée')}. Choisissez une autre durée."
+
+
 @router.get("/scan-limit")
 async def get_scan_limit(current_user: dict = Depends(get_current_user)):
     """Get user's remaining daily scan quota."""
@@ -1091,7 +1111,7 @@ async def analyze_asset(
         hist = bougies_notees(hist, timeframe)
 
         if hist.empty or len(hist) < 20:
-            raise HTTPException(status_code=400, detail="Insufficient data for analysis")
+            raise HTTPException(status_code=400, detail=await _pas_de_quoi_lire(symbol, timeframe, _jours_tache))
 
         # ── Data quality: freshness & completeness ─────────────────────────
         from datetime import datetime as _dt, timezone as _tz
@@ -2396,7 +2416,7 @@ async def scan_market(
     want_markets: list[str] = []
     if market_key and market_key != "ALL":
         if market_key not in MARKETS:
-            raise HTTPException(status_code=404, detail="Market not found")
+            raise HTTPException(status_code=404, detail="Ce marché n'existe pas.")
         want_markets = [market_key]
 
     # Les ZONES s'unissent, les places et classes se croisent : ce sont deux

@@ -11,7 +11,7 @@ async function laJournee(c) {
   const t0 = minuit(), l = c.positions; if (!l.length || c.fermees.some((f) => f.le && Date.parse(f.le) >= t0)) return { v: [c.matin], t: [t0] }; // une vente aujourd'hui : on ne connaît que ce matin et maintenant
   await lireBougies(l.map((p) => [p.id, 'f'])); const S = l.map((p) => recue(p.id, 'f')); if (S.some((s) => !s)) return { v: [c.matin], t: [t0] };
   let T = [...new Set(S.flatMap((s) => s.t.filter((t) => t >= t0)))].sort((a, b) => a - b); if (T.length > 120) { const k = Math.ceil(T.length / 120); T = T.filter((_, i) => i % k === 0); }
-  const ou = S.map(() => 0), depuis = l.map((p) => Date.parse(p.depuis) || 0), v = T.map((t) => c.especes + l.reduce((s, p, k) => { const x = S[k]; while (ou[k] < x.n - 1 && x.t[ou[k] + 1] <= t) ou[k]++; if (depuis[k] > t || x.t[ou[k]] > t) return s + p.mise; const r = x.c[ou[k]] / p.px; return s + (p.simple === false ? Math.max(0, p.mise * (1 + (p.sens === 'SHORT' ? -1 : 1) * (p.levier || 1) * (r - 1))) : p.mise * r); }, 0));
+  const ou = S.map(() => 0), depuis = l.map((p) => Date.parse(p.depuis) || 0), v = T.map((t) => c.especes + l.reduce((s, p, k) => { const x = S[k]; while (ou[k] < x.n - 1 && x.t[ou[k] + 1] <= t) ou[k]++; if (depuis[k] > t || x.t[ou[k]] > t || !(p.px > 0)) return s + p.mise; const r = x.c[ou[k]] / p.px; return s + (p.simple === false ? Math.max(0, p.mise * (1 + (p.sens === 'SHORT' ? -1 : 1) * (p.levier || 1) * (r - 1))) : p.mise * r); }, 0));
   return { v: [c.matin, ...v], t: [t0, ...T.map((t) => t + 3e5)] };
 }
 const DE = { s: 's', m: 'm', t: 'tout' }, VIE = { j: 12e4, s: 6e5, m: 6e5, t: 6e5 };

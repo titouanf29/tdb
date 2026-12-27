@@ -94,7 +94,7 @@ function Volumes({ pts, x, largeur, bas, haut }: { pts: Bougie[]; x: (i: number)
   return <g opacity="0.24"><path d={trace(true)} fill="var(--cap-up-fill)" /><path d={trace(false)} fill="var(--cap-down-fill)" /></g>;
 }
 
-export const AnnotatedChart = memo(function AnnotatedChart({ symbol, bars, unite, levels = [], figures = [], format, plan = null, version = 1, cours, performance }: {
+export const AnnotatedChart = memo(function AnnotatedChart({ symbol, bars, unite, levels = [], figures = [], format, plan: lePlan = null, version = 1, cours, performance }: {
   symbol: string;
   bars: Bougie[];
   /** La durée d'une bougie : « 1d », « 1h ». */
@@ -131,17 +131,18 @@ export const AnnotatedChart = memo(function AnnotatedChart({ symbol, bars, unite
   const W = Math.max(260, largeur || 900), compact = W < SEUIL_COMPACT, H = hauteurPour(W, version), SOL = H - PAD_B;
   // La colonne des étiquettes, à la mesure de la plus longue ; sur un téléphone elles se posent à gauche, sur les prix les plus vieux.
   const PAD_R = compact ? 2 : levels.length ? Math.round(borne(Math.max(...levels.map((l) => `${l.label} ${format(l.value)}`.length)) * 7.8 + 28, 110, 215)) : 6;
+  /* LE ZOOM EST UN RECALCUL, pas un agrandissement : la fenêtre est découpée AVANT la lecture de structure. Les sommets et les
+     creux sont cherchés dans la période visible, l'échelle se recale dessus, et la phrase du bas décrit ce morceau-là. */
+  const complet = useMemo(() => bars.filter((b) => Number.isFinite(b.close)), [bars]);
+  const [fenetre, setFenetre] = useState<[number, number] | null>(null);
   // LA PLACE DU PLAN : une bande à droite du dernier cours, comme l'outil « position » des plateformes. Le prix s'arrête avant,
-  // le plan regarde devant : c'est une projection, pas un historique.
+  // le plan regarde devant : c'est une projection, pas un historique. Sur une période déjà passée, il n'a rien à y faire.
+  const plan = !simple && fenetre && fenetre[1] < complet.length - 1 ? null : lePlan;
   const PLAN_W = plan ? Math.round((W - PAD_R) * (compact ? 0.21 : 0.14)) : 0;
   const XT = W - PAD_R - PLAN_W;
   const reduce = useReducedMotion();
   const gid = `ac-${useId().replace(/:/g, "")}`;
 
-  /* LE ZOOM EST UN RECALCUL, pas un agrandissement : la fenêtre est découpée AVANT la lecture de structure. Les sommets et les
-     creux sont cherchés dans la période visible, l'échelle se recale dessus, et la phrase du bas décrit ce morceau-là. */
-  const complet = useMemo(() => bars.filter((b) => Number.isFinite(b.close)), [bars]);
-  const [fenetre, setFenetre] = useState<[number, number] | null>(null);
   // Un changement d'actif ou d'unité remet la vue à plat : une période choisie pour d'autres bougies n'a plus de sens.
   useEffect(() => { setFenetre(null); }, [complet.length, complet[0]?.timestamp]);
   // « Je débute » choisit des mois, pas des bougies.
@@ -448,7 +449,7 @@ export const AnnotatedChart = memo(function AnnotatedChart({ symbol, bars, unite
             const yo = y(plan.objectif), ys = y(plan.stop), ye = y(plan.entree), haut = Math.min(yo, ys), sous = haut < 34, min = compact ? 30 : 26;
             return (
               <>
-                {PLAN_W >= 118 && <span className="absolute whitespace-nowrap font-semibold" style={{ left: XT + 6, color: "var(--cap-ink-3)", top: sous ? Math.max(yo, ys) + 4 : haut - 24 }}>{plan.propose ? "Plan calculé" : "Plan d’exemple"}</span>}
+                {PLAN_W >= 118 && <span className="absolute whitespace-nowrap rounded-full px-1 font-semibold" style={{ left: XT + 2, color: "var(--cap-ink-3)", backgroundColor: FOND, top: sous ? Math.max(yo, ys) + 4 : haut - 24 }}>{plan.propose ? "Plan calculé" : "Plan d’exemple"}</span>}
                 {([[plan.objectif, yo, "var(--cap-up)"], [plan.stop, ys, "var(--cap-down)"]] as const).map(([v, yy, c]) => Math.abs(yy - ye) >= min && (
                   <span key={c} className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-semibold" style={{ left: XT + 1 + PLAN_W / 2, top: (yy + ye) / 2, color: c }}>{pct(v)}</span>
                 ))}

@@ -97,7 +97,7 @@ export function Verifications({ a, d, nom, cours, assetPrice, p, avertissements,
   const { plan, blocage, propose, vente, ouverte } = p;
   const intraday = !!blocage?.startsWith("Intraday"), ton = directionLabel(a).tone;
   return (
-    <div className="mt-7 rounded-[22px] p-4 max-sm:-mx-2 sm:p-6" style={{ backgroundColor: "var(--cap-surface-2)" }}>
+    <div className="cap-creux mt-7 rounded-[22px] p-4 max-sm:-mx-2 sm:p-6" style={{ backgroundColor: "var(--cap-surface-2)" }}>
       <div className="flex items-start gap-4">
         <Nord humeur={propose ? "cap" : ton === "neutral" ? "reflechit" : "prudent"} taille={88} className="nord-explique -my-2 -ml-2 max-sm:hidden" />
         <div className="min-w-0 flex-1">

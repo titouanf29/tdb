@@ -18,7 +18,7 @@ const ech = (id) => actif(id)?.echelle || 1, divise = (v, e) => (nombre(v) === n
 const ligne = (l) => { const id = idDe(l.symbol), e = ech(id); return { id, ids: l.ids, mise: l.mise, px: l.px / e, stop: divise(l.stop, e), but: divise(l.objectif, e), frais: l.frais || 0, taxe: l.taxe || 0, fraisVente: l.frais_vente || 0, fraisFixe: l.frais_fixe || 0, taxeRendue: l.taxe_rendue || 0, quantite: nombre(l.quantite), depuis: l.depuis, ...(l.echeance ? { echeance: l.echeance, vu: divise(l.prix, e) } : {}), ...(l.simple ? {} : { simple: false, sens: l.sens, levier: l.levier, liquidation: divise(l.liquidation, e) }) }; };
 // les espèces et les lignes changent ensemble : jamais l'une sans l'autre
 export async function poserArgent(p) {
-  await trouverTous([...p.lignes, ...p.fermees]); const cible = c; if (!cible) return; const lignes = p.lignes.filter((l) => l.symbol).map(ligne);
+  await trouverTous([...p.lignes, ...p.fermees]); const cible = c; if (!cible) return; const lignes = p.lignes.filter((l) => l.symbol && l.mise > 0).map(ligne); // une ligne sans nom, ou sans un centime dedans, n'est pas une position
   cible.connus = p.lignes.filter((l) => l.symbol).map((l) => ({ id: idDe(l.symbol), prix: l.prix, jour: l.jour })); poserConnus(cible.connus);
   Object.assign(cible, { positions: lignes, especes: p.especes, matin: p.matin, achats: p.achats, realise: p.realise, depart: p.depart, fermees: p.fermees.filter((f) => f.symbol).map((f) => ({ ...f, id: idDe(f.symbol), n: f.id })), courbes: {} });
 }

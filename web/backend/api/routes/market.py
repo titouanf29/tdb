@@ -1094,7 +1094,7 @@ async def get_market_info(market_key: str):
     """Get detailed info for a specific market"""
     market_key = market_key.upper()
     if market_key not in MARKETS:
-        raise HTTPException(status_code=404, detail="Market not found")
+        raise HTTPException(status_code=404, detail="Ce marché n'existe pas.")
 
     market = MARKETS[market_key]
     return {
@@ -1112,7 +1112,7 @@ async def get_market_assets(
     """Return asset list instantly from config — no live prices, no yfinance."""
     market_key = market_key.upper()
     if market_key not in MARKETS:
-        raise HTTPException(status_code=404, detail="Market not found")
+        raise HTTPException(status_code=404, detail="Ce marché n'existe pas.")
 
     all_assets = MARKETS[market_key]["assets"]
     total = len(all_assets)
@@ -1315,7 +1315,7 @@ async def request_new_asset(
         if symbol_upper in market["assets"]:
             raise HTTPException(
                 status_code=400,
-                detail=f"Asset {symbol_upper} already exists in {market['name']}"
+                detail=f"{symbol_upper} est déjà sur le site, dans {market['name']}."
             )
 
     # Check if there's already a pending request for this symbol
@@ -1326,7 +1326,7 @@ async def request_new_asset(
     if existing:
         raise HTTPException(
             status_code=400,
-            detail=f"A request for {symbol_upper} is already pending"
+            detail=f"{symbol_upper} est déjà demandé : la demande attend une réponse."
         )
 
     # Create the request
@@ -1338,7 +1338,7 @@ async def request_new_asset(
 
     return {
         "success": True,
-        "message": f"Request for {symbol_upper} has been submitted for admin review"
+        "message": f"La demande pour {symbol_upper} est envoyée à l'équipe."
     }
 
 

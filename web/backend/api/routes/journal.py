@@ -71,12 +71,12 @@ def _validate_screenshot(b64: Optional[str]) -> None:
 
 def _validate_direction(d: Optional[str]) -> None:
     if d and d.upper() not in ("LONG", "SHORT"):
-        raise HTTPException(status_code=400, detail="direction must be LONG or SHORT")
+        raise HTTPException(status_code=400, detail="Dites si c'est un achat ou une vente.")
 
 
 def _validate_result(r: Optional[str]) -> None:
     if r and r not in ("win", "loss", "breakeven"):
-        raise HTTPException(status_code=400, detail="result must be win, loss or breakeven")
+        raise HTTPException(status_code=400, detail="Dites si la ligne a gagné, perdu, ou ni l'un ni l'autre.")
 
 
 def _row_to_dict(row: dict) -> dict:

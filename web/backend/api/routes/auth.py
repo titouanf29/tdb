@@ -325,18 +325,18 @@ async def _noter_activite(user: dict) -> None:
 async def get_current_user(request: Request, credentials: HTTPAuthorizationCredentials = Depends(security)):
     """Get current authenticated user from JWT"""
     if not credentials:
-        raise HTTPException(status_code=401, detail="Not authenticated")
+        raise HTTPException(status_code=401, detail="Connectez-vous pour continuer.")
     try:
         payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = payload.get("sub")
         if user_id is None:
-            raise HTTPException(status_code=401, detail="Invalid token")
+            raise HTTPException(status_code=401, detail="Votre connexion a expiré. Reconnectez-vous.")
     except JWTError:
-        raise HTTPException(status_code=401, detail="Invalid token")
+        raise HTTPException(status_code=401, detail="Votre connexion a expiré. Reconnectez-vous.")
 
     users = await execute_query("SELECT * FROM web_users WHERE id = ?", (int(user_id),))
     if not users:
-        raise HTTPException(status_code=404, detail="User not found")
+        raise HTTPException(status_code=404, detail="Ce compte n'existe plus.")
     user = dict(users[0])
 
     # Tokens minted before the last password change are rejected.
@@ -751,7 +751,7 @@ async def logout(response: Response):
     # Leaving the cookie behind would keep an admin past the maintenance gate
     # long after they signed out.
     response.delete_cookie(SESSION_COOKIE, path="/")
-    return {"message": "Logged out successfully"}
+    return {"message": "Vous êtes déconnecté."}
 
 
 

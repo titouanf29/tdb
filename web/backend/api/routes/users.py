@@ -591,12 +591,12 @@ async def add_favorite(symbol: str, current_user: dict = Depends(get_current_use
         (user_id, symbol.upper())
     )
     if existing:
-        return {"success": False, "message": "Already in favorites"}
+        return {"success": False, "message": "Vous suivez déjà cet actif."}
     await execute_write(
         "INSERT INTO web_favorites (user_id, symbol, added_at) VALUES (?, ?, ?)",
         (user_id, symbol.upper(), datetime.now(timezone.utc).isoformat())
     )
-    return {"success": True, "message": f"{symbol} added to favorites"}
+    return {"success": True, "message": f"Vous suivez {symbol}."}
 
 
 @router.delete("/favorites/{symbol}")

@@ -186,7 +186,7 @@ export default function JournalPage() {
   const chiffre = (v: number | undefined, e?: JournalEntry) => (!e ? "" : v ? prix(v, e.symbol) : "n.d.");
   const motsDe = ({ e, n }: Ligne) => (e ? [...(e.raisons ?? []).map((x) => x.t), ...lireLigne(e).mots].join(" ") : n?.t ?? "");
   const colonnes: Colonne<Ligne>[] = [
-    { cle: "date", titre: "Date", rendu: (l) => new Date(l.t).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "2-digit" }), valeur: (l) => l.t },
+    { cle: "date", titre: "Date", rendu: (l) => (l.t ? new Date(l.t).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "n.d."), valeur: (l) => l.t },
     { cle: "actif", titre: "Actif", rendu: (l) => <span className="font-bold">{l.e ? getAssetName(l.e.symbol) : l.n?.q}</span>, valeur: (l) => (l.e ? getAssetName(l.e.symbol) : l.n?.q || null) },
     { cle: "sens", titre: "Sens", large: true, rendu: (l) => (l.e ? (l.e.direction === "LONG" ? "Achat" : "Vente") : ""), valeur: (l) => l.e?.direction },
     { cle: "entree", titre: "Entrée", droite: true, large: true, rendu: (l) => chiffre(l.e?.entry_price, l.e), valeur: (l) => l.e?.entry_price },

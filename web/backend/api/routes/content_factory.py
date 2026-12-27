@@ -156,7 +156,7 @@ async def create_piece(body: CreatePieceRequest, current_user: dict = Depends(ge
 async def get_piece(piece_id: str, current_user: dict = Depends(get_admin_user)):
     rows = await execute_query("SELECT * FROM content_pieces WHERE id = ?", (piece_id,))
     if not rows:
-        raise HTTPException(status_code=404, detail="Piece not found")
+        raise HTTPException(status_code=404, detail="Ce contenu n'existe plus.")
     return {"piece": _deserialize_piece(rows[0])}
 
 
@@ -167,7 +167,7 @@ async def update_piece(
     current_user: dict = Depends(get_admin_user),
 ):
     if not await execute_query("SELECT id FROM content_pieces WHERE id = ?", (piece_id,)):
-        raise HTTPException(status_code=404, detail="Piece not found")
+        raise HTTPException(status_code=404, detail="Ce contenu n'existe plus.")
 
     now = datetime.now(timezone.utc).isoformat()
     updates: list[str] = []
@@ -420,7 +420,7 @@ async def export_piece(
 ):
     rows = await execute_query("SELECT * FROM content_pieces WHERE id = ?", (piece_id,))
     if not rows:
-        raise HTTPException(status_code=404, detail="Piece not found")
+        raise HTTPException(status_code=404, detail="Ce contenu n'existe plus.")
 
     p = _deserialize_piece(rows[0])
     topic  = p.get("topic", "Trading")

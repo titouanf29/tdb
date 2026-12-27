@@ -68,14 +68,14 @@ async def calculate_pivot_points(
         if not limits.get("advanced_pivots", False):
             raise HTTPException(
                 status_code=403,
-                detail=f"La methode '{method}' est reservee aux membres Premium. Utilisez 'standard' ou passez Premium."
+                detail=f"La méthode « {method} » est réservée aux membres Premium. La méthode « standard » est ouverte à tous."
             )
 
     try:
         hist = await fetch_ohlcv(symbol, period="5d", interval="1d")
 
         if hist.empty or len(hist) < 2:
-            raise HTTPException(status_code=404, detail="Symbol not found or insufficient data")
+            raise HTTPException(status_code=404, detail="Pas assez de prix pour cet actif.")
 
         # Use previous day data for calculation
         high = float(hist['High'].iloc[-2])
@@ -488,14 +488,14 @@ async def run_backtest(
     if not limits.get("backtest_enabled", False):
         raise HTTPException(
             status_code=403,
-            detail="Le Backtest est reserve aux membres Premium."
+            detail="Rejouer une stratégie ici est réservé aux membres Premium."
         )
 
     try:
         hist = await fetch_ohlcv(request.symbol, period=request.period, interval="1d")
 
         if hist.empty or len(hist) < 60:
-            raise HTTPException(status_code=400, detail="Insufficient data for backtest")
+            raise HTTPException(status_code=400, detail="Pas assez de prix passés pour rejouer cette stratégie.")
 
         # Initialize
         capital = request.initial_capital
@@ -2904,7 +2904,7 @@ async def get_advice_detail(
 
     card = next((a for a in TRADING_ADVICE if a["id"] == advice_id), None)
     if not card:
-        raise HTTPException(status_code=404, detail="Advice not found")
+        raise HTTPException(status_code=404, detail="Cette lecture n'existe plus.")
 
     if card["premium_only"] and not is_premium:
         raise HTTPException(

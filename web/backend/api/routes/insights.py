@@ -27,7 +27,7 @@ router = APIRouter()
 # ---------------------------------------------------------------------------
 async def require_admin(user: dict = Depends(get_current_user)):
     if not await check_if_admin(user):
-        raise HTTPException(status_code=403, detail="Admin access required")
+        raise HTTPException(status_code=403, detail="Réservé à l'équipe.")
     return user
 
 
@@ -75,7 +75,7 @@ async def get_snapshot(
         }
     except Exception as e:
         logger.error("Snapshot failed: %s", e)
-        raise HTTPException(status_code=500, detail=f"Snapshot error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Les prix du moment n'ont pas pu être lus : {e}")
 
 
 @router.post("/generate")
@@ -128,7 +128,7 @@ async def generate_content(
 
     except Exception as e:
         logger.error("Generation failed: %s", e)
-        raise HTTPException(status_code=500, detail=f"Generation error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Le texte n'a pas pu être écrit : {e}")
 
 
 @router.post("/brief")
@@ -167,7 +167,7 @@ async def generate_brief(
         }
     except Exception as e:
         logger.error("Briefing generation failed: %s", e)
-        raise HTTPException(status_code=500, detail=f"Briefing error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Le résumé n'a pas pu être écrit : {e}")
 
 
 @router.get("/charts")

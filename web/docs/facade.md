@@ -79,13 +79,18 @@ mène, puis tous, au repos, si la connexion le permet.
   téléphones celles qui sont en tête d'expression. Ailleurs dans l'expression, le regard
   est retiré : la recherche devient un peu plus large, sans casser. Une bibliothèque qui en
   écrit une en dur passe par `transpilePackages` (`next.config.js`).
+- Les feuilles de style aussi ont besoin d'aide avant 2023 : une case ne connaît pas sa
+  largeur (`@container`, `cqi`), deux couleurs ne se mélangent pas (`color-mix`). `app.js`
+  charge alors `anciens.js`, qui traduit les mêmes feuilles et mesure chaque case. Rien à
+  écrire deux fois : on emploie `@container` avec `min-width` et `max-width` en pixels.
 - Une page qui casse le signale à `POST /api/evenements/panne` : l'adresse sans ses grands
   nombres, l'erreur, le genre de navigateur. Jamais le compte. L'équipe les lit dans
   l'administration, « Erreurs du site ». Une erreur attrapée par le code se transmet avec
   `remonter(e)` (`imprevu.js`) ou `signalerPanne(e)` (`lib/panne.ts`).
 - `enPhrase(e)` donne la phrase du serveur ou la nôtre, jamais celle du navigateur.
-- `essais/anciens.mjs` vérifie les trois : mêmes réponses qu'un navigateur récent, Nord
+- `essais/anciens.mjs` vérifie les textes : mêmes réponses qu'un navigateur récent, Nord
   comprend toujours le langage parlé, aucun fichier fabriqué ne garde de regard en arrière.
+  `essais/anciens-cases.js` compare les mises en page, case par case, sur dix-sept écrans.
 
 ## L'affichage simple
 
@@ -134,6 +139,8 @@ node essais/details.js blocs journal             # déplacer un bloc, relire son
 L=390 H=844 node essais/essais-espace.js argent  # un parcours, sur téléphone
 node essais/questions.js                         # les réponses de Nord, sans navigateur
 node essais/anciens.mjs                          # les iPhone restés avant iOS 16.4, sans navigateur
+node essais/abime.mjs                            # un compte aux lignes abîmées, dont les totaux restent des nombres
+node essais/anciens-cases.js 390 844 brut        # la même mise en page, chez un ancien et chez un récent
 node essais/demander.js "c'est quoi un stop"     # une seule question, et sa réponse
 node essais/titres.mjs "La Fed baisse ses taux"  # ce que Nord comprend d'un titre
 node essais/mesure-titres.mjs titres.txt         # combien de vrais titres il garde, un par ligne

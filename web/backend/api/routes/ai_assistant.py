@@ -181,7 +181,7 @@ async def chat_with_assistant(
             raise HTTPException(
                 status_code=429,
                 detail={
-                    "message": "Limite quotidienne atteinte. Passez Premium pour des messages illimites.",
+                    "message": "Vous avez atteint la limite du jour. Elle repart demain.",
                     "messages_today": limit_status["messages_today"],
                     "daily_limit": limit_status["daily_limit"],
                     "remaining": 0
@@ -301,7 +301,7 @@ async def analysis_chat(
             raise HTTPException(
                 status_code=429,
                 detail={
-                    "message": "Limite quotidienne atteinte. Passez Premium pour des messages illimites.",
+                    "message": "Vous avez atteint la limite du jour. Elle repart demain.",
                     "messages_today": limit_status["messages_today"],
                     "daily_limit": limit_status["daily_limit"],
                     "remaining": 0
@@ -399,7 +399,7 @@ async def clear_chat_history(current_user: dict = Depends(get_current_user)):
         (user_id,)
     )
 
-    return {"message": "Chat history cleared"}
+    return {"message": "La conversation est effacée."}
 
 
 @router.post("/quick-analysis")
@@ -431,7 +431,7 @@ async def quick_analysis(
         # 1 year daily + 5 days intraday for VWAP
         hist = await fetch_ohlcv(symbol, period="1y", interval="1d")
         if hist.empty:
-            raise HTTPException(status_code=404, detail="Symbol not found")
+            raise HTTPException(status_code=404, detail="Nous n'avons pas de prix pour cet actif.")
 
         # Run yfinance info in thread (blocking)
         def _get_ticker_info():

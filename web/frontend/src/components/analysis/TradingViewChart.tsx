@@ -73,13 +73,12 @@ export function TradingViewChart({
         style={{ minHeight: Math.min(height, 240), backgroundColor: "var(--cap-surface-2)" }}>
         <Text size="small" tone="ink" className="max-w-[40rem]">
           Ce graphique est fourni par TradingView, une société américaine. En le chargeant, votre adresse IP et
-          le symbole consulté lui sont transmis. Le graphique «&nbsp;Commenté&nbsp;» juste au-dessus, lui, ne sort pas du site.
+          le symbole consulté lui sont transmis. Notre graphique, lui, ne sort pas du site.
         </Text>
         {accord === false && (
           <button type="button" onClick={accepter}
-            className="inline-flex min-h-[44px] items-center gap-2.5 rounded-[18px] px-5 text-[1rem] font-semibold"
+            className="min-h-[48px] rounded-[24px] px-5 py-2.5 text-[1rem] font-semibold leading-snug"
             style={{ backgroundColor: "var(--cap-ink)", color: "var(--cap-on-inverse)" }}>
-            <span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: "var(--cap-ambre)" }} />
             Charger le graphique TradingView
           </button>
         )}

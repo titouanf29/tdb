@@ -252,7 +252,7 @@ async def delete_message(
     )
 
     if not message:
-        raise HTTPException(status_code=404, detail="Message not found")
+        raise HTTPException(status_code=404, detail="Ce message n'existe plus.")
 
     if message[0]["user_id"] != user_id and not is_admin:
         raise HTTPException(status_code=403, detail="Cannot delete this message")
@@ -586,10 +586,10 @@ async def get_ticket_messages(
     )
 
     if not ticket:
-        raise HTTPException(status_code=404, detail="Ticket not found")
+        raise HTTPException(status_code=404, detail="Cette conversation n'existe pas.")
 
     if ticket[0]["user_id"] != user_id and not is_admin:
-        raise HTTPException(status_code=403, detail="Access denied")
+        raise HTTPException(status_code=403, detail="Cette conversation n'est pas la vôtre.")
 
     messages = await execute_query("""
         SELECT m.*, u.username
@@ -622,10 +622,10 @@ async def reply_to_ticket(
     )
 
     if not ticket:
-        raise HTTPException(status_code=404, detail="Ticket not found")
+        raise HTTPException(status_code=404, detail="Cette conversation n'existe pas.")
 
     if ticket[0]["user_id"] != user_id and not is_admin:
-        raise HTTPException(status_code=403, detail="Access denied")
+        raise HTTPException(status_code=403, detail="Cette conversation n'est pas la vôtre.")
 
     # L'équipe répond, sauf dans sa propre conversation : là, c'est une
     # personne comme une autre qui écrit.

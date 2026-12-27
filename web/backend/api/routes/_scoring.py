@@ -813,7 +813,7 @@ def derive_signal(final_score: float) -> str:
 TIMEFRAME_FETCH = {
     "5m":  ("1mo", "5m",  None),
     "15m": ("1mo", "15m", None),
-    "30m": ("2mo", "30m", None),
+    "30m": ("60d", "30m", None),  # pas « 2mo » : 61 ou 62 jours, et Yahoo n'en donne que 60 à cette finesse
     "1h":  ("6mo", "1h",  None),
     "4h":  ("1y",  "1h",  "4h"),
     "1d":  ("2y",  "1d",  None),

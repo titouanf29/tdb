@@ -3,7 +3,7 @@ import { spawn } from 'child_process'; import { mkdirSync, writeFileSync } from 
 const ICI = dirname(fileURLToPath(import.meta.url)), [mot = '', combien = '3'] = process.argv.slice(2), VUES = join(ICI, 'vues'), JOURNAL = join(VUES, 'journal'); mkdirSync(JOURNAL, { recursive: true });
 const P = { L: '390', H: '844' }, O = { L: '1280', H: '800' }, T = [];
 const jeux = (f, noms, ...formats) => { for (const env of formats) for (const j of noms.split(' ')) T.push([f, [j], env]); };
-T.push(['urgences.js', [], {}], ['questions.js', ['tout'], {}], ['questions.js', ['tout', 'ancien'], {}], ['questions.js', ['tout', 'complet'], {}], ['resultat.mjs', [], {}], ['ordres.mjs', [], {}], ['heures.mjs', [], {}], ['mots.mjs', [], {}], ['pourquoi.mjs', [], {}], ['ferme.mjs', [], {}], ['journal.mjs', [], {}], ['anciens.mjs', [], {}]);
+T.push(['urgences.js', [], {}], ['questions.js', ['tout'], {}], ['questions.js', ['tout', 'ancien'], {}], ['questions.js', ['tout', 'complet'], {}], ['resultat.mjs', [], {}], ['ordres.mjs', [], {}], ['heures.mjs', [], {}], ['abime.mjs', [], {}], ['mots.mjs', [], {}], ['pourquoi.mjs', [], {}], ['ferme.mjs', [], {}], ['journal.mjs', [], {}], ['anciens.mjs', [], {}]);
 jeux('essais.js', 'jeu telephone question nav calme sans3d perte pertefin largeurs', {});
 jeux('essais-espace.js', 'entree inscription argent alertes ranger recherche portes mots atelier mesregles lecon gestes vivant moi nord retour liens fiches1 panneaux reprise etapes nordsait clavier', O, P);
 jeux('essais-temps.js', 'clavier doigt paysage calme coupe mystere vite elle entrees', {});
@@ -13,6 +13,7 @@ T.push(['essais-lecteur.mjs', [], {}], ['lecons.mjs', [], {}], ['oral.mjs', [], 
 for (const f of ['deroule,revenir,clavier,toucher', 'une_fois,passer,nord,calme', 'en_route,retour,quitter', 'rejouer,taille']) T.push(['visite-essais.js', ['390', '844', f], {}], ['visite-essais.js', ['1280', '800', f], {}]);
 T.push(['porte.js', ['390', '844'], {}], ['porte.js', ['360', '640'], {}], ['porte.js', ['1280', '800'], {}]);
 T.push(['tard.js', ['390'], {}], ['tard.js', ['1280'], {}]);
+T.push(['anciens-cases.js', ['390', '844', 'simple'], {}], ['anciens-cases.js', ['390', '844', 'brut'], {}], ['anciens-cases.js', ['1024', '768', 'complet'], {}]);
 for (const m of ['simple', 'complet', 'brut']) for (const f of ['acces.js']) T.push([f, ['390', '844', m], {}], [f, ['1280', '800', m], {}]);
 for (const m of ['simple', 'complet', 'brut']) T.push(['textes.js', ['390', '844', '130', m], {}], ['serres.js', ['390', '844', '130', m], {}]);
 const MAL = /ERREUR|ARR[ÊE]T|RAT[ÉE]\b|^\s*(NON|non|✗|KO)\b|\b[1-9]\d* (non|rat|ko|manqu|à côté)/, file = T.filter((t) => t.flat().join(' ').includes(mot)); let bons = 0; const rates = [];
