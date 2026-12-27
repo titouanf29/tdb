@@ -56,6 +56,8 @@
   .tb [data-c].la{width:27%}
   .tb td{font-size:16px}
 }
+/* petite fenêtre, ou grands caractères : un nom passe à la ligne, il n'est pas coupé */
+@container (min-width:761px) and (max-width:62rem){.tb tbody th b{white-space:normal}}
 /* tablette, petite fenêtre : les mêmes chiffres, plus serrés, sans les colonnes que la ligne dépliée redonne */
 @container (min-width:761px) and (max-width:1010px){
   .tb th,.tb td{padding-left:10px}
@@ -148,7 +150,7 @@
 .brut .bloc .tete-bloc{min-height:44px}
 .brut .tete-bloc .lien-simple{align-self:center;margin:0}
 .p-bouge{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px;margin-top:14px}
-.p-bouge h4{margin:0;font:700 16px/1.3 var(--texte);color:var(--gris)}
+.p-bouge :is(h3,h4){margin:0;letter-spacing:0;font:700 16px/1.3 var(--texte);color:var(--gris)}
 .p-bouge ul{margin:4px 0 0;padding:0;list-style:none}
 .p-bouge li+li{border-top:1px solid #ECE7DB}
 .p-bouge button{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;width:100%;min-height:48px;padding:0;border:0;background:none;font:600 16px/1.2 var(--texte);font-variant-numeric:tabular-nums;text-align:right;color:inherit}

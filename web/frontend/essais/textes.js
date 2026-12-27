@@ -1,6 +1,6 @@
 // textes.js largeur hauteur taille simple|complet|brut [ecrans,...] : textes coupés, qui débordent ou qui se touchent, sur chaque écran
 const { ouvrir } = require('./vif.js'), [l = '390', h = '844', taille = '130', mode = 'simple', liste = ''] = process.argv.slice(2), DIST = process.env.DIST || require('path').join(__dirname, '../seule');
-const TOUT = ['accueil', 'marches', 'presse', 'actif/or', 'apprendre', 'lecon/1', 'jouer', 'temps/or', 'creer', 'regles', 'moi', 'nord', 'seance/btc', 'actif/or/ordre/baisse'], ecrans = liste ? liste.split(',') : TOUT;
+const TOUT = ['accueil', 'marches', 'occasions/semaine/tout', 'presse', 'actif/or', 'apprendre', 'lecon/1', 'jouer', 'temps/or', 'creer', 'regles', 'moi', 'nord', 'seance/btc', 'actif/or/ordre/baisse'], ecrans = liste ? liste.split(',') : TOUT;
 const chercher = () => {
   const vus = [], pb = [], nom = (e) => (e.closest('[class]')?.getAttribute('class') || e.tagName).toString().slice(0, 40), W = document.documentElement.clientWidth;
   if (document.documentElement.scrollWidth > W + 1) pb.push(`PAGE plus large : ${document.documentElement.scrollWidth}`);

@@ -1,0 +1,179 @@
+/* ============ CHERCHER UNE OCCASION : une phrase à compléter, puis ce qui sort de l'ordinaire ============ */
+.e-occasions{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:32px;align-items:end}
+.e-occasions>.debout{grid-column:2}
+.oc-phrase{margin-top:14px;font:800 clamp(22px,2.2vw,31px)/1.2 var(--titre);letter-spacing:-.022em}
+.oc-phrase>span{display:inline-block;margin:7px 5px 0 0;white-space:nowrap}
+.oc-bout{white-space:nowrap}
+.oc-trou{position:relative;display:inline-flex;align-items:center;gap:5px;min-height:48px;padding:0 11px 1px 17px;border-radius:17px;background:var(--ivoire);color:var(--encre);vertical-align:middle;transition:background .2s}
+.oc-trou:hover{background:#fff}
+.oc-trou b{font-weight:800}
+.oc-trou svg{flex:none;width:21px;height:21px;color:var(--gris)}
+.oc-trou select{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;font:600 17px/1.2 var(--texte);cursor:pointer}
+.oc-trou option{background:#fff;color:var(--encre)}
+.oc-trou:has(select:focus-visible){outline:3px solid var(--anneau);outline-offset:3px}
+.oc-champ{position:relative;width:min(590px,100%);margin-top:22px}
+.oc-champ input{width:100%;height:60px;padding:0 70px 0 24px;border:2px solid transparent;border-radius:999px;background:var(--ivoire);color:var(--encre);font:500 18px/1 var(--texte);text-overflow:ellipsis}
+.oc-champ input::placeholder{color:var(--gris);opacity:1}
+.oc-champ input:focus{outline:3px solid var(--anneau);outline-offset:2px}
+.oc-champ .envoi{position:absolute;right:6px;top:6px}
+.oc-puces{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.oc-puces button{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%;min-height:44px;padding:0 17px 0 13px;border:0;border-radius:999px;background:rgba(6,34,38,.24);color:var(--ivoire);font:600 15px/1.2 var(--texte);text-align:left;transition:background .2s}
+.oc-puces button:hover{background:rgba(6,34,38,.4)}
+.oc-puces svg{flex:none;width:18px;height:18px}
+.oc-puces span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oc-compris{max-width:38em;margin-top:14px;font-weight:600;font-size:17px;line-height:1.4;text-wrap:pretty}
+.oc-compris:empty,.oc-dit:empty{display:none}
+
+/* --- la liste : une carte par actif, trois temps dans chacune --- */
+.oc-dit{margin-bottom:34px}
+.oc-zone{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:18px}
+.oc-zone>.carte+.carte{margin-top:0}
+.oc-zone>.t-suite{margin:6px auto 0}
+.oc-rien p{max-width:32em;font-size:18px;line-height:1.45;text-wrap:pretty}
+.oc-rien div{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.oc-carte{padding:24px 24px 24px 28px}
+.oc-tete{display:flex;align-items:center;gap:8px 18px}
+.oc-nom{min-width:0;font:inherit;letter-spacing:0}
+.oc-nom button{display:grid;grid-template-columns:auto auto auto;align-items:center;gap:0 14px;min-height:60px;padding:0;border:0;background:none;color:inherit;text-align:left}
+.oc-nom b{display:block;font:800 24px/1.12 var(--titre);letter-spacing:-.028em;overflow-wrap:anywhere}
+.oc-nom small{display:block;margin-top:3px;font:500 15px/1.25 var(--texte)}
+.oc-nom .jeton{flex:none;width:42px;height:42px}
+.oc-nom button:hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.oc-cote{display:inline-flex;align-items:center;gap:7px;min-height:36px;margin-left:6px;padding:0 15px 0 12px;border-radius:999px;background:color-mix(in srgb,var(--sc-hausse,#1C8A5E) 14%,#fff);color:var(--hausse);font-weight:700;font-size:16px;white-space:nowrap}
+.oc-cote[data-sens="baisse"]{background:color-mix(in srgb,var(--sc-baisse,#D1435A) 13%,#fff);color:var(--baisse)}
+.oc-cote svg{flex:none;width:19px;height:19px;stroke-width:2.6}
+.oc-prix{flex:none;margin-left:auto;font:800 26px/1 var(--titre);letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.oc-zones{display:grid;grid-template:"barres vu avant" 1fr "barres gestes avant" auto/minmax(200px,.72fr) minmax(0,1.25fr) minmax(0,1.1fr);gap:20px 36px;margin-top:18px}
+.oc-montre{grid-area:barres;min-width:0}
+.oc-dessin{position:relative;height:84px;margin:0 9px 16px 0}
+.oc-dessin svg{display:block;width:100%;height:100%;overflow:visible}
+.oc-dessin path{fill:none;stroke:#9BABAB;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.oc-dessin .oc-lui{stroke:var(--oc);stroke-width:3.4}
+.oc-dessin .oc-aire{stroke:none;fill:var(--oc);opacity:.13}
+.oc-dessin i{position:absolute;left:100%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border:3px solid #fff;border-radius:50%;background:var(--oc)}
+.oc-dessin{--oc:#5D7274}.oc-dessin.plus{--oc:var(--sc-hausse,#1C8A5E)}.oc-dessin.moins{--oc:var(--sc-baisse,#D1435A)}
+.oc-barres{display:grid;gap:10px;margin:0}
+.oc-barres dt{font-size:15px;line-height:1.2;color:var(--gris)}
+.oc-barres dd{display:flex;align-items:center;gap:10px;margin:4px 0 0}
+.oc-barres dd span{flex:none;min-width:4.4em;font-weight:700;font-size:16px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.oc-barres dd i{position:relative;flex:1;height:12px;border-radius:6px;background:#F0EBDF}
+.oc-barres dd i::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--v);border-radius:6px;background:#9BABAB}
+.oc-barres .plus i::before{background:var(--sc-hausse,#1C8A5E)}.oc-barres .plus span{color:var(--hausse)}
+.oc-barres .moins i::before{background:var(--sc-baisse,#D1435A)}.oc-barres .moins span{color:var(--baisse)}
+.oc-vu{grid-area:vu}
+.oc-zones h4{font:700 16px/1.25 var(--texte);letter-spacing:0;color:var(--gris)}
+.oc-zones ul,.oc-plus ul{display:grid;gap:13px;margin:12px 0 0;padding:0;list-style:none}
+.oc-zones li,.oc-plus li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start}
+.oc-zones li p,.oc-plus li p{padding-top:3px;font-size:17px;line-height:1.4;text-wrap:pretty}
+:is(.oc-zones,.oc-plus) .sc-marque{width:30px;height:30px}
+:is(.oc-zones,.oc-plus) .sc-marque svg{width:17px;height:17px}
+:is(.oc-zones,.oc-plus,.oc-verif) q{display:block;margin-top:5px;font-weight:600;font-size:16px;line-height:1.35;quotes:"«\00a0" "\00a0»" "“" "”"}
+:is(.oc-zones,.oc-plus,.oc-verif) q+small{display:block;margin-top:3px;font-size:15px;line-height:1.35;color:var(--gris)}
+:is(.oc-zones,.oc-plus,.oc-verif) small a{display:inline-block;padding:3px 0;color:var(--encre);font-weight:600;text-underline-offset:3px}
+.oc-avant{grid-area:avant;align-self:start;padding:17px 20px 20px;border-radius:22px;background:var(--ivoire)}
+.oc-avant .sc-marque{background:#fff}
+.oc-gestes{grid-area:gestes;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.oc-gestes .lien-simple{margin:0}
+
+/* --- ce que la personne a tapé --- */
+.oc-demande{scroll-margin-top:90px;padding:26px 24px 26px 30px}
+.oc-demande:focus{outline:0}
+.oc-demande blockquote{max-width:26em;margin:8px 0 0;font:800 clamp(22px,2vw,28px)/1.2 var(--titre);letter-spacing:-.025em;text-wrap:balance}
+.oc-lu{max-width:44em;margin-top:12px}
+.oc-lu p{font-size:18px;line-height:1.45;text-wrap:pretty}
+.oc-lu p+p{margin-top:8px}
+.oc-lu .oc-verif{font-size:16px;color:var(--gris)}
+.oc-eux{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.oc-eux button{display:flex;align-items:center;gap:9px;min-height:50px;padding:0 17px 0 8px;border:0;border-radius:999px;background:var(--ivoire);color:var(--encre);font:600 16px/1.1 var(--texte);transition:background .2s}
+.oc-eux button:hover{background:var(--sable)}
+.oc-eux .jeton{width:34px;height:34px;font-size:13px}
+.oc-eux [aria-pressed="true"]{box-shadow:inset 0 0 0 2.5px var(--encre)}
+.oc-demande .oc-tete{margin-top:18px;padding-top:18px;border-top:1px solid #ECE7DB}
+
+/* --- ce que vaut la liste --- */
+.oc-bas{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:34px}
+.oc-bas>.carte+.carte{margin-top:0}
+.oc-vaut{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px 48px;align-items:center}
+.oc-vaut-dit{margin-top:8px;font-size:18px;line-height:1.45;text-wrap:pretty}
+.oc-mesure>p{font-size:17px;line-height:1.4;text-wrap:pretty}
+.oc-mesure b{font:900 40px/1 var(--titre);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.oc-mesure .doux{margin-top:34px;font-size:16px}
+.oc-jauge{position:relative;height:22px;margin-top:12px;border-radius:11px;background:#EDE7D9}
+.oc-jauge i{position:absolute;inset:0 auto 0 0;width:var(--v);border-radius:11px 4px 4px 11px;background:var(--encre)}
+.oc-jauge span{position:absolute;left:50%;top:-5px;padding-top:37px;font-size:15px;line-height:1;color:var(--gris);white-space:nowrap;transform:translateX(-50%)}
+.oc-jauge span::before{content:"";position:absolute;left:50%;top:0;width:3px;height:32px;margin-left:-1.5px;border-radius:2px;background:var(--corail)}
+.oc-agenda ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 34px;margin:14px 0 0;padding:0;list-style:none}
+.oc-agenda small{display:block;font-size:15px;color:var(--gris)}
+.oc-agenda li b{display:block;margin-top:2px;font-weight:700;font-size:17px;line-height:1.3}
+.oc-agenda .doux{margin-top:14px;font-size:16px}
+.oc-scanner{margin-top:22px;font-size:16px}
+.oc-tri ul{display:grid;gap:14px;margin:18px 0;padding:0;list-style:none}
+.oc-tri li b{display:block;font-size:17px;line-height:1.3}
+.oc-tri li small{display:block;font-size:15px;line-height:1.35;color:var(--gris)}
+.oc-tri li i{display:block;width:var(--v);height:10px;margin-top:6px;border-radius:5px;background:var(--mc)}
+.oc-tri h3{margin-top:22px;font:800 20px/1.2 var(--titre)}
+.oc-tri p{margin-top:10px;font-size:17px;line-height:1.45}
+
+/* --- la porte, dans Marchés --- */
+.m-occ{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 32px;align-items:center;margin-bottom:20px;padding:22px 30px}
+.m-occ h2{font-size:clamp(22px,1.9vw,28px)}
+.m-occ p{margin-top:5px;font-size:17px;color:var(--gris);text-wrap:pretty}
+.m-occ-durees{display:flex;flex-wrap:wrap;gap:8px}
+.m-occ .m-occ-dessin{display:none}
+
+/* --- qui trade déjà --- */
+.brut .e-occasions{display:block;padding-bottom:calc(var(--bord,34px) + 14px)}
+.brut .e-occasions h1{font-size:clamp(28px,3vw,40px)}
+.brut .oc-mots{display:grid;grid-template-columns:auto minmax(280px,1fr);gap:4px 28px;align-items:center}
+.brut .oc-mots>:is(.t-retour,h1,.oc-compris){grid-column:1/-1}
+.brut .t-retour{justify-self:start}
+.brut .oc-phrase{margin-top:0;font:600 18px/1.2 var(--texte);letter-spacing:0}
+.brut .oc-trou{min-height:44px;border-radius:14px;padding:0 9px 0 13px}
+.brut .oc-trou b{font-weight:700}
+.brut .oc-champ{width:100%;margin-top:0}
+.brut .oc-champ input{height:52px;font-size:17px}
+.brut .oc-champ .envoi{right:2px;top:2px}
+.brut .oc-puces{display:none}
+.brut .oc-table{padding:14px 24px 20px;border-radius:24px;container-type:inline-size;--cote:24px}
+.tb tbody th .oc-sens{display:none}
+@container (max-width:760px){.oc-table .tb tbody th small{display:none}.oc-table .tb tbody th .oc-sens{display:flex;margin-top:3px;font-size:15px}.oc-table .tb [data-c="nom"]{width:40%}}
+.oc-sens{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--hausse)}
+.oc-sens[data-sens="baisse"]{color:var(--baisse)}
+.oc-sens svg{width:17px;height:17px;stroke-width:2.8}
+.oc-plus{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px 36px;padding:6px 0 18px;font-weight:500}
+.oc-plus ul{align-content:start}
+.brut .oc-vaut{padding:20px 24px;border-radius:24px}
+.brut .m-occ{padding:14px 24px;border-radius:24px}
+
+@media (max-width:1080px){.oc-zones{grid-template:"barres vu" auto "avant avant" auto "gestes gestes" auto/minmax(200px,.8fr) minmax(0,1.2fr)}}
+@media (max-width:820px){
+  .e-occasions{display:block}
+  .oc-phrase{margin-top:10px;font-size:21px}
+  .oc-phrase>span{display:block;margin:8px 0 0;white-space:normal}
+  .oc-trou{min-height:46px;padding:0 9px 1px 14px;border-radius:15px}
+  .oc-champ{margin-top:18px}.oc-champ input{height:56px;padding:0 62px 0 20px;font-size:17px}.oc-champ .envoi{right:4px;top:4px}
+  .oc-puces{flex-wrap:nowrap;margin:12px calc(var(--goutte-d)*-1) 0 calc(var(--goutte)*-1);padding:2px var(--goutte-d) 2px var(--goutte);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+  .oc-puces::-webkit-scrollbar{display:none}
+  .oc-puces button{flex:none;max-width:82vw;padding-block:6px}.oc-puces span{white-space:normal}
+  .oc-carte,.oc-demande{padding:18px 18px 20px}
+  .oc-tete{gap:12px}.oc-nom{flex:1 1 0}.oc-nom b{font-size:21px}.oc-prix{font-size:21px}
+  .oc-carte .oc-nom button{grid-template-columns:auto minmax(0,1fr);width:100%}.oc-carte .oc-nom small{display:none}.oc-carte .sc-tour{grid-row:1/3}.oc-carte .oc-qui{align-self:end}
+  .oc-carte .oc-cote{align-self:start;min-height:0;margin:3px 0 0;padding:0;background:none;gap:5px}
+  .oc-dessin{height:78px;margin-bottom:0}.oc-montre .oc-barres{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}.oc-barres dd i{display:none}.oc-barres dd{margin-top:1px}.oc-barres dd span{font-size:18px}
+  .oc-zones{grid-template:"barres" auto "vu" auto "avant" auto "gestes" auto/minmax(0,1fr);gap:18px;margin-top:16px}
+  .oc-gestes .bouton{flex:1 1 auto}
+  .oc-avant{margin:0 -4px;padding:16px 16px 18px}
+  .oc-dit{margin-bottom:28px}
+  .oc-vaut{grid-template-columns:minmax(0,1fr)}
+  .m-occ{grid-template-columns:minmax(0,1fr);margin-bottom:14px;padding:18px 18px 20px}
+  .m-occ-durees{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .brut .oc-mots{display:block}.brut .oc-phrase>span{display:inline-block;margin:6px 4px 0 0}.brut .oc-champ{margin-top:14px}
+  .brut .oc-table{padding:10px 16px 16px;--cote:16px}
+  .oc-plus{grid-template-columns:minmax(0,1fr)}
+  .brut .m-occ{padding:14px 16px 16px}
+}
+/* un écran étroit pour la taille du texte (index.js pose .serre) */
+.espace.serre .oc-phrase{font-size:21px/*part .6*/}
+.espace.serre .m-occ-durees{gap:6px}.espace.serre .m-occ-durees .bouton{padding-inline:3px;font-size:16px/*part .35*/}
+.espace.serre .oc-champ input{font-size:17px/*part .4*/}
+.espace.serre .oc-carte .oc-cote{font-size:16px/*part .3*/}.espace.serre .oc-prix{font-size:21px/*part .3*/}

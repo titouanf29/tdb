@@ -331,8 +331,10 @@ def _maj(l: list[dict]) -> str | None:
 CHAMPS = ("prix", "jour", "p5", "p21", "an", "rsi", "atr", "m50", "m200", "vol", "haut", "bas", "seance", "contrat", "signes")
 
 
-def _publier(s: str, x: dict) -> dict:
-    return {"symbol": s, **{k: x[k] for k in CHAMPS if k in x}}
+def _publier(a: dict, x: dict) -> dict:
+    """Une ligne, telle que le site la reçoit. `mince` : il s'échange à peine, ou ne s'achète pas ; la recherche d'occasions le laisse de côté."""
+    mince = a["symbol"] in HORS_CLASSEMENT or trop_mince(a, x)
+    return {"symbol": a["symbol"], **{k: x[k] for k in CHAMPS if k in x}, **({"mince": True} if mince else {})}
 
 
 def _bonnes(actifs: list[dict]) -> dict[str, dict]:
@@ -379,7 +381,7 @@ def tableau(monde: str) -> bytes:
         return garde[1]
     actifs = _du_monde(mondes)
     l = _bonnes(actifs)
-    corps = {"lignes": [_publier(s, x) for s, x in l.items()], "maj": _maj(list(l.values())),
+    corps = {"lignes": [_publier(a, l[a["symbol"]]) for a in actifs if a["symbol"] in l], "maj": _maj(list(l.values())),
              "partiel": any(a["symbol"] not in _LIGNES and a["symbol"] not in _ECHECS for a in actifs)}
     octets = json.dumps(corps, separators=(",", ":")).encode()
     _ECRITS[monde] = (_version, octets)
@@ -406,6 +408,14 @@ def _en_euros(v: float | None, devise: str) -> float | None:
     return v / taux if taux else 0.0
 
 
+def trop_mince(a: dict, x: dict) -> bool:
+    """S'échange-t-il trop peu pour que sa variation dise quelque chose ? Un indice ou une devise n'ont pas de volume : jamais."""
+    if a["classe"] == "matiere":
+        return (x.get("echange") or 0) < MINI_CONTRATS
+    e = _en_euros(x.get("echange"), a["devise"])
+    return e is not None and e < MINI_ECHANGE
+
+
 def compte_au_classement(a: dict, x: dict, seance: float) -> bool:
     """Une variation que l'on peut mettre en avant : du dernier jour, sur un actif vraiment échangé."""
     if x["jour"] is None or x.get("contrat") or x["seance"] < seance or a["symbol"] in HORS_CLASSEMENT:
@@ -413,10 +423,7 @@ def compte_au_classement(a: dict, x: dict, seance: float) -> bool:
     # Un titre divisé dont la source n'a pas encore corrigé l'historique « perd » la moitié de son prix.
     if a["classe"] != "crypto" and abs(x["jour"]) > 45:
         return False
-    if a["classe"] == "matiere":
-        return (x.get("echange") or 0) >= MINI_CONTRATS
-    e = _en_euros(x.get("echange"), a["devise"])
-    return e is None or e >= MINI_ECHANGE
+    return not trop_mince(a, x)
 
 
 def bouge(mondes: list[str], n: int) -> dict:
@@ -437,6 +444,6 @@ def bouge(mondes: list[str], n: int) -> dict:
         lus += [x for _, x in bons]
         hausses += [(x["jour"], a, x) for a, x in bons if x["jour"] > 0]
         baisses += [(x["jour"], a, x) for a, x in bons if x["jour"] < 0]
-    ecrire = lambda l: [{**_publier(a["symbol"], x), "monde": a["monde"]} for _, a, x in l[:n]]  # noqa: E731
+    ecrire = lambda l: [{**_publier(a, x), "monde": a["monde"]} for _, a, x in l[:n]]  # noqa: E731
     return {"hausses": ecrire(sorted(hausses, key=lambda t: -t[0])),
             "baisses": ecrire(sorted(baisses, key=lambda t: t[0])), "maj": _maj(lus)}

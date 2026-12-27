@@ -74,5 +74,15 @@
 .espace.serre .par-actif .combien b{white-space:nowrap;font-variant-numeric:tabular-nums}
 .espace.serre .par-actif .combien small{flex:1 0 100%;padding-left:60px;font-weight:600}
 
+/* la fiche de qui trade : le petit mot passe sous le chiffre, le bouton garde sa taille, les niveaux tiennent en largeur */
+.espace.serre .p-stats dd small{white-space:normal}
+.espace.serre .xp-chiffres .tete-bloc .bouton{flex:none;font-size:16px/*part .4*/}
+.espace.serre .an-niv :is(th,td){font-size:16px/*part .3*/}
+
+/* les tables : le nom passe à la ligne, il n'est pas coupé. La presse : l'heure et le journal, puis les actifs dessous */
+.espace.serre .tb tbody th b{font-size:17px/*part .4*/;white-space:normal;overflow-wrap:break-word}
+.espace.serre .fi-court .fi-l{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"t t" "h s" "a a"}
+.espace.serre .fi-court .fi-as{justify-self:start;margin:0 0 0 -8px}
+
 /* acheter : quatre montants sur une ligne */
 .espace.serre .t-puces button{padding-inline:2px;font-size:16px/*part .4*/}

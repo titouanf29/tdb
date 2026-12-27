@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'fs'; import { dirname, join } from 'path'; 
 const ICI = dirname(fileURLToPath(import.meta.url)), d = mkdtempSync(join(tmpdir(), 'el-')), s = join(d, 'l.mjs');
 execFileSync('npx', ['esbuild', join(ICI, '../src/facade/espace/lecteur.js'), '--bundle', '--format=esm', '--platform=node', '--outfile=' + s, '--log-level=error'], { cwd: join(ICI, '..') });
 const { lireTitre, apprendre, fait, poids } = await import(s); rmSync(d, { recursive: true, force: true });
-apprendre([['ORA.PA', 'Orange'], ['STLAM.MI', 'Stellantis'], ['C', 'Citigroup'], ['CELH', 'Celsius'], ['ALO.PA', 'Alstom'], ['RNO.PA', 'Renault'], ['MC.PA', 'LVMH'], ['NVDA', 'NVIDIA'], ['ASML.AS', 'ASML'], ['AAPL', 'Apple'], ['BTC-USD', 'Bitcoin', 'crypto']].map(([symbol, nom, classe = 'action']) => ({ symbol, nom, classe }))); // le reste vient du catalogue du serveur
+apprendre([['ORA.PA', 'Orange'], ['STLAM.MI', 'Stellantis'], ['C', 'Citigroup'], ['CELH', 'Celsius'], ['ALO.PA', 'Alstom'], ['RNO.PA', 'Renault'], ['MC.PA', 'LVMH'], ['NVDA', 'NVIDIA'], ['ASML.AS', 'ASML'], ['AAPL', 'Apple'], ['TSLA', 'Tesla'], ['AIR.PA', 'Airbus'], ['MSFT', 'Microsoft'], ['BTC-USD', 'Bitcoin', 'crypto']].map(([symbol, nom, classe = 'action']) => ({ symbol, nom, classe }))); // le reste vient du catalogue du serveur
 const T = [
   ['La Fed baisse ses taux d’un quart de point', 'spx 1'],
   ['La Fed relève ses taux d’un quart de point', 'spx -1'],
@@ -32,6 +32,22 @@ const T = [
   ['Une météorite traverse le ciel de Bretagne', 'rien'],
   ['Apple dévoile un nouveau téléphone', 'aapl'],
   ['Une tarte aux pommes pour douze personnes', 'rien'],
+  // ce qu'une personne lit et vient taper : des ventes, des clients, une usine, un rappel
+  ['Tesla a des records de vente, il prévoit d’agrandir l’usine', 'tsla 1'],
+  ['Tesla vend un nombre record de voitures au troisième trimestre', 'tsla 1'],
+  ['Les ventes de Tesla bondissent de 12 % en Europe', 'tsla 1'],
+  ['Les livraisons de Tesla reculent pour le deuxième trimestre de suite', 'tsla -1'],
+  ['Les ventes de Tesla ne progressent plus en Europe', 'tsla 0'],
+  ['Airbus annonce un bénéfice record', 'airbus 1'],
+  ['Nvidia vend moins de puces que prévu', 'nvda -1'],
+  ['Renault rappelle des milliers de voitures', 'RNO.PA -1'],
+  ['Une grève chez Airbus bloque la production', 'airbus -1'],
+  ['Airbus va ouvrir une deuxième usine en Allemagne', 'airbus 0'],
+  ['Tesla baisse ses prix en Chine', 'tsla 0'],
+  ['Apple présente son nouvel iPhone', 'aapl 0'],
+  ['Microsoft embauche mille ingénieurs en France', 'msft 0'],
+  ['Le record du monde du marathon est battu', 'rien'],
+  ['Les ventes de voitures d’occasion bondissent', 'rien'],
 ];
 let ko = 0; const voir = process.argv[2] === 'voir';
 for (const [t, veut] of T) {

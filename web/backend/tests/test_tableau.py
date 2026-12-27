@@ -170,6 +170,15 @@ def test_le_tableau_d_un_marche(compte):
     assert client.get("/api/market/tableau?monde=usa", headers=_ip()).status_code in (401, 403)
 
 
+def test_le_tableau_dit_ce_qui_s_echange_a_peine(compte):
+    poser("AAPL", 1.0); poser("KO", 9.0, echange=2e5); poser("^GSPC", .4, echange=None); poser("^VIX", -7.0, echange=None)
+    poser("GC=F", .8, echange=9e4); poser("PL=F", 4.0, echange=0); T._version += 1
+    d = client.get("/api/market/tableau", headers={**compte, **_ip()}).json()["lignes"]
+    # la marque n'est écrite que là où elle est vraie : le tableau reste léger
+    assert {x["symbol"]: x.get("mince") for x in d} == {
+        "AAPL": None, "KO": True, "^GSPC": None, "^VIX": True, "GC=F": None, "PL=F": True}
+
+
 def test_les_signes_d_une_liste(compte, monkeypatch):
     lus = []
 
