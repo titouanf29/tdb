@@ -1,11 +1,10 @@
 // L'accueil de qui trade déjà : un poste de travail. Des chiffres, des tableaux, un graphique sous chaque ligne ; presque pas de phrases.
 import { $, esc, poser, typo } from './commun.js';
 import { icone } from '../cases.js';
-import { jeton, prixDe, prixVoulu, teintes, varDe } from '../mondes.js';
+import { jeton, prixDe, prixVoulu, teintes, trace } from '../mondes.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { lireBougies, redemander } from '../donnees/cours.js';
-import { bougeDe, jourIci, lireBouge, prixIci, seanceDe } from '../donnees/tableau.js';
-import { euros, signe, pct, nb, total, valeur, gain, vendue, quantite, teint, actif, monde, MONDES, sensDe, dIci } from './compte.js';
+import { euros, signe, pct, nb, total, valeur, gain, vendue, quantite, teint, actif, monde, sensDe, dIci } from './compte.js';
 import { suite, ind, manque, recue, rejouer, origine, VRAI_ICI } from './moteur.js';
 import { active, coursDe, enBref, veiller } from './strategie.js';
 import { chandelles, quandEst } from './bougies.js';
@@ -15,11 +14,11 @@ import { traits, poserAlerte } from './marches.js';
 import { vendreActif } from './vendre.js';
 import { changerSorties } from './sorties.js';
 import { refermer } from './decouvert.js';
-import { duJourMeme, nomDuJour } from './heures.js';
+import { variations, monterVariations, variationsSues, connusDe } from './variations.js';
 import { pageDuSite } from '../adresses.js';
 import { filCourt } from './fil.js';
 import { vivreBloc } from './presse.js';
-import { mini, piedScore } from './score.js';
+import { douze, mini, piedScore, roue } from './score.js';
 import { scoreIci, lireScores } from '../donnees/signes.js';
 import { agendaDe, lireAgenda, oublierAgenda, heureDite, jourDit, dateDite, suiteDite } from './agenda.js';
 
@@ -33,52 +32,61 @@ export function mesures(id) {
 }
 
 /* ---------- les colonnes ---------- */
+// au téléphone, les cases sont étroites : au-delà de mille, les centimes n'y tiennent plus, et n'y apprennent rien
+const TEL = () => matchMedia('(max-width:820px)').matches, bref = (v) => (Math.abs(v) >= 1000 && TEL() ? 0 : undefined);
 const RIEN = '<span class="tb-rien" aria-label="pas de chiffre">·</span>', M = (x, k) => mesures(x.a.id)?.[k] ?? null, chiffre = (v, f) => (v === null || v === undefined ? RIEN : f(v));
 export const enCouleur = (v, d = 1) => chiffre(v, (x) => `<span class="${teint(x)}">${pct(x, d)}</span>`);
-const colonne = (id, nom, dit, f) => ({ id, nom, dit, v: (x) => M(x, id), html: (x) => (manque(x.a.id, 'a') ? '<span class="tb-rien">…</span>' : f(M(x, id))) });
+const colonne = (id, nom, dit, f, g) => ({ id, nom, dit, g, v: (x) => M(x, id), html: (x) => (manque(x.a.id, 'a') ? '<span class="tb-rien">…</span>' : f(M(x, id), x)) });
+// une variation se lit d'abord à sa teinte : d'autant plus soutenue que le mouvement est grand pour cet actif-là. Un jour ordinaire se mesure à son ATR ; sur n jours, à la racine de n.
+const SEANCES = { jour: 1, p5: 5, p21: 21, p63: 63, an: 252 }, chaud = (x, k, v, d = 1) => chiffre(v, () => { const o = M(x, 'atr'); return `<span class="tb-chaud ${teint(v)}" style="--f:${o ? Math.min(1, Math.abs(v) / (o * Math.sqrt(SEANCES[k]) * 1.3)).toFixed(2) : 0}">${pct(v, d)}</span>`; }), duree = (id, nom, dit) => colonne(id, nom, dit, (v, x) => chaud(x, id, v, Math.abs(v) < 99.95 ? 1 : 0), 'Variations');
 export const NOM = { id: 'nom', nom: 'Actif', sens: 1, v: (x) => x.a.n, html: (x) => `${jeton(x.a)}<span><b>${esc(x.a.n)}</b><small>${x.p?.decouvert ? 'À découvert' : esc(symboleDe(x.a.id))}</small></span>` };
 export const DERNIER = { id: 'der', nom: 'Dernier', tel: true, vif: (x) => x.a.prix, html: (x) => prixDe(x.a) }, JOUR = { id: 'jour', nom: 'Jour', dit: 'Variation de la séance', v: (x) => x.a.v, html: (x) => enCouleur(x.a.v, 2) };
 // le même que dans « Tous les actifs » (tous.js importe ce fichier-ci)
 const SCORE = { id: 'score', nom: 'Score', dit: 'Score de Nord : de quel côté penchent douze signes', tel: true, v: (x) => scoreIci(x.a.id)?.n ?? null, html: (x) => mini(scoreIci(x.a.id)) };
-export const MESURES = [
-  colonne('p5', '1 sem.', 'Depuis la clôture d’il y a sept jours', enCouleur), colonne('p21', '1 mois', 'Depuis la clôture du même jour, un mois plus tôt', enCouleur),
+// son mois, d'un coup d'œil
+const COURBE = { id: 'courbe', nom: 'Un mois', tel: true, html(x) { const m = mesures(x.a.id); if (!m) return ''; const r = origine(m.S, 'm'), v = [...m.S.c.slice(Math.max(0, r), m.S.n)]; if (x.a.prix) v[v.length - 1] = x.a.prix; return v.length > 2 ? `<svg class="tb-courbe ${teint(m.p21 ?? 0)}" viewBox="0 0 64 28" aria-hidden="true"><path d="${trace(v, 64, 28)}"/></svg>` : ''; } };
+const DUREES = [{ ...JOUR, g: 'Variations', html: (x) => chaud(x, 'jour', x.a.v, 2) }, duree('p5', '1 sem.', 'Depuis la clôture d’il y a sept jours'), duree('p21', '1 mois', 'Depuis la clôture du même jour, un mois plus tôt'), duree('p63', '3 mois', 'Depuis la clôture du même jour, trois mois plus tôt'), duree('an', '1 an', 'Depuis la clôture du même jour, un an plus tôt')];
+const INDICATEURS = [
   colonne('rsi', 'RSI', 'RSI sur 14 jours', (v) => chiffre(v, (x) => `<span class="${x >= 70 ? 'tb-fort' : x <= 30 ? 'tb-faible' : ''}">${nb(x, 0)}</span>`)),
   colonne('atr', 'ATR', 'Amplitude moyenne d’une journée, en % du prix', (v) => chiffre(v, (x) => `${nb(x, 1)}\u202f%`)),
   colonne('m50', 'MM50', 'Écart à la moyenne de 50 jours', (v) => chiffre(v, (x) => pct(x, 1))), colonne('m200', 'MM200', 'Écart à la moyenne de 200 jours', (v) => chiffre(v, (x) => pct(x, 1))),
   colonne('vol', 'Volume', 'Dernière séance finie, rapportée à la moyenne de 20 séances', (v) => chiffre(v !== null && v < .05 ? null : v, (x) => `× ${nb(x, 1)}`)),
-];
+].map((k) => ({ ...k, g: 'Indicateurs' }));
 
 /* ---------- la suite d'une ligne : le graphique, les niveaux, les gestes ---------- */
 const niveau = (t, v, a) => `<div><dt>${t}</dt><dd>${prixDe(a, v)}<small>${a.prix ? pct((v / a.prix - 1) * 100, 1) : ''}</small></dd></div>`;
-export function deplier(d, a, ctx, p, cote = 1) { // cote : de quel côté la personne regarde ; -1, le premier bouton vend à découvert
+export function deplier(d, a, ctx, p, cote = 1, plein = false) { // cote : de quel côté la personne regarde ; -1, le premier bouton vend à découvert. plein : avec le score, et tous les chiffres que le tableau n'a pas la place de montrer
   const c = ctx.c, gestes = `<div class="pk-gestes">${p && !dIci(p) ? `<a class="bouton petit" href="${pageDuSite('/trading?from=espace')}">Gérer cet ordre</a>` : p ? `<button type="button" class="bouton petit" data-vendre="${a.id}" data-sens="${sensDe(p)}">${refermer(sensDe(p))}</button><button type="button" class="bouton encre petit" data-sorties="${a.id}" data-sens="${sensDe(p)}">Stop, objectif</button>` : `<button type="button" class="bouton petit" data-vers="actif/${a.id}/ordre${cote < 0 ? '/baisse' : ''}">${cote < 0 ? 'Vendre à découvert' : 'Acheter'}</button><button type="button" class="bouton encre petit" data-alerter="${a.id}">Alerte</button>`}<button type="button" class="lien-simple" data-vers="actif/${a.id}">Ouvrir la fiche</button></div>`;
   if (!mesures(a.id)) { poser(d, `<div class="pk"><p class="pk-rien">${manque(a.id, 'a') ? 'Un instant…' : 'Pas de cours sur un an pour cet actif.'}</p>${gestes}</div>`); return null; }
-  const niveaux = (m) => `${p && p.stop ? niveau('Stop', p.stop, a) : ''}${p && p.but ? niveau('Objectif', p.but, a) : ''}${niveau('Plus haut, 1 an', m.haut, a)}${niveau('Plus bas, 1 an', m.bas, a)}${p ? '' : `<div><dt>Depuis un an</dt><dd>${m.an === null ? RIEN : pct(m.an, 1)}</dd></div>`}`;
-  poser(d, `<div class="pk" style="${teintes(monde(a.monde))}"><div class="pk-g"><p class="pk-lu"></p><div class="pk-k"></div></div><div class="pk-d"><dl>${niveaux(mesures(a.id))}</dl>${gestes}</div></div>`);
+  const niveaux = (m) => `${p && p.stop ? niveau('Stop', p.stop, a) : ''}${p && p.but ? niveau('Objectif', p.but, a) : ''}${niveau('Plus haut, 1 an', m.haut, a)}${niveau('Plus bas, 1 an', m.bas, a)}${p ? '' : `<div class="pk-an"><dt>Depuis un an</dt><dd>${m.an === null ? RIEN : pct(m.an, 1)}</dd></div>`}`, tout = () => plein ? [...DUREES, ...INDICATEURS].map((k) => `<div><dt>${k.nom}</dt><dd>${k.html({ a })}</dd></div>`).join('') : '', score = () => { const s = plein && scoreIci(a.id); return s ? `${roue(s, 'sc-m')}<p><b>${s.mot}</b>${douze(s)}</p>` : ''; };
+  poser(d, `<div class="pk" style="${teintes(monde(a.monde))}"><div class="pk-g"><p class="pk-lu"></p><div class="pk-k"></div></div>${plein ? `<dl class="pk-tout">${tout()}</dl>` : ''}<div class="pk-d">${plein ? `<div class="pk-score">${score()}</div>` : ''}<dl class="pk-niv">${niveaux(mesures(a.id))}</dl>${gestes}</div></div>`);
   const lu = $('.pk-lu', d), fmt = (v) => prixDe(a, v), L = d.offsetWidth > 720 ? 130 : 62; let ici = -1;
   const dire = (i) => { ici = i; const S = mesures(a.id).S, k = i < 0 ? S.n - 1 : i; lu.innerHTML = typo(`<b>${quandEst(S, k, 'j')}</b> <span>O ${fmt(S.o[k])}</span> <span>H ${fmt(S.h[k])}</span> <span>B ${fmt(S.l[k])}</span> <span>C ${fmt(S.c[k])}</span>`); };
   const options = () => { const S = mesures(a.id).S; return { S, b: 'j', de: Math.max(0, S.n - L), a: S.n, volume: true, moyenneVolume: ind.volume(a.id, 'j'), courbes: [{ vals: ind.moyenne(a.id, 200, 'j'), classe: 'un', nom: '200 jours' }, { vals: ind.moyenne(a.id, 50, 'j'), classe: 'deux', nom: '50 jours' }],
     lignes: [...(p ? [{ v: p.px, classe: 'k-revient', nom: p.decouvert ? 'Vendu à découvert' : 'Prix de revient' }, ...(p.stop ? [{ v: p.stop, classe: 'k-stop', nom: 'Stop', doux: true }] : []), ...(p.but ? [{ v: p.but, classe: 'k-but', nom: 'Objectif', doux: true }] : [])] : []), ...traits(c, a)] }; };
   const g = chandelles($('.pk-k', d), { ...options(), axes: true, air: 2, dec: a.dec, nomsLibres: true, fmt, nom: `Prix, ${a.n}, en journées`, survol: dire }); dire(-1);
-  return { fermer: () => g.fermer(), relire: () => { g.changer(options(), 0); if (ici < 0) dire(-1); $('dl', d).innerHTML = typo(niveaux(mesures(a.id))); } };
+  return { fermer: () => g.fermer(), relire: () => { g.changer(options(), 0); if (ici < 0) dire(-1); $('.pk-niv', d).innerHTML = typo(niveaux(mesures(a.id))); if (!plein) return; poser($('.pk-tout', d), tout()); const s = score(), z = $('.pk-score', d); if (z._dit !== s) { z._dit = s; poser(z, s); } } };
 }
 const gestesDe = (r, ctx) => r.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.vendre) { e.stopPropagation(); vendreActif(ctx, b.dataset.vendre, null, b.dataset.sens); } else if (b.dataset.sorties) changerSorties(ctx, b.dataset.sorties, b.dataset.sens); else if (b.dataset.alerter) poserAlerte(ctx, b.dataset.alerter, () => ctx.rafraichir()); });
 // un bloc fait d'un tableau : il se relit quand les prix bougent, et demande ce qui lui manque
 function vivre(r, ctx, opts, ids) {
   let o = null, T = null; const monter = () => { T?.fermer(); o = opts(ctx.c, ctx); T = o.lignes.length ? monterTable(r, o) : null; }; monter(); gestesDe(r, ctx);
   const chercher = () => { const l = ids(ctx.c).map((id) => [id, 'a']).filter(([id, b]) => manque(id, b)); if (l.length) lireBougies(l).then(() => r.isConnected && T?.refaire(), () => { if (r.isConnected) ctx.dire('Les cours d’un an ne sont pas arrivés.', ['Réessayer', () => { for (const [id, b] of l) redemander(id, b); chercher(); }]); }); };
-  const noter = () => { if (ctx.c.vrai && o.colonnes.includes(SCORE)) lireScores(o.lignes.map((x) => x.a.id)).then((neuf) => neuf && r.isConnected && T?.relire(new Set(o.lignes.map(o.cle)))); }; noter();
+  const noter = () => { if (ctx.c.vrai && o.colonnes.includes(SCORE)) lireScores(o.lignes.map((x) => x.a.id)).then((neuf) => { if (!neuf || !r.isConnected) return; T?.relire(new Set(o.lignes.map(o.cle))); o.noter?.(r); }); }; noter();
   chercher(); if (ctx.c.vrai) ctx.auCours((lus) => T?.relire(new Set(o.lignes.filter((x) => lus.has(x.a.id)).map(o.cle))));
   return () => { monter(); chercher(); noter(); };
 }
 
 /* ---------- la liste suivie ---------- */
 const suivis = (c) => { const l = c.suivis.map(actif).filter(Boolean); return l.length ? l : monde(c.ici).actifs.map(actif); }, large = () => matchMedia('(min-width:821px)').matches;
-const optsVeille = (c, ctx) => { const l = suivis(c); return { id: 'veille', nom: 'Votre liste suivie', colonnes: [NOM, DERNIER, JOUR, SCORE, ...MESURES], lignes: l.map((a) => ({ a })), cle: (x) => x.a.id, max: 12, ouvert: large() ? l[0]?.id : null, plus: (d, x) => deplier(d, x.a, ctx) }; };
+// combien de ses actifs penchent, et de quel côté : le score de chacun est au bout de sa ligne
+const penchent = (c) => { const l = suivis(c).map((a) => scoreIci(a.id)).filter(Boolean), n = (s) => l.filter((x) => x.sens === s).length, T = [['hausse', n('hausse'), () => 'vers la hausse'], ['plat', n('plat'), (k) => `partagé${k > 1 ? 's' : ''}`], ['baisse', n('baisse'), () => 'vers la baisse']].filter((x) => x[1]); return l.length > 1 ? `<span class="v-barre" aria-hidden="true">${T.map(([s, k]) => `<i data-sens="${s}" style="flex:${k}"></i>`).join('')}</span><span>${T.map(([, k, t]) => `<b>${k}</b> ${t(k)}`).join(', ')}</span>` : ''; };
+// une liste courte laisse la place d'un graphique : le premier est ouvert. Une longue se lit d'abord en entier
+const optsVeille = (c, ctx) => { const l = suivis(c); return { id: 'veille', nom: 'Votre liste suivie', colonnes: [NOM, COURBE, { ...DERNIER, tel: false, large: true }, ...DUREES, ...INDICATEURS, SCORE], lignes: l.map((a) => ({ a })), cle: (x) => x.a.id, la: 'jour', sur: (x) => prixDe(x.a), max: 12, ouvert: large() && l.length < 6 ? l[0]?.id : null, plus: (d, x) => deplier(d, x.a, ctx, null, 1, true), noter: (r) => { const z = $('.v-penche', r); if (z) poser(z, penchent(c)); } }; };
 /* ---------- les positions ---------- */
 const auStop = (p) => (p.stop ? vendue(p, p.stop) : null), sansPrix = (x) => x.a.prix === null, loin = (x, v) => (x.a.prix ? `<small>${pct((v / x.a.prix - 1) * 100, 1)}</small>` : '');
 const COLS_POSITIONS = [
-  NOM, { id: 'valeur', nom: 'Valeur', tel: true, v: (x) => valeur(x.p), html: (x) => euros(valeur(x.p)) },
+  NOM, { id: 'valeur', nom: 'Valeur', tel: true, v: (x) => valeur(x.p), html: (x) => euros(valeur(x.p), bref(valeur(x.p))) },
   { id: 'gain', nom: 'Gain', dit: 'Gain ou perte, frais d’entrée compris', v: (x) => (sansPrix(x) ? null : gain(x.p)), html: (x) => (sansPrix(x) ? RIEN : `<span class="${teint(gain(x.p))}">${signe(gain(x.p))}</span><small>${pct(gain(x.p) / x.p.mise * 100, 1)}</small>`) }, { ...JOUR },
   { id: 'qte', nom: 'Quantité', html: (x) => (x.p.decouvert ? '−' : '') + quantite(x.p).replace(/ engagés| à découvert/, '') }, { id: 'px', nom: 'Entrée', dit: 'Prix de revient d’un achat, prix de vente d’une position à découvert', html: (x) => prixDe(x.a, x.p.px) }, { ...DERNIER, tel: false },
   { id: 'stop', nom: 'Stop', dit: 'Distance du stop au dernier prix', v: (x) => (x.p.stop && x.a.prix ? Math.abs(x.p.stop / x.a.prix - 1) : null), html: (x) => (x.p.stop ? prixDe(x.a, x.p.stop) + loin(x, x.p.stop) : '<span class="tb-fort">sans</span>') },
@@ -91,20 +99,8 @@ const optsPositions = (c, ctx) => ({ id: 'positions', nom: 'Vos positions', colo
 const COLS_ALERTES = [NOM, { id: 'px', nom: 'Niveau', tel: true, html: (x) => `${x.x.sens === 'sous' ? '≤' : '≥'}\u202f${prixVoulu(x.a, x.x.px)}` }, { id: 'loin', nom: 'Reste', dit: 'Ce qu’il reste à parcourir', tel: true, sens: 1, v: (x) => (x.a.prix ? Math.abs(x.x.px / x.a.prix - 1) : null), html: (x) => (x.a.prix ? pct((x.x.px / x.a.prix - 1) * 100, 1) : RIEN) }, { id: 'oter', nom: '<span class="invisible">Retirer</span>', tel: true, html: (x) => `<button type="button" class="rond-clair" data-oter="${x.i}" aria-label="Retirer l’alerte sur ${esc(x.a.n)}">${icone('croix')}</button>` }];
 const optsAlertes = (c) => ({ id: 'alertes', nom: 'Vos alertes', colonnes: COLS_ALERTES, tri: ['loin', 1], lignes: c.alertes.map((x, i) => ({ x, a: actif(x.id), i })), cle: (x) => `${x.a.id}#${x.i}`, vers: (x) => `actif/${x.a.id}`, vide: 'Aucune alerte.' });
 
-/* ---------- ce qui bouge le plus, chez les actifs de ses marchés ---------- */
-const bougent = (c) => [...new Set(MONDES.filter((m) => c.mondes.includes(m.id)).flatMap((m) => m.actifs))].map(actif).filter((a) => a.v !== null).sort((x, y) => y.v - x.v);
-/** Le jour de ces variations, si elles ont toutes le même : il se dit une fois, en tête. */
-export const jourCommun = (b) => { const j = new Set([...b.hausses, ...b.baisses].map((x) => (x.l ? seanceDe(x.l) : ''))); return j.size === 1 ? [...j][0] : ''; };
-const lignesBouge = (l, commun) => l.map(({ a, l: x }) => { const v = jourIci(a, x), q = x && !commun ? seanceDe(x) : ''; return `<li><button type="button" data-vers="actif/${esc(a.id)}"><b><span>${esc(a.n)}</span>${q ? ` <small>${q}</small>` : ''}</b><span data-px="${esc(a.id)}">${prixDe(a, prixIci(a, x))}</span><span class="signee ${teint(v)}" data-vr="${esc(a.id)}">${varDe(v)}</span></button></li>`; }).join('') || '<li class="doux">Aucune</li>';
-/** Un prix plus frais a retourné l'une de ces lignes : la liste est à refaire. */
-export const retournee = (r) => [...r.querySelectorAll('.p-bouge ul')].some((u, i) => [...u.querySelectorAll('.signee')].some((x) => (i ? x.textContent[0] !== '−' : x.textContent[0] !== '+')));
-/** Deux colonnes, ce qui monte et ce qui baisse, cinq lignes au plus. l : [{ a, l : la ligne du serveur, ou rien }] */
-export const bougeHtml = (hausses, baisses, h = 'h4') => { const ranger = (l, s) => l.filter((x) => s * jourIci(x.a, x.l) < 0).sort((x, y) => s * (jourIci(x.a, x.l) - jourIci(y.a, y.l))).slice(0, 5), un = jourCommun({ hausses, baisses }); return `<div class="p-bouge"><div><${h}>Hausses</${h}><ul>${lignesBouge(ranger(hausses, -1), un)}</ul></div><div><${h}>Baisses</${h}><ul>${lignesBouge(ranger(baisses, 1), un)}</ul></div></div>`; };
-// chez soi, tout le marché, par le serveur ; en visite, ou s'il n'a rien à dire, les actifs les plus connus
-const bougeSu = (c) => { const b = c.vrai ? bougeDe(c.mondes, 12) : null; return b && b.hausses.length + b.baisses.length ? b : null; };
-
 /** Les prix à tenir à jour sur le poste : tout ce qu'un tableau montre. */
-export const aSuivre = (c) => [...suivis(c).map((a) => a.id), ...c.alertes.map((x) => x.id), ...(c.blocs || []).includes('bouge') && !bougeSu(c) ? MONDES.filter((m) => c.mondes.includes(m.id)).flatMap((m) => m.actifs) : []];
+export const aSuivre = (c) => [...suivis(c).map((a) => a.id), ...c.alertes.map((x) => x.id), ...(c.blocs || []).includes('bouge') && !variationsSues(c, c.mondes) ? connusDe(c.mondes) : []];
 
 /* ---------- l'agenda, avec le chiffre d'avant et celui qui est attendu ---------- */
 const chiffres = (x) => [x.pays_nom, x.periode, x.precedent && `préc. ${esc(x.precedent)}`, x.prevision && `prév. ${esc(x.prevision)}`].filter(Boolean).join(', ');
@@ -117,12 +113,11 @@ export const statistiques = (r) => { const T = (r.fin / 10000 - 1) * 100, G = (r
 
 /** Les blocs de l'accueil, version poste : ils remplacent ceux du même nom. */
 export const POSTES = {
-  veille: { nom: 'Liste suivie', large: true, html: (c) => `<div class="tete-bloc"><h3>${c.suivis.length ? 'Liste suivie' : `Liste, côté ${monde(c.ici).cote}`}</h3><span class="b-cote">${boutonTouches}<button type="button" class="lien-simple" data-vers="tous">Tous les actifs</button></span></div>${table(optsVeille(c))}${piedScore()}`, monter(r, ctx) { r.addEventListener('click', (e) => { if (e.target.closest('[data-touches]')) ouvrirTouches(ctx); }); return vivre(r, ctx, optsVeille, (c) => suivis(c).map((a) => a.id)); } },
-  actifs: { nom: 'Positions', large: true, html: (c) => `<div class="tete-bloc"><h3>Positions</h3>${c.positions.length ? `<small>${c.positions.length} ouverte${c.positions.length > 1 ? 's' : ''}</small>` : ''}</div>${c.positions.length ? table(optsPositions(c)) : `<p class="doux">Aucune position. ${euros(c.especes)} fictifs disponibles.</p><button type="button" class="bouton encre petit" data-acheter>Passer un ordre</button>`}`, monter: (r, ctx) => vivre(r, ctx, optsPositions, (c) => c.positions.map((p) => p.id)) },
+  veille: { nom: 'Liste suivie', large: true, html: (c) => `<div class="tete-bloc"><h3>${c.suivis.length ? 'Liste suivie' : `Liste, côté ${monde(c.ici).cote}`}</h3><p class="v-penche">${penchent(c)}</p><span class="b-cote">${boutonTouches}<button type="button" class="lien-simple" data-vers="tous">Tous les actifs</button></span></div>${table(optsVeille(c))}${piedScore()}`, monter(r, ctx) { r.addEventListener('click', (e) => { if (e.target.closest('[data-touches]')) ouvrirTouches(ctx); }); return vivre(r, ctx, optsVeille, (c) => suivis(c).map((a) => a.id)); } },
+  actifs: { nom: 'Positions', large: true, html: (c) => `<div class="tete-bloc"><h3>Positions</h3>${c.positions.length ? `<small>${c.positions.length} ouverte${c.positions.length > 1 ? 's' : ''}</small>` : ''}</div>${c.positions.length ? table(optsPositions(c)) : `<div class="p-vide"><p>Aucune position. ${euros(c.especes)} fictifs disponibles.</p><button type="button" class="bouton encre petit" data-acheter>Passer un ordre</button></div>`}`, monter: (r, ctx) => vivre(r, ctx, optsPositions, (c) => c.positions.map((p) => p.id)) },
   alertes: { nom: 'Alertes', html: (c) => `<div class="tete-bloc"><h3>Alertes</h3><button type="button" class="lien-simple" data-alerte="neuve">Nouvelle</button></div>${table(optsAlertes(c))}`,
     monter(r, ctx) { const refaire = vivre(r, ctx, optsAlertes, () => []); r.addEventListener('click', (e) => { const b = e.target.closest('[data-oter]'); if (!b) return; ctx.c.alertes.splice(+b.dataset.oter, 1); ctx.garder(); poser(r, POSTES.alertes.html(ctx.c)); refaire(); $('button', r).focus({ preventScroll: true }); }); return refaire; } },
-  bouge: { nom: 'Plus fortes variations', html(c) { const b = bougeSu(c), l = b ? null : bougent(c), n = l && Math.min(5, Math.ceil(l.length / 2)), hier = b ? jourCommun(b) : l?.[0] && !duJourMeme(l[0]) ? nomDuJour(l[0]) : ''; return `<div class="tete-bloc"><h3>Plus fortes variations</h3>${hier ? `<small>${hier}</small>` : ''}</div>${b ? bougeHtml(b.hausses, b.baisses) : bougeHtml(l.slice(0, n).filter((a) => a.v > 0).map((a) => ({ a })), l.slice(-n).reverse().filter((a) => a.v < 0).map((a) => ({ a })))}`; },
-    monter(r, ctx) { const c = ctx.c; if (!c.vrai) return undefined; const redire = () => { if (r.isConnected && !r.contains(document.activeElement)) poser(r, POSTES.bouge.html(c)); }, demander = () => lireBouge(c.mondes, 12).then((b) => { if (r.isConnected && b !== r._b) { r._b = b; redire(); ctx.surveiller(); } }, () => {}); demander(); ctx.auCours((ids) => { if (bougeSu(c) ? retournee(r) : bougent(c).some((a) => ids.has(a.id))) redire(); demander(); }); return demander; } },
+  bouge: { nom: 'Plus fortes variations', large: true, html: (c) => variations(c, { mondes: c.mondes, mes: mesures }), monter: (r, ctx) => monterVariations(r, ctx, () => ({ mondes: ctx.c.mondes, mes: mesures })).demander },
   presse: { nom: 'Presse', large: true, html: (c) => `<div class="tete-bloc"><h3>Presse</h3><button type="button" class="lien-simple" data-vers="presse">Le fil</button></div>${filCourt(c)}`, monter: (r, ctx) => vivreBloc(r, ctx, POSTES.presse.html) },
   semaine: { nom: 'Agenda', html(c) { const { l, loin, rate } = agendaDe(c, 'Medium'), rien = l && !l.length && loin.length > 0; return `<div class="tete-bloc"><h3>Agenda</h3>${rien ? '' : `<small>${suiteDite() ? 'jusqu’à samedi' : '7 jours'}</small>`}</div>${rate ? '<p class="doux">L’agenda n’est pas arrivé.</p><button type="button" class="lien-simple" data-relire-agenda>Réessayer</button>' : !l ? `<div class="att-lignes" role="status"><span class="invisible">Un instant…</span>${'<i></i>'.repeat(5)}</div>` : l.length ? `<ul class="agenda p-agenda">${lignesAgenda(c, l)}</ul>` : rien ? `<ul class="agenda p-agenda">${lignesAgenda(c, loin, (x) => dateDite(x, true))}</ul><p class="doux">${suiteDite()}</p>` : `<p class="doux">Aucune annonce. ${suiteDite()}</p>`}`; },
     monter(r, ctx) { const c = ctx.c, dire = () => { if (r.isConnected) poser(r, POSTES.semaine.html(c)); }, demander = () => lireAgenda(c, 'Medium').then((neuf) => neuf && dire()); demander(); r.addEventListener('click', (e) => { if (e.target.closest('[data-relire-agenda]')) { oublierAgenda(); dire(); demander(); return; } const b = e.target.closest('[data-rappel]'); if (!b) return; const k = b.dataset.rappel, l = c.rappels ||= [], oui = !l.includes(k); if (oui) l.push(k); else l.splice(l.indexOf(k), 1); ctx.garder(); b.setAttribute('aria-pressed', oui); if (oui) ctx.dire('Rappel posé, une heure avant.'); }); } },
@@ -133,16 +128,16 @@ export const POSTES = {
 /* ---------- la bande : l'argent, le risque, et rien d'autre ---------- */
 const part = (v, t) => (t ? `${nb(v / t * 100, v && v / t < .1 ? 1 : 0)}\u202f%, ` : '');
 /** Ce qui est gagné ou perdu pour de bon, frais compris. Chez soi, le serveur en tient la somme, celle de l'historique ; dans le compte d'exemple, c'est ce qui n'est ni le départ, ni le gain des lignes ouvertes. */
-const realise = (c, latent) => (c.vrai ? c.realise ?? null : Math.round((total(c) - 10000 - latent) * 100) / 100), gagne = (v) => [v ? signe(v) : euros(0), v ? teint(v) : ''];
+const realise = (c, latent) => (c.vrai ? c.realise ?? null : Math.round((total(c) - 10000 - latent) * 100) / 100), gagne = (v) => [v ? signe(v, bref(v)) : euros(0), v ? teint(v) : ''];
 export function chiffresPoste(c) {
   const T = total(c), place = T - c.especes, L = c.positions, g = L.reduce((s, p) => s + gain(p), 0), avec = L.filter((p) => p.stop), r = avec.reduce((s, p) => s + auStop(p), 0), sans = L.length - avec.length, vendu = realise(c, g), une = (t, v, k = '', de = '') => `<div><dt>${t}</dt><dd class="${k}">${v}</dd>${de ? `<dd class="p-de">${de}</dd>` : ''}</div>`;
-  return une('Disponible', euros(c.especes)) + une('Investi', euros(place), '', L.length ? `${part(place, T)}${L.length} position${L.length > 1 ? 's' : ''}` : '') + une('Gain latent', ...gagne(g)) + une('Réalisé', ...(vendu === null ? [RIEN, ''] : gagne(vendu)), c.vrai && c.fermees.length ? `<a class="lien-simple" href="${pageDuSite('/wallet#historique')}">Historique</a>` : '')
-    + une('Au stop', avec.length ? signe(r) : L.length ? 'aucun' : euros(0), '', avec.length && sans ? `${sans} sans stop` : '') + une('Alertes', String(c.alertes.length));
+  return une('Disponible', euros(c.especes, bref(c.especes))) + une('Investi', euros(place, bref(place)), '', L.length ? `<span class="p-part">${part(place, T)}</span>${L.length} position${L.length > 1 ? 's' : ''}` : '') + une('Gain latent', ...gagne(g)) + une('Réalisé', ...(vendu === null ? [RIEN, ''] : gagne(vendu)), c.vrai && c.fermees.length ? `<a class="lien-simple" href="${pageDuSite('/wallet#historique')}">Historique</a>` : '')
+    + une('Au stop', avec.length ? signe(r, bref(r)) : L.length ? 'aucun' : euros(0), '', avec.length && sans ? `${sans} sans stop` : '') + une('Alertes', String(c.alertes.length));
 }
 /** Un prix bouge : seules les cases qui changent se redessinent. Le lien vers l'historique reste sous le doigt, et sous le clavier. */
 export function poserChiffres(dl, c) { const t = document.createElement('dl'); t.innerHTML = typo(chiffresPoste(c)); [...t.children].forEach((n, i) => { const x = dl.children[i]; if (!x) dl.append(n); else if (x.innerHTML !== n.innerHTML) x.replaceWith(n); }); }
-export const bandePoste = (c, { pastilles, periodes, gestes }) => `<div class="a-mots"><h1 class="a-bonjour" tabindex="-1">Portefeuille fictif</h1><div class="pastilles" role="group" aria-label="Vos mondes">${pastilles}</div>
+// tant que rien n'est ouvert, ni courbe ni zéros : le montant, les gestes, et la suite tout de suite
+export const bandePoste = (c, { pastilles, periodes, gestes, plate }) => `<div class="a-mots"><h1 class="a-bonjour" tabindex="-1">Portefeuille fictif</h1><div class="pastilles" role="group" aria-label="Vos mondes">${pastilles}</div>
       <p class="a-solde"><b class="chiffres" id="a-total">${euros(total(c))}</b><span class="a-gain" id="a-gain"></span></p></div>
-    <div class="a-courbe" id="a-courbe"></div>${periodes}
-    <dl class="p-chiffres">${typo(chiffresPoste(c))}</dl>
+    ${plate ? '' : `<div class="a-courbe" id="a-courbe"></div>${periodes}<dl class="p-chiffres p-ici">${typo(chiffresPoste(c))}</dl>`}
     <div class="p-bas"><div class="a-gestes g4">${gestes}</div><i class="place-nord" data-pose="derriere" data-ry="-.14"></i></div>`;

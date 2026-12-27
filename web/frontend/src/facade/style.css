@@ -1043,5 +1043,6 @@ svg use[href="#marque"]{stroke:none}
 @media (hover:none){.case:hover{--ty:0px;box-shadow:none}}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important;transition-delay:0s!important}
+  /* zéro, et non un souffle : une transition même très courte ferait lire l'ancienne valeur à qui mesure juste après un changement (un texte agrandi, par exemple) */
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:0s!important;transition-delay:0s!important}
 }

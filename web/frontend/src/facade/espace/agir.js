@@ -2,7 +2,7 @@
 import { $, esc, poser, attendre } from './commun.js';
 import { icone } from '../cases.js';
 import { actif, prixDe, prixVoulu, varDe, jeton, mini, reel } from '../mondes.js';
-import { euros, signe, pct, nb, teint, valeur, gain, vendue, total, position, laLigne, sensDe, dIci, enEuros, TAUX } from './compte.js';
+import { euros, signe, pct, nb, teint, valeur, gain, vendue, total, position, laLigne, sensDe, dIci, enEuros, TAUX, avecAlertes } from './compte.js';
 import { enBaisse, vers, motsDe, refermer } from './decouvert.js';
 import { lirePrix, lireActif, lireBougies } from '../donnees/cours.js';
 import { catalogue, symboleDe } from '../donnees/symboles.js';
@@ -82,7 +82,7 @@ export function refus(c, a, px, k = 0, sauf = null) {
 }
 /** L'alerte entre dans le compte, en tête de liste ou à la place d'une autre. L'accueil lui garde un bloc. */
 export function inscrire(ctx, a, px, sens, i = 0) {
-  const c = ctx.c, y = { id: a.id, px, sens }; c.alertes.splice(i, 0, y); if (c.blocs && !c.blocs.includes('alertes')) c.blocs.splice(c.blocs.indexOf('actifs') + 1 || c.blocs.length, 0, 'alertes'); ctx.garder(); ctx.racine?.dispatchEvent(new CustomEvent('alertes')); return y;
+  const c = ctx.c, y = { id: a.id, px, sens }; c.alertes.splice(i, 0, y); avecAlertes(c); ctx.garder(); ctx.racine?.dispatchEvent(new CustomEvent('alertes')); return y;
 }
 
 const FAIRE = {

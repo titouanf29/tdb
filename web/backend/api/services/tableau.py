@@ -426,8 +426,12 @@ def compte_au_classement(a: dict, x: dict, seance: float) -> bool:
     return not trop_mince(a, x)
 
 
-def bouge(mondes: list[str], n: int) -> dict:
-    """Les plus fortes hausses et baisses de ces marchés, à leur dernière séance."""
+# Sur quoi se classent les variations : la séance, une semaine, un mois, un an.
+DUREES_BOUGE = ("jour", "p5", "p21", "an")
+
+
+def bouge(mondes: list[str], n: int, sur: str = "jour") -> dict:
+    """Les plus fortes hausses et baisses de ces marchés, à leur dernière séance ou depuis plus longtemps."""
     maintenant = time.time()
     hausses, baisses, lus = [], [], []
     for m in mondes:
@@ -441,9 +445,12 @@ def bouge(mondes: list[str], n: int) -> dict:
         seance = dates[len(dates) // 2]
         bons = [(a, l[a["symbol"]]) for a in actifs
                 if a["symbol"] in l and compte_au_classement(a, l[a["symbol"]], seance)]
+        # Une division que la source n'a pas encore corrigée se voit aussi sur la semaine.
+        if sur == "p5":
+            bons = [(a, x) for a, x in bons if a["classe"] == "crypto" or abs(x["p5"] or 0) <= 60]
         lus += [x for _, x in bons]
-        hausses += [(x["jour"], a, x) for a, x in bons if x["jour"] > 0]
-        baisses += [(x["jour"], a, x) for a, x in bons if x["jour"] < 0]
+        hausses += [(x[sur], a, x) for a, x in bons if (x.get(sur) or 0) > 0]
+        baisses += [(x[sur], a, x) for a, x in bons if (x.get(sur) or 0) < 0]
     ecrire = lambda l: [{**_publier(a, x), "monde": a["monde"]} for _, a, x in l[:n]]  # noqa: E731
     return {"hausses": ecrire(sorted(hausses, key=lambda t: -t[0])),
             "baisses": ecrire(sorted(baisses, key=lambda t: t[0])), "maj": _maj(lus)}

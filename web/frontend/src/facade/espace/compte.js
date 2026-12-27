@@ -59,10 +59,12 @@ export function nouveau(r) {
 // ce que l'accueil met en avant dépend de la raison de venir, et du profil : pour qui débute, trois ou quatre blocs suffisent ; qui trade déjà ne vient ni pour un parcours, ni pour un mot du jour
 const ORDRES = { comprendre: ['route', 'jeu', 'rythme', 'actifs', 'presse', 'bouge', 'horaires', 'mot', 'semaine', 'missions'], tester: ['regle', 'jeu', 'rythme', 'bouge', 'actifs', 'presse', 'journal', 'route', 'semaine'], suivre: ['bouge', 'presse', 'jeu', 'rythme', 'actifs', 'horaires', 'semaine', 'mot', 'missions', 'route'] };
 const SIMPLES = { comprendre: ['jeu', 'route', 'bouge', 'mot'], tester: ['jeu', 'regle', 'route'], suivre: ['bouge', 'jeu', 'presse', 'route'] };
-const BRUTS = { comprendre: ['veille', 'actifs', 'bouge', 'semaine', 'presse', 'regle', 'horaires'], tester: ['veille', 'regle', 'actifs', 'bouge', 'semaine', 'presse', 'journal'], suivre: ['veille', 'actifs', 'bouge', 'presse', 'semaine', 'horaires'] };
+const BRUTS = { comprendre: ['veille', 'actifs', 'bouge', 'presse', 'semaine', 'horaires', 'regle'], tester: ['veille', 'regle', 'actifs', 'bouge', 'presse', 'semaine', 'journal'], suivre: ['veille', 'actifs', 'bouge', 'presse', 'semaine', 'horaires'] };
 const ordre = (c) => (brut(c) ? BRUTS : epure(c) ? SIMPLES : ORDRES)[c.but];
-// ce que l'on possède vient en premier dès qu'il y a quelque chose ; les alertes juste après, dès qu'il y en a une
-export const rangement = (c) => { const l = [...ordre(c)]; if (c.positions.length && !l.includes('actifs')) l.unshift('actifs'); if (c.alertes.length) l.splice(l.indexOf('actifs') + 1, 0, 'alertes'); return l; };
+/** Le bloc des alertes arrive avec la première : juste après les actifs ou, pour qui trade déjà, à côté de l'agenda. */
+export const avecAlertes = (c, l = c.blocs) => { if (l && !l.includes('alertes')) { const pres = brut(c) ? l.indexOf('semaine') : l.indexOf('actifs'); l.splice(pres < 0 ? l.length : brut(c) ? pres : pres + 1, 0, 'alertes'); } return l; };
+// ce que l'on possède vient en premier dès qu'il y a quelque chose
+export const rangement = (c) => { const l = [...ordre(c)]; if (c.positions.length && !l.includes('actifs')) l.unshift('actifs'); return c.alertes.length ? avecAlertes(c, l) : l; };
 // est-il encore rangé comme à l'arrivée ? ce qui s'est ajouté tout seul ne compte pas
 const nus = (l) => l.filter((x) => !['jeu', 'actifs', 'alertes', 'journal'].includes(x)).join(), parDefaut = (c) => [ORDRES, SIMPLES, BRUTS].some((o) => Object.values(o).some((l) => nus(l) === nus(c.blocs)));
 // un réglage qui change ce que l'on voit : l'accueil suit, sauf si la personne l'a rangé elle-même

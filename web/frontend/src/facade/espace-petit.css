@@ -2,6 +2,7 @@
 /* ============ L'ESPACE AU TÉLÉPHONE ============ */
 .r-haute{display:none}
 @media (max-width:999px){
+  .quitter .long{display:none}.quitter .court{display:inline}
   /* la page d'un actif : Nord passe la tête au bord de la feuille */
   .e-actif{padding-bottom:var(--bord)}
   .e-actif .x-ordre{display:block;grid-column:1;grid-row:auto}

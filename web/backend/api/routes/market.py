@@ -938,9 +938,10 @@ async def get_signes(request: Request, s: str = Query(..., min_length=1, max_len
 @router.get("/bouge")
 @limiter.limit("60/minute")
 async def get_bouge(request: Request, mondes: str = Query(..., max_length=60), n: int = Query(default=5, ge=1, le=20),
+                    sur: str = Query(default="jour", pattern=f"^({'|'.join(_tableau.DUREES_BOUGE)})$"),
                     current_user: dict = Depends(get_current_user)):
-    """Les plus fortes variations de ces marchés, à leur dernière séance."""
-    return _tableau.bouge(_mondes(mondes), n)
+    """Les plus fortes variations de ces marchés : à leur dernière séance, sur une semaine, un mois ou un an."""
+    return _tableau.bouge(_mondes(mondes), n, sur)
 
 
 # ── FX ───────────────────────────────────────────────────────────────────────

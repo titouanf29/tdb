@@ -2,7 +2,7 @@
 import { $, $$, esc, poser, calme, borne, attendre, typo, centrer } from './commun.js';
 import { icone } from '../cases.js';
 import { jeton, prixDe, prixVoulu, cadran24 } from '../mondes.js';
-import { euros, pct, nb, enEuros, monnaie as monnaieDe, monde, actif, MONDES } from './compte.js';
+import { euros, pct, nb, enEuros, monnaie as monnaieDe, monde, actif, MONDES, avecAlertes } from './compte.js';
 import { lireBougies, redemander } from '../donnees/cours.js';
 import { horaireDe, horaireDuJour, exception, journeeDe, duJourMeme, nomDuJour } from './heures.js';
 import { lirePrixEcrit } from './sorties.js';
@@ -13,10 +13,11 @@ import { cartePresse, vivreCarte } from './presse.js';
 import { bougies, ordinaire, manque, recue, SansCours } from './moteur.js';
 import { bas, sur } from './reperes.js';
 import { epure, brut, repli } from './simple.js';
-import { mesures, bougeHtml, jourCommun, retournee } from './poste.js';
+import { mesures } from './poste.js';
+import { variations, monterVariations, variationsSues } from './variations.js';
 import { table, monterTable } from './table.js';
 import { COLONNES, lignesDe, optsActifs, versTous, compter as combien, prix } from './tous.js';
-import { bougeDe, deQuand, etatDuTableau, lireBouge, lireTableau, oublierTableau, rangDe, tousLesActifs } from '../donnees/tableau.js';
+import { deQuand, etatDuTableau, lireTableau, oublierTableau, rangDe, tousLesActifs } from '../donnees/tableau.js';
 import { ouverture, ligneActif, pastilleMonde } from './accueil.js';
 import { piedScore } from './score.js';
 import { scoreIci, lireScores } from '../donnees/signes.js';
@@ -66,19 +67,19 @@ function largeur(c) {
   return `<div class="tete-bloc"><h2>${vers ? `${monde(filtre).nom}, ${la.length} actifs` : `Vos ${la.length} suivis`}</h2><small>${!c.vrai ? 'Prix d’exemple' : la.length < l.length * .97 ? `${la.length} lus sur ${l.length}` : t?.maj ? (vers ? deQuand(filtre) : 'Dernière séance de chaque marché') : ''}</small></div><div class="m-large">${LARGEUR.map(([n, f, part]) => { const k = combien(l, f), base = part ? la.filter((x) => x.l[part] !== null && x.l[part] !== undefined).length : 0, v = part ? (base ? `${nb(k / base * 100, 0)}\u202f%` : '·') : String(k), d = `<span>${n}</span><b>${v}</b>`; return vers ? `<button type="button" data-vers="${versTous(filtre, f)}">${d}</button>` : `<div>${d}</div>`; }).join('')}</div>`;
 }
 const seances = () => `<h2>Séances</h2><ul class="m-seances">${[...MONDES, monde('asie')].map((m) => { const o = ouverture(m); return `<li><span><b>${m.court}</b><small>${horaireDuJour(m)}</small></span><span class="etat ${o.oui ? 'ouvert' : ''}" data-ouvert="${m.id}">${o.dit}</span></li>`; }).join('')}</ul>`;
-const bougeIci = (c) => { if (filtre === 'suivis') return ''; const b = c.vrai ? bougeDe([filtre], 12) : null, l = c.vrai ? null : lignesIci(c).filter((x) => x.l).sort((x, y) => y.l.jour - x.l.jour); return `<div class="tete-bloc"><h2>Plus fortes variations</h2>${b && jourCommun(b) ? `<small>${jourCommun(b)}</small>` : ''}</div>${c.vrai && !b ? '<div class="att-lignes"><i></i><i></i><i></i></div>' : bougeHtml(b ? b.hausses : l.filter((x) => x.l.jour > 0).slice(0, 3), b ? b.baisses : l.filter((x) => x.l.jour < 0).reverse().slice(0, 3), 'h3')}`; };
+const dansIci = () => ({ mondes: [filtre], mes: mesures, h: 'h2' }), bougeIci = (c) => (filtre === 'suivis' ? '' : variations(c, dansIci()));
 const tableIci = (c) => { const o = optsMarche(c); return `<div class="tete-bloc"><h2>${filtre === 'suivis' ? 'Suivis' : 'Les plus connus'}</h2><button type="button" class="lien-simple" data-vers="${versTous(filtre === 'suivis' ? 'tout' : filtre)}">Tous les actifs</button></div>${o.lignes.length ? table(o) + piedScore() : '<p class="doux tb-vide">Aucun actif suivi. L’étoile, sur une fiche, en ajoute un.</p>'}`; };
 const feuilleBrute = (c) => `${porte(c)}<section class="carte m-etat"${lignesIci(c).length ? '' : ' hidden'}>${largeur(c)}</section><section class="carte liste m-table">${tableIci(c)}</section><section class="carte m-bouge"${filtre === 'suivis' ? ' hidden' : ''}>${bougeIci(c)}</section><section class="carte m-presse">${cartePresse(c)}</section><section class="carte m-heures">${seances()}</section>${c.vrai ? `<section class="carte m-raccourcis"><h2>Outils</h2>${outils(true)}</section>` : ''}<p class="pied-e">${pied(c)}</p>`;
 function monterBrut(f, ctx) {
   const c = ctx.c; let T = null, presse = null, fini = false, reprise = 0; const la = () => !fini && f.isConnected, relire = () => { T?.fermer(); const o = optsMarche(c, ctx); T = o.lignes.length ? monterTable($('.m-table', f), o) : null; if (c.vrai && T) { const T0 = T; lireScores(o.lignes.map(o.cle)).then((neuf) => neuf && T === T0 && f.isConnected && T0.relire(new Set(o.lignes.map(o.cle)))); } presse?.(); presse = vivreCarte($('.m-presse', f), ctx); };
   const peindre = () => { const y = scrollY, h = f.contains(document.activeElement) && document.activeElement.dataset.vers; T?.fermer(); poser(f, feuilleBrute(c)); relire(); if (h) $(`[data-vers="${CSS.escape(h)}"]`, f)?.focus({ preventScroll: true }); scrollTo({ top: y, behavior: 'instant' }); };
   async function charger() {
-    clearTimeout(reprise); if (!c.vrai) return; const ou = filtre, lus = await Promise.allSettled([tousLesActifs(), ...lotsIci(c).map(lireTableau), ...(filtre === 'suivis' ? [] : [lireBouge([filtre], 12)])]); if (!la() || ou !== filtre) return; const rate = lus.some((x) => x.status === 'rejected');
-    if (!f.contains(document.activeElement) || document.activeElement.dataset.vers) peindre(); if (rate && !lignesIci(c).some((x) => x.l)) { const z = $('.m-etat', f); z.hidden = false; poser(z, '<div class="t-rate" role="alert"><p>Les chiffres ne sont pas arrivés. Votre compte, lui, n’a pas bougé.</p><button type="button" class="bouton encre petit" data-encore>Réessayer</button></div>'); if (!bougeDe([filtre], 12)) $('.m-bouge', f).hidden = true; }
+    clearTimeout(reprise); if (!c.vrai) return; if (encore) V.demander(); encore = true; const ou = filtre, lus = await Promise.allSettled([tousLesActifs(), ...lotsIci(c).map(lireTableau)]); if (!la() || ou !== filtre) return; const rate = lus.some((x) => x.status === 'rejected');
+    if (!f.contains(document.activeElement) || document.activeElement.dataset.vers) peindre(); if (rate && !lignesIci(c).some((x) => x.l)) { const z = $('.m-etat', f); z.hidden = false; poser(z, '<div class="t-rate" role="alert"><p>Les chiffres ne sont pas arrivés. Votre compte, lui, n’a pas bougé.</p><button type="button" class="bouton encre petit" data-encore>Réessayer</button></div>'); if (!variationsSues(c, [filtre])) $('.m-bouge', f).hidden = true; }
     ctx.surveiller(); reprise = setTimeout(() => la() && !document.hidden && charger(), rate ? 6e4 : lus.some((x) => x.value?.partiel) ? 3e4 : 2e5);
   }
   f.addEventListener('marche', () => { peindre(); charger(); }); f.addEventListener('click', (e) => { if (e.target.closest('[data-encore]')) { oublierTableau(); peindre(); charger(); } });
-  relire(); if (c.vrai) ctx.auCours((ids) => { T?.relire(ids); const b = $('.m-bouge', f); if (b && !b.contains(document.activeElement) && retournee(b)) poser(b, bougeIci(c)); }); charger(); return () => { fini = true; clearTimeout(reprise); T?.fermer(); presse?.(); };
+  relire(); if (c.vrai) ctx.auCours((ids) => T?.relire(ids)); const V = monterVariations(f, ctx, dansIci); let encore = false; charger(); return () => { fini = true; clearTimeout(reprise); T?.fermer(); presse?.(); };
 }
 export const marches = {
   titre: 'Marchés',
@@ -136,7 +137,7 @@ export function mesAlertes(ctx) {
 const dejaPosees = (d, ctx, a) => { const c = ctx.c, z = $('.alerter-deja', d), refaire = () => poser(z, alertesDe(c, a.id).map((x) => `<li><span>Déjà posée : ${sensDit(x)} <b>${prixVoulu(a, x.px)}</b></span><button type="button" class="lien-simple" data-oter="${x.i}">Retirer</button></li>`).join('')); refaire(); z.addEventListener('click', (e) => { const b = e.target.closest('[data-oter]'); if (!b) return; c.alertes.splice(+b.dataset.oter, 1); ctx.garder(); refaire(); ctx.racine.dispatchEvent(new CustomEvent('alertes')); ($('[data-oter]', d) || $('h2', d)).focus({ preventScroll: true }); }); };
 function garderAlerte(ctx, a, px, clore, fin) {
   const c = ctx.c, sens = px < a.prix ? 'sous' : 'sur'; if (alertesDe(c, a.id).some((x) => x.px === px && x.sens === sens)) { ctx.humeur('cherche'); return 'Celle-ci est déjà posée. Choisissez un autre prix.'; }
-  c.alertes.unshift({ id: a.id, px, sens }); if (!c.blocs.includes('alertes')) c.blocs.splice(c.blocs.indexOf('actifs') + 1 || c.blocs.length, 0, 'alertes'); ctx.garder(); clore(); ctx.humeur('guette', 1, 1.6); ctx.dire(`C’est noté : ${a.n}, si le prix ${sens === 'sous' ? 'passe sous' : 'dépasse'} ${prixVoulu(a, px)}.`, ['Mes alertes', () => ctx.aller('accueil/alertes')]); ctx.racine.dispatchEvent(new CustomEvent('alertes')); fin?.(); return '';
+  c.alertes.unshift({ id: a.id, px, sens }); avecAlertes(c); ctx.garder(); clore(); ctx.humeur('guette', 1, 1.6); ctx.dire(`C’est noté : ${a.n}, si le prix ${sens === 'sous' ? 'passe sous' : 'dépasse'} ${prixVoulu(a, px)}.`, ['Mes alertes', () => ctx.aller('accueil/alertes')]); ctx.racine.dispatchEvent(new CustomEvent('alertes')); fin?.(); return '';
 }
 // qui trade déjà écrit son prix : le sens s'en déduit, l'écart se lit en % et en ATR
 function ecrireAlerte(ctx, a, fin) {

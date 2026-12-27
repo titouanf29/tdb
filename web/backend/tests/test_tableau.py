@@ -150,6 +150,19 @@ def test_bouge_ecarte_ce_qui_ne_veut_rien_dire(compte):
     assert client.get("/api/market/bouge?mondes=lune", headers={**compte, **_ip()}).status_code == 404
 
 
+def test_bouge_sur_une_autre_duree(compte):
+    """Une semaine, un mois, un an : le même tri, sur la même liste d'actifs."""
+    poser("AAPL", 1.0, p5=-4.0, p21=12.0, an=30.0); poser("MSFT", 3.0, p5=6.0, p21=None, an=-8.0)
+    poser("NVDA", -2.0, p5=9.0, p21=-20.0, an=None); poser("KO", 1.0, p5=-75.0, p21=2.0, an=2.0)  # un titre divisé
+    lire = lambda sur: client.get(f"/api/market/bouge?mondes=usa&n=5&sur={sur}", headers={**compte, **_ip()})  # noqa: E731
+    cotes = lambda d: tuple([x["symbol"] for x in d[k]] for k in ("hausses", "baisses"))  # noqa: E731
+    assert cotes(lire("jour").json()) == (["MSFT", "AAPL", "KO"], ["NVDA"])
+    assert cotes(lire("p5").json()) == (["NVDA", "MSFT"], ["AAPL"])
+    assert cotes(lire("p21").json()) == (["AAPL", "KO"], ["NVDA"])
+    assert cotes(lire("an").json()) == (["AAPL", "KO"], ["MSFT"])
+    assert lire("rsi").status_code == 422
+
+
 def test_bouge_sans_rien(compte):
     assert client.get("/api/market/bouge?mondes=usa", headers={**compte, **_ip()}).json() == {
         "hausses": [], "baisses": [], "maj": None}

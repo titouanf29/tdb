@@ -49,6 +49,13 @@ python3 -m http.server --directory seule 8000   # puis http://localhost:8000/tes
 - `espace/` : les écrans une fois entré. `espace*.css` : leur habillage.
 - `donnees/` : ce qui vient du serveur (le compte, les cours, les bougies).
 - `polices/` : Red Hat Text et Red Hat Display, avec leur licence libre (`OFL.txt`).
+- Les leçons entières. `scripts/facade.mjs` range chaque leçon (texte, graphiques, cinq
+  questions) dans un petit fichier lu à l'ouverture. `espace/figures.js` dessine ; il se
+  charge avec la leçon longue seulement. `espace/figures-lecons.js` tient les dessins
+  ajoutés, par numéro de leçon et titre de partie : si un titre change dans la leçon, la
+  fabrication s'arrête et le dit.
+- Un texte qui contient un dessin se pose avec `poser(el, html)`, jamais avec `typo(html)` :
+  `typo` mettrait des espaces fines dans les nombres du dessin.
 
 ## Ce qui vient tout de suite, ce qui vient à la demande
 
@@ -103,6 +110,70 @@ le style, on écrit des pixels ; `facade.mjs` les transforme pour qu'ils suivent
 ce réglage et celui du téléphone. `font-size:14px/*part .4*/` ne prend que
 quatre dixièmes de la hausse, là où la place est comptée. `espace-serre.css`
 rassemble ce qui change en très grand texte sur un petit téléphone.
+
+Qui a coupé les animations n'en voit aucune : dans `style.css`, les durées sont à zéro.
+Zéro tout court, pas un centième de milliseconde : une transition, même invisible, fait
+lire l'ancienne valeur au code qui mesure juste après.
+
+## Le score de Nord
+
+Douze signes, un nombre de 0 à 100 : 0, tous penchent vers la baisse ; 100, tous vers la
+hausse. On montre un côté et une force : 32 se lit « 68, vers la baisse ». Il constate, il
+ne dit jamais quoi faire.
+
+- Les signes : `api/services/signes.py` sur le serveur, `espace/signes.js` pour la visite.
+  `tests/test_signes.py` compare les deux : on ne change pas l'un sans l'autre.
+- La règle et les mots : `espace/score-dit.js` et `score-mots.js`. La roue : `score.js`.
+  La fiche, le ticket, les listes, l'accueil et Nord passent tous par là : le même actif a
+  le même nombre partout. Sous huit signes connus, pas de score.
+- Ce qu'il vaut est écrit à côté, et vient de `scripts/mesurer_signes.py`. Changer un
+  signe, c'est refaire la mesure.
+- La note du scanner (`_scoring.py`) est autre chose : elle cherche des prix très écartés
+  de leur moyenne. Les deux peuvent se contredire, et la page le dit.
+
+## « Expliquer »
+
+Tout élément qui porte `data-expliquer="rsi"` ouvre un tiroir : d'où vient ce chiffre,
+comment le lire, ce qu'il a valu. La touche E fait de même sur une fiche.
+
+- Les phrases sont dans `espace/expliquer-dit.js`, sans écran : `essais/expliquer.mjs` les
+  relit toutes. Le tiroir et ses dessins sont dans `expliquer.js`.
+- Les nombres viennent de `scripts/mesurer_indicateurs.py`.
+
+## Le graphique
+
+- Deux doigts, la molette ou les boutons agrandissent ; un doigt déplace, un appui long
+  lit une bougie. Au clavier : + et -, les flèches, F pour le plein écran, ? pour la liste.
+- Fibonacci : `espace/fibo.js` calcule et commente, `fibo-trace.js` dessine et suit le
+  doigt. `scripts/mesurer_fibonacci.py` dit ce que valent ces niveaux.
+
+## Miser sur la baisse
+
+La vente à découvert se fait depuis la fiche, `actif/<id>/ordre/baisse`. Sur le serveur :
+`POST /api/espace/decouvert`, `POST /api/espace/racheter`, et `PATCH /api/espace/sorties`
+avec `sens: "SHORT"`. Une position garde son sens (`sensDe(p)`, dans `compte.js`) : on peut
+en avoir une de chaque côté sur le même actif. Les risques se disent dans
+`espace/decouvert.js`, une seule fois, avant l'ordre.
+
+## Chercher une occasion de s'entraîner
+
+Dans Marchés, à l'adresse `occasions/<jour|semaine|mois>/<marché>[/hausse|baisse]`.
+
+- `occasions-tri.js` range, `occasions-dit.js` parle, `occasions.js` montre. Chaque actif
+  arrive avec au moins une chose qui va contre lui.
+- `scripts/mesurer_occasions.py` rejoue la règle telle qu'elle est écrite. Son résultat est
+  affiché tel quel, même quand il n'est pas flatteur. Changer le tri, c'est refaire la mesure.
+- Le serveur marque `mince` un actif trop peu échangé : il ne sort pas dans la recherche.
+
+## L'accueil de qui trade déjà
+
+- `espace/poste.js` : les blocs. `instant.js` : les quatre cases « En ce moment », chacune
+  mène quelque part. `variations.js` : « Plus fortes variations », le même bloc ici et dans
+  Marchés.
+- `GET /api/market/bouge?sur=jour|p5|p21|an` classe le marché sur la séance, une semaine,
+  un mois ou un an.
+- `table.js` : une colonne peut avoir une largeur (`large`), un groupe (`g`), et sur
+  téléphone un chiffre qui passe au-dessus d'elle (`sur`).
 
 ## Un calque posé sur la 3D n'est jamais tout à fait opaque
 
@@ -165,6 +236,13 @@ L=390 H=844 node essais/essais-espace.js argent  # un parcours, sur téléphone
 node essais/questions.js                         # les réponses de Nord, sans navigateur
 node essais/libres.mjs                           # des questions écrites sans connaître ses réponses : il sait, il doute, ou il le dit
 node essais/anciens.mjs                          # les iPhone restés avant iOS 16.4, sans navigateur
+node essais/expliquer.mjs                        # chaque phrase d'« Expliquer », sur tous les actifs d'exemple
+node essais/fibo.mjs                             # Fibonacci : le mouvement, les niveaux, les phrases
+node essais/decouvert.mjs                        # la vente à découvert : l'argent, les stops, les phrases
+node essais/occasions.mjs                        # la recherche d'occasions : le tri et les phrases
+node essais/graphe.js doigts clavier             # le graphique, au doigt et au clavier
+node essais/poste.js 390                         # l'accueil de qui trade déjà
+node essais/figures-lecons.js 390 1-37 130       # les dessins des leçons, en grand texte
 node essais/abime.mjs                            # un compte aux lignes abîmées, dont les totaux restent des nombres
 node essais/risque.mjs                           # « risquer 1 % » : la même somme sur la fiche, dans l'analyse et dans l'ordre avancé
 node essais/premier.mjs                          # « 1er janvier » : chaque date en toutes lettres du site

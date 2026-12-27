@@ -32,12 +32,12 @@ let usages = {}, demande = null; export const surnoms = () => usages;
 export const lireSurnoms = () => (demande ||= tousLesActifs().then(() => appeler('/api/market/catalogue')).then((r) => { usages = r.surnoms || {}; }).catch(() => { demande = null; }));
 
 /* ---------- ce qui bouge le plus ---------- */
-const bouges = new Map(), cleB = (ms, n) => [...ms].sort() + ' ' + n, rangeB = (l) => l.filter((x) => connu(x.symbol)).map((x) => ({ a: connu(x.symbol), l: rangDe(connu(x.symbol)) || x }));
-export const bougeDe = (ms, n) => bouges.get(cleB(ms, n)) || null;
-/** Les plus fortes variations de ces marchés, sur tous leurs actifs : { hausses, baisses : [{ a, l }], maj, lu }. */
-export async function lireBouge(ms, n = 5) {
-  const k = cleB(ms, n), deja = bouges.get(k); if (deja && Date.now() - deja.lu < 12e4) return deja; if (routes.has(k)) return routes.get(k);
-  const p = (async () => { const r = await appeler(`/api/market/bouge?mondes=${[...ms].join(',')}&n=${n}`), l = [...r.hausses, ...r.baisses]; await trouverTous(l.map((x) => x.symbol)); for (const x of l) rangs.set(x.symbol, { ...x }); const b = { hausses: rangeB(r.hausses), baisses: rangeB(r.baisses), maj: r.maj ? Date.parse(r.maj) : null, lu: Date.now() }; bouges.set(k, b); return b; })().finally(() => routes.delete(k));
+const bouges = new Map(), cleB = (ms, n, sur) => `${[...ms].sort()} ${n} ${sur}`, rangeB = (l) => l.filter((x) => connu(x.symbol)).map((x) => ({ a: connu(x.symbol), l: rangDe(connu(x.symbol)) || x }));
+export const bougeDe = (ms, n, sur = 'jour') => bouges.get(cleB(ms, n, sur)) || null;
+/** Les plus fortes variations de ces marchés, sur tous leurs actifs : { hausses, baisses : [{ a, l }], maj, lu }. sur : la séance (jour), une semaine (p5), un mois (p21), un an (an). */
+export async function lireBouge(ms, n = 5, sur = 'jour') {
+  const k = cleB(ms, n, sur), deja = bouges.get(k); if (deja && Date.now() - deja.lu < 12e4) return deja; if (routes.has(k)) return routes.get(k);
+  const p = (async () => { const r = await appeler(`/api/market/bouge?mondes=${[...ms].join(',')}&n=${n}${sur === 'jour' ? '' : `&sur=${sur}`}`), l = [...r.hausses, ...r.baisses]; await trouverTous(l.map((x) => x.symbol)); for (const x of l) rangs.set(x.symbol, { ...x }); const b = { hausses: rangeB(r.hausses), baisses: rangeB(r.baisses), maj: r.maj ? Date.parse(r.maj) : null, lu: Date.now() }; bouges.set(k, b); return b; })().finally(() => routes.delete(k));
   routes.set(k, p); return p;
 }
 
