@@ -1,57 +1,30 @@
-import { MOTS, PRECIS, motsPour } from "@/facade/espace/mots.js";
+import { MOTS, motsPour, presque } from "@/facade/espace/mots.js";
+import { PRECIS } from "@/facade/espace/precis.js";
+import { AUSSI, SIGLES, clef, motDe, nomsConnus, sigleDe } from "@/facade/espace/noms-courts.js";
 import { fiche } from "@/lib/cours/catalogue";
 import { soigner } from "@/lib/cours/liens";
 
 /**
- * Le glossaire est le dictionnaire de Nord (facade/espace/mots.js), rangé pour être consulté : un mot n'a qu'une
- * explication sur tout le site. Un mot nouveau s'ajoute là-bas, et Nord, la recherche et cette page l'apprennent ensemble.
- * Ici, on n'ajoute que ses autres noms, ceux qu'on entend ailleurs, et un exemple chiffré quand il aide.
+ * Le glossaire est le dictionnaire de Nord (facade/espace/mots.js, precis.js pour qui trade déjà, noms-courts.js pour
+ * les autres noms), rangé pour être consulté : un mot n'a qu'une explication sur tout le site. Un mot nouveau s'ajoute
+ * là-bas, et Nord, la recherche et cette page l'apprennent ensemble. Ici, on n'ajoute qu'un exemple chiffré quand il aide.
  */
 
 export interface Terme {
   nom: string;
   /** Ses autres noms, ceux des vidéos et des plateformes. */
   aussi?: string;
-  /** Une phrase, pour quelqu'un qui n'y connaît rien. */
+  /** Deux phrases, pour quelqu'un qui n'y connaît rien. */
   simple?: string;
   /** Comment ça se calcule ou se lit, pour qui trade déjà. */
   precis?: string;
   exemple?: string;
-  lecon: number;
-  titreLecon: string;
+  /** Rien pour « Md » ou « M » : aucune leçon n'a besoin de les expliquer. */
+  lecon?: number;
+  titreLecon?: string;
   /** Un des dix mots à connaître en premier. */
   premier: boolean;
 }
-
-const AUSSI: Record<string, string> = {
-  Stop: "stop loss, SL",
-  Objectif: "take profit, TP",
-  Bougie: "chandelier japonais",
-  "Moyenne mobile": "MM, SMA, EMA",
-  "Effet de levier": "leverage",
-  "Vente à découvert": "short",
-  Drawdown: "perte maximale",
-  Slippage: "glissement",
-  Swap: "frais de nuit",
-  Range: "couloir",
-  Cassure: "breakout",
-  Courtier: "broker",
-  Portefeuille: "wallet",
-  Krach: "crash",
-  Crypto: "cryptomonnaie",
-  Taux: "taux d’intérêt",
-  ETF: "tracker, fonds indiciel",
-  Fed: "Réserve fédérale",
-  "Contrat à terme": "future",
-  "Facteur de profit": "profit factor",
-  "Ordre au marché": "market order",
-  "Ordre à cours limité": "limit order",
-  "Ratio gain/risque": "R/R, risk/reward",
-  Espérance: "expectancy",
-  "Point mort": "break even",
-  "Stop suiveur": "trailing stop",
-  "Taille de position": "position sizing",
-};
 
 const EXEMPLES: Record<string, string> = {
   Stop: "Achat à 100 €, stop à 95 € : si le prix descend jusque-là, la vente part toute seule, et vous perdez environ 5 % de la somme.",
@@ -79,6 +52,15 @@ const EXEMPLES: Record<string, string> = {
   Dividende: "Une action à 100 € verse 3 €. Ce jour-là, son prix baisse à peu près d’autant.",
   "Ordre à cours limité": "Le prix est à 102 €. Vous demandez à acheter à 100 € : l’ordre attend, et ne passe que si le prix y descend.",
   "Bid et ask": "Bid à 1,1000, ask à 1,1001 : vous achetez à 1,1001, et vous ne pourriez revendre qu’à 1,1000.",
+  PER: "Une action à 100 €, et 5 € de bénéfice par action en un an : le PER est de 20.",
+  Capitalisation: "Un million d’actions à 50 € : l’entreprise vaut 50 millions d’euros en Bourse.",
+  R: "Achat à 100 €, stop à 95 € : R vaut 5 €. Vendre à 110 €, c’est gagner 2 R.",
+  "Taille de position": "Vous acceptez de perdre 100 €, et le stop est 5 % plus bas : vous mettez 2 000 €.",
+  "Point mort": "1 000 € achetés, 1 € de frais à l’achat, 1 € à la vente : il faut une hausse de 0,2 % pour ne rien perdre.",
+  Espérance: "Quatre gains de 50 € et six pertes de 25 € : 5 € par essai, en moyenne.",
+  Médiane: "Cinq résultats : −8, −1, 2, 3 et 30 %. La médiane est de 2 %, la moyenne de 5,2 %.",
+  VWAP: "10 titres échangés à 100 €, puis 30 à 104 € : le VWAP est à 103 €.",
+  "Prix de revient": "Une part achetée 100 €, une autre 80 € : le prix de revient est de 90 €.",
 };
 
 // Le même mot, sous le nom que lui donne la définition serrée.
@@ -95,7 +77,7 @@ function ranger(): Terme[] {
         nom,
         lecon,
         titreLecon: soigner(fiche(lecon)?.court ?? ""),
-        aussi: AUSSI[nom],
+        aussi: (AUSSI as Record<string, string>)[nom],
         exemple: EXEMPLES[nom],
         premier: premiers.has(nom),
         ...plus,
@@ -104,7 +86,64 @@ function ranger(): Terme[] {
   for (const [nom, simple, lecon] of MOTS as unknown as [string, string, number][]) poser(nom, lecon, { simple });
   for (const [, nom, precis, lecon] of PRECIS as unknown as [RegExp, string, string, number][])
     poser(MEME[nom] ?? nom, lecon, { precis });
+  // les lettres vues à l'écran, quand elles ne sont pas déjà le nom d'un mot : BTC, WTI, pts…
+  for (const [lettres, sens, ou, lecon] of SIGLES as unknown as [string, string, string, number?][]) {
+    if (termes.has(lettres) || termes.has(ou)) continue;
+    const l = lecon ?? (ou ? 2 : undefined);
+    termes.set(lettres, {
+      nom: lettres,
+      simple: `${sens.charAt(0).toUpperCase()}${sens.slice(1)}.`,
+      lecon: l,
+      titreLecon: l ? soigner(fiche(l)?.court ?? "") : undefined,
+      premier: false,
+    });
+  }
   return Array.from(termes.values()).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
 }
 
 export const TERMES: Terme[] = ranger();
+
+/* ---------- la recherche ---------- */
+
+/** Sans accent ni majuscule : « volatilite » trouve « Volatilité ». */
+export const plat = (s: string) =>
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/’/g, "'").toLowerCase().replace(/\s+/g, " ").trim();
+
+const enMots = (s: string) => plat(s).split(/[^a-z0-9&+]+/).filter(Boolean);
+
+/** Chaque mot cherché commence un mot de ce texte ; s'il est court, il doit y être en entier. */
+const dedans = (cherches: string[], texte: string) => {
+  const mots = enMots(texte);
+  return cherches.every((c) => mots.some((m) => (c.length < 4 ? m === c : m.startsWith(c))));
+};
+
+/**
+ * Les mots qui portent ce nom, puis ceux dont l'explication en parle. Le nom exact d'abord (« PER », « Prix / fonds
+ * propres »), puis ceux qui commencent ainsi, puis ceux qui le contiennent. Trois lettres ou moins ne se cherchent
+ * jamais au milieu d'un mot : « per » trouve le PER, pas « perte ».
+ */
+export function chercher(recherche: string, avecPrecis = true): { noms: Terme[]; textes: Terme[] } {
+  const q = plat(recherche);
+  const cherches = enMots(recherche);
+  if (!cherches.length) return { noms: [], textes: [] };
+  const lettres = sigleDe(recherche);
+  const exact = motDe(recherche)?.[0] ?? (lettres && (lettres[2] || lettres[0]));
+  const rang = (t: Terme) => {
+    const noms = [t.nom, ...(t.aussi ?? "").split(", ")].filter(Boolean);
+    if (t.nom === exact || t.nom === lettres?.[0] || noms.some((n) => plat(n) === q)) return 0;
+    if (exact && q.length < 4) return 9;
+    if (plat(t.nom).startsWith(q)) return 1;
+    if (noms.some((n) => cherches.every((c) => enMots(n).some((m) => m.startsWith(c))))) return 2;
+    return q.length > 3 && noms.some((n) => plat(n).includes(q)) ? 3 : 9;
+  };
+  const rangs = new Map(TERMES.map((t) => [t, rang(t)]));
+  let noms = TERMES.filter((t) => rangs.get(t)! < 9).sort((a, b) => rangs.get(a)! - rangs.get(b)!);
+  const textes = TERMES.filter((t) => !noms.includes(t) && dedans(cherches, `${t.simple ?? ""} ${avecPrecis ? t.precis ?? "" : ""}`));
+  // une lettre de travers : « volatilté » trouve « Volatilité »
+  const k = clef(recherche);
+  if (!noms.length && k.length > 4) {
+    const proches = new Set(nomsConnus().filter((n) => n.length > 4 && presque(k, n)).map((n) => motDe(n)?.[0]));
+    noms = TERMES.filter((t) => proches.has(t.nom));
+  }
+  return { noms, textes };
+}

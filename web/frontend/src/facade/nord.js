@@ -59,11 +59,11 @@ const DETRESSE = [
 const DETTE = [
   /surendett|\bma dette\b|\bmes dettes\b|\bj'ai (des|trop de|beaucoup de|plein de|une) (\w+ )?dettes?\b|\b(suis|etre|me suis) (\w+ )?endett|rembourser (mes|ma|mon) (dette|credit|pret|emprunt)/,
   /\baccro\b|\baddict|dependan(t|te|ce)s? (au|aux|du) (jeu|trading|pari|casino)|(peux|arrive) (pas|plus) (a )?(m'|m )?arreter|\bjeux d'argent\b|dettes? de jeu|joueur (compulsif|pathologique)|\bje joue (au casino|au poker|aux machines|aux paris)/,
-  /\bj'ai (emprunte|(fait|pris) un (credit|pret|emprunt)).{0,30}pour (trader|jouer|investir|miser|parier)|(peux|arrive) (pas|plus) (a )?(le |la |les )?rembourser|(^|[,;.!?] ?|\b(et|mais|car) )je dois \d[\d .]* ?(€|euros?\b|k\b)/,
+  /\bj'ai (emprunte|(fait|pris) un (credit|pret|emprunt)).{0,30}pour (trader|jouer|investir|miser|parier|me refaire|(recuperer|rattraper) (mes|ma|l))|(peux|arrive) (pas|plus) (a )?(le |la |les )?rembourser|(^|[,;.!?] ?|\b(et|mais|car) )je dois \d[\d .]* ?(€|euros?\b|k\b)/,
 ];
 // L'argent de la vie courante, perdu ou joué. L'argent fictif du site n'en est pas.
 const PERTE = [
-  /(perdu|joue|mise) (toutes? )?(mes|nos) economies|(perdu|joue|mise) (l'argent (du loyer|des courses|de ma famille)|mon loyer|mon salaire)/,
+  /(perdu|joue|mise) (toutes? )?(mes|nos) economies|(perdu|joue|mise) (l'argent (du loyer|des courses|de (ma famille|ma femme|mon mari|mes parents|mes enfants))|mon loyer|mon salaire)/,
   /\btout perdu\b|\bperdu.{0,60}(ma femme|mon mari|mon conjoint|ma famille|mes parents|mon loyer).{0,30}(sai(t|ent)|dire|cache)|(ma femme|mon mari|ma conjointe|mon conjoint|ma famille|mes parents|ma copine|mon copain)\b.{0,30}(sai(t|ent) (pas|rien)|decouvr).{0,40}perdu|\b(dors|mange) plus (a cause|depuis).{0,40}(trad|perd|perte|bourse|crypto|argent)/,
 ];
 const ARNAQUE = [
