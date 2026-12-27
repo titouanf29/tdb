@@ -22,7 +22,7 @@ const lecon: LeconSerie = {
       {
         t: "graphique",
         cfg: { bougies: support, niveaux: [{ prix: 92.1, zone: 1.2, label: "Support", couleur: "var(--cap-up)" }], marques: [{ i: 14, type: "point" }, { i: 36, type: "point" }, { i: 57, type: "point" }], unite: "jour" },
-        legende: "Trois fois, le prix descend vers 92 et repart. Les acheteurs y reviennent : c’est un support. Survolez une bougie pour lire ses quatre prix.",
+        legende: "Trois fois, le prix descend vers 92 et repart. Les acheteurs y reviennent : c’est un support. Touchez ou survolez une bougie pour lire ses quatre prix.",
       },
       { t: "h", texte: "La résistance, un plafond" },
       { t: "p", html: "Une <span class=\"mot\">résistance</span>, c’est l’inverse : une zone où le prix a <b>arrêté de monter</b>. Les vendeurs y reviennent, et le prix redescend. C’est un plafond." },

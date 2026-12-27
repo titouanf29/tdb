@@ -222,7 +222,7 @@
   .r-tete{gap:0 10px}.r-tete>span{font-size:15px}
   .r-choix select{font-size:16px;padding:0 34px 0 14px}
   .r-faits{gap:6px 10px}.r-faits dt{font-size:14px}.r-faits dd{font-size:20px}
-  .r-note{font-size:14.5px;line-height:1.36}
+  .r-note{line-height:1.36}
   .r-choix{max-width:calc(100vw - 2*var(--goutte) - 90px)}
   .x-choix{flex-wrap:wrap}
 }

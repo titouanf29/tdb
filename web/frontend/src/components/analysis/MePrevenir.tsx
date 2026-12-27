@@ -89,10 +89,6 @@ export function MePrevenir({ symbol, nom, cours, assetPrice, reperes }: {
   };
 
   const sensTexte = (d: "above" | "below") => (d === "above" ? "au-dessus de" : "en dessous de");
-  const champ = {
-    backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink)",
-  };
-
   return (
     // Posé à côté d'autres gestes : toute la largeur une fois ouvert, ou quand des alertes sont déjà posées.
     <div className={ouvert || miennes.length > 0 ? "basis-full" : undefined}>

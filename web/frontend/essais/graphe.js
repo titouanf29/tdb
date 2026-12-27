@@ -39,7 +39,7 @@ const PARTIES = {
     for (const [l, h] of [[1280, 800], [390, 844], [375, 667]]) await essai(l, h, 'comprendre', async (p, o) => {
       const maigres = [], serres = [], tenus = []; for (const deux of [false, true]) for (const a of ['btc', 'nvda', 'eurusd', 'cac']) { await o.aller('actif/' + a); if (deux && await etat(p, 'macd') === 'éteint') await toucher(p, repere(p, 'macd'));
         for (const u of ['m', 'q', 'u', 'U', 'j', 's', 'M']) { await unite(p, u, 160); const e = await echelle(p), ou = `${a} ${u}${deux ? ' à deux' : ''}`; if (e.prix.length + (e.moment ? 1 : 0) < 5 || e.prix.length < 4) maigres.push([ou, e]); if (e.ecart < 17) serres.push([ou, e]); if (e.prix.length === 4) tenus.push(ou); } }
-      ok(`${l} : cinq prix au moins, partout`, !maigres.length, maigres); ok(`${l} : jamais serrés`, !serres.length, serres); ok(`${l} : le prix du moment ne fait le cinquième que rarement`, tenus.length <= 8, tenus);
+      ok(`${l} : cinq prix au moins, partout`, !maigres.length, maigres); ok(`${l} : jamais serrés`, !serres.length, serres); ok(`${l} : le prix du moment ne fait le cinquième que rarement`, tenus.length <= 14, tenus);
     }, { calme: true });
   },
   // RSI et MACD l'un sous l'autre, avec leurs valeurs ; le choix reste

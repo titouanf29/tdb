@@ -2,15 +2,15 @@
 import { $, esc, poser } from './commun.js';
 import { icone } from '../cases.js';
 import { actif, prixDe, prixVoulu, varDe, jeton, mini, reel } from '../mondes.js';
-import { euros, signe, pct, nb, teint, valeur, gain, vendue, total, position } from './compte.js';
+import { euros, signe, pct, nb, teint, valeur, gain, vendue, total, position, enEuros, TAUX } from './compte.js';
 import { lirePrix, lireActif, lireBougies } from '../donnees/cours.js';
 import { catalogue, symboleDe } from '../donnees/symboles.js';
-import { sorties } from '../donnees/actes.js';
-import { manque } from './moteur.js';
+import { sorties, maximum, MINIMUM } from '../donnees/actes.js';
+import { manque, recue } from './moteur.js';
 import { duJourMeme, nomDuJour } from './heures.js';
 import { prixDort } from './ferme.js';
 import { mesures, deplier, POSTES } from './poste.js';
-import { poserAlerte, filtrer } from './marches.js';
+import { poserAlerte, filtrer, ouvrirTicket } from './marches.js';
 import { vendreActif } from './vendre.js';
 import { changerSorties } from './sorties.js';
 import { sujet, bas, sur, chez, face } from './reperes.js';
@@ -36,6 +36,8 @@ const deN = (a) => chez(a), abs = (v) => varDe(Math.abs(v)).replace(/^\+/, '');
 export const mouvement = (a) => { if (a.v === null || a.v === undefined) return ''; const la = duJourMeme(a), v = +a.v.toFixed(2); if (!v) return `n’a pas bougé ${quandDit(a)}`; return `${la ? (v < 0 ? 'perd' : 'gagne') : v < 0 ? 'a perdu' : 'a gagné'} ${abs(v)} ${quandDit(a)}`; };
 const exemple = () => (reel.oui ? '' : ', en prix d’exemple'), vaut = (a) => (a.prix === null ? `Le prix ${deN(a)} n’arrive pas en ce moment.` : a.ancien ? `${sujet(a)} : ${prixDe(a)}, à sa dernière clôture connue.` : `${sujet(a)}${face(a)} vaut ${prixDe(a)}${exemple()}. ${a.v === null ? '' : `Son prix ${mouvement(a)}.`}`);
 const lignesDe = (c, id) => c.positions.filter((p) => p.id === id);
+/** La somme demandée, en euros ; 0 : aucune, ou l'on ne sait pas la compter. */
+const enSomme = (a, s) => { const v = !s ? 0 : s.euros || (s.dollars ? s.dollars / (TAUX.USD || 0) : ['action', 'fonds', 'crypto'].includes(a.classe) ? s.titres * (enEuros(a) || 0) : 0); return v > 0 && v < 1e7 ? Math.round(v * 100) / 100 : 0; };
 const sienne = (c, a) => { const l = lignesDe(c, a.id); if (!l.length) return ''; const v = l.reduce((s, p) => s + valeur(p), 0), g = l.reduce((s, p) => s + gain(p), 0); return ` Vous en avez pour ${euros(v)}${a.prix === null ? '' : `, soit ${signe(g)} depuis l’achat`}.`; };
 const AVANCEE = (a) => ({ dit: `Cette ligne ${sur(a)} est un ordre avancé : elle se règle sur sa propre page.`, liens: [['Ouvrir les ordres avancés', '/trading']] });
 
@@ -110,11 +112,18 @@ const FAIRE = {
   },
   suivre: async (ctx, { actifs: [a] }) => { const c = ctx.c; if (c.suivis.includes(a.id)) return { dit: `Vous suivez déjà ${bas(a)}.`, liens: [['Voir mes suivis', () => { filtrer('suivis'); ctx.aller('marches'); }]] }; c.suivis = [a.id, ...c.suivis]; ctx.garder(); return { dit: `${sujet(a)} est dans vos suivis.`, humeur: 'joie', liens: [defaire(() => { c.suivis = c.suivis.filter((x) => x !== a.id); ctx.garder(); }, 'Retiré de vos suivis.'), [`Voir ${bas(a)}`, `#/actif/${a.id}`]] }; },
   lacher: async (ctx, { actifs: [a] }) => { const c = ctx.c; if (!c.suivis.includes(a.id)) return { dit: `${sujet(a)} n’est pas dans vos suivis.`, liens: [] }; c.suivis = c.suivis.filter((x) => x !== a.id); ctx.garder(); return { dit: `${sujet(a)} n’est plus dans vos suivis.`, liens: [defaire(() => { c.suivis = [a.id, ...c.suivis]; ctx.garder(); }, 'Remis dans vos suivis.')] }; },
-  async acheter(ctx, { actifs: [a] }) {
+  async acheter(ctx, { actifs: [a], somme }) {
     await lirePrixDe([a]); if (a.prix === null || a.ancien) return { dit: `Le prix ${deN(a)} n’arrive pas : impossible d’acheter pour l’instant.`, liens: [[`Voir ${bas(a)}`, `#/actif/${a.id}`]] };
-    const dort = prixDort(a, brut(ctx.c)); if (brut(ctx.c)) { // le même ordre que sur la page de l'actif. Ses bougies d'abord : le stop se propose en ATR
+    const dort = prixDort(a, brut(ctx.c)), m = enSomme(a, somme), dite = m && `${nb(m, m % 1 ? 2 : 0)}\u00a0€${somme.titres ? `, soit ${String(+somme.titres.toFixed(6)).replace('.', ',')} ${a.classe === 'crypto' ? symboleDe(a.id).split('-')[0] : somme.titres > 1 ? 'titres' : 'titre'}` : ''}`;
+    // la somme demandée ne passe pas : on le dit tout de suite, sans ouvrir une fiche qui refuserait
+    const non = m > maximum(ctx.c, a) + .005 ? `Il vous reste ${euros(ctx.c.especes)}${brut(ctx.c) ? '' : ' fictifs'} : pas assez pour ${dite}.` : m && m < MINIMUM ? `Un achat commence à ${MINIMUM}\u00a0€.` : ''; if (non) return { dit: non, liens: [['Choisir la somme', `#/actif/${a.id}/ordre`]] };
+    if (brut(ctx.c)) { // le même ordre que sur la page de l'actif. Ses bougies d'abord : le stop se propose en ATR
       let ouvrir; try { [{ ouvrirOrdre: ouvrir }] = await Promise.all([import('./pro.js'), lireBougies([[a.id, 'j']]).catch(() => {})]); } catch { return { dit: 'L’ordre ne s’ouvre pas d’ici. Passez par sa page.', liens: [[`Voir ${bas(a)}`, `#/actif/${a.id}/ordre`]] }; }
-      ouvrir(ctx, a); return { dit: `Ordre ${sur(a)}, à ${prixDe(a)}.${dort && ` ${dort}`}`, liens: [['Rouvrir l’ordre', () => ouvrir(ctx, a)]] };
+      ouvrir(ctx, a, m); return { dit: `Ordre ${sur(a)}, à ${prixDe(a)}${m ? ` : ${dite}` : ''}.${dort && ` ${dort}`}`, liens: [['Rouvrir l’ordre', () => ouvrir(ctx, a, m)]] };
+    }
+    if (m) { // la somme est dite : la fiche s'ouvre avec elle. Sans ses bougies, elle ne saurait pas où placer le stop
+      if (ctx.c.vrai && !recue(a.id, 'j')) await lireBougies([[a.id, 'j']]).catch(() => {});
+      if (!ctx.c.vrai || recue(a.id, 'j')) { ouvrirTicket(ctx, a, m); return { dit: `L’achat est prêt : ${dite}. ${sujet(a)} vaut ${prixDe(a)}${exemple()}.${dort && ` ${dort}`} Rien ne part avant que vous validiez, avec votre argent fictif.`, liens: [['Le rouvrir', () => ouvrirTicket(ctx, a, m)]] }; }
     }
     return { dit: `${sujet(a)} vaut ${prixDe(a)}${exemple()}.${dort && ` ${dort}`} Vous choisissez la somme, puis le stop, le prix où l’on sort si l’on s’est trompé. C’est vous qui validez, avec votre argent fictif.`, liens: [['Choisir la somme', `#/actif/${a.id}/ordre`], [`Voir ${bas(a)} d’abord`, `#/actif/${a.id}`]] };
   },

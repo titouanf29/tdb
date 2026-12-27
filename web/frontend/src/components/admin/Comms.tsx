@@ -7,7 +7,7 @@ import { Button, Field, FormError, Panel, SegmentedControl, Text, TextInput } fr
 import { Choix } from "./Choix";
 import { Confirmer } from "./Confirmer";
 import { Fait } from "./Fait";
-import { CLASSE_ZONE, leJour, pluriel, zoneTexte } from "./outils";
+import { leJour, pluriel } from "./outils";
 
 /**
  * Ce qu'on dit à tout le monde : une annonce (ce soir, en ce moment) ou une nouveauté (ce qui a changé sur le site).
@@ -109,7 +109,7 @@ export function Comms() {
         </Field>
         <Field label="Message" htmlFor="a-texte">
           <textarea id="a-texte" rows={4} maxLength={2000} value={mot.texte} onChange={(e) => ecrire({ texte: e.target.value })}
-            className={CLASSE_ZONE} style={zoneTexte} placeholder={t.exemple[1]} />
+            className="cap-champ" placeholder={t.exemple[1]} />
         </Field>
         {canal === "annonce" && (
           <div>

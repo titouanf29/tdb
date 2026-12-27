@@ -403,10 +403,11 @@ export function fr(value: number, decimals = 2): string {
   });
 }
 
-/** Le même, avec le signe pour les variations : « +1,7 », « −0,3 ». */
+/** Le même, avec le signe pour les variations : « +1,7 », « −0,3 ». Ce qui s'arrondit à zéro n'a pas de signe. */
 export function frSigned(value: number, decimals = 2): string {
   if (!Number.isFinite(value)) return "n.d.";
-  return `${value > 0 ? "+" : value < 0 ? "−" : ""}${fr(Math.abs(value), decimals)}`;
+  const lu = Number(value.toFixed(decimals));
+  return `${lu > 0 ? "+" : lu < 0 ? "−" : ""}${fr(Math.abs(value), decimals)}`;
 }
 
 /** Le résultat d'une position, en pour cent : une décimale, ou deux sous 0,1 %.

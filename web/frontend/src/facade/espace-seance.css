@@ -48,7 +48,8 @@
 .vo-barres div{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:10px}
 .vo-barres dt{font-size:16px;color:var(--gris)}
 .vo-barres dd{display:flex;align-items:center;gap:10px;margin:0}
-.vo-barres i{flex:0 0 auto;width:calc((100% - 96px)*var(--k));min-width:4px;height:20px;border-radius:7px;background:var(--hausse);transform-origin:left}
+/* la barre cède la place au montant : en texte agrandi, « 10 193 € » dépassait */
+.vo-barres i{flex:0 1 auto;width:calc((100% - 96px)*var(--k));min-width:4px;height:20px;border-radius:7px;background:var(--hausse);transform-origin:left}
 .vo-barres b{font:800 18px/1 var(--titre);font-variant-numeric:tabular-nums;white-space:nowrap}
 .vo-perd i{background:var(--baisse)!important}.vo-cout i{background:var(--laiton)!important}.vo-total i{background:var(--encre)!important}
 .vo-total dt{color:var(--encre);font-weight:700}

@@ -23,7 +23,8 @@ import type { VerdictProps } from "./Verdict";
 
 type Ton = "up" | "down" | "ink";
 const pct = (v: number | null | undefined, d = 2) => (v == null || !Number.isFinite(v) ? "n.d." : `${frSigned(v, d)}\u00a0%`);
-const ton = (v: number | null | undefined): Ton => (v == null || v === 0 ? "ink" : v > 0 ? "up" : "down");
+/** La couleur suit ce qui est écrit : un écart qui se lit « 0,0 » n'est ni vert ni rouge. */
+const ton = (v: number | null | undefined, d = 1): Ton => { const lu = v == null ? 0 : Number(v.toFixed(d)); return !lu ? "ink" : lu > 0 ? "up" : "down"; };
 const COULEUR: Record<Ton, string> = { up: "var(--cap-up)", down: "var(--cap-down)", ink: "var(--cap-ink)" };
 
 function Case({ nom, v, t = "ink", sous }: { nom: string; v: string; t?: Ton; sous?: string }) {
@@ -56,7 +57,7 @@ export function VerdictBrut(p: VerdictProps) {
           <Case nom={`Note, ${uniteFr(a.timeframe)}`} v={`${noteDe(a)} / 100`} sous={jour != null ? `${jour} en 1 jour` : undefined} />
           <Case nom="RSI 14" v={fr(i.rsi.value, 1)} />
           <Case nom="MACD" v={assetPrice2(i.macd.value)} sous={`signal ${assetPrice2(i.macd.signal_line)}`} />
-          <Case nom="Histogramme" v={assetPrice2(i.macd.histogram)} t={ton(i.macd.histogram)} />
+          <Case nom="Histogramme" v={assetPrice2(i.macd.histogram)} t={ton(i.macd.histogram, 5)} />
           {i.adx && <Case nom="ADX" v={fr(i.adx.value, 1)} sous={`DI ${fr(i.adx.plus_di, 0)} / ${fr(i.adx.minus_di, 0)}`} />}
           <Case nom="ATR" v={`${fr(i.atr_pct ?? (i.atr / cours) * 100, 2)}\u00a0%`} sous={assetPrice(i.atr)} />
           {([["MM20", s?.sma20], ["MM50", s?.sma50], ["MM200", s?.sma200]] as const).map(([n, m]) => m != null && <Case key={n} nom={n} v={assetPrice(m)} sous={ecart(m)} />)}
@@ -152,7 +153,7 @@ export function TableauxBruts({ a, d, assetPrice }: { a: Analysis; d: Dossier | 
   const temps = (d?.temps ?? []).map((t) => {
     const m = t.moyennes, un = (k: string) => (m[k] ? pct(m[k]!.ecart, 1) : "n.d.");
     return { cle: t.unite, cases: [{ jour: "Jour", semaine: "Semaine", mois: "Mois" }[t.unite], t.rsi != null ? fr(t.rsi, 0) : "n.d.", t.macd != null && t.signal != null ? assetPrice2(t.macd - t.signal) : "n.d.", t.adx != null ? fr(t.adx, 0) : "n.d.", un("20"), un("50"), un("200")],
-      teintes: [undefined, undefined, ton(t.macd != null && t.signal != null ? t.macd - t.signal : null), undefined, ton(m["20"]?.ecart), ton(m["50"]?.ecart), ton(m["200"]?.ecart)] };
+      teintes: [undefined, undefined, ton(t.macd != null && t.signal != null ? t.macd - t.signal : null, 5), undefined, ton(m["20"]?.ecart), ton(m["50"]?.ecart), ton(m["200"]?.ecart)] };
   });
 
   const force = d?.force ? PERF_NOMS.filter(([k]) => d.force![k]).map(([k, n]) => { const x = d.force![k]!; return { cle: k, cases: [n, pct(x.lui, 1), pct(x.autre, 1), frSigned(x.ecart, 1)], teintes: [undefined, ton(x.lui), ton(x.autre), ton(x.ecart)] }; }) : [];
@@ -160,7 +161,7 @@ export function TableauxBruts({ a, d, assetPrice }: { a: Analysis; d: Dossier | 
   type Mesure = { n_trades: number; enough?: boolean; expectancy_net_r?: number | null; se_r?: number | null; win_rate?: number | null; p_target?: number | null; p_stop?: number | null };
   const mesure = (cle: string, nom: string, m: Mesure | null | undefined): Ligne[] => (m?.n_trades && m.expectancy_net_r != null ? [{
     cle, cases: [nom, m.n_trades, `${frSigned(m.expectancy_net_r, 2)}${m.se_r != null ? ` ± ${fr(m.se_r, 2)}` : ""}`, m.win_rate != null ? `${fr(m.win_rate, 0)}\u00a0%` : "", m.p_target != null ? `${fr(m.p_target, 0)}\u00a0%` : "", m.p_stop != null ? `${fr(m.p_stop, 0)}\u00a0%` : ""],
-    teintes: [undefined, undefined, m.enough === false ? undefined : ton(m.expectancy_net_r)],
+    teintes: [undefined, undefined, m.enough === false ? undefined : ton(m.expectancy_net_r, 2)],
   }] : []);
   const histoire = e ? [
     ...mesure("tout", "Tout", { ...e, enough: e.enough_samples }),

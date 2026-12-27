@@ -11,7 +11,7 @@ const fin = async (o) => { ok('aucune erreur', !o.erreurs.length, o.erreurs); aw
 const JEUX = {
   async clavier() { // tout au clavier : acheter, arrêter le temps, repartir, sortir, vendre, aller vite, finir
     const o = await ouvrir({ l: 1280, h: 800, dist }), p = o.p; await partir(o, 'temps/or/2011'); let e = await sain(p, 'prêt'); ok('le premier prix de 2011 est le vrai', e.prix === '1 423 $' && e.date === '3 janvier 2011', e); ok('l’argent est dit fictif', /10 000 € fictifs/.test(e.mot), e.mot);
-    await p.focus('[data-partir]'); await p.keyboard.press('Enter'); await pause(p, 2300); await p.keyboard.press('a'); await pause(p, 1300); e = await etat(p); ok('A achète', /^Sortir/.test(e.ordres), e.ordres); ok('les frais sont dits', /30 € de frais/.test(e.mot), e.mot);
+    await p.focus('[data-partir]'); await p.keyboard.press('Enter'); await pause(p, 2300); await p.keyboard.press('a'); await pause(p, 1300); e = await etat(p); ok('A achète', /^Sortir/.test(e.ordres), e.ordres); ok('les frais sont dits', / 4 € de frais/.test(e.mot), e.mot);
     await p.keyboard.press('p'); await pause(p, 400); const d1 = (await etat(p)).date; await pause(p, 900); const d2 = (await etat(p)).date; ok('P arrête le temps', d1 === d2, [d1, d2]); await p.keyboard.press('p'); await pause(p, 1200); ok('P le relance', jour((await etat(p)).date) > jour(d2), (await etat(p)).date);
     await p.keyboard.press('s'); await pause(p, 600); e = await etat(p); ok('S sort', /Acheter.*Vendre/.test(e.ordres), e.ordres); ok('il dit ce que cela donne', /^[+−]\d.* €/.test(e.mot), e.mot); const avant = e.prix; await pause(p, 900); ok('sorti, le compte ne bouge plus', (await etat(p)).prix === avant, avant);
     await p.keyboard.press('v'); await pause(p, 1200); e = await etat(p); ok('V vend', /^Sortir/.test(e.ordres) && /gagnez si ça baisse/.test(e.mot), e); const k0 = jour(e.date); await p.click('[data-vite="4"]'); await pause(p, 3000); e = await sain(p, 'en jeu'); ok('quatre fois plus vite', (jour(e.date) - k0) / 864e5 > 60, e.date);
@@ -19,7 +19,7 @@ const JEUX = {
     await p.click('[data-elle]'); await pause(p, 700); ok('et à la stratégie du compte', /Votre stratégie/.test(net(await p.$eval('.tp-duel', (x) => x.innerText)))); await p.click('[data-meme]').catch(() => {}); await fin(o);
   },
   async doigt() { // un petit téléphone, deux marchés
-    const o = await ouvrir({ l: 360, h: 740, dist }), p = o.p; await o.compte({ monde: 'devises', niveau: 0, but: 'comprendre' }); const dit = { eurusd: [2014, '1,3658 $', /4 € de frais/], aapl: [2019, '39,48 $', /60 € de frais/] };
+    const o = await ouvrir({ l: 360, h: 740, dist }), p = o.p; await o.compte({ monde: 'devises', niveau: 0, but: 'comprendre' }); const dit = { eurusd: [2014, '1,3658 $', /4 € de frais/], aapl: [2019, '39,48 $', / 20 € de frais/] };
     for (const m in dit) { const [an, px, frais] = dit[m]; await partir(o, `temps/${m}/${an}`); let e = await sain(p, m + ' prêt'); ok(`${m} : le vrai prix`, e.prix === px, e.prix); await p.tap('[data-partir]'); await pause(p, 1200); await p.tap('[data-ordre="1"]'); await pause(p, 1500); e = await sain(p, m + ' en jeu'); ok(`${m} : les vrais frais`, frais.test(e.mot), e.mot); await p.tap('[data-finir]'); await pause(p, 1400); e = await sain(p, m + ' bilan'); ok(`${m} : un bilan`, e.titre.length > 8, e); } await fin(o);
   },
   async paysage() {

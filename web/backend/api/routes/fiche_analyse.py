@@ -130,14 +130,15 @@ def entreprise(info: dict) -> dict | None:
     from .analysis import _rendement_fraction
     n = dossier_actif._n
     pc = lambda k: None if info.get(k) is None or n(info[k]) is None else n(float(info[k]) * 100, 1)   # noqa: E731
-    r = _rendement_fraction(info.get("dividendYield"))
+    r = _rendement_fraction(info)
     ca, benefice, ratio = n(info.get("totalRevenue"), 0), n(info.get("netIncomeToCommon"), 0), n(info.get("trailingPE"), 1)
     out = {
         "vaut": n(info.get("marketCap"), 0), "devise": (info.get("currency") or "").replace("GBp", "GBP") or None,
         "ventes": ca, "benefice": benefice, "devise_comptes": info.get("financialCurrency"),
         "per": ratio if ratio and ratio > 0 else None, "marge": pc("profitMargins"),
         "croissance_ventes": pc("revenueGrowth"), "croissance_benefice": pc("earningsGrowth"), "roe": pc("returnOnEquity"),
-        "dette_sur_fonds": n(info.get("debtToEquity"), 0), "prix_sur_fonds": n(info.get("priceToBook"), 1),
+        # Berkshire B : la source divise par les fonds d'une action A, et rend 0,0
+        "dette_sur_fonds": n(info.get("debtToEquity"), 0), "prix_sur_fonds": n(info.get("priceToBook"), 1) or None,
         "dividende": n(r * 100, 2) if r else None, "beta": n(info.get("beta"), 2),
         "arretes_au": _iso(info.get("mostRecentQuarter")),
     }

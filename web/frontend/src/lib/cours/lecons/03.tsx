@@ -153,7 +153,7 @@ const lecon: LeconSerie = {
           { q: "Et si la même forme apparaît après une hausse ?", r: "Elle change de nom et de sens : c’est un pendu (<em>hanging man</em>), un avertissement que la hausse fatigue. L’atelier plus haut le montre quand vous changez le contexte." },
         ],
       },
-      { t: "nimbo", texte: "Sur la page Analyse, passez le graphique en bougies et survolez-les : les quatre prix s’affichent. Cherchez une longue mèche sur un niveau : c’est là que les bougies parlent le plus.", humeur: "pointe" },
+      { t: "nimbo", texte: "Sur la page Analyse, passez le graphique en bougies, puis touchez-en une : ses quatre prix s’affichent. Cherchez une longue mèche sur un niveau : c’est là que les bougies parlent le plus.", humeur: "pointe" },
     ],
   }],
   mots: [

@@ -68,18 +68,28 @@ def _safe(value, default=None, ndigits=None):
         return default
 
 
-def _rendement_fraction(v):
-    """Le rendement du dividende en fraction (0,0174 pour 1,74 %), quelle que soit la source.
+def _rendement_fraction(info: dict | None) -> float | None:
+    """Le rendement du dividende en fraction (0,0174 pour 1,74 %), quelle que soit la version de yfinance.
 
-    yfinance a changé d'unité : il rend désormais 1,74 là où il rendait 0,0174.
-    Une valeur au-dessus de 0,5 est donc un pourcentage, à ramener en fraction."""
-    try:
-        f = float(v)
-    except (TypeError, ValueError):
-        return None
-    if not math.isfinite(f) or f < 0:
-        return None
-    return f / 100 if f > 0.5 else f
+    `dividendYield` a changé d'unité : 0,0031 hier, 0,31 aujourd'hui, pour les mêmes 0,31 %.
+    Un seuil ne tranche pas : lu seul, 0,31 disait « 31 % » chez Apple. On compare donc à deux
+    repères dont l'unité n'a pas bougé : le dividende annoncé rapporté au prix, puis le rendement
+    des douze derniers mois. Sans repère, c'est un pourcentage, l'usage d'aujourd'hui."""
+    def lu(cle):
+        try:
+            f = float((info or {}).get(cle))
+        except (TypeError, ValueError):
+            return None
+        return f if math.isfinite(f) and f >= 0 else None
+
+    y = lu("dividendYield")
+    if not y:
+        return y
+    annonce, prix = lu("dividendRate"), lu("currentPrice") or lu("regularMarketPrice")
+    repere = (annonce / prix if annonce and prix else None) or lu("trailingAnnualDividendYield")
+    if not repere:
+        return y / 100
+    return min((y, y / 100), key=lambda x: abs(math.log(x / repere)))
 
 
 def _px(value, default=None):
@@ -515,20 +525,34 @@ def _has_fundamentals(symbol: str) -> bool:
                 or u.endswith("=X") or u.endswith("=F"))
 
 
+def _comptes_lus(info: dict) -> bool:
+    """La source répond en deux fois : le prix, puis les comptes. Quand les seconds
+    manquent (« Invalid Crumb »), il reste assez de champs pour croire la réponse
+    entière. `maxAge` ne vient qu'avec les comptes, d'une action comme d'un fonds."""
+    return "maxAge" in info
+
+
 def _fetch_ticker_info_sync(symbol: str):
     """(ticker, info) — blocking; call from the executor."""
     import time as _time
     import yfinance as yf
     hit = _INFO_CACHE.get(symbol)
-    # Une réponse vide est une panne de la source (« Invalid Crumb »), pas une
-    # entreprise sans comptes : gardée douze heures, elle les effaçait de l'écran.
-    if hit and _time.monotonic() - hit[0] < (_INFO_TTL if len(hit[1][1]) > 5 else 120):
+    # Une réponse vide ou à moitié lue est une panne de la source, pas une entreprise
+    # sans comptes : gardée douze heures, elle les effaçait de l'écran.
+    if hit and _time.monotonic() - hit[0] < (_INFO_TTL if _comptes_lus(hit[1][1]) else 120):
         return hit[1]
-    try:
-        ticker = yf.Ticker(symbol)
-        info = ticker.info or {}
-    except Exception:
-        ticker, info = None, {}
+    for encore in (True, False):
+        try:
+            ticker = yf.Ticker(symbol)
+            info = ticker.info or {}
+        except Exception:
+            ticker, info = None, {}
+        if _comptes_lus(info) or not encore:
+            break
+        _time.sleep(0.6)   # le refus passe presque toujours à la deuxième demande
+    if hit and not _comptes_lus(info) and _comptes_lus(hit[1][1]):   # une panne n'efface pas ce que l'on savait
+        _INFO_CACHE[symbol] = (_time.monotonic() - _INFO_TTL + 120, hit[1])
+        return hit[1]
     _INFO_CACHE[symbol] = (_time.monotonic(), (ticker, info))
     return ticker, info
 
@@ -1258,11 +1282,9 @@ async def analyze_asset(
             "forward_pe": info.get("forwardPE"),
             "peg_ratio": info.get("pegRatio"),
             "price_to_book": info.get("priceToBook"),
-            # EN FRACTION, QUELLE QUE SOIT LA SOURCE. Les versions récentes de
-            # yfinance renvoient déjà un pourcentage (1,74 pour 1,74 %) ; l'écran,
-            # qui multiplie par cent, affichait « 174,00 % » sur Air Liquide, et un
-            # détenteur l'a vu en une seconde. Aucun rendement réel ne dépasse 50 %.
-            "dividend_yield": _rendement_fraction(info.get("dividendYield")),
+            # En fraction : l'écran multiplie par cent. Il a affiché « 174,00 % » sur
+            # Air Liquide, puis « 31,00 % » sur Apple.
+            "dividend_yield": _rendement_fraction(info),
             "profit_margin": info.get("profitMargins"),
             "revenue_growth": info.get("revenueGrowth"),
             "earnings_growth": info.get("earningsGrowth"),

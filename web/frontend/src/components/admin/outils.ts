@@ -53,15 +53,6 @@ export function pluriel(v: number, un: string, plusieurs = `${un}s`): string {
   return `${v.toLocaleString("fr-FR")} ${v > 1 ? plusieurs : un}`;
 }
 
-export const zoneTexte = {
-  backgroundColor: "var(--cap-bg)",
-  color: "var(--cap-ink)",
-  boxShadow: "inset 0 0 0 1px var(--cap-line-strong)",
-} as const;
-
-export const CLASSE_ZONE =
-  "w-full resize-y rounded-[12px] px-3.5 py-3 text-[1rem] leading-[1.5] placeholder:text-[color:var(--cap-ink-2)]";
-
 /** Pourquoi Nord se tait, et à qui le confier. Aucun mot technique : le détail reste replié dans « Le site ». */
 export function panneDeNord(ia: AdminAIHealth): string {
   const confier = "À confier à la personne qui gère le serveur.", siDure = "Si cela dure, confiez-le à la personne qui gère le serveur.";

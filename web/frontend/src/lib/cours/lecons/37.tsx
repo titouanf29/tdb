@@ -59,7 +59,7 @@ const lecon: LeconSerie = {
         titre: "Les barres sous le graphique",
         scenes: [
           { legende: "Le prix de l’or, en bougies d’une heure, sous 4 000 $ l’once.", cfg: { bougies: avecVolume, unite: "heure", jusqua: 39 } },
-          { legende: "On ajoute le volume, dessous : une barre par bougie, de la couleur de la bougie. Survolez une barre pour lire sa valeur.", cfg: { bougies: avecVolume, unite: "heure", jusqua: 39, panneaux: ["volume"] } },
+          { legende: "On ajoute le volume, dessous : une barre par bougie, de la couleur de la bougie. Touchez ou survolez une barre pour lire sa valeur.", cfg: { bougies: avecVolume, unite: "heure", jusqua: 39, panneaux: ["volume"] } },
           { legende: "La 41<sup>e</sup> bougie sort au-dessus de 4 000 $. Sa barre de volume est <b>bien plus haute</b> que les autres : il s’est passé quelque chose.", cfg: { bougies: avecVolume, unite: "heure", jusqua: 40, panneaux: ["volume"], niveaux: [plafond], surligne: [40] } },
         ],
       },

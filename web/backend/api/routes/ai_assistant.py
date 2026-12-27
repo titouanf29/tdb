@@ -574,6 +574,7 @@ async def quick_analysis(
     trend_structure = "HAUSSIER (plus hauts croissants)" if hh > 12 else ("BAISSIER (plus bas décroissants)" if ll > 12 else "LATERAL/INDÉCIS")
 
     # ── 4. Fundamental data ─────────────────────────────────────────────────
+    from .analysis import _rendement_fraction
     def _g(k, default="N/A"):
         v = info.get(k)
         return v if v is not None else default
@@ -584,7 +585,7 @@ async def quick_analysis(
     ev_ebitda     = _g("enterpriseToEbitda")
     pb            = _g("priceToBook")
     ps            = _g("priceToSalesTrailing12Months")
-    dividend_yield = round(float(_g("dividendYield", 0) or 0) * 100, 2)
+    dividend_yield = round((_rendement_fraction(info) or 0) * 100, 2)
     beta          = _g("beta")
     market_cap    = _g("marketCap")
     target_mean   = _g("targetMeanPrice")

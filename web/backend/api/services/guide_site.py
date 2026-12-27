@@ -37,9 +37,9 @@ ou un mot : « Apple », « LVMH », « bitcoin », « stop ». Pas besoin de co
 # L'accueil (onglet Accueil)
 - Votre argent fictif : le total, et vos lignes en cours.
 - Les gestes : Acheter, Vendre, Alerte, S'entraîner.
-- Selon l'affichage choisi : trois voyants à toucher (le marché, la presse, votre stratégie), le
-  parcours, les places ouvertes, trois petites missions, le journal, les alertes. L'affichage simple
-  montre l'essentiel ; l'affichage complet montre tout. Les blocs se rangent comme on veut.
+- Selon votre profil : « Je débute » montre l'essentiel, sans jargon ; « J'ai les bases » ajoute le
+  parcours, la presse, les alertes et les vrais mots, expliqués ; « Je trade déjà » montre des chiffres
+  et des tableaux, avec peu de phrases. Les blocs se rangent comme on veut.
 
 # Les marchés (onglet Marchés)
 - Cinq mondes : crypto, actions européennes, actions américaines, or et matières premières, devises.
@@ -52,14 +52,19 @@ ou un mot : « Apple », « LVMH », « bitcoin », « stop ». Pas besoin de co
 # La page d'un actif (toucher un nom dans Marchés, ou la loupe)
 - Le prix, le graphique, et « Montrez-moi » : Nord explique ce que l'on voit.
 - « Acheter » : on choisit le montant, le stop (le prix où l'on sort si l'on s'est trompé) et
-  l'objectif. Tout se passe avec l'argent fictif. Chaque ordre a des frais, comptés tout seuls.
-- « Vendre », sur l'accueil : toucher la ligne à fermer. Une ligne se ferme aussi toute seule quand
-  son stop ou son objectif est atteint ; le site regarde toutes les trois minutes, même fermé.
+  l'objectif. Tout se passe avec l'argent fictif. Chaque ordre a des frais, comptés tout seuls, et
+  l'achat d'une grande action française paie en plus la taxe de 0,4 %, comme en vrai.
+- « Vendre », sur l'accueil : toucher la ligne à fermer, tout entière ou en partie. Une ligne se ferme
+  aussi toute seule quand son stop ou son objectif est atteint ; le site regarde toutes les trois
+  minutes, même fermé.
+- Quand la Bourse est fermée, l'ordre passe quand même, au dernier prix connu, et l'écran le dit : en
+  vrai, il attendrait l'ouverture. Il n'y a pas d'ordre à cours limité.
 - « Alerte » : choisir un prix. Il est vérifié toutes les trois minutes, même site fermé, et une
   notification prévient. Trente alertes au plus.
 - Votre stratégie y est rejouée, et une séance passée se rejoue bougie par bougie.
 - L'« Analyse complète » est une page à part : score, tendance, volume, risque, fondamentaux, et
-  parfois un exemple de position avec son stop et son objectif. C'est un exemple à étudier.
+  parfois un exemple de position avec son stop et son objectif. C'est un exemple à étudier. Elle se
+  simplifie ou se détaille selon le profil.
 
 # La presse (depuis l'accueil ou l'onglet Marchés)
 - « Pour vous, ce matin » : les titres français du moment qui touchent vos marchés, avec leur source,
@@ -85,22 +90,26 @@ ou un mot : « Apple », « LVMH », « bitcoin », « stop ». Pas besoin de co
   notification prévient quand ses conditions sont réunies. On peut la mettre en pause.
 
 # Nord (onglet Nord)
-Une question en français sur un mot du trading, un marché, ses propres lignes ou le site. Le nombre
+Une question en français sur un mot du trading, un marché, ses propres lignes ou le site. On peut
+aussi lui demander un geste : « achète 100 € de bitcoin », « vends la moitié de mes Apple »,
+« préviens-moi si l'or passe sous 3 500 $ ». Elle prépare l'ordre ; c'est la personne qui valide. Le nombre
 de questions par jour est limité ; au-delà, les réponses déjà écrites restent disponibles.
 
 # Mon espace (votre initiale, en haut à droite)
 - Votre prénom, la couleur et le foulard de Nord, vos mondes, votre niveau, votre but, votre rythme.
-- Affichage simple ou complet, taille du texte, couleur des chiffres, animations.
+- Votre profil (« Je débute », « J'ai les bases », « Je trade déjà ») : tout le site change avec lui.
+- Taille du texte, couleur des chiffres, animations.
 - « Quand vous prévenir » : ce que le site a le droit de vous signaler.
 - Refaire la visite, et recommencer à zéro avec 10 000 € fictifs.
 
 # Plus d'outils (des pages à part)
 - « Chercher une idée » : passe en revue un univers d'actifs et liste ce que le moteur retient.
-- « Mon compte en détail » : solde, positions en cours, courbe, historique, « Clôturer », ajuster le
-  solde, recommencer.
+- « Mon compte en détail » : solde, positions en cours, courbe, historique, « Clôturer » en tout ou en
+  partie, ajuster le solde, recommencer.
 - « Ordre avancé » : levier, turbo, stop et objectif. Le levier augmente les gains comme les pertes ;
   une position peut être fermée d'office si la perte prend toute la mise.
-- « Tout mon journal » : ce que vous attendiez avant d'entrer et ce qui s'est passé, les statistiques.
+- « Tout mon journal » : vos phrases, vos achats et vos ventes au même endroit, avec ce que vous
+  attendiez, ce qui s'est passé et les statistiques.
 - « Mes placements hors site » : un carnet, rempli à la main, de ce que vous détenez ailleurs.
 - « L'agenda des annonces » : Fed, BCE, inflation, emploi, et ce qu'elles changent pour vos actifs.
 - « Préparer la semaine » : ouvert du vendredi 22 h 30 au lundi 9 h (Paris), le bilan et la suite.
@@ -111,7 +120,7 @@ Un fil commun : la note du jour, les mots de l'équipe, les messages. On peut r�
 Le défi de la semaine porte sur la discipline, jamais sur les gains, avec un classement facultatif sous
 pseudo. Rester correct ; 60 messages par jour au plus, 2 liens par message.
 
-# Écrire à l'équipe (dans Mon espace)
+# Écrire à l'équipe (dans Mon espace, et au pied des pages). Il faut un compte.
 Un message suffit : l'écran concerné, ce que vous avez fait, ce que vous attendiez. L'équipe répond au
 même endroit et la cloche prévient. Une idée ou un actif absent du site se demandent de la même façon.
 

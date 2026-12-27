@@ -9,7 +9,7 @@ import { Button, Drawer, EmptyState, Field, FormError, Heading, Panel, Text, Tex
 import { Choix } from "./Choix";
 import { useFenetre } from "./Confirmer";
 import { Repli } from "./Repli";
-import { CLASSE_ZONE, depuis, leJour, pluriel, quand, zoneTexte } from "./outils";
+import { depuis, leJour, pluriel, quand } from "./outils";
 
 /**
  * Les comptes, et ce qu'on peut leur faire.
@@ -71,7 +71,7 @@ export function Users({ money, voir, ouvrirId, onOuvrir, onEcrire }: Readonly<{
           <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2" style={{ color: "var(--cap-ink-2)" }} />
           <input type="search" aria-label="Chercher un compte" value={q} onChange={(e) => setQ(e.target.value)}
             placeholder="Prénom, pseudo ou e-mail"
-            className="h-12 w-full rounded-[18px] pl-10 pr-3.5 text-[1rem] placeholder:text-[color:var(--cap-ink-2)]" style={zoneTexte} />
+            className="cap-champ !pl-11" />
         </div>
         <Choix className="mt-3" aria-label="Qui voir d’abord" value={vue} onChange={setVue} options={[
           { value: "venue", label: "Derniers vus" }, { value: "inscription", label: "Nouveaux" }, { value: "suspendus", label: "Suspendus" },
@@ -289,7 +289,7 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
             <>
               <Field label={`Motif, que ${qui} lira`} htmlFor="f-motif" className="mt-4">
                 <textarea id="f-motif" rows={3} maxLength={300} value={motif} onChange={(e) => setMotif(e.target.value)}
-                  className={CLASSE_ZONE} style={{ ...zoneTexte, backgroundColor: "var(--craie)" }} placeholder="Des insultes dans la communauté" />
+                  className="cap-champ" style={{ backgroundColor: "var(--craie)" }} placeholder="Des insultes dans la communauté" />
               </Field>
               <fieldset className="mt-4">
                 <legend className="text-[1rem] font-semibold" style={{ color: "var(--cap-ink)" }}>Pendant combien de temps</legend>

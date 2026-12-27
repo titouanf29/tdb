@@ -91,7 +91,7 @@ export function IntentBox({
         rows={2}
         maxLength={400}
         placeholder="J’ai 4 h devant moi, à l’achat ou à la vente…"
-        className="cap-champ mt-2 resize-y !py-3.5"
+        className="cap-champ mt-2"
       />
 
       {/* Les exemples, tant que le champ est vide. Une boîte de texte libre

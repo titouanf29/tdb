@@ -122,6 +122,7 @@
   width: 100%; min-height: 54px; padding: 0 18px; border: 2px solid transparent; border-radius: 18px; background: var(--cap-surface-2); color: var(--encre);
   font: 600 1.0625rem/1.3 var(--texte); outline: none; transition: border-color .2s, background .2s;
 }
+.cap textarea.cap-champ { display: block; padding-block: 14px; line-height: 1.45; resize: vertical; }
 .cap .cap-champ:hover { background: #EDE7D8; }
 .cap .cap-champ:focus { border-color: var(--encre); background: var(--craie); outline: none; }
 /* Un choix : le texte est le nôtre, court sur un téléphone, et la vraie liste, invisible, est posée dessus. */

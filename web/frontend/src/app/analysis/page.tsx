@@ -481,9 +481,9 @@ function useEtapesAnalyse(nom: string, enCours: boolean): string {
     return () => clearInterval(t);
   }, [enCours, nom]);
   return [
-    `${nom}\u00a0: je lis ses prix…`,
-    "Je rejoue le plan dans son passé…",
-    "Je regarde l’actualité et l’agenda économique…",
-    "Je prépare mon avis…",
+    `${nom}\u00a0: je lis ses prix`,
+    "Je rejoue le plan dans son passé",
+    "Je regarde l’actualité et l’agenda économique",
+    "Je prépare ma lecture",
   ][i];
 }

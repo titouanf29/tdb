@@ -209,6 +209,59 @@ def test_l_entreprise_sans_comptes_ni_avis():
                       "recommendationKey": "buy"})
     assert e["devise"] == "GBP" and e["per"] is None and e["marge"] is None and e["ventes"] is None
     assert "buy" not in json.dumps(e) and 12 not in e.values()
+    assert F.entreprise({"marketCap": 1e9, "priceToBook": .001})["prix_sur_fonds"] is None
+
+
+@pytest.mark.parametrize("info, attendu", [
+    ({"dividendYield": .31, "dividendRate": 1.08, "currentPrice": 345.67}, .0031),        # Apple : 0,31 %, et non 31 %
+    ({"dividendYield": .71, "dividendRate": 1.0, "currentPrice": 141.83}, .0071),
+    ({"dividendYield": 1.81, "dividendRate": 3.36, "currentPrice": 186}, .0181),
+    ({"dividendYield": .0174, "dividendRate": 3.2, "currentPrice": 184}, .0174),          # l'ancienne unité, déjà en fraction
+    ({"dividendYield": 5.5, "dividendRate": .5, "currentPrice": 909}, .055),              # Londres : le prix est en pence, pas le dividende
+    ({"dividendYield": 1.03, "trailingAnnualDividendYield": .0077, "regularMarketPrice": 740.23}, .0103),   # un fonds : pas de dividende annoncé
+    ({"dividendYield": .31}, .0031), ({"dividendYield": 0}, 0), ({}, None), (None, None), ({"dividendYield": "n/a"}, None), ({"dividendYield": float("nan")}, None),
+])
+def test_le_dividende_ne_se_lit_jamais_cent_fois_trop_grand(info, attendu):
+    from api.routes.analysis import _rendement_fraction
+    r = _rendement_fraction(info)
+    assert r == attendu if attendu is None else r == pytest.approx(attendu)
+    e = F.entreprise({"marketCap": 1e9, **(info or {})})
+    assert e["dividende"] == (round(attendu * 100, 2) if attendu else None)
+
+
+def test_une_reponse_a_moitie_lue_se_redemande(monkeypatch):
+    """Le prix sans les comptes : la source a refusé la seconde moitié. On redemande une fois, on ne la garde pas, et elle n'efface pas ce que l'on savait."""
+    import time
+    import yfinance
+    from api.routes import analysis as A
+    MOITIE, ENTIERE = {"currentPrice": 10, "marketCap": 1e9, "trailingPE": 12, "currency": "EUR", "shortName": "X", "dividendYield": 1.2}, {"maxAge": 86400, "profitMargins": .1}
+    file, demandes = [], []
+
+    class Ticker:
+        def __init__(self, s):
+            demandes.append(s)
+            self.info = file.pop(0)
+    monkeypatch.setattr(yfinance, "Ticker", Ticker)
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    monkeypatch.setattr(A, "_INFO_CACHE", {})
+    heure = [1e6]
+    monkeypatch.setattr(time, "monotonic", lambda: heure[0])
+    file[:] = [MOITIE, ENTIERE]
+    assert A._fetch_ticker_info_sync("X")[1] == ENTIERE and len(demandes) == 2
+    assert A._fetch_ticker_info_sync("X")[1] == ENTIERE and len(demandes) == 2      # gardée
+    heure[0] += 13 * 3600
+    file[:] = [MOITIE, {}]
+    assert A._fetch_ticker_info_sync("X")[1] == ENTIERE and len(demandes) == 4      # la panne n'efface rien
+    heure[0] += 60
+    assert A._fetch_ticker_info_sync("X")[1] == ENTIERE and len(demandes) == 4
+    heure[0] += 90
+    file[:] = [ENTIERE | {"profitMargins": .2}]
+    assert A._fetch_ticker_info_sync("X")[1]["profitMargins"] == .2                 # deux minutes plus tard, on redemande
+    file[:] = [MOITIE, MOITIE]
+    assert A._fetch_ticker_info_sync("Y")[1] == MOITIE                              # mieux que rien, mais pas pour douze heures
+    heure[0] += 130
+    file[:] = [ENTIERE]
+    assert A._fetch_ticker_info_sync("Y")[1] == ENTIERE
 
 
 def test_a_quoi_on_compare():

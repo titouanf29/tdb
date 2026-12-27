@@ -6,7 +6,7 @@ import { Lien } from "@/components/app/Lien";
 import { Button, Field, FormError, Panel, Text, TextInput } from "@/components/design-system";
 import { typo } from "@/lib/typo";
 import { Fait } from "./Fait";
-import { CLASSE_ZONE, pluriel, zoneTexte } from "./outils";
+import { pluriel } from "./outils";
 
 /**
  * Les actifs à ajouter au site.
@@ -132,7 +132,7 @@ function Ligne({ r, onDebut, onFait }: Readonly<{ r: AdminAssetRequest; onDebut:
         <form ref={forme} className="mt-5 space-y-4" onSubmit={envoyer} noValidate>
           {mode === "ajout" ? <TroisCases id={`demande-${r.id}`} v={saisie} onChange={setSaisie} /> : (
             <Field label={mode === "question" ? "Votre question" : `La raison du refus, que ${qui || "la personne"} lira`} htmlFor={`demande-${r.id}-mot`}>
-              <textarea id={`demande-${r.id}-mot`} rows={3} maxLength={2000} value={texte} onChange={(e) => setTexte(e.target.value)} className={CLASSE_ZONE} style={zoneTexte}
+              <textarea id={`demande-${r.id}-mot`} rows={3} maxLength={2000} value={texte} onChange={(e) => setTexte(e.target.value)} className="cap-champ"
                 placeholder={mode === "question" ? "Bonjour, s’agit-il bien de Soitec, à la Bourse de Paris\u00a0?" : "Cet actif s’échange trop peu pour être suivi ici."} />
             </Field>
           )}

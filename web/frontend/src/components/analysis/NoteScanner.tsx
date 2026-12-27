@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Radar } from "lucide-react";
 import { Panel, Text } from "@/components/design-system";
 import { fraicheur, lireNote, type NoteScan } from "@/lib/scanNote";
 

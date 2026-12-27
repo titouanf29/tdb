@@ -5,7 +5,7 @@ import { ArrowLeft, Search } from "lucide-react";
 import { adminAPI, type FilPersonne, type LigneBoite } from "@/lib/api";
 import { Button, EmptyState, Field, FormError, Panel, SegmentedControl, Text, TextInput } from "@/components/design-system";
 import { typo } from "@/lib/typo";
-import { CLASSE_ZONE, depuis, quand, zoneTexte } from "./outils";
+import { depuis, quand } from "./outils";
 
 /** Les teintes que les gens voient de leur côté (src/facade/espace.css) : sans fond, leurs mots flottaient dans la carte. */
 const BULLES = { vous: "#E4ECE8", eux: "var(--ivoire)" };
@@ -52,7 +52,7 @@ export function Messages({ avec, onOuvrir, onFiche, onChange }: Readonly<{
           <div className="relative">
             <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2" style={{ color: "var(--cap-ink-2)" }} />
             <input type="search" aria-label="Chercher dans les messages" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Un nom ou un mot"
-              className="h-12 w-full rounded-[18px] pl-10 pr-3.5 text-[1rem] placeholder:text-[color:var(--cap-ink-2)]" style={zoneTexte} />
+              className="cap-champ !pl-11" />
           </div>
           <SegmentedControl className="mt-3" aria-label="Quels messages" value={filtre} onChange={setFiltre}
             options={[{ value: "toutes", label: "Tous" }, { value: "sans_reponse", label: "Sans réponse" }]} />
@@ -176,7 +176,7 @@ function Fil({ id, onRetour, onFiche, onChange }: Readonly<{ id: number; onRetou
                 <Field label="Sujet (facultatif)" htmlFor="m-sujet"><TextInput id="m-sujet" value={sujet} onChange={setSujet} /></Field>
               )}
               <Field label={`Votre message à ${qui}`} htmlFor="m-texte">
-                <textarea id="m-texte" rows={4} maxLength={5000} value={texte} onChange={(e) => setTexte(e.target.value)} className={CLASSE_ZONE} style={zoneTexte} />
+                <textarea id="m-texte" rows={4} maxLength={5000} value={texte} onChange={(e) => setTexte(e.target.value)} className="cap-champ" />
               </Field>
               {erreur && <FormError>{erreur}</FormError>}
               <div className="flex flex-wrap gap-2.5">

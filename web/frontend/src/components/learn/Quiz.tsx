@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, X } from "lucide-react";
 import type { QuizQuestion } from "@/lib/learnContent";
@@ -34,6 +34,10 @@ export function Quiz({
   const [picked, setPicked] = useState<number | null>(null);
   const [correct, setCorrect] = useState(0);
   const [finished, setFinished] = useState(false);
+  const debut = useRef<HTMLDivElement>(null);
+  const [tour, setTour] = useState(0);
+  // Le bouton touché disparaît avec l'écran du score : le focus va à la première question.
+  useEffect(() => { if (tour) debut.current?.focus({ preventScroll: true }); }, [tour]);
 
   const q = questions[index];
   const last = index === questions.length - 1;
@@ -56,6 +60,14 @@ export function Quiz({
     setPicked(null);
   };
 
+  const refaire = () => {
+    setIndex(0);
+    setPicked(null);
+    setCorrect(0);
+    setFinished(false);
+    setTour((t) => t + 1);
+  };
+
   if (finished) {
     const score = Math.round((correct / questions.length) * 100);
     return (
@@ -67,16 +79,17 @@ export function Quiz({
           </p>
           <p className="mt-1">
             {score >= 70
-              ? `${correct} bonne${correct > 1 ? "s" : ""} réponse${correct > 1 ? "s" : ""} sur ${questions.length}. La leçon est marquée comme terminée.`
-              : `${correct} sur ${questions.length}. La leçon reste marquée comme terminée\u00a0: relisez-la quand vous voulez, le quiz se refait autant de fois que nécessaire.`}
+              ? `${correct} bonne${correct > 1 ? "s" : ""} réponse${correct > 1 ? "s" : ""} sur ${questions.length}.`
+              : `${correct} sur ${questions.length}. Relisez ce qui vous a échappé, puis recommencez.`}
           </p>
+          {score < 100 && <Button variant="secondary" size="md" className="mt-3" onClick={refaire}>Refaire le quiz</Button>}
         </div>
       </div>
     );
   }
 
   return (
-    <div>
+    <div ref={debut} tabIndex={-1} className="outline-none">
       <p className="font-semibold" style={{ color: "var(--cap-ink-3)" }}>Question {index + 1} sur {questions.length}</p>
       <h3 className="mt-1 text-[1.25rem]">{chiffresSoudes(soigner(q.question))}</h3>
 
