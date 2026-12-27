@@ -89,12 +89,14 @@ export function JournalPrompt({
   };
 
   return (
-    <Drawer open onClose={onClose} title="Position clôturée">
+    <Drawer open onClose={onClose} title={draft.partielle ? "Vendu en partie" : "Position clôturée"}>
       <div className="flex items-start justify-between gap-4 pr-10">
         <div className="min-w-0">
           <Heading level={3}>{getAssetName(draft.symbol)}</Heading>
           <Text size="caption" className="mt-1">
-            {draft.direction === "LONG" ? "Achat" : "Vente à découvert"} clôturé
+            {draft.partielle
+              ? "Une partie est clôturée. Le reste garde ses niveaux."
+              : <>{draft.direction === "LONG" ? "Achat clôturé" : "Vente à découvert clôturée"}</>}
           </Text>
         </div>
         <Num tone={win ? "up" : draft.pnl < 0 ? "down" : "ink"} className="shrink-0 text-[1.3rem]">

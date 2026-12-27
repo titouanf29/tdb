@@ -21,6 +21,8 @@ import type { TradingStyleProfile } from "@/lib/tradingStyle";
  */
 
 export interface JournalDraft {
+  /** Une part seulement a été vendue : le reste court toujours. */
+  partielle?: boolean;
   symbol: string;
   direction: "LONG" | "SHORT";
   entry_price: number;

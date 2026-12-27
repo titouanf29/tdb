@@ -1028,6 +1028,37 @@ async def _lire_taux() -> None:
     _TAUX.update(source="secours", lu=maintenant - _TAUX_TTL + _TAUX_ESSAI)
 
 
+async def les_taux() -> str:
+    """Relit les taux s'ils ont plus d'un quart d'heure. Rend leur source."""
+    from ._prices import _poser, _vol
+
+    if _TAUX["lu"] is None or time.monotonic() - _TAUX["lu"] >= _TAUX_TTL:
+        vol = _vol(("taux",)) or (_poser([("taux",)], _lire_taux(), True), True)
+        await asyncio.shield(vol[0])
+        return _TAUX["source"]
+    return "secours" if _TAUX["source"] == "secours" else "cache"
+
+
+def taux_vers(devise: str) -> float | None:
+    """Combien vaut un euro dans cette devise, à la dernière lecture. None : on ne sait pas."""
+    return 1.0 if devise == "EUR" else _TAUX["taux"].get(devise)
+
+
+async def par_euro(symbol: str) -> float | None:
+    """Combien font un euro dans l'unité du prix de cet actif : 1,07 pour une action en dollars, 107 pour du blé en
+    cents. Diviser par le prix donne le nombre de titres qu'un euro achète. None : le taux n'est pas connu.
+
+    Le prix ne l'attend jamais plus de deux secondes."""
+    f = fiche_catalogue(symbol)
+    if f["devise"] != "EUR":
+        try:
+            await asyncio.wait_for(les_taux(), 2)
+        except Exception:
+            pass  # la dernière lecture, ou rien
+    taux = taux_vers(f["devise"])
+    return taux * f.get("echelle", 1) if taux else None
+
+
 @router.get("/taux")
 @limiter.limit("60/minute")
 async def get_taux(request: Request):
@@ -1038,15 +1069,7 @@ async def get_taux(request: Request):
     européenne, ou la dernière lecture, dont `maj` dit l'heure). Une paire
     inconnue est absente.
     """
-    from ._prices import _poser, _vol
-
-    source = "cache"
-    if _TAUX["lu"] is None or time.monotonic() - _TAUX["lu"] >= _TAUX_TTL:
-        vol = _vol(("taux",)) or (_poser([("taux",)], _lire_taux(), True), True)
-        await asyncio.shield(vol[0])
-        source = _TAUX["source"]
-    elif _TAUX["source"] == "secours":
-        source = "secours"
+    source = await les_taux()
     return {"base": "EUR", "taux": _TAUX["taux"], "source": source, "maj": _TAUX["maj"]}
 
 
@@ -1118,7 +1141,7 @@ async def get_quote(request: Request, symbol: str):
     symbol = symbol.upper()
     data = await _fetch_quote_data(symbol)
     if data:
-        return data
+        return {**data, "par_euro": await par_euro(symbol)}
 
     raise HTTPException(
         status_code=404,

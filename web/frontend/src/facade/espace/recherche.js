@@ -6,7 +6,8 @@ import { LECONS, MONDES, prochaine, nu, teint, actif, trouverActif } from './com
 import { symboleDe } from '../donnees/symboles.js';
 import { actifsLus, jourIci, lireSurnoms, placeDe, prixIci, rangDe, surnoms, tousLesActifs } from '../donnees/tableau.js';
 import { pageDuSite } from '../adresses.js';
-import { filtrer, choisirActif, vendreActif, nouvelleAlerte, poserAlerte } from './marches.js';
+import { filtrer, choisirActif, nouvelleAlerte, poserAlerte } from './marches.js';
+import { vendreActif } from './vendre.js';
 import { MOTS, presque } from './mots.js';
 import { epure, brut as cru } from './simple.js';
 import { PASSES } from './passe.js';

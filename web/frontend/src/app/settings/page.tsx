@@ -9,7 +9,8 @@ import {
   type Broker, type Currency, type OrderMode,
 } from "@/lib/SettingsContext";
 import { TRADING_STYLES, TRADING_STYLE_IDS, type TradingStyleId } from "@/lib/tradingStyle";
-import { TAUX_MOYEN, TAUX_MOYEN_SERRE, coutMoyenApplique } from "@/lib/frais";
+import { coutMoyenApplique } from "@/lib/frais";
+import { TAUX_MOYEN, TAUX_MOYEN_SERRE } from "@/facade/couts.js";
 import { accountAPI, alertsAPI, type PriceAlert } from "@/lib/api";
 import { logout as fermerLaSession, setToken, type TradingLevel } from "@/lib/auth";
 import {

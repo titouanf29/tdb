@@ -24,7 +24,11 @@ export async function lirePrix(ids, ms = 0) {
 }
 
 /* ---------- les taux ---------- */
-const EXEMPLE = { ...TAUX }; let tauxLus = 0; export async function lireTaux() { if (Date.now() - tauxLus < 9e5) return; const r = await appeler('/api/market/taux'); if (r && r.taux && fini(r.taux.USD)) { for (const k of Object.keys(TAUX)) delete TAUX[k]; Object.assign(TAUX, r.taux, { EUR: 1 }); tauxLus = Date.now(); } }
+const EXEMPLE = { ...TAUX }, poserTaux = (t) => { for (const k of Object.keys(TAUX)) delete TAUX[k]; Object.assign(TAUX, t, { EUR: 1 }); }; let tauxLus = 0;
+/** Les vrais taux de change, relus tous les quarts d'heure. Rend vrai quand ils viennent d'arriver. */
+export async function lireTaux() { if (Date.now() - tauxLus < 9e5) return false; const r = await appeler('/api/market/taux'); if (!reel.oui || !r?.taux || !fini(r.taux.USD)) return false; poserTaux(r.taux); tauxLus = Date.now(); return true; }
+// ce qui se lit en euros sur l'écran se redit dès qu'ils sont là ; une lecture ratée se refait au tour suivant
+const suivreTaux = () => lireTaux().then((neufs) => { if (neufs) finir(vus()); }).catch(() => {});
 
 /* ---------- les petites courbes ---------- */
 export async function lireTraits(ids, ms = 12e4) {
@@ -72,7 +76,7 @@ function peindre(ids) {
 }
 const finir = (ids) => { if (!ids.length) return; const s = new Set(ids); peindre(s); for (const f of ecouteurs) f(s); };
 let panne = 0;
-async function tour(ms) { const l = vus(); if (!l.length) return; try { finir(await lirePrix(l, ms)); panne = 0; } catch { panne++; } }
+async function tour(ms) { suivreTaux(); const l = vus(); if (!l.length) return; try { finir(await lirePrix(l, ms)); panne = 0; } catch { panne++; } }
 const suivant = () => { clearTimeout(minuterie); if (!arrete) minuterie = setTimeout(async () => { if (!document.hidden) await tour(cadence * .6); suivant(); }, Math.min(cadence * 2 ** panne, 3e5)); };
 // un écran vient d'être dessiné : ses prix d'abord, puis ses petites courbes
 export async function regarder(r, { rythme = 6e4, aussi = () => [] } = {}) {
@@ -83,7 +87,7 @@ export const auCours = (f) => { ecouteurs.add(f); return () => ecouteurs.delete(
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden && !arrete) { tour(5000); suivant(); } });
 
 // entrer chez soi, ou en sortir : les prix d'exemple et les vrais ne se croisent jamais. connus : ceux que le portefeuille vient d'apporter
-export function entrerVrai(connus = []) { if (!enReel(true)) return; oublierCours(); age.clear(); lireTaux().catch(() => {}); poserConnus(connus); }
+export function entrerVrai(connus = []) { if (!enReel(true)) return; oublierCours(); age.clear(); poserTaux({}); suivreTaux(); poserConnus(connus); }
 export function poserConnus(l) { if (reel.oui) for (const { id, prix, jour } of l) { const a = actif(id); if (!a || !fini(prix) || (a.lu && Date.now() - a.lu < 2e4)) continue; const p = prix / (a.echelle || 1); if (a.deplus || a.monde === 'crypto') a.dec = decimales(a, p); if (a.prix !== p) { a.prix = p; bouger(id); } a.ancien = false; if (fini(jour)) a.v = jour; } }
-export function sortirVrai() { arrete = true; clearTimeout(minuterie); if (enReel(false)) { oublierCours(); age.clear(); for (const k of Object.keys(TAUX)) delete TAUX[k]; Object.assign(TAUX, EXEMPLE); tauxLus = 0; } }
+export function sortirVrai() { arrete = true; clearTimeout(minuterie); if (enReel(false)) { oublierCours(); age.clear(); poserTaux(EXEMPLE); tauxLus = 0; } }
 export { idDe, symboleDe };

@@ -20,6 +20,8 @@ from __future__ import annotations
 import re
 from typing import Optional
 
+from ..routes._frais import INDICES_NUS, TAXE, TAXEES, taux_moyen
+
 SYMBOLES: dict[str, str] = {
     "btc": "BTC-USD", "eth": "ETH-USD", "sol": "SOL-USD", "xrp": "XRP-USD", "bnb": "BNB-USD",
     "al": "AI.PA", "lvmh": "MC.PA", "airbus": "AIR.PA", "oreal": "OR.PA", "sap": "SAP.DE", "asml": "ASML.AS",
@@ -38,15 +40,6 @@ MONDES = ("crypto", "europe", "usa", "or", "devises", "asie")
 _PLACES_EUROPE = {"PA", "AS", "BR", "LS", "DE", "F", "L", "MC", "MI", "SW", "ST", "CO", "OL", "HE", "VI", "IR"}
 _PLACES_ASIE = {"T", "HK", "SS", "SZ", "KS", "KQ", "NS", "BO", "TW", "SI", "AX"}
 
-# Ce que coûte un ordre, à l'achat comme à la vente, en part du montant.
-# L'Asie n'est pas encore dans la façade : comptée comme l'Amérique, une place
-# lointaine.
-_FRAIS = {"europe": 0.001, "usa": 0.003, "crypto": 0.005, "or": 0.0015, "devises": 0.0002, "asie": 0.003}
-# La taxe française sur l'achat, pour les trois actions que la façade taxe.
-_TAXES = {"AI.PA": 0.004, "MC.PA": 0.004, "OR.PA": 0.004}
-
-# Deux indices dont le symbole ressemble à celui d'une action.
-_INDICES = {"FTSEMIB.MI", "000001.SS"}
 
 
 def symbole(identifiant: object) -> Optional[str]:
@@ -82,14 +75,15 @@ def monde(symbole_: str) -> str:
 
 
 def frais(symbole_: str) -> float:
-    return _FRAIS[monde(symbole_)]
+    """Ce que coûte un ordre, à l'achat comme à la vente, en part du montant : la table du simulateur."""
+    return taux_moyen(symbole_)
 
 
 def taxe(symbole_: str) -> float:
-    return _TAXES.get(symbole_, 0.0)
+    return TAXE if symbole_ in TAXEES else 0.0
 
 
 def a_volume(symbole_: str) -> bool:
     """Un indice ne s'échange pas, et personne ne compte tous les échanges sur
     les devises : une condition de volume n'y est jamais vraie."""
-    return not symbole_.startswith("^") and symbole_ not in _INDICES and monde(symbole_) != "devises"
+    return not symbole_.startswith("^") and symbole_ not in INDICES_NUS and monde(symbole_) != "devises"

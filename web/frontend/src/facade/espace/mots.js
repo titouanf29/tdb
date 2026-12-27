@@ -158,7 +158,7 @@ export const MOTS = [
   ['Acheter et garder', 'Acheter une fois, puis ne plus toucher à rien. C’est le repère : une stratégie qui fait moins bien ne sert pas à grand-chose.', 26],
   ['Mieux que le hasard', 'Votre stratégie, comparée à 300 séries d’achats tirées au sort. « 90 fois sur 100 » : elle fait mieux que 90 tirages sur 100.', 26],
   ['Rebond', 'Le prix repart à la hausse après une baisse. On ne sait qu’après coup s’il a duré.', 33],
-  ['Taxe sur les achats', 'Acheter une grande action française coûte 0,4 % de taxe, en vrai. Le site la compte quand il rejoue votre stratégie.', 21],
+  ['Taxe sur les achats', 'Acheter une grande action française coûte 0,4 % de taxe, en plus des frais. Elle est rendue si l’on revend le jour même.', 21],
   // ce que l'on achète, où, et pour combien de temps
   ['Actif', 'Tout ce qui s’achète sur un marché : une action, une crypto, de l’or, une devise. Chacun a son prix, ses horaires et ses habitudes.', 2],
   ['Symbole', 'Le nom court d’un actif, en quelques lettres : BTC pour le bitcoin, AAPL pour Apple. C’est ce que l’on tape pour le trouver.', 2],

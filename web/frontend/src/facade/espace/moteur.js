@@ -1,6 +1,7 @@
 // Le moteur : bougies, moyennes, RSI, MACD, règles rejouées, frais, pire creux. Chez soi, les bougies viennent du serveur ; dans la visite et sur la page seule, elles sont inventées, et la page le dit. Les calculs sont les mêmes.
 // Le serveur refait ces calculs de son côté pour surveiller une stratégie (backend/api/routes/_strategie.py) : un essai compare les deux. On ne change rien ici sans le changer là-bas.
 import { actif, monde, reel } from '../mondes.js';
+import { TAUX_MOYEN, TAUX_MOYEN_SERRE, TAXE, tauxMoyen, tauxTaxe } from '../couts.js';
 
 const semer = (texte, sel = 0) => { let h = sel * 7919 + 2166136261; for (const c of texte) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; }; };
 // chaque actif a son carnet de calculs : quand ses bougies changent, on jette le sien, et lui seul
@@ -164,13 +165,14 @@ export const vraie = (id, b, x) => VRAI[x.k](id, b, x);
 export const reunies = (s, id) => { const f = s.conditions.map((x) => vraie(id, s.bougie, x)); return !f.length ? () => false : s.lien === 'une' ? (i) => f.some((g) => g(i)) : (i) => f.every((g) => g(i)); };
 
 /* ---------- rejouer une stratégie ---------- */
-// Ce que coûte un ordre à un particulier, à l'achat comme à la vente, tout compris. Des ordres de grandeur : chaque courtier a les siens.
-export const frais = (id) => ({ europe: .001, usa: .003, crypto: .005, or: .0015, devises: .0002, asie: .003 })[actif(id).monde];
+// Ce que coûte un ordre, à l'achat comme à la vente : la table du simulateur (couts.js). Un petit nom (« al », « btc ») n'est pas un symbole : ceux-là se lisent à leur marché.
+const petit = (id) => /^~?[a-z]/.test(id);
+export const frais = (id) => { if (!petit(id)) return tauxMoyen(id.replace(/^~|@.*$/g, '')); const a = actif(id); return a.monde === 'or' || a.monde === 'devises' || a.unite.includes('pts') ? TAUX_MOYEN_SERRE : TAUX_MOYEN; };
 // aux rythmes rapides, on s'arrête avant de s'énerver : trois achats par jour en quelques minutes, un seul dans la journée
 export const PARJOUR = { m: 3, q: 1 };
 // au-delà, une stratégie n'a pas d'objectif : elle laisse courir, et c'est une autre règle qui la fait sortir
 export const SANS = 20;
-export const taxe = (id, b) => (!vite(b) && ['al', 'lvmh', 'oreal'].includes(id.replace('~', '')) ? .004 : 0); // la taxe française sur l'achat d'une grande action dont le siège est en France ; elle ne touche pas ce que l'on revend le jour même
+export const taxe = (id, b) => { if (vite(b)) return 0; const s = id.replace(/^~|@.*$/g, ''); return ['al', 'lvmh', 'oreal'].includes(s) ? TAXE : tauxTaxe(s); }; // la taxe française sur l'achat d'une grande action dont le siège est en France ; elle ne touche pas ce que l'on revend le jour même
 // Un achat, du premier jour au dernier : il sort au stop, à l'objectif, sur un signal, ou à la fin du temps donné. Si le prix ouvre au-delà du stop, on sort à l'ouverture : c'est pire, et c'est la vie.
 export function essai(S, amp, i, s, sortir) {
   const v = s.sens === 'vente' ? -1 : 1, px = S.c[i], d = amp[i] * s.stop, but = s.but >= SANS ? v * Infinity : px + v * d * s.but; let stop = px - v * d;

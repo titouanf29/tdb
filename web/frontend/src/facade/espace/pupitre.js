@@ -6,7 +6,8 @@ import { monde } from '../mondes.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { enDanger } from '../nord.js';
 import { chercher } from './recherche.js';
-import { vendreActif, poserAlerte } from './marches.js';
+import { poserAlerte } from './marches.js';
+import { vendreActif } from './vendre.js';
 import { changerSorties } from './sorties.js';
 
 let recits = [], tapes = [], ou = 0, brouillon = '', tours = [], aQui = '', enCours = null, moi = null; // en mémoire seulement : fermer la page efface tout

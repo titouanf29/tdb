@@ -6,7 +6,7 @@ import { jeton, prixDe, varDe, COURT, reel } from '../mondes.js';
 import { fraicheur } from '../../lib/seances.ts';
 import { symboleDe } from '../donnees/symboles.js';
 import { lireBougies, ouvert } from '../donnees/cours.js';
-import { euros, signe, pct, nb, position, valeur, gain, quantite, actif, monde, teint, flecheDe, LECONS } from './compte.js';
+import { euros, signe, pct, nb, position, valeur, gain, quantite, queLesFrais, desFrais, actif, monde, teint, flecheDe, LECONS } from './compte.js';
 import { bougies, seance, seances, semaines, mois, fil, rejouer, maintenant, suite, vite, frais, ordinaire, origine, VITE, recue, exiger, exigerPrix, SansCours } from './moteur.js';
 import { chandelles, quandEst, leJour } from './bougies.js';
 import { promeneur, bas, croix as fermer, faits, DEMAIN } from './recit.js';
@@ -22,7 +22,8 @@ import { besoinsAnalyse, blocAnalyse, monterAnalyse } from './analyse.js';
 import { poserEssais } from './essais.js';
 import { changerSorties } from './sorties.js';
 import { invitationDe, nomDe } from './epoques.js';
-import { etiquettes, traits, clocheDit, alertee, grand, lieu, enE, etoile, basculerSuivi, ouvrirTicket, ticket, vendreActif, poserAlerte, prixRond, visible } from './marches.js';
+import { etiquettes, traits, clocheDit, alertee, grand, lieu, enE, etoile, basculerSuivi, ouvrirTicket, ticket, poserAlerte, prixRond, visible } from './marches.js';
+import { vendreActif } from './vendre.js';
 
 const PERIODES = { d: ['2 h', 'Deux heures'], j: ['1 j', 'Aujourd’hui'], s: ['1 sem.', 'Une semaine'], m: ['1 mois', 'Un mois'], t: ['3 mois', 'Trois mois'], a: ['1 an', 'Un an'], c: ['5 ans', 'Cinq ans'], x: ['10 ans', 'Dix ans'] }, LES = { minutes: 'djsm', jour: 'jsmt', semaines: 'jsmtac', annees: 'macx' }, DEPUIS = { d: 'en deux heures', s: 'en une semaine', m: 'en un mois', t: 'en trois mois', a: 'en un an', c: 'en cinq ans', x: 'en dix ans' };
 // pour qui débute : quatre périodes, et le prix toujours en courbe
@@ -78,6 +79,8 @@ function carteFrais(a, r) {
 }
 // ce que l'on a, et ce que l'on y gagne
 const chiffresTenue = (c, p) => `<span><b>${euros(valeur(p))}</b><small>${epure(c) ? `${euros(p.mise)} placés` : quantite(p)}</small></span><span class="${teint(gain(p))}"><b>${signe(gain(p))}</b><small>${pct(gain(p) / p.mise * 100)}</small></span>`;
+/** Sous une ligne dans le rouge : la part des frais. Tout juste acheté, ils expliquent tout. */
+const direFrais = (p) => { const f = p.frais || 0, t = p.taxe || 0; return f < .005 || gain(p) > -.005 || actif(p.id).prix === null ? '' : queLesFrais(p) ? `C’est ce que l’achat a coûté : ${desFrais(f - t, t)}. Le prix, lui, n’a pas baissé.` : `Dont ${desFrais(f - t, t)}, payés à l’achat.`; };
 // où Nord vend pour nous, en une phrase ; un ordre passé ailleurs sur le site peut n'avoir ni stop, ni objectif
 const direSorties = (a, p) => (p.stop && p.but ? `Nord vend pour vous si le prix descend à <b>${prixRond(a, p.stop)}</b>, ou s’il monte à <b>${prixRond(a, p.but)}</b>.` : p.stop ? `Nord vend pour vous si le prix descend à <b>${prixRond(a, p.stop)}</b>.` : p.but ? `Nord vend pour vous si le prix monte à <b>${prixRond(a, p.but)}</b>.` : 'Aucun prix de sortie : c’est vous qui vendez.');
 // où est le prix entre les deux sorties
@@ -115,11 +118,11 @@ export const fiche = {
       presse = cartePourquoi(c, a), mienne = tenter(() => carteMienne(c, a)), petitesCartes = vif ? tenter(() => carteSeance(a, al, sobre)) + tenter(() => carteFrais(a, al)) : '';
     const clair = `<section class="carte clair"><h2>${s}, en clair</h2><ul class="x-lit">${lignesClair(a, al.id)}</ul><p class="doux">Rien de tout cela ne dit ce que le prix fera ${vif ? 'dans une heure' : long ? 'l’an prochain' : 'demain'}.</p></section>`;
     if (sobre) { // le prix, pourquoi il bouge, une chose à savoir, un jeu ; le reste attend sous un bouton
-      const tenue = p ? `<section class="carte tenue"><h2>Vous en avez</h2><div class="tenue-l">${chiffresTenue(c, p)}</div><p class="tenue-dit">${direSorties(a, p)}</p><button type="button" class="bouton encre petit" data-vendre="${a.id}">Vendre</button></section>` : '';
+      const tenue = p ? `<section class="carte tenue"><h2>Vous en avez</h2><div class="tenue-l">${chiffresTenue(c, p)}</div><p class="tenue-frais">${direFrais(p)}</p><p class="tenue-dit">${direSorties(a, p)}</p><button type="button" class="bouton encre petit" data-vendre="${a.id}">Vendre</button></section>` : '';
       const suite = `<section class="carte x-raconte"><h2>La courbe, racontée</h2><p>Nord monte dessus. Il montre où ça a baissé, où ça a monté, et pourquoi.</p><button type="button" class="bouton encre petit" data-visite>Montrez-moi</button></section>${petitesCartes}${long ? carteLong(a) + carteMois(a) : ''}${clair}`, aside = `${savoir}${siennes(c).length ? mienne : ''}<section class="carte x-rythme"><h2>Votre rythme</h2><p>${al.nom}. ${al.dit}</p><button type="button" class="lien-simple" data-rythme aria-haspopup="dialog">Changer de rythme</button></section>${lecons}`;
       return `${blocAnalyse(c, a.id)}<div class="${tenue || presse ? 'deux inverse ' : 'cote '}x-bas x-sobre">${tenue || presse ? `<div>${tenue}${presse}</div>` : ''}<aside><section class="carte x-point"><h2>Bon à savoir</h2><p>${r.piege}</p></section>${jeu}</aside></div>${repli(c, 'Voir l’analyse complète', `<div class="deux inverse x-bas"><div>${suite}</div><aside>${aside}</aside></div>`, 'analyse')}${pied}`;
     }
-    return `<div class="deux inverse x-bas"><div>${p ? `<section class="carte tenue"><h2>Vous en avez</h2><div class="tenue-l">${chiffresTenue(c, p)}</div>${entre(a, p)}<div class="tenue-gestes"><button type="button" class="bouton encre petit" data-vendre="${a.id}">Vendre</button><button type="button" class="lien-simple" data-sorties aria-haspopup="dialog">${p.stop || p.but ? 'Changer le stop ou l’objectif' : 'Ajouter un stop ou un objectif'}</button></div></section>` : ''}
+    return `<div class="deux inverse x-bas"><div>${p ? `<section class="carte tenue"><h2>Vous en avez</h2><div class="tenue-l">${chiffresTenue(c, p)}</div><p class="tenue-frais">${direFrais(p)}</p>${entre(a, p)}<div class="tenue-gestes"><button type="button" class="bouton encre petit" data-vendre="${a.id}">Vendre</button><button type="button" class="lien-simple" data-sorties aria-haspopup="dialog">${p.stop || p.but ? 'Changer le stop ou l’objectif' : 'Ajouter un stop ou un objectif'}</button></div></section>` : ''}
       ${al.id === 'minutes' ? '' : presse}${blocAnalyse(c, a.id)}${clair}${al.id === 'minutes' ? presse : ''}${long ? carteLong(a) : p || c.vrai ? '' : savoir}</div>
       <aside>${petitesCartes}${long ? carteMois(a) : ''}${mienne}${(p || c.vrai) && !long ? savoir : ''}${jeu}${lecons}</aside></div>${pied}`;
   },
@@ -212,6 +215,6 @@ export const fiche = {
     // après un achat, le reste de la page se met à jour : ce que l'on a, et de quoi le vendre
     const achat = () => { const ouvert = $('.repli', f)?.open; mois?.(); analyse(); poser(f, fiche.feuille(ctx.c, id)); if (ouvert) $('.repli', f).open = true; ctx.garnir(f); mois = monterMois(f, lui(id), ctx); analyse = monterAnalyse(f, ctx, lui(id).id); guetter(f); ctx.barrer(); }; ctx.racine.addEventListener('achat', achat); const presse = suivrePourquoi(f, ctx, lui(id), achat);
     // ce que l'on a suit le prix ; quand il touche un stop ou un objectif, le compte se relit : le serveur a vendu
-    const suivre = ctx.c.vrai ? ctx.auCours((ids) => { const a = lui(id), p = position(ctx.c, a.id), t = $('.tenue', f); if (!ids.has(a.id) || !p || !t || a.prix === null) return; poser($('.tenue-l', t), chiffresTenue(ctx.c, p)); $('.reperes', t)?.style.setProperty('--k', placeEntre(a, p)); if (franchi(a, p)) ctx.revoir(2e4); }) : null;
+    const suivre = ctx.c.vrai ? ctx.auCours((ids) => { const a = lui(id), p = position(ctx.c, a.id), t = $('.tenue', f); if (!ids.has(a.id) || !p || !t || a.prix === null) return; poser($('.tenue-l', t), chiffresTenue(ctx.c, p)); poser($('.tenue-frais', t), direFrais(p)); $('.reperes', t)?.style.setProperty('--k', placeEntre(a, p)); if (franchi(a, p)) ctx.revoir(2e4); }) : null;
     f.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.indic) fiche.voir?.(b.dataset.indic); else if ('rejouer' in b.dataset) fiche.rejouer?.(); else if ('visite' in b.dataset) fiche.raconter?.(); else if ('rythme' in b.dataset) ouvrirRythme(ctx, lui(id).id); else if ('sorties' in b.dataset) changerSorties(ctx, lui(id).id); else fiche.presser(ctx, e, id); }); return () => { presse?.(); suivre?.(); mois?.(); analyse(); ctx.racine.removeEventListener('achat', achat); }; },
 };

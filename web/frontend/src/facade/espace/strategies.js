@@ -9,7 +9,7 @@ import { seule } from '../adresses.js';
 import { retirerFigee } from '../donnees/compte.js';
 import { chandelles } from './bougies.js';
 import { promeneur, bas, croix, faits, DEMAIN } from './recit.js';
-import { coursDe, presente, parJour, libre as sansBut, siennes, active, surLui, verdict, direConditions, direSorties, simplement, simplesSorties, motsDe, court, enListe, copie, cinq, ajuster, T, journees, temps, unites, recul, risqueVrai, LIMITE, PLEIN, interdit, veille, veiller, choisir, retirer, remettre, changer as garderA } from './strategie.js';
+import { coursDe, presente, parJour, libre as sansBut, siennes, active, surLui, verdict, direConditions, direSorties, simplement, simplesSorties, motsDe, court, enListe, copie, cinq, ajuster, T, journees, temps, unites, recul, risqueVrai, tarifDe, LIMITE, PLEIN, interdit, veille, veiller, choisir, retirer, remettre, changer as garderA } from './strategie.js';
 import { RYTHMES } from './rythme.js';
 import { epure, brut, repli } from './simple.js';
 import { banc } from './banc.js';
@@ -95,7 +95,7 @@ export const regles = {
     }
     const r = calcul(s), S = enSerie(r), n = S.n, h = auHasard(s, r), v = verdict(r, h, s.bougie), l = r.essais, libre = vite(s.bougie) && r.essais.length ? rejouer(s, { gratuit: true }) : null, hote = $('#w-courbe', z), recit = $('.w-recit', z), K = (r.finGarde / 10000 - 1) * 100; let minute = 0, k = -1; const plusTard = (f, ms) => { clearTimeout(minute); minute = setTimeout(() => z.isConnected && f(), calme.matches ? 0 : ms); };
     const BASE = { courbes: [], zones: [], lignes: [{ v: 10000, nom: '', doux: true }], marge: innerWidth > 820 ? 88 : 62 }, g = chandelles(hote, { S, b: s.bougie, de: 0, a: n, trait: true, axes: true, air: Math.round(n * .02), nom: `Votre compte avec « ${s.nom} », sur ${ans(s)}`, fmt: (x) => euros(x, 0), muet: true, ...BASE }), P = promeneur(ctx, hote, g, (x) => { recit.style.setProperty('--x', x.toFixed(1) + 'px'); if (compte) compte(Math.max(0, Math.min(n - 1, Math.round(P.ici)))); }), OU = { trait: true }; let compte = null;
-    const changer = (html) => { poser(recit, html); if (!calme.matches) recit.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); }, note = `${libre ? `Frais compris : ils ont pris ${euros(r.couts, 0)}.` : 'Frais compris.'} ${DEMAIN}`;
+    const changer = (html) => { poser(recit, html); if (!calme.matches) recit.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }); }, note = `${libre ? `Frais compris${epure(c) ? '' : `, ${tarifDe(s)}`} : ils ont pris ${euros(r.couts, 0)}.` : epure(c) ? 'Frais compris.' : `Frais compris : ${tarifDe(s)}.`} ${DEMAIN}`;
     const resume = (bouge = true) => { k = -1; clearTimeout(minute); ctx.racine.classList.remove('raconte'); changer(`<h2>${v[1]}</h2>${l.length ? faits(r) : `<p class="r-dit">${v[2]}</p>`}<p class="r-note">${note}</p>${l.length ? `<div class="w-sens">${sens(['Pire creux', 'La plus forte baisse de votre compte, depuis son plus haut : ce qu’il aurait fallu supporter.'])}</div>` : ''}<div class="r-bas">${l.length ? '<button type="button" class="bouton petit" data-visite>Expliquez-moi</button><button type="button" class="lien-simple" data-vers="atelier">Mes règles</button>' : '<button type="button" class="bouton petit" data-vers="atelier">Mes règles</button>'}</div>`); if (bouge) { g.changer(BASE, 600); P.aller(n - 1, 900, OU); } };
 
     /* ---------- le chemin, expliqué ---------- */

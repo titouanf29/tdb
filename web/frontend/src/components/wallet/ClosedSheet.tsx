@@ -9,6 +9,7 @@ import { ArrowRight, BookOpen, Check, Lightbulb } from "lucide-react";
 import { journalAPI, type JournalEntry, type Position } from "@/lib/api";
 import { fr, frResultat } from "@/lib/SettingsContext";
 import { coutEntree } from "@/lib/frais";
+import { direTitres } from "@/lib/titres";
 import { Button, Drawer, Heading, Num, Text } from "@/components/design-system";
 
 /**
@@ -167,7 +168,7 @@ export function ClosedSheet({
         <Line
           label="Prix d’entrée"
           value={price(p.entry_price)}
-          hint={`${p.quantity.toLocaleString("fr-FR", { maximumFractionDigits: 6 })} unités, ${quand(p.created_at)}`}
+          hint={[direTitres(p.symbol, p.titres), quand(p.created_at)].filter(Boolean).join(", ")}
         />
         <Line
           label="Prix de sortie"

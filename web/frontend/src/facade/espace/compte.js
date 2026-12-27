@@ -18,12 +18,24 @@ const sien = (p) => { const a = actif(p.id); return p.echeance && a.echeance && 
 export const valeur = (p, x = sien(p)) => { return x === null ? p.mise : p.simple === false ? cent(Math.max(0, p.mise * (1 + (p.sens === 'SHORT' ? -1 : 1) * (p.levier || 1) * (x / p.px - 1)))) : cent(p.mise * x / p.px); };
 // ce que l'achat a coûté en plus de la mise compte dès le départ, comme sur le serveur
 export const gain = (p) => cent(valeur(p) - p.mise - (p.frais || 0));
+// ce que donnera la ligne vendue à ce prix, l'ordre de vente payé : c'est ce que vaut un stop, ou un objectif
+export const vendue = (p, x = sien(p)) => { const v = valeur(p, x); return cent(v - p.mise - (p.frais || 0) - Math.min(p.fraisVente || 0, v)); };
+/** Vendre maintenant, tout ou une partie, compté comme sur le serveur. recu : ce qui revient sur le compte. frais : à l'achat et à la vente. taxe : celle qui reste due ; rendue : celle d'un achat du jour. */
+export function vente(p, part = 1) {
+  const mise = part < 1 ? cent(p.mise * part) : p.mise, g = p.mise ? mise / p.mise : 1, v = valeur({ ...p, mise }), fixe = p.fraisFixe || 0, payes = (p.frais || 0) * g, taxe = (p.taxe || 0) * g, rendue = (p.taxeRendue || 0) * g;
+  const sortie = Math.min(((p.fraisVente || 0) - fixe) * g + fixe, v); return { recu: cent(v - sortie + rendue), gain: cent(v - mise - payes - sortie + rendue), frais: cent(payes - taxe + sortie), taxe: cent(taxe - rendue), rendue: cent(rendue) };
+}
+/** Une perte qui ne vient que des frais : le prix, lui, n'a pas baissé. */
+export const queLesFrais = (p) => (p.frais || 0) >= .005 && gain(p) < -.004 && valeur(p) >= p.mise - .004;
+/** « 0,25 € de frais », « 1,25 € de frais et de taxe » */
+export const desFrais = (frais, taxe = 0) => `${euros(frais + taxe, 2)} de frais${taxe >= .005 ? ' et de taxe' : ''}`;
 // un gain nul n'est ni vert, ni rouge
 export const teint = (v) => (Math.abs(v) < .005 ? 'nul' : v > 0 ? 'plus' : 'moins'), flecheDe = (v) => ({ plus: 'monte', moins: 'baisse', nul: 'egal' })[teint(v)];
+/** Le nombre de titres, d'onces ou de bitcoins. Chez soi, le serveur le tient depuis l'achat ; pour un ordre que l'on prépare, il se compte au prix et au taux du moment. */
 export function quantite(p) {
-  const a = actif(p.id), u = enEuros(a), q = u ? valeur(p) / u : 0;
+  const a = actif(p.id), u = enEuros(a), q = p.quantite !== undefined ? p.quantite || 0 : u ? valeur(p) / u : 0;
   if (p.simple === false) return `${p.sens === 'SHORT' ? 'Vente à découvert' : 'Achat'}${p.levier > 1 ? `, levier ${p.levier}` : ''}`;
-  if (a.monde === 'devises' || !u) return `${euros(p.mise, 0)} engagés`;
+  if (a.monde === 'devises' || !q) return `${euros(p.mise, 0)} engagés`;
   if (a.monde === 'crypto') return `${nb(q, q < .01 ? 5 : q < 1 ? 3 : q < 1000 ? 2 : 0)}\u00a0${COINS[a.id] || a.id.replace(/-.*$/, '')}`;
   if (TAS[a.id]) return S(q, ...TAS[a.id], q < 1 ? (q < .1 ? 4 : 2) : q < 10 ? 2 : 0); if (a.classe === 'matiere') return `${euros(p.mise, 0)} engagés`; // une matière dont nous n'avons pas l'unité : on ne l'invente pas
   return a.unite.includes('pts') ? S(q, 'part', 'parts', 2) : S(q, 'titre', 'titres', q >= 1 && Math.abs(q - Math.round(q)) < .005 ? 0 : q < .1 ? 4 : 2);
@@ -69,7 +81,7 @@ export function acheter(c, id, mise, stop, but) {
   if (!c.achats && !c.blocs.includes('actifs')) c.blocs.unshift('actifs'); c.achats = (c.achats || 0) + 1; // au premier achat, ce que l'on possède prend sa place sur l'accueil
   if (!c.suivis.includes(id)) c.suivis.unshift(id); return true;
 }
-export function vendre(c, id) { const p = position(c, id); if (!p) return 0; const v = valeur(p); c.especes = +(c.especes + v).toFixed(2); c.positions = c.positions.filter((x) => x !== p); return v - p.mise; }
+export function vendre(c, id, part = 1) { const p = position(c, id); if (!p) return 0; const { recu, gain: g } = vente(p, part); c.especes = +(c.especes + recu).toFixed(2); if (part < 1) p.mise = cent(p.mise - cent(p.mise * part)); else c.positions = c.positions.filter((x) => x !== p); return g; }
 
 // L'histoire du portefeuille : une suite d'exemple, toujours la même, qui finit sur le total d'aujourd'hui.
 const DEPARTS = { s: 10281.38, m: 10121.73, t: 10000 }, POINTS = { j: 49, s: 57, m: 61, t: 97 }, RELIEF = { j: 8, s: 38, m: 74, t: 118 };

@@ -8,7 +8,7 @@ import { rejouer, auHasard, maintenant, manque, suite, vite, SANS, SansCours } f
 import { chandelles, quandCourt } from './bougies.js';
 import { table, monterTable } from './table.js';
 import { facteur } from './poste.js';
-import { siennes, active, coursDe, presente, copie, temps, recul, enListe, enBref, TAILLE, veille, veiller, choisir, changer, libre, MAX } from './strategie.js';
+import { siennes, active, coursDe, presente, copie, temps, recul, enListe, enBref, TAILLE, tarifDe, veille, veiller, choisir, changer, libre, MAX } from './strategie.js';
 import { enSerie, anciennes, monterAnciennes, monterListe, SOURCE } from './strategies.js';
 
 const RIEN = '<span class="tb-rien" aria-label="pas de chiffre">·</span>', ATTEND = '<span class="tb-rien">…</span>', ou = (v, f) => (v === null || v === undefined || Number.isNaN(v) ? RIEN : f(v));
@@ -118,7 +118,7 @@ export const banc = {
       <section class="carte bc-actifs"><div class="tete-bloc"><h2>Par actif</h2>${s.actifs.length > 1 ? '<small>Un seul compte pour tous</small>' : ''}</div>${table(optsActifs(s, r))}${absents.length ? `<p class="doux">Sans ${enListe(absents.map((id) => esc(actif(id).n)), 'ni')} : cours absents.</p>` : ''}</section>
       <section class="carte bc-essais"><h2>Essais</h2>${table(optsEssais(s, r))}</section>` : r ? '<section class="carte"><h2>Aucun essai</h2><p class="doux">Ces conditions n’ont jamais été vraies ensemble sur la période.</p></section>' : ''}
       ${l.length > 1 ? '' : toutes}${anciennes(c)}</div>
-      <p class="pied-e">${SOURCE()} Frais et taxe compris, sans emprunt. Le passé ne dit pas la suite. Rien ici n’est un conseil d’investissement.</p>`;
+      <p class="pied-e">${SOURCE()} Frais comptés : ${tarifDe(s)}. Sans emprunt. Le passé ne dit pas la suite. Rien ici n’est un conseil d’investissement.</p>`;
   },
   monter(z, ctx) {
     const c = ctx.c, s = active(c), { r } = jouee(s); z.addEventListener('change', (e) => { if (!e.target.matches('[data-laquelle]')) return; prendre(ctx, +e.target.value); });

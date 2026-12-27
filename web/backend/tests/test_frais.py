@@ -11,7 +11,7 @@ from api.routes import _frais as F
 from api.routes._trade_review import build_advice
 
 client = TestClient(app)
-ECRAN = Path(__file__).resolve().parents[2] / "frontend" / "src" / "lib" / "frais.ts"
+ECRAN = Path(__file__).resolve().parents[2] / "frontend" / "src"
 _numero = iter(range(10_000))
 
 
@@ -89,9 +89,14 @@ def test_le_demi_centime_s_arrondit_comme_a_l_ecran(montant, attendu):
 
 
 def test_l_ecran_et_le_serveur_ont_les_memes_taux():
-    texte = ECRAN.read_text(encoding="utf-8")
-    taux = {nom: float(v) for nom, v in re.findall(r"export const (TAUX_\w+) = ([\d.]+);", texte)}
-    assert taux == {"TAUX_MOYEN": F.TAUX_MOYEN, "TAUX_MOYEN_SERRE": F.TAUX_MOYEN_SERRE}
+    couts, texte = (ECRAN / f for f in ("facade/couts.js", "lib/frais.ts"))
+    couts, texte = couts.read_text(encoding="utf-8"), texte.read_text(encoding="utf-8")
+    taux = {nom: float(v) for nom, v in re.findall(r"export const (TA\w+) = ([\d.]+);", couts)}
+    assert taux == {"TAUX_MOYEN": F.TAUX_MOYEN, "TAUX_MOYEN_SERRE": F.TAUX_MOYEN_SERRE, "TAXE": F.TAXE}
+    taxees = re.search(r"TAXEES = new Set\('([^']+)'", couts).group(1).split()
+    assert {f"{s}.PA" for s in taxees} == F.TAXEES and len(taxees) == len(F.TAXEES) == 49
+    nus = re.search(r"INDICES_NUS = new Set\(\[([^\]]+)\]", couts).group(1)
+    assert set(re.findall(r"'([^']+)'", nus)) == F.INDICES_NUS
     sans = re.search(r"const SANS_TARIF = \[([^\]]*)\]", texte).group(1)
     assert tuple(re.findall(r'"(\w+)"', sans)) == F.SANS_TARIF
 

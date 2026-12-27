@@ -5,11 +5,12 @@ import { COURT, reel, prixDe } from '../mondes.js';
 import { presque } from './mots.js';
 import { titreDe, motSeul, secours, lEssentiel, nuMot, saitDeja, PIRE } from '../nord.js';
 import { active, pleine, PLEIN } from './strategie.js';
-import { epure } from './simple.js';
+import { epure, brut } from './simple.js';
 import { lecon } from './lecons.js';
 import { sujet, bas as nomDe } from './reperes.js';
 import { seule } from '../adresses.js';
 import { prixDort, cote, rareDe, sesHeures, jourDit, ouvertCeJour, midi } from './ferme.js';
+import { regleFrais, sansFrais } from '../donnees/actes.js';
 // ce qui n'est vrai que dans la page de démonstration ou la visite se dit là, et nulle part ailleurs : chez une vraie personne (c.vrai), la phrase change
 const ICI = seule ? 'cette maquette' : 'cette visite', RETARD = 'avec 15 à 30 minutes de retard selon la Bourse', EQUIPE = ['Écrire à l’équipe', '#/equipe'], COMPTE = ['Mot de passe et données', '/settings'], INSCRIRE = ['Créer mon compte', '#/inscription'];
 // rien à vendre : jamais acheté, ou déjà tout vendu
@@ -88,6 +89,8 @@ const GUIDE = [
   [/./, (c, q) => horaire(q)],
   // une leçon précise qui résiste : on y retourne, et l'on demande le mot qui coince
   [/\b(pas|rien|mal|plus) (tout )?(compris|comprends?|pige|capte)\b.{0,16}\blecon (\d\d?)\b|\blecon (\d\d?)\b.{0,24}\b(pas|rien|dure?|compliquee?|difficile|compris)\b/, (c, q) => { const n = +q.match(/\blecon (\d\d?)\b/)[1]; return LECONS[n] ? [`« ${titreDe(n)} » se relit autant de fois que vous voulez. Et dites-moi le mot qui vous bloque, juste lui : je vous l’explique.`, [lec(n)]] : null; }],
+  // « je peux vendre juste une partie ? » : oui, et comment ; « je dois vendre la moitié ? », lui, demande un avis
+  [/^(?!.*\b(dois|faut|vaut|devrais|conseil\w*|moment|bonne idee|mieux|strategie|objectif)\b)(?=.*\b(vend\w*|revend\w*|vente|ferme[rz]?|solde[rz]?|cloture[rz]?)\b).*\b(partie|parties|moitie|quarts?|tiers|morceaux?|bout|partiel\w*|plusieurs fois)\b/, (c) => (c.positions.length ? [epure(c) ? 'Oui. Écrivez-moi « vends la moitié » : je prépare la vente, et rien ne part avant que vous validiez. Le reste garde son stop et son objectif.' : `Oui : « Vendre », sur votre accueil, puis la ligne. Vous choisissez ${brut(c) ? '25, 50, 75 ou 100 %' : 'tout, la moitié ou un quart'}. Le reste garde son stop et son objectif.`, [MES_ACTIFS], ['Vends la moitié']] : [`Oui, on peut vendre une partie d’une ligne et garder le reste. ${rienAVendre(c)}`, [CHOISIR]])],
   // « quand je peux vendre ? » : une permission, pas une prévision
   [/\bquand\b.{0,14}\b(peux|peut|puis|possible|droit)\b.{0,14}\b(re)?vendre\b|\b(peux|peut|puis|possible)\b.{0,14}\b(re)?vendre\b.{0,14}\bquand\b/, (c) => (c.positions.length ? ['Quand vous voulez : « Vendre », sur votre accueil, puis la ligne. Ici, cela passe tout de suite, même si la Bourse est fermée ; en vrai, l’ordre attendrait l’ouverture.', [MES_ACTIFS]] : [rienAVendre(c), [CHOISIR]])],
   [PIRE[0], () => [PIRE[1], [lec(7), EXERCER]]],
@@ -146,7 +149,7 @@ const GUIDE = [
   [/\b(comment|ou|par ou)\b.{0,24}\b(poser|mettre|placer|choisir|regler|met|mets|pose)\b.{0,10}\bstop\b/, () => ['C’est la sortie prévue si vous avez tort. Au moment d’acheter, il est déjà proposé : les boutons − et + le rapprochent ou l’éloignent, et vous voyez tout de suite ce que vous risquez.', [MARCHES, lec(7)]]],
   [/\b(comment|ou|par ou|peut-on|je peux|puis-je)\b.{0,16}\b(j'|je |on |d')?(achete|acheter|achete-t-on)\b(?!.{0,30}(\ben vrai\b|vraiment|courtier))/, (c, q) => ACHETER(q)],
   [/(bouton|pourquoi).{0,12}\bvendre\b/, (c) => (c.positions.length ? ['Touchez « Vendre » sur votre accueil, puis la ligne à fermer. L’argent revient tout de suite dans votre compte fictif.', [['Voir mes actifs', '#/accueil/actifs']]] : [`« Vendre » sert à fermer un achat. Vous n’en avez ${c.achats ? 'plus : le bouton vous servira juste après le prochain' : 'pas encore : le bouton vous servira juste après le premier'}.`, [CHOISIR]])],
-  [/(coute|compte[sz]?|paye|a-t-il|y a-t-il|avec|combien).{0,16}\b(frais|d'acheter|un achat|chaque achat)\b|\bfrais\b.{0,12}\bcombien\b/, (c) => [c.vrai ? 'Des frais, comme en vrai : 0,1 % de la somme sur une action ou une crypto, 0,02 % sur l’or, un indice ou une devise. À l’achat, puis à la vente. Le montant s’affiche avant de valider.' : `Un achat d’exercice, dans ${ICI}, n’en compte pas. Quand je rejoue une stratégie, si : les frais changent souvent le résultat. En vrai, chaque ordre a un coût.`, [lec(16), CREER]]],
+  [/(coute|compte[sz]?|paye|a-t-il|y a-t-il|avec|combien).{0,16}\b(frais|d'acheter|un achat|chaque achat)\b|\bfrais\b.{0,12}\bcombien\b/, (c) => [c.vrai ? `${sansFrais(c) ? 'Rien : c’est le tarif choisi dans vos réglages.' : `Des frais, comme en vrai : ${regleFrais(c)}. À l’achat, puis à la vente.`} Une grande action française paie aussi 0,4 % de taxe à l’achat. Le montant s’affiche avant de valider.` : `Un achat d’exercice, dans ${ICI}, n’en compte pas. Quand je rejoue une stratégie, si : les frais changent souvent le résultat. En vrai, chaque ordre a un coût.`, [lec(16), CREER]]],
   // les alertes
   [/\b(pas|jamais|aucune?)\b.{0,14}\b(recue?s?|eue?s?|arrivee?s?|de)\b.{0,10}\b(notifications?|alertes?)\b|\b(notifications?|alertes?)\b.{0,16}\b(pas|jamais) (recue?s?|arrivee?s?|marche|fonctionne)/, (c) => [`${c.vrai ? 'V' : `Dans ${ICI}, rien ne part vraiment. Avec un compte, v`}érifiez que votre navigateur a le droit de vous prévenir, et que « Ne pas déranger » est coupé. Sur iPhone, ajoutez d’abord le site à votre écran d’accueil.`, c.vrai ? [MENER('avis', 'Voir mes réglages'), EQUIPE] : [MOI]]],
   [/\b(desactiver|couper|arreter|enlever|stopper|supprimer|eteindre|trop de|moins de|plus recevoir)\b.{0,16}\bnotifications?\b/, (c) => [`${REGLER(c, 'Quand vous prévenir')} : éteignez ce qui vous dérange. Le reste continue.`, [MENER('avis')]]],

@@ -57,8 +57,15 @@ const G = {
   montrer: R("(?:montre[rz]?|affiche[rz]?|voir|donne[rz]?|regarde[rz]?|dis|c'est (?:combien|quoi le prix)|combien (?:vaut|coute|ca vaut|ca coute|est|cote)|(?:quel|quelle) (?:est|et|sont) (?:le|la|les)?|ou en est|comment va|prix|cours|cotation|cote|graphique|courbe|valeur|chiffres?|fiche|infos?|rsi|atr|mm ?50|mm ?200|volume|volatilite|plus (?:haut|bas))(?:[ -]moi)?\\b"),
 };
 const DOUTE = /^(pourquoi|comment|quand|c'est quoi|qu'est-ce|a quoi|faut-il|dois-je|est-ce (?:que je dois|le moment|bien|risque)|explique|que se passe|qui)\b/, VIDE = /^(?:(?:le|la|les|l'|du|de|d'|des|un|une|en|au|aux|a|et|sur|pour|mon|mes|ma|vs|contre|avec|ou|moi|prix|cours|valeur|cotation|cote|graphique|courbe|page|fiche|chiffres?|action|actions|actif|maintenant|aujourd'hui|s'il|te|vous|plait|svp|stp|suivis?|favoris?|liste|euros?|dollars?|usd|eur|pts|points?|vaut|coute|combien|est|si|passe|depasse|descend|monte|sous|dessous|dessus|au-dessus|en-dessous|rsi|atr|mm|mm50|mm200|volume|quel|quelle|il|elle|ca)\s?)*$/;
+// la part que l'on veut vendre, telle qu'on la dit : [nombre, bouton, ce qui est dit après] ; 0 : une partie, sans dire laquelle
+const PARTS = [[/\b(?:trois|3) quarts?\b|\b3\/4\b/, .75, '75\u202f%', '75\u202f% vendus'], [/\bmoitie\b|\b1\/2\b/, .5, 'La moitié', 'La moitié est vendue'], [/\bquart\b|\b1\/4\b/, .25, 'Un quart', 'Un quart est vendu'], [/\btiers\b|\b1\/3\b/, 1 / 3, 'Un tiers', 'Un tiers est vendu']], MORCEAU = /\b(?:partie|bout|morceau|peu|partiel\w*)\b/;
+function partDite(t, x, enEuros) {
+  const p = PARTS.find(([r]) => r.test(t)); if (p) return p.slice(1); const n = x?.pour && Math.abs(x.pour);
+  if (n > 0 && n < 100) return [n / 100, `${String(+n.toFixed(2)).replace('.', ',')}\u202f%`, `${String(+n.toFixed(2)).replace('.', ',')}\u202f% vendus`];
+  return x?.v && enEuros ? { euros: x.v } : MORCEAU.test(t) ? [0] : null;
+}
 const nue = (t) => t.replace(/[-+−]?\d[\d ]*(?:[.,]\d+)?\s?(?:k\b|%|€|\$|£)?/g, ' ').replace(/[€$£]/g, ' ').replace(/\s+/g, ' ').trim();
-/** { geste, actifs, x (le prix écrit), quoi ('stop' | 'but'), sens, oter } ou null. sec : qui trade déjà ; un nom suffit. */
+/** { geste, actifs, x (le prix écrit), quoi ('stop' | 'but'), sens, oter, part (de ce que l'on vend) } ou null. sec : qui trade déjà ; un nom suffit. */
 export function entendre(question, sec = false) {
   const q = lire(question).replace(/[?!.\s]+$/, ''), clair = enClair(q); if (!q) return null; if (G.positions.test(clair)) return { geste: 'positions' }; if (G.alertes.test(clair)) return { geste: 'alertes' };
   if (sec) { if (/^(aide|help|\?|commandes?)$/.test(q)) return { geste: 'aide' }; if (/^(efface[rz]?|clear|vider?|nettoie)$/.test(q)) return { geste: 'effacer' }; if (/^(suivis?|liste|watchlist)$/.test(q)) return { geste: 'suivis' }; }
@@ -72,7 +79,8 @@ export function entendre(question, sec = false) {
   if (k === 'alerte' || k === 'previens') return a ? { geste: 'alerte', actifs, x, sens } : sec ? { geste: 'usage', de: 'alerte' } : null;
   if (k === 'stop') { const quoi = /^s/.test(clair.match(G.stop)[1]) ? 'stop' : 'but', oter = /\b(enleve|retire|supprime)[rz]?\b/.test(clair) || /\b(aucun|sans|rien|0)\b/.test(reste); return a ? { geste: 'sorties', actifs, x, quoi, oter } : sec ? { geste: 'usage', de: quoi } : /\b(change|deplace|modifie|remonte|descend|regle|mon|mes)/.test(clair) ? { geste: 'sorties', actifs: [], quoi } : null; }
   if (k === 'comparer') return actifs.length > 1 ? { geste: 'comparer', actifs: actifs.slice(0, 4) } : sec ? { geste: 'usage', de: 'comparer' } : null;
-  if (!a) return k === 'vendre' && VIDE.test(mots) && court < 4 ? { geste: 'vendre', actifs: [] } : null;
-  if (k === 'montrer' && !(VIDE.test(mots) && !x)) return null; if (k === 'acheter' && !VIDE.test(mots.replace(/\b(fictifs?|virtuels?|pour|une?|peu)\b/g, '').trim())) return null; if (k === 'vendre' && !VIDE.test(mots.replace(/\b(tout|toute|ma|ligne|position)\b/g, '').trim())) return null; if (k === 'suivre' && !VIDE.test(mots.replace(/\b(prix|a|mes)\b/g, '').trim())) return null;
+  const part = k === 'vendre' ? partDite(reste, x, /\d\s?(?:€|euros?\b|balles\b)/i.test(question)) : null, sansPart = mots.replace(/\b(tout|toute|ma|ligne|position|moitie|trois|quarts?|tiers|parties?|bout|morceau|peu|partiel\w*|que|seulement|juste|balles)\b|\//g, ' ').replace(/\s+/g, ' ').trim();
+  if (!a) return k === 'vendre' && VIDE.test(sansPart) && court < (part ? 7 : 4) ? { geste: 'vendre', actifs: [], part } : null;
+  if (k === 'montrer' && !(VIDE.test(mots) && !x)) return null; if (k === 'acheter' && !VIDE.test(mots.replace(/\b(fictifs?|virtuels?|pour|une?|peu)\b/g, '').trim())) return null; if (k === 'vendre') return VIDE.test(sansPart) ? { geste: k, actifs, x, part } : null; if (k === 'suivre' && !VIDE.test(mots.replace(/\b(prix|a|mes)\b/g, '').trim())) return null;
   return { geste: k, actifs, x };
 }

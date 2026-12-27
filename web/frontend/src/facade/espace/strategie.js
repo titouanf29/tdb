@@ -3,7 +3,7 @@
 import { MONDES, monde, actif, nb, euros } from './compte.js';
 import { reel } from '../mondes.js';
 import { bas as leNom } from './reperes.js';
-import { aVolume, ordinaire, dixPertes, frais, ind, vite, VITE, SANS, recue } from './moteur.js';
+import { aVolume, ordinaire, dixPertes, frais, taxe, ind, vite, VITE, SANS, recue } from './moteur.js';
 
 /* ---------- les pièces ---------- */
 export const T = (n, sens = 'sur') => ({ k: 'tendance', sens, n }), X = (a, b, sens = 'sur') => ({ k: 'croisement', sens, a, b }), R = (sens, v) => ({ k: 'rsi', sens, v }), C = (n, sens = 'haut') => ({ k: 'cassure', sens, n }), M = (sens) => ({ k: 'macd', sens }), V = (x) => ({ k: 'volume', x });
@@ -170,6 +170,11 @@ export const risqueDit = (s) => (vite(s.bougie) ? risqueVrai(s) : s.risque);
 export const risqueReglable = (s) => !vite(s.bougie) || risqueVrai({ ...s, risque: 20 }) > risqueVrai({ ...s, risque: .25 }) * 1.5;
 export const interdit = (s) => garder(s).find((x) => x.niveau === 'non');
 // combien de fois il faut avoir raison pour ne rien perdre, frais compris
+/** Ce que la reprise compte à chaque ordre : « 0,1 % par ordre », « de 0,02 à 0,1 % par ordre, et 0,4 % de taxe à l'achat ». */
+export function tarifDe(s) {
+  const l = s.actifs.map((id) => frais(id) * 100), t = s.sens === 'vente' ? 0 : Math.max(0, ...s.actifs.map((id) => taxe(id, s.bougie))) * 100, a = Math.min(...l), b = Math.max(...l), n = (v) => nb(v, v < .1 ? 2 : 1);
+  return `${a === b ? n(a) : `de ${n(a)} à ${n(b)}`} % par ordre${t ? `, et ${n(t)} % de taxe à l’achat` : ''}`;
+}
 export const aReussir = (but, id = 'or', b = 'j', stop = 2) => { const x = 2 * frais(id) * 100 / (ordinaire(id, b) * stop); return Math.min(100, (1 + x) / (1 + but) * 100); };
 
 /* ---------- ce que l'on peut en dire, honnêtement ---------- */

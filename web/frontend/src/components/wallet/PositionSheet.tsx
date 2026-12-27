@@ -10,7 +10,8 @@ import { Button, LiveNum, Drawer, Heading, Num, Text } from "@/components/design
 import { PlanBar } from "@/components/analysis/PlanBar";
 import { estOuvert, placesDe } from "@/lib/seances";
 import { frResultat } from "@/lib/SettingsContext";
-import { valeurRendue } from "@/lib/frais";
+import { venteDe } from "@/lib/frais";
+import { direTitres } from "@/lib/titres";
 
 /**
  * La fiche d'une position — tout ce qui la concerne, en un endroit.
@@ -158,7 +159,7 @@ export function PositionSheet({
         <Line
           label="Prix d’entrée"
           value={priceFmt(p.entry_price)}
-          hint={`${p.quantity.toLocaleString("fr-FR", { maximumFractionDigits: 6 })} unités`}
+          hint={direTitres(p.symbol, p.titres) || undefined}
         />
         <Line
           label="Cours actuel"
@@ -174,16 +175,18 @@ export function PositionSheet({
         />
         {!!p.frais_payes && (
           <Line
-            label="Frais d’ouverture"
+            label={p.taxe ? "Frais et taxe à l’achat" : "Frais d’ouverture"}
             value={money(p.frais_payes)}
-            hint="Déjà comptés dans le résultat. La clôture en coûtera autant."
+            hint={p.taxe
+              ? `Dont ${money(p.taxe)} de taxe${p.taxe_rendue ? ", rendue si vous revendez aujourd’hui" : ""}. Déjà comptés dans le résultat.`
+              : "Déjà comptés dans le résultat. La clôture en coûtera autant."}
           />
         )}
         <Line
           label="Valeur de la position"
           value={
             <LiveNum
-              value={valeurRendue(p)}
+              value={venteDe(p)?.recu ?? null}
               format={money}
               className="text-[1rem]"
             />

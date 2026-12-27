@@ -5,13 +5,16 @@ import { icone } from '../cases.js';
 import { jeton, prixDe, varDe } from '../mondes.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { lireBougies, ouvert } from '../donnees/cours.js';
-import { acheter, maximum, coute, MINIMUM } from '../donnees/actes.js';
+import { acheter, maximum, facture, pourRisque, tarifDit, MINIMUM } from '../donnees/actes.js';
 import { fraicheur } from '../../lib/seances.ts';
 import { pageDuSite } from '../adresses.js';
-import { euros, signe, pct, nb, total, position, valeur, gain, quantite, teint, flecheDe } from './compte.js';
-import { suite, ind, recue, exiger, exigerPrix, ordinaire, SansCours } from './moteur.js';
+import { euros, signe, pct, nb, total, position, valeur, gain, vendue, quantite, teint, flecheDe } from './compte.js';
+import { suite, ind, recue, exiger, exigerPrix, ordinaire, vite, SansCours } from './moteur.js';
+import { ordreFerme } from './ferme.js';
+import { rythmeDe } from './rythme.js';
 import { chandelles, quandEst, leJour } from './bougies.js';
-import { etiquettes, traits, clocheDit, alertee, grand, lieu, etoile, basculerSuivi, vendreActif, poserAlerte } from './marches.js';
+import { etiquettes, traits, clocheDit, alertee, grand, lieu, etoile, basculerSuivi, poserAlerte } from './marches.js';
+import { vendreActif } from './vendre.js';
 import { lirePrixEcrit, lireMontantEcrit, changerSorties } from './sorties.js';
 import { mesures } from './poste.js';
 import { enGrand } from './plein.js';
@@ -41,7 +44,7 @@ const manque = (c, a, b, k) => { if (k === 'juste') return minute(b) ? '' : sans
 const signeDe = (v, d) => { const r = +v.toFixed(d); return `${r > 0 ? '+' : r < 0 ? '−' : ''}${nb(Math.abs(r), d)}`; }; // le MACD se lit d'abord à son signe
 const RIEN = '<span class="tb-rien" aria-label="pas de chiffre">·</span>', une = (t, v, k = '', dit = '') => `<div><dt>${t}</dt><dd class="${k}">${v}${dit ? ` <small>${dit}</small>` : ''}</dd></div>`, ou = (v, f) => (v === null || v === undefined || Number.isNaN(v) ? RIEN : f(v)), couleur = (v, d = 1) => ou(v, (x) => `<span class="${teint(x)}">${pct(x, d)}</span>`);
 const abrege = (v) => (v >= 1e9 ? `${nb(v / 1e9, 2)} Md` : v >= 1e6 ? `${nb(v / 1e6, v >= 1e8 ? 0 : 1)} M` : v >= 1e4 ? `${nb(v / 1e3, 0)} k` : nb(v, 0));
-const avances = (c, a) => c.positions.filter((p) => p.id === a.id && p.simple === false), auBut = (p) => (p.but ? valeur(p, p.but) - p.mise - (p.frais || 0) : null), auStop = (p) => (p.stop ? valeur(p, p.stop) - p.mise - (p.frais || 0) : null);
+const avances = (c, a) => c.positions.filter((p) => p.id === a.id && p.simple === false), auBut = (p) => (p.but ? vendue(p, p.but) : null), auStop = (p) => (p.stop ? vendue(p, p.stop) : null); // la vente payée
 
 /* ---------- l'ordre ---------- */
 /** Un montant, un stop, un objectif : tout se tape, et chaque chiffre se voit avant de valider. prevu({ stop, but }) : ce que l'on prépare, pour le graphique. */
@@ -49,9 +52,9 @@ export function ticketPro(el, ctx, a, { fermer = null, prevu = () => {} } = {}) 
   const c = ctx.c, sans = () => c.vrai && (a.prix === null || a.ancien);
   // sans prix du moment, pas d'ordre : on attend qu'il arrive, et on le dit
   if (sans()) { let fin = null; const dire = () => poser(el, `<div class="t-boite t-sans"><div class="t-tete">${jeton(a)}<p><b>${a.n}</b><small>${prixDe(a)}</small></p></div><p class="doux" role="status">${a.muet ? 'Pas de prix en ce moment. Aucun ordre possible.' : 'Le prix arrive…'}</p></div>`); dire(); const la = ctx.auCours((ids) => { if (!ids.has(a.id) || fin) return; if (sans()) { dire(); return; } la(); fin = ticketPro(el, ctx, a, { fermer, prevu }); }); return () => { la(); fin?.(); }; }
-  const p0 = position(c, a.id), atr = () => { try { return ordinaire(a.id, taille(c, a)); } catch (e) { if (!(e instanceof SansCours)) throw e; return 0; } }, net = (v) => +v.toFixed(a.dec), ecrire = (v) => (v ? nb(v, a.dec) : ''), u0 = atr(), id = `o${Date.now().toString(36)}`;
+  const p0 = position(c, a.id), atr = () => { try { return ordinaire(a.id, taille(c, a)); } catch (e) { if (!(e instanceof SansCours)) throw e; return 0; } }, net = (v) => +v.toFixed(a.dec), ecrire = (v) => (v ? nb(v, a.dec) : ''), u0 = atr(), id = `o${Date.now().toString(36)}`, dort = ordreFerme(a, { sec: true }), taxee = !vite(rythmeDe(c).bougie); // revendu le jour même, un achat ne garde pas de taxe
   const puce = (de, v, t, dit) => `<button type="button" data-puce="${v}" data-de="${de}" aria-label="${dit}">${t}</button>`, champ = (k, nom, v) => `<label class="champ"><span>${nom}</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="14" data-champ="${k}" value="${v}" placeholder="aucun" aria-describedby="${id}"></label>`;
-  poser(el, `<div class="t-boite o-pro"><div class="t-tete">${jeton(a)}<p><b>${a.n}</b><small data-px="${a.id}">${prixDe(a)}</small></p><small>Disponible<b data-dispo>${euros(c.especes)}</b></small></div>
+  poser(el, `<div class="t-boite o-pro"><div class="t-tete">${jeton(a)}<p><b>${a.n}</b><small data-px="${a.id}">${prixDe(a)}</small></p><small>Disponible<b data-dispo>${euros(c.especes)}</b></small></div>${dort ? `<p class="t-ferme">${icone('sablier')}<span>${dort}</span></p>` : ''}
     <div class="o-ligne">${champ('mise', 'Montant, en €', nb(Math.max(0, Math.min(250, Math.floor(maximum(c, a)))), 0))}<div class="t-puces" role="group" aria-label="Part du disponible">${[10, 25, 50, 100].map((v) => puce('part', v, v === 100 ? '<b>Max</b>' : `<b>${v}</b><i>%</i>`, v === 100 ? 'Tout le disponible' : `${v} % du disponible`)).join('')}</div></div>
     <div class="o-ligne">${champ('stop', 'Stop', ecrire(p0 ? p0.stop : u0 ? net(a.prix * (1 - 2 * u0 / 100)) : null))}<div class="t-puces" role="group" aria-label="Distance du stop">${[1, 2, 3].map((v) => puce('stop', v, `<b>${v}</b><i>ATR</i>`, `Stop à ${v} ATR`)).join('')}${puce('stop', 0, icone('croix'), 'Sans stop')}</div></div>
     <div class="o-ligne">${champ('but', 'Objectif', ecrire(p0 ? p0.but : u0 ? net(a.prix * (1 + 4 * u0 / 100)) : null))}<div class="t-puces" role="group" aria-label="Distance de l’objectif">${[1, 2, 3].map((v) => puce('but', v, `<b>${v}</b><i>R</i>`, `Objectif à ${v} fois le risque`)).join('')}${puce('but', 0, icone('croix'), 'Sans objectif')}</div></div>
@@ -60,11 +63,11 @@ export function ticketPro(el, ctx, a, { fermer = null, prevu = () => {} } = {}) 
   const F = Object.fromEntries($$('[data-champ]', el).map((x) => [x.dataset.champ, x])), ok = $('[data-valider]', el), avis = $('.t-avis', el), bilan = $('.o-bilan', el), fil = new AbortController(); let touche = false, encore = null;
   const lu = () => ({ mise: lireMontantEcrit(F.mise.value), stop: lirePrixEcrit(F.stop.value), but: lirePrixEcrit(F.but.value) });
   // ce que le serveur refuserait, dit avant de l'envoyer
-  const faux = (v) => (v.mise === null || Number.isNaN(v.mise) ? ['mise', 'Écrivez un montant.'] : v.mise < MINIMUM ? ['mise', `Au moins ${MINIMUM} €.`] : v.mise > maximum(c, a) + .005 ? ['mise', `Au plus ${euros(maximum(c, a))}, frais compris.`] : Number.isNaN(v.stop) ? ['stop', 'Stop : ce n’est pas un prix.'] : v.stop !== null && v.stop >= a.prix ? ['stop', `Le stop se place sous ${prixDe(a)}.`] : Number.isNaN(v.but) ? ['but', 'Objectif : ce n’est pas un prix.'] : v.but !== null && v.but <= a.prix ? ['but', `L’objectif se place au-dessus de ${prixDe(a)}.`] : null);
+  const faux = (v) => (v.mise === null || Number.isNaN(v.mise) ? ['mise', 'Écrivez un montant.'] : v.mise < MINIMUM ? ['mise', `Au moins ${MINIMUM} €.`] : v.mise > maximum(c, a) + .005 ? ['mise', `Au plus ${euros(maximum(c, a))}, frais${facture(c, a, 1000).taxe ? ' et taxe' : ''} compris.`] : Number.isNaN(v.stop) ? ['stop', 'Stop : ce n’est pas un prix.'] : v.stop !== null && v.stop >= a.prix ? ['stop', `Le stop se place sous ${prixDe(a)}.`] : Number.isNaN(v.but) ? ['but', 'Objectif : ce n’est pas un prix.'] : v.but !== null && v.but <= a.prix ? ['but', `L’objectif se place au-dessus de ${prixDe(a)}.`] : null);
   function dire() {
-    const v = lu(), f = faux(v), m = v.mise > 0 ? v.mise : 0, frais = m ? coute(c, a, m) : 0, tout = (x) => m * (x / a.prix - 1) - frais + (p0 ? valeur(p0, x) - p0.mise - (p0.frais || 0) : 0), bon = (k) => v[k] > 0 && f?.[0] !== k, tort = bon('stop') ? tout(v.stop) : null, raison = bon('but') ? tout(v.but) : null, R = bon('stop') && bon('but') ? (v.but - a.prix) / (a.prix - v.stop) : null;
+    const v = lu(), f = faux(v), m = v.mise > 0 ? v.mise : 0, B = facture(c, a, m, p0), couts = B.achat + B.vente + (taxee ? B.taxe : 0), tout = (x) => m * (x / a.prix - 1) - couts + (p0 ? valeur(p0, x) - p0.mise - (p0.frais || 0) : 0), bon = (k) => v[k] > 0 && f?.[0] !== k, tort = bon('stop') ? tout(v.stop) : null, raison = bon('but') ? tout(v.but) : null, R = bon('stop') && bon('but') ? (v.but - a.prix) / (a.prix - v.stop) : null;
     for (const k in F) if (f && f[0] === k) F[k].setAttribute('aria-invalid', 'true'); else F[k].removeAttribute('aria-invalid');
-    poser(bilan, une('Quantité', m ? quantite({ id: a.id, mise: m, px: a.prix }) : RIEN) + une(p0 ? 'Au stop, en tout' : 'Au stop', ou(tort, (x) => signe(x)), tort === null ? '' : teint(tort), tort === null ? '' : `${nb(Math.abs(tort) / total(c) * 100, 2)}\u202f% du compte`) + une(p0 ? 'À l’objectif, en tout' : 'À l’objectif', ou(raison, (x) => signe(x)), raison === null ? '' : teint(raison)) + une('Gain / risque', ou(R, (x) => nb(x, 1))) + (c.vrai ? une('Frais', euros(frais, 2)) : ''));
+    poser(bilan, une('Quantité', m ? quantite({ id: a.id, mise: m, px: a.prix }) : RIEN) + une(p0 ? 'Au stop, en tout' : 'Au stop', ou(tort, (x) => signe(x)), tort === null ? '' : teint(tort), tort === null ? '' : `${nb(Math.abs(tort) / total(c) * 100, 2)}\u202f% du compte`) + une(p0 ? 'À l’objectif, en tout' : 'À l’objectif', ou(raison, (x) => signe(x)), raison === null ? '' : teint(raison)) + une('Gain / risque', ou(R, (x) => nb(x, 1))) + (c.vrai ? une('Frais, aller et retour', euros(B.achat + B.vente, 2), '', tarifDit(c, a)) : '') + (B.taxe ? une('Taxe à l’achat', euros(B.taxe, 2), '', 'rendue si revendu ce jour') : ''));
     avis.textContent = f && touche ? typo(f[1]) : ''; avis.className = 't-avis' + (f && touche ? ' gros' : ''); ok.classList.toggle('pale', !!f); if (!ok.dataset.va) ok.textContent = typo(m && !f ? `Acheter ${nb(m, m % 1 ? 2 : 0)} €` : 'Acheter');
     if (touche) prevu({ stop: bon('stop') ? v.stop : null, but: bon('but') ? v.but : null }); return f;
   }
@@ -79,13 +82,13 @@ export function ticketPro(el, ctx, a, { fermer = null, prevu = () => {} } = {}) 
       else if (de === 'stop') F.stop.value = n ? ecrire(net(a.prix * (1 - n * (atr() || 2) / 100))) : '';
       else if (de === 'but') F.but.value = n ? ecrire(net(a.prix + n * (v.stop && v.stop < a.prix ? a.prix - v.stop : a.prix * 2 * (atr() || 2) / 100))) : '';
       else if (!v.stop || v.stop >= a.prix) { avis.textContent = typo('Le risque se calcule depuis le stop : posez-en un.'); avis.className = 't-avis gros'; F.stop.focus(); return; }
-      else { const perdu = 1 - v.stop / a.prix + coute(c, a, 1000) / 1000, veut = total(c) * n / 100 / perdu, maxi = maximum(c, a); poserMise(Math.min(veut, maxi)); dire(); if (veut > maxi) { avis.textContent = typo(`Plafonné au disponible, soit ${nb(maxi * perdu / total(c) * 100, 2)} % du compte.`); avis.className = 't-avis'; } return; }
+      else { const ecart = 1 - v.stop / a.prix, veut = pourRisque(c, a, total(c) * n / 100, ecart, taxee), maxi = maximum(c, a); poserMise(Math.min(veut, maxi)); dire(); if (veut > maxi) { const f = facture(c, a, maxi); avis.textContent = typo(`Plafonné au disponible, soit ${nb((maxi * ecart + f.achat + f.vente + (taxee ? f.taxe : 0)) / total(c) * 100, 2)} % du compte.`); avis.className = 't-avis'; } return; }
       dire(); return;
     }
     if (!e.target.closest('[data-valider]') || ok.dataset.va) return; touche = true; const f = dire(); if (f) { F[f[0]].focus(); return; }
     const v = lu(); ok.dataset.va = 1; ok.setAttribute('aria-busy', 'true'); if (c.vrai) ok.textContent = 'Un instant…'; const r = await acheter(c, a.id, v.mise, v.stop, v.but); ok.removeAttribute('aria-busy'); delete ok.dataset.va;
     if (!r.ok) { if (!el.isConnected) { ctx.dire(r.motif); return; } dire(); avis.textContent = typo(r.motif); avis.className = 't-avis gros'; ctx.humeur('peine', 1, 1.8); ctx.surveiller(); return; }
-    ctx.garder(); prevu(null); ctx.racine.dispatchEvent(new CustomEvent('achat')); ctx.humeur('joie'); ctx.dire(`Acheté : ${euros(v.mise)} de ${a.n} à ${prixDe(a, r.prix || a.prix)}${r.frais > .004 ? `, frais ${euros(r.frais, 2)}` : ''}.`, ['Noter pourquoi', () => noter(ctx, a)]);
+    ctx.garder(); prevu(null); ctx.racine.dispatchEvent(new CustomEvent('achat')); ctx.humeur('joie'); ctx.dire(`Acheté : ${a.n}, ${euros(v.mise)} à ${prixDe(a, r.prix || a.prix)}${r.frais > .004 ? `, frais ${euros(r.frais, 2)}` : ''}${r.taxe > .004 ? `, taxe ${euros(r.taxe, 2)}` : ''}.`, ['Noter pourquoi', () => noter(ctx, a)]);
     if (!el.isConnected) return; ok.classList.add('fait'); ok.textContent = 'Acheté'; await attendre(calme.matches ? 0 : 620); if (!el.isConnected) return; if (fermer) { fermer(); return; } fil.abort(); veille?.(); encore = ticketPro(el, ctx, a, { prevu });
   }, { signal: fil.signal });
   const veille = c.vrai ? ctx.auCours((ids) => { if (ids.has(a.id) && !ok.dataset.va && el.isConnected && !fil.signal.aborted) dire(); }) : null;

@@ -6,12 +6,13 @@ des données) : sous PostgreSQL, une connexion ouverte dans une boucle ne sert
 pas dans une autre. Ici seulement, chaque requête ouvre sa connexion et la
 referme.
 """
+import time
 from contextlib import asynccontextmanager
 
 import pytest
 
 from api import database
-from api.routes import _contrats
+from api.routes import _contrats, market
 
 if database.USE_POSTGRES:
     class _UneConnexionParRequete:
@@ -36,3 +37,9 @@ def _echeances_sans_reseau(monkeypatch):
     async def rien(_symbols):
         return {}
     monkeypatch.setattr(_contrats, "_telecharger", rien)
+
+
+@pytest.fixture(autouse=True)
+def _taux_sans_reseau(monkeypatch):
+    """Un achat demande le taux de change du moment : ici, un euro vaut 1,10 $."""
+    monkeypatch.setattr(market, "_TAUX", {"taux": {"USD": 1.1, "GBP": .85}, "source": "live", "maj": None, "lu": time.monotonic()})

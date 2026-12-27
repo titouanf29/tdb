@@ -1,6 +1,8 @@
 """
 Wallet routes - Synchronized with Telegram bot
 """
+import asyncio
+import math
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Optional
@@ -15,7 +17,7 @@ from .market import SYMBOL_NAMES
 from ._trade_review import review as review_trade, _fmt as fmt_price, _eur as fmt_eur
 from . import _turbo
 from ._contrats import contrat_cote, facteur, prix_pour
-from ._frais import frais_de
+from ._frais import Frais, frais_de, taux_moyen, taxe_rendue, taxe_sur
 
 router = APIRouter()
 
@@ -116,9 +118,9 @@ def refus_limite(maxi: int) -> Refus:
     return Refus(403, f"Limite de positions atteinte ({maxi}). Passez Premium pour en ouvrir plus.", "limite")
 
 
-def refus_solde(total: float, frais: float, solde: float) -> Refus:
+def refus_solde(total: float, frais: float, solde: float, taxe: float = 0.0) -> Refus:
     return Refus(400, f"Solde insuffisant : il faut {fmt_eur(total)}"
-                 + (f" (dont {fmt_eur(frais)} de frais)" if frais else "")
+                 + (f" (dont {fmt_eur(frais + taxe)} de frais{' et de taxe' if taxe else ''})" if frais + taxe else "")
                  + f", le solde est de {fmt_eur(solde)}.", "solde")
 
 
@@ -127,8 +129,9 @@ async def inscrire_position(tx: _Transaction, user_id: str, pos: dict, maxi: int
 
     Le solde et le nombre de positions sont relus ICI, portefeuille verrouillé : ce
     que la route a vérifié avant de demander le cours a pu changer entre-temps."""
-    frais = pos["frais"]
-    total = round(pos["amount"] + frais, 2)
+    frais, taxe = pos["frais"], pos.get("taxe") or 0.0
+    en_plus = round(frais + taxe, 2)
+    total = round(pos["amount"] + en_plus, 2)
     solde = await tx.verrouiller(user_id)
     n = await tx.lire(f"SELECT COUNT(*) AS n FROM positions WHERE user_id = ? AND {OUVERTES}", (user_id,))
     if int(n[0]["n"]) >= maxi:
@@ -138,32 +141,27 @@ async def inscrire_position(tx: _Transaction, user_id: str, pos: dict, maxi: int
         "UPDATE wallet SET balance = CASE WHEN balance > ? THEN balance - ? ELSE 0 END "
         "WHERE user_id = ? AND balance >= ?", (total, total, user_id, total - 0.005))
     if touche != 1:
-        raise refus_solde(total, frais, solde or 0.0)
+        raise refus_solde(total, frais, solde or 0.0, taxe)
     pid = await tx.inserer(
         """INSERT INTO positions
            (user_id, symbol, direction, entry_price, quantity, amount, leverage,
             take_profit, stop_loss, status, created_at,
-            instrument, unites, prix_unitaire, parite, barriere, frais_ordre, frais_payes, contrat)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            instrument, unites, prix_unitaire, parite, barriere, frais_ordre, frais_payes, frais_entree,
+            frais_taux, taxe, taux_change, contrat)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (user_id, pos["symbol"], pos["direction"], pos["entry_price"], pos["quantity"], pos["amount"],
          pos["leverage"], pos["take_profit"], pos["stop_loss"], pos["created_at"], pos["instrument"],
-         pos.get("unites"), pos.get("prix_unitaire"), pos.get("parite"), pos.get("barriere"), frais, frais, pos.get("contrat")))
+         pos.get("unites"), pos.get("prix_unitaire"), pos.get("parite"), pos.get("barriere"), frais, en_plus, en_plus,
+         pos.get("frais_taux"), taxe, pos.get("taux_change"), pos.get("contrat")))
     return pid, float((await tx.lire("SELECT balance FROM wallet WHERE user_id = ?", (user_id,)))[0]["balance"])
 
 
 async def inscrire_cloture(tx: _Transaction, user_id: str, pid: int, sortie_a: float, realise: float,
-                           frais: float, credit: float, quand: str, contrat: str | None = None) -> bool:
+                           frais: float, credit: float, quand: str) -> bool:
     """Ferme la position et crédite le solde, d'un bloc.
 
     False : quelqu'un d'autre l'a déjà fermée, et rien n'est crédité. Une position
-    archivée (« Recommencer ») ne rend plus d'argent non plus.
-
-    `contrat` : le contrat à terme de `sortie_a`. La ligne a pu passer au suivant depuis
-    la lecture du cours : l'argent est juste, mais ses deux prix doivent parler du même."""
-    if contrat:
-        r = await tx.lire("SELECT symbol, contrat FROM positions WHERE id = ?", (pid,))
-        if r and r[0]["contrat"] not in (None, contrat):
-            sortie_a = _px(sortie_a * (facteur(r[0]["symbol"], contrat, r[0]["contrat"]) or 1.0))
+    archivée (« Recommencer ») ne rend plus d'argent non plus."""
     touche = await tx.ecrire(
         f"""UPDATE positions
            SET status = 'closed', exit_price = ?, realized_pnl = ?, closed_at = ?,
@@ -174,6 +172,153 @@ async def inscrire_cloture(tx: _Transaction, user_id: str, pid: int, sortie_a: f
         return False
     await tx.ecrire("UPDATE wallet SET balance = balance + ? WHERE user_id = ?", (credit, user_id))
     return True
+
+
+# ── Ce que coûte une position, et ce qu'elle rend ─────────────────────────────
+
+def _turbo_(pos: dict) -> bool:
+    return (pos.get("instrument") or "cfd") == "turbo"
+
+
+def frais_entree(pos: dict) -> float:
+    """Ce que l'ouverture a coûté en plus de la mise, taxe comprise. Une position d'avant n'a que ses frais d'ordre."""
+    v = pos.get("frais_entree")
+    return float((pos.get("frais_ordre") if v is None else v) or 0)
+
+
+def au_comptant(pos: dict) -> bool:
+    """Un achat sans levier ni turbo : l'espace en regroupe plusieurs sur une seule ligne."""
+    return ((pos.get("direction") or "LONG").upper() == "LONG" and int(pos.get("leverage") or 1) == 1
+            and not _turbo_(pos))
+
+
+def suit_le_montant(pos: dict) -> bool:
+    """Ses frais sont-ils une part du montant ? Sinon, c'est le montant fixe d'un courtier, payé en entier à chaque
+    ordre. Une position d'avant ne le dit pas : on compare avec le coût moyen."""
+    if pos.get("frais_taux") is not None:
+        return float(pos["frais_taux"]) > 0
+    exposition = float(pos.get("amount") or 0) * int(pos.get("leverage") or 1)
+    moyen = Frais(taux=taux_moyen(pos["symbol"])).par_ordre(exposition)
+    return abs(float(pos.get("frais_ordre") or 0) - moyen) < 0.005
+
+
+def deja_paye(pos: dict, payes: set) -> bool:
+    """Le montant fixe d'un courtier se paie une fois par ordre : une ligne au comptant achetée en trois fois se vend
+    quand même en un seul. `payes` retient les lignes déjà servies."""
+    if not au_comptant(pos) or suit_le_montant(pos):
+        return False
+    vu = pos["symbol"] in payes
+    payes.add(pos["symbol"])
+    return vu
+
+
+def frais_de_vente(positions: list[dict]) -> float:
+    """Ce que coûtera l'ordre qui vend toute la ligne."""
+    payes: set = set()
+    return round(sum(0.0 if deja_paye(p, payes) else float(p.get("frais_ordre") or 0) for p in positions), 2)
+
+
+def compte_de_vente(pos: dict, cours: float, gratuit: bool = False) -> dict:
+    """Ce que rend la position vendue à ce cours : un seul calcul pour le stop, le bouton et l'espace.
+
+    `frais` : l'ordre de vente (`gratuit` : déjà payé par un autre achat de la ligne). `rendue` : la taxe d'un achat
+    du jour. `realise` : le gain ou la perte, tout compris. `credit` : ce qui revient sur le solde, jamais moins que zéro."""
+    brut = resultat_brut(pos, cours)
+    frais = 0.0 if gratuit else frais_de_sortie(pos, brut)
+    rendue = taxe_rendue(pos)
+    return {"brut": brut, "frais": frais, "rendue": rendue,
+            "realise": round(brut - float(pos.get("frais_payes") or 0) - frais + rendue, 4),
+            "credit": round(max(0.0, float(pos.get("amount") or 0) + brut - frais) + rendue, 4)}
+
+
+def titres_reels(pos: dict) -> float | None:
+    """Combien d'actions, d'onces ou de bitcoins la position représente. None : on ne sait pas encore.
+
+    `quantity` est en euros par point de cours : elle donne le bon gain, pas le bon nombre, car 1 000 € n'achètent pas
+    1 000 $ d'actions. Le taux du jour de l'achat la remet dans la devise du cours ; une position d'avant prend celui
+    du moment."""
+    if _turbo_(pos):
+        return pos.get("unites")
+    from .market import fiche_catalogue, taux_vers
+    f = fiche_catalogue(pos["symbol"])
+    taux = pos.get("taux_change") or taux_vers(f["devise"])
+    return float(pos.get("quantity") or 0) * float(taux) * f.get("echelle", 1) if taux else None
+
+
+async def taux_du_moment(symbol: str) -> float | None:
+    """Combien vaut un euro dans la devise du cours. L'ordre ne l'attend jamais plus de deux secondes."""
+    from .market import fiche_catalogue, les_taux, taux_vers
+    devise = fiche_catalogue(symbol)["devise"]
+    if devise != "EUR":
+        try:
+            await asyncio.wait_for(les_taux(), 2)
+        except Exception:
+            pass  # la dernière lecture, ou rien
+    return taux_vers(devise)
+
+
+# ── Vendre, tout ou une partie ────────────────────────────────────────────────
+
+def part_lue(v) -> float:
+    """La part à vendre, entre 0 et 1. Rien d'écrit : tout."""
+    if v is None:
+        return 1.0
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0 < v <= 1:
+        raise Refus(400, "Cette part n'existe pas : on vend une partie de la ligne, ou toute la ligne.", "part")
+    return float(v)
+
+
+async def _detacher(tx: _Transaction, pos: dict, part: float) -> dict:
+    """Sépare la part à vendre : une ligne de plus, aux mêmes prix et aux mêmes niveaux, que l'on ferme aussitôt.
+
+    La mise se partage au centime, et tout le reste dans le même rapport : les deux morceaux font exactement la
+    position d'avant. Le montant fixe d'un courtier, lui, se paiera à chaque vente."""
+    mise, n = float(pos["amount"] or 0), int(pos.get("unites") or 0)
+    titres = min(n - 1, max(1, math.floor(n * part + 0.5))) if n > 1 else 0  # un turbo ne se coupe pas
+    vendu = round(mise * (titres / n if n > 1 else 0.0 if _turbo_(pos) else part), 2)
+    if vendu < 0.01 or mise - vendu < 0.01:
+        raise Refus(400, "Cette ligne est trop petite pour être partagée. Vous pouvez la vendre en entier.", "part")
+    g = titres / n if n > 1 else vendu / mise
+    avant = {"quantity": float(pos["quantity"]), "frais_payes": float(pos.get("frais_payes") or 0),
+             "taxe": float(pos.get("taxe") or 0), "frais_entree": frais_entree(pos)}
+    sorti = {k: v * g if k == "quantity" else round(v * g, 4) for k, v in avant.items()}
+    reste = {k: v - sorti[k] if k == "quantity" else round(v - sorti[k], 4) for k, v in avant.items()}
+    sorti["amount"], reste["amount"] = vendu, round(mise - vendu, 2)
+    if n > 1:
+        sorti["unites"], reste["unites"] = titres, n - titres
+    if suit_le_montant(pos):
+        ordre = float(pos.get("frais_ordre") or 0)
+        sorti["frais_ordre"] = round(ordre * g, 4)
+        reste["frais_ordre"] = round(ordre - sorti["frais_ordre"], 4)
+    await tx.ecrire(f"UPDATE positions SET {', '.join(f'{k} = ?' for k in reste)} WHERE id = ?", (*reste.values(), pos["id"]))
+    neuve = {k: v for k, v in {**pos, **sorti}.items() if k != "id"}
+    pid = await tx.inserer(f"INSERT INTO positions ({', '.join(neuve)}) VALUES ({', '.join('?' * len(neuve))})",
+                           tuple(neuve.values()))
+    return {**neuve, "id": pid}
+
+
+async def vendre_position(tx: _Transaction, user_id: str, lue: dict, cours: float, quand: str,
+                          part: float = 1.0, gratuit: bool = False) -> dict | None:
+    """Vend la position, ou une part, au cours lu pour elle. Le portefeuille est déjà verrouillé.
+
+    Elle est relue ici : à moitié vendue depuis un autre écran, elle ne rend que ce qu'il en reste ; passée au contrat à
+    terme suivant depuis la lecture du cours, son prix est redit dans le nouveau. Rend la ligne vendue, avec son
+    `compte_de_vente` et son cours de sortie. None : elle n'est plus là."""
+    r = await tx.lire(f"SELECT * FROM positions WHERE id = ? AND user_id = ? AND {OUVERTES}", (lue["id"], user_id))
+    if not r:
+        return None
+    pos = r[0]
+    if lue.get("contrat") and pos["contrat"] not in (None, lue["contrat"]):
+        f = facteur(pos["symbol"], lue["contrat"], pos["contrat"])
+        if not f:
+            raise Refus(409, "Le prix vient de changer de contrat. Rien n'a bougé : regardez le nouveau prix, "
+                             "puis réessayez.", "prix")
+        cours = cours * f
+    if part < 1:
+        pos = await _detacher(tx, pos, part)
+    c = compte_de_vente(pos, cours, gratuit)
+    await inscrire_cloture(tx, user_id, pos["id"], cours, c["realise"], c["frais"] - c["rendue"], c["credit"], quand)
+    return {**pos, **c, "cours": cours, "partielle": part < 1}
 
 
 class OpenPositionRequest(BaseModel):
@@ -195,6 +340,7 @@ class OpenPositionRequest(BaseModel):
 
 class ClosePositionRequest(BaseModel):
     position_id: int
+    part: Optional[float] = None  # 0,25 pour un quart ; rien pour toute la position
 
 
 async def _trading_style(numeric_id) -> str:
@@ -258,8 +404,9 @@ async def _journal_ouverture(user_id, symbol: str, direction: str, entry_price: 
         print(f"[wallet] trace d'ouverture non écrite : {exc}")
 
 
-async def _journal_trace(user_id, rev: dict) -> int | None:
-    """La trace au journal, écrite d'office à chaque clôture.
+async def _journal_trace(user_id, rev: dict, partielle: bool = False) -> int | None:
+    """La trace au journal, écrite d'office à chaque clôture. Une vente partielle a sa propre ligne : celle de
+    l'ouverture attend la fin de la position.
 
     Elle ne l'était que pour une clôture automatique ; à la clôture manuelle,
     on PROPOSAIT d'écrire, et la note vivait ensuite à part de la position :
@@ -277,15 +424,15 @@ async def _journal_trace(user_id, rev: dict) -> int | None:
         # La ligne écrite à l'ouverture, s'il y en a une : on la complète.
         ouverte = await execute_query(
             "SELECT id, pre_trade_notes FROM trading_journal WHERE user_id = ? AND symbol = ? AND setup = 'ouverture' "
-            "AND exit_time IS NULL ORDER BY id DESC LIMIT 1", (user_id, rev["symbol"]))
+            "AND exit_time IS NULL ORDER BY id DESC LIMIT 1", (user_id, rev["symbol"])) if not partielle else None
         if ouverte:
             avant = (ouverte[0].get("pre_trade_notes") or "").strip()
             notes_avant = rev["pre_trade_notes"] if not avant else (avant if not rev["pre_trade_notes"] else f"{avant} {rev['pre_trade_notes']}")
             await execute_write(
                 """UPDATE trading_journal SET setup = ?, exit_time = ?, exit_price = ?, risk_reward = ?, result = ?, pnl = ?,
-                   pre_trade_notes = ?, post_trade_notes = ?, updated_at = ? WHERE id = ? AND user_id = ?""",
+                   quantity = ?, pre_trade_notes = ?, post_trade_notes = ?, updated_at = ? WHERE id = ? AND user_id = ?""",
                 (setup, rev["exit_time"], rev["exit_price"], rev["risk_reward"], rev["result"], rev["pnl"],
-                 notes_avant, rev["post_trade_notes"], now, int(ouverte[0]["id"]), user_id))
+                 rev["quantity"], notes_avant, rev["post_trade_notes"], now, int(ouverte[0]["id"]), user_id))
             return int(ouverte[0]["id"])
         await execute_write(
             """INSERT INTO trading_journal
@@ -335,6 +482,7 @@ async def _execute_levels(user_id, positions: list, numeric_id=None) -> list:
     """
     closed = []
     now = datetime.now(timezone.utc).isoformat()
+    payes: set = set()
 
     for pos in positions:
         if pos.get("status") != "open" or not pos.get("price_available"):
@@ -370,17 +518,10 @@ async def _execute_levels(user_id, positions: list, numeric_id=None) -> list:
         if not hit:
             continue
 
-        amount = pos.get("amount") or 0
-        brut = resultat_brut(pos, level)
-        sortie = frais_de_sortie(pos, brut)
-        # Le résultat net : ce que le trade a vraiment rapporté ou coûté, frais
-        # d'achat et de vente compris.
-        realized = brut - float(pos.get("frais_payes") or 0) - sortie
-
-        # Le capital engagé revient, augmenté ou diminué du résultat. Une
-        # position ne peut pas rendre moins que zéro : au-delà, le simulateur
-        # laisserait un solde négatif que rien ne permet de rattraper.
-        credit = max(0.0, amount + brut - sortie)
+        # Le capital engagé revient, augmenté ou diminué du résultat net : ce que
+        # le trade a vraiment rapporté ou coûté, frais d'achat et de vente compris.
+        c = compte_de_vente(pos, level, deja_paye(pos, payes))
+        realized, credit, sortie = c["realise"], c["credit"], c["frais"] - c["rendue"]
 
         # ── QUI A REELLEMENT FERME LA POSITION ? ─────────────────────────
         #
@@ -392,12 +533,13 @@ async def _execute_levels(user_id, positions: list, numeric_id=None) -> list:
             await tx.verrouiller(user_id)
             # Le stop a pu être déplacé pendant qu'on lisait les cours : on ne
             # ferme pas sur un niveau que la personne vient de changer, ni sur le
-            # prix d'un contrat à terme que la position vient de quitter.
-            encore = await tx.lire("SELECT stop_loss, take_profit, contrat FROM positions WHERE id = ?", (pos["id"],))
-            if not encore or (encore[0]["stop_loss"], encore[0]["take_profit"], encore[0]["contrat"]) != (sl, tp, pos.get("contrat")):
+            # prix d'un contrat à terme que la position vient de quitter, ni sur
+            # la mise d'avant une vente partielle.
+            encore = await tx.lire("SELECT stop_loss, take_profit, contrat, amount FROM positions WHERE id = ?", (pos["id"],))
+            if not encore or tuple(encore[0][k] for k in ("stop_loss", "take_profit", "contrat", "amount")) != \
+                    (sl, tp, pos.get("contrat"), pos.get("amount")):
                 continue
-            ferme = await inscrire_cloture(tx, user_id, pos["id"], _px(level), round(realized, 4),
-                                           sortie, round(credit, 4), now)
+            ferme = await inscrire_cloture(tx, user_id, pos["id"], _px(level), realized, sortie, credit, now)
         if not ferme:
             # Le perdant n'a rien à faire : la position est fermée, et bien fermée.
             pos["status"] = "closed"
@@ -454,10 +596,11 @@ async def _execute_levels(user_id, positions: list, numeric_id=None) -> list:
             "id": pos["id"],
             "symbol": pos["symbol"],
             "reason": hit,
-            "credit": round(credit, 4),
-            "frais_sortie": sortie,
+            "credit": credit,
+            "frais_sortie": c["frais"],
+            "taxe_rendue": c["rendue"],
             "exit_price": _px(level),
-            "realized_pnl": round(realized, 4),
+            "realized_pnl": realized,
             "review": rev,
         })
 
@@ -711,6 +854,9 @@ async def get_positions(
     # ne peut que citer son code : « Revoyez votre position sur CL=F ».
     for p in positions:
         p["name"] = SYMBOL_NAMES.get(p.get("symbol", ""), p.get("symbol", ""))
+        p["titres"] = titres_reels(p)
+        if status == "open":
+            p["taxe_rendue"] = taxe_rendue(p)
 
     return {"positions": positions, "triggered": triggered}
 
@@ -872,10 +1018,12 @@ async def open_position(
         quantity = (montant * levier) / current_price
 
     frais = cout.par_ordre(montant * levier)
-    total = round(montant + frais, 2)
+    taxe = taxe_sur(symbol, montant, direction, levier, instrument)
+    total = round(montant + frais + taxe, 2)
     if round(solde, 2) < total:
-        raise refus_solde(total, frais, solde)
+        raise refus_solde(total, frais, solde, taxe)
 
+    change = await taux_du_moment(symbol)
     cree_le = datetime.now(timezone.utc).isoformat()
     async with transaction() as tx:
         _, new_balance = await inscrire_position(tx, user_id, {
@@ -886,7 +1034,8 @@ async def open_position(
             "prix_unitaire": turbo["prix_titre"] if turbo else None,
             "parite": turbo["parite"] if turbo else None,
             "barriere": turbo["barriere"] if turbo else None,
-            "frais": frais, "contrat": contrat_cote(symbol, quote)}, max_positions)
+            "frais": frais, "frais_taux": cout.taux, "taxe": taxe, "taux_change": change,
+            "contrat": contrat_cote(symbol, quote)}, max_positions)
 
     await _journal_ouverture(user_id, symbol, direction, current_price, quantity, montant, levier,
                              request.stop_loss, request.take_profit, cree_le, instrument)
@@ -900,6 +1049,7 @@ async def open_position(
         "quantity": round(quantity, 6),
         "turbo": turbo,
         "frais": frais,
+        "taxe": taxe,
         "new_balance": round(new_balance, 2)
     }
 
@@ -909,10 +1059,11 @@ async def close_position(
     request: ClosePositionRequest,
     current_user: dict = Depends(get_current_user)
 ):
-    """Close an existing position"""
+    """Ferme une position, ou en vend une part."""
     from ._prices import fetch_prices
 
     user_id = get_user_id(current_user)
+    part = part_lue(request.part)
 
     # Get position
     positions = await execute_query(
@@ -936,10 +1087,7 @@ async def close_position(
         raise Refus(409, f"Le cours de {nom} n'arrive pas pour l'instant. La position reste ouverte : "
                          "réessayez dans quelques minutes.", "prix")
 
-    # Calculate P&L
-    entry_price = position["entry_price"]
     direction = position["direction"]
-    amount = float(position.get("amount") or 0)
 
     # ── LA MÊME LIMITE QUE SUR LA CLÔTURE AUTOMATIQUE ──────────────────────
     #
@@ -961,22 +1109,19 @@ async def close_position(
             exit_price, liquidee = liq, True
         elif direction != "LONG" and exit_price >= liq:
             exit_price, liquidee = liq, True
-
-    # Ceinture et bretelles : même sans levier, le crédit ne descend pas sous
-    # zéro. Une position ne peut pas rendre moins que rien.
-    brut = resultat_brut(position, exit_price)
-    sortie = frais_de_sortie(position, brut)
-    frais_entree = float(position.get("frais_payes") or 0)
-    pnl = brut - frais_entree - sortie
+    if liquidee:
+        part = 1.0  # un courtier ferme tout, pas la moitié
 
     async with transaction() as tx:
         await tx.verrouiller(user_id)
-        if not await inscrire_cloture(tx, user_id, position["id"], exit_price, pnl, sortie,
-                                      max(0.0, amount + brut - sortie), datetime.now(timezone.utc).isoformat(), position.get("contrat")):
+        vendue = await vendre_position(tx, user_id, position, exit_price, datetime.now(timezone.utc).isoformat(), part)
+        if not vendue:
             # Un double toucher, ou un stop arrivé en même temps : déjà vendue.
             raise HTTPException(status_code=404, detail="Position not found")
         r = await tx.lire("SELECT balance FROM wallet WHERE user_id = ?", (user_id,))
         new_balance = float(r[0]["balance"]) if r else 0.0
+    pnl, exit_price = vendue["realise"], vendue["cours"]
+    frais = float(vendue.get("frais_payes") or 0) + vendue["frais"] - vendue["rendue"]
 
     # Le même jugement que sur une clôture automatique, produit au même
     # endroit. L'écrire une seconde fois côté interface aurait garanti qu'au
@@ -986,12 +1131,11 @@ async def close_position(
     journal_id = None
     try:
         style = await _trading_style(current_user.get("id"))
-        rev = review_trade(position, float(exit_price), float(pnl), style=style,
-                           closed_by="liquidation" if liquidee else None,
-                           frais=frais_entree + sortie)
+        rev = review_trade(vendue, float(exit_price), float(pnl), style=style,
+                           closed_by="liquidation" if liquidee else None, frais=frais)
         # La ligne du journal, écrite tout de suite : la note viendra la
         # compléter, ou pas, mais le trade est tracé.
-        journal_id = await _journal_trace(user_id, rev)
+        journal_id = await _journal_trace(user_id, rev, vendue["partielle"])
     except Exception as exc:
         print(f"[wallet] bilan de clôture : {exc}")
 
@@ -1003,7 +1147,9 @@ async def close_position(
         "journal_entry_id": journal_id,
         "exit_price": _px(exit_price),
         "realized_pnl": round(pnl, 2),
-        "frais": round(frais_entree + sortie, 2),
+        "frais": round(frais, 2),
+        "taxe_rendue": round(vendue["rendue"], 2),
+        "partielle": vendue["partielle"],
         "new_balance": round(new_balance, 2)
     }
 
@@ -1024,6 +1170,8 @@ async def get_trade_history(
            LIMIT ?""",
         (user_id, limit)
     )
+    for p in positions:
+        p["titres"] = titres_reels(p)
 
     return {"history": positions}
 
@@ -1044,7 +1192,7 @@ async def get_history_by_symbol(current_user: dict = Depends(get_current_user)):
     """
     user_id = get_user_id(current_user)
     rows = await execute_query(
-        """SELECT symbol, direction, leverage, amount, frais_ordre, realized_pnl,
+        """SELECT symbol, direction, leverage, amount, frais_ordre, frais_entree, realized_pnl,
                   created_at, closed_at
            FROM positions
            WHERE user_id = ? AND status = 'closed'
@@ -1057,7 +1205,7 @@ async def get_history_by_symbol(current_user: dict = Depends(get_current_user)):
         sym = r["symbol"]
         pnl = float(r.get("realized_pnl") or 0)
         # Ce que l'ouverture a coûté : une position liquidée perd 100 %, pas 110 %.
-        engage = float(r.get("amount") or 0) + float(r.get("frais_ordre") or 0)
+        engage = float(r.get("amount") or 0) + frais_entree(r)
         a = par_actif.setdefault(sym, {
             "symbol": sym, "trades": 0, "wins": 0, "losses": 0, "breakeven": 0,
             "pnl": 0.0, "engaged": 0.0, "best": None, "worst": None,

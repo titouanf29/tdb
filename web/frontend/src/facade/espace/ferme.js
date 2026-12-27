@@ -1,26 +1,29 @@
 // Quand un marché dort, le prix que l'on voit est celui de sa dernière séance. Nord le dit avant un achat ou une vente, et à qui demande « c'est ouvert ? ».
 // Les séances, les fêtes et les demi-journées sont celles du site (lib/seances.ts), lues pour l'actif dont on parle : Tokyo, Londres et l'or n'ont pas les heures de Paris.
-import { placesDe, estOuvert, prochainChangement, jourFerme, jourRaccourci, horairesEnClair } from '../../lib/seances.ts';
+import { placesDe, estOuvert, jourFerme, jourRaccourci, horairesEnClair } from '../../lib/seances.ts';
+import { ceQuiChange as change, direOrdreFerme, fermeDe } from '../../lib/marcheFerme.ts';
 import { reel, heureParis, monde } from '../mondes.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { duJourMeme, nomDuJour, exception, places, plagesDe } from './heures.js';
 
 const JOUR = 864e5, h = (x) => { const m = Math.round(x * 60); return `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`; };
-const change = (p, t) => prochainChangement(p, t).replace(/, heure de Paris$/, '').replace(/ 00$/, '').replace(/'/g, '’'); // « Ouvre lundi à 9 h », « Ferme dans 2 h 05 »
 /** Midi à Paris, ce jour-là : la séance du jour y est la même pour toutes les places. */
 export const midi = (t = Date.now()) => t + (12 - heureParis(t)) * 36e5;
 const repos = (t) => [0, 6].includes(new Date(midi(t)).getUTCDay()), deQui = (m, a) => (a ? placesDe(symboleDe(a.id)) : m === 'bourse' ? [...places(monde('europe')), ...places(monde('usa'))] : places(monde(m)));
 
 /** Fermé en ce moment ? { fete : « Noël », ou vide, quand : « aujourd'hui (Noël) », rouvre : « lundi à 15 h 30 » }. Null quand ça cote, et toujours pour une crypto. */
-export function ferme(a, t = Date.now()) {
-  const p = deQui('', a); if (!p.length || estOuvert(p, t)) return null; const fete = jourFerme(p[0], midi(t))?.nom || '';
-  return { fete, quand: fete ? `aujourd’hui (${fete})` : repos(t) ? 'le week-end' : 'en ce moment', rouvre: change(p, t).replace(/^Ouvre /, '') };
-}
+export const ferme = (a, t = Date.now()) => fermeDe(deQui('', a), t);
 /** « Ce prix est celui de la dernière séance, jeudi : le marché est fermé aujourd'hui (Noël), et il rouvre lundi à 15 h 30. » Le soir, la séance était celle du jour. Vide quand ça cote, et en visite, où les prix sont des exemples. */
 export function prixDort(a, sec, t = Date.now()) {
   const f = reel.oui && a.prix !== null && ferme(a, t); if (!f) return ''; const jour = a.jour && duJourMeme(a, t), nom = a.jour ? nomDuJour(a) : '';
   return sec ? `Prix ${jour ? 'de clôture' : `de ${nom || 'la dernière séance'}`}, marché fermé ${f.quand}, réouverture ${f.rouvre}.` : `Ce prix est ${jour ? 'le dernier de la journée' : `celui de la dernière séance${nom && `, ${nom}`}`} : le marché est fermé ${f.quand}, et il rouvre ${f.rouvre}.`;
 }
+/** Passer un ordre quand ça dort. Ici, il passe au dernier prix ; chez un courtier, il attendrait l'ouverture. Vide quand ça cote, pour une crypto, et en visite. */
+export function ordreFerme(a, { sec = false, vente = false } = {}, t = Date.now()) {
+  const f = reel.oui && a.prix !== null && ferme(a, t); return f ? direOrdreFerme(f, !a.jour ? '' : duJourMeme(a, t) ? 'jour' : nomDuJour(a), { sec, verbe: vente ? 'vendez' : 'achetez' }) : '';
+}
+/** « Le prix ne bougera pas avant lundi à 15 h 30. » : après un achat, on ne guette pas l'écran pour rien. */
+export const prixFige = (a, t = Date.now()) => { const f = reel.oui && ferme(a, t); return f ? `Le prix ne bougera pas avant ${/^dans /.test(f.rouvre) ? 'l’ouverture, ' : ''}${f.rouvre}.` : ''; };
 
 /* ---------- « c'est ouvert ? » ---------- */
 /** Un actif, un monde, ou « bourse » (Paris et New York) : [ouvert ?, « Ça rouvre lundi à 9 h » ou « Ça ferme dans 2 h 05 », vide si rien ne change avant un jour]. */

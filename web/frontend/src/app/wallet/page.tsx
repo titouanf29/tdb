@@ -2,7 +2,7 @@
 
 import type { Colonne } from "@/components/design-system";
 import { useTeinte } from "@/lib/teinte";
-import { sommeSignee } from "@/lib/typo";
+import { sommeSignee, typo } from "@/lib/typo";
 import { getAssetName } from "@/lib/assetInfo";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -26,7 +26,9 @@ import { draftFromPosition, type JournalDraft } from "@/lib/journalDraft";
 import { RefreshTimer, useAutoRefresh } from "@/components/app/RefreshTimer";
 import { useTradingStyle } from "@/lib/tradingStyle";
 import { retardAnnonce } from "@/lib/seances";
-import { coutEntree, resultatAuCours } from "@/lib/frais";
+import { coutEntree, direCouts, resultatAuCours, venteDe } from "@/lib/frais";
+import { ordreFerme } from "@/lib/marcheFerme";
+import { direTitres } from "@/lib/titres";
 
 /**
  * The paper-trading account.
@@ -41,6 +43,13 @@ import { coutEntree, resultatAuCours } from "@/lib/frais";
  */
 
 type Tab = "open" | "closed";
+
+/** Tout, ou une part. Les bases ont trois mots ; qui trade déjà, quatre pourcentages. Un débutant ferme tout. */
+const PARTS: Record<number, [number, string, string][]> = {
+  0: [],
+  1: [[1, "Tout", "Clôturer"], [0.5, "La moitié", "Clôturer la moitié"], [0.25, "Un quart", "Clôturer un quart"]],
+  2: [[0.25, "25\u00a0%", "Clôturer 25\u00a0%"], [0.5, "50\u00a0%", "Clôturer 50\u00a0%"], [0.75, "75\u00a0%", "Clôturer 75\u00a0%"], [1, "100\u00a0%", "Clôturer"]],
+};
 
 /** La barre engagé / disponible, sous les chiffres du compte. */
 function Repartition({ engage, disponible, money }: Readonly<{ engage: number; disponible: number; money: (v: number) => string }>) {
@@ -189,10 +198,13 @@ export default function WalletPage() {
   const retard = Math.max(0, ...open.map((p) => retardAnnonce(p.symbol)));
 
   /* Fermer coûte aussi : le résultat annoncé avant la clôture est celui qui
-     sera écrit après, pas celui de la liste, où la sortie n'est pas payée. Et
-     l'on ne facture jamais plus que ce que la vente rend. */
-  const fraisDeSortie = Math.min(closing?.frais_ordre ?? 0, closing?.current_value ?? Infinity);
-  const resultatEstime = closing?.unrealized_pnl != null ? closing.unrealized_pnl - fraisDeSortie : null;
+     sera écrit après, pas celui de la liste, où la sortie n'est pas payée. */
+  const [part, setPart] = useState(1);
+  const fermer = (p: Position) => { setSheet(null); setPart(1); setClosing(p); setError(""); };
+  const vente = closing ? venteDe(closing, part) : null;
+  // Un turbo d'un seul titre ne se coupe pas.
+  const parts = closing && (closing.instrument !== "turbo" || (closing.unites ?? 0) > 1) ? PARTS[niveau] ?? [] : [];
+  const dort = closing ? ordreFerme(closing.symbol, { sec: niveau === 2, verbe: closing.direction === "LONG" ? "vendez" : "rachetez" }) : "";
 
   /* La clôture enchaîne sur la proposition de journal.
      C'est le seul moment où l'utilisateur sait encore POURQUOI il était
@@ -206,7 +218,7 @@ export default function WalletPage() {
     setBusy(true);
     setError("");
     try {
-      const res = await walletAPI.closePosition(closed.id);
+      const res = await walletAPI.closePosition(closed.id, part);
       setClosing(null);
       const exit = res.exit_price ?? closed.current_price ?? closed.entry_price;
       const pnl = res.realized_pnl ?? closed.unrealized_pnl ?? 0;
@@ -227,8 +239,9 @@ export default function WalletPage() {
               exit_price: res.review.exit_price,
               pnl: res.review.pnl,
               journal_entry_id: res.journal_entry_id ?? null,
+              partielle: res.partielle,
             }
-          : { ...draftFromPosition(closed, exit, pnl, style), journal_entry_id: res.journal_entry_id ?? null }
+          : { ...draftFromPosition(closed, exit, pnl, style), journal_entry_id: res.journal_entry_id ?? null, partielle: res.partielle }
       );
       await load();
     } catch (err) {
@@ -338,6 +351,7 @@ export default function WalletPage() {
   ];
   const colonnesOuvertes: Colonne<Position>[] = [
     ...communes,
+    { cle: "quantite", titre: "Quantité", droite: true, large: true, rendu: (p) => direTitres(p.symbol, p.titres) || "n.d.", valeur: (p) => p.titres ?? 0 },
     { cle: "cours", titre: "Cours", droite: true, rendu: (p) => (p.current_price != null ? assetPrice(p.current_price, p.symbol) : "n.d."), valeur: (p) => p.current_price ?? 0 },
     { cle: "pnl", titre: "Résultat", droite: true, rendu: (p) => (p.unrealized_pnl == null ? "n.d." : <Num tone={ton(p.unrealized_pnl)}>{sommeSignee(p.unrealized_pnl, money)}</Num>), valeur: (p) => p.unrealized_pnl ?? 0 },
     { cle: "pct", titre: "%", droite: true, rendu: (p) => { const v = pctDe(p, p.unrealized_pnl); return v == null ? "n.d." : <Num tone={ton(v)}>{frResultat(v)}</Num>; }, valeur: (p) => pctDe(p, p.unrealized_pnl) ?? 0 },
@@ -668,7 +682,7 @@ export default function WalletPage() {
                           >
                             Niveaux
                           </Button>
-                          <Button variant="secondary" size="sm" onClick={() => { setClosing(p); setError(""); }}>
+                          <Button variant="secondary" size="sm" onClick={() => fermer(p)}>
                             Clôturer
                           </Button>
                         </div>
@@ -710,34 +724,39 @@ export default function WalletPage() {
           setTp(ecrireNiveau(p.take_profit));
           setError("");
         }}
-        onClosePosition={(p) => { setSheet(null); setClosing(p); setError(""); }}
+        onClosePosition={fermer}
         money={money}
         price={(v: number) => assetPrice(v, sheet?.symbol)}
       />
 
       <Modal open={!!closing} onClose={() => setClosing(null)} title="Clôturer">
         <Heading level={3}>Clôturer {closing?.name || getAssetName(closing?.symbol ?? "")}&nbsp;?</Heading>
-        <Text size="small" className="mt-2">
-          La position sera fermée au prix du marché et le résultat crédité sur
-          votre solde.
-        </Text>
-        {resultatEstime != null && (
-          <div className="mt-4">
-            <Num
-              tone={resultatEstime >= 0 ? "up" : "down"}
-              className="text-[1.5rem] font-bold"
-            >
-              {sommeSignee(resultatEstime, money)}
-            </Num>
-            <Text size="caption" className="mt-1">
-              Résultat estimé{fraisDeSortie > 0 && <>, après {money(fraisDeSortie)} de frais de clôture</>}
-            </Text>
+        {parts.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Quelle part clôturer">
+            {parts.map(([v, texte]) => (
+              <button key={v} type="button" className="cap-pastille" aria-pressed={part === v} onClick={() => setPart(v)}>{texte}</button>
+            ))}
           </div>
         )}
+        {vente && closing && (
+          <div className="mt-5" aria-live="polite">
+            <Text size="small" tone="ink">
+              {niveau === 0 || !direTitres(closing.symbol, vente.titres)
+                ? <>Vous récupérez {money(vente.recu)}.</>
+                : <>{direTitres(closing.symbol, vente.titres)}, pour {money(vente.recu)}.</>}
+            </Text>
+            <Num tone={ton(vente.resultat)} className="mt-1 block text-[1.75rem] font-bold">
+              {sommeSignee(vente.resultat, money)}
+            </Num>
+            <Text size="caption" className="mt-1">{direCouts(closing, vente, money)}</Text>
+          </div>
+        )}
+        {!vente && <Text size="small" className="mt-4">Pas de cours pour l’instant&nbsp;: le résultat se lira après la clôture.</Text>}
+        {dort && <Text size="small" className="mt-4">{typo(dort)}</Text>}
         {error && <div className="mt-4"><FormError>{error}</FormError></div>}
         <div className="mt-6 flex gap-2">
           <Button size="md" onClick={doClose} disabled={busy} className="flex-1">
-            {busy ? "Clôture…" : "Clôturer"}
+            {busy ? "Clôture…" : parts.find(([v]) => v === part)?.[2] ?? "Clôturer"}
           </Button>
           <Button variant="secondary" size="md" onClick={() => setClosing(null)}>
             Annuler

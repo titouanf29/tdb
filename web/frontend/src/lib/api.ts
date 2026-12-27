@@ -174,11 +174,12 @@ export const walletAPI = {
       body: JSON.stringify(data),
     }),
 
-  closePosition: (positionId: number) =>
+  /** Vend la position, ou une part (entre 0 et 1) : le reste garde ses niveaux. */
+  closePosition: (positionId: number, part = 1) =>
     fetchAPI<PositionResult>("/api/wallet/positions/close", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ position_id: positionId }),
+      body: JSON.stringify({ position_id: positionId, part }),
     }),
 
   updatePosition: (positionId: number, data: { take_profit?: number | null; stop_loss?: number | null }) =>
@@ -961,6 +962,8 @@ export interface Quote {
   pe_ratio?: number;
   "52w_high"?: number;
   "52w_low"?: number;
+  /** Combien font un euro dans l'unité de ce prix : 1,07 pour une action en dollars, 107 pour du blé en cents. */
+  par_euro?: number | null;
 }
 
 /** Une figure chartiste trouvée sur la fenêtre affichée.
@@ -1128,8 +1131,17 @@ export interface Position {
   parite?: number | null;
   barriere?: number | null;
   frais_ordre?: number | null;
-  /** Frais déjà payés (ouverture, puis clôture une fois fermée). */
+  /** 0 : le montant fixe d'un courtier, payé en entier à chaque ordre. Sinon, une part de l'exposition. */
+  frais_taux?: number | null;
+  /** Ce que l'ouverture a coûté en plus de la mise, taxe comprise. */
+  frais_entree?: number | null;
+  /** Frais déjà payés (ouverture, puis clôture une fois fermée), taxe comprise. */
   frais_payes?: number | null;
+  /** La taxe française payée à l'achat, et ce qu'une vente aujourd'hui en rendrait. */
+  taxe?: number | null;
+  taxe_rendue?: number | null;
+  /** Combien d'actions, d'onces ou de bitcoins. `quantity`, elle, est en euros par point de cours. */
+  titres?: number | null;
   prix_titre_actuel?: number | null;
   levier_actuel?: number | null;
   distance_barriere_pct?: number | null;
@@ -1205,6 +1217,12 @@ export interface PositionResult {
   instrument?: "cfd" | "turbo";
   turbo?: DevisTurbo | null;
   frais?: number;
+  /** À l'ouverture : la taxe française, en plus des frais. */
+  taxe?: number;
+  /** À la clôture : la taxe d'un achat du jour, déjà ôtée de `frais`. */
+  taxe_rendue?: number;
+  /** Une part seulement a été vendue. */
+  partielle?: boolean;
   liquidated?: boolean;
 }
 

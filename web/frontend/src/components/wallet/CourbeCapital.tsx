@@ -4,7 +4,7 @@ import { sommeSignee } from "@/lib/typo";
 import { useId, useMemo } from "react";
 import Link from "next/link";
 import { Panel, Text } from "@/components/design-system";
-import { fr } from "@/lib/SettingsContext";
+import { fr, frResultat } from "@/lib/SettingsContext";
 import type { CourbeWallet, SurDix } from "@/lib/api";
 
 /**
@@ -62,7 +62,7 @@ export function CourbeCapital({ c, money }: { c: CourbeWallet; money: (v: number
         </span>
         {pctCapital != null && (
           <Text size="small" as="span">
-            soit {pctCapital >= 0 ? "+" : "−"}{fr(Math.abs(pctCapital), 1)}&nbsp;% du capital de départ, sur {c.trades} trade{c.trades > 1 ? "s" : ""}
+            soit {frResultat(pctCapital)} du capital de départ, sur {c.trades} trade{c.trades > 1 ? "s" : ""}
           </Text>
         )}
       </div>

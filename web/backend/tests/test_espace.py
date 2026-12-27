@@ -79,7 +79,7 @@ def test_un_compte_neuf_recoit_tout():
     assert e["lecons"] == {"lues": [], "cles": {}} and len(e["jour"]["semaine"]) == 7
     assert (e["suivis"], e["alertes"], e["strategies"], e["notes"]) == ([], [], [], [])
     assert e["messages"] == {"non_lus": 0}
-    assert set(e["limites"]) == {"positions", "favoris", "strategies", "alertes", "nord"}
+    assert set(e["limites"]) == {"positions", "favoris", "strategies", "alertes", "nord", "courtier", "tarif"}
     # Lire n'écrit pas de réglages.
     assert base("SELECT * FROM espace_reglages WHERE user_id = ?", uid) == []
 

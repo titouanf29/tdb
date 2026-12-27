@@ -309,6 +309,13 @@ async def _init_postgres():
             ("barriere",      "FLOAT"),
             ("frais_ordre",   "FLOAT DEFAULT 0"),
             ("frais_payes",   "FLOAT DEFAULT 0"),
+            # Ce que l'ouverture a coûté en plus de la mise, taxe comprise (absent : frais_ordre) ;
+            # le taux des frais, 0 pour un montant fixe ; la taxe seule, tant qu'elle peut être
+            # rendue ; et combien valait un euro dans la devise du cours, pour compter les titres.
+            ("frais_entree",  "FLOAT"),
+            ("frais_taux",    "FLOAT"),
+            ("taxe",          "FLOAT DEFAULT 0"),
+            ("taux_change",   "FLOAT"),
             # Le contrat à terme sur lequel la position a été prise (services/suivi_contrats.py).
             ("contrat",       "TEXT"),
         ]:
@@ -814,6 +821,13 @@ async def _init_sqlite():
             ("barriere",      "REAL"),
             ("frais_ordre",   "REAL DEFAULT 0"),
             ("frais_payes",   "REAL DEFAULT 0"),
+            # Ce que l'ouverture a coûté en plus de la mise, taxe comprise (absent : frais_ordre) ;
+            # le taux des frais, 0 pour un montant fixe ; la taxe seule, tant qu'elle peut être
+            # rendue ; et combien valait un euro dans la devise du cours, pour compter les titres.
+            ("frais_entree",  "REAL"),
+            ("frais_taux",    "REAL"),
+            ("taxe",          "REAL DEFAULT 0"),
+            ("taux_change",   "REAL"),
             # Le contrat à terme sur lequel la position a été prise (services/suivi_contrats.py).
             ("contrat",       "TEXT"),
         ]:

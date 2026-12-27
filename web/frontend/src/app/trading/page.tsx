@@ -16,9 +16,11 @@ import { getAssetName } from "@/lib/assetInfo";
 import { RISQUE, niveauRisque } from "@/lib/risque";
 import { useTeinte } from "@/lib/teinte";
 import { fraicheur } from "@/lib/seances";
+import { ordreFerme } from "@/lib/marcheFerme";
+import { direTitres } from "@/lib/titres";
 import { typo } from "@/lib/typo";
 import {
-  ORDRE_MINIMUM, enCentimes, fraisDe, fraisParOrdre, montantMaxi, montantPourRisque, resultatNet,
+  ORDRE_MINIMUM, enCentimes, fraisDe, fraisParOrdre, montantMaxi, montantPourRisque, resultatNet, tauxTaxe, taxeSur,
 } from "@/lib/frais";
 // `fr` : la virgule décimale. « 0.4 % » et « 6.6689 » dans un écran français
 // sont la faute qui revient le plus souvent dès qu'un nombre est affiché.
@@ -198,10 +200,13 @@ export default function TradingPage() {
     ? Math.abs(price - stopLoss) / price
     : null;
   const riskBudget = balance ? (balance.balance * riskPct) / 100 : 0;
+  // La taxe française ne touche que l'achat au comptant d'une grande action de Paris.
+  const comptant = !turbo && direction === "LONG" && leverage <= 1;
+  const partTaxe = comptant ? tauxTaxe(symbol) : 0;
   const calculee = stopDistance && stopDistance > 0.0005 && balance
     ? Math.min(
-        Math.floor(montantMaxi(balance.balance, levierEffectif, tarif)),
-        Math.round(montantPourRisque(riskBudget, stopDistance, levierEffectif, tarif)),
+        Math.floor(montantMaxi(balance.balance, levierEffectif, tarif, partTaxe)),
+        Math.round(montantPourRisque(riskBudget, stopDistance, levierEffectif, tarif, partTaxe)),
       )
     : null;
   // Sous le minimum, l'ordre risque plus que ce qui a été choisi : on le dit.
@@ -238,15 +243,19 @@ export default function TradingPage() {
   const coutTitres = Math.round(unites * prixTitre * 100) / 100;
   const exposition = turbo ? unites * (devis?.parite ?? 0) * price : amount * leverage;
   const fraisOrdre = fraisParOrdre(tarif, exposition);
-  const totalDebite = (turbo ? coutTitres : amount) + fraisOrdre;
+  const taxe = taxeSur(symbol, amount, comptant);
+  const totalDebite = (turbo ? coutTitres : amount) + fraisOrdre + taxe;
+  // En euros par point de cours : elle donne le gain. Le nombre d'actions, lui, passe par le taux de change.
   const quantity = turbo
     ? unites * (devis?.parite ?? 0)
     : price > 0 ? (amount * leverage) / price : 0;
+  const titres = quote?.par_euro && price > 0 ? quantity * quote.par_euro : null;
   // Un stop plus loin que la liquidation ne sera pas touché : la perte s'arrête à la mise.
   const risqueStop = useSL && stopDistance != null && price > 0
     ? -resultatNet(
         -(quantity * price * stopDistance + (turbo ? unites * (devis?.ecart_titre ?? 0) : 0)),
         turbo ? coutTitres : amount,
+        fraisOrdre + taxe,
         fraisOrdre,
       )
     : null;
@@ -333,7 +342,7 @@ export default function TradingPage() {
       });
       const fait = turbo && r.turbo
         ? `${r.turbo.unites} titres achetés à ${moneyTitre(r.turbo.prix_titre)}${r.frais ? `, plus ${money(r.frais)} de frais` : ""}.`
-        : `Position ouverte à ${assetPrice(r.entry_price || price)}${r.frais ? `, avec ${money(r.frais)} de frais` : ""}.`;
+        : `Position ouverte à ${assetPrice(r.entry_price || price)}${r.frais ? `, avec ${money(r.frais)} de frais` : ""}${r.taxe ? ` et ${money(r.taxe)} de taxe` : ""}.`;
       setSuccess(fait);
       setOuverte(ouvertureDe({
         symbole: symbol, sens: direction, prix: r.entry_price || price, turbo, coutTitres, montant: amount,
@@ -357,6 +366,9 @@ export default function TradingPage() {
       setSubmitting(false);
     }
   };
+
+  // Marché fermé : l'ordre passe ici au dernier prix ; chez un courtier, il attendrait l'ouverture.
+  const dort = ordreFerme(symbol, { sec: niveau === 2, verbe: direction === "LONG" || turbo ? "achetez" : "vendez" });
 
   // Le bouton dit ce qu'il fait : quoi, pour combien, avec quel levier.
   let libelleBouton: string;
@@ -657,9 +669,10 @@ export default function TradingPage() {
                     <Line label="Coût des titres" value={money(coutTitres)} />
                   </>
                 ) : (
-                  <Line label="Quantité" value={price > 0 ? fr(quantity, 4) : "n.d."} />
+                  direTitres(symbol, titres) && <Line label="Quantité" value={direTitres(symbol, titres)} />
                 )}
                 {fraisOrdre > 0 && <Line label="Frais, puis autant à la clôture" value={money(fraisOrdre)} />}
+                {taxe > 0 && <Line label="Taxe, rendue si revendu ce jour" value={money(taxe)} />}
                 {(turbo || fraisOrdre > 0) && <Line label="Total débité" value={money(totalDebite)} />}
                 <Line label="Exposition" value={money(exposition)} />
                 <Line
@@ -752,6 +765,7 @@ export default function TradingPage() {
                 {useTP && takeProfit != null && !erreurObjectif && <>, objectif à {assetPrice(takeProfit)}</>}.
               </Text>
             )}
+            {quote && price > 0 && dort && <Text size="small">{typo(dort)}</Text>}
             <Button
               type="submit"
               size="lg"
@@ -814,8 +828,8 @@ function Confirmation({ fait, ouverte, money, assetPrice, encore }: Readonly<{
           <Text className="mt-2" tone="ink">{fait}</Text>
           {ouverte && (
             <Text size="small" className="mt-3 max-w-[36rem]">
-              {ouverte.sens === "SHORT" ? "Vendu" : "Acheté"} <Num>{money(ouverte.montant)}</Num> de {nom}
-              {nom !== ouverte.symbole ? ` (${ouverte.symbole})` : ""} à <Num>{assetPrice(ouverte.prix)}</Num>
+              {nom}{nom !== ouverte.symbole ? ` (${ouverte.symbole})` : ""}, {ouverte.sens === "SHORT" ? "vendu" : "acheté"} pour{" "}
+              <Num>{money(ouverte.montant)}</Num>
               {ouverte.stop != null && <>, stop à <Num>{assetPrice(ouverte.stop)}</Num></>}
               {ouverte.objectif != null && <>, objectif à <Num>{assetPrice(ouverte.objectif)}</Num></>}.
               {ouverte.stop == null && " Sans stop\u00a0: votre compte permet d’en poser un."}

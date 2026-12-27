@@ -39,7 +39,7 @@ from ..limite import cle_client
 from ..temps import PARIS, aujourdhui_paris, jour_paris
 from . import _contrats, _prices
 from . import wallet as W
-from ._frais import frais_de
+from ._frais import frais_de, taxe_rendue, taxe_sur
 from ._seances import _jours_de_bourse, horaire_de
 from .auth import Refus, get_current_user, prenom_net
 from .premium import get_user_limits, is_user_premium
@@ -390,10 +390,7 @@ def _fini(v) -> bool:
         return False  # un entier de 400 chiffres : lisible en JSON, pas comme un nombre
 
 
-def _est_simple(p: dict) -> bool:
-    """Un achat au comptant : la seule ligne que l'espace sait regrouper et vendre."""
-    return ((p.get("direction") or "LONG").upper() == "LONG" and int(p.get("leverage") or 1) == 1
-            and (p.get("instrument") or "cfd") == "cfd")
+_est_simple = W.au_comptant  # la seule ligne que l'espace sait regrouper et vendre
 
 
 def _nom(symbole: str) -> str:
@@ -433,7 +430,7 @@ def _cote_aujourdhui(symbole: str, maintenant: datetime | None = None) -> bool:
 
 def _resultat_du_jour(p: dict, cours: dict, aujourdhui: date) -> float:
     """Ce que cette position a changé au compte depuis ce matin, frais compris."""
-    mise, frais = float(p.get("amount") or 0), float(p.get("frais_ordre") or 0)
+    mise, frais = float(p.get("amount") or 0), W.frais_entree(p)
     ouverte = p.get("status") == "open"
     # Ce qu'elle vaut maintenant, ou ce qu'elle a rendu en se fermant.
     vaut = (float(p.get("current_value") or 0) if ouverte
@@ -456,11 +453,18 @@ def _ligne(ps: list[dict], simple: bool) -> dict:
     entrees = [(float(x.get("amount") or 0), float(x.get("entry_price") or 0)) for x in ps]
     titres = sum(m / e for m, e in entrees if e > 0)
     cote = all(x.get("price_available") for x in ps)
+    combien = [W.titres_reels(x) for x in ps]
     ligne = {
         "symbol": p["symbol"], "nom": _nom(p["symbol"]), "ids": [x["id"] for x in ps],
         "mise": round(mise, 2),
-        # Ce que l'achat a coûté en plus de la mise : le gain en tient déjà compte.
-        "frais": round(sum(float(x.get("frais_ordre") or 0) for x in ps), 2),
+        # Ce que l'achat a coûté en plus de la mise, dont la taxe : le gain en tient déjà compte. Puis ce que coûtera
+        # l'ordre qui vend tout, dont la part fixe d'un courtier, et la taxe rendue si l'on vend aujourd'hui.
+        "frais": round(sum(W.frais_entree(x) for x in ps), 2), "taxe": round(sum(float(x.get("taxe") or 0) for x in ps), 2),
+        "frais_vente": W.frais_de_vente(ps),
+        "frais_fixe": W.frais_de_vente([x for x in ps if not W.suit_le_montant(x)]),
+        "taxe_rendue": round(sum(taxe_rendue(x) for x in ps), 2),
+        # Le vrai nombre d'actions, d'onces ou de bitcoins ; null quand le taux de change manque encore.
+        "quantite": None if None in combien else float(f"{sum(combien):.10g}"),
         "px": float(f"{mise / titres:.10g}") if titres > 0 else entrees[-1][1],
         "valeur": round(sum(float(x.get("current_value") or 0) for x in ps), 2) if cote else round(mise, 2),
         "gain": round(sum(float(x["unrealized_pnl"]) for x in ps), 2) if cote else None,
@@ -522,10 +526,12 @@ async def _portefeuille(user: dict) -> dict:
         # pendant qu'on lisait les cours sortait des espèces sans entrer dans les
         # lignes : le total affichait 1 000 € de moins le temps d'une lecture.
         solde = await execute_query(
-            "SELECT w.balance, COUNT(p.id) AS n, COALESCE(SUM(p.id), 0) AS ids FROM wallet w "
+            "SELECT w.balance, COUNT(p.id) AS n, COALESCE(SUM(p.id), 0) AS ids, COALESCE(SUM(p.amount), 0) AS mises FROM wallet w "
             "LEFT JOIN positions p ON p.user_id = w.user_id AND p.status = 'open' "
             "AND (p.archived IS NULL OR p.archived = 0) WHERE w.user_id = ? GROUP BY w.balance", (wid,))
-        if (int(solde[0]["n"]), int(solde[0]["ids"])) == (len(ouvertes), sum(p["id"] for p in ouvertes)):
+        # La mise aussi : une vente partielle garde la ligne et son identifiant.
+        if (int(solde[0]["n"]), int(solde[0]["ids"])) == (len(ouvertes), sum(p["id"] for p in ouvertes)) \
+                and abs(float(solde[0]["mises"]) - sum(float(p["amount"] or 0) for p in ouvertes)) < 0.005:
             break
     # Relu après : une vente ou un stop vient peut-être de passer.
     encore = {p["id"] for p in ouvertes}
@@ -629,9 +635,11 @@ async def _limites(user: dict) -> dict:
     from .nord import limite_du_jour
     from .price_alerts import MAX_ACTIVE_ALERTS
     from .strategies import STRATEGIES_MAX
-    limites = await get_user_limits(user)
+    limites, (_, courtier, tarif) = await get_user_limits(user), await W._reglages_ordre(user)
     return {"positions": limites["max_positions"], "favoris": limites["max_favorites"],
-            "strategies": STRATEGIES_MAX, "alertes": MAX_ACTIVE_ALERTS, "nord": await limite_du_jour()}
+            "strategies": STRATEGIES_MAX, "alertes": MAX_ACTIVE_ALERTS, "nord": await limite_du_jour(),
+            # Ce que coûte un ordre à cette personne : l'écran l'annonce avant d'acheter.
+            "courtier": courtier, "tarif": tarif}
 
 
 async def _essayer(nom: str, lire, manque: list[str]):
@@ -737,6 +745,7 @@ class Achat(BaseModel):
 
 class Vente(BaseModel):
     symbol: Any = None
+    part: Any = None  # 0,25 pour un quart ; rien pour toute la ligne
     cle: Any = None
 
 
@@ -878,12 +887,13 @@ async def acheter(request: Request, data: Achat, current_user: dict = Depends(ge
     cours, contrat = float(cours), _contrats.contrat_cote(symbole, devis)
 
     _, courtier, tarif = await W._reglages_ordre(user)
-    frais = frais_de(courtier, tarif, symbole).par_ordre(mise)
+    cout = frais_de(courtier, tarif, symbole)
+    frais, taxe, change = cout.par_ordre(mise), taxe_sur(symbole, mise), await W.taux_du_moment(symbole)
     maxi = (await get_user_limits(user))["max_positions"]
     if not await execute_query("SELECT user_id FROM wallet WHERE user_id = ?", (wid,)):
         await W.creer_portefeuille(wid)
     cree_le, quantite = _maintenant(), mise / cours
-    corps = {"ok": True, "ligne": None, "prix": cours, "frais": frais}
+    corps = {"ok": True, "ligne": None, "prix": cours, "frais": frais, "taxe": taxe}
     try:
         async with W.transaction() as tx:
             await tx.verrouiller(wid)
@@ -893,7 +903,8 @@ async def acheter(request: Request, data: Achat, current_user: dict = Depends(ge
             await W.inscrire_position(tx, wid, {
                 "symbol": symbole, "direction": "LONG", "entry_price": cours, "quantity": quantite, "amount": mise,
                 "leverage": 1, "take_profit": objectif, "stop_loss": stop, "created_at": cree_le,
-                "instrument": "cfd", "frais": frais, "contrat": contrat}, maxi)
+                "instrument": "cfd", "frais": frais, "frais_taux": cout.taux, "taxe": taxe, "taux_change": change,
+                "contrat": contrat}, maxi)
             # Une seule sortie pour toute la ligne : la dernière choisie.
             await _poser_les_sorties(tx, wid, symbole, stop, objectif)
     except _DejaPasse:
@@ -915,10 +926,12 @@ async def acheter(request: Request, data: Achat, current_user: dict = Depends(ge
 @router.post("/vendre")
 @limiter.limit("30/minute")
 async def vendre(request: Request, data: Vente, current_user: dict = Depends(get_current_user)):
-    """Toute la ligne simple de l'actif, d'un bloc : tout est vendu, ou rien."""
+    """La ligne simple de l'actif, entière ou en partie, d'un bloc : tout ce qui est demandé est vendu, ou rien.
+
+    Une part se prend sur chaque achat de la ligne, dans la même proportion : son prix d'achat moyen ne change pas."""
     await init()
     user, uid, wid = current_user, current_user["id"], W.get_user_id(current_user)
-    symbole, cle = _symbole(data.symbol), _cle(data.cle)
+    symbole, part, cle = _symbole(data.symbol), W.part_lue(data.part), _cle(data.cle)
     deja = await _deja_passe(user, cle, "vendre", symbole)
     if deja:
         return deja
@@ -938,24 +951,21 @@ async def vendre(request: Request, data: Vente, current_user: dict = Depends(get
     recu = sum(f["credit"] for f in par_niveau)
     gain = sum(f["realized_pnl"] for f in par_niveau)
     frais = sum(f["frais_sortie"] for f in par_niveau)
-    quand, sorties, vendues = _maintenant(), [], []
-    for p in ouvertes:
-        cours = float(p["current_price"])
-        brut = W.resultat_brut(p, cours)
-        sortie = W.frais_de_sortie(p, brut)
-        realise = brut - float(p.get("frais_payes") or 0) - sortie
-        sorties.append((p, cours, realise, sortie, max(0.0, float(p.get("amount") or 0) + brut - sortie)))
+    taxe = sum(f["taxe_rendue"] for f in par_niveau)
+    quand, vendues, payes = _maintenant(), [], set()
     raisons = {"stop_loss": "stop", "take_profit": "objectif", "liquidation": "liquidation"}
-    corps = {"ok": True, "recu": 0.0, "gain": 0.0, "frais": 0.0,
+    corps = {"ok": True, "recu": 0.0, "gain": 0.0, "frais": 0.0, "taxe_rendue": 0.0, "partielle": part < 1 and bool(ouvertes),
              "raison": raisons.get(par_niveau[0]["reason"], "vous") if par_niveau and not ouvertes else "vous"}
     try:
         async with W.transaction() as tx:
             await tx.verrouiller(wid)
-            for p, cours, realise, sortie, credit in sorties:
-                if await W.inscrire_cloture(tx, wid, p["id"], cours, round(realise, 4), sortie, round(credit, 4), quand, p.get("contrat")):
-                    vendues.append((p, cours, realise, sortie))
-                    recu, gain, frais = recu + credit, gain + realise, frais + sortie
-            corps.update(recu=round(recu, 2), gain=round(gain, 2), frais=round(frais, 2))
+            for p in ouvertes:
+                v = await W.vendre_position(tx, wid, p, float(p["current_price"]), quand, part, W.deja_paye(p, payes))
+                if v:
+                    vendues.append(v)
+                    recu, gain = recu + v["credit"], gain + v["realise"]
+                    frais, taxe = frais + v["frais"], taxe + v["rendue"]
+            corps.update(recu=round(recu, 2), gain=round(gain, 2), frais=round(frais, 2), taxe_rendue=round(taxe, 2))
             await _reserver(tx, uid, cle, "vendre", symbole, corps)
             if not vendues and not par_niveau:
                 raise absente  # vendue entre-temps, depuis un autre écran
@@ -963,10 +973,11 @@ async def vendre(request: Request, data: Vente, current_user: dict = Depends(get
         return await _deja_passe(user, cle, "vendre", symbole)
 
     style = await W._trading_style(uid)
-    for p, cours, realise, sortie in vendues:
+    for v in vendues:
         try:
-            await W._journal_trace(wid, W.review_trade(p, cours, float(realise), style=style, closed_by=None,
-                                                       frais=float(p.get("frais_payes") or 0) + sortie))
+            await W._journal_trace(wid, W.review_trade(v, v["cours"], v["realise"], style=style, closed_by=None,
+                                                       frais=float(v.get("frais_payes") or 0) + v["frais"] - v["rendue"]),
+                                   v["partielle"])
         except Exception as e:
             logger.warning("espace : journal de vente non écrit (%s)", type(e).__name__)
     return await _finir(user, cle, "vendre", symbole, corps)
@@ -1075,7 +1086,7 @@ async def _passe(rows: list[dict], solde: float, debut: date, aujourdhui: date) 
 
     for p in rows:
         achat = jour_paris(p.get("created_at")) or debut
-        mise, frais = float(p.get("amount") or 0), float(p.get("frais_ordre") or 0)
+        mise, frais = float(p.get("amount") or 0), W.frais_entree(p)
         defaire(achat, -(mise + frais))
         vente = None
         if p.get("status") == "closed":

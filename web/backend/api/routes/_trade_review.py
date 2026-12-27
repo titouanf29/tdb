@@ -19,6 +19,7 @@ reproche à chaque ligne se fait ignorer aussi vite qu'un journal vide.
 """
 
 from datetime import datetime, timezone
+from ._frais import taxe_rendue
 from ._turbo import prix_titre_fr
 
 
@@ -70,20 +71,21 @@ def _held_minutes(created_at, closed_at: datetime) -> float:
     return max(0.0, (closed_at - opened).total_seconds() / 60.0)
 
 
-def _les_frais_ont_mange(brut: float, frais: float, turbo: bool) -> str:
+def _les_frais_ont_mange(brut: float, frais: float, turbo: bool, taxe: bool = False) -> str:
     """Le cours n'a rien pris, ou moins que les frais, et le trade perd.
 
     Un turbo s'achète un peu plus cher qu'il ne se revend : cet écart est dans
     `brut`, même quand le cours n'a pas bougé."""
+    noms = "les frais et la taxe à l'achat" if taxe else "les frais"
     if brut <= -0.01:
         coupable = "Le cours et l'écart du turbo ne vous ont" if turbo else "Le cours ne vous a"
         return (f"{coupable} pris que {_eur(-brut)}. Le reste de la perte, {_eur(frais)}, ce sont "
-                "les frais pour entrer et sortir. Plus un trade est court, plus ce coût pèse.")
+                f"{noms} pour entrer et sortir. Plus un trade est court, plus ce coût pèse.")
     if brut < 0.01:
-        return (f"Le cours n'a pas bougé : ce que vous perdez, ce sont les frais, {_eur(frais)} "
+        return (f"Le cours n'a pas bougé : ce que vous perdez, ce sont {noms}, {_eur(frais)} "
                 "pour entrer et sortir. Chaque trade commence avec ce retard.")
     return (f"Le cours est allé dans votre sens, pas assez pour payer les frais : {_eur(brut)} gagnés "
-            f"sur le cours, {_eur(frais)} de frais. Plus un trade est court, plus ce coût pèse.")
+            f"sur le cours, {_eur(frais)} de frais{' et de taxe' if taxe else ''}. Plus un trade est court, plus ce coût pèse.")
 
 
 def build_advice(pos: dict, exit_price: float, pnl: float,
@@ -196,7 +198,7 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
     # 5 bis. Une perte que le cours n'a pas causée, ou à peine. Sans frais
     #    comptés, ces essais rapides passaient pour des trades nuls ou gagnants.
     if surtout_des_frais:
-        out.append(_les_frais_ont_mange(brut, frais, pos.get("instrument") == "turbo"))
+        out.append(_les_frais_ont_mange(brut, frais, pos.get("instrument") == "turbo", _taxe_gardee(pos)))
 
     # 6. La durée, confrontée à l'horizon déclaré. C'est là que le style de
     #    trading cesse d'être une étiquette.
@@ -234,6 +236,11 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
     return out
 
 
+def _taxe_gardee(pos: dict) -> bool:
+    """La taxe d'achat est restée due : rendue le jour même, elle n'a rien coûté."""
+    return float(pos.get("taxe") or 0) > 0 and not taxe_rendue(pos)
+
+
 def review(pos: dict, exit_price: float, pnl: float, *,
            style: str = "day", closed_by: str | None = None, frais: float = 0.0) -> dict:
     """Le dossier complet du trade : faits rédigés, conseil, champs du journal."""
@@ -266,8 +273,8 @@ def review(pos: dict, exit_price: float, pnl: float, *,
          + (f", rapport 1 : {rr}".replace(".", ",") if rr else "") + ".")
         if (sl is not None or tp is not None) else "Aucun niveau n'était posé au départ.",
         f"Résultat : {'+' if pnl >= 0 else ''}{_eur(pnl)} sur {_eur(amount)} engagés"
-        + (f", frais compris ({_eur(pos.get('frais_ordre'))} par ordre)."
-           if float(pos.get("frais_ordre") or 0) > 0 else "."),
+        + (f", frais compris ({_eur(pos.get('frais_ordre'))} par ordre)" if float(pos.get("frais_ordre") or 0) > 0 else "")
+        + (f", taxe à l'achat comprise ({_eur(pos['taxe'])})" if _taxe_gardee(pos) else "") + ".",
     ]
     if closed_by:
         lignes.append(

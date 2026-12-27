@@ -5,13 +5,14 @@ import { jeton, prixDe, prixVoulu, teintes, varDe } from '../mondes.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { lireBougies, redemander } from '../donnees/cours.js';
 import { bougeDe, jourIci, lireBouge, prixIci, seanceDe } from '../donnees/tableau.js';
-import { euros, signe, pct, nb, total, valeur, gain, quantite, teint, actif, monde, MONDES } from './compte.js';
+import { euros, signe, pct, nb, total, valeur, gain, vendue, quantite, teint, actif, monde, MONDES } from './compte.js';
 import { suite, ind, manque, recue, rejouer, origine, VRAI_ICI } from './moteur.js';
 import { active, coursDe, enBref, veiller } from './strategie.js';
 import { chandelles, quandEst } from './bougies.js';
 import { table, monterTable } from './table.js';
 import { boutonTouches, ouvrirTouches } from './touches.js';
-import { traits, poserAlerte, vendreActif } from './marches.js';
+import { traits, poserAlerte } from './marches.js';
+import { vendreActif } from './vendre.js';
 import { changerSorties } from './sorties.js';
 import { duJourMeme, nomDuJour } from './heures.js';
 import { pageDuSite } from '../adresses.js';
@@ -69,14 +70,14 @@ function vivre(r, ctx, opts, ids) {
 const suivis = (c) => { const l = c.suivis.map(actif).filter(Boolean); return l.length ? l : monde(c.ici).actifs.map(actif); }, large = () => matchMedia('(min-width:821px)').matches;
 const optsVeille = (c, ctx) => { const l = suivis(c); return { id: 'veille', nom: 'Votre liste suivie', colonnes: [NOM, DERNIER, JOUR, ...MESURES], lignes: l.map((a) => ({ a })), cle: (x) => x.a.id, max: 12, ouvert: large() ? l[0]?.id : null, plus: (d, x) => deplier(d, x.a, ctx) }; };
 /* ---------- les positions ---------- */
-const auStop = (p) => (p.stop ? valeur(p, p.stop) - p.mise - (p.frais || 0) : null), sansPrix = (x) => x.a.prix === null, loin = (x, v) => (x.a.prix ? `<small>${pct((v / x.a.prix - 1) * 100, 1)}</small>` : '');
+const auStop = (p) => (p.stop ? vendue(p, p.stop) : null), sansPrix = (x) => x.a.prix === null, loin = (x, v) => (x.a.prix ? `<small>${pct((v / x.a.prix - 1) * 100, 1)}</small>` : '');
 const COLS_POSITIONS = [
   NOM, { id: 'valeur', nom: 'Valeur', tel: true, v: (x) => valeur(x.p), html: (x) => euros(valeur(x.p)) },
   { id: 'gain', nom: 'Gain', dit: 'Gain ou perte, frais d’achat compris', v: (x) => (sansPrix(x) ? null : gain(x.p)), html: (x) => (sansPrix(x) ? RIEN : `<span class="${teint(gain(x.p))}">${signe(gain(x.p))}</span><small>${pct(gain(x.p) / x.p.mise * 100, 1)}</small>`) }, { ...JOUR },
   { id: 'qte', nom: 'Quantité', html: (x) => quantite(x.p).replace(' engagés', '') }, { id: 'px', nom: 'Revient', dit: 'Prix de revient', html: (x) => prixDe(x.a, x.p.px) }, { ...DERNIER, tel: false },
   { id: 'stop', nom: 'Stop', dit: 'Distance du stop au dernier prix', v: (x) => (x.p.stop && x.a.prix ? Math.abs(x.p.stop / x.a.prix - 1) : null), html: (x) => (x.p.stop ? prixDe(x.a, x.p.stop) + loin(x, x.p.stop) : '<span class="tb-fort">sans</span>') },
   { id: 'but', nom: 'Objectif', dit: 'Distance de l’objectif au dernier prix', v: (x) => (x.p.but && x.a.prix ? Math.abs(x.p.but / x.a.prix - 1) : null), html: (x) => (x.p.but ? prixDe(x.a, x.p.but) + loin(x, x.p.but) : RIEN) },
-  { id: 'risque', nom: 'Au stop', dit: 'Résultat si le stop est touché', v: (x) => auStop(x.p), html: (x) => { const v = auStop(x.p); return v === null ? RIEN : signe(v); } },
+  { id: 'risque', nom: 'Au stop', dit: 'Résultat si le stop est touché, tous frais compris', v: (x) => auStop(x.p), html: (x) => { const v = auStop(x.p); return v === null ? RIEN : signe(v); } },
 ];
 const optsPositions = (c, ctx) => ({ id: 'positions', nom: 'Vos positions', colonnes: COLS_POSITIONS, la: 'gain', lignes: c.positions.map((p, i) => ({ p, a: actif(p.id), i })), cle: (x) => `${x.a.id}${x.p.simple === false ? '#' + x.i : ''}`, plus: (d, x) => deplier(d, x.a, ctx, x.p) });
 
