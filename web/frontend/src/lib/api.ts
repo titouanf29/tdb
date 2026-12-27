@@ -3245,6 +3245,17 @@ export interface JournalEntry {
   screenshot?: string;
   created_at: string;
   updated_at?: string;
+  /** Les phrases écrites dans l'espace au moment de cet achat. */
+  raisons?: NoteJournal[];
+}
+
+/** Une phrase écrite dans l'espace : t, le texte ; j, l'instant ; q, le nom de l'actif et s, son symbole, quand elle en a un. */
+export interface NoteJournal {
+  id: number;
+  q: string;
+  t: string;
+  j: number;
+  s?: string;
 }
 
 export interface JournalStats {
@@ -3270,8 +3281,18 @@ export const journalAPI = {
     if (params?.result) qs.set("result", params.result);
     if (params?.symbol) qs.set("symbol", params.symbol);
     const q = qs.toString();
-    return fetchAPI<{ entries: JournalEntry[] }>(`/api/journal${q ? "?" + q : ""}`);
+    return fetchAPI<{ entries: JournalEntry[]; notes?: NoteJournal[] }>(`/api/journal${q ? "?" + q : ""}`);
   },
+
+  /** Une phrase, sans formulaire. */
+  noter: (t: string) =>
+    fetchAPI<{ note: NoteJournal }>("/api/espace/notes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ t }),
+    }),
+
+  oterNote: (id: number) => fetchAPI<{ ok: boolean }>(`/api/espace/notes/${id}`, { method: "DELETE" }),
 
   getStats: () => fetchAPI<JournalStats>("/api/journal/stats"),
 

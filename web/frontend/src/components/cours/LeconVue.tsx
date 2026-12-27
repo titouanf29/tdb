@@ -78,8 +78,8 @@ export function LeconVue({ lecon }: { lecon: LeconSerie }) {
       >
         <p className="mt-3 font-semibold">
           {f.duree} de lecture
-          {etat === "essentiel" && " · Essentiel vu"}
-          {etat === "terminee" && ` · Terminée${suivi?.quiz_score != null ? `, quiz ${Math.round((suivi.quiz_score * quiz.length) / 100)} sur ${quiz.length}` : ""}`}
+          {etat === "essentiel" && ", essentiel vu"}
+          {etat === "terminee" && `, terminée${suivi?.quiz_score != null ? `, quiz ${Math.round((suivi.quiz_score * quiz.length) / 100)} sur ${quiz.length}` : ""}`}
         </p>
       </Bande>
 

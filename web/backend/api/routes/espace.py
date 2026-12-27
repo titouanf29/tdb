@@ -60,7 +60,8 @@ async def init() -> None:
         """CREATE TABLE IF NOT EXISTS espace_reglages (
             user_id INTEGER PRIMARY KEY, reglages TEXT NOT NULL, maj TEXT NOT NULL)""",
         f"""CREATE TABLE IF NOT EXISTS espace_notes (
-            id {cle}, user_id INTEGER NOT NULL, sujet TEXT NOT NULL, texte TEXT NOT NULL, cree_le TEXT NOT NULL)""",
+            id {cle}, user_id INTEGER NOT NULL, sujet TEXT NOT NULL, texte TEXT NOT NULL, cree_le TEXT NOT NULL,
+            symbole TEXT)""",
         "CREATE INDEX IF NOT EXISTS idx_espace_notes_user ON espace_notes (user_id)",
         # Un ordre déjà passé, sous la clé choisie par la page : après une
         # coupure, la page renvoie le même ordre sans risquer d'acheter deux fois.
@@ -613,12 +614,12 @@ async def _strategies(user: dict) -> list[dict]:
 
 def _note(r: dict) -> dict:
     d = datetime.fromisoformat(r["cree_le"])
-    return {"id": r["id"], "q": r["sujet"], "t": r["texte"], "j": int(d.timestamp() * 1000)}
+    return {"id": r["id"], "q": r["sujet"], "t": r["texte"], "j": int(d.timestamp() * 1000), "s": r.get("symbole") or ""}
 
 
-async def _notes(uid: int) -> list[dict]:
+async def notes_de(uid: int) -> list[dict]:
     return [_note(r) for r in await execute_query(
-        "SELECT id, sujet, texte, cree_le FROM espace_notes WHERE user_id = ? ORDER BY id DESC", (uid,)) or []]
+        "SELECT id, sujet, texte, cree_le, symbole FROM espace_notes WHERE user_id = ? ORDER BY id DESC", (uid,)) or []]
 
 
 async def _notifications(uid: int) -> dict:
@@ -674,7 +675,7 @@ async def lire_espace(request: Request, current_user: dict = Depends(get_current
         "lecons": lambda: _lecons(user),
         "jour": lambda: _jour(user),
         "strategies": lambda: _strategies(user),
-        "notes": lambda: _notes(uid),
+        "notes": lambda: notes_de(uid),
         "avis": lambda: _lire_avis(uid),
         "notifications": lambda: _notifications(uid),
         "messages": lambda: _messages(uid),
@@ -1161,6 +1162,8 @@ async def valeur(request: Request, periode: Literal["s", "m", "a", "tout"] = "s"
 class Note(BaseModel):
     q: Optional[str] = ""
     t: str = ""
+    # L'actif dont parle la note, quand elle en a un : la page Journal la range avec l'achat.
+    s: Optional[str] = ""
 
 
 @router.post("/notes")
@@ -1173,14 +1176,15 @@ async def noter(request: Request, data: Note, current_user: dict = Depends(get_c
         raise Refus(400, "Une note fait de 1 à 2 000 caractères.", "texte")
     if len(sujet) > 60:
         raise Refus(400, "Le sujet d'une note fait 60 caractères au plus.", "sujet")
-    note = {"sujet": sujet, "texte": texte, "cree_le": _maintenant()}
+    note = {"sujet": sujet, "texte": texte, "cree_le": _maintenant(), "symbole": _symbole(data.s) if data.s else None}
     async with W.transaction() as tx:
         await tx.verrouiller(wid)  # une note à la fois : le compte juste au-dessous reste vrai
         n = await tx.lire("SELECT COUNT(*) AS n FROM espace_notes WHERE user_id = ?", (uid,))
         if int(n[0]["n"]) >= NOTES_MAX:
             raise Refus(400, f"Votre journal est plein ({NOTES_MAX} notes). Retirez-en une pour écrire la suivante.", "limite")
-        note["id"] = await tx.inserer("INSERT INTO espace_notes (user_id, sujet, texte, cree_le) VALUES (?, ?, ?, ?)",
-                                      (uid, sujet, texte, note["cree_le"]))
+        note["id"] = await tx.inserer(
+            "INSERT INTO espace_notes (user_id, sujet, texte, cree_le, symbole) VALUES (?, ?, ?, ?, ?)",
+            (uid, sujet, texte, note["cree_le"], note["symbole"]))
     return {"ok": True, "note": _note(note)}
 
 

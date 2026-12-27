@@ -91,10 +91,11 @@ export function annoncerRecompenses(res: Partial<ActionResult> | null | undefine
   else titre = badges.length > 1 ? "Nouveaux badges" : "Nouveau badge";
 
   const detail = [
-    ...missions,
-    ...badges.map((b) => `badge ${b}`),
+    // Un badge porte souvent le nom de sa mission : le redire n'apprend rien.
+    ...missions.map((m) => (badges.includes(m) ? `${m}, avec son badge` : m)),
+    ...badges.filter((b) => !missions.includes(b)).map((b) => `badge ${b}`),
     niveau && nbMissions ? `niveau ${niveau}` : null,
-    res.xp_gained ? `+${res.xp_gained} points` : null,
-  ].filter(Boolean).join(" · ");
+    res.xp_gained ? `+${res.xp_gained}\u00a0points` : null,
+  ].filter(Boolean).join(", ");
   annoncerReussite({ titre, detail: detail || undefined });
 }

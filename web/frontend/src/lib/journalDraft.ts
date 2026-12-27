@@ -176,7 +176,7 @@ export function draftFromPosition(
   // Les faits, écrits pour être relus dans six mois : ce sont ceux que la
   // mémoire déforme en premier.
   const pre = [
-    `${p.symbol} · ${long ? "achat" : "vente à découvert"}${p.leverage > 1 ? ` · levier ×${p.leverage}` : ""}`,
+    `${long ? "Achat" : "Vente à découvert"}${p.leverage > 1 ? `, levier ×${p.leverage}` : ""}.`,
     `Entrée à ${fmtShort(p.entry_price)}, sortie à ${fmtShort(exitPrice)} après ${humanDuration(minutes)}.`,
     p.stop_loss != null || p.take_profit != null
       ? `Plan\u00a0: stop ${p.stop_loss != null ? fmtShort(p.stop_loss) : "aucun"}, objectif ${p.take_profit != null ? fmtShort(p.take_profit) : "aucun"}${rr != null ? `, rapport 1\u00a0: ${rr.toLocaleString("fr-FR")}` : ""}.`

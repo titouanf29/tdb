@@ -112,4 +112,4 @@ def test_veille_execute_un_stop_site_ferme(monkeypatch):
     pos = asyncio.run(execute_query("SELECT status, exit_price FROM positions WHERE user_id = ?", (f"web_{uid}",)))
     assert pos[0]["status"] == "closed" and pos[0]["exit_price"] == 190
     stops = [n for n in _fil(h)["notifications"] if n["type"] == "position_closed"]
-    assert len(stops) == 1 and "AAPL" in stops[0]["title"]
+    assert len(stops) == 1 and stops[0]["title"] == "Apple : stop touché"

@@ -112,7 +112,7 @@ function Tableau({ m }: { m: FiguresMesure }) {
   return (
     <Cadre>
       <p className="text-[0.75rem] uppercase tracking-[0.14em]" style={{ color: "var(--cap-ink-3)" }}>
-        {m.methode.figures.toLocaleString("fr-FR")} figures · {m.methode.panel} actifs · {m.methode.annees} ans
+        {m.methode.figures.toLocaleString("fr-FR")} figures, {m.methode.panel} actifs, {m.methode.annees} ans
       </p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[30rem] text-left text-[0.84rem]">

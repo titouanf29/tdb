@@ -563,27 +563,24 @@ async def _execute_levels(user_id, positions: list, numeric_id=None) -> list:
                                    style=style, closed_by=hit,
                                    frais=float(pos.get("frais_payes") or 0) + sortie)
                 gagnant = realized >= 0
-                titre = (f"Objectif atteint sur {pos['symbol']}" if hit == "take_profit"
-                         else f"Turbo désactivé sur {pos['symbol']}"
-                         if hit == "liquidation" and pos.get("instrument") == "turbo"
-                         else f"Position liquidée sur {pos['symbol']}" if hit == "liquidation"
-                         else f"Stop touché sur {pos['symbol']}")
+                nom = SYMBOL_NAMES.get(pos["symbol"], pos["symbol"])
+                titre = f"{nom} : " + ("objectif atteint" if hit == "take_profit"
+                                       else "turbo désactivé" if hit == "liquidation" and pos.get("instrument") == "turbo"
+                                       else "position liquidée" if hit == "liquidation" else "stop touché")
                 # Virgule décimale : un message qui dit « 0.3521 · -42.86 € »
                 # n'est pas du français, et c'est la faute qui revient le plus
                 # souvent dès qu'un nombre est mis dans une phrase.
                 await _notify(
                     numeric_id, "position_closed", titre,
-                    (f"Le cours a touché la barrière du turbo à {fmt_price(level)} · "
-                     f"{fmt_eur(realized)}. Le produit est désactivé : il ne vaut plus rien, "
-                     "c'est le risque propre aux turbos."
+                    (f"Le cours a touché la barrière à {fmt_price(level)}, et le turbo ne vaut plus rien : "
+                     f"{fmt_eur(realized)}. C'est le risque propre aux turbos."
                      if hit == "liquidation" and pos.get("instrument") == "turbo" else
                      f"Le levier ×{pos.get('leverage')} a consommé toute la marge à "
-                     f"{fmt_price(level)} · {fmt_eur(realized)}. La position a été fermée "
+                     f"{fmt_price(level)} : {fmt_eur(realized)}. La position a été fermée "
                      "d'office : c'est ce qu'un courtier appelle un appel de marge."
                      if hit == "liquidation" else
-                     f"Position clôturée automatiquement à {fmt_price(level)} · "
-                     f"{'+' if gagnant else ''}{fmt_eur(realized)}. "
-                     "Le trade est déjà noté dans votre journal."),
+                     f"La position s'est fermée toute seule à {fmt_price(level)} : "
+                     f"{'+' if gagnant else ''}{fmt_eur(realized)}. C'est noté dans votre journal."),
                     "/journal", cle=f"position:{pos['id']}",
                 )
                 await _journal_trace(user_id, rev)

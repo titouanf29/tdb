@@ -14,6 +14,8 @@ export interface Colonne<T> {
   droite?: boolean;
   /** Utile, pas indispensable : la colonne attend un écran plus large qu'un téléphone. */
   large?: boolean;
+  /** Une colonne de boutons : son titre n'est que pour les lecteurs d'écran. */
+  muette?: boolean;
 }
 
 /**
@@ -58,7 +60,7 @@ export function Tableau<T>({ colonnes, lignes, cleLigne, legende, tri, sens = "b
                   <button type="button" onClick={() => setPar((p) => ({ cle: c.cle, monte: p.cle === c.cle ? !p.monte : !c.droite }))}>
                     {c.titre}<span aria-hidden>{par.cle === c.cle ? (par.monte ? " ▲" : " ▼") : ""}</span>
                   </button>
-                ) : sansTetes ? <span className="sr-only">{c.titre}</span> : c.titre}
+                ) : sansTetes || c.muette ? <span className="sr-only">{c.titre}</span> : c.titre}
               </th>
             ))}
           </tr>

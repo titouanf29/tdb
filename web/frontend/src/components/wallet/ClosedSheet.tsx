@@ -10,6 +10,7 @@ import { journalAPI, type JournalEntry, type Position } from "@/lib/api";
 import { fr, frResultat } from "@/lib/SettingsContext";
 import { coutEntree } from "@/lib/frais";
 import { direTitres } from "@/lib/titres";
+import { Mots } from "@/components/journal/Lignes";
 import { Button, Drawer, Heading, Num, Text } from "@/components/design-system";
 
 /**
@@ -212,6 +213,7 @@ export function ClosedSheet({
               <Check className="h-5 w-5" style={{ color: "var(--cap-up)" }} />
               <Text size="small" as="span" tone="ink">Ce trade est noté.</Text>
             </div>
+            {note.raisons?.map((n) => <Mots key={n.id} texte={n.t} />)}
             {note.post_trade_notes && (
               <div
                 className="mt-2.5 rounded-[18px] p-3.5"

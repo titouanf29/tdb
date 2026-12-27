@@ -203,7 +203,7 @@ def test_le_bilan_ne_prend_pas_les_frais_pour_une_erreur():
     assert "5,00 € gagnés sur le cours, 10,00 € de frais" in gagne_puis_mange
     for texte in (immobile, gagne_puis_mange):
         assert "levier" not in texte and "avant le stop" not in texte
-    assert "a transformé -10,00 € de variation en -50,00 €" in vraie_perte
+    assert "a transformé −10,00 € de variation en −50,00 €" in vraie_perte
     assert "Chaque trade commence" not in vraie_perte and "avant le stop" in vraie_perte
     assert "rien n'aurait arrêté la perte" in conseils(100.0, 10, stop_loss=None)
     # Le cours a pris 1 €, les frais 10 € : c'est de frais qu'il faut parler.

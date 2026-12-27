@@ -39,7 +39,7 @@ def _eur(v) -> str:
         v = float(v)
     except (TypeError, ValueError):
         return "n.d."
-    return f"{v:,.2f} €".replace(",", " ").replace(".", ",")
+    return ("−" if round(v, 2) < 0 else "") + f"{abs(v):,.2f} €".replace(",", " ").replace(".", ",")
 
 
 def _duration(minutes: float) -> str:
@@ -261,12 +261,11 @@ def review(pos: dict, exit_price: float, pnl: float, *,
     # Les faits, écrits pour être relus dans six mois : ce sont ceux que la
     # mémoire déforme en premier.
     lignes = [
-        (f"{pos.get('symbol')} · turbo {'long' if long else 'short'} · "
-         f"{pos.get('unites')} titres à {prix_titre_fr(pos.get('prix_unitaire'))} · "
-         f"barrière {_fmt(pos.get('barriere'))}"
+        (f"Turbo {'long' if long else 'short'}, "
+         f"{pos.get('unites')} titres à {prix_titre_fr(pos.get('prix_unitaire'))}, "
+         f"barrière {_fmt(pos.get('barriere'))}."
          if pos.get("instrument") == "turbo" and pos.get("barriere") else
-         f"{pos.get('symbol')} · {'achat' if long else 'vente à découvert'}"
-         + (f" · levier ×{leverage}" if leverage > 1 else "")),
+         ("Achat" if long else "Vente à découvert") + (f", levier ×{leverage}" if leverage > 1 else "") + "."),
         f"Entrée à {_fmt(entry)}, sortie à {_fmt(exit_price)} après {_duration(minutes)}.",
         (f"Plan : stop {_fmt(sl) if sl is not None else 'aucun'}, "
          f"objectif {_fmt(tp) if tp is not None else 'aucun'}"

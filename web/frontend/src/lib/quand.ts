@@ -24,3 +24,13 @@ export function deQuand(iso: string, maintenant: number = Date.now()): string {
   if (j < 14) return `d’il y a ${j} jours`;
   return `du ${new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`;
 }
+
+/** « le 24 décembre », « aujourd'hui », « hier » : le jour du calendrier, pas une distance de vingt-quatre heures. */
+export function leJour(t: number | string, maintenant: number = Date.now()): string {
+  const d = new Date(t), rang = (x: Date) => Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / 864e5;
+  const ici = new Date(maintenant), ecart = rang(ici) - rang(d);
+  if (ecart <= 0) return "aujourd’hui";
+  if (ecart === 1) return "hier";
+  const an = d.getFullYear() === ici.getFullYear() ? {} : { year: "numeric" as const };
+  return `le ${d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", ...an }).replace(/^1 /, "1er ")}`;
+}

@@ -3,13 +3,15 @@
 import type { Colonne } from "@/components/design-system";
 import { SaisieNombre } from "@/components/app/SaisieNombre";
 import { getAssetName } from "@/lib/assetInfo";
+import { duree, enCours, instantDe, lireLigne } from "@/lib/journal";
 import { useTeinte } from "@/lib/teinte";
 import { sommeSignee } from "@/lib/typo";
-import { useCallback, useEffect, useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { LignePhrase, LigneTrade, Mots } from "@/components/journal/Lignes";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
 import {
   journalAPI,
-  type JournalEntry, type JournalEntryCreate, type JournalStats,
+  type JournalEntry, type JournalEntryCreate, type JournalStats, type NoteJournal,
 } from "@/lib/api";
 import { fr, useSettings, convertCurrency, useFormatAssetPrice } from "@/lib/SettingsContext";
 import {
@@ -18,19 +20,16 @@ import {
 } from "@/components/design-system";
 
 /**
- * The trading journal.
+ * Le journal. Un seul : les achats et les ventes s'y écrivent tout seuls, et les phrases de la personne s'y rangent
+ * avec l'achat dont elles parlent. Ses mots passent devant les chiffres, car un résultat ne dit pas ce que l'on pensait.
  *
- * The point of this screen is the two note fields, not the numbers. What you
- * expected before entering, and what actually happened — the gap between them
- * is where the learning is, and it is the only thing a P&L column cannot tell
- * you.
- *
- * So the form asks for the plan first and the outcome second, in that order,
- * and an entry reads as two paragraphs with a result attached rather than as a
- * row of fields.
+ * Trois versions : pour qui débute, l'actif, la somme et ses mots ; avec les bases, le détail de chaque trade et ce qu'il
+ * dit ; pour qui trade déjà, un tableau.
  */
 
 type Filter = "all" | "win" | "loss";
+/** Une ligne de la page : un trade, ou une phrase qui ne parle d'aucun. */
+type Ligne = { cle: string; t: number; e?: JournalEntry; n?: NoteJournal };
 
 const EMPTY: JournalEntryCreate = {
   symbol: "",
@@ -45,6 +44,7 @@ export default function JournalPage() {
   const { settings, eurUsd } = useSettings();
 
   const [entries, setEntries] = useState<JournalEntry[]>([]);
+  const [notes, setNotes] = useState<NoteJournal[]>([]);
   const [stats, setStats] = useState<JournalStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("all");
@@ -57,6 +57,7 @@ export default function JournalPage() {
   // Juste après un enregistrement : l'étape suivante, au lieu d'une liste
   // qui se contente de s'allonger.
   const [apres, setApres] = useState<{ symbole: string; complet: boolean } | null>(null);
+  const [lue, setLue] = useState<NoteJournal | null>(null);
 
   // Arrivée depuis un ordre (« Noter mon plan au journal ») : le formulaire
   // s'ouvre avec l'actif, le sens et le prix d'entrée.
@@ -80,7 +81,7 @@ export default function JournalPage() {
       journalAPI.list(f === "all" ? undefined : { result: f }),
       journalAPI.getStats(),
     ]);
-    if (e.status === "fulfilled") setEntries(e.value.entries || []);
+    if (e.status === "fulfilled") { setEntries(e.value.entries || []); setNotes(e.value.notes || []); }
     if (s.status === "fulfilled") setStats(s.value);
   }, []);
 
@@ -153,30 +154,57 @@ export default function JournalPage() {
     }
   };
 
+  // Une phrase retirée l'est partout où elle se lit : une vente partielle a deux lignes, avec la même raison.
+  const oterNote = async (n: NoteJournal) => {
+    const avant = [entries, notes] as const, sans = (l?: NoteJournal[]) => l?.filter((x) => x.id !== n.id);
+    setEntries((l) => l.map((e) => ({ ...e, raisons: sans(e.raisons) })));
+    setNotes((l) => sans(l) ?? []);
+    try {
+      await journalAPI.oterNote(n.id);
+    } catch {
+      setEntries(avant[0]);
+      setNotes(avant[1]);
+    }
+  };
+
+  // Vendu en deux fois, un achat a deux lignes avec la même raison : elle ne se lit qu'une fois, sur la ligne de l'achat.
+  const lignes = useMemo<Ligne[]>(() => {
+    const chez = new Map<number, number>();
+    for (const e of entries) for (const n of e.raisons ?? []) chez.set(n.id, Math.min(e.id, chez.get(n.id) ?? e.id));
+    return [
+      ...entries.map((e) => ({ cle: `e${e.id}`, t: instantDe(e), e: { ...e, raisons: e.raisons?.filter((n) => chez.get(n.id) === e.id) } })),
+      ...notes.map((n) => ({ cle: `n${n.id}`, t: n.j, n })),
+    ].sort((a, b) => b.t - a.t);
+  }, [entries, notes]);
+
   if (loading) return <Attente label="Chargement de votre journal" />;
 
-  const nomDe = (e: JournalEntry) => getAssetName(e.symbol);
-  const colonnes: Colonne<JournalEntry>[] = [
-    { cle: "date", titre: "Date", rendu: (e) => { const d = e.exit_time ?? e.entry_time; return d ? new Date(d).toLocaleDateString("fr-FR") : "n.d."; }, valeur: (e) => new Date(e.exit_time ?? e.entry_time ?? 0).getTime() },
-    { cle: "actif", titre: "Actif", rendu: (e) => <span className="font-bold">{nomDe(e)}</span>, valeur: nomDe },
-    { cle: "sens", titre: "Sens", rendu: (e) => (e.direction === "LONG" ? "Achat" : "Vente"), valeur: (e) => e.direction ?? "" },
-    { cle: "entree", titre: "Entrée", droite: true, rendu: (e) => (e.entry_price ? prix(e.entry_price, e.symbol) : "n.d."), valeur: (e) => e.entry_price ?? 0 },
-    { cle: "sortie", titre: "Sortie", droite: true, rendu: (e) => (e.exit_price ? prix(e.exit_price, e.symbol) : "n.d."), valeur: (e) => e.exit_price ?? 0 },
-    { cle: "pnl", titre: "Résultat", droite: true, rendu: (e) => (e.pnl == null ? "n.d." : <Num tone={e.pnl > 0 ? "up" : e.pnl < 0 ? "down" : "ink"}>{sommeSignee(e.pnl, money)}</Num>), valeur: (e) => e.pnl ?? 0 },
-    { cle: "duree", titre: "Durée", droite: true, rendu: (e) => duree(e.entry_time, e.exit_time) || "n.d." },
-    { cle: "supprimer", titre: "Supprimer", rendu: (e) => (
-      <button type="button" className="cap-icone" aria-label={`Supprimer l’entrée ${e.symbol}`} onClick={(ev) => { ev.stopPropagation(); remove(e); }}><Trash2 className="h-5 w-5" /></button>
+  const simple = niveau === 0;
+  const chiffre = (v: number | undefined, e?: JournalEntry) => (!e ? "" : v ? prix(v, e.symbol) : "n.d.");
+  const motsDe = ({ e, n }: Ligne) => (e ? [...(e.raisons ?? []).map((x) => x.t), ...lireLigne(e).mots].join(" ") : n?.t ?? "");
+  const colonnes: Colonne<Ligne>[] = [
+    { cle: "date", titre: "Date", rendu: (l) => new Date(l.t).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "2-digit" }), valeur: (l) => l.t },
+    { cle: "actif", titre: "Actif", rendu: (l) => <span className="font-bold">{l.e ? getAssetName(l.e.symbol) : l.n?.q}</span>, valeur: (l) => (l.e ? getAssetName(l.e.symbol) : l.n?.q || null) },
+    { cle: "sens", titre: "Sens", large: true, rendu: (l) => (l.e ? (l.e.direction === "LONG" ? "Achat" : "Vente") : ""), valeur: (l) => l.e?.direction },
+    { cle: "entree", titre: "Entrée", droite: true, large: true, rendu: (l) => chiffre(l.e?.entry_price, l.e), valeur: (l) => l.e?.entry_price },
+    { cle: "sortie", titre: "Sortie", droite: true, large: true, rendu: (l) => (enCours(l.e) ? "" : chiffre(l.e?.exit_price, l.e)), valeur: (l) => l.e?.exit_price },
+    { cle: "pnl", titre: "Résultat", droite: true, rendu: ({ e }) => (!e ? "" : enCours(e) ? "en cours" : e.pnl == null ? "n.d." : <Num tone={e.pnl > 0 ? "up" : e.pnl < 0 ? "down" : "ink"}>{sommeSignee(e.pnl, money)}</Num>), valeur: (l) => l.e?.pnl },
+    { cle: "duree", titre: "Durée", droite: true, large: true, rendu: ({ e }) => (e && !enCours(e) ? duree(e.entry_time, e.exit_time) || "n.d." : "") },
+    { cle: "note", titre: "Note", rendu: (l) => <span className="block max-w-[min(46vw,280px)] truncate">{motsDe(l)}</span> },
+    { cle: "supprimer", titre: "Supprimer", muette: true, large: true, rendu: ({ e, n }) => (
+      <button type="button" className="cap-icone" aria-label={`Supprimer ${e ? `la ligne ${getAssetName(e.symbol)}` : "cette phrase"}`}
+        onClick={(ev) => { ev.stopPropagation(); if (e) remove(e); else if (n) oterNote(n); }}><Trash2 className="h-5 w-5" /></button>
     ) },
   ];
 
   return (
     <>
-
       <Bande
         titre="Journal"
-        sous={niveau === 0 ? "Ce que vous attendiez, et ce qui s’est passé." : "Ce que vous attendiez avant d’entrer, et ce qui s’est réellement passé."}
+        serree={niveau === 2}
+        sous={niveau === 2 ? undefined : simple ? "Vos achats, vos ventes, et vos mots à vous." : "Ce que vous attendiez avant d’entrer, et ce qui s’est réellement passé."}
       >
-        <div className="mt-5"><Button onClick={startCreate} size="md"><Plus className="h-5 w-5" />Nouvelle entrée</Button></div>
+        {!simple && <div className="mt-5"><Button onClick={startCreate} size="md"><Plus className="h-5 w-5" />Nouvelle entrée</Button></div>}
       </Bande>
       <div className="relative space-y-6">
         {apres && (
@@ -198,11 +226,11 @@ export default function JournalPage() {
           </div>
         )}
 
-        {stats && stats.total > 0 && (
+        {!simple && stats && stats.total > 0 && (
           <Panel title="Ce que disent vos trades">
-            <div className="flex flex-wrap items-end gap-x-12 gap-y-7">
+            <div className="grid grid-cols-2 items-start gap-x-6 gap-y-5 sm:flex sm:items-end sm:flex-wrap sm:gap-x-12">
               <div>
-                <Num className="text-[2.25rem] font-extrabold leading-none">
+                <Num className="text-[1.5rem] font-bold leading-none">
                   {fr(stats.win_rate, 0)}&nbsp;%
                 </Num>
                 <Text size="caption" className="mt-2">
@@ -235,8 +263,8 @@ export default function JournalPage() {
         )}
 
         <Panel
-          title="Vos entrées"
-          aside={
+          title={simple ? undefined : "Vos lignes"}
+          aside={!simple && (
             <SegmentedControl
               size="sm"
               options={[
@@ -248,34 +276,40 @@ export default function JournalPage() {
               onChange={setFilter}
               aria-label="Filtre"
             />
-          }
+          )}
         >
-          {entries.length === 0 ? (
+          <Noter discret={!simple} onNote={(n) => { setFilter("all"); setNotes((l) => [n, ...l]); }} />
+          {lignes.length === 0 ? (
             <EmptyState
-              title="Aucune entrée"
-              description="Notez une décision, même une que vous n’avez pas prise."
-              action={{ label: "Nouvelle entrée", onClick: startCreate }}
+              title="Rien encore"
+              description={filter === "all" ? "Chaque achat et chaque vente s’écrivent ici tout seuls. Ajoutez-y une phrase quand vous voulez." : "Aucune ligne de ce côté pour l’instant."}
+              action={filter === "all" ? { label: "Voir les marchés", href: "/espace/marches" } : undefined}
             />
           ) : niveau === 2 ? (
-            <Tableau colonnes={colonnes} lignes={entries} cleLigne={(e) => e.id} legende="Entrées du journal" onLigne={startEdit} />
+            <Tableau className="mt-4" colonnes={colonnes} lignes={lignes} cleLigne={(l) => l.cle} legende="Lignes du journal" onLigne={(l) => (l.e ? startEdit(l.e) : setLue(l.n ?? null))} />
           ) : (
-            <ul className="cap-lignes">
-              {entries.map((e) => (
-                <EntryRow
-                  key={e.id}
-                  entry={e}
-                  money={money}
-                  onEdit={() => startEdit(e)}
-                  onDelete={() => remove(e)}
-                />
-              ))}
+            <ul className="cap-lignes mt-6">
+              {lignes.map(({ cle, e, n }) => (e ? (
+                <LigneTrade key={cle} e={e} simple={simple} money={money} prix={prix} onEdit={() => startEdit(e)} onDelete={() => remove(e)} onOter={oterNote} />
+              ) : n && <LignePhrase key={cle} note={n} onOter={() => oterNote(n)} />))}
             </ul>
           )}
         </Panel>
       </div>
 
+      <Modal open={!!lue} onClose={() => setLue(null)} title="Phrase du journal">
+        {lue && (
+          <>
+            <Heading level={3}>{lue.q || "Votre phrase"}</Heading>
+            <div className="mt-3"><Mots texte={lue.t} quand={new Date(lue.j).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" })} /></div>
+            <Button variant="secondary" size="md" className="mt-6" onClick={() => { oterNote(lue); setLue(null); }}>Retirer</Button>
+          </>
+        )}
+      </Modal>
+
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title="Entrée de journal">
-        <Heading level={3}>{editing ? `Modifier ${editing.symbol}` : "Nouvelle entrée"}</Heading>
+        <Heading level={3}>{editing ? getAssetName(editing.symbol) : "Nouvelle entrée"}</Heading>
+        {editing?.raisons?.map((n) => <Mots key={n.id} texte={n.t} />)}
 
         <form onSubmit={save} className="mt-6 space-y-4" noValidate>
           {error && <FormError>{error}</FormError>}
@@ -306,7 +340,7 @@ export default function JournalPage() {
             </div>
           </div>
 
-          {/* The plan comes first, because that is the order it happened in. */}
+          {/* Le plan d'abord : c'est l'ordre dans lequel les choses se sont passées. */}
           <Field
             label="Avant d’entrer"
             htmlFor="j-pre"
@@ -382,134 +416,33 @@ export default function JournalPage() {
   );
 }
 
-/** « 22 sept. 2026 à 14:35 » — la date telle qu'on la dit, pas un ISO. */
-function dateHeure(iso: string): string {
-  const d = new Date(iso);
-  if (!Number.isFinite(d.getTime())) return "";
-  return d.toLocaleString("fr-FR", {
-    day: "numeric", month: "short", year: "numeric",
-    hour: "2-digit", minute: "2-digit",
-  });
-}
-
-/** Combien de temps la position a été tenue — la question que pose un journal. */
-function duree(debut?: string, fin?: string): string {
-  if (!debut || !fin) return "";
-  const ms = new Date(fin).getTime() - new Date(debut).getTime();
-  if (!Number.isFinite(ms) || ms < 0) return "";
-  const min = Math.round(ms / 60000);
-  if (min < 60) return `${min} min`;
-  const h = Math.floor(min / 60);
-  if (h < 24) return min % 60 ? `${h} h ${min % 60} min` : `${h} h`;
-  const j = Math.floor(h / 24);
-  return h % 24 ? `${j} j ${h % 24} h` : `${j} j`;
-}
-
-/* Ce qui a fermé la position. La clôture automatique range « stop » ou
-   « objectif » dans le champ setup ; le dire explicitement évite de confondre
-   une sortie décidée avec une sortie subie. */
-function origine(setup?: string): string {
-  if (setup === "stop") return "fermé automatiquement sur le stop";
-  if (setup === "objectif") return "fermé automatiquement sur l’objectif";
-  return "";
-}
-
-function EntryRow({
-  entry: e,
-  money,
-  onEdit,
-  onDelete,
-}: {
-  entry: JournalEntry;
-  money: (v: number) => string;
-  onEdit: () => void;
-  onDelete: () => void;
-}) {
-  const tone = e.result === "win" ? "up" : e.result === "loss" ? "down" : "muted";
-  const label = e.result === "win" ? "Gagnant" : e.result === "loss" ? "Perdant" : "Neutre";
-
+/** Une phrase, une touche : le journal se remplit plus souvent qu'avec un formulaire. */
+function Noter({ onNote, discret }: Readonly<{ onNote: (n: NoteJournal) => void; discret: boolean }>) {
+  const [t, setT] = useState("");
+  const [part, setPart] = useState(false);
+  const [rate, setRate] = useState("");
+  const envoyer = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (!t.trim() || part) return;
+    setPart(true);
+    setRate("");
+    try {
+      onNote((await journalAPI.noter(t.trim())).note);
+      setT("");
+    } catch (err) {
+      setRate(err instanceof Error ? err.message : "Votre phrase n’est pas partie. Réessayez.");
+    } finally {
+      setPart(false);
+    }
+  };
   return (
-    <li className="py-5 first:pt-0 last:pb-0">
-      <div className="flex items-start justify-between gap-x-4">
-        <div className="flex min-h-[44px] flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span className="font-bold" style={{ color: "var(--cap-ink)" }}>
-            {getAssetName(e.symbol)}
-          </span>
-          <span
-            className="cap-puce"
-          >
-            {e.direction === "LONG" ? "Achat" : "Vente"}
-          </span>
-          {e.result && (
-            <Num tone={tone} className="text-[0.9375rem]">
-              {label}
-              {e.pnl != null && `, ${sommeSignee(e.pnl, money)}`}
-            </Num>
-          )}
-          {/* La ligne écrite à l'ouverture, pas encore fermée. */}
-          {!e.result && e.setup === "ouverture" && !e.exit_time && (
-            <span className="cap-puce">
-              En cours
-            </span>
-          )}
-        </div>
-
-        <div className="flex shrink-0 items-center">
-          <button
-            onClick={onEdit}
-            aria-label={`Modifier l’entrée ${e.symbol}`}
-            className="cap-icone"
-          >
-            <Pencil className="h-5 w-5" />
-          </button>
-          <button
-            onClick={onDelete}
-            aria-label={`Supprimer l’entrée ${e.symbol}`}
-            className="cap-icone"
-          >
-            <Trash2 className="h-5 w-5" />
-          </button>
-        </div>
+    <form onSubmit={envoyer} noValidate>
+      <label htmlFor="j-phrase" className="sr-only">Une phrase sur aujourd’hui</label>
+      <div className="flex items-center gap-2.5">
+        <div className="min-w-0 flex-1"><TextInput id="j-phrase" value={t} onChange={setT} placeholder="Écrire une phrase" /></div>
+        <Button type="submit" size="md" variant={discret ? "secondary" : "primary"} disabled={part} className="shrink-0">Noter</Button>
       </div>
-
-      {/* QUAND. Un journal de trading sans date n'est pas un journal : on ne
-          peut ni retrouver la séance, ni relire un trade « celui de mardi »,
-          ni voir combien de temps une position a été tenue. Les deux horodatages
-          étaient enregistrés depuis le début, la clôture automatique écrit
-          `exit_time` à la seconde où le stop est touché, et aucun écran ne
-          les affichait.
-
-          La fin d'abord : c'est elle qu'on cherche quand on relit. */}
-      {(e.exit_time || e.entry_time) && (
-        <Text size="caption" tone="faint" className="mt-2">
-          {e.exit_time && `Clôturé le ${dateHeure(e.exit_time)}`}
-          {e.exit_time && e.entry_time && ", "}
-          {e.entry_time && `ouvert le ${dateHeure(e.entry_time)}`}
-          {duree(e.entry_time, e.exit_time) && `, tenu ${duree(e.entry_time, e.exit_time)}`}
-          {origine(e.setup) && `, ${origine(e.setup)}`}
-        </Text>
-      )}
-
-      {/* The two notes, labelled, because which one you are reading matters. */}
-      {(e.pre_trade_notes || e.post_trade_notes) && (
-        <div className="mt-3 space-y-3">
-          {e.pre_trade_notes && <Note label="Avant" text={e.pre_trade_notes} />}
-          {e.post_trade_notes && <Note label="Après" text={e.post_trade_notes} />}
-        </div>
-      )}
-    </li>
-  );
-}
-
-function Note({ label, text }: { label: string; text: string }) {
-  return (
-    <div>
-      <span
-        className="block font-semibold"
-      >
-        {label}
-      </span>
-      <Text size="small" className="mt-1 whitespace-pre-wrap">{text}</Text>
-    </div>
+      {rate && <div className="mt-3"><FormError>{rate}</FormError></div>}
+    </form>
   );
 }

@@ -105,7 +105,7 @@ def test_les_parties_disent_ce_que_disent_les_autres_routes():
 @pytest.mark.parametrize("partie, fonction", [
     ("moi", "_moi"), ("profil", "_lire_profil"), ("reglages", "_lire_reglages"), ("portefeuille", "_portefeuille"),
     ("suivis", "_suivis"), ("alertes", "_alertes"), ("lecons", "_lecons"), ("jour", "_jour"),
-    ("strategies", "_strategies"), ("notes", "_notes"), ("avis", "_lire_avis"),
+    ("strategies", "_strategies"), ("notes", "notes_de"), ("avis", "_lire_avis"),
     ("notifications", "_notifications"), ("messages", "_messages"), ("limites", "_limites")])
 def test_une_partie_qui_tombe_n_emporte_pas_les_autres(monkeypatch, partie, fonction):
     h, _ = compte()

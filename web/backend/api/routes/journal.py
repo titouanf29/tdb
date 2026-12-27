@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, Field
 
 from ..database import execute_query, execute_write
+from . import espace
 from .auth import get_current_user
 
 router = APIRouter()
@@ -86,6 +87,43 @@ def _row_to_dict(row: dict) -> dict:
     return d
 
 
+def _instant(v) -> Optional[float]:
+    try:
+        d = datetime.fromisoformat(v)
+    except (TypeError, ValueError):
+        return None
+    return (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).timestamp()
+
+
+# Une phrase écrite juste avant l'enregistrement de l'achat, ou dans les dix minutes qui suivent la vente, en parle encore.
+_AVANT, _APRES = 120, 600
+
+
+def _ranger_les_notes(entrees: list[dict], notes: list[dict]) -> list[dict]:
+    """Chaque phrase de l'espace rejoint l'achat dont elle parle, sous `raisons`. Rend celles qui ne parlent d'aucun.
+
+    « Noté dans votre journal », disait l'achat, et la page Journal ne montrait rien : il y avait deux journaux.
+    Après une vente partielle, l'achat a deux lignes, ouvertes au même instant : la raison vaut pour les deux."""
+    par_actif: dict[str, list] = {}
+    for e in entrees:
+        e["raisons"] = []
+        debut = _instant(e.get("entry_time"))
+        if debut is not None:
+            par_actif.setdefault((e["symbol"] or "").upper(), []).append((debut, _instant(e.get("exit_time")), e))
+    libres = []
+    for n in notes:
+        t = n["j"] / 1000
+        la = [(d, e) for d, fin, e in par_actif.get(n["s"], ()) if d - _AVANT <= t and (fin is None or t <= fin + _APRES)]
+        if not la:
+            libres.append(n)
+            continue
+        dernier = max(d for d, _ in la)
+        for d, e in la:
+            if d == dernier:
+                e["raisons"].append(n)
+    return libres
+
+
 # ── Routes ─────────────────────────────────────────────────────────────────────
 
 @router.get("/symbols")
@@ -137,7 +175,8 @@ async def list_entries(
     symbol: Optional[str] = None,
     current_user: dict = Depends(get_current_user),
 ):
-    """Return all journal entries for the current user, newest first."""
+    """Les achats et les ventes, du plus récent au plus ancien, avec les raisons écrites dans l'espace ; et, sans
+    filtre, `notes` : les phrases qui ne parlent d'aucun achat."""
     user_id = _uid(current_user)
 
     query = "SELECT * FROM trading_journal WHERE user_id = ?"
@@ -152,8 +191,10 @@ async def list_entries(
         params.append(symbol.upper())
 
     query += " ORDER BY created_at DESC"
-    rows = await execute_query(query, tuple(params))
-    return {"entries": [_row_to_dict(r) for r in rows]}
+    entrees = [_row_to_dict(r) for r in await execute_query(query, tuple(params)) or []]
+    await espace.init()
+    libres = _ranger_les_notes(entrees, await espace.notes_de(current_user["id"]))
+    return {"entries": entrees, **({} if result or symbol else {"notes": libres})}
 
 
 @router.get("/stats")

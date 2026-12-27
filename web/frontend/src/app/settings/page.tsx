@@ -462,8 +462,8 @@ function TradingSection() {
       // Virgule décimale : ces valeurs viennent de nombres JavaScript, qui
       // s'écrivent « 0.6 » une fois interpolés. Dans une phrase française,
       // c'est 0,6.
-      detail: `${s.horizon.fr} · graphique en ${UNITES[s.defaultTimeframe] ?? s.defaultTimeframe} · stop à ${fr(s.atr.sl)}× l’ATR, objectif à ${fr(s.atr.tp)}×${
-        s.fundWeight > 0 ? ` · fondamentaux ${Math.round(s.fundWeight * 100)}\u00a0% du score` : " · fondamentaux ignorés"
+      detail: `${s.horizon.fr}, graphique en ${UNITES[s.defaultTimeframe] ?? s.defaultTimeframe}, stop à ${fr(s.atr.sl)}× l’ATR, objectif à ${fr(s.atr.tp)}×${
+        s.fundWeight > 0 ? `, fondamentaux ${Math.round(s.fundWeight * 100)}\u00a0% du score` : ", fondamentaux ignorés"
       }`,
     };
   });
@@ -712,7 +712,7 @@ function ActiveAlerts() {
                 <Text size="caption" className="mt-0.5">
                   {a.direction === "above" ? "Au-dessus de" : "En dessous de"}{" "}
                   <Num className="text-[0.9375rem]">{a.target.toLocaleString("fr-FR", { maximumFractionDigits: a.target >= 1 ? 2 : 6 })}</Num>
-                  {a.note ? ` · ${a.note}` : ""}
+                  {a.note ? `, ${a.note}` : ""}
                 </Text>
               </div>
               <button
