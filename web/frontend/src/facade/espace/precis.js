@@ -50,6 +50,7 @@ export const PRECIS = [
   [/^(la )?force relative$/, 'Force relative', 'Variation de l’actif moins celle de son repère, entre les mêmes dates, en points. Rien à voir avec le RSI, qui compare un prix à lui-même.', 2],
   [/^(l')?adx( \d+)?$|^average directional index$/, 'ADX', 'Écart entre DI+ et DI−, lissé sur 14 périodes. Sous 20, pas de tendance ; au-delà de 25, une tendance, dont le sens se lit sur les DI.', 28],
   [/^(les? )?di ?[+-]?( ?(\/|et) ?(le )?di ?[+-]?)?$|^dmi$/, 'DI+ et DI−', 'Part des hausses et des baisses dans l’amplitude, sur 14 périodes, lissage de Wilder. Leur écart, rapporté à leur somme, donne l’ADX.', 28],
+  [/^(le )?(cmf|chaikin( money flow)?)$/, 'CMF', 'Volume de 20 bougies, pondéré par la place de la clôture entre le plus bas et le plus haut. Il va de −1 à +1 ; le moteur le lit au-delà de 0,1.', 37],
   [/^(le )?vwap$/, 'VWAP', '(haut + bas + clôture) ÷ 3, pondéré par le volume, cumulé depuis le début de la séance. Il se lit ici en 5 min, 15 min ou 1 h.', 37],
   [/^(l')?elan$|^(le )?momentum$/, 'Élan', 'Variations sur 3, 10 et 20 bougies, ramenées à une échelle commune. Dans la note du moteur, il pèse autant que le volume.', 8],
   [/^(la )?(ligne (de |du )?)?signal$/, 'Signal', 'Moyenne exponentielle 9 du MACD. Dans une stratégie : la condition qui fait sortir, en plus du stop et de l’objectif.', 8],
