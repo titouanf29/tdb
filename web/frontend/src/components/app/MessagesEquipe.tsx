@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { equipeAPI, type AnnonceEquipe, type NouveauteEquipe } from "@/lib/api";
+import { tenir } from "@/lib/typo";
 import { pageCourante } from "./nav";
 
 /**
@@ -56,7 +57,7 @@ export function MessagesEquipe() {
   };
 
   const titre = message.genre === "nouveaute" ? message.n.title : message.a.title;
-  const texte = message.genre === "nouveaute" ? message.n.content : message.a.message;
+  const texte = tenir(message.genre === "nouveaute" ? message.n.content : message.a.message);
   const etiquette = message.genre === "nouveaute"
     ? `Nouveau sur CaptenTDB${message.n.version ? `, version ${message.n.version}` : ""}`
     : message.a.type === "warning" ? "À savoir" : message.a.type === "success" ? "Bonne nouvelle" : "Un mot de l’équipe";

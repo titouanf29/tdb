@@ -75,7 +75,7 @@ function monterDeja(r, ctx, vers) {
 // Un compte suspendu n'ouvre plus rien, sauf une chose : écrire à l'équipe, et lire ce qu'elle répond.
 // `clefs` : l'adresse et le mot de passe que l'on vient de taper ; sans eux, la session encore ouverte dans ce navigateur.
 function suspendu(f, ctx, phrase, clefs) {
-  const quand = (t) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(/([zZ]|[+-]\d\d:?\d\d)$/.test(t) ? t : t + 'Z')).replace(/(\d\d):(\d\d)/, (_, h, m) => `${+h} h ${m}`);
+  const quand = (t) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(/([zZ]|[+-]\d\d:?\d\d)$/.test(t) ? t : t + 'Z')).replace(/^1 (?=\D)/, '1er ').replace(/(\d\d):(\d\d)/, (_, h, m) => `${+h} h ${m}`);
   let passe = '', fil = null, dernier = ''; const [, motif, fin] = /^Ce compte est suspendu\.\s*(?:Motif : (.*?))?\s*(?:Il rouvrira le ([^.]*)\.)?$/s.exec(phrase) || [];
   // la clé donnée à la porte dure une heure : passé ce temps, on la redemande une fois
   const avec1 = async (g) => { for (let i = 0; ; i++) { if (clefs && !passe) passe = (await envoyer('/api/community/messages-equipe/acces', { email: clefs.mail, password: clefs.mdp })).access_token; try { return await g({ passe }); } catch (x) { if (x.statut !== 401 || !clefs || i) throw x; passe = ''; } } };

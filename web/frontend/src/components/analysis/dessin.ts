@@ -48,7 +48,9 @@ export function moisPlusTot(bougies: Bar[], mois: number): number | null {
 }
 
 const heure = (t: number) => new Date(t).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "numeric", minute: "2-digit" }).replace(":", " h ").replace(" h 00", " h").replace(/ /g, "\u00a0");
-const jourDeParis = (t: number, o: Intl.DateTimeFormatOptions) => new Date(t).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", ...o });
+/** « ven. 1er janv. », « ven. 1er » : le navigateur, lui, laisse « 1 ». */
+const jourDeParis = (t: number, o: Intl.DateTimeFormatOptions) =>
+  new Date(t).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", ...o }).replace(/(^|\s)1(?=\s[a-zéû]|$)/, (_, avant: string) => `${avant}1er`);
 
 /** Le temps d'une série : la date d'une bougie (au jour de sa place en journalier, à l'heure de Paris en dessous), et les repères du bas. */
 export function tempsDe(symbol: string, bougies: Bar[]) {

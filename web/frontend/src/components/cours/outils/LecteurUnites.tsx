@@ -113,7 +113,7 @@ export function LecteurUnites() {
   }, [d, suiv, fen, bougies]);
   const ecrireDate = (i: number, heure: boolean) => {
     const dt = d.date(i);
-    const base = `${dt.getUTCDate()} ${MOIS[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`;
+    const base = `${dt.getUTCDate() === 1 ? "1er" : dt.getUTCDate()} ${MOIS[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`;
     return heure ? `${base}, ${(i % PAR_JOUR) * 4} h` : base;
   };
 

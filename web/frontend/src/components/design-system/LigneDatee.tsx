@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { isMarketOpen } from "@/lib/marketStatus";
+import { premier } from "@/lib/quand";
 
 /**
  * « Vendredi 17 octobre, 18 h 04. Paris et New York sont fermés, la crypto
@@ -21,7 +22,7 @@ export function LigneDatee() {
 
   if (!maintenant) return <span>Les marchés, en ce moment.</span>;
 
-  const jour = maintenant.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const jour = premier(maintenant.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }));
   const heure = `${maintenant.getHours()}\u00a0h\u00a0${String(maintenant.getMinutes()).padStart(2, "0")}`;
   const paris = isMarketOpen("EUROPE");
   const ny = isMarketOpen("USA");

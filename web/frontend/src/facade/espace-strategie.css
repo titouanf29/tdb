@@ -22,6 +22,7 @@
 .k-moy.deux{stroke:#FFE08A}
 .k-moy.trois{stroke:#E6B8FF;stroke-dasharray:7 6}
 .k-seuil{fill:none;stroke:rgba(245,242,234,.55);stroke-width:1;stroke-dasharray:3 5}
+.k-sous .k-dessous{fill:var(--m1);opacity:.85}
 .k-sous .k-nom{fill:var(--ivoire);stroke:var(--m1);stroke-width:5px;paint-order:stroke;stroke-linejoin:round;font:700 14px/1 var(--texte)}
 .k-sous .k-pied{fill:none;stroke:rgba(245,242,234,.3)}
 .k-zone rect{stroke:none;fill:rgba(245,242,234,.12)}

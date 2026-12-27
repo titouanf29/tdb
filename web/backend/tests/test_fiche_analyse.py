@@ -393,5 +393,5 @@ def test_les_phrases_disent_ce_que_dit_le_dossier():
         if "niveaux" in p:
             assert ("Support à" in p["niveaux"]["dit"]) == any(n["cote"] == "dessous" for n in d["niveaux"])
         if len(d["rendez_vous"]) == 2:
-            assert "vers le 1er février" in x["rdv"]["t"]              # ses résultats d'abord, et la date est une estimation
+            assert x["rdv"]["t"].startswith("Vers le 1er février, l’entreprise dira")              # ses résultats d'abord, et la date est une estimation
     assert vus == {"tendance", "volatilite", "niveaux", "force", "passe", "valeur"}

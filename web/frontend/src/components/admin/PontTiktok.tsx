@@ -5,6 +5,7 @@ import { pontAPI, type PontTiktok as Etat } from "@/lib/api";
 import Link from "next/link";
 import { fiche } from "@/lib/cours/catalogue";
 import { DISPONIBLES } from "@/lib/cours/lecons";
+import { premier } from "@/lib/quand";
 import { Panel, Text } from "@/components/design-system";
 import { quand } from "./outils";
 
@@ -18,7 +19,7 @@ import { quand } from "./outils";
 function dateCourte(iso: string | null) {
   if (!iso) return "";
   const d = new Date(iso.length <= 16 ? `${iso}:00` : iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  return Number.isNaN(d.getTime()) ? "" : premier(d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }));
 }
 
 export function PontTiktok() {

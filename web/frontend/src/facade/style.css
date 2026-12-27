@@ -936,7 +936,7 @@ svg use[href="#marque"]{stroke:none}
   .dock-marque{top:5px;height:54px;border-radius:19px}
 }
 @media (max-width:380px){.vp-table{min-height:210px}}
-@media (max-width:350px){.vr-vue p b,.vp-papier>.bouton span{display:none}.vp-papier>.bouton{width:46px;padding:0}.vp-papier>.bouton svg{display:block;width:22px;height:22px}.vp-siege{width:96px}.lien-connexion{padding:0 14px;font-size:15px}.mondes{gap:6px}.mondes button{min-height:44px;gap:6px;padding:4px 10px 4px 4px;font-size:14.500px}.mondes .hesite{padding:4px 12px}.mondes i{width:31px;height:31px}.mondes svg{width:18px;height:18px}}
+@media (max-width:350px){.cotes{grid-template-columns:1fr}.vr-vue p b,.vp-papier>.bouton span{display:none}.vp-papier>.bouton{width:46px;padding:0}.vp-papier>.bouton svg{display:block;width:22px;height:22px}.vp-siege{width:96px}.lien-connexion{padding:0 14px;font-size:15px}.mondes{gap:6px}.mondes button{min-height:44px;gap:6px;padding:4px 10px 4px 4px;font-size:14.500px}.mondes .hesite{padding:4px 12px}.mondes i{width:31px;height:31px}.mondes svg{width:18px;height:18px}}
 @media (max-width:340px){.pile small{display:none}.serieux h2{font-size:36px}.logo{font-size:19px;gap:8px}.choix .pari{padding:0 6px;gap:6px;font-size:16px;white-space:nowrap}.tete-jeu{gap:8px}.rejouer{padding:0 12px}.rejouer span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.lien-fort{font-size:15px;gap:8px}}
 @media (max-width:380px){.idees button:nth-child(4){display:none}}
 @media (max-width:420px){

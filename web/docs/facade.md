@@ -140,6 +140,8 @@ L=390 H=844 node essais/essais-espace.js argent  # un parcours, sur téléphone
 node essais/questions.js                         # les réponses de Nord, sans navigateur
 node essais/anciens.mjs                          # les iPhone restés avant iOS 16.4, sans navigateur
 node essais/abime.mjs                            # un compte aux lignes abîmées, dont les totaux restent des nombres
+node essais/risque.mjs                           # « risquer 1 % » : la même somme sur la fiche, dans l'analyse et dans l'ordre avancé
+node essais/premier.mjs                          # « 1er janvier » : chaque date en toutes lettres du site
 node essais/anciens-cases.js 390 844 brut        # la même mise en page, chez un ancien et chez un récent
 node essais/demander.js "c'est quoi un stop"     # une seule question, et sa réponse
 node essais/titres.mjs "La Fed baisse ses taux"  # ce que Nord comprend d'un titre

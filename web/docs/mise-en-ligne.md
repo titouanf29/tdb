@@ -40,7 +40,12 @@ Pour les cours, les bougies et les crypto, il n'y a **aucune clé à fournir**.
 
 1. Sauvegarder la base : dans Railway, service PostgreSQL, faire une sauvegarde.
 2. Fermer le site depuis l'administration (maintenance). Les administrateurs y entrent encore.
-3. Fusionner la branche. La fusion lance le déploiement des deux services.
+3. Fusionner la nouvelle version dans la branche que suit le site : elle est écrite dans
+   Railway, service, onglet Settings, Source. Deux projets Railway suivent ce dépôt :
+   `alluring-courage` se met à jour à chaque envoi sur `claude/add-portfolio-ai-chat-3av2X`
+   (la version en ligne depuis le 17 novembre 2026), `heartfelt-purpose` à chaque fusion
+   dans `main`. Les deux branches sont contenues dans la nouvelle : la fusion ne demande
+   aucun arbitrage. Elle lance le déploiement des deux services.
 4. Attendre que les deux soient verts dans Railway. `/health` répond `healthy`.
 5. Faire le tour ci-dessous, connecté en administrateur.
 6. Rouvrir le site.

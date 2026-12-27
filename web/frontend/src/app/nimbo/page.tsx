@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import { nimboSuiviAPI, type BilanHorizon, type PropositionSuivie, type SuiviNimbo, type SurDix } from "@/lib/api";
 import { fr, frSigned } from "@/lib/SettingsContext";
 import { formatCours } from "@/lib/devise";
+import { premier } from "@/lib/quand";
 import { Bande, Panel, Text } from "@/components/design-system";
 
 /**
@@ -52,7 +53,7 @@ export default function BilanNimboPage() {
         <Text className="max-w-[44rem]" tone="ink">
           Chaque plan est noté au moment où il est montré, puis suivi jusqu’à son objectif, son stop ou son
           échéance. Quand une même séance touche les deux, c’est le stop qui compte. Ce bilan est celui de tout le
-          site, pas seulement le vôtre{d?.depuis ? `, depuis le ${new Date(d.depuis).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}` : ""}.
+          site, pas seulement le vôtre{d?.depuis ? `, depuis le ${premier(new Date(d.depuis).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }))}` : ""}.
         </Text>
         {erreur ? (
           <Panel><Text tone="down">Le bilan n’a pas pu être chargé. Réessayez dans un instant.</Text></Panel>
@@ -143,7 +144,7 @@ function Dernieres({ liste }: { liste: PropositionSuivie[] }) {
               <Link href={`/analysis?symbol=${encodeURIComponent(p.symbol)}`} className="inline-flex min-h-[44px] items-center font-bold hover:underline">{getAssetName(p.symbol)}</Link>
               <span className="ml-2 text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>
                 {p.direction === "SHORT" ? "Vente" : "Achat"}, {HORIZON[p.timeframe] ?? p.timeframe},{" "}
-                {new Date(p.cree_le).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
+                {premier(new Date(p.cree_le).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))}
               </span>
               <Text size="caption" as="p" className="mt-0.5">
                 Entrée {formatCours(p.entree, p.symbol)}, stop {formatCours(p.stop, p.symbol)}, objectif {formatCours(p.objectif, p.symbol)}

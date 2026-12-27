@@ -36,10 +36,10 @@ class SaveBriefingRequest(BaseModel):
 from ._llm import LLMUnavailable, configured_providers, llm_chat  # noqa: E402
 
 
-def _current_week_key() -> str:
-    """ISO week identifier: e.g. '2025-W15'"""
-    now = datetime.now(timezone.utc)
-    return now.strftime("%Y-W%W")
+def _current_week_key(now: datetime | None = None) -> str:
+    """La semaine ISO, du lundi au dimanche : « 2025-W15 ».
+    Avec %Y et %W, elle changeait de numéro le 1er janvier, en plein milieu."""
+    return (now or datetime.now(timezone.utc)).strftime("%G-W%V")
 
 
 def _is_widget_visible() -> bool:

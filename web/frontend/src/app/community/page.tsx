@@ -7,8 +7,8 @@ import { useAuth } from "@/lib/AuthContext";
 import { usePremium } from "@/lib/PremiumContext";
 import { useTeinte } from "@/lib/teinte";
 import { frSigned, tonSigne } from "@/lib/SettingsContext";
-import { lHeure } from "@/lib/quand";
-import { typo } from "@/lib/typo";
+import { lHeure, premier } from "@/lib/quand";
+import { tenir, typo } from "@/lib/typo";
 import { Bande, Lien, Button, EmptyState, FormError, Nord, Panel, Text } from "@/components/design-system";
 
 /**
@@ -210,7 +210,7 @@ function auteur(m: CommunityMessage) {
 
 function heure(iso: string) {
   const d = new Date(iso), h = lHeure(iso);
-  return new Date().toDateString() === d.toDateString() ? h : `${d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}, ${h}`;
+  return new Date().toDateString() === d.toDateString() ? h : `${premier(d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))}, ${h}`;
 }
 
 const pct = (v: number) => `${frSigned(v, 1)}\u00a0%`;
@@ -239,7 +239,7 @@ function Publication({ m, parent, mine, canDelete, onLike, onReply, onDelete, on
 
       {parent && (
         <div className="cap-encart mt-2 !py-2.5">
-          <Text size="caption" as="span" className="line-clamp-2">{auteur(parent)}&nbsp;: {parent.content}</Text>
+          <Text size="caption" as="span" className="line-clamp-2">{auteur(parent)}&nbsp;: {tenir(parent.content)}</Text>
         </div>
       )}
 
@@ -270,7 +270,7 @@ function Publication({ m, parent, mine, canDelete, onLike, onReply, onDelete, on
       )}
 
       {m.content && (
-        <Text tone="ink" className="mt-1.5 max-w-[44rem] whitespace-pre-wrap">{m.content}</Text>
+        <Text tone="ink" className="mt-1.5 max-w-[44rem] whitespace-pre-wrap">{tenir(m.content)}</Text>
       )}
 
       {m.genre === "note" && (d.marches?.length ?? 0) > 0 && (
@@ -331,7 +331,7 @@ function DefiPanel({ d, onChange }: { d: DefiSemaine; onChange: (d: DefiSemaine)
     try { onChange(await communityAPI.participerAuDefi()); } finally { setOccupe(false); }
   };
   const pctBarre = Math.round((d.ma_progression / d.defi.cible) * 100);
-  const fin = new Date(d.fin + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  const fin = premier(new Date(d.fin + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }));
 
   return (
     <section aria-labelledby="defi-titre" data-panneau="surface" className="px-6 py-6">

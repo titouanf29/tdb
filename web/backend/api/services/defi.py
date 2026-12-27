@@ -56,7 +56,9 @@ def lundi_de(jour: date | None = None) -> date:
 
 
 def defi_de(lundi: date) -> dict:
-    return DEFIS[lundi.isocalendar()[1] % len(DEFIS)]
+    # On compte les semaines sans jamais repartir de 1 : au Nouvel An, la semaine 53 puis la
+    # semaine 1 donnaient deux fois de suite le même défi.
+    return DEFIS[(lundi.toordinal() // 7 + 2) % len(DEFIS)]
 
 
 def _bornes(lundi: date) -> tuple[str, str]:

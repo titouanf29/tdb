@@ -143,7 +143,8 @@ Railway, trois services : `web/backend` (Docker), `web/frontend` (Docker) et
 PostgreSQL. Le domaine est captentdb.fr. Une pull request vers `main`
 déclenche l'analyse SonarCloud (quality gate : notes A exigées sur le nouveau
 code en sécurité, fiabilité et maintenabilité) ; la fusion déclenche le
-déploiement.
+déploiement. Un envoi sur `claude/add-portfolio-ai-chat-3av2X` met lui aussi le
+site en ligne, sans pull request : ne rien y pousser sans l'accord du propriétaire.
 
 ---
 

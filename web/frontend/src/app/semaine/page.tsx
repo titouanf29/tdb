@@ -1,7 +1,7 @@
 "use client";
 
 import { sommeSignee, typo } from "@/lib/typo";
-import { heureFr, ilYA, lHeure } from "@/lib/quand";
+import { heureFr, ilYA, lHeure, premier } from "@/lib/quand";
 import { useTeinte } from "@/lib/teinte";
 import { chiffresDe, unParNom } from "@/lib/macro";
 
@@ -33,7 +33,7 @@ import { Bande, Metric, Panel, Num, Tableau, Text } from "@/components/design-sy
 const signe = (v: number, d = 2) => `${frSigned(v, d)}\u00a0%`;
 
 function dateLongue(iso: string) {
-  const jour = new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
+  const jour = premier(new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" }));
   return `${jour} à ${lHeure(iso, "Europe/Paris")}`;
 }
 

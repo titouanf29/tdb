@@ -38,13 +38,13 @@ const teste = (c, n) => { if (!estLue(c, n)) return ''; const v = noteDe(c, n), 
 const lien = (vers, dit) => `<a class="lien-simple" href="${vers}">${dit}</a>`, GLOSSAIRE = '/learn/glossaire', MISSIONS = '/learn/missions';
 
 /* --- qui trade déjà : des chiffres, un tableau, deux filtres --- */
-const RIEN = '<span class="tb-rien" aria-label="non">·</span>', COURTE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }), themeDe = (n) => CHAPITRES.find(([, l]) => l.includes(n));
+const RIEN = '<span class="tb-rien" aria-label="non">·</span>', courte = ((f) => (t) => f.format(t).replace(/^1 /, '1er '))(new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' })), themeDe = (n) => CHAPITRES.find(([, l]) => l.includes(n));
 const COLONNES = (c) => [
   { id: 'nom', nom: 'Titre', sens: 1, v: (l) => l.t, html: (l) => `<span><b>${l.t}</b></span>` },
   { id: 'n', nom: 'N°', dit: 'Le numéro de la leçon, le même que sur la vidéo', sens: 1, v: (l) => l.n, html: (l) => String(l.n) },
   { id: 'theme', nom: 'Thème', sens: 1, v: (l) => themeDe(l.n)[2], html: (l) => themeDe(l.n)[2] },
   { id: 'min', nom: 'Minutes', sens: 1, v: (l) => l.m, html: (l) => String(l.m) },
-  { id: 'lue', nom: 'Lue', tel: true, v: (l) => (estLue(c, l.n) ? lueLe(c, l.n)?.getTime() || Date.now() : null), html: (l) => (!estLue(c, l.n) ? RIEN : entiereLue(c, l.n) ? `<span class="ap-lue">${icone('coche')}${lueLe(c, l.n) ? COURTE.format(lueLe(c, l.n)) : 'Oui'}</span>` : '<span class="ap-moitie">Essentiel</span>') },
+  { id: 'lue', nom: 'Lue', tel: true, v: (l) => (estLue(c, l.n) ? lueLe(c, l.n)?.getTime() || Date.now() : null), html: (l) => (!estLue(c, l.n) ? RIEN : entiereLue(c, l.n) ? `<span class="ap-lue">${icone('coche')}${lueLe(c, l.n) ? courte(lueLe(c, l.n)) : 'Oui'}</span>` : '<span class="ap-moitie">Essentiel</span>') },
   { id: 'quiz', nom: 'Quiz', dit: 'La meilleure note aux cinq questions de la leçon entière', v: (l) => noteDe(c, l.n), html: (l) => { const v = noteDe(c, l.n); return v === null ? RIEN : `${surCinq(v)}/5`; } },
 ];
 const choisies = (c) => TOUTES.filter((n) => (!theme || themeDe(n)[2] === theme) && (!nonLues || !estLue(c, n))).map((n) => LECONS[n]);

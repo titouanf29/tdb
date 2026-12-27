@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Search } from "lucide-react";
 import { adminAPI, type FilPersonne, type LigneBoite } from "@/lib/api";
 import { Button, EmptyState, Field, FormError, Panel, SegmentedControl, Text, TextInput } from "@/components/design-system";
-import { typo } from "@/lib/typo";
+import { tenir, typo } from "@/lib/typo";
 import { depuis, quand } from "./outils";
 
 /** Les teintes que les gens voient de leur côté (src/facade/espace.css) : sans fond, leurs mots flottaient dans la carte. */
@@ -73,7 +73,7 @@ export function Messages({ avec, onOuvrir, onFiche, onChange }: Readonly<{
                           <span className="shrink-0 text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>{depuis(c.dernier.le)}</span>
                         </span>
                         <span className="mt-0.5 block truncate text-[1rem]" style={{ color: "var(--cap-ink-2)" }}>
-                          {c.dernier.de === "equipe" ? "Vous\u00a0: " : ""}{c.dernier.texte}
+                          {c.dernier.de === "equipe" ? "Vous\u00a0: " : ""}{tenir(c.dernier.texte)}
                         </span>
                         {(c.attend || c.suspendu) && (
                           <span className="mt-1 flex items-center gap-2 text-[0.9375rem] font-semibold" style={{ color: "var(--cap-amber-ink)" }}>
@@ -161,7 +161,7 @@ function Fil({ id, onRetour, onFiche, onChange }: Readonly<{ id: number; onRetou
                           </p>
                           <div className="mt-1 whitespace-pre-wrap break-words rounded-[18px] px-4 py-3 text-[1rem] leading-[1.55]"
                             style={{ color: "var(--cap-ink)", backgroundColor: m.de === "equipe" ? BULLES.vous : BULLES.eux }}>
-                            {m.texte}
+                            {tenir(m.texte)}
                           </div>
                         </li>
                       ))}

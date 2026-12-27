@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { premiumAPI, type PremiumFeatures, type PremiumLimits, type PremiumStatus } from "@/lib/api";
 import { usePremium } from "@/lib/PremiumContext";
 import { PHRASE_OFFRE_FERMEE } from "@/lib/legal";
+import { premier } from "@/lib/quand";
 import { Bande, Button, Checkbox, Nord, Panel, Reveal, Text, DUR, EASE } from "@/components/design-system";
 
 /**
@@ -45,7 +46,7 @@ const LIGNES: {
 
 const euros = (c: number) => (c % 100 === 0 ? `${c / 100}\u00a0€` : `${(c / 100).toFixed(2).replace(".", ",")}\u00a0€`);
 const jour = (iso?: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : "";
+  iso ? premier(new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })) : "";
 
 const QUESTIONS_ABONNEMENT: { q: string; r: React.ReactNode }[] = [
   {

@@ -6,10 +6,10 @@ const MIN = 6e4, HEURE = 36e5, JOUR = 864e5, TEMOINS = { europe: 'AI.PA', usa: '
 const minuit = (t) => Math.floor((t - heureParis(t) * HEURE) / MIN + 1e-6) * MIN, midi = (t) => minuit(t) + 12 * HEURE; // à midi, la séance du jour est la même pour toutes les places
 export const places = (m) => (TEMOINS[m.id] ? placesDe(TEMOINS[m.id]) : []);
 const duree = (ms) => { const m = Math.max(1, Math.round(ms / MIN)); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
-const DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }), NOM = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long' }), QUAND = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' });
+const DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }), NOM = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long' }), leJour = ((f) => (t) => f.format(t).replace(/^1 /, '1er '))(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' }));
 const quantieme = (t) => Date.parse(DATE.format(t)) / JOUR, dans = (t, la) => quantieme(t) - quantieme(la); // en jours, à Paris
 
-const reprise = (o, j) => (j <= 1 ? 'demain' : j < 7 ? NOM.format(o) : 'le ' + QUAND.format(o).replace(/^1 /, '1er ')); // au-delà d'une semaine, « lundi » ferait revenir trop tôt
+const reprise = (o, j) => (j <= 1 ? 'demain' : j < 7 ? NOM.format(o) : 'le ' + leJour(o)); // au-delà d'une semaine, « lundi » ferait revenir trop tôt
 
 // Une fermeture que le calendrier ignore (deuil national, panne) : si, une demi-heure après l'ouverture, aucun prix du monde ne porte la date du jour, c'est que la Bourse dort.
 function imprevu(m, t, depuis) {

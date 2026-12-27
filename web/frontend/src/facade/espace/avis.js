@@ -31,7 +31,7 @@ export const hrefDe = (lien, n) => { const v = versDe(lien, n); return v && (v.p
 export function ouvrirLien(ctx, lien, n) { const v = versDe(lien, n); if (!v) return false; if (v.page) { location.assign(v.page); return true; } v.avant?.(); ctx.aller(v.vers); return true; }
 
 /* ---------- l'heure ---------- */
-const paris = (o) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', ...o }), HEURE = paris({ hour: '2-digit', minute: '2-digit' }), JOUR = paris({ day: 'numeric', month: 'long' }), COURT = paris({ day: 'numeric', month: 'short' }), LONG = paris({ weekday: 'long', day: 'numeric', month: 'long' }), CLE = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' });
+const paris = (o) => { const f = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', ...o }); return { format: (t) => f.format(t).replace(/(^| )1 (?=\D)/, (_, a) => `${a}1er `) }; }, HEURE = paris({ hour: '2-digit', minute: '2-digit' }), JOUR = paris({ day: 'numeric', month: 'long' }), COURT = paris({ day: 'numeric', month: 'short' }), LONG = paris({ weekday: 'long', day: 'numeric', month: 'long' }), CLE = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' });
 export const heureDe = (t) => { const [h, m] = HEURE.format(t).split(':'); return `${+h} h ${m}`; }, memeJour = (a, b) => CLE.format(a) === CLE.format(b);
 export const depuis = (t, la = Date.now()) => { const m = (la - t) / 6e4; return !Number.isFinite(m) ? '' : m < 1 ? 'à l’instant' : m < 60 ? `il y a ${Math.floor(m)} min` : m < 1440 && memeJour(t, la) ? `il y a ${Math.floor(m / 60)} h` : memeJour(t, la - 864e5) ? `hier, ${heureDe(t)}` : `le ${JOUR.format(t)}`; };
 export const bref = (t, la = Date.now()) => (memeJour(t, la) ? heureDe(t) : COURT.format(t));

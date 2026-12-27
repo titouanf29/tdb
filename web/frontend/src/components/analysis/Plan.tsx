@@ -187,7 +187,7 @@ function Raison({ a, cours, assetPrice, p }: { a: Analysis; cours: number; asset
 
 function Chiffres({ cours, assetPrice, p }: { cours: number; assetPrice: (v: number) => string; p: LePlan }) {
   const somme = useFormatSomme();
-  const { plan, taille, perte, pct } = p;
+  const { plan, taille, perte, part } = p;
   if (!plan) return null;
   return (
     <>
@@ -196,7 +196,7 @@ function Chiffres({ cours, assetPrice, p }: { cours: number; assetPrice: (v: num
         <Bit label="Objectif" value={assetPrice(plan.suggested_tp)} tone="up" />
         <Bit label="Gain visé pour 1 risqué" value={fr(plan.risk_reward, 1)} />
         {taille?.position != null && <Bit label="Taille de position" value={somme(taille.position)} />}
-        {perte != null && <Bit label={`Perte au stop (${fr(pct, Number.isInteger(pct) ? 0 : 1)}\u00a0%)`} value={somme(perte)} tone="down" />}
+        {perte != null && <Bit label={`Perte au stop (${fr(part, Number.isInteger(part) ? 0 : 1)}\u00a0%)`} value={somme(perte)} tone="down" />}
       </div>
       <div className="mt-4"><PlanBar stop={plan.suggested_sl} objectif={plan.suggested_tp} cours={cours} /></div>
     </>

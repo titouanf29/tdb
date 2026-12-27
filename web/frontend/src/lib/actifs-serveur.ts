@@ -1,4 +1,5 @@
 import { estOuvert, jourFerme, placesDe, prochainChangement, fraicheur, type Place } from "./seances";
+import { premier } from "./quand";
 
 /**
  * Les pages publiques par actif, lues côté serveur (backend routes/demo.py).
@@ -74,14 +75,14 @@ export async function analyseActif(id: string): Promise<AnalysePublique | null |
 /** « 2026-10-26T20:59+01:00 » → « lundi 26 octobre, 20 h 59 ». */
 export function dateAnalyse(iso: string): string {
   const d = new Date(iso);
-  const jour = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
+  const jour = premier(d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" }));
   const [h, m] = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).split(":");
   return `${jour}, ${Number(h)} h ${m}`;
 }
 
 /** « 2026-12-24 » → « jeudi 24 décembre ». */
 export function jourDit(iso: string): string {
-  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  return premier(new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }));
 }
 
 /** De quand date une séance : « aujourd'hui », « à la séance du jeudi 24 décembre », ou « à la dernière séance » un jour férié où quelques cours passent encore. */

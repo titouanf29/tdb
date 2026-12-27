@@ -44,10 +44,10 @@ export function VerdictBrut(p: VerdictProps) {
   const { a, d, assetPrice, live } = p;
   const somme = useFormatSomme(), nom = nomDe(a), cours = live?.price ?? a.price.current;
   const x = usePlan(a, cours), vu = useVu<HTMLDivElement>();
-  const { plan, taille, perte, frais } = x, i = a.indicators, s = i.sma, jour = noteDuJour(a, d), perf = a.performance;
+  const { plan, taille, perte, frais, taxe } = x, couts = taxe ? "frais et taxe" : "frais compris", i = a.indicators, s = i.sma, jour = noteDuJour(a, d), perf = a.performance;
   const ecart = (m: number | null | undefined) => (m ? pct((cours / m - 1) * 100, 1) : undefined);
   const refus = [...(a.tradeability?.blockers ?? []), ...(a.tradeability?.warnings ?? [])];
-  const net = plan && taille?.position != null ? resultatNet(taille.position * (Math.abs(plan.suggested_tp - cours) / cours), taille.position, fraisParOrdre(frais, taille.position)) : null;
+  const net = plan && taille?.position != null ? resultatNet(taille.position * (Math.abs(plan.suggested_tp - cours) / cours), taille.position, fraisParOrdre(frais, taille.position) + taille.position * taxe, fraisParOrdre(frais, taille.position)) : null;
   return (
     <Panel>
       <div ref={vu}>
@@ -62,7 +62,7 @@ export function VerdictBrut(p: VerdictProps) {
           <Case nom="ATR" v={`${fr(i.atr_pct ?? (i.atr / cours) * 100, 2)}\u00a0%`} sous={assetPrice(i.atr)} />
           {([["MM20", s?.sma20], ["MM50", s?.sma50], ["MM200", s?.sma200]] as const).map(([n, m]) => m != null && <Case key={n} nom={n} v={assetPrice(m)} sous={ecart(m)} />)}
           {i.volume_ratio > 0 && <Case nom="Volume" v={`× ${fr(i.volume_ratio, 1)}`} sous="moyenne 20" />}
-          {perf && ([["1 sem.", perf["1w"]], ["1 mois", perf["1m"]], ["Janvier", perf.ytd], ["1 an", perf["1y"]]] as const).map(([n, v]) => v != null && <Case key={n} nom={n} v={pct(v, 1)} t={ton(v)} />)}
+          {perf && ([["1 sem.", perf["1w"]], ["1 mois", perf["1m"]], ["Depuis janv.", perf.ytd], ["1 an", perf["1y"]]] as const).map(([n, v]) => v != null && <Case key={n} nom={n} v={pct(v, 1)} t={ton(v)} />)}
         </dl>
 
         <div className="mt-4 border-t pt-4" style={{ borderColor: "var(--cap-line)" }}>
@@ -79,9 +79,9 @@ export function VerdictBrut(p: VerdictProps) {
               <Case nom="Stop" v={assetPrice(plan.suggested_sl)} t="down" sous={pct((plan.suggested_sl / cours - 1) * 100, 1)} />
               <Case nom="Objectif" v={assetPrice(plan.suggested_tp)} t="up" sous={pct((plan.suggested_tp / cours - 1) * 100, 1)} />
               <Case nom="Gain / risque" v={fr(plan.risk_reward, 2)} />
-              {taille?.position != null && <Case nom="Taille" v={somme(taille.position)} sous={taille.plafonnee ? "tout le solde" : `risque ${fr(x.pct, Number.isInteger(x.pct) ? 0 : 1)}\u00a0%`} />}
-              {perte != null && <Case nom="Au stop" v={`−${somme(perte)}`} t="down" sous="frais compris" />}
-              {net != null && <Case nom="À l’objectif" v={`+${somme(net)}`} t="up" sous="frais compris" />}
+              {taille?.position != null && <Case nom="Taille" v={somme(taille.position)} sous={`${taille.plafonnee ? "max., " : ""}risque ${fr(x.part, Number.isInteger(x.part) ? 0 : 1)}\u00a0%`} />}
+              {perte != null && <Case nom="Au stop" v={`−${somme(perte)}`} t="down" sous={couts} />}
+              {net != null && <Case nom="À l’objectif" v={`+${somme(net)}`} t="up" sous={couts} />}
             </dl>
           )}
           {refus.length > 0 && (
@@ -133,11 +133,15 @@ export function TableauxBruts({ a, d, assetPrice }: { a: Analysis; d: Dossier | 
   const cours = a.price.current, i = a.indicators, e = a.historical_edge, f = a.fundamentals, c = a.market_context, w = a.trade_window, E = d?.entreprise;
 
   // La note : ses parts, puis ce que la tendance de fond et le marché y changent.
-  const parts = composantes(a);
+  // Le moteur laisse tomber les décimales : la ligne « Arrondi » le dit, et la colonne tombe juste au dixième.
+  const dixieme = (v: number) => Math.round(v * 10) / 10, effets = portes(a, true);
+  const parts = composantes(a).map((x) => ({ ...x, part: dixieme((x.note * x.poids) / 100) })), somme10 = parts.reduce((t, x) => t + x.part, 0);
+  const arrondi = dixieme(noteDe(a) - effets.reduce((t, x) => t + x.points, somme10));
   const note: Ligne[] = [
-    ...parts.map((x) => ({ cle: x.cle, cases: [x.cle === "etirement" ? "Écart à la MM200" : x.nom, x.note, `${fr(x.poids, 0)}\u00a0%`, fr((x.note * x.poids) / 100, 1)] })),
-    ...(a.portes ? [{ cle: "avant", cases: ["Somme", "", "", fr(a.portes.score_avant, 1)] }] : []),
-    ...portes(a, true).map((x, k) => ({ cle: `porte${k}`, cases: [x.nom, "", "", frSigned(x.points, 1)], teintes: [undefined, undefined, undefined, ton(x.points)] })),
+    ...parts.map((x) => ({ cle: x.cle, cases: [x.cle === "etirement" ? "Écart à la MM200" : x.nom, x.note, `${fr(x.poids, 0)}\u00a0%`, fr(x.part, 1)] })),
+    ...(a.portes ? [{ cle: "avant", cases: ["Somme", "", "", fr(somme10, 1)] }] : []),
+    ...effets.map((x, k) => ({ cle: `porte${k}`, cases: [x.nom, "", "", frSigned(x.points, 1)], teintes: [undefined, undefined, undefined, ton(x.points)] })),
+    ...(a.portes && arrondi ? [{ cle: "arrondi", cases: ["Arrondi", "", "", frSigned(arrondi, 1)] }] : []),
     { cle: "note", cases: [<strong key="n">Note</strong>, "", "", <strong key="v">{noteDe(a)}</strong>] },
     ...(a.profile_score?.fundamentals_applied ? [{ cle: "fond", cases: ["Fondamentaux", "", `${fr((a.profile_score.fund_weight ?? 0) * 100, 0)}\u00a0%`, Math.round(a.profile_score.total)] }] : []),
   ];

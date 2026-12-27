@@ -342,6 +342,7 @@ def presenter(r: dict) -> dict:
     if q.tzinfo is None:
         q = q.replace(tzinfo=timezone.utc)
     quand = q.astimezone(PARIS)
+    jour = "1er" if quand.day == 1 else quand.day
     fr, pourquoi = libelle(r["titre"], r["pays"])
     fam = FAMILLES.get(r.get("famille") or "")
     if fam and fam["type"] == "decision" and fr.startswith("Décision"):
@@ -362,8 +363,8 @@ def presenter(r: dict) -> dict:
         "pays": r["pays"],
         "pays_nom": PAYS.get(r["pays"], r["pays"]),
         "quand": quand.isoformat(),
-        "jour": f"{JOURS[quand.weekday()]} {quand.day}",
-        "date_longue": f"{JOURS[quand.weekday()]} {quand.day} {MOIS[quand.month - 1]}",
+        "jour": f"{JOURS[quand.weekday()]} {jour}",
+        "date_longue": f"{JOURS[quand.weekday()]} {jour} {MOIS[quand.month - 1]}",
         "heure": quand.strftime("%H:%M") if (quand.hour, quand.minute) != (0, 0) else "journée",
         "importance": IMPORTANCE.get(r.get("importance") or "", "faible"),
         "prevision": chiffre(r.get("prevision")),

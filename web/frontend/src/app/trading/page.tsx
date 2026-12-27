@@ -192,6 +192,7 @@ export default function TradingPage() {
 
   const price = quote?.price || 0;
 
+  // « 1 % » se compte sur tout le compte, positions comprises, comme sur la fiche d'un actif.
   // Size = risk budget ÷ distance to the stop, capped by the balance and by
   // what the leverage allows. Reported below, so the arithmetic is visible
   // rather than hidden behind a number. Fees count on both sides: « 1 % »
@@ -199,16 +200,16 @@ export default function TradingPage() {
   const stopDistance = stopLoss != null && price > 0
     ? Math.abs(price - stopLoss) / price
     : null;
-  const riskBudget = balance ? (balance.balance * riskPct) / 100 : 0;
+  const compte = balance ? (balance.total_equity ?? balance.balance) : 0;
+  const riskBudget = (compte * riskPct) / 100;
   // La taxe française ne touche que l'achat au comptant d'une grande action de Paris.
   const comptant = !turbo && direction === "LONG" && leverage <= 1;
   const partTaxe = comptant ? tauxTaxe(symbol) : 0;
-  const calculee = stopDistance && stopDistance > 0.0005 && balance
-    ? Math.min(
-        Math.floor(montantMaxi(balance.balance, levierEffectif, tarif, partTaxe)),
-        Math.round(montantPourRisque(riskBudget, stopDistance, levierEffectif, tarif, partTaxe)),
-      )
+  const maxi = balance ? Math.floor(montantMaxi(balance.balance, levierEffectif, tarif, partTaxe)) : 0;
+  const voulue = stopDistance && stopDistance > 0.0005 && balance
+    ? Math.round(montantPourRisque(riskBudget, stopDistance, levierEffectif, tarif, partTaxe))
     : null;
+  const calculee = voulue != null ? Math.min(maxi, voulue) : null;
   // Sous le minimum, l'ordre risque plus que ce qui a été choisi : on le dit.
   const tropPetite = calculee != null && calculee < ORDRE_MINIMUM;
   const suggested = calculee != null ? Math.max(ORDRE_MINIMUM, calculee) : null;
@@ -259,7 +260,7 @@ export default function TradingPage() {
         fraisOrdre,
       )
     : null;
-  const risqueStopPct = risqueStop != null && balance?.balance ? (risqueStop / balance.balance) * 100 : null;
+  const risqueStopPct = risqueStop != null && compte > 0 ? (risqueStop / compte) * 100 : null;
   const stopSousBarriere = turbo && devis && useSL && stopLoss != null && (
     direction === "LONG" ? stopLoss <= devis.barriere : stopLoss >= devis.barriere
   );
@@ -589,8 +590,8 @@ export default function TradingPage() {
                     </div>
                     {balance && (
                       <Text size="caption" className="mt-2.5">
-                        {riskPct.toLocaleString("fr-FR")}&nbsp;% de {money(balance.balance)} = {money(riskBudget)}
-                        {suggested != null && !tropPetite && <>, soit une taille de {money(suggested)}</>}
+                        {riskPct.toLocaleString("fr-FR")}&nbsp;% de {money(compte)} = {money(riskBudget)}
+                        {suggested != null && !tropPetite && <>, soit une taille de {money(suggested)}{voulue != null && voulue > maxi && ", tout votre argent disponible"}</>}
                         {tropPetite && <>. C’est trop peu pour un ordre, frais compris&nbsp;: le minimum est de{" "}
                           {ORDRE_MINIMUM}&nbsp;€, et le risque sera plus grand que celui choisi.</>}
                       </Text>

@@ -42,9 +42,9 @@ export async function lireBouge(ms, n = 5) {
 }
 
 /* ---------- l'heure de ces chiffres ---------- */
-const H = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: 'numeric', minute: '2-digit' }), J = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }), N = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' });
+const H = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: 'numeric', minute: '2-digit' }), J = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }), NOM = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' }), enLettres = (t) => NOM.format(t).replace(/ 1 (?=\D)/, ' 1er ');
 /** « 14 h 05 », ou « mercredi 23 décembre » si ce n'est pas d'aujourd'hui. */
-export const quandMaj = (t) => (!t ? '' : J.format(t) === J.format(Date.now()) ? H.format(t).replace(/^0?(\d+)\D(\d\d).*$/, '$1 h $2') : N.format(t));
+export const quandMaj = (t) => (!t ? '' : J.format(t) === J.format(Date.now()) ? H.format(t).replace(/^0?(\d+)\D(\d\d).*$/, '$1 h $2') : enLettres(t));
 /** La séance d'une ligne, si ce n'est pas celle d'aujourd'hui : « mercredi ». */
 export const seanceDe = (x) => (!x || !x.seance || new Date(x.seance).toISOString().slice(0, 10) >= J.format(Date.now()) ? '' : new Date(x.seance).toLocaleDateString('fr-FR', { timeZone: 'UTC', weekday: 'long' }));
 // la dernière séance d'un marché : celle que la moitié de ses actifs a déjà
@@ -52,11 +52,11 @@ const derniere = (m) => { if (!dates.has(m)) { const l = ranges.l.filter((y) => 
 /** Le jour d'une ligne restée en arrière de son marché (Bourse fermée ce jour-là, titre figé), sinon rien : l'en-tête dit déjà de quand sont les autres. */
 export function enRetard(a, x) {
   if (!x?.seance || lu(a) || !ranges) return ''; const d = derniere(a.monde);
-  return x.seance < d ? new Date(x.seance).toLocaleDateString('fr-FR', { timeZone: 'UTC', ...(d - x.seance < 6 * 864e5 ? { weekday: 'long' } : { day: 'numeric', month: 'long' }) }) : '';
+  return x.seance < d ? new Date(x.seance).toLocaleDateString('fr-FR', { timeZone: 'UTC', ...(d - x.seance < 6 * 864e5 ? { weekday: 'long' } : { day: 'numeric', month: 'long' }) }).replace(/^1 /, '1er ') : '';
 }
 /** De quand sont les chiffres d'un marché : sa dernière séance si elle est passée, l'heure de la lecture sinon. « tout » mélange les deux, et le dit. */
 export function deQuand(m) {
   const t = lotDe(m === 'tout' ? 'tous' : m); if (!t?.maj) return ''; if (m === 'tout') return 'Dernière séance de chaque marché'; const d = ranges ? derniere(m) : 0;
-  return d && new Date(d).toISOString().slice(0, 10) < J.format(Date.now()) ? `Séance de ${N.format(d + 432e5)}` : `Chiffres de ${quandMaj(t.maj)}`;
+  return d && new Date(d).toISOString().slice(0, 10) < J.format(Date.now()) ? `Séance de ${enLettres(d + 432e5)}` : `Chiffres de ${quandMaj(t.maj)}`;
 }
 export const familleDe = (a) => (a.classe === 'fonds' || a.classe === 'indice' || a.classe === 'crypto' || a.classe === 'matiere' || a.classe === 'devise' ? a.classe : 'action'), MARCHES = [...MONDES.map((m) => m.id), 'asie'];

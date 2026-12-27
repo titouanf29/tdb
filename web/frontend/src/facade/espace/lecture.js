@@ -23,7 +23,7 @@ const quand = (x) => (x.jours === 0 ? 'aujourd’hui' : x.jours === 1 ? 'demain'
 const QUI = [[/ Fed$/, 'La banque centrale américaine'], [/ BCE$/, 'La banque centrale européenne'], [/Banque d.Angleterre$/, 'La banque centrale britannique'], [/Banque du Japon$/, 'La banque centrale japonaise']];
 export function direRendezVous(x) {
   if (!x) return { t: 'Aucun rendez-vous connu dans les prochaines semaines.', s: 'Le prix peut quand même bouger sans prévenir.' };
-  if (x.genre === 'resultats') return { t: `L’entreprise dit combien elle a gagné ${quand(x)}.`, s: 'Ce jour-là, le prix peut sauter, dans un sens ou dans l’autre.' };
+  if (x.genre === 'resultats') return { t: `${maj(quand(x))}, l’entreprise ${x.jours === 0 ? 'dit' : 'dira'} combien elle a gagné.`, s: 'Ce jour-là, le prix peut sauter, dans un sens ou dans l’autre.' };
   if (x.genre === 'dividende') return { t: `Le dividende se détache ${quand(x)}.`, s: 'C’est une part des gains versée aux actionnaires. Ce jour-là, le prix baisse souvent d’autant.' };
   const q = QUI.find(([r]) => r.test(x.titre || '')); if (x.genre === 'decision' && q) return { t: `${q[1]} décide de ses taux ${quand(x)}.`, s: 'Ce jour-là, beaucoup de prix bougent en même temps.' };
   return { t: `Une annonce attendue ${quand(x)}${x.heure ? `, à ${x.heure.replace(':', ' h ').replace(/ 00$/, '')}` : ''}.`, s: x.titre ? `${maj(x.titre)}. Beaucoup de prix peuvent bouger.` : '' };

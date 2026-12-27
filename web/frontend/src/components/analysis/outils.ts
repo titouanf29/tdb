@@ -81,8 +81,6 @@ export const dureeFr = (t: string) => t.replace(/(\d)\s*(h|min|j)(?=\d|\b)/g, "$
 const SOURCES: Record<string, string> = { yahoo: "Yahoo Finance", twelvedata: "Twelve Data", polygon: "Polygon", alphavantage: "Alpha Vantage" };
 export const sourceDite = (s: string) => SOURCES[s] ?? s;
 
-export const PERF_LABELS = { "1d": "1 jour", "1w": "1 sem.", "1m": "1 mois", "3m": "3 mois", "6m": "6 mois", ytd: "Janvier", "1y": "1 an" } as const;
-
 /* ── La note ──────────────────────────────────────────────────────────────── */
 
 /** LA note : la même que le scanner et, en bougies d'un jour, que la fiche. */

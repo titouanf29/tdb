@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { adminAPI, type AdminBroadcast, type AdminChangelog } from "@/lib/api";
 import { Button, Field, FormError, Panel, SegmentedControl, Text, TextInput } from "@/components/design-system";
+import { tenir } from "@/lib/typo";
 import { Choix } from "./Choix";
 import { Confirmer } from "./Confirmer";
 import { Fait } from "./Fait";
@@ -42,7 +43,7 @@ function Apercu({ canal, mot }: Readonly<{ canal: Canal; mot: Mot }>) {
       <div className="min-w-0 flex-1">
         <p>{canal === "nouveaute" ? "Nouveau sur CaptenTDB" : TONS.find((t) => t.value === mot.ton)?.label}</p>
         <h3 className="mt-1 break-words text-[1.3125rem]">{mot.titre}</h3>
-        <p className="mt-1.5 whitespace-pre-line break-words">{mot.texte}</p>
+        <p className="mt-1.5 whitespace-pre-line break-words">{tenir(mot.texte)}</p>
       </div>
     </div>
   );
@@ -134,7 +135,7 @@ export function Comms() {
               <li key={x.id} className="flex items-start justify-between gap-4 py-3.5 last:pb-0">
                 <div className="min-w-0 text-[1rem]" style={{ color: "var(--cap-ink)" }}>
                   <p className="break-words font-semibold">{x.titre}</p>
-                  <p className="mt-0.5 whitespace-pre-line break-words">{x.texte}</p>
+                  <p className="mt-0.5 whitespace-pre-line break-words">{tenir(x.texte)}</p>
                   <Text size="caption" className="mt-1">{leJour(x.le)}</Text>
                 </div>
                 <button type="button" onClick={() => { setErreur(""); setFait(""); setARetirer(x); }} aria-label={`Supprimer «\u00a0${x.titre}\u00a0»`}

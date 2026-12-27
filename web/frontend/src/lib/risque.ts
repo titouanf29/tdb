@@ -32,19 +32,20 @@ export interface Taille {
   tropPetit: boolean;
 }
 
-/** Le montant perdu si le stop est touché, frais compris, et la taille de
- *  position qui y mène (sans levier), plafonnée au capital disponible. Le même
- *  calcul que le formulaire d'ordre : les deux écrans doivent dire la même somme. */
-export function tailleSelonRisque(capital: number, pct: number, cours: number, stop: number, frais: Frais): Taille {
-  const perte = (capital * pct) / 100;
+/** Le montant perdu si le stop est touché, frais et taxe d'achat compris, et la taille de
+ *  position qui y mène (sans levier). « Risquer 1 % » se compte sur TOUT le
+ *  compte, positions comprises, comme sur la fiche d'un actif et dans l'ordre
+ *  avancé ; la position, elle, ne dépasse jamais l'argent disponible. */
+export function tailleSelonRisque(compte: number, disponible: number, pct: number, cours: number, stop: number, frais: Frais, taxe = 0): Taille {
+  const perte = (compte * pct) / 100;
   const distance = Math.abs(cours - stop) / cours;
   const base = { plafonnee: false, tropPetit: false };
   if (!(distance > 0.0005)) return { ...base, perte, position: null };
-  const brute = montantPourRisque(perte, distance, 1, frais);
-  const maxi = montantMaxi(capital, 1, frais);
+  const brute = montantPourRisque(perte, distance, 1, frais, taxe);
+  const maxi = montantMaxi(disponible, 1, frais, taxe);
   if (Math.min(brute, maxi) < ORDRE_MINIMUM) return { ...base, perte: null, position: null, tropPetit: true };
-  // Plafonnée au capital, la position perd moins que le budget au stop.
-  if (brute > maxi) return { ...base, perte: maxi * (distance + 2 * frais.taux) + 2 * frais.fixe, position: maxi, plafonnee: true };
+  // Plafonnée à l'argent disponible, la position perd moins que le budget au stop.
+  if (brute > maxi) return { ...base, perte: maxi * (distance + 2 * frais.taux + taxe) + 2 * frais.fixe, position: maxi, plafonnee: true };
   return { ...base, perte, position: brute };
 }
 

@@ -1,6 +1,7 @@
 /** Les petites choses communes aux écrans d’administration. */
 
 import type { AdminAIHealth } from "@/lib/api";
+import { premier } from "@/lib/quand";
 
 const n = (v: number, mot: string) => `il y a ${v}\u00a0${mot}${v > 1 && mot !== "mois" ? "s" : ""}`;
 
@@ -17,9 +18,6 @@ export function depuis(iso?: string | null): string {
   if (jours < 730) return n(Math.floor(jours / 30.4), "mois");
   return n(Math.floor(jours / 365), "an");
 }
-
-/** « 1er janvier » : le navigateur écrit « 1 janvier ». Le jour et le mois ne se séparent pas en bout de ligne. */
-const premier = (jour: string) => jour.replace(/(^|\s)(\d{1,2}) (?=[a-zéû])/, (_, avant: string, n: string) => `${avant}${n === "1" ? "1er" : n}\u00a0`);
 
 /** « 24 décembre à 15 h 03 », toujours à l’heure de Paris. */
 export function quand(iso?: string | null): string {

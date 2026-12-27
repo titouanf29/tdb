@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { communityAPI, type Signalement } from "@/lib/api";
 import { Button, Panel, Text } from "@/components/design-system";
+import { tenir } from "@/lib/typo";
 import { Confirmer } from "./Confirmer";
 import { Fait } from "./Fait";
 import { pluriel } from "./outils";
@@ -52,7 +53,7 @@ export function Moderation() {
                 {s.username && s.email ? ` (${s.email})` : ""}
               </p>
               <blockquote className="mt-2 whitespace-pre-wrap break-words rounded-[18px] px-4 py-3 text-[1rem] leading-[1.5]"
-                style={{ color: "var(--cap-ink)", backgroundColor: "var(--ivoire)" }}>{s.content}</blockquote>
+                style={{ color: "var(--cap-ink)", backgroundColor: "var(--ivoire)" }}>{tenir(s.content)}</blockquote>
               <Text size="small" className="mt-2">
                 {`Signalé par ${pluriel(s.nb, "personne")}. ${s.masque ? "Caché en attendant votre choix." : "Encore visible."}`}
                 {s.motifs.length > 0 && ` ${s.motifs.length > 1 ? "Raisons données" : "Raison donnée"} : ${s.motifs.join(", ")}.`}
@@ -69,7 +70,7 @@ export function Moderation() {
 
       <Confirmer question={aSupprimer ? "Supprimer ce message\u00a0?" : null} oui="Supprimer le message" occupe={occupe} erreur={erreur}
         onOui={() => aSupprimer && trancher(aSupprimer, "supprimer")} onNon={() => { setASupprimer(null); setErreur(""); }}>
-        <p className="whitespace-pre-wrap break-words">«&nbsp;{aSupprimer?.content}&nbsp;»</p>
+        <p className="whitespace-pre-wrap break-words">«&nbsp;{tenir(aSupprimer?.content ?? "")}&nbsp;»</p>
         <p>Il disparaît de la Communauté pour tout le monde. On ne peut pas revenir en arrière.</p>
       </Confirmer>
     </Panel>

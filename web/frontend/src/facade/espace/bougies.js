@@ -3,15 +3,15 @@
 import { calme, borne, typo } from './commun.js';
 
 let numero = 0; const f1 = (v) => (Math.round(v * 10) / 10).toString(), doux = (u) => 1 - Math.pow(1 - u, 3), RIEN = { de: 0, a: 1, mi: 0, ma: 1, u: 0, x: 0, b: 0, s: 0, g: 0, f: 0 };
-const F = (o, tz = 'UTC') => { const f = new Intl.DateTimeFormat('fr-FR', { timeZone: tz, ...o }); return (t) => f.format(t).replace(/\b0?(\d{1,2}):(\d{2})\b/, '$1\u00a0h\u00a0$2'); };
+const F = (o, tz = 'UTC') => { const f = new Intl.DateTimeFormat('fr-FR', { timeZone: tz, ...o }); return (t) => f.format(t).replace(/^1 (?=\D)/, '1er ').replace(/\b0?(\d{1,2}):(\d{2})\b/, '$1\u00a0h\u00a0$2'); };
 const D = { heure: F({ hour: '2-digit', minute: '2-digit' }, 'Europe/Paris'), jh: F({ weekday: 'short', hour: '2-digit', minute: '2-digit' }, 'Europe/Paris'), sem: F({ weekday: 'short' }, 'Europe/Paris'), jour: F({ day: 'numeric', month: 'long' }), jourAn: F({ day: 'numeric', month: 'long', year: 'numeric' }), jj: F({ day: 'numeric', month: 'short' }), jjAn: F({ day: 'numeric', month: 'short', year: 'numeric' }), jjP: F({ day: 'numeric', month: 'short' }, 'Europe/Paris'), jourP: F({ day: 'numeric', month: 'long' }, 'Europe/Paris'), mois: F({ month: 'short' }), moisAn: F({ month: 'long', year: 'numeric' }), an: F({ year: 'numeric' }) };
 // la date d'une bougie, en clair. b : h (une journée), H (une semaine), j (jour), s (semaine), M (mois), q (15 minutes), m (5 minutes), u (une heure), U (quatre heures)
 export const lHeure = (t) => D.heure(t);
-export const leJour = (t) => (Date.now() - t > 300 * 864e5 ? D.jourAn(t) : D.jour(t)).replace(/^1 /, '1er ');
+export const leJour = (t) => (Date.now() - t > 300 * 864e5 ? D.jourAn : D.jour)(t);
 const HORLOGE = 'mquU'; // ces bougies-là ont une heure, pas seulement un jour
-export const quandEst = (S, i, b) => (b === 'h' ? (i >= S.n - 1 && !S.clos ? 'maintenant' : `à ${D.heure(S.t[i])}`) : b === 'H' ? D.jh(S.t[i]) : b === 's' ? `semaine du ${leJour(S.t[i])}` : b === 'M' ? D.moisAn(S.t[i]) : HORLOGE.includes(b) ? `${D.jourP(S.t[i]).replace(/^1 /, '1er ')} à ${D.heure(S.t[i])}` : leJour(S.t[i]));
+export const quandEst = (S, i, b) => (b === 'h' ? (i >= S.n - 1 && !S.clos ? 'maintenant' : `à ${D.heure(S.t[i])}`) : b === 'H' ? D.jh(S.t[i]) : b === 's' ? `semaine du ${leJour(S.t[i])}` : b === 'M' ? D.moisAn(S.t[i]) : HORLOGE.includes(b) ? `${D.jourP(S.t[i])} à ${D.heure(S.t[i])}` : leJour(S.t[i]));
 /** La même, en court : pour une liste d'essais. */
-export const quandCourt = (S, i, b) => (HORLOGE.includes(b) ? `${D.jjP(S.t[i])}, ${D.heure(S.t[i])}` : (Date.now() - S.t[i] > 300 * 864e5 ? D.jjAn : D.jj)(S.t[i])).replace(/^1 /, '1er ');
+export const quandCourt = (S, i, b) => (HORLOGE.includes(b) ? `${D.jjP(S.t[i])}, ${D.heure(S.t[i])}` : (Date.now() - S.t[i] > 300 * 864e5 ? D.jjAn : D.jj)(S.t[i]));
 
 // les repères de l'axe du temps : [indice, importance, texte, et son rang parmi les jours, pour les bougies de quelques minutes à quelques heures]
 const jalons = new WeakMap();
@@ -163,7 +163,7 @@ export function chandelles(hote, o) {
     if (s.k === 'macd') { const P = pas(), l = borne(P * .6, 1, 12); let u = '', b = ''; for (let i = i0; i <= i1; i++) { const v = s.h[i]; if (v === null) continue; const p = `M${f1(X(i) - l / 2)} ${f1(y(0))}V${f1(y(v))}h${f1(l)}V${f1(y(0))}z`; if (v >= 0) u += p; else b += p; } for (const v of seuils) d += `<path class="k-seuil" d="M0 ${f1(y(v))}H${f1(L)}"/>`; d += `<path class="k-volume monte" d="${u}"/><path class="k-volume baisse" d="${b}"/><path class="k-moy un" d="${chemin(s.m, y)}"/><path class="k-moy deux" d="${chemin(s.s, y)}"/>`; }
     else { for (const v of seuils) d += `<path class="k-seuil" d="M0 ${f1(y(v))}H${f1(L)}"/>`; d += `<path class="k-moy ${s.classe || 'un'}" d="${chemin(s.vals, y)}"/>`; }
     for (const v of seuils) t += `<text x="${f1(L + 8)}" y="${f1(y(v) + 4.5)}">${s.fmt ? s.fmt(v) : v}</text>`;
-    return [d + `<text class="k-nom" x="2" y="${f1(h0 + 17)}">${s.nom}</text>`, t];
+    return [d + `<rect class="k-dessous" y="${f1(h0 + 2)}" width="${f1(s.nom.length * 7.4 * ampleur + 6)}" height="21" rx="6"/><text class="k-nom" x="2" y="${f1(h0 + 17)}">${s.nom}</text>`, t];
   }
   /* ---------- le doigt, la souris, les flèches ---------- */
   function curseur() {
