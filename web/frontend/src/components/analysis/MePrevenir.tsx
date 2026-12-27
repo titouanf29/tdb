@@ -94,7 +94,8 @@ export function MePrevenir({ symbol, nom, cours, assetPrice, reperes }: {
   };
 
   return (
-    <div className="mt-4 border-t pt-4" style={{ borderColor: "var(--cap-line)" }}>
+    // Posé à côté d'autres gestes : toute la largeur une fois ouvert, ou quand des alertes sont déjà posées.
+    <div className={ouvert || miennes.length > 0 ? "basis-full" : undefined}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <button
           type="button"

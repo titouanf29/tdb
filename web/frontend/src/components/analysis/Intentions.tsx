@@ -24,7 +24,6 @@ import { cn } from "@/lib/utils";
  *   la réaction      → confrontée au plan : couper à la première baisse avec
  *                      un stop à 17 % signifie qu'on sortira avant, à un prix
  *                      dont le backtest ne dit rien
- *   la lecture       → la profondeur d'ouverture de l'écran
  *   les indicateurs  → ceux qu'on connaît ne sont plus expliqués
  *
  * CE QUE ÇA NE FAIT PAS. Aucune réponse ne déplace le verdict. Quelqu'un de
@@ -33,7 +32,7 @@ import { cn } from "@/lib/utils";
  * qu'on montre, ce qu'on explique et ce dont on avertit.
  */
 
-type Cle = "mise_eur" | "perte_max_pct" | "disponibilite" | "reaction" | "lecture" | "connait";
+type Cle = "mise_eur" | "perte_max_pct" | "disponibilite" | "reaction" | "connait";
 
 interface Choix {
   valeur: string | number;
@@ -110,16 +109,6 @@ const QUESTIONS: Question[] = [
     ],
   },
   {
-    cle: "lecture",
-    titre: "Qu’attendez-vous de l’écran d’analyse\u00a0?",
-    pourquoi: "Pour l’ouvrir au bon niveau plutôt que de vous faire redescendre à chaque actif.",
-    choix: [
-      { valeur: "verdict", label: "Le verdict, c’est tout" },
-      { valeur: "raisons", label: "Le verdict et les raisons" },
-      { valeur: "detail", label: "Tout le détail, indicateur par indicateur" },
-    ],
-  },
-  {
     cle: "connait",
     titre: "Lesquels connaissez-vous déjà\u00a0?",
     pourquoi:
@@ -175,7 +164,6 @@ export function Intentions({
       perte_max_pct: profil?.perte_max_pct ?? undefined,
       disponibilite: profil?.disponibilite ?? undefined,
       reaction: profil?.reaction ?? undefined,
-      lecture: profil?.lecture ?? undefined,
       connait: profil?.connait ?? [],
     });
   }, [open, profil]);
@@ -216,7 +204,6 @@ export function Intentions({
         perte_max_pct: reponses.perte_max_pct as number | undefined,
         disponibilite: reponses.disponibilite as string | undefined,
         reaction: reponses.reaction as string | undefined,
-        lecture: reponses.lecture as string | undefined,
         connait: (reponses.connait as string[]) ?? [],
       });
       onEnregistre();

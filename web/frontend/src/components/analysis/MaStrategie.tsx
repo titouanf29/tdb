@@ -12,8 +12,10 @@ import { Button, Lien, Nord, Panel, Text } from "@/components/design-system";
  * stratégie (pas les siens), et il dit s'il est d'accord. Sans stratégie
  * active, une ligne invite à en composer une.
  */
-export function MaStrategie({ symbol, assetPrice, nimboPropose, nimboSens }: {
+export function MaStrategie({ symbol, assetPrice, nimboPropose, nimboSens, brut = false }: {
   symbol: string;
+  /** « Je trade déjà » : sans stratégie surveillée, rien. */
+  brut?: boolean;
   assetPrice: (v: number) => string;
   /** Ce que Nord propose de son côté sur cet actif, pour dire s'ils sont d'accord. */
   nimboPropose: boolean;
@@ -29,11 +31,12 @@ export function MaStrategie({ symbol, assetPrice, nimboPropose, nimboSens }: {
 
   if (!d) return null;
   if (!d.strategie) {
+    if (brut) return null;
     return (
       <Text size="small">
-        Vous avez vos propres règles&nbsp;?{" "}
-        <Lien href="/espace/regles" className="cap-lien">Composez votre stratégie</Lien>&nbsp;: cette page dira si elle se
-        déclenche sur chaque actif.
+        {d.autres
+          ? <>Aucune de vos stratégies n’est surveillée. <Lien href="/espace/regles" className="cap-lien">En surveiller une</Lien>&nbsp;: cette page dira si ses conditions sont réunies.</>
+          : <>Vous avez vos propres règles&nbsp;? <Lien href="/espace/regles" className="cap-lien">Composez votre stratégie</Lien>&nbsp;: cette page dira si elle se déclenche sur chaque actif.</>}
       </Text>
     );
   }

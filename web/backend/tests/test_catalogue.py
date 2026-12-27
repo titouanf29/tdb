@@ -63,6 +63,13 @@ def test_quelques_actifs(actifs, symbole, attendu):
     assert (a["nom"], a["classe"], a["place"], a["monde"], a["devise"]) == attendu
 
 
+def test_les_pages_disent_les_memes_noms():
+    """L'analyse, le portefeuille et le journal tenaient leur propre liste : 64 actifs y restaient des codes
+    (« STMPA.PA »), 85 portaient un autre nom, dont trois celui d'une autre entreprise."""
+    from scripts.noms_des_actifs import FICHIER, texte
+    assert FICHIER.read_text(encoding="utf-8") == texte(), "relancez : python scripts/noms_des_actifs.py"
+
+
 def test_un_fonds_se_dit_fonds_meme_si_son_nom_ne_le_dit_pas(actifs):
     assert actifs["QQQ"]["classe"] == actifs["SPY"]["classe"] == "fonds"
 

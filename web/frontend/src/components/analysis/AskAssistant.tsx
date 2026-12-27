@@ -5,8 +5,10 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUp } from "lucide-react";
 import { aiAPI, type Analysis } from "@/lib/api";
 import { fraicheur } from "@/lib/seances";
+import { fr } from "@/lib/SettingsContext";
 import {
   Button, DUR, EASE, Panel, Markdown, Nord, Text } from "@/components/design-system";
+import { nomDe } from "./EnTete";
 
 /**
  * Poser une question sur CETTE analyse.
@@ -32,8 +34,8 @@ function contextOf(a: Analysis, assetPrice: (v: number) => string): string {
     `Actif\u00a0: ${a.company?.name ?? a.symbol} (${a.symbol}), unité ${a.timeframe}`,
     `Prix\u00a0: ${assetPrice(a.price.current)} (${a.price.change >= 0 ? "+" : ""}${a.price.change.toFixed(2)}\u00a0% sur la séance)`,
     `Fraîcheur du cours\u00a0: ${fraicheur(a.symbol)}`,
-    `Score du profil\u00a0: ${Math.round(a.profile_score?.total ?? a.score.total)}/100, tendance lue\u00a0: ${a.trend}`,
-    `Niveaux\u00a0: support ${assetPrice(a.levels.support)}, résistance ${assetPrice(a.levels.resistance)}`,
+    `Note du moteur\u00a0: ${Math.round(a.score.total)}/100, tendance courte\u00a0: ${a.trend}`,
+    `Sur les ${a.levels.window_bars ?? 20} dernières bougies\u00a0: plus bas ${assetPrice(a.levels.support)}, plus haut ${assetPrice(a.levels.resistance)}`,
     a.risk?.suggested_sl != null
       ? `Plan\u00a0: stop ${assetPrice(a.risk.suggested_sl)}, objectif ${assetPrice(a.risk.suggested_tp)}, rapport ${a.risk.risk_reward?.toFixed(2)}`
       : "",
@@ -57,7 +59,8 @@ function contextOf(a: Analysis, assetPrice: (v: number) => string): string {
 }
 
 /** Les questions que CETTE analyse soulève, dans l'ordre de ce qui gêne. */
-function suggestions(a: Analysis): string[] {
+function suggestions(a: Analysis, simple: boolean): string[] {
+  if (simple) return ["Pourquoi cette note\u00a0?", "Qu’est-ce qui peut faire bouger son prix\u00a0?", "Si j’achète, quel est le plus grand risque\u00a0?"];
   const out: string[] = [];
   const bull = a.conviction?.bullish_signals?.length ?? 0;
   const bear = a.conviction?.bearish_signals?.length ?? 0;
@@ -70,12 +73,12 @@ function suggestions(a: Analysis): string[] {
   }
   if (a.risk?.suggested_sl != null && a.price?.current) {
     const d = Math.abs((a.price.current - a.risk.suggested_sl) / a.price.current) * 100;
-    if (d < 1.5) out.push(`Le stop est à ${d.toFixed(1)}\u00a0% du prix, n’est-ce pas trop serré\u00a0?`);
+    if (d < 1.5) out.push(`Le stop est à ${fr(d, 1)}\u00a0% du prix, n’est-ce pas trop serré\u00a0?`);
   }
   if (a.tradeability?.blockers?.length) {
-    out.push("Qu’est-ce qui rend ce setup inexploitable en l’état\u00a0?");
+    out.push("Qu’est-ce qui bloque ce plan\u00a0?");
   }
-  out.push("Explique-moi ce verdict comme si je débutais.");
+  out.push("Expliquez-moi ce verdict comme si je débutais.");
   out.push("Quel serait le principal risque sur cette position\u00a0?");
   return out.slice(0, 4);
 }
@@ -85,9 +88,12 @@ type Msg = { role: "user" | "assistant"; content: string };
 export function AskAssistant({
   analysis,
   assetPrice,
+  simple = false,
 }: {
   analysis: Analysis;
   assetPrice: (v: number) => string;
+  /** Pour qui débute : trois questions sans mot de métier. */
+  simple?: boolean;
 }) {
   const reduce = useReducedMotion();
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -138,7 +144,7 @@ export function AskAssistant({
     }
   };
 
-  const hints = suggestions(analysis);
+  const hints = suggestions(analysis, simple);
 
   return (
     <Panel
@@ -218,7 +224,7 @@ export function AskAssistant({
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder={`Une question sur ${analysis.symbol}…`}
+          placeholder={`Une question sur ${nomDe(analysis)}…`}
           aria-label="Votre question"
           disabled={busy}
           className="cap-champ min-w-0 flex-1"

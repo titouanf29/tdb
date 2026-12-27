@@ -110,7 +110,7 @@ export function PressContext({
     <Panel
       repliable="presse"
       title="Ce que dit la presse"
-      hint="Les faits de l’actualité reliés à cet actif par un mécanisme économique nommé, et ce que le marché en a fait."
+      hint="L’actualité qui touche cet actif, et ce que le prix en a fait."
       aside={
         <span className="flex items-center gap-1.5">
           <Newspaper size={15} aria-hidden style={{ color: "var(--cap-ink-4)" }} />

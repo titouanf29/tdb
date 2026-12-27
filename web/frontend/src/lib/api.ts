@@ -142,6 +142,11 @@ export const marketAPI = {
   /** La mesure des figures, pour le cours : mêmes chiffres que le graphique. */
   getFiguresMesure: () => fetchAPI<FiguresMesure>("/api/market/figures-mesure"),
 
+  /** Le dossier de la fiche : horizons, niveaux testés, unités de temps, force relative. `null` : pas au catalogue, ou trop peu de cours. */
+  getFiche: async (symbol: string): Promise<Dossier | null> => {
+    try { return await fetchAPI<Dossier>(`/api/market/fiche/${encodeURIComponent(symbol)}`); } catch { return null; }
+  },
+
   getFigures: (symbol: string, period = "1mo", interval = "1d") =>
     fetchAPI<FiguresReponse>(
       `/api/market/figures/${encodeURIComponent(symbol)}?period=${period}&interval=${interval}`
@@ -1033,6 +1038,39 @@ export interface FiguresReponse {
   methode: { panel: number; figures: number; annees: number; note: string };
 }
 
+/** Ce que rend GET /api/market/fiche/{symbole} (routes/fiche_analyse.py). Les prix sont dans l'unité de cotation, sans échelle. */
+export type SensDossier = "hausse" | "baisse" | "plat";
+export interface HorizonDossier { variation: number; sens: SensDossier; moyenne: number; ecart_moyenne: number | null }
+export interface UniteDossier {
+  unite: "jour" | "semaine" | "mois"; bougies: number; rsi: number | null; macd: number | null; signal: number | null;
+  adx: number | null; plus: number | null; moins: number | null; atr: number | null; atr_pct: number | null;
+  moyennes: Record<string, { prix: number; ecart: number } | null>;
+}
+export interface NiveauDossier { prix: number; touches: number; ecart: number; jours: number; cote: "dessous" | "dessus"; dernier: string }
+export interface ForceDossier { lui: number; autre: number; ecart: number }
+export interface Dossier {
+  symbol: string; nom: string; classe: string; monde: string; echelle: number; prix: number; jour: number | null; en_cours: boolean; bougies: number;
+  horizons: { semaine: HorizonDossier | null; mois: HorizonDossier | null; an: HorizonDossier | null };
+  temps: UniteDossier[];
+  agitation: { ordinaire: number; rang: number | null; etat: "calme" | "habituel" | "agite" | null; aujourdhui: number | null } | null;
+  annee: { haut: number; haut_le: string; bas: number; bas_le: string; place: number; sous_haut: number; sur_bas: number; entiere: boolean } | null;
+  niveaux: NiveauDossier[];
+  volume: { fois: number; rang: number | null; sens: string | null; le: string } | null;
+  performances: Partial<Record<"semaine" | "mois" | "trois_mois" | "six_mois" | "an" | "trois_ans" | "cinq_ans" | "janvier", number | null>>;
+  force: { semaine: ForceDossier | null; mois: ForceDossier | null; trois_mois: ForceDossier | null; an: ForceDossier | null; ensemble: number | null; repere: { symbol: string; nom: string } } | null;
+  passe: Record<string, unknown> & { raison: string | null };
+  note: {
+    version: string; unite: string; note: number; brut: number; composantes: Record<string, number>; poids: Record<string, number>;
+    etirement: number | null; accord: number | null; portes: { fond: number; marche: number; figures: number }; fond: SensDossier | null; marche: SensDossier | null; repere: string | null;
+  } | null;
+  qualite: { source: string; retard: number | null; niveau: string | null; douteuses: number | null; trous: number | null };
+  entreprise: Record<string, number | string | null> | null;
+  rendez_vous: { genre: "decision" | "resultats" | "dividende" | "annonce"; titre: string | null; quand: string; jours: number; heure: string | null; estime?: boolean }[];
+  /** Ce qui n'était pas arrivé à temps : redemander un peu plus tard. */
+  attend: string[];
+  calcule_a: string;
+}
+
 export interface ChartData {
   symbol: string;
   period: string;
@@ -1295,11 +1333,15 @@ export interface Analysis {
   score: {
     total: number;
     technical: number;
+    trend?: number;
     volume: number;
     momentum: number;
+    volatility?: number;
     fundamental?: number;
     confidence?: number;
   };
+  /** Ce que pèse chaque famille dans `score.total`, en pour cent. */
+  poids?: Record<string, number>;
   higher_timeframe?: {
     interval: string | null;
     trend: "BULLISH" | "BEARISH" | "NEUTRAL" | "UNKNOWN";
@@ -1364,6 +1406,8 @@ export interface Analysis {
       signal: string;
     };
     ema: { ema20: number; ema50: number; ema200: number | null };
+    /** Les moyennes simples, celles que montre la fiche. */
+    sma?: { sma20: number | null; sma50: number | null; sma200: number | null };
     bollinger: {
       upper: number;
       middle: number;
@@ -1374,8 +1418,12 @@ export interface Analysis {
     adx?: { value: number; plus_di: number; minus_di: number; signal: string };
     stochastic?: { k: number; d: number; signal: string };
     atr: number;
+    atr_pct?: number;
+    williams_r?: { value: number; signal: string };
+    cmf?: { value: number; signal: string };
     volume_ratio: number;
   };
+  qualite_donnees?: { source: string; bougies: number; niveau: string };
   fibonacci?: {
     high: number;
     low: number;
@@ -1411,6 +1459,7 @@ export interface Analysis {
     n_trades: number;
     enough_samples: boolean;
     expectancy_net_r?: number | null;
+    se_r?: number | null;
     win_rate?: number | null;
     p_target?: number | null;
     p_stop?: number | null;
@@ -1561,6 +1610,7 @@ export interface Analysis {
     "3m"?: number;
     "6m"?: number;
     ytd?: number;
+    "1y"?: number;
   };
   volatility?: {
     "20d"?: number;
@@ -1613,7 +1663,8 @@ export interface NimboAvis {
   propose: boolean;
   sens: "long" | "short" | null;
   raison: string | null;
-  revoir: { texte: string; a: string | null } | null;
+  /** `quand` : le même instant en deux mots, « lundi vers 9 h » ; `ferme` : c'est la réouverture du marché qu'on attend. */
+  revoir: { texte: string; a: string | null; quand?: string | null; ferme?: boolean } | null;
   stop: number | null;
   objectif: number | null;
   rr: number | null;
@@ -3944,6 +3995,8 @@ export interface StrategieSauvee {
 }
 
 export interface SignalStrategie {
+  /** Sans stratégie surveillée : combien la personne en a gardé d'autres. */
+  autres?: number;
   strategie: null | { id: number; nom: string; regles?: ReglesStrategie; testee_sur?: string[];
     dernier_test?: StrategieSauvee["dernier_test"] };
   signal?: {

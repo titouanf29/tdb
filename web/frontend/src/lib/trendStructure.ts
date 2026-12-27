@@ -93,8 +93,8 @@ export function findSwings(bars: Bar[], k?: number): Swing[] {
   return cleaned;
 }
 
-/** Lit la structure des derniers pivots, et ce qui la casserait. */
-export function readStructure(bars: Bar[]): Structure {
+/** Lit la structure des derniers pivots, et ce qui la casserait. `ecrire` : comment la page écrit un prix de cet actif. */
+export function readStructure(bars: Bar[], ecrire: (v: number) => string = fmt): Structure {
   const swings = findSwings(bars);
   const highs = swings.filter((s) => s.kind === "high");
   const lows = swings.filter((s) => s.kind === "low");
@@ -129,9 +129,9 @@ export function readStructure(bars: Bar[]): Structure {
       invalidation: l1.price,
       sentence: rompue
         ? `Sommets et creux de plus en plus hauts, mais la structure haussière est ROMPUE\u00a0: ` +
-          `le prix est repassé sous ${fmt(l1.price)}, le dernier creux.`
+          `le prix est repassé sous ${ecrire(l1.price)}, le dernier creux.`
         : `Sommets et creux de plus en plus hauts\u00a0: structure haussière. ` +
-          `Elle cesse d’être vraie si le prix repasse sous ${fmt(l1.price)}, le dernier creux.`,
+          `Elle cesse d’être vraie si le prix repasse sous ${ecrire(l1.price)}, le dernier creux.`,
     };
   }
   if (lowerHighs && lowerLows) {
@@ -142,9 +142,9 @@ export function readStructure(bars: Bar[]): Structure {
       invalidation: h1.price,
       sentence: rompue
         ? `Sommets et creux de plus en plus bas, mais la structure baissière est ROMPUE\u00a0: ` +
-          `le prix est repassé au-dessus de ${fmt(h1.price)}, le dernier sommet.`
+          `le prix est repassé au-dessus de ${ecrire(h1.price)}, le dernier sommet.`
         : `Sommets et creux de plus en plus bas\u00a0: structure baissière. ` +
-          `Elle cesse d’être vraie si le prix repasse au-dessus de ${fmt(h1.price)}, le dernier sommet.`,
+          `Elle cesse d’être vraie si le prix repasse au-dessus de ${ecrire(h1.price)}, le dernier sommet.`,
     };
   }
 

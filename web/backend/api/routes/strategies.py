@@ -407,7 +407,8 @@ async def signal(request: Request, symbol: str, current_user: dict = Depends(get
     rows = await execute_query("SELECT * FROM strategies WHERE user_id = ? AND active = 1 LIMIT 1",
                                (current_user["id"],))
     if not rows:
-        return {"strategie": None}
+        autres = await execute_query("SELECT COUNT(*) AS n FROM strategies WHERE user_id = ?", (current_user["id"],))
+        return {"strategie": None, "autres": int(autres[0]["n"])}
     st = lire(rows[0])
     symbol = symbol.strip().upper()
     if not S.SYMBOLE.fullmatch(symbol):

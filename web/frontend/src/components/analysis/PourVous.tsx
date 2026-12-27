@@ -32,19 +32,17 @@ export function PourVous({
   // ── Rien de répondu : une invitation, pas un encadré vide ────────────────
   if (!bloc) {
     return (
-      <Panel>
+      <Panel title="Avec vos montants" repliable="an-montants">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-[16rem] flex-1">
-            <h2 className="text-[1.3125rem]">Avec vos montants</h2>
-            <Text size="small" className="mt-2">
-              Cette analyse est calculée sur votre horizon, mais elle ne sait rien de ce que
-              vous engagez, de ce que vous acceptez de perdre, ni du moment où vous pouvez
-              regarder un écran. Six questions et elle le saura.
+            <Text>
+              Combien vous engagez, ce que vous acceptez de perdre, quand vous regardez vos écrans&nbsp;: cinq
+              questions, et l’analyse se lit avec vos chiffres.
             </Text>
           </div>
           <Button variant="secondary" size="md" onClick={onOuvrirQuestions}>
             <SlidersHorizontal className="h-5 w-5" />
-            Adapter à ma façon de faire
+            Répondre aux questions
           </Button>
         </div>
       </Panel>
@@ -54,21 +52,11 @@ export function PourVous({
   const { taille, constats } = bloc;
 
   return (
-    <Panel>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[1.3125rem]">Avec vos montants</h2>
-        <button
-          type="button"
-          onClick={onOuvrirQuestions}
-          className="cap-lien min-h-[44px]"
-        >
-          Modifier mes réponses
-        </button>
-      </div>
+    <Panel title="Avec vos montants" repliable="an-montants">
 
       {/* ── Le plan en euros ─────────────────────────────────────────────── */}
       {taille && (
-        <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
+        <div className="flex flex-wrap gap-x-8 gap-y-3">
           <Chiffre label="Vous engagez" valeur={devise(taille.mise_eur)} />
           <Chiffre
             label="Vous risquez"
@@ -140,10 +128,10 @@ export function PourVous({
 
       {!taille && constats.length === 0 && (
         <Text size="small" className="mt-3">
-          Rien à signaler entre ce plan et ce que vous avez indiqué. Les indicateurs que vous
-          n’avez pas cochés restent expliqués plus bas.
+          Rien à signaler entre ce plan et ce que vous avez indiqué.
         </Text>
       )}
+      <button type="button" onClick={onOuvrirQuestions} className="cap-lien mt-3 min-h-[44px]">Modifier mes réponses</button>
     </Panel>
   );
 }

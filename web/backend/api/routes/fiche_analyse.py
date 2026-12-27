@@ -28,8 +28,8 @@ from ._evenements import _a_une_publication, _prochaine_publication_sync, pendan
 from ._figures import appliquer_figures
 from ._market_context import apply_context_gate, benchmark_for, compute_market_context
 from ._qualite import controle
-from ._scoring import (ENGINE_VERSION, EXTENSION_POIDS, apply_htf_gate, compute_score, derniere_bougie_en_cours, extension_validee,
-                       htf_from_primary, htf_trend, jours_par_bougie)
+from ._scoring import (ENGINE_VERSION, poids_de_la_note, apply_htf_gate, bougies_notees, compute_score, derniere_bougie_en_cours,
+                       extension_validee, htf_from_primary, htf_trend, jours_par_bougie)
 from ._seances import cadran_du_jour, horaire_de, jour_de_seance, retard_annonce
 from .auth import get_current_user
 
@@ -75,20 +75,12 @@ def nom_de(symbol: str | None) -> str | None:
 
 # ── La note du moteur ────────────────────────────────────────────────────────
 
-_POIDS = {"technique": 30, "tendance": 25, "volume": 20, "elan": 20, "stabilite": 5}   # _scoring.compute_score
-
-
-def _deux_ans(df):
-    """Les bougies que lit la page d'analyse en journalier : deux ans."""
-    return df[df.index >= df.index[-1] - timedelta(days=731)]
-
-
 def note_moteur(df, repere_df, repere: str | None, prix: float | None) -> dict | None:
     """La note de la page d'analyse en journalier, porte après porte (analysis.analyze_asset, mêmes appels).
 
     Le score brut, puis ce que chaque porte lui ajoute ou lui retire : l'écran
     doit pouvoir dire d'où vient le chiffre."""
-    h = _deux_ans(df)
+    h = bougies_notees(df, "1d")
     if len(h) < 60:
         return None
     S = compute_score(h["High"], h["Low"], h["Close"], h["Volume"], current_price=prix or float(h["Close"].dropna().iloc[-1]),
@@ -102,7 +94,7 @@ def note_moteur(df, repere_df, repere: str | None, prix: float | None) -> dict |
         note, *_ = apply_htf_gate(note, fond, htf[0])
     apres_fond = note
     if repere is not None and repere_df is not None and not repere_df.empty:
-        contexte = compute_market_context(h["Close"], _deux_ans(repere_df)["Close"], repere)
+        contexte = compute_market_context(h["Close"], bougies_notees(repere_df, "1d")["Close"], repere)
         regime = (contexte or {}).get("regime")
         note, *_ = apply_context_gate(note, contexte)
     apres_marche = note
@@ -110,13 +102,13 @@ def note_moteur(df, repere_df, repere: str | None, prix: float | None) -> dict |
     n = dossier_actif._n
     # L'écart à la moyenne de 200 jours pèse plus que tout le reste : le taire ferait
     # mentir les cinq autres, dont la somme ne donnerait pas la note.
-    part = EXTENSION_POIDS if S.get("extension_score") is not None else 0
+    etiree = S.get("extension_score") is not None
     return {
         "version": ENGINE_VERSION, "unite": "jour", "note": int(round(note)), "brut": int(round(brut)),
         "composantes": {"technique": S["technical_score"], "tendance": S["trend_score"], "volume": S["volume_score"],
                         "elan": S["momentum_score"], "stabilite": S["volatility_score"],
-                        **({"etirement": S["extension_score"]} if part else {})},
-        "poids": {k: n(p * (1 - part), 1) for k, p in _POIDS.items()} | ({"etirement": n(part * 100, 0)} if part else {}),
+                        **({"etirement": S["extension_score"]} if etiree else {})},
+        "poids": poids_de_la_note(etiree),
         "etirement": n(S["extension_atr"], 1), "accord": n(S["factor_agreement"], 0),
         "portes": {"fond": n(apres_fond - brut, 1), "marche": n(apres_marche - apres_fond, 1), "figures": n(note - apres_marche, 1)},
         "fond": {"BULLISH": "hausse", "BEARISH": "baisse", "NEUTRAL": "plat"}.get(str(fond)),

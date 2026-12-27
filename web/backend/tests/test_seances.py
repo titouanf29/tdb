@@ -8,7 +8,7 @@ import pytest
 
 from api.routes import _seances
 from api.routes._seances import (
-    HORAIRES, cours_en_direct_utiles, fermeture, h, horaire_de, prochaine_ouverture, retard_annonce,
+    HORAIRES, bougie_perimee, cours_en_direct_utiles, fermeture, h, horaire_de, minutes_de_cotation, prochaine_ouverture, retard_annonce,
     seance_ouverte, veille,
 )
 from api.routes._universe import _SUFFIX_TO_PLACE, full_universe
@@ -160,6 +160,30 @@ def test_l_ecran_et_le_serveur_rangent_les_actifs_de_la_meme_facon():
 ])
 def test_le_retard_annonce_par_place(symbole, minutes):
     assert retard_annonce(symbole) == minutes
+
+
+# ── Des cours périmés, ou un marché fermé ─────────────────────────────────
+
+
+def test_seul_compte_le_temps_ou_la_place_cote():
+    # Du jeudi 5 novembre 17 h au vendredi 9 h 30 : la dernière demi-heure, puis la première.
+    assert minutes_de_cotation("MC.PA", paris(2026, 11, 5, 17, 0), paris(2026, 11, 6, 9, 30)) == 60
+    assert minutes_de_cotation("BTC-USD", paris(2026, 11, 5, 17, 0), paris(2026, 11, 5, 18, 0)) == 60
+
+
+@pytest.mark.parametrize("symbole, derniere, pas, maintenant, perimee", [
+    ("AI.PA", paris(2026, 12, 24, 13, 0), 60, paris(2026, 12, 25, 11, 0), False),    # Noël : rien n'a pu naître depuis
+    ("AI.PA", paris(2026, 12, 24, 13, 55), 5, paris(2026, 12, 28, 9, 20), False),    # les premières minutes du lundi
+    ("AI.PA", paris(2026, 12, 24, 13, 0), 60, paris(2026, 12, 28, 18, 0), True),     # un lundi entier sans une bougie
+    ("AI.PA", paris(2026, 11, 3, 9, 0), 240, paris(2026, 11, 4, 17, 0), True),       # presque deux séances sans rien
+    ("NVDA", paris(2026, 11, 5, 21, 0), 60, paris(2026, 11, 6, 9, 0), False),        # la nuit
+    ("BTC-USD", paris(2026, 12, 24, 22, 0), 60, paris(2026, 12, 25, 11, 0), True),   # la crypto, elle, cote à Noël
+    ("7203.T", paris(2026, 12, 30, 0, 0), 1440, paris(2027, 1, 4, 4, 0), False),     # Tokyo rouvre après cinq jours
+    ("MC.PA", paris(2026, 11, 6, 0, 0), 1440, paris(2026, 11, 9, 12, 0), False),     # le lundi midi
+    ("MC.PA", paris(2026, 11, 6, 0, 0), 1440, paris(2026, 11, 11, 10, 0), True),     # le mercredi, deux séances manquent
+])
+def test_une_place_fermee_ne_perime_pas_ses_cours(symbole, derniere, pas, maintenant, perimee):
+    assert bougie_perimee(symbole, derniere, pas, maintenant) is perimee
 
 
 # ── Ce que l'assistant sait de l'heure ────────────────────────────────────

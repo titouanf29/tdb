@@ -6,6 +6,7 @@ import type { Analysis } from "@/lib/api";
 // moyenne », « une résistance est à 2.3 % au-dessus ». Dans une interface
 // française c'est une faute, et c'est précisément pour elle que `fr()` existe.
 import { fr } from "@/lib/SettingsContext";
+import { leIndice, sensRegime, uniteAdjectif } from "@/components/analysis/outils";
 
 /**
  * Turning an analysis into sentences.
@@ -32,8 +33,8 @@ export interface Reason {
 
 const FACTOR_LABELS: Record<string, string> = {
   trend: "la tendance",
-  momentum: "le momentum",
-  flow: "les flux",
+  momentum: "l’élan",
+  flow: "les volumes",
   oscillators: "les oscillateurs",
   volume: "le volume",
 };
@@ -47,7 +48,7 @@ export function directionLabel(a: Analysis): { text: string; tone: "up" | "down"
 }
 
 /**
- * Ce que « Tendance de fond » mesure, avec les chiffres.
+ * Ce que « Tendance » mesure ici, quand la fiche de l'actif n'est pas là pour le dire.
  *
  * Le mot seul trompait : « Neutre » à côté d'un score de 71 et d'une
  * proposition d'achat se lisait comme une contradiction. Il n'y en a pas —
@@ -56,25 +57,25 @@ export function directionLabel(a: Analysis): { text: string; tone: "up" | "down"
  * le cours par rapport aux deux moyennes, et la tendance de l'unité
  * supérieure quand elle ne va pas dans le même sens.
  */
-export function tendanceExpliquee(a: Analysis, prix: (v: number) => string): string | null {
+export function tendanceExpliquee(a: Analysis): string | null {
   const e = a.indicators?.ema;
   const c = a.price?.current;
   if (!e || e.ema20 == null || e.ema50 == null || c == null) return null;
   const sur20 = c > e.ema20, sur50 = c > e.ema50;
-  const m20 = `sa moyenne 20 (${prix(e.ema20)})`, m50 = `sa moyenne 50 (${prix(e.ema50)})`;
+  // Des moyennes exponentielles, sans leur chiffre : la fiche montre les moyennes simples, et deux nombres sous un même nom font douter des deux.
+  const m20 = "sa moyenne courte (20 bougies)", m50 = "sa moyenne longue (50 bougies)";
   let phrase: string;
   const t = directionLabel(a).tone;
   if (t === "up") phrase = `Le cours est au-dessus de ${m20} et de ${m50}, rangées vers le haut.`;
   else if (t === "down") phrase = `Le cours est sous ${m20} et sous ${m50}, rangées vers le bas.`;
   else if (sur20 && !sur50) phrase = `Le cours est repassé au-dessus de ${m20}, mais pas encore de ${m50}\u00a0: la reprise n’est pas confirmée.`;
   else if (!sur20 && sur50) phrase = `Le cours est retombé sous ${m20}, mais reste au-dessus de ${m50}\u00a0: la tendance hésite.`;
-  else phrase = `Le cours et ses moyennes 20 (${prix(e.ema20)}) et 50 (${prix(e.ema50)}) ne sont pas rangés dans un sens net.`;
+  else phrase = "Le cours et ses moyennes de 20 et 50 bougies ne sont pas rangés dans un sens net.";
   const h = a.higher_timeframe;
-  const unite: Record<string, string> = { "1wk": "hebdomadaire", "1d": "journalière", "1mo": "mensuelle", "4h": "en 4 heures" };
   if (h && h.interval && (h.trend === "BULLISH" || h.trend === "BEARISH")) {
     const sensH = h.trend === "BULLISH" ? "up" : "down";
     if (sensH !== t) {
-      phrase += ` La tendance ${unite[h.interval] ?? "de l’unité supérieure"} est ${h.trend === "BULLISH" ? "haussière" : "baissière"}.`;
+      phrase += ` La tendance ${uniteAdjectif(h.interval)} est ${h.trend === "BULLISH" ? "haussière" : "baissière"}.`;
     }
   }
   return phrase;
@@ -97,12 +98,13 @@ export function tendanceExpliquee(a: Analysis, prix: (v: number) => string): str
  * qui le connaissent et pour le glossaire. Un signal inconnu passe tel quel.
  */
 const SIGNAUX: [RegExp, (m: RegExpMatchArray) => string][] = [
-  [/^MACD positif$/, () => "L’élan est orienté à la hausse (MACD positif)."],
-  [/^MACD négatif$/, () => "L’élan est orienté à la baisse (MACD négatif)."],
+  // Le moteur lit l'histogramme : le MACD peut être sous zéro et quand même au-dessus de sa ligne de signal.
+  [/^MACD positif$/, () => "L’élan court repart vers le haut (MACD au-dessus de sa ligne de signal)."],
+  [/^MACD négatif$/, () => "L’élan court faiblit (MACD sous sa ligne de signal)."],
   [/^Croisement haussier MACD$/, () => "L’élan vient de tourner à la hausse (croisement haussier du MACD)."],
   [/^Croisement baissier MACD$/, () => "L’élan vient de tourner à la baisse (croisement baissier du MACD)."],
-  [/^Prix > EMA(\d+)(?: \(zone dorée\))?$/, (m) => `Le cours est au-dessus de sa moyenne des ${m[1]} dernières bougies (EMA${m[1]}).`],
-  [/^Prix < EMA(\d+)$/, (m) => `Le cours est sous sa moyenne des ${m[1]} dernières bougies (EMA${m[1]}).`],
+  [/^Prix > EMA(\d+)(?: \(zone dorée\))?$/, (m) => `Le cours est au-dessus de sa moyenne des ${m[1]} dernières bougies (moyenne exponentielle).`],
+  [/^Prix < EMA(\d+)$/, (m) => `Le cours est sous sa moyenne des ${m[1]} dernières bougies (moyenne exponentielle).`],
   [/^ADX fort \(([^)]+)\) tendance haussière$/, (m) => `La tendance est nette et orientée à la hausse (ADX ${m[1]}).`],
   [/^ADX fort \(([^)]+)\) tendance baissière$/, (m) => `La tendance est nette et orientée à la baisse (ADX ${m[1]}).`],
   [/^RSI survendu/, () => "Le cours a beaucoup baissé en peu de temps, zone de survente (RSI sous 30)."],
@@ -121,13 +123,22 @@ const SIGNAUX: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^CMF négatif \(([^)]+)\)/, (m) => `L’argent sort de l’actif (CMF ${m[1]}).`],
   [/^Prix sous la bande Bollinger basse$/, () => "Le cours est sorti par le bas de sa zone habituelle (sous la bande de Bollinger basse)."],
   [/^Prix au-dessus de la bande Bollinger haute$/, () => "Le cours est sorti par le haut de sa zone habituelle (au-dessus de la bande de Bollinger haute)."],
-  [/^Volume élevé à la hausse \(([^)]+)\)$/, (m) => `Beaucoup d’échanges dans la hausse (volume à ${m[1]}).`],
-  [/^Volume élevé à la baisse \(([^)]+)\)$/, (m) => `Beaucoup d’échanges dans la baisse (volume à ${m[1]}).`],
+  [/^Volume élevé à la hausse \(([\d,]+)x la moyenne\)$/, (m) => `Beaucoup d’échanges dans la hausse (${m[1]} fois le volume moyen).`],
+  [/^Volume élevé à la baisse \(([\d,]+)x la moyenne\)$/, (m) => `Beaucoup d’échanges dans la baisse (${m[1]} fois le volume moyen).`],
   [/^Volume très faible$/, () => "Très peu d’échanges\u00a0: le mouvement n’est pas porté (volume très faible)."],
-  [/^Momentum (\S+) fort \(([^)]+)\)$/, (m) => `Le cours a nettement monté sur ${m[1]} (${m[2]}).`],
-  [/^Momentum (\S+) faible \(([^)]+)\)$/, (m) => `Le cours a nettement baissé sur ${m[1]} (${m[2]}).`],
-  [/^Confirmé par la tendance (\S+) haussière$/, (m) => `La tendance de l’unité supérieure (${m[1]}) va aussi vers le haut.`],
-  [/^Confirmé par la tendance (\S+) baissière$/, (m) => `La tendance de l’unité supérieure (${m[1]}) va aussi vers le bas.`],
+  [/^Momentum (10j|10 bougies) fort \(\+?([^)%]+)%\)$/, (m) => `Le cours a nettement monté sur ${m[1] === "10j" ? "10 jours" : m[1]} (+${m[2]}\u00a0%).`],
+  [/^Momentum (10j|10 bougies) faible \([-−]?([^)%]+)%\)$/, (m) => `Le cours a nettement baissé sur ${m[1] === "10j" ? "10 jours" : m[1]} (−${m[2]}\u00a0%).`],
+  [/^Confirmé par la tendance (\S+) haussière$/, (m) => `La tendance ${uniteAdjectif(m[1])} va aussi vers le haut.`],
+  [/^Confirmé par la tendance (\S+) baissière$/, (m) => `La tendance ${uniteAdjectif(m[1])} va aussi vers le bas.`],
+  [/^Non confirmé : tendance (\S+) haussière$/, (m) => `La tendance ${uniteAdjectif(m[1])}, elle, va vers le haut.`],
+  [/^Non confirmé : tendance (\S+) baissière$/, (m) => `La tendance ${uniteAdjectif(m[1])}, elle, va vers le bas.`],
+  [/^Cours à ([\d,]+) ATR sous sa moyenne 200/, (m) => `Le cours est loin sous sa moyenne de 200 bougies (${m[1]} ATR)\u00a0: dans le passé, une reprise a souvent suivi.`],
+  [/^Cours étiré à ([\d,]+) ATR au-dessus de sa moyenne 200/, (m) => `Le cours est loin au-dessus de sa moyenne de 200 bougies (${m[1]} ATR)\u00a0: dans le passé, la suite a été plus faible.`],
+  [/^Marché de référence baissier \((.+)\)$/, (m) => `Son marché baisse (${leIndice(m[1])}).`],
+  [/^Marché de référence haussier \((.+)\)$/, (m) => `Son marché monte (${leIndice(m[1])}).`],
+  [/^Porté par un marché haussier \((.+)\)$/, (m) => `Son marché monte aussi (${leIndice(m[1])}).`],
+  [/^Surperforme (\S+) de \+?([\d,]+) pts sur 20 périodes$/, (m) => `Il a fait mieux que son marché sur 20 bougies (${m[2]} points de plus que ${leIndice(m[1])}).`],
+  [/^Sous-performe (\S+) de [-−]?([\d,]+) pts sur 20 périodes$/, (m) => `Il a fait moins bien que son marché sur 20 bougies (${m[2]} points de moins que ${leIndice(m[1])}).`],
 ];
 
 export function signalLisible(brut: string): string {
@@ -136,6 +147,57 @@ export function signalLisible(brut: string): string {
     if (m) return phrase(m);
   }
   return brut;
+}
+
+/**
+ * Les mêmes signaux pour quelqu'un qui débute : une phrase, aucun mot de métier. Seulement en bougies d'un jour, parce
+ * que « dix jours » et « les dernières semaines » n'y sont vrais que là. Un signal absent de la liste n'est pas dit.
+ */
+const SIMPLES: [RegExp, string][] = [
+  [/^Prix > EMA200/, "Le prix est au-dessus de sa moyenne {200}."],
+  [/^Prix < EMA200/, "Le prix est sous sa moyenne {200}."],
+  [/^Prix > EMA50/, "Le prix est au-dessus de sa moyenne {50}."],
+  [/^Prix < EMA50/, "Le prix est sous sa moyenne {50}."],
+  [/^Prix > EMA/, "Le prix est au-dessus de sa moyenne {20}."],
+  [/^Prix < EMA/, "Le prix est sous sa moyenne {20}."],
+  [/^Cours à .* sous sa moyenne 200/, "Le prix est très loin sous sa moyenne {200}."],
+  [/^Cours étiré/, "Le prix est très loin au-dessus de sa moyenne {200}."],
+  [/^(MACD positif|Croisement haussier MACD)/, "Depuis quelques jours, le prix reprend de l’élan."],
+  [/^(MACD négatif|Croisement baissier MACD)/, "Depuis quelques jours, le prix perd de l’élan."],
+  [/^ADX fort .*haussière/, "La hausse est nette."],
+  [/^ADX fort .*baissière/, "La baisse est nette."],
+  [/survendu|^Prix sous la bande/, "Le prix a beaucoup baissé en peu de temps."],
+  [/suracheté|^Prix au-dessus de la bande/, "Le prix a beaucoup monté en peu de temps."],
+  [/^Croisement haussier Stochastique/, "Le prix remonte un peu depuis son plus bas récent."],
+  [/^Croisement baissier Stochastique/, "Le prix redescend un peu depuis son plus haut récent."],
+  [/^Divergence haussière/, "Le prix baisse encore, mais de moins en moins fort."],
+  [/^Divergence baissière/, "Le prix monte encore, mais de moins en moins fort."],
+  [/^(OBV en tendance haussière|CMF positif|Volume élevé à la hausse)/, "On l’échange davantage les jours où il monte."],
+  [/^(OBV en tendance baissière|CMF négatif|Volume élevé à la baisse)/, "On l’échange davantage les jours où il baisse."],
+  [/^Volume très faible/, "Peu de gens l’échangent en ce moment."],
+  [/^Momentum .* fort/, "Le prix a nettement monté en dix jours."],
+  [/^Momentum .* faible/, "Le prix a nettement baissé en dix jours."],
+  [/^(Confirmé|Non confirmé).*haussière/, "Sur plusieurs mois, le prix monte."],
+  [/^(Confirmé|Non confirmé).*baissière/, "Sur plusieurs mois, le prix baisse."],
+  [/^Marché de référence baissier/, "Le marché autour de lui baisse."],
+  [/^(Marché de référence|Porté par un marché) haussier/, "Le marché autour de lui monte."],
+  [/^Surperforme/, "Depuis un mois, il fait mieux que son marché."],
+  [/^Sous-performe/, "Depuis un mois, il fait moins bien que son marché."],
+];
+
+/** Vingt, cinquante ou deux cents bougies d'un jour, en temps de tous les jours. Une crypto cote aussi le week-end : ses deux cents jours font six mois et demi. */
+const DUREES_BOURSE: Record<string, string> = { "20": "du dernier mois", "50": "des dix dernières semaines", "200": "des dix derniers mois" };
+const DUREES_CRYPTO: Record<string, string> = { "20": "des trois dernières semaines", "50": "des sept dernières semaines", "200": "des six derniers mois" };
+
+/** Trois raisons au plus : d'abord ce qui porte la note, puis ce qui la retient. */
+export function raisonsSimples(a: Analysis): Reason[] {
+  const durees = /-USD$/.test(a.symbol) ? DUREES_CRYPTO : DUREES_BOURSE;
+  const dire = (l: string[] | undefined, tone: Reason["tone"]): Reason[] =>
+    [...new Set((l ?? []).map((t) => (a.timeframe === "1d" ? SIMPLES.find(([re]) => re.test(t))?.[1].replace(/\{(\d+)\}/, (_, n) => durees[n]) : signalLisible(t).replace(/\s*\([^)]*\)/g, ""))).filter((t): t is string => !!t))].map((text) => ({ text, tone }));
+  const plus = dire(a.conviction?.bullish_signals, "up"), moins = dire(a.conviction?.bearish_signals, "down");
+  const [porte, retient] = a.score.total < 50 ? [moins, plus] : [plus, moins];
+  const tete = porte.slice(0, retient.length ? 2 : 3);
+  return [...tete, ...retient.slice(0, 3 - tete.length)];
 }
 
 export function buildReasons(a: Analysis): Reason[] {
@@ -159,7 +221,7 @@ export function buildReasons(a: Analysis): Reason[] {
 
   if (a.data_quality?.stale) {
     out.push({
-      text: "La dernière bougie est ancienne, le marché est probablement fermé, et les niveaux datent de la dernière séance.",
+      text: "Les cours n’arrivent plus alors que le marché est ouvert\u00a0: les chiffres peuvent avoir du retard.",
       tone: "warn",
     });
   }
@@ -251,7 +313,7 @@ export function buildReasons(a: Analysis): Reason[] {
     });
   }
 
-  // 5. The nearest level, which is what actually stops a move.
+  // 5. Le bord le plus proche des 20 dernières bougies. « Support » et « résistance » sont réservés aux niveaux testés de la fiche.
   const px = a.price?.current;
   const res = a.levels?.resistance;
   const sup = a.levels?.support;
@@ -259,24 +321,24 @@ export function buildReasons(a: Analysis): Reason[] {
     const toRes = ((res - px) / px) * 100;
     const toSup = ((px - sup) / px) * 100;
     if (toRes >= 0 && toRes < 3) {
-      out.push({ text: `Une résistance est à ${fr(toRes, 1)}\u00a0% au-dessus, c’est le point de vigilance.`, tone: "warn" });
+      out.push({ text: `Le plus haut des 20 dernières bougies est à ${fr(toRes, 1)}\u00a0% au-dessus.`, tone: "warn" });
     } else if (toSup >= 0 && toSup < 3) {
-      out.push({ text: `Un support est à ${fr(toSup, 1)}\u00a0% en dessous, c’est le niveau à surveiller.`, tone: "neutral" });
+      out.push({ text: `Le plus bas des 20 dernières bougies est à ${fr(toSup, 1)}\u00a0% en dessous.`, tone: "neutral" });
     }
   }
 
   // 6. The market this asset lives in.
   const ctx = a.market_context;
   if (ctx && ctx.regime !== "UNKNOWN") {
-    const reg = ctx.regime === "BULL" ? "haussier" : ctx.regime === "BEAR" ? "baissier" : "neutre";
+    const reg = sensRegime(ctx.regime);
     const rs = ctx.relative_strength;
     if (rs != null && Math.abs(rs) >= 5) {
       out.push({
-        text: `${rs > 0 ? "Surperforme" : "Sous-performe"} ${ctx.benchmark} de ${fr(Math.abs(rs), 1)} points sur 20 périodes, dans un marché ${reg}.`,
+        text: `Il a fait ${rs > 0 ? "mieux" : "moins bien"} que son marché sur 20 bougies (${fr(Math.abs(rs), 1)} points d’écart avec ${leIndice(ctx.benchmark)}), dans un marché ${reg}.`,
         tone: rs > 0 ? "up" : "down",
       });
     } else if (ctx.regime !== "NEUTRAL") {
-      out.push({ text: `Le marché de référence (${ctx.benchmark}) est ${reg}.`, tone: ctx.regime === "BULL" ? "up" : "down" });
+      out.push({ text: `Son marché (${leIndice(ctx.benchmark)}) est ${reg}.`, tone: ctx.regime === "BULL" ? "up" : "down" });
     }
   }
 
@@ -329,7 +391,9 @@ export function edgeSentence(a: Analysis): { text: string; tone: "up" | "down" |
 
   if (!e.fiable) {
     return {
-      text: `Seulement ${e.n_trades} trades comparables dans l’historique (${portee}), trop peu pour en tirer une statistique.`,
+      text: e.n_trades > 0
+        ? `Seulement ${e.n_trades} cas comparable${e.n_trades > 1 ? "s" : ""} dans son passé (${portee}), trop peu pour en tirer un chiffre.`
+        : `Aucun cas comparable dans son passé (${portee}).`,
       tone: "warn",
     };
   }
@@ -342,12 +406,12 @@ export function edgeSentence(a: Analysis): { text: string; tone: "up" | "down" |
   // résultat mesuré sur l'ensemble des actifs.
   if (e.pris_en_compte === false) {
     const panel = e.panel
-      ? ` Sur l’ensemble des actifs mesurés (${e.panel.base}), ce plan a rapporté ${e.panel.expectancy_net_r >= 0 ? "+" : "−"}${fr(Math.abs(e.panel.expectancy_net_r), 2)} R par trade.`
+      ? ` Sur l’ensemble des actifs mesurés (${e.panel.base}), ce plan a ${e.panel.expectancy_net_r >= 0 ? "rapporté" : "perdu"} ${fois(e.panel.expectancy_net_r)} par trade.`
       : "";
     return {
       text:
-        `Sur cet actif, ${e.n_trades} trades comparables ${portee}\u00a0: ${exp >= 0 ? "+" : "−"}${fr(Math.abs(exp), 2)} R en moyenne. ` +
-        "C’est trop peu pour conclure, à cette échelle, le passé d’un seul actif ne prédit pas son avenir, et ce chiffre ne pèse pas sur le verdict." +
+        `Rejoué sur le passé de cet actif (${e.n_trades} cas ${portee}), ce plan a ${exp >= 0 ? "rapporté" : "perdu"} en moyenne ${fois(exp)}. ` +
+        "C’est trop peu pour conclure, et ce chiffre ne pèse pas sur la note." +
         panel,
       tone: "warn",
     };
@@ -357,16 +421,15 @@ export function edgeSentence(a: Analysis): { text: string; tone: "up" | "down" |
     const bloquant = (a.tradeability?.blockers ?? []).some((b) => b.startsWith("Ce plan a déjà perdu"));
     return {
       text:
-        `Sur ${e.n_trades} trades comparables ${portee}, ce plan a perdu ` +
-        `${fr(Math.abs(exp), 2)} R en moyenne sur cet actif. ` +
+        `Rejoué sur le passé de cet actif (${e.n_trades} cas ${portee}), ce plan a perdu en moyenne ${fois(exp)}. ` +
         (bloquant
-          ? "L’écart est trop net pour venir du hasard\u00a0: le plan est signalé comme à éviter au-dessus."
-          : "Pas assez net pour conclure, assez pour réduire la taille de position."),
+          ? "L’écart est trop net pour venir du hasard\u00a0: c’est l’une des raisons du refus."
+          : "Pas assez net pour conclure, mais c’est à savoir."),
       tone: "down",
     };
   }
   return {
-    text: `Sur ${e.n_trades} trades comparables ${portee}, ce plan a rapporté ${fr(exp, 2)} R en moyenne${e.win_rate != null ? ` (${fr(e.win_rate, 0)}\u00a0% de réussite)` : ""}.`,
+    text: `Rejoué sur le passé de cet actif (${e.n_trades} cas ${portee}), ce plan a rapporté en moyenne ${fois(exp)}${e.win_rate != null ? `, avec ${fr(e.win_rate, 0)}\u00a0% de cas gagnants` : ""}.`,
     tone: "up",
   };
 }
@@ -380,12 +443,15 @@ export function scenarioSentence(a: Analysis): string | null {
     : s.most_likely === "stop" ? "le stop est touché"
     : "la position expire sans toucher ni l’un ni l’autre";
   const basis = s.basis === "conditional" && s.regime
-    ? `dans un marché ${s.regime === "BULL" ? "haussier" : s.regime === "BEAR" ? "baissier" : "neutre"}`
+    ? `dans un marché ${sensRegime(s.regime)}`
     : "toutes conditions confondues";
-  return `Le plus probable\u00a0: ${what} (${Math.round(s.most_likely_pct)}\u00a0% des cas ${basis}, sur ${s.n_trades} trades).`;
+  return `Le plus souvent, ${what}\u00a0: ${Math.round(s.most_likely_pct)}\u00a0% des ${s.n_trades} cas ${basis}.`;
 }
 
 /* ── helpers ──────────────────────────────────────────────────────────────── */
+
+/** « 0,29 fois la somme risquée » : un R, dit sans la lettre. */
+const fois = (r: number) => `${fr(Math.abs(r), 2)} fois la somme risquée`;
 
 function list(items: string[]): string {
   if (items.length === 1) return items[0];

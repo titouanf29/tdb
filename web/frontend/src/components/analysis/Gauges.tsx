@@ -98,12 +98,15 @@ export function LevelScale({
   price,
   pivot,
   format,
+  noms: [bas, haut] = ["Support", "Résistance"],
 }: {
   support: number;
   resistance: number;
   price: number;
   pivot?: number;
   format: (v: number) => string;
+  /** Le nom des deux bords : « Plus bas » et « Plus haut » quand ce sont ceux d'une fourchette, pas des niveaux testés. */
+  noms?: [bas: string, haut: string];
 }) {
   const reduce = useReducedMotion();
   const span = resistance - support;
@@ -152,7 +155,7 @@ export function LevelScale({
       <div className="flex items-baseline justify-between gap-4">
         <div>
           <Num tone="up" className="block text-[0.9375rem]">{format(support)}</Num>
-          <span className="text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>Support</span>
+          <span className="text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>{bas}</span>
         </div>
         <div className="text-center">
           <Num className="block text-[0.9375rem]">{format(price)}</Num>
@@ -160,14 +163,14 @@ export function LevelScale({
         </div>
         <div className="text-right">
           <Num tone="down" className="block text-[0.9375rem]">{format(resistance)}</Num>
-          <span className="text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>Résistance</span>
+          <span className="text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>{haut}</span>
         </div>
       </div>
 
       <Text size="caption" className="mt-4">
         {toRes < toSup
-          ? `La résistance est plus proche\u00a0: ${fr(Math.max(0, toRes), 1)}\u00a0% au-dessus, contre ${fr(Math.max(0, toSup), 1)}\u00a0% jusqu’au support.`
-          : `Le support est plus proche\u00a0: ${fr(Math.max(0, toSup), 1)}\u00a0% en dessous, contre ${fr(Math.max(0, toRes), 1)}\u00a0% jusqu’à la résistance.`}
+          ? `Le bord du haut est le plus proche\u00a0: ${fr(Math.max(0, toRes), 1)}\u00a0% au-dessus, contre ${fr(Math.max(0, toSup), 1)}\u00a0% jusqu’en bas.`
+          : `Le bord du bas est le plus proche\u00a0: ${fr(Math.max(0, toSup), 1)}\u00a0% en dessous, contre ${fr(Math.max(0, toRes), 1)}\u00a0% jusqu’en haut.`}
       </Text>
     </div>
   );

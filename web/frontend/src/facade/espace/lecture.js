@@ -1,6 +1,6 @@
 // Le dossier d'un actif, dit avec des mots. Le serveur rend des nombres et des codes (services/dossier_actif.py) ; ici, on les lit, autrement à chaque profil.
-// On dit ce qui est, ce qui a été, et combien de fois. Jamais ce qu'il faut faire, jamais ce qui va arriver. Ce fichier ne touche pas à la page : un essai le relit dans Node.
-import { nb, pct } from './compte.js';
+// On dit ce qui est, ce qui a été, et combien de fois. Jamais ce qu'il faut faire, jamais ce qui va arriver. Ce fichier ne touche pas à la page : un essai le relit dans Node, et l'analyse complète (components/analysis) dit les mêmes phrases.
+import { nb, pct } from './nombres.js';
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 export const le = (iso, an = false) => { const [y, m, j] = iso.split('-').map(Number); return `${j === 1 ? '1er' : j} ${MOIS[m - 1]}${an ? ` ${y}` : ''}`; };
@@ -40,9 +40,11 @@ const volatilite = (d) => { const x = d.agitation; if (!x || !vraiDe(x.rang)) re
   dit: x.etat === 'calme' ? `Basse : plus faible que ${100 - r} % des jours de l’année passée.` : x.etat === 'agite' ? `Haute : plus forte que ${r} % des jours de l’année passée.` : 'Dans sa moyenne de l’année passée.',
   veut: 'C’est ce que le prix parcourt en un jour, du plus bas au plus haut. Son nom technique : l’ATR. Un stop posé plus près que cette distance peut sauter sur le simple va-et-vient de la journée.', rang: x.rang }; };
 export const voisins = (d) => { const p = (c) => d.niveaux.filter((x) => x.cote === c).sort((x, y) => x.jours - y.jours)[0] || null; return { haut: p('dessus'), bas: p('dessous') }; };
+// rien de net d'un côté : on dit au moins jusqu'où le prix est allé, sinon la page semble en voir moins que le graphique
+const extreme = (d, px, haut) => { const a = d.annee, v = a && (haut ? a.haut : a.bas), q = a && a.entiere ? 'de l’année' : 'connu'; if (!a) return haut ? 'Au-dessus, rien de net.' : 'En dessous, rien de net.'; return `${haut ? 'Au-dessus' : 'En dessous'}, rien de net avant ${haut ? `le plus haut ${q}` : `le plus bas ${q}`}, ${px(v)}, le ${le(haut ? a.haut_le : a.bas_le)}.`; };
 const niveaux = (d, px) => { const { haut, bas } = voisins(d); if (!haut && !bas) return null; const proche = !haut || (bas && bas.jours <= haut.jours) ? bas : haut, un = (x, nom) => `${nom} à ${px(x.prix)}`; return {
   id: 'niveaux', nom: 'Support et résistance', chiffre: pct(proche.ecart, 1), sous: proche === bas ? 'jusqu’au support' : 'jusqu’à la résistance',
-  dit: `${bas && haut ? `${un(bas, 'Support')}, résistance à ${px(haut.prix)}` : bas ? `${un(bas, 'Support')}, pas de résistance nette au-dessus` : `${un(haut, 'Résistance')}, pas de support net en dessous`}.`,
+  dit: bas && haut ? `${un(bas, 'Support')}, résistance à ${px(haut.prix)}.` : bas ? `${un(bas, 'Support')}. ${extreme(d, px, true)}` : `${un(haut, 'Résistance')}. ${extreme(d, px, false)}`,
   veut: `Un support : un prix où la baisse s’est déjà arrêtée. Une résistance : un prix où la hausse a calé. Ici, le prix a fait demi-tour ${[bas && `${fois(bas.touches)} près de ${px(bas.prix)}`, haut && `${fois(haut.touches)} près de ${px(haut.prix)}`].filter(Boolean).join(', et ')}, en un an. Rien ne l’oblige à recommencer.` }; };
 // ce qui se compare vraiment : une action à sa Bourse, une crypto au bitcoin. Le bitcoin et les matières premières n'ont pas de modèle : on dit pourquoi on les met à côté d'autre chose
 const raisons = (d) => (d.force.repere.symbol === 'DX-Y.NYB' ? ['Son prix est en dollars : on le met à côté du dollar lui-même.', ''] : d.symbol === 'BTC-USD' ? ['La plus grosse des cryptos n’a pas de modèle : on la met à côté de la Bourse américaine.', ''] : ['On le compare à ce qui lui ressemble.', ' L’écart, c’est ce qui lui est propre ; le reste vient de tout son marché.']);
@@ -63,5 +65,6 @@ const valeur = (d, argent) => { const e = d.entreprise; if (!e || (!e.per && !vr
   veut: `C’est le PER : le prix divisé par le bénéfice d’une année. Haut, les acheteurs paient d’avance une croissance qu’ils espèrent ; bas, ils en doutent. Il se compare entre entreprises du même métier. ${comptes}` }; };
 const article = (r0, r = r0.replace(/\u00a0/g, ' ')) => ((/^(CAC|DAX|FTSE|S&P|Dow|NASDAQ|Nikkei|Hang|SMI|KOSPI|BSE|Shanghai|BEL|Bitcoin|Russell)/.test(r) ? 'le ' + (r === 'Bitcoin' ? 'bitcoin' : r) : /^(AEX|IBEX|Euro Stoxx|Indice|Or$)/.test(r) ? 'l’' + (r === 'Or' ? 'or' : r === 'Indice dollar' ? 'indice du dollar' : r) : r)).replace(/ (?=\d)/g, '\u00a0');
 /** Quatre à six points : ce qui ne se sait pas n'y est pas. px : écrire un prix de cet actif ; argent : écrire une grosse somme. */
+/** @type {(d: any, o: { nom: string, px: (v: number) => string, argent: (v: number) => string }) => { id: string, nom: string, chiffre: string, sous: string, teinte?: string, dit: string, veut: string, part?: number, rang?: number }[]} */
 export const points = (d, { nom, px, argent }) => [tendance(d), volatilite(d), niveaux(d, px), force(d, nom), passe(d), valeur(d, argent)].filter(Boolean);
 export const titreDe = (x) => (x.genre === 'resultats' ? 'Résultats de l’entreprise' : x.genre === 'dividende' ? 'Détachement du dividende' : x.titre || 'Annonce');

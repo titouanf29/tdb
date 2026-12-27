@@ -11,6 +11,7 @@ LUNDI_14H_PARIS = datetime(2026, 10, 19, 12, 0, tzinfo=timezone.utc)
 def test_marche_ferme_le_week_end():
     r = quand_revenir("Verdict neutre", "1d", "MC.PA", DIMANCHE_MIDI)
     assert "rouvre demain vers 9 h" in r["texte"] and r["a"]
+    assert r["quand"] == "demain vers 9 h" and r["ferme"]
 
 
 def test_contrats_a_terme_rouvrent_dimanche_a_minuit():
@@ -27,9 +28,9 @@ def test_l_or_le_vendredi_a_22_h_30_n_est_pas_ferme():
 
 
 def test_donnees_perimees_marche_ouvert():
-    """Les cours de Paris arrivent quinze minutes après la cloche : le marché n'est pas « fermé » pour autant."""
+    """Le marché cote et rien n'arrive : il n'est pas « fermé » pour autant."""
     r = quand_revenir("Données de marché périmées : …", "1h", "MC.PA", datetime(2026, 10, 19, 7, 5, tzinfo=timezone.utc))
-    assert "est fermé" not in r["texte"] and "jour férié" in r["texte"]
+    assert "est fermé" not in r["texte"] and "alors que le marché est ouvert" in r["texte"]
 
 
 def test_la_bougie_de_la_semaine_et_celle_du_mois():
@@ -58,6 +59,7 @@ def test_une_bougie_de_trois_jours_ne_promet_pas_de_jour():
 def test_prochaine_bougie_quand_le_marche_est_ouvert():
     r = quand_revenir("Rapport gain/risque de 0,9", "4h", "MC.PA", LUNDI_14H_PARIS)
     assert "bougie de 4 heures" in r["texte"] and "dans 4 h" in r["texte"]
+    assert r["quand"] == "dans 4 h" and not r.get("ferme")
 
 
 def test_crypto_toujours_ouverte():

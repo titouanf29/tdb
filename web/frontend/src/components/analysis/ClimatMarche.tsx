@@ -2,7 +2,7 @@
 
 import { Gauge } from "lucide-react";
 import type { Analysis, ClimatMesure } from "@/lib/api";
-import { fr } from "@/lib/SettingsContext";
+import { fr, frSigned } from "@/lib/SettingsContext";
 import { Num, Panel, Text } from "@/components/design-system";
 
 /**
@@ -34,7 +34,7 @@ export function ClimatMarche({ climat }: { climat: Analysis["climat_marche"] }) 
             titre="La peur, VIX"
             m={climat.vix}
             valeur={fr(climat.vix.niveau, 1)}
-            variation={`${climat.vix.variation_20 >= 0 ? "+" : ""}${fr(climat.vix.variation_20, 1)} pt sur un mois`}
+            variation={`${frSigned(climat.vix.variation_20, 1)} pt sur un mois`}
             etat={{ calme: "Calme", normal: "Ordinaire", nerveux: "Nerveux", stress: "En stress" }[climat.vix.etat] ?? climat.vix.etat}
           />
         )}
@@ -43,7 +43,7 @@ export function ClimatMarche({ climat }: { climat: Analysis["climat_marche"] }) 
             titre="Le prix de l’argent, taux US 10 ans"
             m={climat.taux_10ans}
             valeur={`${fr(climat.taux_10ans.niveau, 2)}\u00a0%`}
-            variation={`${(climat.taux_10ans.variation_20_pb ?? 0) >= 0 ? "+" : ""}${climat.taux_10ans.variation_20_pb ?? 0} pb sur un mois`}
+            variation={`${frSigned(climat.taux_10ans.variation_20_pb ?? 0, 0)} pb sur un mois`}
             etat={{ hausse: "En hausse", baisse: "En baisse", stable: "Stable" }[climat.taux_10ans.etat] ?? climat.taux_10ans.etat}
           />
         )}

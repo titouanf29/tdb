@@ -40,7 +40,7 @@ export function PartagerAnalyse({ symbol, nom, verdict, score }: {
   }
 
   return (
-    <div className="mt-2">
+    <div className={ouvert ? "basis-full" : undefined}>
       <button type="button" onClick={() => setOuvert((v) => !v)} aria-expanded={ouvert}
         className="cap-lien inline-flex min-h-[44px] items-center gap-2">
         <Share2 className="h-5 w-5" aria-hidden />

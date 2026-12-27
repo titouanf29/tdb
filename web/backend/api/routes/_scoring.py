@@ -91,6 +91,15 @@ EXTENSION_PENTE = 5.0      # points de composante par ATR d'écart
 EXTENSION_REPLI = -2.7     # ATR sous la moyenne : repli marqué
 EXTENSION_ETIRE = 4.0      # ATR au-dessus : cours étiré
 
+# Ce que pèse chaque famille dans la note, en pour cent (compute_score).
+POIDS = {"technique": 30, "tendance": 25, "volume": 20, "elan": 20, "stabilite": 5}
+
+
+def poids_de_la_note(etiree: bool) -> dict[str, float]:
+    """Les poids réels : l'écart à la moyenne 200, quand il compte, prend EXTENSION_POIDS du tout."""
+    part = EXTENSION_POIDS if etiree else 0
+    return {k: round(p * (1 - part), 1) for k, p in POIDS.items()} | ({"etirement": round(part * 100, 1)} if part else {})
+
 
 # ── Le plan : stop et objectif ──────────────────────────────────────────────
 #
@@ -812,6 +821,22 @@ TIMEFRAME_FETCH = {
     "1w":  ("10y", "1wk", None),
     "1mo": ("max", "1mo", None),
 }
+
+
+# « Deux ans » de bougies d'un jour, au même jour près pour tous ceux qui notent.
+#
+# Yahoo les fait partir du 26 décembre quand la fiche, qui coupe elle-même ses cinq
+# ans, partait du 23 : trois séances en tête suffisent à déplacer la moyenne
+# exponentielle de 200 jours, et Nvidia valait 52 sur sa fiche, 53 dans son analyse.
+# Tout le monde coupe donc ici, un peu en dedans de ce que Yahoo envoie.
+JOURS_NOTES = 725
+
+
+def bougies_notees(df, timeframe: str):
+    """Les bougies d'où sort la note : en journalier, les mêmes pour la fiche, l'analyse et le scanner."""
+    if timeframe != "1d" or df is None or df.empty:
+        return df
+    return df[df.index >= df.index[-1] - pd.Timedelta(days=JOURS_NOTES)]
 
 
 # Durée d'une bougie, en minutes, par unité de temps de l'analyse.

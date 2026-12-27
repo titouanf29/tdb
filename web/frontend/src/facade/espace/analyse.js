@@ -4,13 +4,13 @@ import { $, $$, esc, poser, borne } from './commun.js';
 import { icone } from '../cases.js';
 import { actif, prixDe } from '../mondes.js';
 import { nb, pct, teint } from './compte.js';
+import { enGros as argent } from './nombres.js';
 import { epure, brut } from './simple.js';
 import { sujet } from './reperes.js';
 import { dossierDe, lireDossier } from '../donnees/analyse.js';
 import { ouIlEnEst, agite, enArgent, bientot, direRendezVous, points, titreDe, le } from './lecture.js';
 
 const petit = (s) => (/^(Le |La |L’(?!Oréal))/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s), nomDe = (a) => petit(sujet(a));
-const SIGNES = { EUR: '€', USD: '$', GBP: '£', JPY: '¥' }, argent = (v, devise) => { const [d, u] = Math.abs(v) >= 1e12 ? [1e9, 'Md'] : Math.abs(v) >= 1e9 ? [1e9, 'Md'] : [1e6, 'M'], x = v / d; return `${nb(x, Math.abs(x) >= 100 ? 0 : 1)}\u00a0${u}\u202f${SIGNES[devise] || devise || ''}`.trim(); };
 const court = (iso) => { const [y, m, j] = iso.split('-'); return `${j}/${m}/${y.slice(2)}`; }, prix = (a) => (v) => esc(prixDe(a, v));
 
 /* ---------- 0 : trois phrases, un dessin ---------- */

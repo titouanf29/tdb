@@ -415,14 +415,17 @@ def test_deux_demandes_en_meme_temps():
 
 def test_le_signal_du_jour_par_la_route(monkeypatch):
     _, h = _compte()
-    assert client.get("/api/strategies/active/signal?symbol=GC=F", headers=h).json() == {"strategie": None}
+    assert client.get("/api/strategies/active/signal?symbol=GC=F", headers=h).json() == {"strategie": None, "autres": 0}
     hist = cours(pente=0.004)
 
     async def faux(symbol, period="1mo", interval="1d"):
         return hist
     monkeypatch.setattr(R, "fetch_ohlcv", faux)
     o = {**ORIGINE, "conditions": [{"k": "tendance", "sens": "sur", "n": 50}, {"k": "volume", "x": 5}], "lien": "une"}
-    sid = _envoyer(h, origine={**o, "veille": True}).json()["strategie"]["id"]
+    sid = _envoyer(h, origine=o).json()["strategie"]["id"]
+    # écrite, pas surveillée : l'écran ne doit pas proposer d'en composer une première
+    assert client.get("/api/strategies/active/signal?symbol=GC=F", headers=h).json() == {"strategie": None, "autres": 1}
+    _activer(h, sid, json={"active": True})
     sig = client.get("/api/strategies/active/signal?symbol=GC=F", headers=h).json()["signal"]
     assert sig["reunies"] is True and sig["manquantes"] == 0 and [c["ok"] for c in sig["conditions"]] == [True, False]
     assert sig["plan"]["objectif"] > sig["plan"]["entree"]

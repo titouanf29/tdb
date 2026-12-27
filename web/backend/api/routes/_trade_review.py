@@ -52,7 +52,7 @@ def _duration(minutes: float) -> str:
 # Durée typique d'un trade selon l'horizon déclaré, en minutes. Le long terme
 # n'en a pas : une position de plusieurs années ne « déborde » de rien.
 _EXPECTED = {"scalp": 15, "day": 240, "swing": 7 * 1440, "long": None}
-_STYLE_LABEL = {"scalp": "Scalping", "day": "Day Trading",
+_STYLE_LABEL = {"scalp": "Scalping", "day": "Day trading",
                 "swing": "Swing", "long": "Long terme"}
 _STYLE_HORIZON = {"scalp": "1 à 15 min", "day": "15 min à 1 h",
                   "swing": "jours à semaines", "long": "plusieurs années"}

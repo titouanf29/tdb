@@ -274,6 +274,32 @@ def seance_ouverte(symbol: str, maintenant: datetime | None = None) -> bool:
     return ouvert(horaire_de(symbol), maintenant or datetime.now(timezone.utc))
 
 
+def minutes_de_cotation(symbol: str, debut: datetime, fin: datetime) -> float:
+    """Combien de temps cet actif a coté entre deux instants : ni la nuit, ni le week-end, ni Noël ne comptent."""
+    horaire = horaire_de(symbol)
+    if horaire is None:
+        return max(0.0, (fin - debut).total_seconds() / 60)
+    jours = min(max(0, (fin - debut).days) + 2, 800)
+    return sum(max(0.0, (min(f, fin) - max(o, debut)).total_seconds() / 60)
+               for seances in _jours_de_bourse(horaire, debut, 1, jours) for o, f in seances)
+
+
+def bougie_perimee(symbol: str, derniere: datetime, pas: int, maintenant: datetime | None = None) -> bool:
+    """La dernière bougie est-elle plus vieille que la marche normale de sa place ? `pas` : sa durée, en minutes.
+
+    Le 25 décembre, l'analyse en bougies d'une heure disait ses cours périmés et
+    retirait vingt-cinq points de confiance, alors qu'aucun cours n'avait pu naître
+    depuis la veille. Un vrai trou, marché ouvert, se dit toujours."""
+    t = maintenant or datetime.now(timezone.utc)
+    horaire = horaire_de(symbol)
+    seance = sum(f - o for o, f in horaire.seances) if horaire else 1440
+    if pas < 1440:
+        return minutes_de_cotation(symbol, derniere, t) > (min(8 * pas, seance + pas) if horaire else 8 * pas)
+    # En bougies d'un jour et plus : cinq bougies d'âge, et deux séances entières manquées. Au Nouvel An lunaire,
+    # Hong Kong ferme assez longtemps pour passer la première règle sans qu'il lui manque rien.
+    return (t - derniere).total_seconds() / 60 > 5 * pas and minutes_de_cotation(symbol, derniere + timedelta(days=1), t) >= 2 * seance
+
+
 def cours_en_direct_utiles(symbols, maintenant: datetime | None = None) -> bool:
     """Vrai dès qu'un actif de la liste a sa séance ouverte."""
     return any(seance_ouverte(s, maintenant) for s in symbols or [])

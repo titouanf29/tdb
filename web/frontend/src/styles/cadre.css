@@ -65,6 +65,9 @@ html[data-taille="130"] { font-size: 130%; }
 .bande::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100% - var(--bord)); height: 200000px; z-index: -1; border-radius: var(--bord) var(--bord) 0 0; background: var(--cap-bg); pointer-events: none; }
 .bande h1 { max-width: 20em; font-size: clamp(2.125rem, 3.7vw, 3.375rem); font-weight: 900; line-height: 1.02; letter-spacing: -.03em; color: inherit; }
 .bande .sous { margin-top: 12px; max-width: 36em; font-size: 1.125rem; line-height: 1.5; text-wrap: pretty; }
+.bande[data-serree] { margin-bottom: clamp(18px, 1.8vw, 26px); padding-bottom: calc(var(--bord) + 20px); }
+.bande[data-serree="fine"] { margin-bottom: 4px; padding-top: 2px; padding-bottom: calc(var(--bord) + 12px); }
+.bande[data-serree="fine"] h1 { font-size: clamp(1.5rem, 2vw, 1.75rem); letter-spacing: -.02em; }
 .bande-deux { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 20px 40px; }
 .bande-nord { align-self: end; margin-bottom: -58px; }   /* Nord a les pieds sur le bord de la feuille */
 .cap .bande :is(.cap-dateline, .cap-dateline time, .cap-lien, p, span:not([data-clair] *)) { color: inherit !important; }

@@ -24,8 +24,8 @@ from ..database import USE_POSTGRES, execute_query, execute_write
 from .auth import get_current_user
 from ._intent import ZONE_MOTS, _normalise, contient, metal_argent, nomme
 from ._llm import LLMUnavailable, llm_chat
-from ._scoring import (compute_score, derive_signal, TIMEFRAME_FETCH, derniere_bougie_en_cours,
-                       resample_ohlcv, htf_from_primary, htf_trend, apply_htf_gate)
+from ._scoring import (bougies_notees, compute_score, derive_signal, TIMEFRAME_FETCH, derniere_bougie_en_cours,
+                       extension_validee, jours_par_bougie, resample_ohlcv, htf_from_primary, htf_trend, apply_htf_gate)
 from ._market_context import benchmark_for, compute_market_context, apply_context_gate
 from ._prices import fetch_ohlcv
 
@@ -184,10 +184,12 @@ async def pick_assets(intent: str, max_assets: int = 2) -> list[dict]:
             hist = await fetch_ohlcv(sym, period=period, interval=interval)
             if resample and hist is not None and not hist.empty:
                 hist = resample_ohlcv(hist, resample)
+            hist = bougies_notees(hist, tf)
             if hist is None or hist.empty or len(hist) < 60:
                 continue
             s = compute_score(hist["High"], hist["Low"], hist["Close"], hist["Volume"],
-                              partial_last=derniere_bougie_en_cours(hist, tf))
+                              partial_last=derniere_bougie_en_cours(hist, tf), extension=extension_validee(tf),
+                              jours_par_bougie=jours_par_bougie(hist, tf))
             final = s["final_score"]
 
             htf = htf_from_primary(hist, tf)
@@ -199,6 +201,7 @@ async def pick_assets(intent: str, max_assets: int = 2) -> list[dict]:
                 b_hist = await fetch_ohlcv(bench, period=period, interval=interval)
                 if resample and b_hist is not None and not b_hist.empty:
                     b_hist = resample_ohlcv(b_hist, resample)
+                b_hist = bougies_notees(b_hist, tf)
                 if b_hist is not None and not b_hist.empty:
                     ctx = compute_market_context(hist["Close"], b_hist["Close"], bench)
                     final, _, _ = apply_context_gate(final, ctx)

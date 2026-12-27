@@ -1,14 +1,10 @@
 // Le compte : ce que les écrans lisent et changent. Celui d'exemple, gardé dans ce navigateur seulement, naît ici ; le vrai vient du serveur (donnees/compte.js) et a la même forme.
 import { ACTIFS, MONDES, LECONS, monde, actif, reel } from '../mondes.js';
 import { epure, brut } from './simple.js';
+import { nb, euros, signe, pct } from './nombres.js';
+export { nb, euros, signe, pct };
 
 export const TAUX = { EUR: 1, USD: 1.1742 }; // pour un euro. Ici, le prix d'exemple de la liste ; chez soi, donnees/cours.js y met les vrais
-export const nb = (v, d = 2) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\s/g, '\u202f');
-const plusMoins = (v, d, zero = '') => { const r = +v.toFixed(d); return r > 0 ? '+' : r < 0 ? '−' : zero; }; // le signe, lu après l'arrondi
-// un montant rond s'écrit sans zéros inutiles : 10 000 €
-export const euros = (v, d = Number.isInteger(+v.toFixed(2)) ? 0 : 2) => `${plusMoins(v, d) === '−' ? '−' : ''}${nb(Math.abs(v), d)}\u00a0€`;
-export const signe = (v, d = 2) => plusMoins(v, d) + euros(Math.abs(v), d);
-export const pct = (v, d = 2) => `${plusMoins(v, d)}${nb(Math.abs(v), d)}\u202f%`;
 // la monnaie d'un prix, et ce que vaut une unité, en euros ; null : on ne sait pas encore
 export const monnaie = (a) => (/\$/.test(a.unite) ? 'USD' : /€/.test(a.unite) ? 'EUR' : a.devise || (a.id === 'spx' ? 'USD' : 'EUR'));
 export const enEuros = (a) => { if (a.prix === null) return null; const d = monnaie(a); if (a.monde !== 'devises') return TAUX[d] ? a.prix / TAUX[d] : null; const b = a.base || 'EUR'; return TAUX[b] ? 1 / TAUX[b] : TAUX[d] ? a.prix / TAUX[d] : null; };

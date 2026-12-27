@@ -23,7 +23,7 @@ from ..database import execute_query, execute_write
 from ..services.depuis import UN_AN_ET_PLUS, variation
 from ._prices import _cloture_des_devises, fetch_ohlcv, fetch_prices, prewarm_ohlcv
 from ._indicators import rsi_wilder, atr_wilder, adx_wilder, true_range, data_confidence
-from ._seances import cours_en_direct_utiles
+from ._seances import bougie_perimee, cours_en_direct_utiles
 from ._universe import (EXTRA_CRYPTO, extend_market, classify,
                         resolve_universe, universe_summary,
                         resolve_zones, zones_summary)
@@ -41,9 +41,9 @@ from ._risque import (ETUDE_SEUIL_AGRESSIF, SEUIL_ACHAT, risque_utilisateur, seu
 from ._climat import climat_marche
 from ._market_context import (benchmark_for, compute_market_context,
                               apply_context_gate, regime_series)
-from ._scoring import (compute_score, derive_trend, derive_signal, TIMEFRAME_FETCH, derniere_bougie_en_cours, extension_validee, plan_structurel, objectif_plafonne, NIVEAUX_FENETRE, jours_par_bougie, horizon_rejeu,
+from ._scoring import (bougies_notees, compute_score, derive_trend, derive_signal, TIMEFRAME_FETCH, derniere_bougie_en_cours, extension_validee, plan_structurel, objectif_plafonne, NIVEAUX_FENETRE, jours_par_bougie, horizon_rejeu,
                        HIGHER_TF, htf_trend, apply_htf_gate, resample_ohlcv,
-                       htf_from_primary, price_decimals, ENGINE_VERSION)
+                       htf_from_primary, price_decimals, poids_de_la_note, ENGINE_VERSION)
 from ._backtest import run_backtest
 from ._personnel import adapter as adapter_personnel, lire_profil
 from ._figures import appliquer_figures, figures_actives
@@ -86,6 +86,16 @@ def _px(value, default=None):
     """Un PRIX, arrondi selon sa grandeur. Pour un pourcentage ou un ratio,
     utiliser _safe(..., 2) : ceux-là n'ont pas ce problème."""
     return _safe(value, default, price_decimals(value))
+
+
+def _px_devise(value, default=None):
+    """Le cours d'une paire de devises : 1,07158, et 155,12 quand elle se compte en yens.
+    Trois décimales écrivaient 1,072 ici et 1,07158 sur la fiche du même actif."""
+    v = _safe(value, None, 5)
+    return default if v is None else round(v, 5 if abs(v) < 10 else 3)
+
+
+_px_ordinaire = _px   # `analyze_asset` choisit l'un ou l'autre selon l'actif
 
 
 def _sanitize(obj):
@@ -207,95 +217,82 @@ def compute_trade_window(
     if rsi < 25:
         adj -= 2
         warnings.append(
-            f"RSI en survente extrême ({nombre_fr(rsi, 0)}) : renversement haussier imminent attendu "
-            f"sur 1–2 bougies de {timeframe}, ne pas rester trop longtemps après le rebond"
+            f"RSI très bas ({nombre_fr(rsi, 0)}) : un rebond peut venir vite, et ne pas durer"
         )
     elif rsi > 75:
         adj -= 2
         warnings.append(
-            f"RSI en surachat extrême ({nombre_fr(rsi, 0)}) : risque de retournement baissier rapide, "
-            f"coupez dès le premier signal de faiblesse"
+            f"RSI très haut ({nombre_fr(rsi, 0)}) : un repli peut venir vite"
         )
     elif rsi < 35:
         adj -= 1
         warnings.append(
-            f"RSI en zone de survente ({nombre_fr(rsi, 0)}) : le rebond peut être court, "
-            f"préférez une cible conservative (1–2 bougies)"
+            f"RSI bas ({nombre_fr(rsi, 0)}) : un rebond, s'il vient, peut être court"
         )
     elif rsi > 65:
         adj -= 1
         warnings.append(
-            f"RSI proche du surachat ({nombre_fr(rsi, 0)}) : le mouvement haussier montre des signes "
-            f"d'essoufflement, serrez le stop"
+            f"RSI haut ({nombre_fr(rsi, 0)}) : la hausse est déjà bien avancée"
         )
     else:
-        reasons.append(f"RSI neutre ({nombre_fr(rsi, 0)}) : pas de pression de retournement immédiate")
+        reasons.append(f"RSI neutre ({nombre_fr(rsi, 0)}) : rien ne presse, ni dans un sens ni dans l'autre")
 
     # ── ADX / Tendance ─────────────────────────────────────────────────────
     if adx > 35:
         adj += 2
         reasons.append(
-            f"Tendance très forte (ADX {nombre_fr(adx, 0)}) : le momentum directionnels est solide, "
-            f"la position peut être tenue plus longtemps"
+            f"Tendance très nette (ADX {nombre_fr(adx, 0)}) : un mouvement comme celui-là dure souvent plus longtemps"
         )
     elif adx > 25:
         adj += 1
-        reasons.append(f"Tendance établie (ADX {nombre_fr(adx, 0)}) : signal fiable, bon rapport durée/risque")
+        reasons.append(f"Tendance nette (ADX {nombre_fr(adx, 0)})")
     elif adx < 15:
         adj -= 2
         warnings.append(
-            f"Tendance quasi absente (ADX {nombre_fr(adx, 0)}) : marché latéral ou en consolidation, "
-            f"les faux signaux sont fréquents, et une durée très courte est plus prudente"
+            f"Presque pas de tendance (ADX {nombre_fr(adx, 0)}) : le prix va et vient, les faux signaux sont fréquents"
         )
     elif adx < 20:
         adj -= 1
         warnings.append(
-            f"Tendance faible (ADX {nombre_fr(adx, 0)}) : direction peu claire, "
-            f"réduisez l'exposition et sortez rapidement"
+            f"Tendance faible (ADX {nombre_fr(adx, 0)}) : le sens n'est pas clair"
         )
 
     # ── Volatilité ATR ─────────────────────────────────────────────────────
     if atr_pct > 4:
         adj -= 2
         warnings.append(
-            f"Volatilité très forte (ATR {nombre_fr(atr_pct, 1)}% du prix) : l'actif peut faire "
-            f"+/−{nombre_fr(atr_pct, 1)}% par bougie : les objectifs sont atteints (ou dépassés) très vite"
+            f"Le prix bouge très fort (ATR {nombre_fr(atr_pct, 1)} % par bougie) : stop et objectif sont vite atteints"
         )
     elif atr_pct > 2.5:
         adj -= 1
         warnings.append(
-            f"Volatilité élevée (ATR {nombre_fr(atr_pct, 1)}%) : risque de gap important entre deux bougies, "
-            f"ne laissez pas traîner la position sans stop serré"
+            f"Le prix bouge beaucoup (ATR {nombre_fr(atr_pct, 1)} % par bougie) : d'une bougie à l'autre, il peut sauter par-dessus le stop"
         )
     elif atr_pct < 0.8:
         adj += 1
         reasons.append(
-            f"Faible volatilité (ATR {nombre_fr(atr_pct, 1)}%) : l'actif évolue lentement, "
-            f"les objectifs mettent plus de bougies à être atteints"
+            f"Le prix bouge peu (ATR {nombre_fr(atr_pct, 1)} % par bougie) : l'objectif demande plus de bougies"
         )
     else:
-        reasons.append(f"Volatilité modérée (ATR {nombre_fr(atr_pct, 1)}%) : mouvements cohérents avec le timeframe")
+        reasons.append(f"Le prix bouge comme d'habitude à cette échelle (ATR {nombre_fr(atr_pct, 1)} % par bougie)")
 
     # ── Score global ───────────────────────────────────────────────────────
     if final_score >= 72:
         adj += 1
         reasons.append(
-            f"Setup de haute conviction ({final_score}/100) : tous les indicateurs s'alignent, "
-            f"position pouvant être tenue dans la fourchette haute"
+            f"Note haute ({round(final_score)}/100) : presque tous les signaux vont dans le même sens"
         )
     elif final_score <= 38:
         adj -= 1
         warnings.append(
-            f"Score de conviction faible ({final_score}/100) : le setup n'est pas idéal, "
-            f"préférez une sortie rapide et ne doublez pas la mise"
+            f"Note basse ({round(final_score)}/100) : les signaux ne portent pas ce plan"
         )
 
     # ── Volatilité historique ──────────────────────────────────────────────
     if volatility_20d and volatility_20d > 50:
         adj -= 1
         warnings.append(
-            f"Volatilité historique très forte ({nombre_fr(volatility_20d, 0)}% ann.) : "
-            f"actif à forte amplitude, les retournements sont brutaux"
+            f"Volatilité historique très forte ({nombre_fr(volatility_20d, 0)} % par an) : les retournements sont brutaux"
         )
 
     # ── Calcul final ───────────────────────────────────────────────────────
@@ -803,9 +800,9 @@ def _signal_quality(factor_agreement, htf_aligned, edge: dict) -> dict:
         if factor_agreement < 40:
             notes.append("Facteurs en désaccord")
     if htf_aligned is True:
-        pts += 15; notes.append("Confirmé par le timeframe supérieur")
+        pts += 15; notes.append("Confirmé par l'unité de temps au-dessus")
     elif htf_aligned is False:
-        pts -= 15; notes.append("Contredit par le timeframe supérieur")
+        pts -= 15; notes.append("Contredit par l'unité de temps au-dessus")
     if edge.get("hors_mesure"):
         notes.append("À cette échelle, l'historique d'un seul actif ne prédit pas son avenir : il n'est pas pris en compte")
     elif edge.get("enough_samples"):
@@ -1038,6 +1035,7 @@ async def analyze_asset(
     if not _SYMBOL_RE.match(symbol.upper()):
         raise HTTPException(status_code=400, detail="Symbole invalide")
     symbol = symbol.upper()
+    _px = _px_devise if symbol.endswith("=X") else _px_ordinaire
     # LA VÉRIFICATION DU SCANNER (en-tête X-Nimbo-Scanner) ne demande que la
     # DÉCISION : score, portes, plan, blocages. Ce qui ne fait qu'ajouter du
     # contexte ou des avertissements (actualité et sa traduction, climat,
@@ -1066,6 +1064,7 @@ async def analyze_asset(
         _qualite_cours = controle_qualite(hist, symbol)
         if _resample:
             hist = resample_ohlcv(hist, _resample)
+        hist = bougies_notees(hist, timeframe)
 
         if hist.empty or len(hist) < 20:
             raise HTTPException(status_code=400, detail="Insufficient data for analysis")
@@ -1084,8 +1083,8 @@ async def analyze_asset(
         except Exception:
             last_bar_age_min = 0.0
         _step_min = _INTERVAL_MIN.get(timeframe, 1440)
-        # Daily bars tolerate long weekends/holidays; intraday tolerates a session gap
-        data_stale = last_bar_age_min > _step_min * (5 if _step_min >= 1440 else 8)
+        # Seul compte le temps où la place a coté : la nuit, le week-end et Noël ne périment rien.
+        data_stale = last_bar_age_min > 0 and bougie_perimee(symbol, _last_dt, _step_min)
         data_nan_ratio = float(hist["Close"].isna().mean())
 
         # ── Indicators + 5-component score — shared pure engine ───────────
@@ -1186,6 +1185,7 @@ async def analyze_asset(
                 _b_hist = await fetch_ohlcv(_bench, period=_period, interval=actual_interval)
                 if _resample and _b_hist is not None and not _b_hist.empty:
                     _b_hist = resample_ohlcv(_b_hist, _resample)
+                _b_hist = bougies_notees(_b_hist, timeframe)
                 if _b_hist is not None and not _b_hist.empty:
                     _bench_close = _b_hist["Close"]
                     market_context = compute_market_context(close, _b_hist["Close"], _bench)
@@ -1394,8 +1394,8 @@ async def analyze_asset(
         elif _obstacle:
             risk_notes.append(
                 f"Objectif au-delà {'du support' if is_short_setup else 'de la résistance'} "
-                f"({nombre_fr(_plan['tp_structure'], 2)}) : mesuré en {timeframe}, viser le multiple "
-                "d'ATR complet a mieux payé que s'arrêter au premier obstacle")
+                f"({nombre_fr(_plan['tp_structure'], price_decimals(_plan['tp_structure']))}) : mesuré à cette échelle, "
+                "viser le multiple d'ATR complet a mieux payé que s'arrêter au premier obstacle")
         if is_short_setup:
             _sl_t = current_price + atr * sl_atr * 0.5
             # « Prudent » veut dire plus proche : jamais au-delà de l'objectif
@@ -1556,7 +1556,7 @@ async def analyze_asset(
         for _cle, _quoi in (("1w", "semaine"), ("1m", "mois"), ("3m", "trois_mois"), ("6m", "six_mois"),
                             ("ytd", "janvier"), ("1y", "an")):
             _v = variation(_jours, _quoi, current_price)
-            performance[_cle] = round(_v, 2) if _v is not None else None
+            performance[_cle] = round(_v, 4) if _v is not None else None   # l'écran arrondit : 2,9469 lu 2,95 devenait 3,0 ici et 2,9 sur la fiche
 
         # Volatility analysis
         daily_returns = close.pct_change().dropna()
@@ -1684,6 +1684,7 @@ async def analyze_asset(
             # refusal is auditable rather than a silent downgrade.
             # Le seuil d'achat appliqué à CET utilisateur, pour que l'écran
             # dise pourquoi un score sous 60 est proposé.
+            "poids": poids_de_la_note(S.get("extension_score") is not None),
             # Ce que les portes ont fait au score. Mesuré (septembre 2026, 40
             # actifs, plan de l'écran, frais compris) : en journalier, les
             # achats que la tendance hebdomadaire éteint ont rapporté +0,13 R
@@ -1757,11 +1758,14 @@ async def analyze_asset(
                     "histogram": _safe(macd_hist.iloc[-1], 0.0, 4),
                     "signal": "bullish" if _safe(macd_hist.iloc[-1], 0) > 0 else "bearish"
                 },
+                # Celles qui entrent dans la note : exponentielles.
                 "ema": {
                     "ema20": _px(ema20.iloc[-1]),
                     "ema50": _px(ema50.iloc[-1]),
                     "ema200": _px(ema200.iloc[-1]) if ema200 is not None else None
                 },
+                # Celles qu'on montre : simples, comme sur la fiche et sur les graphiques.
+                "sma": {f"sma{n}": _px(close_clean.tail(n).mean()) if len(close_clean) >= n else None for n in (20, 50, 200)},
                 "bollinger": {
                     "upper": _px(bb_upper.iloc[-1]),
                     "middle": _px(bb_mid.iloc[-1]),
@@ -1926,9 +1930,8 @@ async def analyze_asset(
             # analyse un autre jour, pour voir ce qui a bougé sans s'en souvenir.
             try:
                 from ._lectures import relire
-                _score_lu = (result.get("profile_score") or {}).get("total", result["score"]["total"])
                 lecture = await relire(
-                    int(current_user["id"]), symbol, timeframe, _score_lu, result.get("trend"),
+                    int(current_user["id"]), symbol, timeframe, result["score"]["total"], result.get("trend"),
                     bool(_propose), result["price"]["current"])
                 if lecture:
                     result["derniere_lecture"] = lecture
@@ -2413,6 +2416,7 @@ async def scan_market(
                 hist = await fetch_ohlcv(symbol, period=fetch_period, interval=fetch_interval)
             if fetch_resample:
                 hist = resample_ohlcv(hist, fetch_resample)
+            hist = bougies_notees(hist, timeframe)
             if hist is None or len(hist) < 20:
                 return None
             # LE SCANNER NE PROPOSE PAS CE QUE L'ANALYSE REFUSE. Un actif sans
@@ -2666,7 +2670,7 @@ async def scan_market(
             got = await prewarm_ohlcv(_benches, period=fetch_period, interval=fetch_interval)
             if fetch_resample:
                 got = {k: resample_ohlcv(v, fetch_resample) for k, v in got.items()}
-            bench_bars.update(got)
+            bench_bars.update({k: bougies_notees(v, timeframe) for k, v in got.items()})
         except Exception as exc:
             logger.warning("benchmark prewarm failed: %s", exc)
 

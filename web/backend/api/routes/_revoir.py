@@ -81,7 +81,8 @@ def _prochaine_bougie(timeframe: str, horaire: Optional[Horaire], t: datetime) -
 
 def quand_revenir(blocage: Optional[str], timeframe: str, symbol: str,
                   maintenant: Optional[datetime] = None) -> Optional[dict]:
-    """{"texte", "a"} : ce qu'il faut attendre, et l'instant (ISO) s'il y en a un."""
+    """{"texte", "a", "quand", "ferme"} : ce qu'il faut attendre, l'instant (ISO) s'il y en a un, le même en deux
+    mots (« lundi vers 9 h ») pour les écrans courts, et si c'est la réouverture du marché qu'on attend."""
     if not blocage:
         return None
     t = maintenant or datetime.now(timezone.utc)
@@ -100,13 +101,12 @@ def quand_revenir(blocage: Optional[str], timeframe: str, symbol: str,
     if not ouvert(s, t):
         o = prochaine_ouverture(s, t)
         return {"texte": f"Le marché est fermé : il rouvre {_dire(o, t)}. Revenez après l'ouverture, "
-                         "avec un cours frais.", "a": o.astimezone(timezone.utc).isoformat()}
+                         "avec un cours frais.", "a": o.astimezone(timezone.utc).isoformat(), "quand": _dire(o, t), "ferme": True}
 
     if b.startswith("Données de marché périmées"):
-        # Le marché devrait coter et rien n'arrive : les premières minutes d'une
-        # séance différée, ou un jour férié. On disait « il est fermé », à tort.
-        return {"texte": "Aucun cours récent n'est arrivé : la séance vient d'ouvrir et ses cours ont du "
-                         "retard, ou c'est un jour férié. Revenez un peu plus tard.", "a": None}
+        # Le marché cote et rien n'arrive : un actif qui s'échange peu, ou une panne de la source.
+        return {"texte": "Aucun cours récent n'est arrivé alors que le marché est ouvert : cet actif "
+                         "s'échange peu, ou ses cours ont du retard. Revenez un peu plus tard.", "a": None}
 
     unite = _UNITE.get(timeframe, "")
     if timeframe == "3d":
@@ -118,6 +118,6 @@ def quand_revenir(blocage: Optional[str], timeframe: str, symbol: str,
         quand, a = _dire(c, t), c.astimezone(timezone.utc).isoformat()
     if b.startswith("Score bas"):
         return {"texte": "Pas de vente à découvert sur ce signal : mesurées, ces ventes ont perdu. "
-                         f"Le score se relit à chaque bougie {unite} : revenez {quand}.", "a": a}
+                         f"Le score se relit à chaque bougie {unite} : revenez {quand}.", "a": a, "quand": quand}
     return {"texte": f"La configuration se relit à chaque nouvelle bougie {unite} : revenez {quand}"
-                     f"{', à sa clôture' if a else ''}.", "a": a}
+                     f"{', à sa clôture' if a else ''}.", "a": a, "quand": quand}

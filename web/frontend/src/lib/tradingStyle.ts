@@ -116,7 +116,7 @@ export const TRADING_STYLES: Record<TradingStyleId, TradingStyleProfile> = {
   day: {
     id: "day",
     emoji: "📈",
-    label: { fr: "Day Trading", en: "Day Trading" },
+    label: { fr: "Day trading", en: "Day Trading" },
     horizon: { fr: "15 min – 1 h", en: "15 min – 1 h" },
     pitch: {
       fr: "Une séance, un plan. Tout est fermé avant la cloche.",

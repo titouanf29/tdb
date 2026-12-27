@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Landmark } from "lucide-react";
 import { macroAPI, type ImpactMacro } from "@/lib/api";
 import { fr } from "@/lib/SettingsContext";
+import { heureFr } from "@/lib/quand";
 import { Panel, Text } from "@/components/design-system";
 
 /**
@@ -64,7 +65,7 @@ export function MacroContext({ symbol }: { symbol: string }) {
                     <Link href={`/macro?e=${p.id}`} className="inline-flex min-h-[32px] items-center text-[0.9375rem] hover:underline" style={{ color: "var(--cap-ink)" }}>
                       {p.titre}
                     </Link>
-                    <Text size="caption" as="span">{p.date_longue.charAt(0).toUpperCase() + p.date_longue.slice(1)}, {p.heure}</Text>
+                    <Text size="caption" as="span">{p.date_longue.charAt(0).toUpperCase() + p.date_longue.slice(1)}, {heureFr(p.heure)}</Text>
                   </li>
                 ))}
               </ul>
