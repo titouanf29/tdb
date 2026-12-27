@@ -1,5 +1,6 @@
 import { estOuvert, jourFerme, placesDe, prochainChangement, fraicheur, type Place } from "./seances";
 import { premier } from "./quand";
+import { typo } from "./typo";
 
 /**
  * Les pages publiques par actif, lues côté serveur (backend routes/demo.py).
@@ -14,7 +15,8 @@ export interface ActifListe {
   id: string; nom: string; symbole: string; categorie: string; demo: boolean;
   /** Le dernier prix écrit (« 141,83 $ »), sa variation à cette séance et sa date. Absents tant que le serveur ne les a pas lus. */
   prix?: string; jour?: number | null; seance?: string;
-  tendance?: "hausse" | "baisse" | "neutre";
+  /** Les douze signes du score de Nord (facade/espace/score-dit.js). */
+  signes?: string;
 }
 
 export interface AnalysePublique {
@@ -25,8 +27,10 @@ export interface AnalysePublique {
   affiche?: string;
   price: string;
   change: number;
-  direction: "Haussier" | "Baissier" | "Neutre";
-  score: number;
+  /** Les douze signes du score de Nord, le marché de l'actif et ce à quoi on le compare. `null` : pas lus, la page dit alors les phrases du moteur. */
+  signes?: string | null;
+  monde?: string;
+  repere?: string | null;
   reasons: string[];
   factors: { label: string; value: number }[];
   risk: string;
@@ -34,9 +38,6 @@ export interface AnalysePublique {
   series: number[];
   /** La date de chaque séance de `series` (AAAA-MM-JJ). */
   jours: string[];
-  /** Ce que veut dire la note : « une note moyenne : ni la hausse ni la baisse ne l'emporte ». */
-  lecture: string;
-  tendance: "hausse" | "baisse" | "neutre";
   /** L'actif dans une phrase (« l'or », « Nvidia »), et ce qu'on demande (« acheter de l'or »). */
   dit: string;
   question: string;
@@ -77,7 +78,7 @@ export function dateAnalyse(iso: string): string {
   const d = new Date(iso);
   const jour = premier(d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" }));
   const [h, m] = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).split(":");
-  return `${jour}, ${Number(h)} h ${m}`;
+  return `${jour}, ${Number(h)}\u00a0h\u00a0${m}`;
 }
 
 /** « 2026-12-24 » → « jeudi 24 décembre ». */
@@ -99,9 +100,9 @@ const heures = (s: string) => s.replace(/(\d) h 00\b/, "$1\u00a0h").replace(/'/g
 /** Où en est ce marché : « Marché fermé aujourd'hui : Noël. Ouvre lundi à 9 h. » */
 export function etatDuMarche(symbole: string, releve?: string, t: number = Date.now()): string {
   const places = placesDe(symbole);
-  if (!places.length) return `Ouvert jour et nuit. Cours relevé à ${releve}.`;
-  if (estOuvert(places, t)) return `Marché ouvert. Cours relevé à ${releve}.`;
-  return heures(`${phrase(fraicheur(symbole, t))} ${phrase(prochainChangement(places, t))}`.trim());
+  if (!places.length) return typo(`Ouvert jour et nuit. Cours relevé à ${releve}.`);
+  if (estOuvert(places, t)) return typo(`Marché ouvert. Cours relevé à ${releve}.`);
+  return typo(heures(`${phrase(fraicheur(symbole, t))} ${phrase(prochainChangement(places, t))}`.trim()));
 }
 
 /** Le même, pour une rubrique entière de la liste. */
@@ -120,8 +121,9 @@ export const teinteDe = (v: number | null | undefined): string | undefined =>
 export function pourcent(v: number | null | undefined): string {
   if (v == null || !Number.isFinite(v)) return "n.d.";
   const t = Math.abs(v).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const nul = Math.abs(v) < 0.05; // « −0,0 % » : un signe devant rien
   let signe = "";
-  if (v > 0) signe = "+";
-  else if (v < 0) signe = "−";
+  if (!nul && v > 0) signe = "+";
+  else if (!nul && v < 0) signe = "−";
   return `${signe}${t}\u00a0%`;
 }

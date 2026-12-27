@@ -116,8 +116,8 @@ def quand_revenir(blocage: Optional[str], timeframe: str, symbol: str,
     else:
         c = _prochaine_bougie(timeframe, s, t)
         quand, a = _dire(c, t), c.astimezone(timezone.utc).isoformat()
-    if b.startswith("Score bas"):
+    if b.startswith("Note basse"):
         return {"texte": "Pas de vente à découvert sur ce signal : mesurées, ces ventes ont perdu. "
-                         f"Le score se relit à chaque bougie {unite} : revenez {quand}.", "a": a, "quand": quand}
+                         f"La note se relit à chaque bougie {unite} : revenez {quand}.", "a": a, "quand": quand}
     return {"texte": f"La configuration se relit à chaque nouvelle bougie {unite} : revenez {quand}"
                      f"{', à sa clôture' if a else ''}.", "a": a, "quand": quand}

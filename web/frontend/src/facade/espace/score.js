@@ -2,12 +2,12 @@
 // Le calcul est ailleurs (signes.js, et le serveur chez soi), les règles aussi (score-dit.js). Ici, on dessine.
 import { $, $$, calme, compter, esc } from './commun.js';
 import { icone } from '../cases.js';
-import { scoreDe, direSens, AVERTIR, AVERTIR_COURT, MESURE } from './score-dit.js';
-import { direFamilles, FAMILLES } from './score-mots.js';
+import { scoreDe, direSens, direRoue, compteDit, AVERTIR, AVERTIR_COURT, MESURE } from './score-dit.js';
+import { direFamilles, FAMILLES, QUESTIONS, COMMENT } from './score-mots.js';
+
+export { direRoue, compteDit };
 
 const FLECHE = { hausse: 'monte', baisse: 'baisse', plat: 'egal' }, MARQUE = { '+': 'hausse', '-': 'baisse', 0: 'plat', '.': 'rien' }, VERS = { hausse: 'vers la hausse', baisse: 'vers la baisse', plat: 'entre les deux', rien: 'inconnu' };
-/** Ce que la roue dit à qui ne la voit pas. */
-export const direRoue = (s) => `Score de Nord : ${s.v} sur 100, ${s.sens === 'plat' ? 'ne penche d’aucun côté' : s.court}`;
 const anneau = (v, sens) => `<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="fond" cx="50" cy="50" r="42"/><circle class="plein" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="${v} 100" transform="${sens === 'baisse' ? 'matrix(-1 0 0 1 100 0) ' : ''}rotate(-90 50 50)"/></svg>`;
 /** La roue. taille : « sc-g » (la carte), « sc-m » (à côté d'un ticket). */
 export const roue = (s, taille = 'sc-g') => `<span class="sc-roue ${taille}" data-sens="${s.sens}" data-v="${s.v}" role="img" aria-label="${direRoue(s)}">${anneau(s.v, s.sens)}<span class="sc-chiffre" aria-hidden="true"><b>${s.v}</b><small>sur 100</small></span></span>`;
@@ -22,11 +22,6 @@ export const piedScore = (simple) => `<p class="sc-pied">${simple ? 'Le chiffre,
 export const puce = (s) => `<button type="button" class="sc-puce" data-sens="${s.sens}" data-sc-voir aria-label="${direRoue(s)}. Voir pourquoi"><span class="sc-rond">${anneau(s.v, s.sens)}<b>${s.v}</b></span><span class="sc-dit"><small>Score de Nord</small><span>${s.sens === 'plat' ? 'Partagé' : `Vers la ${s.sens}`}</span></span></button>`;
 /** Les douze signes, un trait chacun : ceux qui montent, ceux qui hésitent, ceux qui baissent. */
 export const douze = (s) => `<span class="sc-douze" aria-hidden="true">${['+', '0', '-'].map((m) => `<i data-sens="${MARQUE[m]}"></i>`.repeat(s.signes.split(m).length - 1)).join('')}</span>`;
-/** « 9 signes sur 12 vont vers la hausse, 2 vers la baisse, 1 entre les deux. » Le côté qui l'emporte se dit d'abord. */
-export function compteDit(s) {
-  const bas = s.sens === 'baisse', un = bas ? s.bas : s.haut, autre = bas ? s.haut : s.bas, de = ['vers la hausse', 'vers la baisse']; if (bas) de.reverse();
-  return `${un || 'Aucun'} signe${un > 1 ? 's' : ''} sur ${s.total} ${un > 1 ? 'vont' : 'va'} ${de[0]}, ${autre || 'aucun'} ${de[1]}${s.neutre ? `, ${s.neutre} entre les deux` : ''}.`;
-}
 export const marque = (sens) => `<i class="sc-marque" data-sens="${sens}" role="img" aria-label="${VERS[sens]}">${sens === 'rien' ? '' : icone(FLECHE[sens])}</i>`, marqueDe = (m) => marque(MARQUE[m]);
 
 /** La carte du score, pour qui débute et pour qui a les bases : la roue, ce qu'elle dit, et les quatre familles, qui s'ouvrent sur leurs trois signes. */
@@ -49,5 +44,4 @@ export function remplir(racine) {
 }
 
 /** « Comment il se calcule » : les douze questions, ce que valent les réponses, et ce que ça ne dit pas. */
-const QUESTIONS = { prix: 'Est-il plus haut que sa moyenne d’un mois ? Et que ses deux moyennes plus longues ?', tendance: 'Ses moyennes montent-elles ? Et ses semaines ? Et ses sommets ?', elan: 'Depuis deux semaines, qui l’emporte ? Et depuis un mois ?', contexte: 'Échange-t-on plus quand ça monte ? Fait-il mieux que son marché ? Où est-il dans son année ?' };
-export const ouvrirComment = (ctx, s) => ctx.tiroir(`<div class="sc-comment"><h2 tabindex="-1">Comment se calcule ce score</h2><p>Je pose douze questions à ses prix passés. Chaque réponse penche vers la hausse, vers la baisse, ou ne penche pas.</p>${s ? `${douze(s)}<p class="sc-compte">Ici : ${compteDit(s)}</p>` : ''}<ul>${FAMILLES.map(([id, nom]) => `<li><b>${nom}</b><span>${QUESTIONS[id]}</span></li>`).join('')}</ul><p><b>50 :</b> autant de signes d’un côté que de l’autre. <b>100 :</b> tous du même côté. La roue se remplit par la droite quand ça penche vers la hausse, par la gauche quand ça penche vers la baisse.</p><h3>Ce que ça vaut</h3><p>${MESURE}</p><p class="sc-avis">${AVERTIR}</p></div>`, { classe: 'tiroir-score' });
+export const ouvrirComment = (ctx, s) => ctx.tiroir(`<div class="sc-comment"><h2 tabindex="-1">Comment se calcule ce score</h2><p>${COMMENT.tete}</p>${s ? `${douze(s)}<p class="sc-compte">Ici : ${compteDit(s)}</p>` : ''}<ul>${FAMILLES.map(([id, nom]) => `<li><b>${nom}</b><span>${QUESTIONS[id]}</span></li>`).join('')}</ul><p><b>50 :</b> ${COMMENT.milieu} <b>100 :</b> ${COMMENT.bout} ${COMMENT.roue}</p><h3>Ce que ça vaut</h3><p>${MESURE}</p><p class="sc-avis">${AVERTIR}</p></div>`, { classe: 'tiroir-score' });

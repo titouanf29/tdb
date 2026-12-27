@@ -20,6 +20,7 @@ import { UniversePicker, SELECTION_VIDE, type Selection } from "@/components/sca
 import { IntentBox } from "@/components/scanner/IntentBox";
 import { Sweep, type SweepState } from "@/components/scanner/Sweep";
 import { Opportunity } from "@/components/scanner/Opportunity";
+import { DEUX_NOMBRES } from "@/components/analysis/outils";
 import { avertissementSeance } from "@/components/scanner/horaires";
 import { enregistrerScan } from "@/lib/scanNote";
 
@@ -359,7 +360,7 @@ export default function ScannerPage() {
               />
             </div>
             <div>
-              {/* Le sens n'est pas un filtre d'affichage : le score du moteur
+              {/* Le sens n'est pas un filtre d'affichage : la note du moteur
                   est orienté à la hausse, donc chercher à la vente se fait de
                   l'autre côté de l'échelle, avec la même exigence. */}
               <Text size="caption" className="mb-2">Sens</Text>
@@ -486,6 +487,7 @@ export default function ScannerPage() {
         {expert && results.length > 0 && (
           <Panel className="cap-apparait" title={`${results.length} actif${results.length > 1 ? "s" : ""}`}>
             <TableauScan lignes={results} tf={horizonScan ?? style.defaultTimeframe} />
+            <Text size="caption" className="mt-3">{DEUX_NOMBRES}</Text>
           </Panel>
         )}
 
@@ -537,6 +539,8 @@ export default function ScannerPage() {
               </Panel>
             );
           })}
+
+        {!expert && !debute && results.length > 0 && <Text size="small">{DEUX_NOMBRES}</Text>}
 
         {fini && results.length === 0 && (
           <EmptyState

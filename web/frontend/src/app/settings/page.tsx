@@ -463,7 +463,7 @@ function TradingSection() {
       // s'écrivent « 0.6 » une fois interpolés. Dans une phrase française,
       // c'est 0,6.
       detail: `${s.horizon.fr}, graphique en ${UNITES[s.defaultTimeframe] ?? s.defaultTimeframe}, stop à ${fr(s.atr.sl)}× l’ATR, objectif à ${fr(s.atr.tp)}×${
-        s.fundWeight > 0 ? `, fondamentaux ${Math.round(s.fundWeight * 100)}\u00a0% du score` : ", fondamentaux ignorés"
+        s.fundWeight > 0 ? `, fondamentaux ${Math.round(s.fundWeight * 100)}\u00a0% de la note du scanner` : ", fondamentaux ignorés"
       }`,
     };
   });
@@ -474,7 +474,7 @@ function TradingSection() {
 
       <Panel
         title="Votre horizon"
-        hint="Il change le graphique de l’Analyse, la distance du stop et de l’objectif, et le poids des fondamentaux dans le score."
+        hint="Il change le graphique de l’Analyse, la distance du stop et de l’objectif, et le poids des fondamentaux dans la note du scanner."
         aside={done === "style" ? <Text size="caption" as="span" tone="up">Enregistré.</Text> : undefined}
       >
         <Choice

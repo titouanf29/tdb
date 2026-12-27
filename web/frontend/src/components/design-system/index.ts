@@ -14,7 +14,6 @@ export { Nord, type NordHumeur } from "./Nord";
 export { Drawer, Modal } from "./Overlay";
 export { Panel } from "./Panel";
 export { Progress } from "./Progress";
-export { ScoreDial } from "./ScoreDial";
 export { Reveal } from "./Reveal";
 export { SegmentedControl } from "./SegmentedControl";
 export { Tableau, type Colonne } from "./Tableau";

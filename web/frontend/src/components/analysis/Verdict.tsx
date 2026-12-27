@@ -6,11 +6,12 @@ import type { Analysis, Dossier } from "@/lib/api";
 import { buildReasons, directionLabel, raisonsSimples, tendanceExpliquee, type Reason } from "@/lib/explain";
 import { typo } from "@/lib/typo";
 import { agite, bientot, direRendezVous, ouIlEnEst, points } from "@/facade/espace/lecture.js";
-import { Panel, ScoreDial, Text } from "@/components/design-system";
+import { Panel, Text } from "@/components/design-system";
 import { DepuisLecture } from "./DepuisLecture";
 import { EnTete, nomDe, type Compteur } from "./EnTete";
-import { PlanSimple, Verifications, enBougies } from "./Plan";
-import { noteDe, noteDuJour } from "./outils";
+import { PlanSimple, Verifications } from "./Plan";
+import { CommentLeScore, FamillesDuScore, LeScore, scoreDu, signesDu, signesEnRaisons } from "./ScoreNord";
+import { noteDe } from "./outils";
 import { usePlan, useVu } from "./usePlan";
 
 export interface VerdictProps {
@@ -33,12 +34,13 @@ const tete = (p: VerdictProps, version: 0 | 1) => (
   <EnTete a={p.a} version={version} assetPrice={p.assetPrice} live={p.live} ticker={p.ticker} cadence={p.cadence} suivi={p.suivi} onSuivre={p.onSuivre} />
 );
 
-/* ── Je débute : ce que fait le prix, une note, trois raisons, un geste ───── */
+/* ── Je débute : ce que fait le prix, le score de Nord, ses quatre raisons, un geste ───── */
 
 export function VerdictSimple(p: VerdictProps) {
   const { a, d, enLecture, assetPrice, live } = p;
   const nom = nomDe(a), cours = live?.price ?? a.price.current, plan = usePlan(a, cours), vu = useVu<HTMLDivElement>();
   const raisons = useMemo(() => raisonsSimples(a), [a]);
+  const s = scoreDu(d), signes = signesDu(d);
   const ton = directionLabel(a).tone;
   const phrases: string[] = d
     ? [ouIlEnEst(d, nom), agite(d)].filter((t): t is string => !!t)
@@ -57,13 +59,16 @@ export function VerdictSimple(p: VerdictProps) {
             {rdv && d!.rendez_vous.length > 0 && <Text>{rdv.t} {rdv.s}</Text>}
           </div>
         </div>
-        <div className="flex w-full shrink-0 items-center gap-4 sm:w-[20.5rem]">
-          <div className="shrink-0"><ScoreDial score={noteDe(a)} size={124} /></div>
-          <Text size="caption">Au-dessus de 60, ça pousse vers le haut. En dessous de 40, vers le bas.</Text>
-        </div>
+        <LeScore s={s} attend={enLecture && !d} />
       </div>
       <PlanSimple a={a} d={d} nom={nom} cours={cours} assetPrice={assetPrice} p={plan} />
-      {raisons.length > 0 && <Raisons titre="Pourquoi cette note" liste={raisons} combien={3} />}
+      {s && signes ? (
+        <div className="mt-8 border-t pt-6" style={{ borderColor: "var(--cap-line)" }}>
+          <h3 className="text-[1.3125rem]">Pourquoi ce score</h3>
+          <FamillesDuScore d={signes} />
+          <CommentLeScore />
+        </div>
+      ) : !enLecture && <Raisons titre="Ce que disent ses prix passés" liste={raisons} combien={3} />}
     </Panel>
   );
 }
@@ -71,23 +76,21 @@ export function VerdictSimple(p: VerdictProps) {
 /* ── J'ai les bases : le mot juste, puis les vérifications ────────────────── */
 
 export function VerdictBases(p: VerdictProps) {
-  const { a, d, assetPrice, live, onPasserEnSwing } = p;
+  const { a, d, enLecture, assetPrice, live, onPasserEnSwing } = p;
   const nom = nomDe(a), cours = live?.price ?? a.price.current, plan = usePlan(a, cours), vu = useVu<HTMLDivElement>();
-  const dir = directionLabel(a), jour = noteDuJour(a, d);
+  const dir = directionLabel(a), s = scoreDu(d);
   const tendance = d ? points(d, { nom, px: assetPrice, argent: String }).find((x) => x.id === "tendance") : null;
   const sens = tendance ? (tendance.teinte === "hausse" ? "up" : tendance.teinte === "baisse" ? "down" : "neutral") : dir.tone;
   const Fleche = sens === "up" ? TrendingUp : sens === "down" ? TrendingDown : MoveRight;
 
-  // Le premier blocage est dit par la carte des vérifications ; les autres et les mises en garde la suivent. La liste, elle, n'explique que la note.
-  const { raisons, avertissements } = useMemo(() => {
-    const toutes = buildReasons(a), dits = new Set([...(a.tradeability?.blockers ?? []), ...(a.tradeability?.warnings ?? [])]);
+  // Le premier blocage est dit par la carte des vérifications ; les autres et les mises en garde la suivent.
+  const avertissements = useMemo(() => {
     const premier = a.tradeability?.blockers?.[0];
-    return {
-      // Une figure « sans poids dans le score » n'explique pas la note : elle se regarde sur le graphique.
-      raisons: toutes.filter((r) => !dits.has(r.text) && !r.text.includes("sans poids dans le score")),
-      avertissements: [...dits].filter((t) => t !== premier && !(premier?.startsWith("Intraday") && t.startsWith("Intraday"))).slice(0, 3),
-    };
+    return [...new Set([...(a.tradeability?.blockers ?? []), ...(a.tradeability?.warnings ?? [])])]
+      .filter((t) => t !== premier && !(premier?.startsWith("Intraday") && t.startsWith("Intraday"))).slice(0, 3);
   }, [a]);
+  // Sans fiche, donc sans score : les raisons du scanner, sous leur nom.
+  const raisons = useMemo(() => { const n = scoreDu(d), l = signesDu(d); return n && l ? signesEnRaisons(l, n) : raisonsDuScanner(a); }, [a, d]);
 
   return (
     <Panel>
@@ -102,21 +105,23 @@ export function VerdictBases(p: VerdictProps) {
           {!tendance && <Text size="small" className="mt-1">{tendanceExpliquee(a)}</Text>}
           <DepuisLecture a={a} score={noteDe(a)} />
         </div>
-        <div className="flex w-full shrink-0 items-center gap-4 sm:w-[20.5rem]">
-          <div className="shrink-0"><ScoreDial score={noteDe(a)} size={124} /></div>
-          <Text size="caption">
-            Note {enBougies(a)}. {jour != null ? `En bougies d’un jour, comme sur sa fiche\u00a0: ${jour}.` : "Au-dessus de 60, les signaux vont vers la hausse\u00a0; sous 40, vers la baisse."}
-          </Text>
-        </div>
+        <LeScore s={s} attend={enLecture && !d} unite={a.timeframe !== "1d" ? "Toujours en bougies d’un jour, comme sur sa fiche." : undefined} />
       </div>
       <Verifications a={a} d={d} nom={nom} cours={cours} assetPrice={assetPrice} p={plan} avertissements={avertissements} onPasserEnSwing={onPasserEnSwing} />
-      <Raisons titre="Pourquoi cette note" liste={raisons} combien={3} />
+      {s ? <Raisons titre="Pourquoi ce score" liste={raisons} combien={4} mot="signe"><CommentLeScore /></Raisons>
+        : !enLecture && <Raisons titre="Ce que dit la note du scanner" liste={raisons} combien={3} />}
     </Panel>
   );
 }
 
-/** Les premières raisons, les autres à la demande : la liste en compte jusqu'à huit, deux écrans de téléphone. */
-export function Raisons({ titre, liste, combien }: { titre: string; liste: Reason[]; combien: number }) {
+/** Ce qui explique la note du scanner. Un blocage ou une mise en garde se dit ailleurs, et une figure « sans poids dans la note » se regarde sur le graphique. */
+export function raisonsDuScanner(a: Analysis): Reason[] {
+  const dits = new Set([...(a.tradeability?.blockers ?? []), ...(a.tradeability?.warnings ?? [])]);
+  return buildReasons(a).filter((r) => !dits.has(r.text) && !r.text.includes("sans poids dans la note"));
+}
+
+/** Les premières raisons, les autres à la demande : la liste en compte jusqu'à douze, trois écrans de téléphone. */
+export function Raisons({ titre, liste, combien, mot = "raison", children }: { titre: string; liste: Reason[]; combien: number; mot?: "raison" | "signe"; children?: React.ReactNode }) {
   const [tout, setTout] = useState(false);
   if (!liste.length) return null;
   return (
@@ -134,9 +139,10 @@ export function Raisons({ titre, liste, combien }: { titre: string; liste: Reaso
       </ul>
       {liste.length > combien && (
         <button type="button" onClick={() => setTout((v) => !v)} aria-expanded={tout} className="cap-lien mt-2 min-h-[44px]">
-          {tout ? "Voir moins" : liste.length - combien === 1 ? "Voir l’autre raison" : `Voir les ${liste.length - combien} autres raisons`}
+          {tout ? "Voir moins" : liste.length - combien === 1 ? `Voir l’autre ${mot}` : `Voir les ${liste.length - combien} autres ${mot}s`}
         </button>
       )}
+      {children}
     </div>
   );
 }

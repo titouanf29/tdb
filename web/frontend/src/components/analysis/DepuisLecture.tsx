@@ -6,11 +6,11 @@ import { deQuand } from "@/lib/quand";
 import { Text } from "@/components/design-system";
 
 /**
- * « Depuis votre lecture d'hier » : le score d'alors et celui d'aujourd'hui,
+ * « Depuis votre lecture d'hier » : la note du scanner d'alors et celle d'aujourd'hui,
  * ce qu'a fait le cours, et si Nord a changé d'avis.
  *
  * Un visiteur revenait exprès « voir si l'analyse change après la bougie du
- * jour », et devait se souvenir du score de la veille. Le serveur le garde
+ * jour », et devait se souvenir de la note de la veille. Le serveur la garde
  * (voir _lectures.py) ; ici on le raconte en une phrase.
  */
 type Lecture = NonNullable<Analysis["derniere_lecture"]>;
@@ -18,7 +18,7 @@ type Lecture = NonNullable<Analysis["derniere_lecture"]>;
 function phraseScore(d: Lecture, score: number): string | null {
   if (d.score == null) return null;
   const avant = Math.round(d.score);
-  return avant === score ? `le score n’a pas bougé (${score})` : `le score est passé de ${avant} à ${score}`;
+  return avant === score ? `la note du scanner n’a pas bougé (${score})` : `la note du scanner est passée de ${avant} à ${score}`;
 }
 
 function phraseCours(d: Lecture, cours: number): string | null {

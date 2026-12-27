@@ -36,6 +36,8 @@ from ._fr import nombre_fr
 from ._prices import fetch_ohlcv
 from ._scoring import TIMEFRAME_FETCH, derive_signal
 from ._seances import seance_ouverte
+from .fiche_analyse import nom_de, repere_de
+from .market import fiche_catalogue
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -98,7 +100,7 @@ DEMO = ("or", "apple", "bitcoin", "tesla", "sp500")
 AFFICHAGE = {"GC=F": "XAU/USD", "SI=F": "XAG/USD", "CL=F": "WTI", "EURUSD=X": "EUR/USD"}
 
 FRAICHEUR = 600          # secondes avant de recalculer
-VIEILLE = 3 * 3600       # une analyse que personne n'ouvre est refaite quand même : la liste en montre la tendance
+VIEILLE = 3 * 3600       # une analyse que personne n'ouvre est refaite quand même : le premier visiteur n'attend pas
 POINTS = 60              # séances dessinées
 _cache: dict[str, tuple[float, dict]] = {}
 _en_cours: dict[str, asyncio.Task] = {}
@@ -116,19 +118,6 @@ def _tendance(a: dict) -> str:
     """La tendance de fond en un mot : celui de la liste, et de la première raison."""
     t = (a.get("factor_directions") or {}).get("trend", 0) or 0
     return "hausse" if t > 0.3 else "baisse" if t < -0.3 else "neutre"
-
-
-def _lecture(note: float) -> str:
-    """Ce que veut dire la note, aux seuils du moteur (_scoring.derive_signal)."""
-    if note >= 75:
-        return "une note haute : presque tout penche vers la hausse"
-    if note >= 60:
-        return "une note qui penche vers la hausse"
-    if note >= 40:
-        return "une note moyenne : ni la hausse ni la baisse ne l'emporte"
-    if note >= 25:
-        return "une note qui penche vers la baisse"
-    return "une note basse : presque tout penche vers la baisse"
 
 
 def _raisons(a: dict) -> list[str]:
@@ -209,7 +198,6 @@ def traduire(ident: str, a: dict, cloture: list[float], jours: list[str] | None 
             {"label": "Volume", "value": int(score.get("volume") or 0)},
             {"label": "Volatilité", "value": int(pct) if pct is not None else 50},
         ],
-        "lecture": _lecture(total),
         "tendance": _tendance(a),
         "risk": "n.d." if pct is None else "Faible" if pct < 33 else "Modérée" if pct < 66 else "Élevée",
         "advanced": [{"label": l, "value": v} for l, v in lignes],
@@ -230,6 +218,22 @@ def traduire(ident: str, a: dict, cloture: list[float], jours: list[str] | None 
     }
 
 
+async def _signes(symbole: str) -> str | None:
+    """Les douze signes du score de Nord, les mêmes que sur la fiche et dans les listes ; lus tout de suite s'ils ne sont pas en mémoire.
+    Sans eux, la page garde les phrases du moteur."""
+    try:
+        return (await asyncio.wait_for(tableau.des_signes([symbole]), timeout=12))["signes"].get(symbole)
+    except Exception as e:
+        logger.warning("signes %s non lus : %s", symbole, type(e).__name__)
+        return None
+
+
+def _au_present(donnees: dict) -> dict:
+    """Une analyse se garde dix minutes et plus ; le score, lui, est celui que les autres pages montrent en ce moment."""
+    x = tableau.quelques([donnees["ticker"]]).get(donnees["ticker"]) or {}
+    return {**donnees, "signes": x["signes"]} if x.get("signes") else donnees
+
+
 def _requete_legere() -> _Requete:
     # L'en-tête du scanner : la décision seule, et la proposition n'est pas
     # comptée dans le suivi de Nord (personne ne l'a ouverte).
@@ -239,6 +243,7 @@ def _requete_legere() -> _Requete:
 
 async def _calculer(ident: str) -> dict:
     symbole = ACTIFS[ident]["symbole"]
+    signes = asyncio.ensure_future(_signes(symbole))
     a = await analysis.analyze_asset.__wrapped__(
         request=_requete_legere(), symbol=symbole, timeframe="1d", sl_atr=2.0, tp_atr=3.0,
         fund_weight=0.0, style="swing", risk_level=None, current_user=None)
@@ -251,7 +256,9 @@ async def _calculer(ident: str) -> dict:
     if cloture and (prix := (a.get("price") or {}).get("current")):
         cloture[-1] = float(prix)
     donnees = traduire(ident, a, cloture, jours)
-    donnees["analyse_a"] = datetime.now(PARIS).isoformat(timespec="minutes")
+    fiche = fiche_catalogue(symbole)
+    donnees |= {"signes": await signes, "monde": fiche["monde"], "repere": nom_de(repere_de(fiche)),
+                "analyse_a": datetime.now(PARIS).isoformat(timespec="minutes")}
     _cache[ident] = (time.time(), donnees)
     return donnees
 
@@ -293,12 +300,13 @@ async def prechauffer() -> None:
 
 
 def _resume(ident: str, x: dict | None) -> dict:
-    """Ce que la liste montre d'un actif : son prix, sa dernière séance, sa tendance. Ce qui n'est pas encore lu n'y est pas."""
-    f, garde, out = ACTIFS[ident], _cache.get(ident), {}
-    if x:
-        out = {"prix": _prix(x["prix"], f["unite"], f["dec"]), "jour": x["jour"],
-               "seance": datetime.fromtimestamp(x["seance"] / 1000, timezone.utc).date().isoformat()}
-    return {**out, "tendance": garde[1]["tendance"]} if garde else out
+    """Ce que la liste montre d'un actif : son prix, sa dernière séance, ses signes. Ce qui n'est pas encore lu n'y est pas."""
+    if not x:
+        return {}
+    f = ACTIFS[ident]
+    return {"prix": _prix(x["prix"], f["unite"], f["dec"]), "jour": x["jour"],
+            "seance": datetime.fromtimestamp(x["seance"] / 1000, timezone.utc).date().isoformat(),
+            **({"signes": x["signes"]} if x.get("signes") else {})}
 
 
 @router.get("")
@@ -319,7 +327,7 @@ async def demo(request: Request, ident: str):
     if garde:
         if time.time() - garde[0] > FRAICHEUR:
             _lancer(ident)       # la suivante sera fraîche
-        return garde[1]
+        return _au_present(garde[1])
     try:
         return await asyncio.wait_for(asyncio.shield(_lancer(ident)), timeout=25)
     except Exception as e:

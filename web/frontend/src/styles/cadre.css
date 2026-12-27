@@ -155,14 +155,21 @@ html[data-taille="130"] { font-size: 130%; }
 /* ── Les leçons ──────────────────────────────────────────────────────────── */
 /* Les étiquettes d'un graphique d'école : assez grandes pour se lire, droites. */
 .cap svg.ge text { font-size: 14px; font-style: normal; }
-/* La note d'un actif, en boussole (components/actif/Cadran) : l'aiguille part de la gauche et se pose. */
-.cadran { width: 220px; flex: none; }
-.cadran svg { display: block; width: 100%; height: auto; }
-.cadran-aiguille { transform-origin: 120px 116px; animation: cadran 1s cubic-bezier(.3, 1.35, .5, 1) .15s backwards; }
-@keyframes cadran { from { transform: rotate(-90deg) } }
-.anim-off .cadran-aiguille { animation: none; }
-@media (prefers-reduced-motion: reduce) { .cadran-aiguille { animation: none; } }
-.cadran-bouts { display: flex; justify-content: space-between; margin-top: 2px; font-weight: 600; color: var(--cap-ink-2); }
+/* Le score de Nord (components/analysis/ScoreNord) : l'anneau se remplit jusqu'à la force du penchant, une fois, en arrivant. */
+.anneau circle { fill: none; stroke: var(--sable); stroke-width: 11; }
+.anneau .plein { stroke: #728588; stroke-linecap: round; }
+.anneau[data-sens="hausse"] .plein { stroke: var(--cap-up-fill); }
+.anneau[data-sens="baisse"] .plein { stroke: var(--cap-down-fill); }
+.roue-nord { display: grid; flex: none; place-items: center; width: 124px; height: 124px; }
+.roue-nord > * { grid-area: 1 / 1; }
+.roue-nord .anneau { width: 100%; height: 100%; }
+.roue-nord > span { display: grid; justify-items: center; }
+.roue-nord b { font: 900 calc(31px + .8125rem)/.92 var(--cap-font-display); letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.roue-nord small { margin-top: 5px; font-size: .9375rem; font-weight: 600; line-height: 1; color: var(--cap-ink-2); }
+.roue-nord .plein { animation: roue 1.1s cubic-bezier(.3, .9, .25, 1) .1s backwards; }
+@keyframes roue { from { stroke-dasharray: 0 100 } }
+.anim-off .roue-nord .plein { animation: none; }
+@media (prefers-reduced-motion: reduce) { .roue-nord .plein { animation: none; } }
 
 /* Le sommaire : le chapitre à gauche, qui suit, ses leçons à droite. */
 .chapitre { display: grid; gap: 8px 56px; padding: 36px 0 28px; border-top: 1px solid var(--cap-line-strong); }

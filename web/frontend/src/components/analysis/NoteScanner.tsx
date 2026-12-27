@@ -55,7 +55,7 @@ export function NoteScanner({
     >
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <Text size="small" tone="ink" as="span">
-          Note de la recherche&nbsp;: <span className="cap-num">{item.score}</span> / 100
+          Note du scanner&nbsp;: <span className="cap-num">{item.score}</span> / 100
         </Text>
         <span className="text-[0.9375rem]" style={{ color: couleur }}>
           {item.setup}

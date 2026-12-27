@@ -5,7 +5,10 @@ import { AnalysisVisual } from "@/components/actif/CourbeActif";
 import { Bande, Button, Lien } from "@/components/design-system";
 import { soigner } from "@/lib/cours/liens";
 import { AppelActif } from "@/components/actif/AppelActif";
-import { Cadran } from "@/components/actif/Cadran";
+import { FamillesDuScore, LeScore, type Signes } from "@/components/analysis/ScoreNord";
+import { avecArticle } from "@/facade/espace/lecture.js";
+import { MESURE, compteDit, scoreDe } from "@/facade/espace/score-dit.js";
+import { typo } from "@/lib/typo";
 import { analyseActif, dateAnalyse, etatDuMarche, listeActifs, pourcent, seanceDite, teinteDe, type AnalysePublique } from "@/lib/actifs-serveur";
 import { estOuvert, placesDe, retardAnnonce } from "@/lib/seances";
 
@@ -13,10 +16,10 @@ import { estOuvert, placesDe, retardAnnonce } from "@/lib/seances";
  * « L'ANALYSE DU JOUR » D'UN ACTIF, PUBLIQUE ET RENDUE PAR LE SERVEUR.
  *
  * Ce qu'on tape dans Google, c'est « analyse action Apple », « LVMH bourse
- * aujourd'hui ». Chaque page répond avec la vraie lecture du moteur, mise à
- * jour toutes les dix minutes, en mots simples, et renvoie vers les leçons
- * qui expliquent chaque chiffre. Elle n'est jamais un conseil : elle dit ce
- * que lit le moteur, et invite à s'entraîner en argent fictif.
+ * aujourd'hui ». Chaque page répond avec le score de Nord, le même que dans
+ * l'espace, et ses raisons en mots simples, puis renvoie vers les leçons qui
+ * expliquent chaque chiffre. Elle n'est jamais un conseil : elle décrit des
+ * prix passés, et invite à s'entraîner en argent fictif.
  */
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://captentdb.fr";
@@ -24,7 +27,8 @@ const TITRE = "text-[clamp(1.625rem,2.4vw,2.125rem)]";
 type Props = Readonly<{ params: Promise<{ slug: string }> }>;
 
 function description(a: AnalysePublique): string {
-  return `${a.name} aujourd’hui\u00a0: ${a.price} (${pourcent(a.change)}), une note de ${a.score} sur 100. `
+  const s = scoreDe(a.signes);
+  return `${a.name} aujourd’hui\u00a0: ${a.price} (${pourcent(a.change)})${s ? `, un score de ${s.dit}` : ""}. `
     + "Tendance, élan, volumes, support et résistance, expliqués simplement.";
 }
 
@@ -106,6 +110,8 @@ export default async function Page({ params }: Props) {
     return v.toLocaleString("fr-FR", { minimumFractionDigits: d, maximumFractionDigits: d }) + suffixe;
   };
   const rsiLecture = lectureRsi(a.rsi);
+  const s = scoreDe(a.signes);
+  const signes: Signes | null = s && { signes: a.signes!, valeurs: {}, monde: a.monde ?? "", repere: a.repere ? avecArticle(a.repere) : null };
   const dernier = a.series[a.series.length - 1];
   const cote = a.moyennes.ema200 != null && dernier >= a.moyennes.ema200 ? "au-dessus" : "en dessous";
   const positionMoyenne = a.moyennes.ema200 == null ? undefined
@@ -139,7 +145,7 @@ export default async function Page({ params }: Props) {
         fil={<><Lien href="/actifs">Analyses du jour</Lien><span>{a.categorie}</span></>}
         titre={`${a.name}\u00a0: l’analyse du jour`}
         sous={`Analyse du ${quand}, heure de Paris`}
-        nord={a.direction === "Neutre" ? "reflechit" : "pointe"}
+        nord={!s || s.sens === "plat" ? "reflechit" : "pointe"}
       >
         <p className="mt-5 flex flex-wrap items-baseline gap-x-4">
           <span className="cap-num text-[clamp(2.25rem,5vw,3.25rem)]">{a.price}</span>
@@ -165,17 +171,18 @@ export default async function Page({ params }: Props) {
 
       <div className="mt-14 grid gap-x-16 gap-y-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <section aria-labelledby="lecture">
-          <h2 id="lecture" className={TITRE}>Ce que lit le moteur</h2>
+          <h2 id="lecture" className={TITRE}>Ce que disent ses prix passés</h2>
           <p className="mt-4 text-[1.125rem] leading-relaxed">{majuscule(dit)} est {soigner(a.presentation)}.</p>
-          <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
-            <Cadran note={a.score} />
-            <p className="min-w-[15rem] flex-1 text-[1.125rem] leading-relaxed">
-              Le moteur de CaptenTDB lui donne <strong className="whitespace-nowrap tabular-nums">{a.score} sur 100</strong> aujourd’hui, {soigner(a.lecture)}.
-            </p>
-          </div>
-          <ul className="mt-5 list-disc space-y-2.5 pl-5 text-[1.125rem] leading-normal marker:text-[color:var(--corail)]">
-            {a.reasons.map((r) => <li key={r}>{soigner(r)}</li>)}
-          </ul>
+          {s && signes ? (
+            <>
+              <LeScore s={s} className="mt-6 rounded-[26px] bg-[color:var(--craie)] p-4 sm:p-6" />
+              <FamillesDuScore d={signes} className="mt-6 space-y-2.5" />
+            </>
+          ) : (
+            <ul className="mt-5 list-disc space-y-2.5 pl-5 text-[1.125rem] leading-normal marker:text-[color:var(--corail)]">
+              {a.reasons.map((r) => <li key={r}>{soigner(r)}</li>)}
+            </ul>
+          )}
           <h3 className="mt-10 text-[1.25rem]">Le chemin parcouru</h3>
           <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
             {PERIODES.map(([k, nom]) => {
@@ -215,19 +222,23 @@ export default async function Page({ params }: Props) {
             <div className="cap-qr-item">
               <dt>Faut-il {soigner(a.question)} aujourd’hui&nbsp;?</dt>
               <dd>
-                CaptenTDB ne dit à personne quoi acheter ou vendre&nbsp;: cette page décrit ce que lit un moteur d’analyse
-                technique, sans tenir compte de votre situation. Aujourd’hui, il lit {soigner(a.lecture)}.
-                Pour vous faire votre avis sans rien risquer, entraînez-vous avec de l’argent fictif.
+                CaptenTDB ne dit à personne quoi acheter ou vendre&nbsp;: cette page décrit ses prix passés, sans tenir compte
+                de votre situation.{s && <> Aujourd’hui, {compteDit(s).replace(/^Aucun/, "aucun")} Ça ne dit pas où ira le prix demain.</>}
+                {" "}Pour vous faire votre avis sans rien risquer, entraînez-vous avec de l’argent fictif.
               </dd>
             </div>
             <div className="cap-qr-item">
-              <dt>Comment cette analyse est-elle faite&nbsp;?</dt>
+              <dt>Comment se calcule ce score&nbsp;?</dt>
               <dd>
-                Le moteur lit les séances passées&nbsp;: la tendance (la position du cours face à ses moyennes),
-                l’élan (la vitesse du mouvement), les volumes et l’agitation du marché, et en tire un score sur 100.
-                Un plan n’est montré que si la note est nette et que le plan tient&nbsp;: un stop raisonnable, un
-                objectif qui vaut le risque, une tendance de fond qui ne s’y oppose pas.
+                Nord, la boussole du site, pose douze questions aux prix passés&nbsp;: le prix est-il plus haut que ses
+                moyennes, ses semaines montent-elles, qui l’emporte depuis un mois, fait-il mieux que son marché. Chaque
+                réponse penche vers la hausse, vers la baisse, ou ne penche pas. À 50, il y en a autant de chaque
+                côté&nbsp;; à 100, elles vont toutes dans le même sens.
               </dd>
+            </div>
+            <div className="cap-qr-item">
+              <dt>Un score élevé veut-il dire que le prix va monter&nbsp;?</dt>
+              <dd>Non. {typo(MESURE)}</dd>
             </div>
             <div className="cap-qr-item">
               <dt>À quelle fréquence la page est-elle mise à jour&nbsp;?</dt>

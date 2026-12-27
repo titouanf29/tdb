@@ -13,6 +13,7 @@ import { MePrevenir } from "./MePrevenir";
 import { PartagerAnalyse } from "./PartagerAnalyse";
 import { PlanBar } from "./PlanBar";
 import { deCombien, leIndice, noteDe, pctEcart, raisonSimple, revoirSimple, testes, uniteAdjectif } from "./outils";
+import { partageDit, scoreDu } from "./ScoreNord";
 import type { usePlan } from "./usePlan";
 
 type LePlan = ReturnType<typeof usePlan>;
@@ -95,7 +96,7 @@ export function Verifications({ a, d, nom, cours, assetPrice, p, avertissements,
   onPasserEnSwing?: () => void;
 }) {
   const { plan, blocage, propose, vente, ouverte } = p;
-  const intraday = !!blocage?.startsWith("Intraday"), ton = directionLabel(a).tone;
+  const intraday = !!blocage?.startsWith("Intraday"), ton = directionLabel(a).tone, score = scoreDu(d);
   return (
     <div className="cap-creux mt-7 rounded-[22px] p-4 max-sm:-mx-2 sm:p-6" style={{ backgroundColor: "var(--cap-surface-2)" }}>
       <div className="flex items-start gap-4">
@@ -140,7 +141,7 @@ export function Verifications({ a, d, nom, cours, assetPrice, p, avertissements,
 
       <div className="mt-4 flex flex-wrap items-center gap-x-7 gap-y-1 border-t pt-3" style={{ borderColor: "var(--cap-line)" }}>
         <MePrevenir symbol={a.symbol} nom={nom} cours={cours} assetPrice={assetPrice} reperes={reperesDe(a, d, plan)} />
-        <PartagerAnalyse symbol={a.symbol} nom={nom} score={noteDe(a)} verdict={verdictDit(p)} />
+        <PartagerAnalyse symbol={a.symbol} nom={nom} score={score ? null : noteDe(a)} verdict={score ? partageDit(score) : verdictDit(p)} />
       </div>
     </div>
   );
@@ -156,10 +157,10 @@ function Raison({ a, cours, assetPrice, p }: { a: Analysis; cours: number; asset
 
   if (propose && plan) {
     const phrases = [`Vous risquez 1 pour viser ${fr(plan.risk_reward, 1)}.`];
-    // Un achat contre la tendance, dit comme tel : le score peut porter un achat avant qu'elle ne se retourne.
+    // Un achat contre la tendance, dit comme tel : la note peut porter un achat avant qu'elle ne se retourne.
     if (vente ? ton !== "down" : ton !== "up") phrases.push(vente ? "C’est une vente sur un essoufflement\u00a0: la tendance n’est pas encore baissière." : "C’est un achat de rebond\u00a0: la tendance n’est pas encore haussière.");
     if (plan.obstacle && !plan.tp_capped_at_level && plan.tp_structure != null) phrases.push(`Le ${vente ? "plus bas" : "plus haut"} récent (${assetPrice(plan.tp_structure)}) est sur la route, l’objectif vise au-delà.`);
-    if (a.seuil_achat?.abaisse) phrases.push(`La note est sous 60\u00a0: avec un risque ${RISQUE[niveau].label.toLowerCase()}, le moteur retient les achats dès ${a.seuil_achat.valeur}.`);
+    if (a.seuil_achat?.abaisse) phrases.push(`La note du scanner est sous 60\u00a0: avec un risque ${RISQUE[niveau].label.toLowerCase()}, le moteur retient les achats dès ${a.seuil_achat.valeur}.`);
     if (taille?.plafonnee) phrases.push("Votre solde limite la taille\u00a0: elle prend tout votre argent disponible.");
     if (taille?.tropPetit) phrases.push(`Votre solde est trop petit pour un risque de ${fr(pct, Number.isInteger(pct) ? 0 : 1)}\u00a0%${frais.fixe > 0 ? ` avec des frais de ${somme(frais.fixe)} par ordre` : ""}\u00a0: l’ordre ferait moins de ${ORDRE_MINIMUM}\u00a0€.`);
     return <>{phrases.join(" ")}</>;
@@ -174,12 +175,12 @@ function Raison({ a, cours, assetPrice, p }: { a: Analysis; cours: number; asset
       portes.unite_superieure < 0 && a.higher_timeframe?.interval ? `la tendance ${uniteAdjectif(a.higher_timeframe.interval)} est baissière` : null,
       portes.contexte < 0 && ctx ? (ctx.regime === "BEAR" ? `son marché (${leIndice(ctx.benchmark)}) baisse` : `il fait moins bien que son marché (${leIndice(ctx.benchmark)})`) : null,
     ].filter(Boolean).join(", et ");
-    return <>Le signal seul serait à {avant} sur 100, mais {raisons}&nbsp;: le moteur retire {avant - note} points.</>;
+    return <>Pour le scanner, le signal seul serait à {avant} sur 100, mais {raisons}&nbsp;: il retire {avant - note} points.</>;
   }
   // Un bon signal, mais l'objectif bute tout près : dire l'endroit plutôt que la règle.
   if (plan && (plan.tp_capped_at_level || plan.obstacle) && blocage?.startsWith("Rapport gain/risque")) {
     const marge = Math.abs((plan.tp_structure ?? plan.suggested_tp) - cours), risque = Math.abs(cours - plan.suggested_sl);
-    return <>Le signal est bon ({note} sur 100), mais le {vente ? "plus bas" : "plus haut"} des dernières bougies est tout près ({assetPrice(vente ? a.levels.support : a.levels.resistance)})&nbsp;: {pctEcart(marge, cours)} de gain possible pour {pctEcart(risque, cours)} de perte.</>;
+    return <>Le signal du scanner est bon ({note} sur 100), mais le {vente ? "plus bas" : "plus haut"} des dernières bougies est tout près ({assetPrice(vente ? a.levels.support : a.levels.resistance)})&nbsp;: {pctEcart(marge, cours)} de gain possible pour {pctEcart(risque, cours)} de perte.</>;
   }
   // La mesure complète (« −0,16 R sur 4 000 ventes ») est dans les chiffres ; ici, la phrase se lit d'une traite.
   return <>{blocage ? `${typo(blocage.replace(/\s*\([^)]*\bR\b[^)]*\)/g, "").replace(/\.\s*$/, ""))}.` : "Le moteur ne voit pas de plan assez net."}</>;

@@ -1,8 +1,9 @@
 // Le score de Nord, dit avec des mots. Il compte de quel côté penchent douze signes (signes.js) : 0, tous vers la baisse ; 100, tous vers la hausse. On montre le côté, et la force :
 // 32 se lit « 68, vers la baisse ». Cette règle n'existe qu'ici : la fiche, les listes, l'analyse complète et Nord passent tous par ce fichier, et disent donc la même chose.
-// C'est un constat sur des prix passés, jamais une consigne. Ce fichier ne touche pas à la page : les pages React et un essai le lisent aussi.
-import { nb } from './nombres.js';
-import { CLES } from './signes.js';
+// C'est un constat sur des prix passés, jamais une consigne. Ce fichier ne touche pas à la page et n'en lit aucun autre : les pages React et un essai le lisent aussi.
+
+/** Les douze signes, dans l'ordre des caractères que rend le serveur. */
+export const CLES = ['m20', 'm50', 'm200', 'croise', 'semaines', 'sommets', 'rsi', 'macd', 'mois', 'volume', 'force', 'annee'];
 
 const MINI = 8, compte = (g, s) => g.split(s).length - 1;
 /** Ce que l'on montre d'un score. signes : « +++0-.… », un caractère par signe. null quand trop de signes manquent.
@@ -12,6 +13,13 @@ export function scoreDe(signes) {
   const e = haut - bas, m = Math.floor(50 * Math.abs(e) / total + .5), n = e > 0 ? 50 + m : 50 - m, v = 50 + m, sens = v < 60 ? 'plat' : e > 0 ? 'hausse' : 'baisse', net = v >= 80;
   const mot = sens === 'plat' ? 'Ne penche d’aucun côté' : `Penche ${net ? 'nettement ' : ''}vers la ${sens}`, court = sens === 'plat' ? 'partagé' : `vers la ${sens}`;
   return { n, v, sens, net, haut, bas, neutre, total, mot, court, dit: `${v} sur 100, ${court}`, signes };
+}
+/** Ce que la roue dit à qui ne la voit pas. */
+export const direRoue = (s) => `Score de Nord : ${s.v} sur 100, ${s.sens === 'plat' ? 'ne penche d’aucun côté' : s.court}`;
+/** « 9 signes sur 12 vont vers la hausse, 2 vers la baisse, 1 entre les deux. » Le côté qui l'emporte se dit d'abord. */
+export function compteDit(s) {
+  const bas = s.sens === 'baisse', un = bas ? s.bas : s.haut, autre = bas ? s.haut : s.bas, de = ['vers la hausse', 'vers la baisse']; if (bas) de.reverse();
+  return `${un || 'Aucun'} signe${un > 1 ? 's' : ''} sur ${s.total} ${un > 1 ? 'vont' : 'va'} ${de[0]}, ${autre || 'aucun'} ${de[1]}${s.neutre ? `, ${s.neutre} entre les deux` : ''}.`;
 }
 /** Le même score, vu depuis le côté que l'on choisit : 100 quand tous les signes vont dans ce sens, 0 quand tous vont contre. */
 export const dansCeSens = (s, sens) => (sens === 'baisse' ? 100 - s.n : s.n);

@@ -17,7 +17,7 @@ def test_stop_sous_le_repere_garde_la_phrase():
 
 def test_achat_sous_la_moyenne():
     r = accorder_repere(REPASSER, ema20=4.483, price=4.2, stop=4.0, sens="long")
-    assert "sous sa moyenne 20" in r and "repose sur le score" in r
+    assert "sous sa moyenne 20" in r and "repose sur la note" in r
 
 
 def test_sans_proposition_rien_ne_change():

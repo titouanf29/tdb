@@ -11,7 +11,8 @@ import { Num, Panel, Progress, Text } from "@/components/design-system";
 import { LevelScale } from "./Gauges";
 import { nomDe } from "./EnTete";
 import { DixAchats, enBougies } from "./Plan";
-import { composantes, deCombien, dureeFr, fenetreDite, leIndice, noteDe, portes, sensRegime, uniteAdjectif } from "./outils";
+import { Raisons, raisonsDuScanner } from "./Verdict";
+import { DEUX_NOMBRES, composantes, deCombien, dureeFr, fenetreDite, leIndice, noteDe, portes, sensRegime, uniteAdjectif } from "./outils";
 
 /* ── J'ai les bases : le détail, replié, une question par ligne ───────────── */
 
@@ -21,7 +22,7 @@ type Prix = (v: number) => string;
 export function Details({ a, d, assetPrice }: { a: Analysis; d: Dossier | null; assetPrice: Prix }) {
   return (
     <>
-      <DetailNote a={a} />
+      <DetailNote a={a} avecScore={!!d?.score} />
       <DetailNiveaux a={a} d={d} assetPrice={assetPrice} />
       <DetailDuree a={a} />
       <DetailMarche a={a} d={d} assetPrice={assetPrice} />
@@ -33,11 +34,12 @@ export function Details({ a, d, assetPrice }: { a: Analysis; d: Dossier | null; 
 
 const points2 = (v: number) => `${frSigned(v, 0)} point${Math.abs(Math.round(v)) > 1 ? "s" : ""}`;
 
-function DetailNote({ a }: { a: Analysis }) {
+function DetailNote({ a, avecScore }: { a: Analysis; avecScore: boolean }) {
   const l = composantes(a), p = portes(a).filter((x) => Math.round(x.points) !== 0), phrase = tendanceExpliquee(a);
   if (!l.length) return null;
   return (
-    <Panel title="Comment se fait la note" repliable="an-note">
+    <Panel title="La note du scanner" repliable="an-note">
+      {avecScore && <Text size="small" className="mb-3">{DEUX_NOMBRES}</Text>}
       <Text size="small" className="mb-4">Chaque famille est notée sur 100, puis pesée. La note finale, {enBougies(a)}, est {noteDe(a)}.</Text>
       <div className="space-y-4">
         {l.map((c) => <Progress key={c.cle} label={`${c.nom} (${fr(c.poids, 0)}\u00a0% de la note)`} value={c.note} />)}
@@ -48,6 +50,7 @@ function DetailNote({ a }: { a: Analysis }) {
         </Text>
       )}
       {phrase && <Text size="small" className="mt-3">{phrase}</Text>}
+      {avecScore && <Raisons titre="Pourquoi cette note" liste={raisonsDuScanner(a)} combien={3} />}
     </Panel>
   );
 }

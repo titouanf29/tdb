@@ -889,8 +889,8 @@ def _tradeability(
         blockers.append("Verdict neutre : le moteur ne voit pas de sens assez net")
     if vente_non_prouvee:
         blockers.append(
-            "Score bas : ce n'est pas le moment d'acheter. Vendre à découvert "
-            "n'est pas mieux : mesurés, les plans de vente du moteur ont perdu en moyenne "
+            "Note basse : le moteur ne retient pas d'achat. Ni de vente à découvert : "
+            "mesurés, ses plans de vente ont perdu en moyenne "
             f"({VENTE_ETUDE})."
         )
     # Mesuré (40 actifs, période A puis période jamais vue B, frais compris) :

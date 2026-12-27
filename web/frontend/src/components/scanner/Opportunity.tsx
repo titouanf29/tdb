@@ -86,7 +86,7 @@ export function Opportunity({
 
           {/* ACHAT, VENTE, OU RIEN — et pourquoi, pour CET horizon.
               Le scanner décrivait ce qu'il voyait et laissait le lecteur en
-              tirer un sens. Or la convention du score, au-dessus de 60 on
+              tirer un sens. Or la convention de la note, au-dessus de 60 on
               achète, sous 40 on vend, n'est écrite nulle part à l'écran :
               « RSI à 27, en zone de survente » ne dit pas s'il faut acheter
               le creux ou s'en écarter. Et la réponse dépend de l'horizon : un
@@ -141,7 +141,7 @@ export function Opportunity({
 
         <div className="flex shrink-0 items-center gap-4">
           <div className="text-right">
-            {!simple && <Num className="block text-[1.5rem] font-extrabold" tone="ink">{item.score}</Num>}
+            {!simple && <><Num className="block text-[1.5rem] font-extrabold leading-none" tone="ink">{item.score}</Num><span className="mb-1 block text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>note du scanner</span></>}
             <span className="block text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>
               {item.setup ?? item.family ?? ""}
             </span>

@@ -354,7 +354,7 @@ def conseiller_sens(
         return {
             "sens": "aucun",
             "phrase": (
-                f"Score au milieu de l'échelle : le moteur ne penche ni à l'achat ni à la "
+                f"Note au milieu de l'échelle : le moteur ne penche ni à l'achat ni à la "
                 f"vente. En {horizon}, mieux vaut passer que forcer une direction."
             ),
         }
@@ -370,8 +370,8 @@ def conseiller_sens(
         return {
             "sens": "short",
             "phrase": (
-                "Score bas : ce n'est pas le moment d'acheter. Cours trop étiré ou "
-                "trop faible, selon les raisons ci-dessus. Le moteur ne propose pas de "
+                "Note basse : le moteur ne retient pas d'achat. Cours trop étiré ou "
+                "trop faible, selon les raisons ci-dessus. Il ne propose pas non plus de "
                 "le vendre à découvert : ses signaux de vente n'ont pas payé par le "
                 "passé (−0,16 R par trade en moyenne, sur 5 ans et 40 actifs)."
             ),
@@ -617,7 +617,7 @@ def accorder_repere(action: str, *, ema20: float | None, price: float,
             )
         return action
     return (
-        f"Le cours est sous sa moyenne 20 ({_fmt(ema20)}) : l'achat repose sur le score, pas "
+        f"Le cours est sous sa moyenne 20 ({_fmt(ema20)}) : l'achat repose sur la note, pas "
         "sur la tendance courte. La repasser confirmerait le scénario ; tant qu'il reste en "
         "dessous, le stop fait tout le travail."
     )

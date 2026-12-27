@@ -37,7 +37,7 @@ import { TIMEFRAMES_VALIDES, lignesDuGraphique, planDessine, tvInterval, type Ve
 /**
  * L'analyse complète d'un actif, en trois versions qui suivent le profil.
  *
- *   Je débute         ce que fait le prix, une note, trois raisons, un geste. Aucun réglage.
+ *   Je débute         ce que fait le prix, le score de Nord et ses quatre raisons, un geste. Aucun réglage.
  *   J'ai les bases    le mot juste, les vérifications du moteur, puis le détail replié, une question par ligne.
  *   Je trade déjà     tous les chiffres sur le premier écran, puis des tableaux. Presque pas de phrases.
  *
@@ -75,7 +75,7 @@ function AnalysisScreen() {
    * L'horizon choisi ici ne change pas le réglage du compte : comparer deux lectures ne doit pas régler tout le site. Un
    * lien propose d'en faire le réglage, et c'est le seul moment où le compte change.
    *
-   * « Je débute » regarde toujours en bougies d'un jour, comme sa fiche : la note est la même aux deux endroits.
+   * « Je débute » regarde toujours en bougies d'un jour, comme sa fiche.
    */
   const demandeUnite = params.get("tf"), urlTf = niveau > 0 && demandeUnite && TIMEFRAMES_VALIDES.includes(demandeUnite) ? demandeUnite : null;
   const [horizonLocal, setHorizonLocal] = useState<TradingStyleId | null>(null);
@@ -446,7 +446,7 @@ function AnalysisScreen() {
                   <ClimatMarche climat={analysis.climat_marche} />
                 </>
               )}
-              <AskAssistant analysis={analysis} assetPrice={assetPrice} simple={version === 0} />
+              <AskAssistant analysis={analysis} d={communs.d} assetPrice={assetPrice} simple={version === 0} />
             </div>
 
             {(version < 2 || plus > 0) && (

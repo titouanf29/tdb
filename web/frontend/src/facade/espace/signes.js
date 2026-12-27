@@ -1,11 +1,11 @@
 // Les douze signes d'un actif, refaits dans le navigateur pour la visite, dont les prix sont des exemples. Chez soi, ils viennent du serveur (backend/api/services/signes.py), qui dit d'où ils sortent et ce qu'ils valent.
 // Un essai compare les deux sur les mêmes bougies (backend/tests/test_signes.py) : on ne change rien ici sans le changer là-bas. Ce fichier ne touche pas à la page.
 import { origine, pivots, rsi, amplitude } from './moteur.js';
+import { CLES } from './score-dit.js';
 
 const JOUR = 864e5, somme = (l) => l.reduce((s, x) => s + x, 0), moy = (l, k) => somme(l.slice(-k)) / k, cote = (x, seuil) => (Math.abs(x) < seuil ? 0 : x > 0 ? 1 : -1), MARQUE = (v) => (v === undefined ? '.' : v > 0 ? '+' : v < 0 ? '-' : '0');
 /** La moyenne exponentielle du serveur : elle part de la première valeur (pandas, adjust=False). */
 export const lisse = (p, n, k = 2 / (n + 1)) => { const r = []; let e = 0; for (let i = 0; i < p.length; i++) { e = i ? e + k * (p[i] - e) : p[i]; r.push(e); } return r; };
-export const CLES = ['m20', 'm50', 'm200', 'croise', 'semaines', 'sommets', 'rsi', 'macd', 'mois', 'volume', 'force', 'annee'];
 function contre(S, A) {
   const k = origine(S, 't'), fin = S.n - 1; if (!A || A.n < 30 || k < 0 || S.t[fin] - A.t[A.n - 1] > 6 * JOUR) return null;
   const la = (t) => { let i = A.n - 1; while (i >= 0 && A.t[i] > t) i--; return i; }, i = la(S.t[k]), j = la(S.t[fin]); return i < 0 || !(S.c[k] > 0 && A.c[i] > 0) ? null : (S.c[fin] / S.c[k] - A.c[j] / A.c[i]) * 100;

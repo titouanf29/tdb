@@ -1066,6 +1066,8 @@ export interface Dossier {
     version: string; unite: string; note: number; brut: number; composantes: Record<string, number>; poids: Record<string, number>;
     etirement: number | null; accord: number | null; portes: { fond: number; marche: number; figures: number }; fond: SensDossier | null; marche: SensDossier | null; repere: string | null;
   } | null;
+  /** Les douze signes du score de Nord, un caractère chacun, et ce qu'on a mesuré (services/signes.py). */
+  score: { signes: string; valeurs: Record<string, number> } | null;
   qualite: { source: string; retard: number | null; niveau: string | null; douteuses: number | null; trous: number | null };
   entreprise: Record<string, number | string | null> | null;
   rendez_vous: { genre: "decision" | "resultats" | "dividende" | "annonce"; titre: string | null; quand: string; jours: number; heure: string | null; estime?: boolean }[];

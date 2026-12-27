@@ -11,7 +11,7 @@ import { Num, Panel, Text } from "@/components/design-system";
  *
  * À LIRE, PAS À CALCULER. Mesuré sur 40 actifs et 5 ans, ni l'un ni l'autre
  * n'améliore les signaux du moteur de façon stable : leur effet apparent
- * tenait à deux crises. Ils n'entrent donc pas dans le score, et le panneau
+ * tenait à deux crises. Ils n'entrent donc pas dans la note du scanner, et le panneau
  * le dit. Ils restent utiles pour lire un plan : un stop se fait toucher plus
  * souvent quand le marché a peur.
  *
@@ -25,7 +25,7 @@ export function ClimatMarche({ climat }: { climat: Analysis["climat_marche"] }) 
     <Panel
       repliable="climat"
       title="Le climat des marchés"
-      hint="Contexte à lire, n’entre pas dans le score&nbsp;: mesuré, il n’améliorait pas les signaux de façon stable."
+      hint="Contexte à lire, n’entre pas dans la note du scanner&nbsp;: mesuré, il n’améliorait pas les signaux de façon stable."
       aside={<Gauge aria-hidden className="h-5 w-5" style={{ color: "var(--cap-ink-3)" }} />}
     >
       <div className="cap-liste grid gap-6 sm:grid-cols-2">

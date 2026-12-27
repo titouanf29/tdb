@@ -245,7 +245,7 @@ export function buildReasons(a: Analysis): Reason[] {
             ? "trop peu de cas mesurés pour conclure"
             : `mesurée sur ${f.n_mesure ?? "plusieurs centaines de"} cas, cette figure ne fait pas mieux que le hasard`;
     out.push({
-      text: `${f.nom} (figure repérée ${f.age}), sans poids dans le score\u00a0: ${cause}.`,
+      text: `${f.nom} (figure repérée ${f.age}), sans poids dans la note\u00a0: ${cause}.`,
       tone: "neutral",
     });
   });

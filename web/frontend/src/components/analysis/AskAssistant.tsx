@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUp } from "lucide-react";
-import { aiAPI, type Analysis } from "@/lib/api";
+import { aiAPI, type Analysis, type Dossier } from "@/lib/api";
+import { compteDit } from "@/facade/espace/score-dit.js";
 import { fraicheur } from "@/lib/seances";
 import { fr } from "@/lib/SettingsContext";
 import {
   Button, DUR, EASE, Panel, Markdown, Nord, Text } from "@/components/design-system";
 import { nomDe } from "./EnTete";
+import { scoreDu } from "./ScoreNord";
 
 /**
  * Poser une question sur CETTE analyse.
@@ -29,12 +31,14 @@ import { nomDe } from "./EnTete";
  * moitié n'a aucun sens pour un modèle de langue.
  */
 
-function contextOf(a: Analysis, assetPrice: (v: number) => string): string {
+function contextOf(a: Analysis, d: Dossier | null, assetPrice: (v: number) => string): string {
+  const s = scoreDu(d);
   const lines = [
     `Actif\u00a0: ${a.company?.name ?? a.symbol} (${a.symbol}), unité ${a.timeframe}`,
     `Prix\u00a0: ${assetPrice(a.price.current)} (${a.price.change >= 0 ? "+" : ""}${a.price.change.toFixed(2)}\u00a0% sur la séance)`,
     `Fraîcheur du cours\u00a0: ${fraicheur(a.symbol)}`,
-    `Note du moteur\u00a0: ${Math.round(a.score.total)}/100, tendance courte\u00a0: ${a.trend}`,
+    s ? `Score de Nord, celui que la page montre en grand\u00a0: ${s.dit}. ${compteDit(s)} Il décrit des prix passés, ce n’est pas un conseil.` : "",
+    `Note du scanner, un autre calcul\u00a0: ${Math.round(a.score.total)}/100, tendance courte\u00a0: ${a.trend}`,
     `Sur les ${a.levels.window_bars ?? 20} dernières bougies\u00a0: plus bas ${assetPrice(a.levels.support)}, plus haut ${assetPrice(a.levels.resistance)}`,
     a.risk?.suggested_sl != null
       ? `Plan\u00a0: stop ${assetPrice(a.risk.suggested_sl)}, objectif ${assetPrice(a.risk.suggested_tp)}, rapport ${a.risk.risk_reward?.toFixed(2)}`
@@ -60,7 +64,7 @@ function contextOf(a: Analysis, assetPrice: (v: number) => string): string {
 
 /** Les questions que CETTE analyse soulève, dans l'ordre de ce qui gêne. */
 function suggestions(a: Analysis, simple: boolean): string[] {
-  if (simple) return ["Pourquoi cette note\u00a0?", "Qu’est-ce qui peut faire bouger son prix\u00a0?", "Si j’achète, quel est le plus grand risque\u00a0?"];
+  if (simple) return ["Pourquoi ce score\u00a0?", "Qu’est-ce qui peut faire bouger son prix\u00a0?", "Si j’achète, quel est le plus grand risque\u00a0?"];
   const out: string[] = [];
   const bull = a.conviction?.bullish_signals?.length ?? 0;
   const bear = a.conviction?.bearish_signals?.length ?? 0;
@@ -87,10 +91,12 @@ type Msg = { role: "user" | "assistant"; content: string };
 
 export function AskAssistant({
   analysis,
+  d,
   assetPrice,
   simple = false,
 }: {
   analysis: Analysis;
+  d: Dossier | null;
   assetPrice: (v: number) => string;
   /** Pour qui débute : trois questions sans mot de métier. */
   simple?: boolean;
@@ -123,7 +129,7 @@ export function AskAssistant({
     setMessages((m) => [...m, { role: "user", content: q }]);
     setBusy(true);
     try {
-      const r = await aiAPI.analysisChat(q, contextOf(analysis, assetPrice), history);
+      const r = await aiAPI.analysisChat(q, contextOf(analysis, d, assetPrice), history);
       setMessages((m) => [...m, { role: "assistant", content: r.response }]);
       setRemaining(r.is_premium || r.remaining < 0 ? null : r.remaining);
     } catch (err) {

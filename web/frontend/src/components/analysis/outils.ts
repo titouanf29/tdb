@@ -7,7 +7,8 @@ import type { ChartLevel, PlanDessine } from "./AnnotatedChart";
  * Les mots et les petits calculs de l'analyse complète, communs à ses trois versions.
  *
  * Trois règles, parce qu'un même nombre sous deux noms (ou l'inverse) fait douter de toute la page :
- *   · la note est `score.total`, et elle dit toujours en quelles bougies ;
+ *   · le score est celui de Nord, le même que sur la fiche (ScoreNord.tsx) ; `score.total` est la note du scanner, elle porte
+ *     toujours ce nom et dit en quelles bougies ;
  *   · « support » et « résistance » sont les niveaux testés de la fiche ; les bords des 20 dernières bougies s'appellent
  *     « plus haut » et « plus bas » ;
  *   · les moyennes montrées sont les moyennes simples, comme sur la fiche.
@@ -83,10 +84,13 @@ export const sourceDite = (s: string) => SOURCES[s] ?? s;
 
 /* ── La note ──────────────────────────────────────────────────────────────── */
 
-/** LA note : la même que le scanner et, en bougies d'un jour, que la fiche. */
+/** LA note du scanner. Elle porte toujours ce nom-là : le score, lui, est celui de Nord (ScoreNord.tsx). */
 export const noteDe = (a: Analysis) => Math.round(a.score.total);
 
-/** La note de la fiche, quand l'analyse regarde d'autres bougies que celles d'un jour. */
+/** Une seule phrase pour les deux nombres, partout où la note du scanner se montre. */
+export const DEUX_NOMBRES = "La note du scanner cherche des prix très écartés de leur moyenne. Le score de Nord, lui, compte les signes du moment. Les deux peuvent se contredire.";
+
+/** La même note en bougies d'un jour, quand l'analyse en regarde d'autres. */
 export const noteDuJour = (a: Analysis, d: Dossier | null) => (d?.note && a.timeframe !== "1d" ? d.note.note : null);
 
 /** Ce qui fait la note : chaque famille, son poids et sa valeur, la plus lourde d'abord. */
@@ -152,7 +156,7 @@ export function raisonSimple(blocage: string): string {
     [/^Données douteuses/, "Les prix reçus pour cet actif ont des erreurs\u00a0: on ne peut pas s’y fier."],
     [/^Trop peu échangé/, "Cet actif s’échange trop peu\u00a0: l’acheter puis le revendre coûterait cher."],
     [/^Verdict neutre/, "Les signaux ne vont pas tous dans le même sens."],
-    [/^Score bas/, "Les signaux vont plutôt vers la baisse."],
+    [/^Note basse/, "Les signaux vont plutôt vers la baisse."],
     [/^Rapport gain\/risque/, "Le gain possible est trop petit pour la perte possible."],
     [/^Données de marché périmées/, "Le dernier prix reçu est trop vieux."],
     [/^(Confiance des données|Seulement)/, "Il n’y a pas assez d’historique pour conclure."],
