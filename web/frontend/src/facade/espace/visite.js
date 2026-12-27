@@ -1,5 +1,5 @@
 // La visite : une seule fois, juste après la création du compte. Nord ouvre lui-même chaque onglet, la lumière suit ce qu'il montre.
-// Elle avance toute seule ; un toucher la presse, « Passer » l'arrête. Au clavier, ou quand on préfère sans mouvement, c'est vous qui avancez.
+// Elle attend : rien ne s'en va avant d'avoir été lu. La flèche avance, l'autre revient, « Passer » arrête tout ; le clavier fait pareil.
 import { $, $$, borne, calme, esc, poser, typo, compter } from './commun.js';
 import { icone } from '../cases.js';
 import { euros, total } from './compte.js';
@@ -9,12 +9,12 @@ const PI = Math.PI, doux = (u) => u * u * (3 - 2 * u), lent = (u) => 1 - (1 - u)
 const QUESTIONS = { crypto: 'Pourquoi ça bouge autant ?', europe: 'C’est quoi, un dividende ?', usa: 'C’est quoi, un ETF ?', or: 'Pourquoi l’or bouge-t-il ?', devises: 'C’est quoi, le forex ?' };
 
 /* Les arrêts. eclaire : ce que la lumière montre, et après la virgule ce qui en tient lieu chez qui trade déjà ; chez : Nord y est à sa place, pas sur sa carte ; cote : où poser la carte sur un grand écran, par ordre de préférence ;
-   debut : ce qui s'anime à l'arrivée ; jeu : ce qu'il fait pendant qu'on lit */
+   debut : ce qui s'anime à l'arrivée ; jeu : ce qu'il fait pendant qu'on lit ; plus : un peu plus de temps avant que la flèche se rappelle à vous */
 const ARRETS = [
-  { ecran: 'accueil', t: (c) => `Bienvenue chez vous, ${c.pseudo}.`, d: 'Suivez-moi, je vous fais visiter.', eclaire: '.a-nord .place-nord,.p-bas .place-nord', rond: true, chez: true, cote: ['gauche', 'dessus'], humeur: 'salue', bref: 2200 },
+  { ecran: 'accueil', t: (c) => `Bienvenue chez vous, ${c.pseudo}.`, d: 'Touchez la flèche, je vous fais visiter.', eclaire: '.a-nord .place-nord,.p-bas .place-nord', rond: true, chez: true, cote: ['gauche', 'dessus'], humeur: 'salue' },
   { ecran: 'accueil', t: (c) => (total(c) === 10000 ? '10 000 € pour essayer' : 'Votre argent d’essai'), d: 'De l’argent fictif : ici, se tromper ne coûte rien.', eclaire: '.a-solde', cote: ['droite', 'dessous'], humeur: 'montre', debut: (o) => { const e = o.dans('#a-total')[0]; if (e) compter(e, 0, total(o.c), euros, 1200); } },
   { ecran: 'accueil', t: 'Tout part d’ici', d: (c) => (epure(c) ? 'Acheter un actif, ou vous entraîner d’abord.' : 'Acheter, vendre, être prévenu, vous entraîner.'), eclaire: '.a-gestes', marge: 12, cote: ['droite', 'dessus'], humeur: 'montre', jeu: (o) => o.sauter('.a-gestes button') },
-  { ecran: 'marches', t: 'Vos marchés', d: 'Touchez un nom, je vous l’explique.', eclaire: '.carte.liste', marge: 0, cote: ['droite', 'gauche', 'dessus'], humeur: 'montre', jeu: (o) => o.toucher('.liste .ligne-avec') },
+  { ecran: 'marches', t: 'Vos marchés', d: 'Chaque nom s’ouvre d’un toucher, et je vous l’explique.', eclaire: '.carte.liste', marge: 0, cote: ['droite', 'gauche', 'dessus'], humeur: 'montre', jeu: (o) => o.toucher('.liste .ligne-avec') },
   { ecran: 'marches', t: 'Ce qui fait bouger les prix', d: 'Je lis la presse, et je garde ce qui vous concerne.', eclaire: '.m-presse', marge: 0, cote: ['gauche', 'droite', 'dessous'], humeur: 'cherche' },
   { ecran: 'apprendre', t: 'Apprendre, pas à pas', d: 'Des leçons courtes, une étape après l’autre.', eclaire: '.route,.ap-table', marge: 6, cote: ['coin', 'dessous'], jeu: (o) => o.sauter('.route li button', 255) },
   { ecran: 'jouer', t: 'Et si l’on remontait le temps ?', d: 'De vrais prix d’avant. Vous achetez, vous vendez, sans risque.', eclaire: '.tr-dit,.ap-suite', marge: 10, cote: ['dessus', 'gauche', 'dessous'], humeur: 'montre', jeu: (o) => o.cascade('.tr-gestes .bouton') },
@@ -27,9 +27,9 @@ const partDe = (k, u) => { const a = ARRETS[k], l = ARRETS.map((x, i) => [x, i])
 // logis(p, r, cadre, L, H) : où se tient Nord dans la place que l'écran lui garde ; place() : cette place ; fini(exact) : la visite est finie, exact s'il est déjà chez lui
 export function creerVisite({ ctx, racine, scene, veiller, tete, onglets, logis, place, fini }) {
   const d = document.createElement('dialog'); d.className = 'visite'; d.setAttribute('aria-label', 'Nord vous fait visiter le site');
-  d.innerHTML = `<i class="v-lumiere" aria-hidden="true"><i></i></i><section class="v-carte"><p class="v-mot" aria-live="polite" aria-atomic="true"></p><div class="v-bas"><button type="button" class="v-passer">Passer</button><span class="v-rang" aria-hidden="true">${CHAPITRES.map(() => '<i></i>').join('')}</span><button type="button" class="v-suite" aria-label="Suivant">${icone('fleche')}</button></div></section><div class="hote-3d v-hote"></div>`;
-  racine.append(d); racine.classList.add('en-visite'); onglets.classList.add('sorti'); const lum = $('.v-lumiere', d), anneau = $('i', lum), carte = $('.v-carte', d), mot = $('.v-mot', d), rang = $$('.v-rang i', d), suite = $('.v-suite', d), hote = $('.v-hote', d);
-  let W = innerWidth, H = innerHeight, R = 40, k = 0, film = null, vite = 1, lit = false, presse = false, mene = calme.matches, tenu = 0, garde = 0, ecran = 'accueil', jeu = null, finie = false, partie = false, etroit = false;
+  d.innerHTML = `<i class="v-lumiere" aria-hidden="true"><i></i></i><section class="v-carte"><p class="v-mot" aria-live="polite" aria-atomic="true"></p><div class="v-bas"><button type="button" class="v-passer">Passer</button><span class="v-rang" aria-hidden="true">${CHAPITRES.map(() => '<i></i>').join('')}</span><button type="button" class="v-avant" aria-label="Revenir">${icone('retour')}</button><button type="button" class="v-suite" aria-label="Suivant">${icone('fleche')}</button></div></section><div class="hote-3d v-hote"></div>`;
+  racine.append(d); racine.classList.add('en-visite'); onglets.classList.add('sorti'); const lum = $('.v-lumiere', d), anneau = $('i', lum), carte = $('.v-carte', d), mot = $('.v-mot', d), rang = $$('.v-rang i', d), suite = $('.v-suite', d), avant = $('.v-avant', d), hote = $('.v-hote', d);
+  let W = innerWidth, H = innerHeight, R = 40, k = 0, film = null, vite = 1, lit = false, presse = false, ecran = 'accueil', jeu = null, finie = false, partie = false, etroit = false;
   let vise = null, poste = null, vol = null, eclat = null, defile = null, cadre = null, socle = null, ouverte = false; const N = { x: 0, y: 0, R: 40, rz: 0, ry: 0, sur: 1 }, L = { x: 0, y: 0, w: 0, h: 0, r: 0 };
   const dans = (s) => $$(s.split(',').map((x) => `.ecran-bande:not(.part) ${x},.ecran-feuille:not(.part) ${x}`).join(), racine), dire = (h, sens = 1, duree) => ctx.humeur(h, sens, duree);
 
@@ -68,7 +68,7 @@ export function creerVisite({ ctx, racine, scene, veiller, tete, onglets, logis,
   }
   function image(temps, dt) {
     if (partie) return; const ms = Math.min(dt, .1) * 1000; W = hote.clientWidth || innerWidth; H = hote.clientHeight || innerHeight; scene.taille(W, H);
-    if (film) { const r = film.next(tenu ? 0 : ms * vite); if (r.done) film = null; if (partie) return; }
+    if (film) { const r = film.next(ms * vite); if (r.done) film = null; if (partie) return; }
     if (defile) { defile.t += ms; const u = borne(defile.t / defile.d); scrollTo({ top: mele(defile.de, defile.a, doux(u)), behavior: 'instant' }); if (u >= 1) defile = null; }
     if (eclat) { eclat.t += ms * vite; const u = lent(borne(eclat.t / eclat.d)), c = eclat.f(); if (c) for (const n in L) L[n] = mele(eclat.de[n], c[n], u); lum.style.cssText = `transform:translate(${L.x.toFixed(1)}px,${L.y.toFixed(1)}px);width:${L.w.toFixed(1)}px;height:${L.h.toFixed(1)}px;border-radius:${L.r.toFixed(1)}px`; }
     const p = avancerNord(ms * vite), px = { x: N.x / W * 2 - 1, y: 1 - N.y / H * 2, h: N.R * 2 / H };
@@ -79,12 +79,14 @@ export function creerVisite({ ctx, racine, scene, veiller, tete, onglets, logis,
 
   /* ---------- la carte ---------- */
   const lu = (x) => (typeof x === 'function' ? x(ctx.c) : x), texte = (a) => `<b>${esc(lu(a.t))}</b> <span>${lu(a.d)}</span>`, longueur = (a) => lu(a.t).length + lu(a.d).length;
-  const remplir = (a) => { poser(mot, texte(a)); carte.classList.toggle('v-fin', !!a.fin); suite.setAttribute('aria-label', a.fin ? 'Terminer la visite' : 'Suivant'); suite.innerHTML = a.fin ? `<span>${typo('C’est parti')}</span>` : icone('fleche'); };
+  const remplir = (a) => { poser(mot, texte(a)); carte.classList.toggle('v-fin', !!a.fin); if (!k) { if (document.activeElement === avant) suite.focus({ preventScroll: true }); if (tient === avant) tient = suite; } avant.hidden = !k; suite.setAttribute('aria-label', a.fin ? 'Terminer la visite' : 'Suivant'); suite.innerHTML = a.fin ? `<span>${typo('C’est parti')}</span>` : icone('fleche'); };
   const placer = () => { carte.style.transform = ''; carte.style.left = cadre.x + 'px'; carte.style.top = cadre.y + 'px'; };
   let tient = suite; const garder = () => { if (carte.contains(document.activeElement)) tient = document.activeElement; };
   function deplier() { ouverte = true; carte.classList.add('la'); (carte.classList.contains('v-fin') ? suite : tient).focus({ preventScroll: true }); if (calme.matches) return; carte.style.transformOrigin = `${cadre.pied}px 0`; carte.animate([{ transform: 'scale(.22,.05)', opacity: .4 }, { transform: 'scale(1.015,1.04)', opacity: 1, offset: .62 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.25,.9,.3,1)' }); [...mot.children, $('.v-bas', carte)].forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateY(9px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 130 + i * 70, easing: 'ease-out', fill: 'backwards' })); }
   function replier() { if (!ouverte) return; garder(); ouverte = false; if (calme.matches) { carte.classList.remove('la'); return; } carte.style.transformOrigin = `${cadre ? cadre.pied : 0}px 0`; carte.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.3,.04)', opacity: 0 }], { duration: 170, easing: 'ease-in', fill: 'forwards' }).finished.then((x) => { if (!ouverte) carte.classList.remove('la'); x.cancel(); }, () => {}); }
-  const avancement = (u) => { const [i, p] = partDe(k, u); rang.forEach((x, j) => x.style.setProperty('--p', (j < i ? 1 : j === i ? p : 0).toFixed(3))); };
+  const avancement = () => { const [i, p] = partDe(k, 1); rang.forEach((x, j) => x.style.setProperty('--p', (j < i ? 1 : j === i ? p : 0).toFixed(3))); };
+  // la flèche se rappelle à vous, sans bruit
+  const rappeler = () => { if (!calme.matches && !finie) suite.animate([{ transform: 'none' }, { transform: 'translateX(5px) scale(1.09)', offset: .3 }, { transform: 'none', offset: .55 }, { transform: 'translateX(3px) scale(1.04)', offset: .75 }, { transform: 'none' }], { duration: 900, easing: 'ease-in-out' }); };
   const battre = () => { if (!calme.matches) anneau.animate([{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none', offset: .3 }, { opacity: .85, offset: .7 }, { opacity: .55 }], { duration: 700, fill: 'forwards', easing: 'ease-out' }); };
   const plier = (e, fort = 1) => { if (!calme.matches) e.animate([{ transform: 'none' }, { transform: `translateY(${3 * fort}px) scale(1.03,.93)`, offset: .28 }, { transform: `translateY(${-2 * fort}px) scale(.99,1.03)`, offset: .62 }, { transform: 'none' }], { duration: 340, easing: 'ease-out' }); };
   function onde(x, y) { if (calme.matches) return; const o = document.createElement('i'); o.className = 'v-onde'; o.style.left = x + 'px'; o.style.top = y + 'px'; d.append(o); o.animate([{ transform: 'scale(.2)', opacity: 1 }, { transform: 'scale(1)', opacity: 0 }], { duration: 560, easing: 'ease-out' }).finished.then(() => o.remove(), () => o.remove()); }
@@ -113,14 +115,14 @@ export function creerVisite({ ctx, racine, scene, veiller, tete, onglets, logis,
   }
   const cesser = () => { if (jeu) jeu.return?.(); jeu = null; vise = null; };
   function* arriver(a) {
-    const premier = !cadre, deplace = ecran !== a.ecran; if (deplace) yield* ouvrir(a); remplir(a); const pareil = cadrer(a); a.debut?.(outils); avancement(0); eclairer(eclaireDe(a), deplace ? 620 : 480); const cible = a.chez ? chezLui : surCarte, long = Math.hypot(cible().x - N.x, cible().y - N.y) / R;
+    const premier = !cadre, deplace = ecran !== a.ecran; if (deplace) yield* ouvrir(a); remplir(a); const pareil = cadrer(a); a.debut?.(outils); avancement(); eclairer(eclaireDe(a), deplace ? 620 : 480); const cible = a.chez ? chezLui : surCarte, long = Math.hypot(cible().x - N.x, cible().y - N.y) / R;
     if (!premier && !calme.matches) { if (!pareil) { if (ouverte) replier(); const D = borne(280 + long * 31, 390, 700); sauterVers(cible, D, a.chez ? .9 : borne(long * .16, .8, 1.9), { tour: !a.chez && long > 5 ? (cible().x < N.x ? 1 : -1) : 0, humeur: a.chez ? 'glisse' : 'tombe' }); yield* attendre(Math.max(D - 40, 200)); } else { sauterVers(cible, 340, .8, { humeur: 'glisse' }); [...mot.children].forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 280, delay: i * 60, easing: 'ease-out', fill: 'backwards' })); yield* attendre(300); } }
     else sauterVers(cible, 1, 0); placer(); if (!ouverte) deplier(); battre(); if (!a.chez) plier(carte, .7); dire(a.humeur || 'parle', a.chez ? 1 : cadre.vers, /^(montre|parle|cherche)$/.test(a.humeur || 'parle') ? 30 : undefined);
   }
   function* jouer(depuis) {
     for (k = depuis; k < ARRETS.length; k++) {
-      const a = ARRETS[k]; lit = false; vite = 1; presse = false; jeu = null; ctx.tenir(); yield* arriver(a); lit = true; vite = 1; presse = false; const D = a.bref || 800 + longueur(a) * 40 + (a.plus || 0); let t = 0; jeu = a.jeu && !calme.matches ? a.jeu(outils) : null; if (jeu) jeu.next(0);
-      while (!presse && (mene || t < D || (jeu && !a.fin))) { const ms = yield; if (garde > 0) garde -= ms; if (garde <= 0 || t < D * .8) t += ms; avancement(borne(t / D)); if (jeu && jeu.next(ms).done) jeu = null; } cesser();
+      const a = ARRETS[k]; lit = false; vite = 1; presse = false; jeu = null; ctx.tenir(); yield* arriver(a); lit = true; vite = 1; presse = false; let t = 0, appel = 1400 + longueur(a) * 45 + (a.plus || 0); jeu = a.jeu && !calme.matches ? a.jeu(outils) : null; if (jeu) jeu.next(0);
+      while (!presse) { const ms = yield; t += ms; if (jeu && jeu.next(ms).done) jeu = null; if (t > appel) { appel = t + 4200; rappeler(); } } cesser();
     }
     k = ARRETS.length - 1; yield* ouvrirTout(); clore(true);
   }
@@ -134,14 +136,13 @@ export function creerVisite({ ctx, racine, scene, veiller, tete, onglets, logis,
   }
   function clore(exact) { if (partie) return; cesser(); partie = finie = true; racine.style.paddingBottom = ''; defile = null; if (scrollY > 0 && (!exact || calme.matches)) scrollTo({ top: 0, behavior: 'instant' }); removeEventListener('resize', recadrer); d.close(); d.remove(); racine.classList.remove('en-visite'); onglets.classList.remove('sorti'); for (const e of $$('.v-touche', racine)) e.classList.remove('v-touche'); fini(exact); }
   const recadrer = () => { if (partie || finie || !cadre) return; cadrer(ARRETS[k]); placer(); vol = null; };
-  let appui = null; d.addEventListener('pointerdown', (e) => { appui = e.target.closest('button,.v-carte') ? null : { t: performance.now() }; if (appui) tenu = 1; }); for (const n of ['pointerup', 'pointercancel']) d.addEventListener(n, () => { tenu = 0; });
-  d.addEventListener('click', (e) => { if (e.target.closest('.v-passer')) { arreter(); return; } if (e.target.closest('.v-suite')) { suivant(); return; } if (e.target.closest('.v-carte,#autour')) return; const long = appui && performance.now() - appui.t > 420; appui = null; if (!long) suivant(); }); // rester appuyé retient la visite
-  d.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') suivant(); else if (e.key === 'ArrowLeft') precedent(); else if (/^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/.test(e.key)) { e.preventDefault(); return; } else if (e.key === 'Escape') return; else if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button')) { e.preventDefault(); suivant(); } mene = true; }); d.addEventListener('cancel', (e) => { e.preventDefault(); arreter(); });
-  carte.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && lit) garde = 2200; }); d.addEventListener('close', () => clore(false));
+  d.addEventListener('click', (e) => { if (e.target.closest('.v-passer')) { arreter(); return; } if (e.target.closest('.v-suite')) { suivant(); return; } if (e.target.closest('.v-avant')) { precedent(); return; } if (!e.target.closest('.v-carte,#autour')) rappeler(); }); // toucher la page ne fait rien partir : la flèche dit où toucher
+  d.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') suivant(); else if (e.key === 'ArrowLeft') precedent(); else if (/^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/.test(e.key)) { e.preventDefault(); return; } else if (e.key === 'Escape') return; else if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button')) { e.preventDefault(); suivant(); } }); d.addEventListener('cancel', (e) => { e.preventDefault(); arreter(); });
+  d.addEventListener('close', () => clore(false));
   for (const n of ['wheel', 'touchmove']) d.addEventListener(n, (e) => e.preventDefault(), { passive: false }); addEventListener('resize', recadrer);
 
   /* ---------- on commence : la lumière se resserre sur lui ---------- */
   mesurer(); d.showModal(); hote.append(scene.toile); scene.montrer({ nord: true, socle: true }); poste = chezLui; const v = chezLui(), g = Math.hypot(W, H) * 1.25; Object.assign(N, { x: v.x, y: v.y, R: v.R, sur: v.sur || 0 }); socle = v.socle; Object.assign(L, { x: v.x - g, y: v.y - g, w: 2 * g, h: 2 * g, r: g }); scene.taille(W, H);
   scene.poser({ nord: { x: v.x / W * 2 - 1, y: 1 - v.y / H * 2, z: 3, rx: .03, ry: v.ry || 0, rz: 0, h: v.R * 2 / H }, socle: { x: 0, y: -1.8, z: 3, rx: .24, ry: 0, rz: 0, h: .3, ...(socle || {}) }, sur: v.sur || 0 }); film = jouer(0);
-  return { image, arreter, jeter: () => clore(false), toucher() { if (!finie) dire('chatouille', 1, 1.3); }, get etat() { return { k, lit, ecran, ouverte, cadre: cadre && { ...cadre }, N: { ...N }, L: { ...L }, vol: !!vol, mene, finie }; } };
+  return { image, arreter, jeter: () => clore(false), toucher() { if (!finie) dire('chatouille', 1, 1.3); }, get etat() { return { k, lit, ecran, ouverte, cadre: cadre && { ...cadre }, N: { ...N }, L: { ...L }, vol: !!vol, finie }; } };
 }

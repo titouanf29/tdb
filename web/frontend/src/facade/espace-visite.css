@@ -16,11 +16,15 @@ html:has(.visite[open]){overflow:auto;scrollbar-gutter:auto;background:none}
 .v-passer:hover{color:var(--encre);background:rgba(6,34,38,.07)}
 .v-rang{flex:1;display:flex;justify-content:center;gap:5px}
 .v-rang i{flex:0 1 30px;height:6px;border-radius:99px;background:rgba(6,34,38,.14);overflow:hidden}
-.v-rang i::after{content:"";display:block;height:100%;border-radius:inherit;background:var(--mf);transform:translateX(calc(-100% + var(--p,0)*100%))}
+.v-rang i::after{content:"";display:block;height:100%;border-radius:inherit;background:var(--mf);transform:translateX(calc(-104% + var(--p,0)*104%));transition:transform .45s var(--doux)}
+.v-avant{display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:rgba(6,34,38,.07);color:var(--encre)}
+.v-avant:hover{background:rgba(6,34,38,.13)}
+.v-avant[hidden]{display:none}
 .v-suite{display:grid;place-items:center;min-width:48px;height:48px;padding:0;border:0;border-radius:999px;background:var(--corail);color:var(--encre);font:700 17px/1 var(--texte);transition:background .25s,transform .35s var(--ressort)}
 .v-suite:hover{background:var(--corail-2);transform:translateX(2px)}
 .v-suite span{padding:0 22px}
-.v-fin .v-passer{visibility:hidden}
+.v-fin :is(.v-passer,.v-rang){display:none}
+.v-fin .v-bas{justify-content:flex-end}
 .v-touche{background:var(--ciel);border-radius:16px;transition:background .2s}
 /* sa bulle et ses étiquettes attendent la fin de la visite */
 .en-visite.plein{background:var(--petrole)}

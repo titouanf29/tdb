@@ -45,8 +45,8 @@ html[data-taille="130"] { font-size: 130%; }
 .onglets a > svg { display: none; }
 .onglets [aria-current] { background: var(--ivoire); color: var(--encre); }
 .onglets .o-nord { padding: 0 18px 0 8px; }
-.onglets .o-nord .nord-plat { width: 42px; height: 42px; margin-block: -4px; transition: transform .4s var(--ressort); }
-.onglets a:hover .nord-plat { transform: scale(1.12); }
+.onglets .o-nord .nord-r { margin-block: -4px; transition: scale .4s var(--ressort); }
+.onglets a:hover .nord-r { scale: 1.12; }
 .tete .tete-fin { display: flex; align-items: center; gap: 10px; }
 
 /* Les pages sœurs, sous l'en-tête */
@@ -69,7 +69,8 @@ html[data-taille="130"] { font-size: 130%; }
 .bande[data-serree="fine"] { margin-bottom: 4px; padding-top: 2px; padding-bottom: calc(var(--bord) + 12px); }
 .bande[data-serree="fine"] h1 { font-size: clamp(1.5rem, 2vw, 1.75rem); letter-spacing: -.02em; }
 .bande-deux { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 20px 40px; }
-.bande-nord { align-self: end; margin-bottom: -58px; }   /* Nord a les pieds sur le bord de la feuille */
+.bande-nord { align-self: end; margin-bottom: -59px; }   /* Nord a les pieds sur le bord de la feuille */
+.bande-nord::before { content: ""; position: absolute; z-index: -1; left: 24%; right: 24%; bottom: -1.5%; height: 6%; border-radius: 50%; background: radial-gradient(closest-side, rgba(6, 34, 38, .34), transparent); }
 .cap .bande :is(.cap-dateline, .cap-dateline time, .cap-lien, p, span:not([data-clair] *)) { color: inherit !important; }
 
 /* Le pied */
@@ -111,15 +112,18 @@ html[data-taille="130"] { font-size: 130%; }
   .cadre-haut { padding-top: calc(env(safe-area-inset-top, 0px) + 66px); }
   .feuille { padding-top: 26px; padding-bottom: 40px; margin-top: 12px; }
   .bande { padding-top: 6px; }
-  .bande-deux { grid-template-columns: minmax(0, 1fr); }
-  .bande-nord { display: none; }
+  /* au téléphone, un petit Nord au bord de la feuille, à droite ; ce qui finit le bandeau s'arrête avant lui */
+  .bande-deux { display: block; padding-bottom: calc(var(--bord) + 48px); }
+  .bande-deux > div > :last-child:not(p) { padding-right: 82px; }
+  .bande-deux > div > p:last-child::after { content: ""; display: inline-block; width: 78px; height: 1px; }
+  .bande-nord { position: absolute; right: calc(var(--goutte-d) - 6px); bottom: calc(var(--bord) - 3px); width: 76px; height: 76px; margin: 0; }
   .bande .sous { font-size: 1.0625rem; }
   .onglets { position: fixed; left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); z-index: 45; display: grid; grid-template-columns: 1fr 1fr .86fr 1.1fr 1.18fr; margin: 0; border-radius: 24px; background: var(--craie); color: var(--encre); --anneau: var(--encre); box-shadow: 0 22px 50px -18px rgba(6, 34, 38, .6), 0 2px 6px rgba(6, 34, 38, .14); }
   .onglets a, .onglets .o-nord { flex-direction: column; justify-content: center; gap: 3px; min-height: 54px; padding: 0 2px; border-radius: 19px; font-size: 13.5px; letter-spacing: -.015em; }
   .onglets a:hover { background: none; }
   .onglets [aria-current], .onglets [aria-current]:hover { background: var(--sable); }
   .onglets a > svg { display: block; width: 24px; height: 24px; }
-  .onglets .o-nord .nord-plat { width: 50px; height: 50px; margin-block: -24px -2px; }
+  .onglets .o-nord .nord-r { width: 50px; height: 50px; margin-block: -24px -2px; }
   .volet { position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 66px); width: auto; }
   .pied { padding-top: 40px; }
   .cadre:has(.onglets) .pied { padding-bottom: calc(116px + env(safe-area-inset-bottom, 0px)); }

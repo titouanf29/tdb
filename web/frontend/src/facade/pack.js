@@ -10,7 +10,13 @@ const scene = new THREE.Scene(), reflet = studio(rendu); scene.environment = ref
 const cam = new THREE.PerspectiveCamera(22, 1, 0.1, 80); let p = null, decors = null;
 const viser = (haut, y, n, ny = n) => { rendu.setSize(n, ny, false); cam.aspect = n / ny; cam.position.set(0, y, haut / 0.3888); cam.updateProjectionMatrix(); };
 const neuf = (couleur) => { if (p) scene.remove(p); p = creerPerso({ reflet, foulard: couleur }); p.userData.prochain = 1e9; p.userData.theta = 0.3; scene.add(p); };
-window.pose = (humeur, couleur, { t = 1, ry = 0, sens = 1, n = 1080, haut = 2.72, y = 0.27, ...o } = {}) => { neuf(couleur); viser(haut, y, n); const u = p.userData; u.dire(humeur, 0, sens); p.rotation.y = ry; let k = 0; while (k < t) { u.animer(0.016, k, { cap: 0.3, ...o }); k += 0.016; } rendu.render(scene, cam); return cv.toDataURL('image/png'); };
+window.pose = (humeur, couleur, { t = 1, ry = 0, sens = 1, n = 1080, haut = 2.72, y = 0.27, moue = false, ...o } = {}) => { neuf(couleur); viser(haut, y, n); const u = p.userData; if (moue) { u.bouche.rotation.z -= Math.PI; u.bouche.position.y -= 0.075; } u.dire(humeur, 0, sens); p.rotation.y = ry; let k = 0; while (k < t) { u.animer(0.016, k, { cap: 0.3, ...o }); k += 0.016; } rendu.render(scene, cam); return cv.toDataURL('image/png'); };
+// la place du foulard à la pose qu'on vient de prendre, en blanc sur noir : la page le peint de la couleur de chacun (scripts/nord-images.mjs)
+window.foulardSeul = () => {
+  const { tissu } = p.userData, blanc = new THREE.MeshBasicMaterial({ color: 0xffffff, side: tissu.side }), noir = new THREE.MeshBasicMaterial({ color: 0 }), avant = [], ton = rendu.toneMapping; rendu.toneMapping = THREE.NoToneMapping;
+  p.traverse((o) => { if (!o.isMesh) return; avant.push([o, o.material, o.visible]); if (o.material.transparent) o.visible = false; else o.material = o.material === tissu ? blanc : noir; });
+  rendu.render(scene, cam); const u = cv.toDataURL('image/png'); for (const [o, m, v] of avant) { o.material = m; o.visible = v; } rendu.toneMapping = ton; return u;
+};
 window.mondeDe = (id, humeur = 'calme', n = 1080) => {
   const m = MONDES.find((x) => x.id === id), g = new THREE.Group(); neuf(m.couleur); decors ||= creerDecors({ rendu }); const d = decors.userData; viser(3.35, -0.4, n); g.add(decors, p); scene.add(g); g.position.y = -0.95; g.rotation.x = 0.24;
   d.choisir(id, 0, m.couleur, m.clair, true); const q = d.place[id]; p.position.set(q[0], 0.965 * d.taille, q[1]); p.scale.setScalar(d.taille); p.userData.dire(humeur, 0); let t = 0; while (t < 1.1) { d.animer(0.016, t); p.userData.animer(0.016, t); t += 0.016; }

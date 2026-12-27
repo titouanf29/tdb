@@ -740,6 +740,7 @@ svg use[href="#marque"]{stroke:none}
 .f-label b{font:600 15px/1.2 var(--texte);color:#5B6F72}
 .f-regles{display:grid;gap:8px;margin-top:10px}
 .f-regles p{padding:12px 16px;border-radius:20px;background:#fff;font-weight:600;line-height:1.55}
+.f-regles p:not(.f-ajout) small{display:block;margin-top:2px;font-weight:500;font-size:14px;color:#5B6F72}
 .f-regles i{font-style:normal;padding:2px 9px;border-radius:9px;background:#FFD9CC;font-weight:700}
 .f-regles .f-ajout{display:flex;align-items:center;gap:8px;background:none;border:2px dashed #CFC6B2;color:#455A5D}
 .f-ajout small{margin-left:auto}
@@ -838,9 +839,10 @@ svg use[href="#marque"]{stroke:none}
   .haut-page.cache:not(:focus-within){transform:translateY(-110%)}
   .acte{align-items:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 84px);padding-bottom:0}
   .acte.a-droite{justify-content:flex-start}
-  /* chaque feuille dévoile son texte sur place, au-dessus du téléphone qui se retourne */
-  .epingle .pince{display:block;position:absolute;inset:calc(-1*var(--feuille)) 0 var(--feuille);clip-path:inset(0 round var(--feuille) var(--feuille) 0 0)}
-  .epingle .ouverture .pince{top:0;clip-path:inset(0)}
+  /* chaque feuille dévoile son texte sur place, au-dessus du téléphone qui se retourne. De part et d'autre de son bord, une bande sans texte :
+     celui qui part s'efface avant d'être recouvert, celui qui arrive apparaît un peu plus bas. Où que l'on s'arrête, deux lignes ne se touchent jamais */
+  .epingle .pince{--fondu:linear-gradient(transparent 22px,#000 62px,#000 calc(100% - 50px),transparent calc(100% - 12px));display:block;position:absolute;inset:calc(-1*var(--feuille)) 0 var(--feuille);clip-path:inset(0);-webkit-mask-image:var(--fondu);mask-image:var(--fondu)}
+  .epingle .ouverture .pince{--fondu:linear-gradient(#000 calc(100% - 12px),transparent);top:0}
   .epingle .acte .texte{position:fixed;top:calc(env(safe-area-inset-top,0px) + 84px);left:var(--goutte);width:min(600px,calc(100% - var(--goutte) - var(--goutte-d)))}
   .acte .texte,.ouverture .texte{width:min(600px,100%)}
   /* l'arrivée tient dans l'écran : une phrase, le téléphone, un seul gros bouton en bas */

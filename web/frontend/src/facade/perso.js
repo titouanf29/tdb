@@ -76,7 +76,7 @@ export function creerPerso({ reflet, couleur = 0xffb82c, foulard = 0x0f6a70, ess
     bonnet.rotation.set(0.06, 0, -0.05); bonnet.visible = false; tronc.add(bonnet);
   }
 
-  const u = g.userData = creerAme(); Object.assign(u, { matieres: [peau, peau2], tissu, pans, corps3: corps, aiguille, tout, tronc, yeux, joues, bras, jambes, bonnet, ombre: 1 });
+  const u = g.userData = creerAme(); Object.assign(u, { matieres: [peau, peau2], tissu, bouche, pans, corps3: corps, aiguille, tout, tronc, yeux, joues, bras, jambes, bonnet, ombre: 1 });
 
   function placerYeux(k) {
     for (const y of yeux) {

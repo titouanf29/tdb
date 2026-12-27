@@ -29,7 +29,7 @@ const marches = `<div class="vue"><div class="f-haut"><h4>Marchés</h4><small>Pr
 
 /* ---- stratégies : on compose ---- */
 const strategies = `<div class="vue"><small>Ma règle</small><h4>Acheter un rebond</h4>
-<p class="f-label">J’achète si</p><div class="f-regles"><p>Le <i>RSI</i> remonte à <i>30</i></p><p>Le prix est <i>au-dessus</i> de sa moyenne de <i>200 jours</i></p><p class="f-ajout">${svg('plus', 20)}Ajouter une condition<small>2 sur 5</small></p></div>
+<p class="f-label">J’achète si</p><div class="f-regles"><p>Le prix <i>a baissé puis repart</i><small>RSI au-dessus de 30</small></p><p>Il est <i>plutôt en hausse</i><small>Au-dessus de sa moyenne de 200 jours</small></p><p class="f-ajout">${svg('plus', 20)}Ajouter une condition<small>2 sur 5</small></p></div>
 <p class="f-label">Je sors</p><div class="f-deux"><div class="vert"><small>Objectif</small><b>+4,2 %</b></div><div class="rouge"><small>Stop</small><b>−1,5 %</b></div></div>
 <p class="f-label">Je risque<b>1 % par position</b></p><div class="f-reglette"><i></i></div>
 <p class="f-label">Nord surveille<b>3 actifs sur 5</b></p><div class="f-jetons">${jeton('AL', '#0A3B40')}${jeton('LV', '#7A4B12')}${jeton('SE', '#0B6B47')}<span class="f-jeton vide">${svg('plus', 20)}</span></div><span class="l-suite">Tester sur le passé</span></div>`;
@@ -37,7 +37,7 @@ const strategies = `<div class="vue"><small>Ma règle</small><h4>Acheter un rebo
 /* ---- alertes : l'écran verrouillé ---- */
 const avis = (t, d, q) => `<div class="f-avis"><p>${nord(22)}CaptenTDB<small>${q}</small></p><b>${t}</b><span>${d}</span></div>`;
 const alertes = `<div class="vue f-verrou"><svg class="f-cadran" viewBox="-200 -200 400 400"><circle r="196"/><circle r="150"/><path d="${Array.from({ length: 72 }, (_, i) => { const a = i * Math.PI / 36, r = i % 6 ? 184 : 172, s = Math.sin(a), c = Math.cos(a); return `M${(s * 196).toFixed(1)} ${(c * 196).toFixed(1)}L${(s * r).toFixed(1)} ${(c * r).toFixed(1)}`; }).join('')}"/></svg>
-<p>Mardi</p><strong>14:20</strong><div class="f-pile">${avis('Vos conditions sont réunies', 'Air Liquide, RSI 31,2. À vous de décider.', 'à l’instant')}${avis('Votre prix est atteint', 'L’or passe le niveau que vous aviez fixé.', '9 min')}${avis('Votre objectif est touché', 'LVMH, +4,2 %, en argent fictif.', '1 h')}</div></div>`;
+<p>Mardi</p><strong>14:20</strong><div class="f-pile">${avis('Vos conditions sont réunies', 'Air Liquide repart après une baisse. À vous de décider.', 'à l’instant')}${avis('Votre prix est atteint', 'L’or passe le niveau que vous aviez fixé.', '9 min')}${avis('Votre objectif est touché', 'LVMH, +4,2 %, en argent fictif.', '1 h')}</div></div>`;
 
 /* ---- test : le résultat, sans rien cacher ---- */
 const test = `<div class="vue">${retour('Données d’exemple')}<h4>Rejouée sur 5 ans</h4>
@@ -52,7 +52,7 @@ const BOUGIES = [[150, 128, 160, 120], [128, 138, 144, 118], [138, 112, 146, 104
 const analyses = `<div class="vue">${retour('Prix d’exemple')}<div class="f-titre">${jeton('Or', '#E8B54A', '#062226')}<span><h4>L’or</h4><small>Vu par Nord, ce matin</small></span></div>
 <svg class="f-dessin" viewBox="0 0 342 206"><rect width="342" height="206" rx="20" fill="#fff"/><path d="M14 44H328" stroke="#B4233A" stroke-width="2" stroke-dasharray="6 6"/><path d="M14 158H328" stroke="#0B6B47" stroke-width="2" stroke-dasharray="6 6"/><g font-weight="700" font-size="14"><text x="18" y="34" fill="#B4233A">Résistance</text><text x="18" y="180" fill="#0B6B47">Support</text></g>${BOUGIES.map(([o, c, b, h], i) => { const x = 26 + i * 24, k = c < o ? '#0B6B47' : '#B4233A'; return `<g class="f-bougie" style="--i:${i}"><path d="M${x} ${h}V${b}" stroke="${k}" stroke-width="2"/><rect x="${x - 7}" y="${Math.min(o, c)}" width="14" height="${Math.abs(o - c)}" rx="3" fill="${k}"/></g>`; }).join('')}<path class="trait" d="M14 150C70 138 110 126 160 112S270 86 328 74" fill="none" stroke="#FF6B45" stroke-width="3" stroke-linecap="round" pathLength="1"/></svg>
 <div class="f-niveaux"><b>Simple</b><span>Standard</span><span>Technique</span></div>
-<div class="f-mot"><p><b>RSI</b><b>58</b></p><svg viewBox="0 0 306 26"><rect y="8" width="306" height="10" rx="5" fill="#E8E3D8"/><rect x="92" y="8" width="122" height="10" rx="5" fill="#CDE5E5"/><circle class="f-curseur" cx="177" cy="13" r="11" fill="#FF6B45"/></svg><small>Rien d’extrême : le prix monte sans s’emballer.</small></div>
+<div class="f-mot"><p><b>A-t-il trop monté ?</b><b>RSI 58</b></p><svg viewBox="0 0 306 26"><rect y="8" width="306" height="10" rx="5" fill="#E8E3D8"/><rect x="92" y="8" width="122" height="10" rx="5" fill="#CDE5E5"/><circle class="f-curseur" cx="177" cy="13" r="11" fill="#FF6B45"/></svg><small>Rien d’extrême : le prix monte sans s’emballer.</small></div>
 <div class="f-mot"><p><b>Moyenne de 50 jours</b><b class="plus">au-dessus</b></p><small>Le prix est plus haut que sa moyenne : la tendance monte.</small></div></div>`;
 
 /* ---- missions : la journée ---- */

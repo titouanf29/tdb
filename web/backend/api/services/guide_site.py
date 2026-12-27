@@ -20,7 +20,7 @@ transite par le site, aucun courtier n'y est relié. Rien n'y est un conseil en 
 site n'est pas agréé par l'AMF. Il faut avoir 18 ans pour créer un compte.
 Nord est le guide du site : une petite boussole qui explique, montre où cliquer, et dit franchement
 quand elle ne sait pas. Elle ne dit jamais quoi acheter.
-Plus de 800 actifs : actions (Europe, États-Unis, Asie), crypto, indices, matières premières, devises.
+Près de 800 actifs : actions (Europe, États-Unis, Asie), crypto, indices, matières premières, devises.
 
 # Se repérer
 

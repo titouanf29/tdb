@@ -502,7 +502,7 @@ function montrerMonde() { if (affiche === choisi) return; affiche = choisi; vueM
 function habiller(m) { // les mots de ce monde, partout dans la page
   for (const b of $$('[data-monde]', pastilles)) b.setAttribute('aria-pressed', b.dataset.monde === m.id);
   racine.style.setProperty('--foulard', m.couleur); mondeDit.textContent = typo(m.dit); zoneMonde.dataset.barre = m.barre;
-  const trois = m.actifs.slice(0, 3).map(unActif); $('#s-actifs').innerHTML = trois.map((a, i) => `<div${i ? '' : ' class="ici"'}><span>${a.n}</span><span>RSI ${m.rsi[i]}</span></div>`).join(''); $('#s-notif-mot').textContent = typo(`${trois[0].n}, RSI ${m.rsi[0]}. À vous de décider.`);
+  const trois = m.actifs.slice(0, 3).map(unActif); $('#s-actifs').innerHTML = trois.map((a, i) => `<div${i ? '' : ' class="ici"'}><span>${a.n}</span><span>${['Repart après une baisse', 'Baisse encore', 'Monte déjà'][i]}</span></div>`).join(''); $('#s-notif-mot').textContent = typo(`${trois[0].n} repart après une baisse. À vous de décider.`);
 }
 function choisirMonde(id, bouton) {
   const m = monde(id), t = maintenant(); if (nuit()) eveilA = performance.now() + 9000; if (m === choisi) { scene.humeur('joie', t); return; }

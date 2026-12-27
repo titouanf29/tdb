@@ -1,6 +1,6 @@
 # L’identité de CaptenTDB
 
-À lire avant de toucher à un écran. Les valeurs vivent dans `frontend/src/styles/` : `capten.css` (jetons, boutons, champs, cartes), `cadre.css` (en-tête, bandeau, feuille, pied, leçons, pages légales), `nord.css` (Nord). La façade (`/`, `/espace`, `/visite`, `/login`, `/register`) a les mêmes dans `frontend/src/facade/style.css` et `espace.css`. Une valeur qui change ici change là-bas.
+À lire avant de toucher à un écran. Les valeurs vivent dans `frontend/src/styles/` : `capten.css` (jetons, boutons, champs, cartes), `cadre.css` (en-tête, bandeau, feuille, pied, leçons, pages légales), `nord.css` (Nord en relief, et le logo). La façade (`/`, `/espace`, `/visite`, `/login`, `/register`) a les mêmes dans `frontend/src/facade/style.css` et `espace.css`. Une valeur qui change ici change là-bas.
 
 ## En deux lignes
 
@@ -41,7 +41,7 @@ Une page est peinte de la couleur choisie par la personne. Son titre est posé d
 
 ## Nord
 
-Il parle à la première personne, vouvoie, dit quand il ne sait pas, ne dit jamais quoi acheter ou vendre. Ses humeurs : content, salue, pointe, cap, réfléchit, fête, surpris, prudent, triste, dort. Une par écran, choisie pour ce qui se passe. Dans le code, les identifiants gardent son ancien nom (`nimbo`) ; personne ne doit le lire à l’écran. À « je trade déjà », il se fait discret.
+Il parle à la première personne, vouvoie, dit quand il ne sait pas, ne dit jamais quoi acheter ou vendre. Ses humeurs : content, salue, pointe, cap, réfléchit, fête, surpris, prudent, triste, dort. Une par écran, choisie pour ce qui se passe. Il est toujours en relief : en 3D dans l’espace et sur la présentation, en image ailleurs (`components/design-system/Nord.tsx`). Les images viennent du même personnage, par `node scripts/nord-images.mjs` : à relancer s’il change, jamais à redessiner à la main. Son foulard prend la couleur de la personne (`--foulard`). Une petite image sert jusqu’à 66 px. Dans le code, les identifiants gardent son ancien nom (`nimbo`) ; personne ne doit le lire à l’écran. À « je trade déjà », il se fait discret.
 
 ## La voix
 

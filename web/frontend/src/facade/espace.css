@@ -128,7 +128,10 @@
 .entree-dit{margin-top:12px;color:var(--gris);text-wrap:pretty}
 .entree-ok{margin-top:14px;padding:12px 16px;border-radius:16px;background:#DDEFE4;color:#0B4F33;font-weight:600;line-height:1.35}
 .erreur .lien-simple{margin-right:14px}
-.carte-entree .champ-secret+.case-accord,.seuils+.case-accord{margin-top:12px}
+.erreur.du-champ{margin-top:8px}
+.erreur-liens{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:2px}
+.erreur-liens .lien-simple{min-height:44px;margin:0;color:#8E1A2C;font-weight:700}
+.carte-entree .du-champ+.case-accord,.seuils+.case-accord{margin-top:12px}
 .carte-entree.occupe{pointer-events:none}
 .lire-deux{display:flex;flex-wrap:wrap;gap:0 6px}
 .champ textarea{display:block;width:100%;min-height:132px;padding:36px 20px 14px;border:2px solid transparent;border-radius:20px;background:var(--ivoire);font:500 17px/1.45 var(--texte);color:inherit;outline:none;resize:vertical}
@@ -146,7 +149,7 @@
 .jauge i::before{content:"";display:block;height:100%;border-radius:9px;background:var(--m);transform:translateX(-101%);transition:transform .5s var(--doux)}
 .jauge .on::before{transform:none}
 .etape-cadre{display:flex;flex-direction:column;gap:10px}
-.etape-cadre .erreur{margin-top:auto}
+.etape-cadre>.erreur{margin-top:auto}
 .etape-zone{position:relative}
 .suite .bouton{position:sticky;bottom:10px;z-index:2;box-shadow:0 0 0 10px var(--craie)}
 .espace .suite .bouton.pale{opacity:1;background:#FFC2B1;color:#46302A} /* sur un écran trop court, il reste sous le pouce */
