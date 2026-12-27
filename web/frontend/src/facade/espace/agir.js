@@ -1,12 +1,14 @@
 // Nord fait ce qu'on lui demande, et le montre : une carte pour qui débute, des mesures nommées pour qui a les bases, un tableau de chiffres pour qui trade déjà.
-import { $, esc, poser } from './commun.js';
+import { $, esc, poser, attendre } from './commun.js';
 import { icone } from '../cases.js';
 import { actif, prixDe, prixVoulu, varDe, jeton, mini, reel } from '../mondes.js';
-import { euros, signe, pct, nb, teint, valeur, gain, vendue, total, position, enEuros, TAUX } from './compte.js';
+import { euros, signe, pct, nb, teint, valeur, gain, vendue, total, position, laLigne, sensDe, dIci, enEuros, TAUX } from './compte.js';
+import { enBaisse, vers, motsDe, refermer } from './decouvert.js';
 import { lirePrix, lireActif, lireBougies } from '../donnees/cours.js';
 import { catalogue, symboleDe } from '../donnees/symboles.js';
 import { sorties, maximum, MINIMUM } from '../donnees/actes.js';
 import { manque, recue } from './moteur.js';
+import { lireScores } from '../donnees/signes.js';
 import { duJourMeme, nomDuJour } from './heures.js';
 import { prixDort } from './ferme.js';
 import { mesures, deplier, POSTES } from './poste.js';
@@ -16,6 +18,7 @@ import { changerSorties } from './sorties.js';
 import { sujet, bas, sur, chez, face } from './reperes.js';
 import { epure, brut } from './simple.js';
 import { entendre, enPrix } from './ordres.js';
+import { lire, enClair } from '../nord.js';
 
 /* ---------- ce qu'il faut avoir lu avant de répondre ---------- */
 /** Chez soi, le catalogue entier : sans lui, Nord ne connaît que ce que l'écran a déjà montré. */
@@ -26,7 +29,8 @@ export const lirePrixDe = async (l) => {
   const lire = lirePrix(vieux.map((a) => a.id), 6000).catch(() => {}); await (sans.length ? lire : Promise.race([lire, new Promise((f) => setTimeout(f, 3000))]));
   await Promise.all(sans.filter((a) => a.prix === null).map((a) => lireBougies([[a.id, 'a']]).then(() => lireActif(a.id)).catch(() => {})));
 };
-const lireAn = (l) => { const m = l.filter((a) => manque(a.id, 'a')); return m.length ? lireBougies(m.map((a) => [a.id, 'a'])).catch(() => {}) : null; };
+/** Leur dernière année de bougies, s'il en manque : sans elle, ni jour ordinaire, ni plus haut. */
+export const lireAn = (l) => { const m = l.filter((a) => manque(a.id, 'a')); return m.length ? lireBougies(m.map((a) => [a.id, 'a'])).catch(() => {}) : null; };
 
 /* ---------- des phrases vraies ---------- */
 /** « aujourd'hui », « jeudi » : le jour de sa dernière séance. Sans date reçue, on ne dit pas « aujourd'hui » : la Bourse est peut-être fermée. */
@@ -35,10 +39,12 @@ const deN = (a) => chez(a), abs = (v) => varDe(Math.abs(v)).replace(/^\+/, '');
 /** « gagne 1,20 % aujourd'hui », « a perdu 0,40 % vendredi » */
 export const mouvement = (a) => { if (a.v === null || a.v === undefined) return ''; const la = duJourMeme(a), v = +a.v.toFixed(2); if (!v) return `n’a pas bougé ${quandDit(a)}`; return `${la ? (v < 0 ? 'perd' : 'gagne') : v < 0 ? 'a perdu' : 'a gagné'} ${abs(v)} ${quandDit(a)}`; };
 const exemple = () => (reel.oui ? '' : ', en prix d’exemple'), vaut = (a) => (a.prix === null ? `Le prix ${deN(a)} n’arrive pas en ce moment.` : a.ancien ? `${sujet(a)} : ${prixDe(a)}, à sa dernière clôture connue.` : `${sujet(a)}${face(a)} vaut ${prixDe(a)}${exemple()}. ${a.v === null ? '' : `Son prix ${mouvement(a)}.`}`);
-const lignesDe = (c, id) => c.positions.filter((p) => p.id === id);
+const lignesDe = (c, id) => c.positions.filter((p) => p.id === id), court = (p) => enBaisse(sensDe(p)), maj = (t) => t[0].toUpperCase() + t.slice(1);
+/** La ligne dont on parle en nommant un actif : l'achat, sinon la vente à découvert. */
+const tenue = (c, a, sens) => (sens === 'SHORT' ? null : position(c, a.id)) || laLigne(c, a.id, 'SHORT'), nomDe = (p) => `${actif(p.id).n}${court(p) ? ', à découvert' : ''}`;
 /** La somme demandée, en euros ; 0 : aucune, ou l'on ne sait pas la compter. */
 const enSomme = (a, s) => { const v = !s ? 0 : s.euros || (s.dollars ? s.dollars / (TAUX.USD || 0) : ['action', 'fonds', 'crypto'].includes(a.classe) ? s.titres * (enEuros(a) || 0) : 0); return v > 0 && v < 1e7 ? Math.round(v * 100) / 100 : 0; };
-const sienne = (c, a) => { const l = lignesDe(c, a.id); if (!l.length) return ''; const v = l.reduce((s, p) => s + valeur(p), 0), g = l.reduce((s, p) => s + gain(p), 0); return ` Vous en avez pour ${euros(v)}${a.prix === null ? '' : `, soit ${signe(g)} depuis l’achat`}.`; };
+const sienne = (c, a) => [false, true].map((bas0) => { const l = lignesDe(c, a.id).filter((p) => court(p) === bas0); if (!l.length) return ''; const v = l.reduce((s, p) => s + (bas0 ? p.mise : valeur(p)), 0), g = l.reduce((s, p) => s + gain(p), 0); return ` ${bas0 ? `Vous misez sur sa baisse : ${euros(v)} engagés` : `Vous en avez pour ${euros(v)}`}${a.prix === null ? '' : bas0 ? `, ${signe(g)} depuis l’entrée` : `, soit ${signe(g)} depuis l’achat`}.`; }).join('');
 const AVANCEE = (a) => ({ dit: `Cette ligne ${sur(a)} est un ordre avancé : elle se règle sur sa propre page.`, liens: [['Ouvrir les ordres avancés', '/trading']] });
 
 /* ---------- les cartes et les tableaux ---------- */
@@ -48,16 +54,11 @@ const MES = [['rsi', 'RSI 14', (m) => ou(m.rsi, (v) => nb(v, 0))], ['atr', 'ATR 
 const mes = (a) => { try { return mesures(a.id); } catch { return null; } };
 /** La fiche de chiffres de qui trade déjà : tout sur une vue, puis le graphique et les gestes. */
 function fiche(d, a, ctx) {
-  const m = mes(a), p = position(ctx.c, a.id); d.classList.add('pu-fiche');
-  poser(d, `<div class="pu-tete">${jeton(a)}<p><b>${esc(a.n)}</b><small>${esc(symboleDe(a.id))}${a.place || a.ou ? `, ${esc(a.place || a.ou)}` : ''}</small></p><p class="pu-cours"><b data-px="${a.id}">${prixDe(a)}</b><small class="signee ${teint(a.v || 0)}" data-vr="${a.id}">${varDe(a.v)}</small>${a.v === null || duJourMeme(a) ? '' : ` <small class="pu-jour">${nomDuJour(a)}</small>`}</p></div>${m ? `<dl class="pu-mes">${MES.map(([, t, f]) => `<div><dt>${t}</dt><dd>${f(m)}</dd></div>`).join('')}</dl>` : ''}${p ? `<p class="pu-ligne">En position : ${euros(valeur(p))}, <span class="${teint(gain(p))}">${signe(gain(p))}</span>, revient ${prixDe(a, p.px)}, ${p.stop ? `stop ${prixDe(a, p.stop)}` : '<b>sans stop</b>'}${p.but ? `, objectif ${prixDe(a, p.but)}` : ''}.</p>` : ''}<div class="pu-pk"></div>`);
+  const m = mes(a), L = lignesDe(ctx.c, a.id).filter(dIci), p = tenue(ctx.c, a); d.classList.add('pu-fiche');
+  poser(d, `<div class="pu-tete">${jeton(a)}<p><b>${esc(a.n)}</b><small>${esc(symboleDe(a.id))}${a.place || a.ou ? `, ${esc(a.place || a.ou)}` : ''}</small></p><p class="pu-cours"><b data-px="${a.id}">${prixDe(a)}</b><small class="signee ${teint(a.v || 0)}" data-vr="${a.id}">${varDe(a.v)}</small>${a.v === null || duJourMeme(a) ? '' : ` <small class="pu-jour">${nomDuJour(a)}</small>`}</p></div>${m ? `<dl class="pu-mes">${MES.map(([, t, f]) => `<div><dt>${t}</dt><dd>${f(m)}</dd></div>`).join('')}</dl>` : ''}${L.map((x) => `<p class="pu-ligne">${court(x) ? 'À découvert' : 'En position'} : ${euros(valeur(x))}, <span class="${teint(gain(x))}">${signe(gain(x))}</span>, ${court(x) ? 'vendu à' : 'revient'} ${prixDe(a, x.px)}, ${x.stop ? `stop ${prixDe(a, x.stop)}` : '<b>sans stop</b>'}${x.but ? `, objectif ${prixDe(a, x.but)}` : ''}.</p>`).join('')}<div class="pu-pk"></div>`);
   try { deplier($('.pu-pk', d), a, ctx, p); } catch { $('.pu-pk', d).remove(); }
 }
-function comparaison(d, l, c) {
-  const sec = brut(c), M = new Map(l.map((a) => [a, mes(a)])), n = (k, f) => (a) => { const m = M.get(a); return m ? f(m[k], m) : RIEN; }, L = sec ? [['Dernier', (a) => prixDe(a)], ['Séance', (a) => col(a.v, 2)], ...MES.map(([k, t, f]) => [t, n(k, (_, m) => f(m))]), ['Sous le plus haut 1 an', (a) => { const m = M.get(a); return m && a.prix ? pct((a.prix / m.haut - 1) * 100, 1) : RIEN; }]]
-    : [['Prix', (a) => prixDe(a)], ['Dernière séance', (a) => col(a.v, 2)], ['Depuis un mois', n('p21', (v) => col(v))], ['Depuis un an', n('an', (v) => col(v))], [epure(c) ? 'Un jour ordinaire, il bouge de' : 'Amplitude d’un jour (ATR)', n('atr', (v) => ou(v, (x) => `${nb(x, 1)}\u202f%`))], ...(epure(c) ? [] : [['RSI, sur 14 jours', n('rsi', (v) => ou(v, (x) => nb(x, 0)))]])];
-  poser(d, `<div class="n-table" tabindex="0" role="group" aria-label="Comparaison"><table class="n-comp"><thead><tr><td></td>${l.map((a) => `<th scope="col"><button type="button" data-vers="actif/${a.id}">${jeton(a)}<span>${esc(a.n)}</span></button></th>`).join('')}</tr></thead><tbody>${L.map(([t, f]) => `<tr><th scope="row">${t}</th>${l.map((a) => `<td>${f(a)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
-}
-const rangs = (c, l) => `<ul class="n-rangs">${l.join('')}</ul>`, rangLigne = (c) => (p) => { const a = actif(p.id); return `<li><button type="button" data-vers="actif/${a.id}">${jeton(a)}<span><b>${esc(a.n)}</b><small>${p.stop ? `stop à ${prixDe(a, p.stop)}` : epure(c) ? 'rien ne le vend tout seul' : 'sans stop'}</small></span><span class="n-prix"><b>${euros(valeur(p))}</b><small class="signee ${teint(gain(p))}">${a.prix === null ? 'prix attendu' : signe(gain(p))}</small></span></button></li>`; };
+const rangs = (c, l) => `<ul class="n-rangs">${l.join('')}</ul>`, rangLigne = (c) => (p) => { const a = actif(p.id); return `<li><button type="button" data-vers="actif/${a.id}">${jeton(a)}<span><b>${esc(a.n)}</b><small>${court(p) ? 'à la baisse, ' : ''}${p.stop ? `stop à ${prixDe(a, p.stop)}` : epure(c) && !court(p) ? 'rien ne le vend tout seul' : 'sans stop'}</small></span><span class="n-prix"><b>${euros(valeur(p))}</b><small class="signee ${teint(gain(p))}">${a.prix === null ? 'prix attendu' : signe(gain(p))}</small></span></button></li>`; };
 const rangAlerte = (x, i) => { const a = actif(x.id); return `<li class="n-al">${jeton(a)}<span><b>${esc(a.n)}</b><small>${x.sens === 'sous' ? 'passe sous' : 'dépasse'} ${prixVoulu(a, x.px)}</small></span><button type="button" class="n-oter" data-n-oter="${i}" aria-label="Retirer l’alerte sur ${esc(a.n)}">${icone('croix')}</button></li>`; };
 
 /* ---------- les gestes ---------- */
@@ -66,76 +67,114 @@ const defaire = (f, fini) => ['Annuler', async (b) => { b.disabled = true; const
 const USAGE = { alerte: 'Un actif, puis un prix : alerte or 3500, ou alerte btc -5 %.', stop: 'Un actif, puis un prix : stop or 3400. « stop or aucun » le retire.', but: 'Un actif, puis un prix : objectif or 4000. « objectif or aucun » le retire.', comparer: 'Deux à quatre actifs : comparer nvda amd.' };
 
 // « 500 € de bitcoin » : la part se compte sur ce que la ligne vaut maintenant ; plus que la ligne, c'est toute la ligne
-const dite = (p, part) => { if (!part?.euros) return part; const g = part.euros / valeur(p); return g > 0 && g < .995 ? [g, euros(part.euros), `${euros(part.euros)} vendus`] : null; };
+const dite = (p, part) => { const g = part?.euros ? part.euros / valeur(p) : 0, d = !part?.euros ? part : g > 0 && g < .995 ? [g, euros(part.euros), `${euros(part.euros)} vendus`] : null; return d?.[2] && court(p) ? [d[0], d[1], d[2].replace('vendu', 'racheté')] : d; };
+
+/* ---------- une alerte ---------- */
+const plafond = (c) => c.limites?.alertes || 30;
+/** Pourquoi une alerte ne peut pas se poser à ce prix ; '' si elle le peut. k : le sens demandé (-1, 1), 0 s'il se déduit du prix. sauf : l'alerte que l'on est en train de changer. */
+export function refus(c, a, px, k = 0, sauf = null) {
+  const s = (k || (px < a.prix ? -1 : 1)) < 0 ? 'sous' : 'sur', ici = `${bas(a)} est à ${prixDe(a)}${exemple()}`;
+  if (px === a.prix && !k) return 'C’est le prix du moment. Choisissez-en un autre.';
+  if (s === 'sous' ? px >= a.prix : px <= a.prix) return `C’est déjà fait : ${ici}. Choisissez un prix ${s === 'sous' ? 'plus bas' : 'plus haut'}.`;
+  if (px > a.prix * 5 || px < a.prix / 5) return `${prixDe(a, px)}, c’est très loin : ${ici}. Vérifiez le prix, ou choisissez-le ici.`;
+  if (c.alertes.some((y) => y !== sauf && y.id === a.id && y.sens === s && Math.abs(y.px / px - 1) < 1e-6)) return 'Celle-ci est déjà posée.';
+  return !sauf && c.alertes.length >= plafond(c) ? `Vous avez déjà ${c.alertes.length} alertes, c’est le maximum. Retirez-en une, et je pose celle-ci.` : '';
+}
+/** L'alerte entre dans le compte, en tête de liste ou à la place d'une autre. L'accueil lui garde un bloc. */
+export function inscrire(ctx, a, px, sens, i = 0) {
+  const c = ctx.c, y = { id: a.id, px, sens }; c.alertes.splice(i, 0, y); if (c.blocs && !c.blocs.includes('alertes')) c.blocs.splice(c.blocs.indexOf('actifs') + 1 || c.blocs.length, 0, 'alertes'); ctx.garder(); ctx.racine?.dispatchEvent(new CustomEvent('alertes')); return y;
+}
 
 const FAIRE = {
   async montrer(ctx, { actifs: [a] }) {
-    const c = ctx.c; await lirePrixDe([a]); if (!epure(c)) await lireAn([a]); const p = lignesDe(c, a.id)[0], m = epure(c) ? null : mes(a); if (a.prix === null) return { dit: `Le prix ${deN(a)} n’arrive pas en ce moment. Réessayez dans un instant.`, liens: [[`Voir ${bas(a)}`, `#/actif/${a.id}`]] };
+    const c = ctx.c; await lirePrixDe([a]); if (!epure(c)) await lireAn([a]); const p = lignesDe(c, a.id).find(dIci) || lignesDe(c, a.id)[0], m = epure(c) ? null : mes(a); if (a.prix === null) return { dit: `Le prix ${deN(a)} n’arrive pas en ce moment. Réessayez dans un instant.`, liens: [[`Voir ${bas(a)}`, `#/actif/${a.id}`]] };
     if (brut(c)) return { dit: `${a.n} : ${prixDe(a)}${a.v === null ? '' : `, ${varDe(a.v)}`}.`, nu: true, liens: [], apres: (d) => fiche(d, a, ctx) };
     const plus = m && m.rsi !== null ? ` RSI à ${nb(m.rsi, 0)}${m.m50 === null ? '' : Math.abs(m.m50) < .05 ? ', juste sur sa moyenne de 50 jours' : `, ${nb(Math.abs(m.m50), 1)} % ${m.m50 < 0 ? 'sous' : 'au-dessus de'} sa moyenne de 50 jours`}${!a.prix ? '' : a.prix / m.haut > .9995 ? ', à son plus haut d’un an' : `, ${nb((1 - a.prix / m.haut) * 100, 1)} % sous son plus haut d’un an`}.` : '';
-    return { dit: `${vaut(a)}${plus}${sienne(c, a)}`, apres: (d) => { poser(d, carte(a)); ctx.surveiller?.(); }, liens: [[`Voir ${bas(a)}`, `#/actif/${a.id}`], p ? ['Vendre', () => vendreActif(ctx, a.id)] : ['Acheter, en fictif', `#/actif/${a.id}/ordre`], ['Me prévenir d’un prix', () => poserAlerte(ctx, a.id)]] };
+    return { dit: `${vaut(a)}${plus}${sienne(c, a)}`, apres: (d) => { poser(d, carte(a)); ctx.surveiller?.(); }, liens: [[`Voir ${bas(a)}`, `#/actif/${a.id}`], p ? [refermer(sensDe(p)), () => vendreActif(ctx, a.id, null, dIci(p) ? sensDe(p) : null)] : ['Acheter, en fictif', `#/actif/${a.id}/ordre`], ['Me prévenir d’un prix', () => poserAlerte(ctx, a.id)]] };
   },
   async comparer(ctx, { actifs, lequel }) {
-    const c = ctx.c; await lirePrixDe(actifs); await lireAn(actifs); if (actifs.every((a) => a.prix === null)) return { dit: 'Leurs prix n’arrivent pas en ce moment. Réessayez dans un instant.', liens: [] }; const l = actifs.map((a) => [a, mes(a)]).filter(([, m]) => m && m.atr !== null).sort((x, y) => y[1].atr - x[1].atr), [h] = l, b = l[l.length - 1];
-    return { dit: brut(c) ? actifs.map((a) => a.n).join(', ') + '.' : (lequel ? 'Lequel choisir, c’est à vous de le dire. ' : '') + (l.length > 1 && h[1].atr > b[1].atr * 1.15 ? `${sujet(h[0])} bouge plus : ${nb(h[1].atr, 1)} % un jour ordinaire, contre ${nb(b[1].atr, 1)} % pour ${bas(b[0])}. Plus un prix bouge, plus on peut gagner ou perdre vite.` : 'Les voici côte à côte. Ces chiffres disent le passé, pas la suite.'), nu: brut(c), apres: (d) => comparaison(d, actifs, c), liens: [] };
+    const c = ctx.c; await lirePrixDe(actifs); await lireAn(actifs); if (actifs.every((a) => a.prix === null)) return { dit: 'Leurs prix n’arrivent pas en ce moment. Réessayez dans un instant.', liens: [] };
+    await Promise.race([lireScores(actifs.map((a) => a.id)), attendre(4000)]); let V; try { V = await import('./comparer.js'); } catch { return { dit: 'La comparaison ne s’ouvre pas d’ici. Rechargez la page, ou passez par la leur.', liens: actifs.slice(0, 3).map((a) => [`Voir ${bas(a)}`, `#/actif/${a.id}`]) }; }
+    return { dit: V.enPhrases(actifs, c, lequel), apres: (d) => V.dessiner(d, actifs, c), liens: [] };
   },
   async positions(ctx) {
     const c = ctx.c, L = c.positions; if (!L.length) return { dit: brut(c) ? `Aucune position. ${euros(c.especes)} disponibles.` : `Vous n’avez rien en ce moment : vos ${euros(c.especes)} fictifs sont disponibles.`, liens: [['Choisir quoi acheter', '#/accueil/acheter']] };
-    await lirePrixDe(L.map((p) => actif(p.id))); if (brut(c)) return { dit: `${L.length} position${L.length > 1 ? 's' : ''}, ${signe(L.reduce((s, p) => s + gain(p), 0))}.`, nu: true, apres: (d) => { poser(d, POSTES.actifs.html(c)); POSTES.actifs.monter(d, ctx); } };
-    const g = L.reduce((s, p) => s + gain(p), 0), sans = L.filter((p) => !p.stop && p.simple !== false); return { dit: `Vous avez placé ${euros(total(c) - c.especes)} sur ${L.length > 1 ? `${L.length} actifs` : 'un actif'}, et il vous reste ${euros(c.especes)}. En tout, ${Math.abs(g) < .005 ? 'vous en êtes au même point qu’au départ' : `${signe(g)} depuis vos achats`}.${sans.length && L.length > 1 ? ` ${sans.length > 1 ? `${sans.length} lignes n’ont` : `${sujet(actif(sans[0].id))} n’a`} pas de stop.` : ''}`, apres: (d) => poser(d, rangs(c, L.map(rangLigne(c)))), liens: [['Voir sur mon accueil', '#/accueil/actifs']], questions: sans.length ? [`Mettre un stop ${sur(actif(sans[0].id))}`] : [] };
+    await lirePrixDe(L.map((p) => actif(p.id))); if (brut(c)) return { dit: `${L.length} position${L.length > 1 ? 's' : ''}, ${signe(L.reduce((s, p) => s + gain(p), 0))}.`, nu: true, liens: [], apres: (d) => { poser(d, POSTES.actifs.html(c)); POSTES.actifs.monter(d, ctx); } };
+    const g = L.reduce((s, p) => s + gain(p), 0), sans = L.filter((p) => !p.stop && dIci(p)), deux = L.some(court); return { dit: `${deux ? `${L.length > 1 ? `Vos ${L.length} positions valent` : 'Votre position vaut'} ${euros(total(c) - c.especes)}` : `Vous avez placé ${euros(total(c) - c.especes)} sur ${L.length > 1 ? `${L.length} actifs` : 'un actif'}`}, et il vous reste ${euros(c.especes)}. En tout, ${Math.abs(g) < .005 ? 'vous en êtes au même point qu’au départ' : `${signe(g)} depuis ${deux ? (L.length > 1 ? 'leur ouverture' : 'son ouverture') : 'vos achats'}`}.${sans.length && L.length > 1 ? ` ${sans.length > 1 ? `${sans.length} lignes n’ont` : `${sujet(actif(sans[0].id))} n’a`} pas de stop.` : ''}`, apres: (d) => poser(d, rangs(c, L.map(rangLigne(c)))), liens: [['Voir sur mon accueil', '#/accueil/actifs']], questions: sans.length ? [`Mettre un stop ${sur(actif(sans[0].id))}`] : [] };
   },
   async alertes(ctx) {
     const c = ctx.c; if (!c.alertes.length) return { dit: brut(c) ? 'Aucune alerte.' : 'Vous n’en avez pas encore. Choisissez un actif, puis un prix : je vous préviens, même site fermé.', liens: [['Poser une alerte', '#/accueil/alerte']] }; const n = c.alertes.length; await lirePrixDe(c.alertes.map((x) => actif(x.id)));
-    if (brut(c)) return { dit: `${n} alerte${n > 1 ? 's' : ''}.`, nu: true, apres: (d) => { poser(d, POSTES.alertes.html(c)); POSTES.alertes.monter(d, ctx); } };
+    if (brut(c)) return { dit: `${n} alerte${n > 1 ? 's' : ''}.`, nu: true, liens: [], apres: (d) => { poser(d, POSTES.alertes.html(c)); POSTES.alertes.monter(d, ctx); } };
     return { dit: n > 1 ? `Vous en avez ${n}. Je vérifie ces prix toutes les trois minutes.` : 'Vous en avez une. Je vérifie ce prix toutes les trois minutes.', liens: [['En poser une autre', '#/accueil/alerte'], ['Voir sur mon accueil', '#/accueil/alertes']], apres: (d) => { const refaire = () => poser(d, c.alertes.length ? rangs(c, c.alertes.map(rangAlerte)) : '<p class="n-fait">Plus aucune alerte.</p>'); refaire(); d.addEventListener('click', (e) => { const b = e.target.closest('[data-n-oter]'); if (!b) return; e.stopPropagation(); c.alertes.splice(+b.dataset.nOter, 1); ctx.garder(); refaire(); ($('button', d) || d.closest('.fil'))?.focus({ preventScroll: true }); ctx.annoncer?.('Alerte retirée.'); }); } };
   },
-  suivis: async (ctx) => { const c = ctx.c; await lirePrixDe(c.suivis.map(actif).filter(Boolean)); return { dit: `${c.suivis.length} suivi${c.suivis.length > 1 ? 's' : ''}.`, nu: true, apres: (d) => { poser(d, POSTES.veille.html(c)); POSTES.veille.monter(d, ctx); } }; },
+  suivis: async (ctx) => { const c = ctx.c; await lirePrixDe(c.suivis.map(actif).filter(Boolean)); return { dit: `${c.suivis.length} suivi${c.suivis.length > 1 ? 's' : ''}.`, nu: true, liens: [], apres: (d) => { poser(d, POSTES.veille.html(c)); POSTES.veille.monter(d, ctx); } }; },
   async alerte(ctx, { actifs: [a], x, sens }) {
-    const c = ctx.c, sec = brut(c); await lirePrixDe([a]); if (a.prix === null) return { dit: `Le prix ${deN(a)} n’arrive pas : je ne peux pas poser d’alerte dessus. Réessayez dans un instant.`, liens: [] };
-    if (!x) { if (sec) { poserAlerte(ctx, a.id); return { dit: `Alerte ${sur(a)} : choisissez le prix.`, liens: [] }; } return { dit: `À quel prix ? ${sujet(a)} vaut ${prixDe(a)}${exemple()}. Écrivez-le-moi, ou choisissez-le.`, liens: [['Choisir le prix', () => poserAlerte(ctx, a.id)]], questions: [`Alerte ${sur(a)} à ${prixDe(a, enPrix(a, { pour: -5, signe: true }))}`] }; }
-    const px = enPrix(a, x, sens), k = sens || (px < a.prix ? -1 : 1), s = k < 0 ? 'sous' : 'sur', dit = `${s === 'sous' ? 'passe sous' : 'dépasse'} ${prixDe(a, px)}`, max = c.limites?.alertes || 30;
-    if ((k < 0 && px >= a.prix) || (k > 0 && px <= a.prix)) return { dit: `C’est déjà fait : ${bas(a)} est à ${prixDe(a)}${exemple()}. Choisissez un prix ${k < 0 ? 'plus bas' : 'plus haut'}.`, liens: [['Choisir le prix', () => poserAlerte(ctx, a.id)]] };
-    if (px > a.prix * 5 || px < a.prix / 5) return { dit: `${prixDe(a, px)}, c’est très loin : ${bas(a)} est à ${prixDe(a)}${exemple()}. Vérifiez le prix, ou choisissez-le ici.`, liens: [['Choisir le prix', () => poserAlerte(ctx, a.id)]] };
-    if (c.alertes.some((y) => y.id === a.id && y.sens === s && Math.abs(y.px / px - 1) < 1e-6)) return { dit: `Elle est déjà posée : je vous préviens si ${bas(a)} ${dit}.`, liens: [['Voir mes alertes', '#/accueil/alertes']] };
-    if (c.alertes.length >= max) return { dit: `Vous avez déjà ${c.alertes.length} alertes, c’est le maximum. Retirez-en une, et je pose celle-ci.`, liens: [['Voir mes alertes', '#/accueil/alertes']] };
-    const y = { id: a.id, px, sens: s }; c.alertes.unshift(y); ctx.garder(); const oter = defaire(() => { const i = c.alertes.findIndex((z) => z.id === y.id && z.px === y.px && z.sens === y.sens); if (i >= 0) { c.alertes.splice(i, 1); ctx.garder(); } }, 'Alerte retirée.');
-    const loin = pct((px / a.prix - 1) * 100, 1); return { dit: sec ? `Alerte posée. ${a.n} ${s === 'sous' ? '≤' : '≥'} ${prixDe(a, px)}, à ${loin} du dernier.` : `C’est noté. Je vous préviens si ${bas(a)} ${dit}. En ce moment : ${prixDe(a)}${exemple()}${c.vrai ? '' : '. Dans cette visite, rien ne part vraiment'}.`, humeur: 'joie', liens: [oter, ...(sec ? [] : [['Voir mes alertes', '#/accueil/alertes']])] };
+    const c = ctx.c; await lirePrixDe([a]); if (a.prix === null) return { dit: `Le prix ${deN(a)} n’arrive pas : je ne peux pas poser d’alerte dessus. Réessayez dans un instant.`, liens: [] };
+    if (c.vrai) await lireAn([a]); const V = await import('./alerte-carte.js').catch(() => null), CHOISIR = ['Choisir le prix', () => poserAlerte(ctx, a.id)], MIENNES = ['Voir mes alertes', '#/accueil/alertes'];
+    if (!x) return V ? { dit: V.demander(c, a), apres: (d) => V.choisir(d, ctx, a), liens: [] } : { dit: `À quel prix ? ${sujet(a)} vaut ${prixDe(a)}${exemple()}. Écrivez-le-moi, ou choisissez-le.`, liens: [CHOISIR] };
+    const px = enPrix(a, x, sens), k = sens || (px < a.prix ? -1 : 1), s = k < 0 ? 'sous' : 'sur', deja = c.alertes.find((y) => y.id === a.id && y.sens === s && Math.abs(y.px / px - 1) < 1e-6);
+    if (deja) return { dit: `Elle est déjà posée : je vous préviens quand ${bas(a)} ${s === 'sous' ? 'passe sous' : 'dépasse'} ${prixDe(a, px)}.`, ...(V ? { apres: (d) => V.montrer(d, ctx, a, deja), liens: [] } : { liens: [MIENNES] }) };
+    const non = refus(c, a, px, k); if (non) return { dit: non, liens: [c.alertes.length >= plafond(c) ? MIENNES : CHOISIR] };
+    const y = inscrire(ctx, a, px, s); if (V) return { dit: V.annoncer(c, a, y), humeur: 'joie', apres: (d) => V.montrer(d, ctx, a, y), liens: [] };
+    return { dit: `C’est noté. Je vous préviens quand ${bas(a)} ${s === 'sous' ? 'passe sous' : 'dépasse'} ${prixDe(a, px)}${c.vrai ? '' : '. Dans cette visite, rien ne part vraiment'}.`, humeur: 'joie', liens: [defaire(() => { const i = c.alertes.indexOf(y); if (i >= 0) { c.alertes.splice(i, 1); ctx.garder(); } }, 'Alerte retirée.'), MIENNES] };
   },
   async sorties(ctx, { actifs: [a], x, quoi, oter }) {
-    const c = ctx.c, sec = brut(c), nom = quoi === 'stop' ? 'stop' : 'objectif'; if (!a) { const l = c.positions.filter((p) => p.simple !== false).slice(0, 3).map((p) => actif(p.id)); return l.length ? { dit: l.length > 1 ? 'Sur quelle ligne ?' : `Le voici : vous réglez le stop et l’objectif, ${sur(l[0])}.`, liens: l.map((b) => [b.n, () => changerSorties(ctx, b.id)]) } : { dit: `Vous n’avez rien en ce moment. Le ${nom === 'stop' ? 'stop' : 'prix visé'} se choisit au moment d’acheter.`, liens: [['Choisir quoi acheter', '#/accueil/acheter']] }; }
-    const p = position(c, a.id); if (!p) return lignesDe(c, a.id).length ? AVANCEE(a) : { dit: sec ? `Pas de position ${sur(a)}.` : `Vous n’avez rien ${sur(a)} en ce moment. ${quoi === 'stop' ? 'Le stop' : 'L’objectif'} se choisit au moment d’acheter.`, liens: [[`Voir ${bas(a)}`, `#/actif/${a.id}`]] };
-    await lirePrixDe([a]); if (!x && !oter) { changerSorties(ctx, a.id); return { dit: sec ? `Stop et objectif, ${bas(a)}.` : `Voici les deux prix où Nord vend pour vous, ${sur(a)}. À vous de les placer.`, liens: [['Les rouvrir', () => changerSorties(ctx, a.id)]] }; }
-    const v = oter ? null : enPrix(a, x, quoi === 'stop' ? -1 : 1); if (v !== null && a.prix !== null && (quoi === 'stop' ? v >= a.prix : v <= a.prix)) return { dit: `Pas possible : ${quoi === 'stop' ? 'un stop se place sous le' : 'un objectif se place au-dessus du'} prix du moment, ${prixDe(a)}.`, liens: [['Choisir ici', () => changerSorties(ctx, a.id)]] };
-    const avant = { stop: p.stop, but: p.but }, r = await sorties(c, a.id, quoi === 'stop' ? v : p.stop, quoi === 'but' ? v : p.but); if (!r.ok) return { dit: r.motif || 'Le changement n’est pas passé. Réessayez.', liens: [['Choisir ici', () => changerSorties(ctx, a.id)]] }; ctx.garder();
-    const g = v === null ? 0 : vendue(p, v), retour = defaire(async () => { const q = await sorties(c, a.id, avant.stop, avant.but); ctx.garder(); return q.ok; }, `C’est comme avant${avant[quoi] ? ` : ${nom} à ${prixDe(a, avant[quoi])}` : ''}.`);
-    return { dit: v === null ? `${sec ? '' : 'C’est fait. '}${sujet(a)} n’a plus ${quoi === 'stop' ? 'de stop : rien n’arrête la perte' : 'd’objectif : la ligne reste ouverte'}.` : sec ? `${a.n}, ${nom} à ${prixDe(a, v)} (${pct((v / a.prix - 1) * 100, 1)}). Résultat s’il est touché : ${signe(g)}.` : `C’est fait. Si ${bas(a)} ${quoi === 'stop' ? 'descend' : 'monte'} à ${prixDe(a, v)}, je vends pour vous. Vous ${g < 0 ? 'perdriez' : 'gagneriez'} alors environ ${euros(Math.abs(g))}.`, humeur: 'joie', liens: [retour] };
+    const c = ctx.c, sec = brut(c), nom = quoi === 'stop' ? 'stop' : 'objectif'; if (!a) { const l = c.positions.filter(dIci).slice(0, 3); return l.length ? { dit: l.length > 1 ? 'Sur quelle ligne ?' : `Le voici : vous réglez le stop et l’objectif, ${sur(actif(l[0].id))}.`, liens: l.map((p) => [nomDe(p), () => changerSorties(ctx, p.id, sensDe(p))]) } : { dit: `Vous n’avez rien en ce moment. Le ${nom === 'stop' ? 'stop' : 'prix visé'} se choisit au moment d’acheter.`, liens: [['Choisir quoi acheter', '#/accueil/acheter']] }; }
+    const L = [position(c, a.id), laLigne(c, a.id, 'SHORT')].filter(Boolean); if (!L.length) return lignesDe(c, a.id).length ? AVANCEE(a) : { dit: sec ? `Pas de position ${sur(a)}.` : `Vous n’avez rien ${sur(a)} en ce moment. ${quoi === 'stop' ? 'Le stop' : 'L’objectif'} se choisit au moment d’acheter.`, liens: [[`Voir ${bas(a)}`, `#/actif/${a.id}`]] };
+    // un achat a son stop sous le prix, une vente à découvert au-dessus : quand l'actif a les deux, le prix écrit dit de laquelle on parle
+    await lirePrixDe([a]); const cote = (y) => vers(sensDe(y)) * (quoi === 'stop' ? -1 : 1), prix = (y) => (oter || !x ? null : enPrix(a, x, cote(y))), bon = (y) => { const v = prix(y); return v === null || a.prix === null || cote(y) * (v - a.prix) > 0; };
+    const p = L.find(bon) || L[0], v = prix(p), sens = sensDe(p), aBas = cote(p) < 0, fait = motsDe(sens).nord, regler = () => changerSorties(ctx, a.id, sens);
+    if (!x && !oter) { regler(); return { dit: sec ? `Stop et objectif, ${bas(a)}${court(p) ? ', à découvert' : ''}.` : `Voici les deux prix où Nord ${fait} pour vous, ${sur(a)}. À vous de les placer.`, liens: [['Les rouvrir', regler]] }; }
+    if (!bon(p)) return { dit: `Pas possible : ${court(p) ? 'à découvert, ' : ''}un ${nom} se place ${aBas ? 'sous le' : 'au-dessus du'} prix du moment, ${prixDe(a)}.`, liens: [['Choisir ici', regler]] };
+    if (court(p) && quoi === 'stop' && v !== null && v >= p.liquidation) return { dit: `Pas possible : à ${prixDe(a, p.liquidation)}, tout se referme d’office et la mise est perdue. Le stop se place avant.`, liens: [['Choisir ici', regler]] };
+    const avant = { stop: p.stop, but: p.but }, r = await sorties(c, a.id, quoi === 'stop' ? v : p.stop, quoi === 'but' ? v : p.but, sens); if (!r.ok) return { dit: r.motif || 'Le changement n’est pas passé. Réessayez.', liens: [['Choisir ici', regler]] }; ctx.garder();
+    const g = v === null ? 0 : vendue(p, v), retour = defaire(async () => { const q = await sorties(c, a.id, avant.stop, avant.but, sens); ctx.garder(); return q.ok; }, `C’est comme avant${avant[quoi] ? ` : ${nom} à ${prixDe(a, avant[quoi])}` : ''}.`);
+    const nu = quoi !== 'stop' ? 'd’objectif : la ligne reste ouverte' : court(p) ? `de stop : à ${prixDe(a, p.liquidation)}, tout se referme et la mise est perdue` : 'de stop : rien n’arrête la perte';
+    return { dit: v === null ? `${sec ? '' : 'C’est fait. '}${sujet(a)} n’a plus ${nu}.` : sec ? `${nomDe(p)}, ${nom} à ${prixDe(a, v)} (${pct((v / a.prix - 1) * 100, 1)}). Résultat s’il est touché : ${signe(g)}.` : `C’est fait. Si ${bas(a)} ${aBas ? 'descend' : 'monte'} à ${prixDe(a, v)}, je ${court(p) ? 'rachète' : 'vends'} pour vous. Vous ${g < 0 ? 'perdriez' : 'gagneriez'} alors environ ${euros(Math.abs(g))}.`, humeur: 'joie', liens: [retour] };
   },
   suivre: async (ctx, { actifs: [a] }) => { const c = ctx.c; if (c.suivis.includes(a.id)) return { dit: `Vous suivez déjà ${bas(a)}.`, liens: [['Voir mes suivis', () => { filtrer('suivis'); ctx.aller('marches'); }]] }; c.suivis = [a.id, ...c.suivis]; ctx.garder(); return { dit: `${sujet(a)} est dans vos suivis.`, humeur: 'joie', liens: [defaire(() => { c.suivis = c.suivis.filter((x) => x !== a.id); ctx.garder(); }, 'Retiré de vos suivis.'), [`Voir ${bas(a)}`, `#/actif/${a.id}`]] }; },
   lacher: async (ctx, { actifs: [a] }) => { const c = ctx.c; if (!c.suivis.includes(a.id)) return { dit: `${sujet(a)} n’est pas dans vos suivis.`, liens: [] }; c.suivis = c.suivis.filter((x) => x !== a.id); ctx.garder(); return { dit: `${sujet(a)} n’est plus dans vos suivis.`, liens: [defaire(() => { c.suivis = [a.id, ...c.suivis]; ctx.garder(); }, 'Remis dans vos suivis.')] }; },
-  async acheter(ctx, { actifs: [a], somme }) {
-    await lirePrixDe([a]); if (a.prix === null || a.ancien) return { dit: `Le prix ${deN(a)} n’arrive pas : impossible d’acheter pour l’instant.`, liens: [[`Voir ${bas(a)}`, `#/actif/${a.id}`]] };
+  // sens SHORT : une vente à découvert. Le même ordre, de l'autre côté du prix
+  async acheter(ctx, { actifs: [a], somme, sens = 'LONG' }) {
+    const dec = enBaisse(sens), lien = `#/actif/${a.id}/ordre${dec ? '/baisse' : ''}`;
+    await lirePrixDe([a]); if (a.prix === null || a.ancien) return { dit: `Le prix ${deN(a)} n’arrive pas : impossible ${dec ? 'de passer un ordre' : 'd’acheter'} pour l’instant.`, liens: [[`Voir ${bas(a)}`, `#/actif/${a.id}`]] };
     const dort = prixDort(a, brut(ctx.c)), m = enSomme(a, somme), dite = m && `${nb(m, m % 1 ? 2 : 0)}\u00a0€${somme.titres ? `, soit ${String(+somme.titres.toFixed(6)).replace('.', ',')} ${a.classe === 'crypto' ? symboleDe(a.id).split('-')[0] : somme.titres > 1 ? 'titres' : 'titre'}` : ''}`;
     // la somme demandée ne passe pas : on le dit tout de suite, sans ouvrir une fiche qui refuserait
-    const non = m > maximum(ctx.c, a) + .005 ? `Il vous reste ${euros(ctx.c.especes)}${brut(ctx.c) ? '' : ' fictifs'} : pas assez pour ${dite}.` : m && m < MINIMUM ? `Un achat commence à ${MINIMUM}\u00a0€.` : ''; if (non) return { dit: non, liens: [['Choisir la somme', `#/actif/${a.id}/ordre`]] };
+    const non = m > maximum(ctx.c, a, sens) + .005 ? `Il vous reste ${euros(ctx.c.especes)}${brut(ctx.c) ? '' : ' fictifs'} : pas assez pour ${dite}.` : m && m < MINIMUM ? `Un ${dec ? 'ordre' : 'achat'} commence à ${MINIMUM}\u00a0€.` : ''; if (non) return { dit: non, liens: [['Choisir la somme', lien]] };
     if (brut(ctx.c)) { // le même ordre que sur la page de l'actif. Ses bougies d'abord : le stop se propose en ATR
-      let ouvrir; try { [{ ouvrirOrdre: ouvrir }] = await Promise.all([import('./pro.js'), lireBougies([[a.id, 'j']]).catch(() => {})]); } catch { return { dit: 'L’ordre ne s’ouvre pas d’ici. Passez par sa page.', liens: [[`Voir ${bas(a)}`, `#/actif/${a.id}/ordre`]] }; }
-      ouvrir(ctx, a, m); return { dit: `Ordre ${sur(a)}, à ${prixDe(a)}${m ? ` : ${dite}` : ''}.${dort && ` ${dort}`}`, liens: [['Rouvrir l’ordre', () => ouvrir(ctx, a, m)]] };
+      let ouvrir; try { [{ ouvrirOrdre: ouvrir }] = await Promise.all([import('./pro.js'), ctx.c.vrai && lireBougies([[a.id, 'j']]).catch(() => {})]); } catch { return { dit: 'L’ordre ne s’ouvre pas d’ici. Passez par sa page.', liens: [[`Voir ${bas(a)}`, lien]] }; }
+      ouvrir(ctx, a, m, sens); return { dit: `${dec ? 'Vente à découvert' : 'Ordre'} ${sur(a)}, à ${prixDe(a)}${m ? ` : ${dite}` : ''}.${dort && ` ${dort}`}`, liens: [['Rouvrir l’ordre', () => ouvrir(ctx, a, m, sens)]] };
     }
     if (m) { // la somme est dite : la fiche s'ouvre avec elle. Sans ses bougies, elle ne saurait pas où placer le stop
       if (ctx.c.vrai && !recue(a.id, 'j')) await lireBougies([[a.id, 'j']]).catch(() => {});
-      if (!ctx.c.vrai || recue(a.id, 'j')) { ouvrirTicket(ctx, a, m); return { dit: `L’achat est prêt : ${dite}. ${sujet(a)} vaut ${prixDe(a)}${exemple()}.${dort && ` ${dort}`} Rien ne part avant que vous validiez, avec votre argent fictif.`, liens: [['Le rouvrir', () => ouvrirTicket(ctx, a, m)]] }; }
+      if (!ctx.c.vrai || recue(a.id, 'j')) { ouvrirTicket(ctx, a, m, sens); return { dit: `${dec ? `La vente à découvert est prête : ${dite}. Vous gagnez si le prix baisse, vous perdez s’il monte.` : `L’achat est prêt : ${dite}.`} ${sujet(a)} vaut ${prixDe(a)}${exemple()}.${dort && ` ${dort}`} Rien ne part avant que vous validiez, avec votre argent fictif.`, liens: [[dec ? 'La rouvrir' : 'Le rouvrir', () => ouvrirTicket(ctx, a, m, sens)]] }; }
     }
-    return { dit: `${sujet(a)} vaut ${prixDe(a)}${exemple()}.${dort && ` ${dort}`} Vous choisissez la somme, puis le stop, le prix où l’on sort si l’on s’est trompé. C’est vous qui validez, avec votre argent fictif.`, liens: [['Choisir la somme', `#/actif/${a.id}/ordre`], [`Voir ${bas(a)} d’abord`, `#/actif/${a.id}`]] };
+    return { dit: `${sujet(a)} vaut ${prixDe(a)}${exemple()}.${dort && ` ${dort}`} ${dec ? 'Vendre à découvert, c’est miser sur la baisse : vous gagnez si le prix descend, vous perdez s’il monte. Vous choisissez la somme, puis le stop, cette fois au-dessus du prix.' : 'Vous choisissez la somme, puis le stop, le prix où l’on sort si l’on s’est trompé.'} C’est vous qui validez, avec votre argent fictif.`, liens: [['Choisir la somme', lien], [`Voir ${bas(a)} d’abord`, `#/actif/${a.id}`]] };
   },
-  async vendre(ctx, { actifs: [nomme], part }) {
-    const c = ctx.c, L = c.positions, S = L.filter((p) => p.simple !== false), a = nomme || (part && S.length === 1 ? actif(S[0].id) : null); if (!a) return S.length ? { dit: 'Quelle ligne ?', liens: S.slice(0, 3).map((p) => [actif(p.id).n, () => vendreActif(ctx, p.id, dite(p, part))]) } : null; const p = position(c, a.id); if (!p) return lignesDe(c, a.id).length ? AVANCEE(a) : { dit: `Rien à vendre ${sur(a)} : vous n’en avez pas.`, liens: L.length ? [['Voir mes actifs', '#/accueil/actifs']] : [] };
-    await lirePrixDe([a]); const m = dite(p, part), dort = prixDort(a, brut(c)); vendreActif(ctx, a.id, m); return { dit: `${m && !m[0] ? 'La vente est prête. Choisissez combien :' : 'La vente est prête :'} rien ne part avant que vous validiez.${dort && ` ${brut(c) ? '' : `${sujet(a)} vaut ${prixDe(a)}. `}${dort}`}`, liens: [['La rouvrir', () => vendreActif(ctx, a.id, m)]] };
+  // sens SHORT : « rachète », « referme ». Sinon l'achat d'abord ; et s'il n'y a qu'une vente à découvert, c'est elle que l'on referme
+  async vendre(ctx, { actifs: [nomme], part, sens }) {
+    const c = ctx.c, S = c.positions.filter((p) => dIci(p) && (sens !== 'SHORT' || court(p))), a = nomme || ((part || sens === 'SHORT') && S.length === 1 ? actif(S[0].id) : null); if (!a) return S.length ? { dit: 'Quelle ligne ?', liens: S.slice(0, 3).map((p) => [nomDe(p), () => vendreActif(ctx, p.id, dite(p, part), sensDe(p))]) } : sens === 'SHORT' ? { dit: 'Vous n’avez aucune vente à découvert en cours.', liens: c.positions.length ? [['Voir mes actifs', '#/accueil/actifs']] : [] } : null;
+    const p = tenue(c, a, sens); if (!p) return lignesDe(c, a.id).some((x) => !dIci(x)) ? AVANCEE(a) : { dit: sens === 'SHORT' ? `Vous n’avez pas de vente à découvert ${sur(a)}.` : `Rien à vendre ${sur(a)} : vous n’en avez pas.`, liens: c.positions.length ? [['Voir mes actifs', '#/accueil/actifs']] : [] };
+    await lirePrixDe([a]); const m = dite(p, part), dort = prixDort(a, brut(c)), ouvrir = () => vendreActif(ctx, a.id, m, sensDe(p)), combien = m && !m[0], ferme = dort && ` ${brut(c) ? '' : `${sujet(a)} vaut ${prixDe(a)}. `}${dort}`; ouvrir();
+    if (court(p)) return { dit: `${sens ? `Voici de quoi refermer votre vente à découvert ${sur(a)}` : `${maj(sur(a))}, vous avez une vente à découvert. Voici de quoi la refermer`}${combien ? ', à vous de dire combien' : ''} : rien ne part avant que vous validiez.${ferme}`, liens: [['Rouvrir', ouvrir]] };
+    return { dit: `${combien ? 'La vente est prête. Choisissez combien :' : 'La vente est prête :'} rien ne part avant que vous validiez.${ferme}`, liens: [['La rouvrir', ouvrir]] };
   },
   ouvrir: async (ctx, { actifs: [a] }) => { setTimeout(() => ctx.aller(`actif/${a.id}`), 260); return { dit: `J’ouvre ${bas(a)}.`, liens: [] }; },
   usage: async (ctx, { de }) => ({ dit: USAGE[de], liens: [] }),
 };
+/* ---------- miser sur la baisse, et en sortir ---------- */
+// « vends Nvidia à découvert », « short nvda 500 », « je mise 100 € sur la baisse de l'or » : la phrase se relit comme un achat, de l'autre côté. Les mots de la baisse s'enlèvent, l'actif et la somme restent
+const BAISSE = /\ba decouvert\b|\bshort(?:e[rz]?)?\b|\b(?:mise|parie|joue|specule)[rz]?\b.*\b(?:sur|a) (?:la|une|sa) baisse\b|\bparie[rz]? contre\b(?! (?:toi|vous|moi|nous|nord|lui|eux)\b)/, PAS_UN_ORDRE = /^(?:pourquoi|comment|quand|c'est quoi|qu'est-ce|a quoi|faut-il|dois-je|je dois|est-ce|explique|qui|et si|si)\b|\b(?:long|squeeze|big short|banque|veut dire|signifie|page|fenetre|onglet|conversation|discussion|menu|site)\b/;
+const mots = (l, fin = '(?![\\wÀ-ÿ])') => new RegExp(`(?<![\\wÀ-ÿ])(?:${l})${fin}`, 'gi'), EN_TROP = mots("[àa] d[ée]couvert|(?:à|a|sur) (?:la|une|sa) baisse|vend(?:s|re|ez)?|ventes?|shorte?[rz]?|mise[rz]?|parie[rz]?|joue[rz]?|sp[ée]cule[rz]?|contre|passe[rz]?|prends?|prendre|ouvre|ouvrir|ordre|une?|je|nord|veux|voudrais|aimerais|souhaite|peux|pouvez|vous|tu|on|moi"), J = mots("j'", '');
+const SORTIR = /^(?:je (?:veux |voudrais |peux )?|tu peux |peux-tu )?(rachete[rz]?|referme[rz]?|couvre|couvrir|(?:ferme|cloture|solde)[rz]?(?= .*\b(?:decouvert|short|vente)\b))\b/;
+/** Un ordre à la baisse, ou de quoi en sortir : { geste, actifs, somme ou part, sens: 'SHORT' }, ou null. « rachète Apple », sans vente à découvert sur Apple, reste un achat. */
+function deLaBaisse(c, question) {
+  const q = enClair(lire(question)), t = question.replace(/[’ʼ‘`´]/g, "'").replace(/[?!.\s]+$/, ''), sec = brut(c); if (PAS_UN_ORDRE.test(q)) return null;
+  const sortie = q.match(SORTIR); if (sortie && /\btoute?s?\b/.test(q)) return entendre('vends tout', sec); if (sortie) { const reste = t.trim().split(/\s+/).slice(sortie[0].split(' ').length).join(' ').replace(mots('(?:ma |la |une )?(?:vente|position|ligne)(?: [àa] d[ée]couvert)?|short'), ' '), o = entendre(`vends ${reste}`, sec), a = o?.actifs?.[0]; return o?.geste === 'vendre' && (/\b(?:decouvert|short)\b/.test(q) || (a ? laLigne(c, a.id, 'SHORT') : c.positions.some(court))) ? { ...o, sens: 'SHORT' } : entendre(`${/^rach/.test(sortie[1]) ? 'achète' : 'vends'} ${reste}`, sec); }
+  if (!BAISSE.test(q)) return null; const reste = t.replace(EN_TROP, ' ').replace(J, ' ').replace(/\s+/g, ' ').trim(), o = reste && entendre(`achète ${reste}`, sec); return o?.geste === 'acheter' ? { ...o, sens: 'SHORT' } : null;
+}
 /** Ce que la phrase demande de faire, fait et montré ; null si ce n'est pas un ordre. */
 export async function agir(ctx, question) {
-  const o = entendre(question, brut(ctx.c)); if (!o || !FAIRE[o.geste]) return o && (o.geste === 'aide' || o.geste === 'effacer') ? o : null;
+  const o = deLaBaisse(ctx.c, question) || entendre(question, brut(ctx.c)); if (!o || !FAIRE[o.geste]) return o && (o.geste === 'aide' || o.geste === 'effacer') ? o : null;
   const r = await FAIRE[o.geste](ctx, o); return r && { ...r, geste: o.geste, part: false };
 }

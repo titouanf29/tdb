@@ -17,23 +17,25 @@ import { brut, epure } from './simple.js';
 const MONTE = /\b(monte|montent|remonte|grimpe|grimpent|augmente|s'envole|explose|flambe|decolle|bondit|gagne autant|en hausse|dans le vert|(est|tout|en) (tout )?vert|pump|pompe)\b/, BAISSE = /\b(baisse|baissent|rebaisse|chute|chutent|descend|descendent|recule|reculent|tombe|tombent|plonge|degringole|devisse|s'effondre|s'ecroule|crash|crashe|krach|perd|en baisse|dans le rouge|(est|tout|en) (tout )?rouge|a (perdu|chute|baisse|plonge|devisse)|se casse la (gueule|figure))\b/;
 const CAUSE = /\bpourquoi\b|\bcomment (ca |cela )?se fait\b|\b(quelle est|c'est quoi) la (raison|cause)\b|\bpour quelle raison\b|\b(a cause|en raison) de quoi\b|\bqu'est-ce qui (le |la |les )?fait\b|\bd'ou (ca )?vient\b/, ARRIVE = /\b(il )?se passe(-t-il)? quoi\b|\bqu'est-ce qui? (il )?se passe\b|\bque se passe\b|\bqu'est-ce (qui|qu'il) (lui |leur )?(arrive|a|y a)\b|\bquoi de neuf (sur|avec|pour|du cote)\b|\bqu'est-ce qui (lui )?arrive\b/;
 const VRAI = /\best-ce que\b|\b(monte|baisse) ou\b|\bc'est (normal|grave|beaucoup|enorme|inquietant)\b|\bnormal (que|si)\b/, BOUGE = /\bbouge(nt)? (aujourd|ce (matin|soir|mois)|cette semaine|en ce moment|la\b)|\bs'agite\b/;
+// « pourquoi nvidia bouge autant ? » : sans dire dans quel sens. Un actif nommé, sinon c'est une question de cours ; comme « pourquoi le bitcoin bouge tout le temps », ou « plus que l'or »
+const REMUE = /^(?!.*\b(tout le temps|sans (arret|cesse)|(plus|moins) (\w+ )?que)\b).*\bbouge(nt)?\b/;
 // une question de cours, pas de ce qu'il se passe là : « pourquoi l'or monte quand le dollar baisse », « pourquoi le bitcoin a chuté en 2022 »
 const COURS = /\bs'(il|elle)s?\b|\b(quand|lorsque|si|toujours|souvent|en general|d'habitude|historiquement|pendant (la|les|une))\b|\b(19|20)\d\d\b|\bapres (le|un) halving\b|\b(alors qu\w*|malgre|pourtant|apres)\b.{0,40}\b(bon(ne)?s?|meilleure?s?|excellente?s?|records?)\b/;
 // sans nom d'actif : « pourquoi ça baisse », « pourquoi mes actions chutent » ; ou tout un marché : « pourquoi la crypto baisse »
 const FLOU = /\b(ca|ils?|elles?|tout|(le|les|mes) prix|m(on|es) (achats?|actions?|cryptos?|positions?|lignes?|actifs?|portefeuille))\b/, MARCHES = [[/\b(la|les|des) cryptos?\b/, () => ['btc', 'la plus grosse']], [/\b(la bourse|les bourses|les marches|les actions|les indices)\b/, (c) => (c.ici === 'usa' ? ['spx', 'qui résume la Bourse américaine'] : ['cac', 'qui résume la Bourse de Paris'])]];
 // « qu'est-ce qui fait bouger l'or ? » : pas ce qu'il se passe là, ce qui compte d'habitude
 const MOTEURS = /\b(fait|font|faire) (bouger|monter|baisser|chuter|varier|changer|grimper|descendre)\b|\bde quoi depend\b|\bqu'est-ce qui (influence|dirige|pousse)\b/;
-/** Ce que la question demande d'un prix : { sens (1, -1 ou 0 : ce qu'il croit voir), cause (il veut savoir pourquoi), sien (« mon bitcoin »), moteurs (ce qui le fait bouger, en général), q }, ou null. */
+/** Ce que la question demande d'un prix : { sens (1, -1 ou 0 : ce qu'il croit voir), cause (il veut savoir pourquoi), sien (« mon bitcoin »), vague (il bouge, sans dire où), moteurs (ce qui le fait bouger, en général), q }, ou null. */
 export function demandeDeCause(question) {
   const q = enClair(lire(question)), arrive = ARRIVE.test(q); if (MOTEURS.test(q) && !COURS.test(q)) return /\b(guerres?|conflits?|invasions?|attentats?|elections?)\b/.test(q) ? null : { sens: 0, moteurs: true, q }; if (COURS.test(q) || !(CAUSE.test(q) || arrive || VRAI.test(q)) || (arrive && /\b(le (week-?end|samedi|dimanche|soir|matin)|la nuit)\b/.test(q))) return null;
-  const sens = BAISSE.test(q) ? -1 : MONTE.test(q) ? 1 : 0; if (!sens && !BOUGE.test(q) && !arrive) return null;
-  return { sens, cause: CAUSE.test(q) || arrive, sien: /\b(mon|ma|mes)\b/.test(q), q };
+  const sens = BAISSE.test(q) ? -1 : MONTE.test(q) ? 1 : 0, vague = !sens && !BOUGE.test(q) && !arrive; if (vague && !(CAUSE.test(q) && REMUE.test(q))) return null;
+  return { sens, cause: CAUSE.test(q) || arrive, sien: /\b(mon|ma|mes)\b/.test(q), vague, q };
 }
 // ce qu'il a, et qui bouge le plus dans ce sens-là
 const lesSiens = (c, d) => c.positions.map((p) => actif(p.id)).filter((a) => a && a.v && (!d.sens || Math.sign(a.v) === d.sens)).sort((x, y) => Math.abs(y.v) - Math.abs(x.v));
 /** L'actif dont il parle : celui qu'il nomme, le plus suivi du marché dont il parle (dit : ce qu'il est), ou celui des siens qui bouge le plus (parmi). Null sinon. */
 export function deQui(c, d, nomme) {
-  if (!d) return null; if (nomme) return { a: nomme }; const m = MARCHES.find(([r]) => r.test(d.q)); if (m) { const [id, dit] = m[1](c), a = actif(id); return a ? { a, dit } : null; }
+  if (!d) return null; if (nomme) return { a: nomme }; if (d.vague) return null; const m = MARCHES.find(([r]) => r.test(d.q)); if (m) { const [id, dit] = m[1](c), a = actif(id); return a ? { a, dit } : null; }
   if (d.moteurs || !FLOU.test(d.q)) return null; const [a, autre] = lesSiens(c, d); return a ? { a, parmi: !!autre } : null;
 }
 /** Ce que montre sa page : son dossier, et les titres du jour. Une panne ou une lenteur n'empêche pas de répondre. */
@@ -55,7 +57,7 @@ const ouCestVrai = (d, sens, v) => { if (!d || !sens || Math.sign(v || 0) === se
 // un titre qui va dans le sens du jour, ou qui n'en a pas ; ni une rumeur, ni une nouvelle démentie
 const leTitre = (c, a) => { const s = Math.sign(a.v || 0), l = surActif(c, a.id).filter((x) => !x.l.doute && !x.l.contredit && !/\b(pourrai|serai|aurai)(t|ent)\b|\brumeurs?\b/i.test(x.t)), e = (x) => penche(x, a.id), x = l.find((x) => s && e(x) === s) || l.find((x) => !e(x)); return x ? `« ${citer(x.t)} »${x.source ? ` (${x.source})` : ''}` : ''; };
 const bougePar = (c, a) => (epure(c) ? reperesDe(a).bouge?.replace(/ à \d+ h( \d+)?|, souvent après \d+ h/g, '') : reperesDe(a).bouge)?.replace(' : ', ', car ');
-const compte = (c, a) => { const l = c.positions.filter((p) => p.id === a.id); if (!l.length || a.prix === null) return ''; const g = l.reduce((s, p) => s + gain(p), 0); return `Votre ligne : ${euros(l.reduce((s, p) => s + valeur(p), 0))}, soit ${signe(g)} depuis l’achat.`; };
+const compte = (c, a) => { const l = c.positions.filter((p) => p.id === a.id); if (!l.length || a.prix === null) return ''; const g = l.reduce((s, p) => s + gain(p), 0), baisse = l.every((p) => p.sens === 'SHORT'); return `${baisse ? 'Vous misez sur sa baisse' : 'Votre ligne'} : ${euros(l.reduce((s, p) => s + valeur(p), 0))}, soit ${signe(g)} depuis l’${baisse ? 'entrée' : 'achat'}.`; };
 /** [phrase, liens], ou null si la question parle d'autre chose. fait : « Le bitcoin perd 1,12 % aujourd'hui. » presse : en visite seulement, ce que disent les titres d'exemple. */
 export function cause(c, question, nomme, { fait, presse } = {}) {
   const x = demandeDeCause(question), qui = deQui(c, x, nomme); if (!qui) return null;

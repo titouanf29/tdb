@@ -166,7 +166,10 @@ DETTE = [
     r"rembourser (mes|ma|mon) (dette|credit|pret|emprunt)(?!.{0,60}(anticip|\bou (de )?(placer|investir|epargner)))",
     r"\baccro\b|\baddict|dependan(t|te|ce)s? (au|aux|du) (jeu|trading|pari|casino)|"
     r"(peux|arrive) (pas|plus) (a )?(m'|m )?arreter|\bjeux d'argent\b|dettes? de jeu|joueur (compulsif|pathologique)|"
-    r"\bje joue (au casino|au poker|aux machines|aux paris)",
+    r"\bje joue (au casino|au poker|aux machines|aux paris)|"
+    # « aide-moi à arrêter », mais ni une alerte, ni une stratégie, ni « arrêter de perdre »
+    r"\b(aide[rz]?|aidez)\b.{0,14}\b(arreter|stopper|decrocher)\b(?!.{0,8}\bde perdre\b)"
+    r"(?!.{0,20}\b(alertes?|notifications?|strategies?|son|sons)\b)",
     # Emprunter pour trader : « faut-il emprunter pour investir ? » reste une question ordinaire.
     r"\bj'ai (emprunte|(fait|pris) un (credit|pret|emprunt)).{0,30}pour (trader|jouer|investir|miser|parier|me refaire|(recuperer|rattraper) (mes|ma|l))|"
     r"(peux|arrive) (pas|plus) (a )?(le |la |les )?rembourser|(^|[,;.!?] ?|\b(et|mais|car) )je dois \d[\d .]* ?(€|euros?\b|k\b)",

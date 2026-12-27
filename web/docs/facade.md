@@ -127,9 +127,17 @@ stratégie, sur les prix qui ont vraiment existé.
 ## Ce que Nord répond
 
 - `repondreA`, dans `espace/parler.js`, demande dans l'ordre : le résultat du compte
-  (`resultat.js`), la cause du jour (`pourquoi.js`), les mots (`mots.js`), les ordres
-  (`ordres.js`), le site et les lignes de la personne (`guide.js`), les réponses
-  écrites (`nord.js`). Le premier qui comprend répond.
+  (`resultat.js`), ce que la personne demande pour elle (`personnel.js`), la cause du
+  jour (`pourquoi.js`), les mots (`mots.js`), les ordres (`ordres.js`), le site et les
+  lignes de la personne (`guide.js`), les réponses écrites (`nord.js`). Le premier qui
+  comprend répond.
+- Les réponses de `personnel.js` parlent du compte et ne partent pas au serveur
+  (`part: false`). Elles calculent, elles ne choisissent jamais à la place de la
+  personne. Leur dessin est dans `personnel-vue.js` ; sans lui, le texte se suffit.
+- `comparer.js` et `alerte-carte.js` se chargent à la demande : une comparaison, une
+  alerte posée ou à poser.
+- L'aide a sa place, à côté du fil ou dans un tiroir (`aide-nord.js`) : jamais dans la
+  conversation.
 - Une règle qui reconnaît un mot n'a pas forcément compris la question. Nord compte
   donc les mots qu'elle n'explique pas (`jauge`, dans `nord.js`). Aucun ou presque :
   il répond. Quelques-uns : il répond et ajoute « Ce n'était pas votre question ? ».

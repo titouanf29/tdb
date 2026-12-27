@@ -1,9 +1,9 @@
 // Nord, en grand : la même conversation que sur la présentation, avec des questions prises dans son monde.
-import { $, $$, esc, poser, typo, calme, citer } from './commun.js';
+import { $, $$, esc, poser, typo, calme, citer, attendre } from './commun.js';
 import { creerNord, lire, enClair, motSeul, debanque, saitDeja, loin, RESERVE, lEssentiel, dedans, propre, enDanger } from '../nord.js';
 import { oral } from './oral.js';
 import { icone } from '../cases.js';
-import { monde, actif, euros, total, prochaine, valeur, ACTIFS } from './compte.js';
+import { monde, actif, euros, total, prochaine, valeur, dIci, ACTIFS } from './compte.js';
 import { prixDe, reel, COURT, LECONS } from '../mondes.js';
 import { seule } from '../adresses.js';
 import { rythmeDe } from './rythme.js';
@@ -12,20 +12,25 @@ import { phraseRegle, active, sansTrou, comprendre, recul } from './strategie.js
 import { trier, duJour, pourMoi, bilan, analyse, surActif, pressee, penche, sujet, bas } from './journal.js';
 import { SansCours } from './moteur.js';
 import { CRANS, predit, fait } from './lecteur.js';
-import { guide, dernierRecours, montrerActif, rienAVendre, duMetal } from './guide.js';
+import { guide, dernierRecours, montrerActif, rienAVendre, duMetal, HEURES } from './guide.js';
 import { chercher } from './recherche.js';
 import { epure, brut } from './simple.js';
 import { MOTS } from './mots.js';
 import { precis } from './precis.js';
 import { actifsNommes } from './ordres.js';
-import { agir, preparer, lirePrixDe, mouvement } from './agir.js';
+import { agir, preparer, lirePrixDe, lireAn, mouvement } from './agir.js';
+import { choisirCourt } from './vendre.js';
+import { lireScores } from '../donnees/signes.js';
 import { chez, sur } from './reperes.js';
 import { surLeCompte, demandeDeResultat, lireVentes } from './resultat.js';
 import { sens, sensProche, nomCourt } from './sens.js';
 import { cause, demandeDeCause, deQui, lireCause } from './pourquoi.js';
 import { lireBougies } from '../donnees/cours.js';
 import { questionner, resteDit } from '../donnees/nord.js';
-import { pupitre } from './pupitre.js';
+import { pupitre, heure } from './pupitre.js';
+import { panneau, ouvrirAide } from './aide-nord.js';
+import { demandePersonnelle, repondrePour, aComparer, autourDe } from './personnel.js';
+import { symboleDe } from '../donnees/symboles.js';
 
 const IDEES = {
   crypto: ['Pourquoi ça bouge autant ?', 'C’est quoi, le levier ?', 'Comment repérer une arnaque ?'], europe: ['Quand la Bourse est-elle ouverte ?', 'C’est quoi, un dividende ?', 'Comment poser un stop ?'], usa: ['À quelle heure ouvre New York ?', 'C’est quoi, un ETF ?', 'C’est quoi, un gap ?'],
@@ -50,14 +55,18 @@ function titreLu(question, c) {
 // une envie de rythme : « je veux faire du day trading », « je veux investir sur dix ans »
 const ENVIES = { minutes: /\bscalp(ing|er|eur|euse)?\b/, jour: /\bday.?trad(ing|er|eur|euse)?\b|\bintraday\b|\bdans la (meme )?journee\b/, semaines: /\bswing\b|\bmoyen terme\b|\b(quelques|plusieurs) (semaines|mois)\b/, annees: /\blong terme\b|\b(plusieurs|dix|quinze|vingt|\d+) ans\b|\b(des|plusieurs) annees\b/ };
 const SUIT = { minutes: 'On y guette chaque rebond, et l’heure des annonces.', jour: 'On y surveille les rebonds, l’ouverture et les annonces du jour.', semaines: 'On y suit la tendance, et les grandes nouvelles.', annees: 'On y regarde la tendance longue, et la santé des entreprises.' };
-const nomme = (q) => (reel.oui && actifsNommes(q).actifs[0]) || ACTIFS.find((x) => (x.id !== 'argent' || duMetal(lire(q))) && new RegExp(`\\b${x.id === 'or' ? "(?:l'|d'|mon |notre |votre )or" : lire(x.n).split(/[ /]/)[0]}\\b`).test(lire(q)));
+// « aapl vaut le coup ? » : un sigle d'au moins trois lettres, sauf ceux qui sont aussi un mot de tous les jours (« sol », « air »)
+const parSigle = (q) => { const m = lire(q).split(/[^a-z0-9]+/); return ACTIFS.find((x) => { const s = symboleDe(x.id).replace(/(-USD|=[FX]|\.[A-Z]+)$/, '').toLowerCase(); return s.length > 2 && !/^(sol|air)$/.test(s) && m.includes(s); }); };
+export const nomme = (q) => (reel.oui && actifsNommes(q).actifs[0]) || ACTIFS.find((x) => (x.id !== 'argent' || duMetal(lire(q))) && new RegExp(`\\b${x.id === 'or' ? "(?:l'|d'|mon |notre |votre )or" : lire(x.n).split(/[ /]/)[0]}\\b`).test(lire(q))) || parSigle(q);
 // en visite, les titres d'exemple répondent ; chez soi, la presse a son écran
 const presseDe = (c) => (y, v) => { const l = nouvelles(c, y.id), x = l.find((k) => penche(k, y.id) === Math.sign(v)) || l[0]; return x ? `Côté presse : « ${citer(x.t)} ». ${x.l.quoi}` : 'La presse n’en dit rien ce matin.'; };
 const pourquoiLui = (c, question) => cause(c, question, nomme(question), { fait: bouge, presse: presseDe(c) });
+const nette = (r) => Object.assign([...r], r, { nette: true }); // un mot, un prix : la réponse tient dans sa première phrase, et rien ne passe devant
 export function chezVousPour(c, question) {
   const sien = surLeCompte(c, question); if (sien) return sien; // ce que son compte a gagné ou perdu : un vrai chiffre, avant toute phrase écrite d'avance
+  const pour = demandePersonnelle(question, c, nomme), perso = pour && repondrePour(c, pour); if (perso) return [perso.dit, perso.liens, perso.questions]; // « aide-moi à gagner », « je vends ou je garde ? » : d'après son compte
   const y0 = pourquoiLui(c, question); if (y0) return y0; // « pourquoi le bitcoin monte ? »
-  const mot = sens(c, question); if (mot?.quoi) return Object.assign([mot.dit, mot.liens], { doute: mot.doute }); // « ça veut dire quoi, BTC ? » : le mot, et rien d'autre
+  const mot = sens(c, question); if (mot?.quoi) return Object.assign([mot.dit, mot.liens], { doute: mot.doute, nette: true }); // « ça veut dire quoi, BTC ? » : le mot, et rien d'autre
   const q = enClair(lire(question)), p = prochaine(c), a = (...r) => r.every((x) => x.test(q)), aide = guide(c, q); if (aide) return aide; // puis le mode d'emploi du site
   if (a(/alerte|prevenu|notif/, /\b(mes|mon|ma|toutes)\b|\bou (est|sont|je|on|puis-je|voir|trouver?|se)\b|retir|supprim|enlev|combien|voir/) && !/fausses? alertes?/.test(q)) return c.alertes.length ? [`Dans « Vos alertes », sur votre accueil. Vous en avez ${c.alertes.length > 1 ? c.alertes.length : 'une'} : ${enListe(c.alertes.slice(0, 3).map(alerteDite))}. La croix la retire.`, [['Voir mes alertes', '#/accueil/alertes']]] : ['Vous n’en avez pas encore. Choisissez un actif, puis un prix : je vous préviens, même site fermé.', [['Poser une alerte', '#/accueil/alerte']]];
   if (a(/\b(vendre|vends?|revendre|revends?|sortir)\b/, /comment|\bou\b|\b(mon|ma|mes)\b/) && !/decouvert|short|baisse|quand|dois|faut|pourquoi|\b(a|ai) (meme )?pas\b|posseder/.test(q)) return c.positions.length ? ['Sur votre accueil, touchez « Vendre », puis la ligne à fermer. L’argent revient tout de suite dans votre compte fictif.', [['Voir mes actifs', '#/accueil/actifs']]] : [rienAVendre(c), [['Choisir quoi acheter', '#/accueil/acheter']]];
@@ -66,7 +75,7 @@ export function chezVousPour(c, question) {
   if (!/c'est quoi|qu'est-ce|veut dire|definition|difference|\bquand\b|\bsi\b/.test(q) && (/\b(je|j'|on) ?(veux|voudrais|souhaite|souhaiterais|aimerais|prefere|prefererais|compte|pense|cherche|fais|ferais|vais|suis)\b|\bfaire du\b|\bplutot\b/.test(q))) { const sansAge = q.replace(/\b(j'ai|jai|j'avais|javais|il a|elle a|on a|qui a|avait|avoir|age de|fils de|fille de|enfant de) (\d+|dix|quinze|vingt) ans\b|\ba [2-9]\d ans\b/g, ' '), id = Object.keys(ENVIES).find((k) => ENVIES[k].test(sansAge)); if (id) { const r = RYTHMES.find((x) => x.id === id), deja = c.rythme === id, vite = id === 'minutes' || id === 'jour'; return [`${deja ? `C’est déjà votre rythme : « ${r.nom.toLowerCase()} ».` : `C’est le rythme « ${r.nom.toLowerCase()} ».`} ${SUIT[id]} ${r.vrai || r.dit}${deja ? '' : ' Un clic, et vos graphiques, la presse et vos prochaines stratégies suivent.'}`, [...(deja ? [] : [['Passer à ce rythme', `#/accueil/rythme/${id}`]]), vite ? ['Rejouer une séance', `#/seance/${monde(c.ici).actifs[0]}`] : ['Créer ma stratégie', '#/creer']]]; } }
   if (/\b(quel|choisir (un|son|le|mon)) (rythme|horizon)\b|\bquelle (strategie|methode)\b.{0,30}\b(choisir|prendre|moi|profil|adapter|adaptee?|commencer)\b|\b(boulot|travail|metier|job|emploi)\b.{0,14}\b(a cote|en parallele|la journee|plein temps)\b|\b(peu|pas (beaucoup )?|manque) de temps\b|\b(5|15|cinq|quinze) ?min\w* ou .{0,14}\b(jours?|journee|semaines?)\b/.test(q) && !/\b(est|c'est) (mon|quoi)\b/.test(q)) return [`Comptez d’abord votre temps. Dix minutes le soir : quelques semaines. Un coup d’œil par mois : des années. Des heures devant l’écran : la journée ou les minutes, mais les frais y ont fait perdre les 108 réglages rejoués. Vous êtes à « ${rythmeDe(c).nom.toLowerCase()} ».`, [['Régler mon rythme', '#/accueil/rythme'], ['Créer ma stratégie', '#/creer']]];
   if (/\b(mon|changer( de)?|choisir|quel) (le |un |mon )?(rythme|horizon)\b/.test(q)) { const r = rythmeDe(c); return [`En ce moment : « ${r.nom.toLowerCase()} ». ${r.dit} Il se change quand vous voulez, ici ou dans votre espace.`, [['Changer de rythme', '#/accueil/rythme']]]; }
-  if (/\b(la presse|presse du|actualites?|les news|journaux|les nouvelles|les infos)\b/.test(q)) { if (c.vrai) return ['Les titres qui touchent vos marchés sont sur l’écran de la presse, avec leur source. Je lis le titre, pas l’article.', [['Voir la presse', '#/presse']]]; const l = pourMoi(c), x = l[l.length - 1]; return [`${bilan(duJour(c))[1]} ${x ? `Le plus utile, en exemple : « ${citer(x.t)} ».` : 'C’est souvent le cas.'} Je vous montre comment je trie ?`, [['Voir la presse', '#/presse']]]; }
+  if (/\b(la presse|presse du|actualites?|les news|journaux|les nouvelles|les infos|quelles? (infos?|nouvelles?|actus?|news)(?! (sur|de)\b))\b/.test(q)) { if (c.vrai) return ['Les titres qui touchent vos marchés sont sur l’écran de la presse, avec leur source. Je lis le titre, pas l’article.', [['Voir la presse', '#/presse']]]; const l = pourMoi(c), x = l[l.length - 1]; return [`${bilan(duJour(c))[1]} ${x ? `Le plus utile, en exemple : « ${citer(x.t)} ».` : 'C’est souvent le cas.'} Je vous montre comment je trie ?`, [['Voir la presse', '#/presse']]]; }
   if (/couleur|foulard/.test(q) && !/bougie|rouge|vert|courbe/.test(q)) return ['Touchez votre initiale, en haut à droite : vous y choisissez la couleur de votre espace, et un foulard pour moi.', [['Choisir ma couleur', '#/moi']]];
   if (a(/\bmondes?\b/, /ajout|chang|retir|enlev|supprim|choisi|plusieurs|autre|\bmes\b/)) return [`Le petit bouton à côté de vos mondes, sur l’accueil : allumez ceux que vous voulez, éteignez les autres. En ce moment, vous êtes côté ${monde(c.ici).cote}.`, [['Choisir mes mondes', '#/accueil/mondes']]];
   if (/\branger|deplacer|personnalis|organiser|\bblocs?\b/.test(q)) return ['« Personnaliser », sur votre accueil : chaque bloc se déplace, s’agrandit, se retire ou s’ajoute. Votre accueil s’en souvient.', [['Ranger mon accueil', '#/accueil/ranger']]];
@@ -79,8 +88,8 @@ export function chezVousPour(c, question) {
   // « le bitcoin va-t-il monter ? » : la question que tout le monde pose
   { const y = nomme(question); if (y && predit(q) && !/\b(selon|d'apres|analystes?|experts?|influenceurs?)\b/.test(q)) return [`Personne ne le sait, moi compris. Je peux seulement vous dire où il en est. ${regard(c, y.id, nouvelles(c, y.id)) || bouge(y)} ${CONSTAT}`, [[`Voir ${bas(y)}`, `#/actif/${y.id}`], ['Prévoir sa sortie', '#/lecon/7']]]; }
   // « la BCE, c'est quoi ? » : un mot à expliquer, pas un titre de presse
-  if (mot) return [mot.dit, mot.liens]; const connu = /\b(c'est quoi|qu'est-ce que|veut dire|signifie|definition)\b/.test(q) && motSeul(q), vu = montrerActif(q, prixDe) || (connu ? null : titreLu(question, c)); if (vu) return vu;
-  const proche = !saitDeja(question) && sensProche(c, question); return proche ? [proche.dit, proche.liens] : dernierRecours(c, q, prixDe);
+  if (mot) return nette([mot.dit, mot.liens]); const connu = /\b(c'est quoi|qu'est-ce que|veut dire|signifie|definition)\b/.test(q) && motSeul(q), vu = montrerActif(q, prixDe) || (connu ? null : titreLu(question, c)); if (vu) return nette(vu);
+  const proche = !saitDeja(question) && sensProche(c, question); return proche ? nette([proche.dit, proche.liens]) : dernierRecours(c, q, prixDe);
 }
 // les liens écrits pour la présentation, dits comme il faut une fois chez soi
 const liensIci = ([nom, lien]) => ({ '#jouer': ['S’entraîner', '#/jouer'], '#strategie': [active(ctxIci.c) ? 'Voir ma stratégie' : 'Créer ma stratégie', '#/regles'], '#monde': ['Choisir mes mondes', '#/accueil/mondes'], '#/connexion': ['Voir mon espace', '#/moi'] })[lien] || [nom.replace(', sans compte', ''), lien];
@@ -114,26 +123,55 @@ const suiteDe = (dit, question) => { const q = lire(question), quoi = /c'est quo
 const serre = (t) => t.replace(/^(Désolé|Bonne question|Bien sûr|Avec plaisir|Bonjour|C’est normal, au début)[.,!] /, '').split(/(?<=[.!?…»])\s+(?=[A-ZÀÉÈÊÇ«])/).slice(0, 2).join(' ');
 
 // ce que l'on dit à quelqu'un, pas à un moteur de recherche : Nord répond en une phrase, et ne cherche pas dans le lexique
+// [motif, réponse, humeur, pour qui trade déjà, ce qu'il dit les fois suivantes]
 const DIRE = [
   [/^(bonjour|bonsoir|salut|coucou|hello|hey|yo|bjr|slt|cc)( (nord|toi|a toi))?$/, (c) => { const v = vif(c), n = `${salut()}${c.pseudo ? ' ' + c.pseudo : ''}.`; return [`${n} ${v ? `${sujet(v)} ${mouvement(v)}. On regarde ?` : 'Qu’est-ce que l’on regarde ?'}`, v ? [[`Voir ${bas(v)}`, `#/actif/${v.id}`]] : [], v ? [] : troisQuestions(c).slice(0, 2)]; }, 'salue', 'Bonjour. Un actif, une commande ?'],
-  [/^(et )?((comment )?(ca va|tu vas( bien)?|vas-tu|allez-vous|vous allez( bien)?)|la forme|quoi de neuf)( nord| aujourd'hui)?$/, () => ['Très bien, merci de demander. Et vous, qu’est-ce que l’on regarde aujourd’hui ?'], 'joie', 'Oui. Un actif ?'],
+  [/^(et )?((comment )?(ca va|tu vas( bien)?|vas-tu|allez-vous|vous allez( bien)?)|la forme)( nord| aujourd'hui)?$/, () => ['Très bien, merci de demander. Et vous, qu’est-ce que l’on regarde aujourd’hui ?'], 'joie', 'Oui. Un actif ?'],
   [/\b(tu es|t'es|vous etes|trop|si|tres) (trop |si |tres |vraiment |super )?(mignon|chou|beau|belle|mimi|adorable|drole|cool|genial|gentil|sympa|fort|top)\b|\bje (t'aime|t'adore|vous aime|vous adore)\b|^(bravo|bien joue)( nord)?$/, () => ['Oh, merci. Je garde ça sous mon chapeau pour les jours où tout baisse.'], 'joie', 'Merci.'],
-  [/^(ok |super |parfait |genial |bien )?(merci|thanks)( (beaucoup|bien|a toi|a vous|nord))*$/, () => ['Avec plaisir. Je reste là si un mot vous échappe.'], 'joie', 'De rien.'],
+  [/^(ok |super |parfait |genial |bien )?(merci|thanks)( (beaucoup|bien|a toi|a vous|nord))*$/, () => ['Avec plaisir. Je reste là si un mot vous échappe.'], 'joie', 'De rien.', 'De rien. Revenez quand vous voulez.'],
   [/\bblague\b|fais[- ]moi rire|quelque chose de drole/, () => ['Je n’en connais qu’une. Un trader enlève son stop, « juste pour cette fois ». Son compte n’a pas ri.', [['Leçon : Gérer son risque', '#/lecon/7']]], 'clin', 'Je n’en connais qu’une : « j’enlève mon stop, juste pour cette fois ».'],
-  [/^(je m'ennuie|je m'emmerde|rien a faire|on fait quoi|on joue|tu veux jouer)$/, () => ['Alors on remonte le temps : un vrai marché du passé, de l’argent fictif, et vous décidez sans connaître la suite.', [['Jouer', '#/jouer']]], 'pousse'],
-  [/\bje suis (trop |vraiment |tres )?(nul(le)?|bete|idiote?|mauvaise?|debile)\b|\b(j'y arrive|je n'y arrive|j'arrive) (pas|jamais)$/, () => ['Mais non. Personne ne sait lire un graphique en naissant, et ici, se tromper ne coûte rien. On reprend par un petit bout ?', [['La première leçon', '#/lecon/1']], ['C’est quoi, une bougie ?', 'C’est quoi, un stop ?']], 'calme'],
+  [/^(je m'ennuie|je m'emmerde|rien a faire|on fait quoi|on joue|tu veux jouer)$/, () => ['Alors on remonte le temps : un vrai marché du passé, de l’argent fictif, et vous décidez sans connaître la suite.', [['Jouer', '#/jouer']]], 'pousse', 'Un marché passé à rejouer, alors : onglet « S’entraîner ».'],
+  [/\bje suis (trop |vraiment |tres )?(nul(le)?|bete|idiote?|mauvaise?|debile)\b|\bcas (desespere|perdu)\b|\b(j'y arrive|je n'y arrive|j'arrive) (pas|jamais)$/, () => ['Mais non. Personne ne sait lire un graphique en naissant, et ici, se tromper ne coûte rien. On reprend par un petit bout ?', [['La première leçon', '#/lecon/1']], ['C’est quoi, une bougie ?', 'C’est quoi, un stop ?']], 'calme', 'Un trade perdu n’est pas forcément une erreur. « fais le point » dit où vous en êtes.', 'Toujours pas d’accord. Vous posez des questions : c’est comme cela que l’on apprend. On reprend par un petit bout ?'],
   [/^(j'ai|ca me fait|je suis) (un peu |tres |trop |hyper )?(peur|stresse|stressee|inquiet|inquiete|le trac)( de (me lancer|commencer|me tromper))?$/, () => ['C’est normal, et ce n’est pas un défaut : la peur rappelle que le risque existe. Ici, l’argent est fictif. Vous pouvez vous tromper autant de fois qu’il faut.', [['S’entraîner', '#/jouer']]], 'calme'],
   // « j'ai gagné », c'est peut-être de l'argent : resultat.js regarde le compte d'abord. Ici, une réussite dont le site ne peut pas douter
   [/\bj'ai (enfin )?(reussi|tout fini|fini (ma|la|une) lecon|gagne (la partie|le defi|le jeu|au jeu|contre))\b/, () => ['Bien joué ! Regardez aussi pourquoi ça a marché : c’est ce qui vous resservira.'], 'applaudit'],
-  [/^(tu es|t'es|vous etes|nord est) (vraiment |trop |un peu )?(nul|con|bete|inutile|naze|pourri|mauvais|lent)$|^(tu sers|vous servez) a rien$/, () => ['Ah. Dites-moi avec d’autres mots ce que vous cherchiez, je réessaie. Et si ça coince encore, l’équipe vous lira.', [['Écrire à l’équipe', '#/equipe']]], 'peine', 'Reformulez, ou écrivez à l’équipe.'],
+  [/^((tu as|t'as|vous avez) quel age|quel age (as-tu|avez-vous|tu as|t'as|a nord)|quel est (ton|votre) age)( nord)?$/, () => ['Je n’ai pas d’âge : un dessin, et beaucoup de calculs. Vous, il vous faut 18 ans pour ouvrir un compte ici.'], 'clin', 'Aucun. Pour un compte, 18 ans.'],
+  // « tu es là ? », « je peux te parler ? » : la porte est ouverte
+  [/^(nord,? )?(tu es|t'es|vous etes|es-tu|etes-vous|nord est) (encore |toujours |bien )?(la|reveillee?|dispo(nible)?|prete?)( nord)?$|^(est-ce que )?(je|on) (peux|peut|pourrais|pourrait) (te |vous |se |s')?(parler|discuter|poser (une|des) questions?|demander (un truc|quelque chose))( (un peu|deux minutes|a toi|avec toi|ici))*$|^(allo|il y a quelqu'un|y a quelqu'un)( ici)?$/, () => ['Oui, je vous lis. Un mot, un actif, votre compte, ou ce qui vous tracasse : écrivez comme cela vous vient.'], 'salue', 'Oui. Un actif, une commande ?'],
+  [/^(?!.*\b(pour moi|a ma place|mon|mes)\b)(est-ce que |et )?(toi )?(tu|nord) (es|est|gagnes?|perds?|trades?|investis|achetes?|as|possedes?)( aussi)? ?(riche|pauvre|millionnaire|(de l'|d')argent|des sous|quoi|en bourse|un (compte|portefeuille)|des (actions|positions|cryptos?|bitcoins?))?( (toi|aussi|toi aussi|en vrai))*$/, (c, q) => (/^(est-ce que |et )?(toi )?(tu|nord) (es|est|as)( aussi)?( toi)?$/.test(q) ? null : ['Non : je n’ai ni argent, ni compte, ni position. Je ne gagne donc rien sur vos choix.']), 'clin', 'Non : ni argent, ni compte, ni position.'],
+  [/^(je suis )?(trop |tres |super |vraiment |si )*(contente?|heureu(x|se)|ravie?|joyeu(x|se))( (aujourd'hui|la|du site|de (toi|moi|mon (trade|achat))))*$/, () => ['Tant mieux, et cela fait plaisir à lire. Notez ce qui a marché : c’est ce qui vous resservira.'], 'joie', 'Tant mieux. Notez ce qui a marché.'],
+  // sans rien avant, « explique plus simplement » ne dit pas quoi ; sur le vrai site, le serveur a la conversation, et il sait
+  [/^((est-ce que )?(tu peux|vous pouvez|peux-tu|pouvez-vous) )?(m'expliquer|me l'expliquer|l'expliquer|explique[rz]?([ -]moi)?( ca| cela)?)( (plus|tres|bien|tout))*( (simplement|clairement|avec des mots simples|mieux|autrement|encore|facilement))+$/, (c) => (c.vrai ? null : ['Bien sûr. Dites-moi quoi : un mot, une de mes phrases, un chiffre de votre écran. Recopiez-le ici, je le redis simplement.']), 'calme'],
+  // « je veux arrêter » : on ne retient personne, et l'on dit où trouver de l'aide si c'est difficile
+  [/^(je (veux|voudrais|vais|pense|compte|souhaite)|j'aimerais|j'ai envie d(e |')|faut que je) ?(tout )?(arreter?|arrete|stopper|stoppe|abandonner|laisser tomber|faire une pause)( (tout|ici|un peu|maintenant|la bourse|les cryptos?|la crypto|le trading|de trader))*$/, (c) => [`Vous le pouvez, à tout moment, et rien ne se perd pendant une pause${c.positions.length ? ' : vos lignes et leurs sorties restent en place' : ''}. Si, en vrai, vous n’arrivez pas à vous arrêter, Joueurs Info Service répond au 09 74 75 13 13, sans surtaxe et sans donner votre nom.`, [['Ouvrir mon espace', '#/moi']]], 'calme', 'À tout moment, rien ne se perd. Si, en vrai, arrêter est difficile : Joueurs Info Service, 09 74 75 13 13, sans surtaxe.'],
+  [/^(tu es|t'es|vous etes|nord est) (vraiment |trop |un peu )?(nul|con|bete|inutile|naze|pourri|mauvais|lent)$|^(tu sers|vous servez) a rien$|^((tu|vous) (dis|dites|racontes?|racontez|reponds|repondez) )?(vraiment )?n'importe quoi$|^(c'est|c est) (pas )?(faux|vrai|ma question|ce que je demande|ce que j'ai demande)$|^(ca|tu|vous) (ne )?(me |m')?(reponds?|repond|repondez|aides?|aidez) (pas|a cote|en rien).{0,14}$|^(tu|t'as|vous)\b.{0,12}\b(rien|pas|mal)\b.{0,8}\b(compris|repondu)\b.{0,24}$|^(tu|vous) (ne )?(comprends|comprenez) (rien|pas|mal).{0,24}$/, () => ['Ah. Dites-moi avec d’autres mots ce que vous cherchiez, je réessaie. Et si ça coince encore, l’équipe vous lira.', [['Écrire à l’équipe', '#/equipe']]], 'peine', 'Reformulez, ou écrivez à l’équipe.'],
 ];
-function entrePersonnes(c, question) { const q = lire(question).replace(/[?!., ]+$/, ''); if (q.split(' ').length > 9) return null; const x = DIRE.find(([r]) => r.test(q)); if (!x || (brut(c) && !x[3])) return null; const [dit, liens = [], questions = []] = brut(c) ? [x[3]] : x[1](c); return { dit, liens, questions, humeur: x[2] }; }
+function entrePersonnes(c, question) { const q = lire(question).replace(/[?!., ]+$/, ''); if (q.split(' ').length > 9) return null; const x = DIRE.find(([r]) => r.test(q)); if (!x || (brut(c) && !x[3])) return null; const la = x[1](c, q); if (!la) return null; const [dit, liens = [], questions = []] = brut(c) ? [x[3]] : la, encore = !brut(c) && x[4] && deja(c, `dire ${DIRE.indexOf(x)}`); return { dit: encore ? x[4] : dit, liens, questions, humeur: x[2] }; }
 
+// combien de fois une question a déjà été posée sur ce compte : la réponse ne commence pas deux fois de la même façon
+const posees = new WeakMap(), deja = (c, cle) => { const m = posees.get(c) || posees.set(c, new Map()).get(c), n = m.get(cle) || 0; m.set(cle, n + 1); return n; };
+/** Une question pour soi : les prix et les bougies dont la réponse a besoin, puis le texte, puis son dessin. Rien de tout cela ne part au serveur. */
+async function repondreLui(ctx, d) {
+  const c = ctx.c, siens = c.positions.map((p) => actif(p.id)).filter(Boolean), ensemble = d.quoi === 'bouge' ? [...siens, ...c.suivis.map(actif).filter(Boolean)] : siens, autour = d.quoi === 'calme' ? autourDe(c, d.q) : d.quoi === 'bouge' && !ensemble.length ? monde(c.ici).actifs.map(actif) : [], tous = [...new Set([...ensemble, ...autour, ...(d.a ? [d.a] : [])])];
+  await lirePrixDe(tous); if (c.vrai) await Promise.all([['point', 'combien', 'argent'].includes(d.quoi) ? lireVentes(c, { k: 't' }, '') : null, ['stops', 'garder', 'erreur', 'peur', 'risque', 'bouge', 'calme', 'avis', 'prevoir'].includes(d.quoi) ? lireAn(d.a && ['avis', 'prevoir'].includes(d.quoi) ? [d.a] : tous) : null, d.a && ['avis', 'prevoir', 'garder'].includes(d.quoi) ? Promise.race([lireScores([d.a.id]), attendre(4000)]) : null]);
+  const r = repondrePour(c, d, deja(c, d.quoi + (d.a?.id || ''))); if (!r) return null; if (r.court) r.liens = [['Choisir un actif', () => choisirCourt(ctx)], ...r.liens];
+  // le dessin remplace les liens qu'il montre déjà ; s'il n'arrive pas, les liens restent
+  const V = await import('./personnel-vue.js').catch(() => null), trace = V?.dessine(r);
+  return { ...r, part: false, liens: trace && (r.pas || r.occasion) ? [] : r.liens, ...(trace ? { apres: (x) => V.dessiner(x, r, ctx) } : {}) };
+}
+/** Un conseil redemandé n'est pas resservi mot pour mot : l'entrée en matière change. Un mot, un horaire, un prix ou un geste se redit tel quel : c'est ce que l'on venait relire. Une réponse redite ne repart pas au serveur (part: false). */
 export async function repondreA(ctx, tapee, tours = []) {
+  const r = await chercherReponse(ctx, tapee, tours), c = ctx.c; if (!r.conseil) return r; const n = deja(c, `? ${enClair(lire(tapee))}`);
+  return n ? { ...r, dit: `${(brut(c) ? ['Je le redis.', 'Même réponse.', 'Je reprends.'] : ['Je reprends.', 'Encore une fois, sans se presser.', 'On la relit ensemble.'])[(n - 1) % 3]} ${r.dit}${epure(c) && n === 1 ? ' Si un mot vous bloque, écrivez-le-moi, juste lui.' : ''}`, part: false } : r;
+}
+// « quels sont mes trades ? » : ce sont ses lignes, pas la définition du mot
+const enLignes = (t) => (/^((montre[rz]?|affiche[rz]?|liste[rz]?|donne[rz]?)([ -]moi)? |voir |ou en sont |quels sont |c'est quoi )?mes trades( en cours| ouverts)?[ ?!.]*$/.test(lire(t)) ? 'mes positions' : t);
+async function chercherReponse(ctx, tapee, tours) {
   // la question telle qu'on l'aurait écrite à tête reposée ; un appel à l'aide en « SMS » reste un appel à l'aide
-  const question = oral(tapee), grave = question !== tapee && enDanger(question); if (grave) return { dit: grave, liens: [], questions: [], part: false };
+  const question = enLignes(oral(tapee)), grave = question !== tapee && enDanger(question); if (grave) return { dit: grave, liens: [], questions: [], part: false, grave: true };
   const c = ctx.c, sec = brut(c), argent = demandeDeResultat(question, sec); if (argent) { await preparer(c); await Promise.all([lireVentes(c, argent, question), lirePrixDe(c.positions.map((p) => actif(p.id)))]); const r = surLeCompte(c, question); if (r) return { dit: r[0], liens: r[1], questions: [], humeur: r.humeur, part: false }; }
   const humain = entrePersonnes(c, question); if (humain) return { ...humain, part: false }; await preparer(c);
+  const pour = demandePersonnelle(question, c, nomme), perso = pour && await repondreLui(ctx, pour); if (perso) return perso;
   const pq = demandeDeCause(question), dont = deQui(c, pq, nomme(question))?.a; if (dont) { await lirePrixDe([dont]); await lireCause(c, dont); const r = await avecCours(() => pourquoiLui(c, question)); if (r) return { dit: r[0], liens: r[1], questions: [] }; }
   // un mot à expliquer passe avant les gestes : « c'est quoi, une alerte ? » n'en pose pas. Seul, « BTC » reste un actif à montrer
   let mot = sens(c, question); if (mot?.actifs.length) { await lirePrixDe(mot.actifs); mot = sens(c, question); } const fait = mot?.quoi ? null : await agir(ctx, question); if (fait) { const nom = epure(c) && nomCourt(question); return nom && fait.dit ? { ...fait, dit: `${nom} ${fait.dit}` } : fait; }
@@ -142,11 +180,11 @@ export async function repondreA(ctx, tapee, tours = []) {
   const sien = await avecCours(() => chezVousPour(c, question)), r = sien || debanque(question), sure = sien ? !sien.doute : !!motSeul(q) || (saitDeja(question) && !long); let [dit, liens = [], questions = []] = r, reste = '', ia = false;
   if (!sure && c.vrai) { const s = await questionner(tapee, 'nord', tours); if (s && s.source === 'ia') { dit = propre(s.texte); liens = s.liens; questions = []; ia = !s.ecrite; reste = resteDit(s.reste); } else if (s && s.source === 'limite' && !r.juge && !saitDeja(question)) { dit = 'Vous avez posé toutes vos questions libres du jour : je reprends demain. Les mots, les prix et vos lignes, je continue d’y répondre.'; liens = [['Voir les leçons', '#/apprendre']]; questions = sien?.[2] || []; } }
   if (!ia) { dit = dedans(dit); if (liens.some(([nom]) => /^Leçon/.test(nom))) dit = dit.replace(/(?<=[.!?»]) La leçon « [^»]+ »[^.]*\.$/, ''); /* le bouton le dit déjà */ } if (sec && !ia) dit = /^Je n’ai pas la réponse/.test(dit) ? 'Je n’ai pas de réponse à ça. « aide » liste les commandes.' : serre(dit) + (r.juge ? ' Hors sujet ? Reformulez.' : ''); else if (r.juge && !ia) dit += ' ' + RESERVE; if (epure(c) && !questions.length && !ia) questions = suiteDe(dit, question);
-  return { dit, liens, questions: sec ? [] : questions, ia, reste };
+  return { dit, liens, questions: sec ? [] : questions, ia, reste, conseil: !ia && !r.nette && !r.juge && !motSeul(q) && !HEURES.test(dit) && !/^Je n’ai pas (la|de) réponse/.test(dit) };
 }
 
 /* ---------- ce qu'il propose de lui-même ---------- */
-const vif = (c) => c.positions.map((p) => actif(p.id)).filter((a) => a && a.v !== null && Math.abs(a.v) >= .1).sort((x, y) => Math.abs(y.v) - Math.abs(x.v))[0], nu = (c) => c.positions.find((p) => !p.stop && p.simple !== false);
+const vif = (c) => c.positions.map((p) => actif(p.id)).filter((a) => a && a.v !== null && Math.abs(a.v) >= .1).sort((x, y) => Math.abs(y.v) - Math.abs(x.v))[0], nu = (c) => c.positions.find((p) => !p.stop && dIci(p));
 const marche = (c) => monde(c.ici), nomBas = (a) => bas(a), bourse = (c) => (c.ici === 'crypto' ? 'La crypto ferme le week-end ?' : c.ici === 'usa' ? 'À quelle heure ouvre New York ?' : c.ici === 'europe' ? 'Quand la Bourse est-elle ouverte ?' : 'Le marché est ouvert le week-end ?');
 /** Trois questions pour qui débute : ce qui le concerne maintenant, d'après ce qu'il a déjà fait. */
 export function troisQuestions(c) {
@@ -158,14 +196,22 @@ export function troisQuestions(c) {
 export function themes(c) {
   const P = c.positions.map((p) => actif(p.id)), v = vif(c), n = nu(c), M = marche(c).actifs.map(actif), a = P[0] || M[0], b = P[0] && (P.slice(1).find((x) => x.monde === a.monde) || (monde(a.monde)?.actifs || []).map(actif).find((x) => x !== a)), une = prochaine(c), mots = { crypto: ['C’est quoi, le halving ?', 'C’est quoi, la volatilité ?', 'C’est quoi, une cassure ?', 'C’est quoi, le levier ?'], europe: ['C’est quoi, un dividende ?', 'C’est quoi, le RSI ?', 'C’est quoi, un support ?', 'C’est quoi, le spread ?'], usa: ['C’est quoi, un gap ?', 'C’est quoi, un ETF ?', 'C’est quoi, le RSI ?', 'C’est quoi, le MACD ?'], or: ['C’est quoi, un contrat à terme ?', 'C’est quoi, une once ?', 'C’est quoi, une résistance ?', 'C’est quoi, l’ATR ?'], devises: ['C’est quoi, le spread ?', 'C’est quoi, le swap ?', 'C’est quoi, un pip ?', 'C’est quoi, une paire ?'] };
   return [
-    ['Vos lignes', c.positions.length ? ['Où en sont mes positions ?', ...(n ? [`Mettre un stop ${sur(actif(n.id))}`] : [`Changer le stop ${sur(P[0])}`]), ...(b ? [`Comparer ${nomBas(a)} et ${nomBas(b)}`] : []), c.alertes.length ? 'Mes alertes' : `Alerte ${sur(P[0])}`] : ['Combien risquer par trade ?', `Montre-moi ${nomBas(a)}`, 'Comment choisir la taille ?', c.alertes.length ? 'Mes alertes' : 'Comment poser une alerte ?']],
-    ['Marchés', [v ? `Pourquoi ${nomBas(v)} ${v.v < 0 ? 'baisse' : 'monte'} ?` : `Montre-moi ${nomBas(M[0])}`, bourse(c), `Comparer ${nomBas(M[0])} et ${nomBas(M[1])}`, 'Pourquoi un prix bouge ?']],
+    ['Vos lignes', c.positions.length ? ['Où en sont mes positions ?', ...(n ? [`Mettre un stop ${sur(actif(n.id))}`] : [`Changer le stop ${sur(P[0])}`]), ...(b ? [aComparer(a, b)] : []), c.alertes.length ? 'Mes alertes' : `Alerte ${sur(P[0])}`] : ['Combien risquer par trade ?', `Montre-moi ${nomBas(a)}`, 'Comment choisir la taille ?', c.alertes.length ? 'Mes alertes' : 'Comment poser une alerte ?']],
+    ['Marchés', [v ? `Pourquoi ${nomBas(v)} ${v.v < 0 ? 'baisse' : 'monte'} ?` : `Montre-moi ${nomBas(M[0])}`, bourse(c), aComparer(M[0], M[1]), 'Pourquoi un prix bouge ?']],
     ['Mots', mots[c.ici] || mots.europe],
     ['Le site', ['Combien coûte un achat ?', 'Les prix sont en direct ?', active(c) ? 'Où est ma stratégie ?' : 'Comment créer une stratégie ?', `Ma prochaine leçon ?`]],
   ].map(([t, l]) => [t, [...new Set(l)].slice(0, 4), une]);
 }
 const salut = () => { const h = new Date().getHours(); return h >= 18 || h < 5 ? 'Bonsoir' : 'Bonjour'; };
-const accueil0 = (c) => { const v = vif(c), n = c.positions.length; return n ? (v ? `${sujet(v)} ${mouvement(v)}. On regarde ensemble ?` : `Vous avez ${n > 1 ? `${n} achats` : 'un achat'} en cours. Demandez-moi où ${n > 1 ? 'ils en sont' : 'il en est'}.`) : c.achats ? 'Tout est vendu, votre argent fictif est là. On reprend ?' : 'Posez-moi vos questions, même les plus simples. Ici, rien n’est grave.'; };
+const accueil0 = (c) => { const v = vif(c), n = c.positions.length; return n ? (v ? `${sujet(v)} ${mouvement(v)}. On regarde ensemble ?` : c.positions.some((p) => p.sens === 'SHORT') ? 'Vous avez une position ouverte. Demandez-moi où vous en êtes.' : `Vous avez ${n > 1 ? `${n} achats` : 'un achat'} en cours. Demandez-moi où ${n > 1 ? 'ils en sont' : 'il en est'}.`) : c.achats ? 'Tout est vendu, votre argent fictif est là. On reprend ?' : 'Posez-moi vos questions, même les plus simples. Ici, rien n’est grave.'; };
+
+/** Ce que l'on peut lui demander, à côté de la conversation : quelques questions pour qui débute, rangées par thème pour qui a les bases. */
+function quoiDemander(c) {
+  if (!epure(c)) return panneau(themes(c).map(([t, l]) => [t, l.map((q) => [q])]), true);
+  const P = c.positions.map((p) => actif(p.id)).filter(Boolean), M = marche(c).actifs.map(actif), a = P[0] || M[0], b = M.find((x) => x !== a), l = [...troisQuestions(c), P.length ? 'Où en sont mes achats ?' : 'Comment acheter pour la première fois ?', 'Qu’est-ce que je fais maintenant ?', a && b && aComparer(a, b), `Alerte ${sur(a)}`, 'C’est quoi, un stop ?'];
+  return panneau([['', [...new Set(l.filter(Boolean))].slice(0, 6).map((q) => [q])]]);
+}
+const AIDE = 'Vous pouvez me demander';
 
 /* ---------- l'écran, pour qui débute et pour qui a les bases ---------- */
 let boite = null, parle = null, ctxIci = null, aQui = '';
@@ -174,13 +220,13 @@ const lancer = (c) => (epure(c) ? troisQuestions(c).map((t) => `<button type="bu
 // ce qui vient d'être dit ne reste pas caché sous le champ, qui colle au bas de l'écran ; ce que l'on lisait (la question, le mot touché) n'en sort jamais
 const degager = (el, garde) => requestAnimationFrame(() => { const champ = $('.demande', boite), trop = Math.min(el.getBoundingClientRect().bottom + 14 - champ.getBoundingClientRect().top, garde.getBoundingClientRect().top - 74); if (getComputedStyle(champ).position === 'sticky' && trop > 4) scrollBy({ top: trop, behavior: calme.matches ? 'auto' : 'smooth' }); });
 function creer(ctx) {
-  boite = document.createElement('div'); boite.className = 'causer-e'; poser(boite, `<div class="fil" role="group" aria-label="Conversation avec Nord"></div><p class="invisible" role="status" aria-live="polite"></p><form class="demande"><input type="text" name="question" maxlength="400" autocomplete="off" enterkeyhint="send" aria-label="Votre question à Nord" placeholder="${epure(ctx.c) ? 'Votre question' : 'Votre question, ou un actif'}"><button type="submit" class="envoi" aria-label="Envoyer">${icone('envoyer')}</button></form><div class="n-themes" role="group" aria-label="Thème" hidden></div><div class="idees"></div><p class="mention">Nord explique. C’est toujours vous qui décidez.</p><button type="button" class="lien-simple n-vider" data-n-vider>Effacer la conversation</button>`);
+  boite = document.createElement('div'); boite.className = 'causer-e'; poser(boite, `<div class="fil" role="group" aria-label="Conversation avec Nord"></div><p class="invisible" role="status" aria-live="polite"></p><form class="demande"><button type="button" class="n-idees" data-n-idees aria-haspopup="dialog" aria-label="Idées de questions">Idées</button><input type="text" name="question" maxlength="400" autocomplete="off" enterkeyhint="send" aria-label="Votre question à Nord" placeholder="${epure(ctx.c) ? 'Votre question' : 'Votre question, ou un actif'}"><button type="submit" class="envoi" aria-label="Envoyer">${icone('envoyer')}</button></form><div class="n-themes" role="group" aria-label="Thème" hidden></div><div class="idees"></div><div class="n-pied"><p class="mention">Nord explique. C’est toujours vous qui décidez.</p><button type="button" class="lien-simple n-vider" data-n-vider>Effacer la conversation</button></div>`);
   const q = (s) => $(s, boite), mention = q('.mention'); parle = creerNord({ fil: q('.fil'), annonce: q('[role="status"]'), formulaire: q('form'), champ: q('input'), idees: q('.idees'), mention, humeur: (h) => ctxIci.humeur(h), viser: (el) => ctxIci.viser(el, 4000), contexte: seule ? () => `Le visiteur essaie en ce moment la maquette de son espace, une fois connecté. Le monde qu'il regarde : ${monde(ctxIci.c.ici).nom}. Quand il dit « ça » ou « ce marché », il parle de ce monde. ${faits(ctxIci.c)}` : null, chezVous: (t) => chezVousPour(ctxIci.c, t),
     repondre: async (question, tours) => { const r = await repondreA(ctxIci, question, tours), c = ctxIci.c, suite = r.apres; if (r.ia) mention.textContent = typo('Nord répond avec une IA : il peut se tromper. C’est toujours vous qui décidez.'); return { ...r, apres: (d, p) => { suite?.(d); if (r.reste) d.insertAdjacentHTML('beforeend', `<p class="n-reste">${typo(r.reste)}</p>`); toucherLesMots(p, d, question, epure(c) ? 3 : 4); } }; },
-    liensIci, montrer: (moi) => degager($('.fil', boite), moi), commence: () => { boite.classList.add('parle'); ctxIci.racine.classList.add('en-parle'); ctxIci.signaler?.('nord'); }, suivre: () => {} });
+    liensIci, montrer: (moi) => degager($('.fil', boite), moi), commence: () => { boite.classList.add('parle'); q('input').placeholder = 'Votre question'; ctxIci.racine.classList.add('en-parle'); ctxIci.signaler?.('nord'); }, suivre: (moi) => { const p = document.createElement('p'); p.className = 'n-coupe'; p.innerHTML = `<time>${typo(heure())}</time>`; moi.before(p); moi.insertAdjacentHTML('afterbegin', '<span class="invisible">Vous : </span>'); } });
   // les liens de ses réponses restent dans l'espace
   const ICI = { '#monde': 'moi', '#strategie': 'regles', '#jouer': 'jouer', '#/connexion': 'accueil', '#/inscription': seule ? 'accueil' : 'inscription' };
-  boite.addEventListener('click', (e) => { if (e.target.closest('[data-n-vider]')) { boite = null; ctxIci.rafraichir(); return; } const t = e.target.closest('[data-theme]'); if (t) { choisirTheme(+t.dataset.theme); return; } const a = e.target.closest('a[href^="#"],a[data-chemin]'); if (!a || e.metaKey || e.ctrlKey) return; const h = a.dataset.chemin ? '#/' + a.dataset.chemin : a.getAttribute('href'); e.preventDefault(); e.stopPropagation(); if (h === '#/chercher') { chercher(ctxIci); return; } ctxIci.aller(ICI[h] || h.replace(/^#\/?/, '')); });
+  boite.addEventListener('click', (e) => { if (e.target.closest('[data-n-vider]')) { boite = null; ctxIci.rafraichir(); return; } if (e.target.closest('[data-n-idees]')) { ouvrirAide(ctxIci, AIDE, quoiDemander(ctxIci.c), (t) => parle?.demander(t)); return; } const t = e.target.closest('[data-theme]'); if (t) { choisirTheme(+t.dataset.theme); return; } const a = e.target.closest('a[href^="#"],a[data-chemin]'); if (!a || e.metaKey || e.ctrlKey) return; const h = a.dataset.chemin ? '#/' + a.dataset.chemin : a.getAttribute('href'); e.preventDefault(); e.stopPropagation(); if (h === '#/chercher') { chercher(ctxIci); return; } ctxIci.aller(ICI[h] || h.replace(/^#\/?/, '')); });
 }
 let theme = 0;
 function choisirTheme(i) { theme = i; const T = themes(ctxIci.c); for (const b of $$('[data-theme]', boite)) b.setAttribute('aria-pressed', +b.dataset.theme === i); poser($('.idees', boite), T[i][1].map((t) => `<button type="button">${esc(t)}</button>`).join('')); }
@@ -195,16 +241,16 @@ function reprendre(ctx) {
 const oter = (t) => { try { return decodeURIComponent(t); } catch { return t; } };
 export const nordEcran = {
   titre: 'Nord', explique: () => 'Allez-y,\ndemandez.', plein: true, classe: 'e-parler',
-  bande: (c) => (brut(c) ? pupitre.bande(c) : `<div class="p-nord"><i class="place-nord" data-ry=".2"></i></div><div class="p-causer"><h1 tabindex="-1">${epure(c) ? `${salut()} ${esc(c.pseudo)}.` : 'Une question ?'}</h1><p class="sous">${epure(c) ? esc(accueil0(c)) : 'Un mot, un actif, votre compte ou le site.'}</p></div>`),
+  bande: (c) => (brut(c) ? pupitre.bande(c) : `<div class="p-nord"><i class="place-nord" data-ry=".2"></i></div><div class="p-causer"><h1 tabindex="-1">${epure(c) ? `${salut()} ${esc(c.pseudo)}.` : 'Une question ?'}</h1><p class="sous">${epure(c) ? esc(accueil0(c)) : 'Un mot, un actif, votre compte ou le site.'}</p></div><aside class="n-aide" aria-label="${AIDE}"></aside>`),
   feuille: (c) => (brut(c) ? pupitre.feuille(c) : ''),
   geste: (ctx, question) => (brut(ctx.c) ? pupitre.executer(ctx, oter(question)) : parle?.demander(oter(question))),
   monter(z, ctx, question) {
     ctxIci = ctx; const c = ctx.c, sec = brut(c); ctx.racine.classList.toggle('plein', !sec); z.classList.toggle('e-parler', !sec); z.classList.toggle('e-pupitre', sec); if (sec) return pupitre.monter(z, ctx, question && oter(question), (t, tours) => repondreA(ctx, t, tours), liensIci);
-    if (!boite || aQui !== cleDe(c)) { creer(ctx); aQui = cleDe(c); } $('.p-causer', z).append(boite); const l = $('.idees', boite), T = $('.n-themes', boite), dit = boite.classList.contains('parle');
+    if (!boite || aQui !== cleDe(c)) { creer(ctx); aQui = cleDe(c); } $('.p-causer', z).append(boite); const cote = $('.n-aide', z), garnirCote = () => poser(cote, `<h2>${AIDE}</h2>${quoiDemander(c)}`); garnirCote(); cote.addEventListener('click', (e) => { const b = e.target.closest('[data-lancer]'); if (b) parle.demander(b.dataset.lancer); }); const l = $('.idees', boite), T = $('.n-themes', boite), dit = boite.classList.contains('parle');
     if (!dit) { if (epure(c)) poser(l, lancer(c)); else { T.hidden = false; poser(T, themes(c).map(([t], i) => `<button type="button" data-theme="${i}" aria-pressed="${i === theme}">${t}</button>`).join('')); choisirTheme(theme); } }
     ctx.racine.classList.toggle('en-parle', dit); setTimeout(() => ctx.humeur('salue'), 380); ctx.viser($('input', boite), 2600);
     // les prix arrivent après l'écran : ses propositions suivent, tant que l'on n'a rien demandé
-    if (c.vrai && !dit && c.positions.length) lirePrixDe(c.positions.map((p) => actif(p.id)).filter(Boolean)).then(() => { if (!boite?.isConnected || boite.classList.contains('parle') || boite.contains(document.activeElement)) return; if (epure(c)) { poser(l, lancer(c)); const s = $('.sous', z); if (s) s.textContent = typo(accueil0(c)); } else choisirTheme(theme); });
+    if (c.vrai && c.positions.length) lirePrixDe(c.positions.map((p) => actif(p.id)).filter(Boolean)).then(() => { if (cote.isConnected && !cote.contains(document.activeElement)) garnirCote(); if (!boite?.isConnected || boite.classList.contains('parle') || boite.contains(document.activeElement)) return; if (epure(c)) { poser(l, lancer(c)); const s = $('.sous', z); if (s) s.textContent = typo(accueil0(c)); } else choisirTheme(theme); });
     if (!question) requestAnimationFrame(() => { if (boite?.isConnected) reprendre(ctx); });
     if (question) setTimeout(() => parle.demander(oter(question)), calme.matches ? 40 : 620); return () => { ctx.racine.classList.remove('en-parle'); };
   },

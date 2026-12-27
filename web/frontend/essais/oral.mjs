@@ -16,6 +16,10 @@ const TOURNURES = [
   ['jpeu perdre combien', 'je peux perdre combien'], ['kel action acheter', 'quel action acheter'], ['c kan ke sa ouvre', "c'est quand que ça ouvre"], ['ya til des frais ?', 'y a-t-il des frais ?'], ['cmt vendre', 'comment vendre'], ['pk sa baisse', 'pourquoi ça baisse'], ['pq le btc chute', 'pourquoi le btc chute'],
   ['c koi un pip', "c'est quoi un pip"], ["c'est koi le levier", "c'est quoi le levier"], ['kesako un stop', "c'est quoi un stop"], ['keske le spread', "qu'est-ce que le spread"], ['est ce que je peu perdre plus que ma mise', 'est-ce que je peux perdre plus que ma mise'], ['jveu vendre mon or', 'je veux vendre mon or'], ['g perdu 50 euros', "j'ai perdu 50 euros"], ['chui débutant', 'je suis débutant'],
   ['sa veut dire quoi', 'ça veut dire quoi'], ['wesh nord c koi le rsi', "c'est quoi le rsi"], ['le btc il monte ou quoi', 'le btc il monte'], ['combi1 sa coute', 'combien ça coute'], ['jcomprend rien', 'je comprends rien'], ['il faux koi pour commencer', 'il faut quoi pour commencer'], ['jarrive pas a vendre', "j'arrive pas a vendre"], ['mon argen est ou', 'mon argent est ou'], ['ajd sa monte ?', "aujourd'hui ça monte ?"],
+  // « aide-moi à vendre » demande comment vendre ; « aide-moi à faire de l'argent » a sa réponse, et reste tel quel
+  ['aide-moi à vendre', 'comment vendre'], ['aide moi a placer mon stop', 'comment placer mon stop'], ['tu peux m\'aider à créer une stratégie ?', 'comment créer une stratégie ?'], ['aide-moi à comprendre le levier', 'explique-moi le levier'],
+  ["aide-moi à faire de l'argent", "aide-moi à faire de l'argent"], ['aide-moi à faire de l’argent', "aide-moi à faire de l'argent"], ['aide moi a gagner', 'aide moi a gagner'], ['aide-moi à choisir', 'aide-moi à choisir'], ['aide moi a bien commencer', 'aide moi a bien commencer'],
+  ['je mennuie', "je m'ennuie"], ['comparer or et bitcoin', "comparer l'or et bitcoin"], ['comparer or argent', "comparer l'or l'argent"],
   // un sigle reste un sigle, et une phrase criée se lit quand même
   ['action SA', 'action SA'], ['CB ou virement', 'CB ou virement'], ['C KOI UN PIP', "c'est quoi un pip"],
 ];
@@ -29,5 +33,5 @@ let changees = 0; for (const p of phrases) { const o = oral(p); if (o.toLowerCas
 voir(`les ${phrases.size} phrases du site ressortent telles quelles`, !changees && phrases.size > 5000, `${changees} changées`);
 
 // l'aide : en français, Nord la reconnaît ; en « SMS » aussi
-for (const t of ['g envie den finir', 'jveu mourir', "g plu envi de vivre", 'jveu en finir', 'chui accro au trading', "jarrive plus a marreter de trader", 'on ma arnaké sur 1 plateforme', 'g des dettes et jcontinu a trader']) voir(`appel à l'aide : « ${t} »`, !!enDanger(oral(t)) || !!enDanger(t), oral(t));
+for (const t of ['g envie den finir', 'jveu mourir', "g plu envi de vivre", 'jveu en finir', 'chui accro au trading', "jarrive plus a marreter de trader", 'on ma arnaké sur 1 plateforme', 'g des dettes et jcontinu a trader', 'aide-moi à arrêter de jouer', 'aide moi a arreter de trader', 'aide moi a decrocher du trading']) voir(`appel à l'aide : « ${t} »`, !!enDanger(oral(t)) || !!enDanger(t), oral(t));
 console.log(`${bons} bons, ${rates} ratés`); process.exit(rates ? 1 : 0);
