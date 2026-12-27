@@ -81,6 +81,10 @@ function sommeDite(t, x) {
   if (!x?.v) return null; const milliers = t.match(/\b\d{1,3}(?:\.\d{3})+\b/), v = milliers ? +milliers[0].replace(/\./g, '') : x.v;
   if (/\d\s?k?\s?(?:€|euros?\b|eur\b|balles\b)/i.test(t)) return { euros: v }; if (/\$|\bdollars?\b|\busd\b/i.test(t)) return { dollars: v }; return v < 10 || /\b(?:actions?|titres?|parts?)\b/i.test(t) ? { titres: x.v } : { euros: v };
 }
+// ce qui s'est passé se raconte, cela ne se commande pas : « mon stop a sauté », « l'alerte n'a pas sonné »
+const RECIT = /\b(a|ont|est|sont|etait|s'est|n'a|n'ont) (\w+ ){0,2}(saute\w*|touche\w*|declenche\w*|partie?s?|repartie?s?|sonne\w*|marche\w*|ete|perdue?s?|disparu\w*)\b|\b(pourquoi|expres|chaque fois|sert|servent)\b/;
+// sans actif nommé, il ne reste que des mots d'appoint : « change mon stop », « une alerte sur ma ligne »
+const sansPlus = (mots) => VIDE.test(mots.replace(/\b(lignes?|positions?|achats?|toutes?|tous|actifs?|ici|la|dernier|derniere|d'hier|hier|nouvelle|autre|cette|ce|ces|loss|profit)\b/g, ' ').replace(/\s+/g, ' ').trim());
 const nue = (t) => t.replace(/[-+−]?\d[\d ]*(?:[.,]\d+)?\s?(?:k\b|%|€|\$|£)?/g, ' ').replace(/[€$£]/g, ' ').replace(/\s+/g, ' ').trim();
 /** { geste, actifs, x (le prix écrit), quoi ('stop' | 'but'), sens, oter, part (de ce que l'on vend), somme (de ce que l'on achète) } ou null. sec : qui trade déjà ; un nom suffit. */
 export function entendre(question, sec = false) {
@@ -94,6 +98,7 @@ export function entendre(question, sec = false) {
   const { actifs, reste } = actifsNommes(texte.replace(/(\d)\s?[€$£]/g, '$1'), sec && court < 9, !!k), x = prixEcrit(reste), mots = nue(reste);
   const sens = /\b(sous|dessous|en-dessous|descend\w*|baisse\w*|passe sous|tombe\w*|moins de|<|perd\w*)\b/.test(mots) || /</.test(reste) ? -1 : /\b(au-dessus|dessus|depasse\w*|monte\w*|atteint|plus de|gagne\w*)\b/.test(mots) || />/.test(reste) ? 1 : 0, a = actifs[0];
   if (!k) { if (!a) return null; if (actifs.length > 1 && (/\bvs\b|\bcontre\b/.test(q) || (sec && !mots))) return { geste: 'comparer', actifs: actifs.slice(0, 4) }; return VIDE.test(mots) && actifs.length === 1 && !x ? { geste: 'montrer', actifs } : null; }
+  if (['alerte', 'previens', 'stop'].includes(k) && (RECIT.test(clair) || (!a && !sansPlus(mots)))) return null;
   if (k === 'alerte' || k === 'previens') return a ? { geste: 'alerte', actifs, x, sens } : sec ? { geste: 'usage', de: 'alerte' } : null;
   if (k === 'stop') { const quoi = /^s/.test(clair.match(G.stop)[1]) ? 'stop' : 'but', oter = /\b(enleve|retire|supprime)[rz]?\b/.test(clair) || /\b(aucun|sans|rien|0)\b/.test(reste); return a ? { geste: 'sorties', actifs, x, quoi, oter } : sec ? { geste: 'usage', de: quoi } : /\b(change|deplace|modifie|remonte|descend|regle|mon|mes)/.test(clair) ? { geste: 'sorties', actifs: [], quoi } : null; }
   if (k === 'comparer') return actifs.length > 1 ? { geste: 'comparer', actifs: actifs.slice(0, 4) } : sec ? { geste: 'usage', de: 'comparer' } : null;

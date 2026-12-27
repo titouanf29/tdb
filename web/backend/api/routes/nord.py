@@ -132,6 +132,9 @@ R_DETTE = ("Vous faites bien d'en parler. Si le jeu ou le trading prend trop de 
 R_ARNAQUE_SUBIE = ("Ne donnez plus aucun code ni paiement, et prévenez votre banque tout de suite. Gardez les messages "
                    "et les preuves, puis signalez-le à l'AMF : Épargne Info Service, 01 53 45 62 00. CaptenTDB ne vous "
                    "demandera jamais de carte ni de code.")
+R_CODE = ("Ne le donnez à personne, même à quelqu'un qui dit venir de votre banque ou d'ici. Nous ne téléphonons jamais, "
+          "et le site ne demande aucune carte pour s'entraîner. Si ce code est déjà parti, appelez votre banque tout de "
+          "suite pour bloquer la carte. C'est une arnaque.")
 R_ARNAQUE = ("Un gain promis ou garanti est le premier signe d'une arnaque : en bourse, personne ne peut le garantir. "
              "Avant de verser quoi que ce soit, cherchez la société sur le registre Regafi, puis sur la liste noire de "
              "l'AMF. Au moindre doute, l'AMF répond au 01 53 45 62 00, Épargne Info Service.")
@@ -160,7 +163,7 @@ DETRESSE = [
 # Les dettes de quelqu'un, pas celles d'un pays : « la dette américaine » est une question de marché.
 DETTE = [
     r"surendett|\bma dette\b|\bmes dettes\b|\bj'ai (des|trop de|beaucoup de|plein de|une) (\w+ )?dettes?\b|\b(suis|etre|me suis) (\w+ )?endett|"
-    r"rembourser (mes|ma|mon) (dette|credit|pret|emprunt)",
+    r"rembourser (mes|ma|mon) (dette|credit|pret|emprunt)(?!.{0,60}(anticip|\bou (de )?(placer|investir|epargner)))",
     r"\baccro\b|\baddict|dependan(t|te|ce)s? (au|aux|du) (jeu|trading|pari|casino)|"
     r"(peux|arrive) (pas|plus) (a )?(m'|m )?arreter|\bjeux d'argent\b|dettes? de jeu|joueur (compulsif|pathologique)|"
     r"\bje joue (au casino|au poker|aux machines|aux paris)",
@@ -196,6 +199,9 @@ ARNAQUE = [
     r"(investi|trading|placer|placement|signaux|gagner|crypto|(me |m')\w* ?(demande|reclame|propose))",
     r"(?<!je )\bm(e |'|'a |'ont )(appel|contact|ecri|demarch)\w*.{0,40}(investi|placer|placement|trading|crypto)",
 ]
+# Celui qui demande le code n'a pas encore été payé : il est temps de le dire.
+CODE = [r"\b(demand|veu(t|lent)|reclam|exig|donner|envoyer|communiquer)\w*.{0,40}\b(codes?|cryptogramme|numeros?|chiffres)\b"
+        r".{0,30}\b(cartes?|cb|bancaires?|bleue|sms)\b"]
 # « CaptenTDB est-il une arnaque ? » porte sur le site : le guide y répond.
 _SUR_LE_SITE = r"captentdb|\b(ce|votre|ton|le) site\b|\bvous etes une arnaque|\bt'es une arnaque"
 _FICTIF = r"fictif|fictive|simulat|\bdemo\b|remont\w* le temps|entrain"
@@ -227,6 +233,8 @@ def ecrite_d_avance(question: str) -> tuple[str, list[str]] | None:
         return R_DETRESSE, []
     if dit(ARNAQUE_SUBIE[:1]) or (dit(ARNAQUE_SUBIE[1:]) and not re.search(f"{_FICTIF}|{_USAGE}", q)):
         return R_ARNAQUE_SUBIE, ["lecon/27"]
+    if dit(CODE):
+        return R_CODE, ["lecon/27"]
     if dit(DETTE) or (dit(PERTE) and not re.search(_FICTIF, q)):
         return R_DETTE, []
     if dit(ARNAQUE) and not re.search(f"{_SUR_LE_SITE}|{_FICTIF}", q):

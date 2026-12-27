@@ -36,6 +36,28 @@ connecter, puis les retirer tout de suite.
 
 Pour les cours, les bougies et les crypto, il n'y a **aucune clé à fournir**.
 
+### Avant, si vous voulez : l'essayer à part
+
+Railway sait [copier un projet dans un environnement séparé](https://docs.railway.com/reference/environments).
+Le vrai site n'est pas touché. C'est le moyen d'essayer la nouvelle version sur un vrai iPhone
+avant de l'ouvrir.
+
+1. Dans le projet du site, menu des environnements, en haut : « + New Environment », puis
+   « Duplicate Environment ». Rien ne démarre tout de suite : la copie attend un accord.
+2. Dans la copie, backend, onglet Variables, avant de valider : `DATABASE_URL` doit désigner la
+   base **de la copie**. Si c'est celle du vrai site, s'arrêter là : la copie écrirait dans les
+   vrais comptes. Retirer aussi `BREVO_API_KEY` et les clés `VAPID_…` : la copie ne pourra
+   écrire à personne par erreur.
+3. Backend et frontend, onglet Settings : choisir la branche `claude/version-de-developpement`
+   ([la documentation](https://docs.railway.com/guides/github-autodeploys)).
+4. Donner à chacun sa propre adresse, puis l'écrire dans `FRONTEND_URL`, `API_PUBLIC_URL`,
+   `BACKEND_URL` et `NEXT_PUBLIC_SITE_URL` de la copie.
+5. S'il y a d'autres services que le backend, le frontend et la base, ne pas les lancer : un même
+   bot ne doit pas tourner deux fois.
+6. Valider, créer un compte, essayer. Puis supprimer la copie, qui coûte comme un second site.
+
+Ces étapes viennent de la documentation de Railway. Elles n'ont pas été essayées ici.
+
 ## 3. Le jour de l'ouverture
 
 1. Sauvegarder la base : dans Railway, service PostgreSQL, faire une sauvegarde.

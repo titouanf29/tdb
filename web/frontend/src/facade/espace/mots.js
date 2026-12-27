@@ -40,7 +40,7 @@ export const MOTS = [
   ['Contrat à terme', 'Un accord pour acheter ou vendre plus tard, à un prix fixé aujourd’hui. L’or et le pétrole s’échangent surtout ainsi.', 5],
   ['Paire', 'Deux monnaies que l’on compare. Si euro/dollar monte, c’est l’euro qui prend de la valeur.', 17],
   ['Fed', 'La banque centrale des États-Unis. Quand elle change ses taux, tous les marchés peuvent bouger.', 13],
-  ['BCE', 'La Banque centrale européenne. Elle fixe les taux de la zone euro, et l’euro l’écoute de près.', 13],
+  ['BCE', 'La banque centrale des pays de l’euro. Elle fixe leurs taux, et l’euro l’écoute de près.', 13],
   ['Halving', 'Tous les quatre ans environ, il se crée deux fois moins de nouveaux bitcoins. C’est prévu depuis le début.', 2],
   // ceux que l'on demande à Nord, seuls, avant même d'ouvrir une leçon
   ['Action', 'Une petite part d’une entreprise. Son prix change selon ce que les acheteurs et les vendeurs pensent de son avenir.', 2],
@@ -205,6 +205,15 @@ export const MOTS = [
   ['Staking', 'Bloquer ses cryptos pour aider un réseau à fonctionner, et recevoir une récompense. Pendant ce temps, leur prix peut baisser bien plus qu’elle ne rapporte.', 2],
   ['NFT', 'Un certificat numérique, unique, souvent lié à une image. Beaucoup ont été vendus très cher, puis ont perdu presque toute leur valeur.', 2],
   ['Pump and dump', 'Des gens font monter un prix ensemble, à coups de messages, puis vendent tous d’un coup. Ceux qui sont arrivés en dernier perdent presque tout.', 27],
+  // l'histoire et les coulisses des marchés : ce que l'on entend aux informations
+  ['Bulle', 'Des prix qui montent surtout parce que chacun espère revendre plus cher. On n’en est sûr qu’après, quand elle a éclaté.', 11],
+  ['Subprime', 'Un crédit immobilier accordé, aux États-Unis, à quelqu’un qui aura du mal à le rembourser. Trop de ces crédits ont mené à la crise de 2008.', 7],
+  ['Courbe des taux', 'Ce que rapporte un prêt à un État, du plus court au plus long. On la dit inversée quand deux ans rapportent plus que dix : c’est rare, et cela inquiète.', 13],
+  ['Assouplissement quantitatif', 'Une banque centrale achète des obligations avec de l’argent qu’elle crée. Les taux baissent, et emprunter coûte moins cher.', 13],
+  ['Division d’action', 'Une entreprise coupe chaque action en plusieurs. Le prix est divisé d’autant, mais ce que vous possédez vaut toujours pareil.', 2],
+  ['Flux de trésorerie disponible', 'Ce qui reste en caisse à une entreprise, une fois payés ses dépenses et ses investissements. C’est l’argent dont elle peut vraiment disposer.', 2],
+  ['Fonds spéculatif', 'Un fonds réservé à de gros clients. Il parie à la hausse comme à la baisse, souvent avec un effet de levier.', 36],
+  ['Teneur de marché', 'Celui qui affiche sans arrêt un prix pour acheter et un prix pour vendre. Il gagne l’écart entre les deux.', 16],
 ];
 // une lettre fausse, oubliée, en trop, ou échangée avec sa voisine : on comprend quand même
 export const presque = (a, b) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; const x = a.slice(i), y = b.slice(i); return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) || (x.length > 1 && x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2)); };

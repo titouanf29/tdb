@@ -317,6 +317,16 @@ def test_la_page_et_le_serveur_entendent_les_memes_urgences(sorte):
     assert not faux
 
 
+@pytest.mark.parametrize("q", [
+    "Quelqu'un m'a appelé en disant qu'il travaille chez vous, et il veut le code de ma carte bleue, c'est normal ?",
+    "on me demande le code reçu par sms", "dois-je donner mon numéro de carte bancaire au téléphone ?"])
+def test_le_code_de_la_carte_ne_se_donne_a_personne(q):
+    """La page dit la même phrase (facade/nord.js)."""
+    assert nord.ecrite_d_avance(q) == (nord.R_CODE, ["lecon/27"])
+    page = (Path(__file__).parents[2] / "frontend/src/facade/nord.js").read_text(encoding="utf-8").replace("’", "'")
+    assert nord.R_CODE in page
+
+
 # ── Le bilan du compte : ce que Nord répond à « combien j'ai gagné ? » ──
 
 def _bilan(h, **k):

@@ -39,7 +39,7 @@ export const CHAPITRES: Chapitre[] = [
 
 export const FICHES: FicheLecon[] = [
   { numero: 1, slug: "lire-un-graphique", titre: "Comment lire un graphique", court: "Lire un graphique", duree: "12 min", resume: "Les deux axes, la ligne et les bougies, la tendance, et l’unité de temps." },
-  { numero: 2, slug: "quel-marche", titre: "Devises, or, crypto, actions : quel marché choisir ?", court: "Quel marché choisir", duree: "12 min", resume: "Ce qu’on achète sur chaque marché, ses horaires, sa façon de bouger." },
+  { numero: 2, slug: "quel-marche", titre: "Devises, or, crypto, actions : quel marché choisir ?", court: "Quel marché choisir ?", duree: "12 min", resume: "Ce qu’on achète sur chaque marché, ses horaires, sa façon de bouger." },
   { numero: 3, slug: "les-bougies", titre: "Les bougies japonaises, bien expliquées", court: "Les bougies japonaises", duree: "14 min", resume: "Les quatre prix, le corps, les mèches, et trois bougies à connaître." },
   { numero: 4, slug: "le-rsi", titre: "Le RSI, simplement", court: "Le RSI", duree: "12 min", resume: "La force des hausses face aux baisses, 70 et 30, et la divergence." },
   { numero: 5, slug: "l-or", titre: "L’or pour les débutants", court: "L’or", duree: "20 min", resume: "Ce qu’est l’or en trading, pourquoi il bouge, ses risques, et une méthode." },

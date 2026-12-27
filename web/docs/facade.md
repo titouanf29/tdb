@@ -124,6 +124,23 @@ stratégie, sur les prix qui ont vraiment existé.
   aussi, sans jamais remplacer une partie à soi.
 - `espace/faits.js` : les nouvelles datées. `evenements.md` donne la source de chacune.
 
+## Ce que Nord répond
+
+- `repondreA`, dans `espace/parler.js`, demande dans l'ordre : le résultat du compte
+  (`resultat.js`), la cause du jour (`pourquoi.js`), les mots (`mots.js`), les ordres
+  (`ordres.js`), le site et les lignes de la personne (`guide.js`), les réponses
+  écrites (`nord.js`). Le premier qui comprend répond.
+- Une règle qui reconnaît un mot n'a pas forcément compris la question. Nord compte
+  donc les mots qu'elle n'explique pas (`jauge`, dans `nord.js`). Aucun ou presque :
+  il répond. Quelques-uns : il répond et ajoute « Ce n'était pas votre question ? ».
+  Trop : il dit qu'il n'a pas la réponse.
+- Avec une clé d'IA sur le serveur, une question où il doute part à l'IA. Si elle ne
+  répond pas, la réponse avec réserve reste.
+- Une mise en garde (dette, arnaque, code de carte, détresse) passe toujours, sans
+  réserve. La page et le serveur (`api/routes/nord.py`) disent la même phrase.
+- Une plainte n'est pas un ordre : « mon stop a sauté » n'ouvre aucun réglage.
+- Après une nouvelle règle : `essais/questions.js`, `essais/libres.mjs`, `essais/urgences.js`.
+
 ## L'essayer
 
 Les essais ouvrent la page seule (`seule/test.html`) dans un navigateur. Les
@@ -138,6 +155,7 @@ node essais/partie-gardee.js reprise             # une partie quittée, puis rep
 node essais/details.js blocs journal             # déplacer un bloc, relire son journal
 L=390 H=844 node essais/essais-espace.js argent  # un parcours, sur téléphone
 node essais/questions.js                         # les réponses de Nord, sans navigateur
+node essais/libres.mjs                           # des questions écrites sans connaître ses réponses : il sait, il doute, ou il le dit
 node essais/anciens.mjs                          # les iPhone restés avant iOS 16.4, sans navigateur
 node essais/abime.mjs                            # un compte aux lignes abîmées, dont les totaux restent des nombres
 node essais/risque.mjs                           # « risquer 1 % » : la même somme sur la fiche, dans l'analyse et dans l'ordre avancé

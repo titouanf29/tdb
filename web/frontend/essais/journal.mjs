@@ -23,11 +23,11 @@ for (const x of JSON.parse(readFileSync(join(ICI, 'essais/journal.json'), 'utf8'
 const t = (s) => new Date(`2026-12-${s}:00`).getTime();
 oui('le même jour', leJour(t('27T00:05'), t('27T23:50')), 'aujourd’hui');
 oui('hier soir', leJour(t('26T23:55'), t('27T00:10')), 'hier');
-oui('avant-hier', leJour(t('25T12:00'), t('27T09:00')), 'le 25 décembre');
-oui('le premier du mois', leJour(t('01T12:00'), t('27T09:00')), 'le 1er décembre');
-oui('l’an dernier', leJour(new Date('2025-11-03T12:00:00').getTime(), t('27T09:00')), 'le 3 novembre 2025');
+oui('avant-hier', leJour(t('25T12:00'), t('27T09:00')), 'le 25\u00a0décembre');
+oui('le premier du mois', leJour(t('01T12:00'), t('27T09:00')), 'le 1er\u00a0décembre');
+oui('l’an dernier', leJour(new Date('2025-11-03T12:00:00').getTime(), t('27T09:00')), 'le 3\u00a0novembre 2025');
 oui('une heure s’écrit d’une seule façon', [lHeure('2026-12-27T09:05:00'), lHeure('2026-12-27T13:00:00'), lHeure('2026-12-27T00:05:00'), lHeure('2026-12-27T12:53:00Z', 'Europe/Paris')], ['9\u00a0h\u00a005', '13\u00a0h', '0\u00a0h\u00a005', '13\u00a0h\u00a053']);
-oui('un instant', leMoment('2027-01-01T13:53:00'), '1er janvier 2027 à 13\u00a0h\u00a053');
+oui('un instant', leMoment('2027-01-01T13:53:00'), '1er\u00a0janvier 2027 à 13\u00a0h\u00a053');
 oui('à peine ouvert', duree('2026-12-27T10:00:00Z', '2026-12-27T10:00:12Z'), 'moins d’une minute');
 oui('quarante minutes', duree('2026-12-27T10:00:00Z', '2026-12-27T10:40:00Z'), '40 min');
 oui('deux heures et cinq', duree('2026-12-27T10:00:00Z', '2026-12-27T12:05:00Z'), '2 h 5 min');

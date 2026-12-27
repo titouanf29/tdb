@@ -18,14 +18,14 @@ const MONTE = /\b(monte|montent|remonte|grimpe|grimpent|augmente|s'envole|explos
 const CAUSE = /\bpourquoi\b|\bcomment (ca |cela )?se fait\b|\b(quelle est|c'est quoi) la (raison|cause)\b|\bpour quelle raison\b|\b(a cause|en raison) de quoi\b|\bqu'est-ce qui (le |la |les )?fait\b|\bd'ou (ca )?vient\b/, ARRIVE = /\b(il )?se passe(-t-il)? quoi\b|\bqu'est-ce qui? (il )?se passe\b|\bque se passe\b|\bqu'est-ce (qui|qu'il) (lui |leur )?(arrive|a|y a)\b|\bquoi de neuf (sur|avec|pour|du cote)\b|\bqu'est-ce qui (lui )?arrive\b/;
 const VRAI = /\best-ce que\b|\b(monte|baisse) ou\b|\bc'est (normal|grave|beaucoup|enorme|inquietant)\b|\bnormal (que|si)\b/, BOUGE = /\bbouge(nt)? (aujourd|ce (matin|soir|mois)|cette semaine|en ce moment|la\b)|\bs'agite\b/;
 // une question de cours, pas de ce qu'il se passe là : « pourquoi l'or monte quand le dollar baisse », « pourquoi le bitcoin a chuté en 2022 »
-const COURS = /\bs'(il|elle)s?\b|\b(quand|lorsque|si|toujours|souvent|en general|d'habitude|historiquement|pendant (la|les|une))\b|\b(19|20)\d\d\b|\bapres (le|un) halving\b/;
+const COURS = /\bs'(il|elle)s?\b|\b(quand|lorsque|si|toujours|souvent|en general|d'habitude|historiquement|pendant (la|les|une))\b|\b(19|20)\d\d\b|\bapres (le|un) halving\b|\b(alors qu\w*|malgre|pourtant|apres)\b.{0,40}\b(bon(ne)?s?|meilleure?s?|excellente?s?|records?)\b/;
 // sans nom d'actif : « pourquoi ça baisse », « pourquoi mes actions chutent » ; ou tout un marché : « pourquoi la crypto baisse »
 const FLOU = /\b(ca|ils?|elles?|tout|(le|les|mes) prix|m(on|es) (achats?|actions?|cryptos?|positions?|lignes?|actifs?|portefeuille))\b/, MARCHES = [[/\b(la|les|des) cryptos?\b/, () => ['btc', 'la plus grosse']], [/\b(la bourse|les bourses|les marches|les actions|les indices)\b/, (c) => (c.ici === 'usa' ? ['spx', 'qui résume la Bourse américaine'] : ['cac', 'qui résume la Bourse de Paris'])]];
 // « qu'est-ce qui fait bouger l'or ? » : pas ce qu'il se passe là, ce qui compte d'habitude
 const MOTEURS = /\b(fait|font|faire) (bouger|monter|baisser|chuter|varier|changer|grimper|descendre)\b|\bde quoi depend\b|\bqu'est-ce qui (influence|dirige|pousse)\b/;
 /** Ce que la question demande d'un prix : { sens (1, -1 ou 0 : ce qu'il croit voir), cause (il veut savoir pourquoi), sien (« mon bitcoin »), moteurs (ce qui le fait bouger, en général), q }, ou null. */
 export function demandeDeCause(question) {
-  const q = enClair(lire(question)), arrive = ARRIVE.test(q); if (MOTEURS.test(q) && !COURS.test(q)) return { sens: 0, moteurs: true, q }; if (COURS.test(q) || !(CAUSE.test(q) || arrive || VRAI.test(q)) || (arrive && /\b(le (week-?end|samedi|dimanche|soir|matin)|la nuit)\b/.test(q))) return null;
+  const q = enClair(lire(question)), arrive = ARRIVE.test(q); if (MOTEURS.test(q) && !COURS.test(q)) return /\b(guerres?|conflits?|invasions?|attentats?|elections?)\b/.test(q) ? null : { sens: 0, moteurs: true, q }; if (COURS.test(q) || !(CAUSE.test(q) || arrive || VRAI.test(q)) || (arrive && /\b(le (week-?end|samedi|dimanche|soir|matin)|la nuit)\b/.test(q))) return null;
   const sens = BAISSE.test(q) ? -1 : MONTE.test(q) ? 1 : 0; if (!sens && !BOUGE.test(q) && !arrive) return null;
   return { sens, cause: CAUSE.test(q) || arrive, sien: /\b(mon|ma|mes)\b/.test(q), q };
 }
