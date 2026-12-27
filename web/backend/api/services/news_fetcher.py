@@ -2,7 +2,7 @@
 News fetcher — parses free RSS feeds to extract high-impact macro/financial/geopolitical news.
 No API key required.
 
-Reuters feeds are deprecated (404). Replaced with BBC, CNBC, MarketWatch, NYT, FXStreet, Le Monde.
+Reuters feeds are deprecated (404). Replaced with BBC, CNBC, MarketWatch, NYT, Investing.com, Guardian, DW.
 """
 import asyncio
 import hashlib
@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 ENTETES = {"User-Agent": "Mozilla/5.0 (compatible; lecteur-rss/1.0)"}
 
 # ─── RSS feeds ────────────────────────────────────────────────────────────────
-# Prioritise coverage: business/macro + world/geopolitics in EN and FR
+# Prioritise coverage: business/macro + world/geopolitics
 RSS_FEEDS = [
     {
         "name": "BBC Business",
@@ -70,9 +70,8 @@ RSS_FEEDS = [
     # ── Deux rédactions de plus, et c'est le point ──────────────────────────
     #
     # Le moteur mesure la certitude d'un fait au nombre de RÉDACTIONS
-    # INDÉPENDANTES qui le couvrent. Nos flux se réduisaient à quatre maisons
-    # — BBC, Dow Jones, le New York Times et Le Monde — parce que deux flux
-    # d'une même maison comptent pour une voix. Avec quatre voix possibles, un
+    # INDÉPENDANTES qui le couvrent. Nos flux se réduisaient à quatre maisons,
+    # parce que deux flux d'une même maison comptent pour une voix. Avec quatre voix possibles, un
     # fait ne pouvait pratiquement jamais dépasser « possible » sur l'échelle
     # d'incertitude, quelle que soit sa solidité réelle.
     #
@@ -92,18 +91,9 @@ RSS_FEEDS = [
         "language": "en",
         "category": "business",
     },
-    {
-        "name": "Le Monde Économie",
-        "url": "https://www.lemonde.fr/economie/rss_full.xml",
-        "language": "fr",
-        "category": "business",
-    },
-    {
-        "name": "Le Monde International",
-        "url": "https://www.lemonde.fr/international/rss_full.xml",
-        "language": "fr",
-        "category": "geopolitics",
-    },
+    # Le Monde n'est pas dans la liste : ses flux sont réservés à un usage
+    # personnel. Mesuré le 27 décembre 2026 : sur 83 sujets, il en confirmait
+    # un seul, sans changer son niveau de certitude.
 ]
 
 # ─── La presse du matin : des flux français, et eux seuls ─────────────────────
@@ -113,25 +103,14 @@ RSS_FEEDS = [
 #
 # On n'affiche que le titre, la rédaction, l'heure et le lien vers l'article,
 # jamais le résumé. `conditions` est l'adresse de leurs règles, relevée le
-# 24 décembre 2026. Aucune de ces maisons de presse n'autorise noir sur blanc
-# la reprise de ses titres par un autre site ; Le Monde la soumet à un accord
-# (syndication@lemonde.fr). Seul l'Insee publie sous licence ouverte.
+# 24 décembre 2026 : à relire avant d'ajouter une rédaction. L'Insee publie sous
+# licence ouverte ; Investing.com propose ses flux aux autres sites.
 #
-# Écartés, bien que leur flux réponde : Le Figaro et Cointribune (conditions
-# qui interdisent d'utiliser leur RSS hors usage privé), La Tribune (interdit
-# de recopier ses titres sur un autre site), 20 Minutes (refuse la lecture
-# automatique), RFI (conditions illisibles d'ici). Les Échos, Zonebourse et
-# Boursier.com refusent les serveurs (403). Le Monde International n'y est pas :
-# trop loin des marchés, il prenait le tiers des places.
+# À ne pas ajouter sans un accord écrit : Le Monde, BFM, franceinfo, Le Figaro,
+# Cointribune et La Tribune, dont les conditions réservent les flux ou les
+# titres à un usage personnel. 20 Minutes refuse la lecture automatique. Les
+# Échos, Zonebourse et Boursier.com refusent les serveurs (403).
 FLUX_MATIN = [
-    {"name": "Le Monde", "url": "https://www.lemonde.fr/economie/rss_full.xml",
-     "conditions": "https://www.lemonde.fr/economie/rss_full.xml (balise copyright)"},
-    {"name": "franceinfo", "url": "https://www.franceinfo.fr/economie.rss",
-     "conditions": "https://www.franceinfo.fr/cgu.html"},
-    {"name": "BFM Business", "url": "https://www.bfmtv.com/rss/economie/",
-     "conditions": "https://www.bfmtv.com/cgu/"},
-    {"name": "BFM Bourse", "url": "https://www.tradingsat.com/rssbourse.xml",
-     "conditions": "https://www.bfmtv.com/cgu/"},
     {"name": "Investing.com", "url": "https://fr.investing.com/rss/news_14.rss",  # économie
      "conditions": "https://fr.investing.com/about-us/terms-and-conditions"},
     {"name": "Investing.com", "url": "https://fr.investing.com/rss/news_25.rss",  # actions
@@ -419,7 +398,7 @@ def _texte_simple(brut: str) -> str:
 
 
 def _maison(adresse: str) -> str:
-    """Le domaine d'une rédaction : « www.lemonde.fr » et « abonnes.lemonde.fr » sont chez « lemonde.fr »."""
+    """Le domaine d'une rédaction : « fr.investing.com » et « www.investing.com » sont chez « investing.com »."""
     return ".".join((urlsplit(adresse).hostname or "").split(".")[-2:])
 
 

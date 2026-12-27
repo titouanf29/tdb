@@ -39,7 +39,7 @@ export default async function MentionsLegalesPage() {
         current="/mentions-legales"
         titre={<>Mentions légales</>}
         sous={<>Conformément à la loi n°2004-575 du 21 juin 2004 pour la Confiance dans l'Économie Numérique (LCEN)</>}
-        marques={[<>LCEN Art. 6</>, <>Version 1.1</>, <>Mai 2026</>]}
+        marques={[<>LCEN Art. 1-1</>, <>Version 1.2</>, <>Janvier 2027</>]}
       />
       <div className="cap-legal page-legale">
 
@@ -59,7 +59,7 @@ export default async function MentionsLegalesPage() {
               vrais ensemble. Voir lib/legal.ts. */}
           {EST_PROFESSIONNEL ? (
             <>
-              <p className="text-muted-foreground">Le site internet <strong className="text-foreground">CaptenTDB</strong> est édité par :</p>
+              <p className="text-muted-foreground">Le site internet <strong className="text-foreground">CaptenTDB</strong> est édité par :</p>
               <Dl items={[
                 { label: "Identité", value: EDITEUR.identite || EDITEUR.nomPublic },
                 { label: "Statut", value: EDITEUR.statut === "societe" ? "Société" : "Entrepreneur individuel (micro-entreprise)" },
@@ -77,19 +77,19 @@ export default async function MentionsLegalesPage() {
             </>
           ) : (
             <>
-              <p className="text-muted-foreground">Le site internet <strong className="text-foreground">CaptenTDB</strong> est édité à titre <strong className="text-foreground">non professionnel</strong> par une personne physique :</p>
+              <p className="text-muted-foreground">Le site internet <strong className="text-foreground">CaptenTDB</strong> est édité à titre <strong className="text-foreground">non professionnel</strong> par une personne physique :</p>
               <Dl items={[
                 { label: "Éditeur", value: EDITEUR.nomPublic },
                 { label: "Statut", value: "Personne physique, édition à titre non professionnel" },
                 { label: "Pays", value: EDITEUR.pays },
-                { label: "Contact", value: <span>Via la plateforme : section « Communauté » → « Contacter Admin »</span> },
+                { label: "Contact", value: <span>« Écrire à l'équipe », en bas de la page d'accueil ou dans « Mon espace »</span> },
               ]} />
               <InfoBox variant="info">
                 <p>
-                  Conformément à l'<strong>article 6 III 2° de la LCEN</strong>, une personne physique qui édite un site à titre non professionnel peut n'indiquer publiquement que le nom sous lequel elle s'exprime, à la condition d'avoir communiqué ses nom, prénom, domicile et numéro de téléphone à l'hébergeur, qui est tenu au secret professionnel sur ces éléments. Ces informations ont été transmises à l'hébergeur désigné à la section 2.
+                  Conformément à l'<strong>article 1-1 de la LCEN</strong>, une personne physique qui édite un site à titre non professionnel peut n'indiquer publiquement que le nom sous lequel elle s'exprime, à la condition d'avoir communiqué ses nom, prénom, domicile et numéro de téléphone à l'hébergeur, qui est tenu au secret professionnel sur ces éléments. Ces informations ont été transmises à l'hébergeur désigné à la section 2.
                 </p>
                 <p className="mt-2">
-                  Le service est fourni <strong>gratuitement</strong>. Aucun abonnement payant n'est proposé et aucun paiement n'est perçu : l'éditeur n'agit donc pas en qualité de professionnel au sens du code de la consommation. Le jour où une offre payante sera ouverte, l'éditeur devra être immatriculé et la présente section publiera son identité complète, son adresse, son numéro SIREN et ses coordonnées directes.
+                  Le service est fourni <strong>gratuitement</strong>. Aucun abonnement payant n'est proposé et aucun paiement n'est perçu : l'éditeur n'agit donc pas en qualité de professionnel au sens du code de la consommation. Le jour où une offre payante sera ouverte, l'éditeur devra être immatriculé et la présente section publiera son identité complète, son adresse, son numéro SIREN et ses coordonnées directes.
                 </p>
               </InfoBox>
             </>
@@ -99,7 +99,7 @@ export default async function MentionsLegalesPage() {
         {/* 2. Hébergement */}
         <section id="hebergement" className="glass-card p-6 space-y-4 scroll-mt-6">
           <LegalSectionTitle num="2" id="hebergement-title" title="Hébergement" />
-          <p className="text-muted-foreground">L'infrastructure de CaptenTDB (serveurs applicatifs et base de données) est hébergée par :</p>
+          <p className="text-muted-foreground">L'infrastructure de CaptenTDB (serveurs applicatifs et base de données) est hébergée par :</p>
           <Dl items={[
             { label: "Société", value: HEBERGEUR.societe },
             { label: "Adresse", value: HEBERGEUR.adresse },
@@ -114,7 +114,7 @@ export default async function MentionsLegalesPage() {
         <section id="directeur" className="glass-card p-6 space-y-4 scroll-mt-6">
           <LegalSectionTitle num="3" id="directeur-title" title="Directeur de la publication" />
           <p className="text-muted-foreground">
-            Le directeur de la publication au sens de l'article 6 III de la LCEN est <strong className="text-foreground">{EST_PROFESSIONNEL ? (EDITEUR.identite || EDITEUR.nomPublic) : EDITEUR.nomPublic}</strong>, en sa qualité d'éditeur du site.
+            Le directeur de la publication au sens de l'article 1-1 de la LCEN est <strong className="text-foreground">{EST_PROFESSIONNEL ? (EDITEUR.identite || EDITEUR.nomPublic) : EDITEUR.nomPublic}</strong>, en sa qualité d'éditeur du site.
           </p>
         </section>
 
@@ -125,7 +125,7 @@ export default async function MentionsLegalesPage() {
             CaptenTDB est une <strong className="text-foreground">plateforme éducative de paper trading</strong> (trading sur portefeuille virtuel avec argent fictif).{" "}
             {EST_PROFESSIONNEL
               ? "Le service est proposé à titre gratuit avec une option d'abonnement Premium."
-              : "Le service est proposé intégralement à titre gratuit : aucun abonnement payant n'est ouvert et aucun paiement n'est perçu."}
+              : "Le service est proposé intégralement à titre gratuit : aucun abonnement payant n'est ouvert et aucun paiement n'est perçu."}
           </p>
           <InfoBox variant="warning">
             <div className="flex items-start gap-2">
@@ -182,7 +182,7 @@ export default async function MentionsLegalesPage() {
         <section id="cookies" className="glass-card p-6 space-y-4 scroll-mt-6">
           <LegalSectionTitle num="8" id="cookies-title" title="Cookies & traceurs" />
           <p className="text-muted-foreground">
-            CaptenTDB utilise uniquement des <strong className="text-foreground">cookies techniques strictement nécessaires</strong> au fonctionnement du service : maintien de session d'authentification (token JWT en localStorage) et préférences d'affichage.
+            CaptenTDB utilise uniquement des <strong className="text-foreground">cookies techniques strictement nécessaires</strong> au fonctionnement du service : maintien de session d'authentification (token JWT en localStorage) et préférences d'affichage.
           </p>
           <InfoBox variant="success">
             Aucun cookie publicitaire, aucun outil de tracking tiers (Google Analytics, Facebook Pixel, etc.) n'est utilisé sur ce site. Aucun consentement préalable n'est donc requis au titre de la directive ePrivacy (CNIL, délibération n°2020-092).
@@ -196,7 +196,7 @@ export default async function MentionsLegalesPage() {
             CaptenTDB s'efforce d'assurer l'exactitude et la mise à jour des informations diffusées sur le site. Toutefois, l'éditeur ne peut être tenu responsable des erreurs, omissions, ou de l'absence de disponibilité des informations.
           </p>
           <p className="text-muted-foreground">
-            En aucun cas CaptenTDB ne saurait être tenu responsable de dommages directs ou indirects, matériels ou immatériels, résultant de :
+            En aucun cas CaptenTDB ne saurait être tenu responsable de dommages directs ou indirects, matériels ou immatériels, résultant de :
           </p>
           <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
             <li>Décisions d'investissement prises par l'utilisateur sur les marchés financiers réels</li>
@@ -220,7 +220,7 @@ export default async function MentionsLegalesPage() {
           <InfoBox variant="info">
             <p className="mb-2">Conformément aux articles L.611-1 et suivants du code de la consommation, tout consommateur a le droit de recourir gratuitement à un médiateur de la consommation en vue de la résolution amiable d'un litige qui l'oppose à un professionnel.</p>
             {!EST_PROFESSIONNEL ? (
-              <p>Sans objet à ce jour : le site est édité à titre non professionnel et ne vend rien.</p>
+              <p>Sans objet à ce jour : le site est édité à titre non professionnel et ne vend rien.</p>
             ) : e.mediateur.nom ? (
               <p className="font-semibold">{e.mediateur.nom}{e.mediateur.adresse ? `, ${e.mediateur.adresse}` : ""}
                 {e.mediateur.site && (<><br /><a href={e.mediateur.site} target="_blank" rel="noopener noreferrer" className="underline inline-flex items-center gap-1 font-normal">{e.mediateur.site.replace(/^https?:\/\//, "")} <ExternalLink className="w-3 h-3" /></a></>)}
@@ -253,7 +253,7 @@ export default async function MentionsLegalesPage() {
             </>
           ) : (
             <p className="text-muted-foreground">
-              Aucune vente n'est réalisée sur ce site : le service est gratuit, aucun abonnement
+              Aucune vente n'est réalisée sur ce site : le service est gratuit, aucun abonnement
               payant n'est proposé et aucune donnée bancaire n'est collectée. Les{" "}
               <Link href="/cgv" className="text-primary hover:underline">conditions générales de vente</Link>{" "}
               sont publiées à titre d'information et n'entreront en vigueur qu'à l'ouverture
@@ -269,7 +269,7 @@ export default async function MentionsLegalesPage() {
             Les présentes mentions légales sont régies par le droit français. En cas de litige relatif à l'interprétation ou à l'exécution des présentes mentions légales, et à défaut de résolution amiable, les tribunaux français seront seuls compétents.
           </p>
           <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-white/10">
-            <span>Version 1.1, Dernière mise à jour : mai 2026</span>
+            <span>Version 1.2, Dernière mise à jour : janvier 2027</span>
             <a href="#" className="hover:text-primary transition-colors">↑ Haut de page</a>
           </div>
         </section>

@@ -54,7 +54,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   racine.innerHTML = `<div class="ruban" id="e-ruban" hidden></div><header class="tete" id="e-tete"><button type="button" class="logo" data-logo aria-label="CaptenTDB, accueil"><svg width="37" height="42" aria-hidden="true"><use href="#marque"/></svg><span>CaptenTDB</span></button>
     <nav class="onglets" aria-label="Mon espace"><i class="onglets-marque" aria-hidden="true"></i>${ONGLETS.map(lien).join('')}</nav>
     <button type="button" class="chercher" data-chercher aria-label="Chercher un actif, une leçon, un mot"><svg width="22" height="22" aria-hidden="true"><use href="#i-loupe"/></svg><span>Un actif, une leçon, un mot</span></button>
-    <button type="button" class="cloche-b" data-cloche aria-haspopup="dialog" aria-label="Vos avis">${icone('cloche')}<i class="cl-n" aria-hidden="true" hidden></i></button><button type="button" class="avatar" data-vers="moi" aria-label="Mon espace"></button><button type="button" class="quitter" data-quitter><span>${SORTIE[0]}</span></button></header>
+    <button type="button" class="cloche-b" data-cloche aria-haspopup="dialog" aria-label="Vos avis">${icone('cloche')}<i class="cl-n" aria-hidden="true" hidden></i></button><a class="admin-b" href="/admin" aria-label="Administration" hidden>${icone('bouclier')}</a><button type="button" class="avatar" data-vers="moi" aria-label="Mon espace"></button><button type="button" class="quitter" data-quitter><span>${SORTIE[0]}</span></button></header>
   <main class="page-e"><div class="bande" id="e-bande"><div class="bande-fond" id="e-fond"></div><div class="nappe-e" id="e-nappe" aria-hidden="true"></div><div class="bande-zone" id="e-zone"></div></div>
   <div class="hote-3d hote-espace" id="e-hote" aria-hidden="true"></div>
   <div class="feuille-e" id="e-feuille"></div></main>
@@ -110,7 +110,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   };
 
   const cloche = creerCloche(ctx, $('[data-cloche]', tete));
-  function habiller() { cloche.suivre(); const p = palette(c); ctx.voir(); mode = c.ici; racine.style.cssText = teintes(p); couleurs = p; scene.monde({ ...monde(c.ici), couleur: c.foulard || p.couleur, clair: p.clair }, t(), true); document.documentElement.style.setProperty('--foulard', c.foulard || p.couleur); $('.avatar', tete).textContent = c.pseudo.charAt(0).toUpperCase(); photographier('p' + (c.foulard || p.couleur), c.foulard || p.couleur, 1200); }
+  function habiller() { cloche.suivre(); const p = palette(c); ctx.voir(); mode = c.ici; racine.style.cssText = teintes(p); couleurs = p; scene.monde({ ...monde(c.ici), couleur: c.foulard || p.couleur, clair: p.clair }, t(), true); document.documentElement.style.setProperty('--foulard', c.foulard || p.couleur); $('.avatar', tete).textContent = c.pseudo.charAt(0).toUpperCase(); $('.admin-b', tete).hidden = !c.admin; photographier('p' + (c.foulard || p.couleur), c.foulard || p.couleur, 1200); }
   function teindre(m, el) {
     const p = c && c.couleur ? palette(c) : c ? palette({ ...c, ici: m.id && MONDES.some((x) => x.id === m.id) ? m.id : c.ici, couleur: c.couleur }) : m, avant = couleurs || p; couleurs = p; scene.monde({ ...(MONDES.find((x) => x.id === m.id) || monde(c ? c.ici : 'europe')), couleur: (c && c.foulard) || p.couleur, clair: p.clair }, t());
     document.documentElement.style.setProperty('--foulard', (c && c.foulard) || p.couleur); photographier('p' + ((c && c.foulard) || p.couleur), (c && c.foulard) || p.couleur, 1500);

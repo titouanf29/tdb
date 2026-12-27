@@ -74,7 +74,7 @@ export default async function CguPage() {
         <section id="acceptation" className="glass-card p-6 space-y-3 scroll-mt-6">
           <LegalSectionTitle num="1" id="acceptation-title" title="Acceptation & champ d'application" />
           <p className="text-muted-foreground">
-            Les présentes Conditions Générales d'Utilisation (ci-après « CGU ») régissent l'accès et l'utilisation de la plateforme CaptenTDB (ci-après « le Service ») éditée par CaptenQwark (ci-après « l'Éditeur »).
+            Les présentes Conditions Générales d'Utilisation (ci-après « CGU ») régissent l'accès et l'utilisation de la plateforme CaptenTDB (ci-après « le Service ») éditée par CaptenQwark (ci-après « l'Éditeur »).
           </p>
           <p className="text-muted-foreground">
             L'utilisation du Service, que ce soit à titre gratuit ou dans le cadre d'un abonnement Premium, implique l'acceptation pleine, entière et sans réserve des présentes CGU, ainsi que de la <Link href="/politique-de-confidentialite" className="text-primary hover:underline">Politique de confidentialité</Link> et des <Link href="/mentions-legales" className="text-primary hover:underline">Mentions légales</Link>.
@@ -87,13 +87,13 @@ export default async function CguPage() {
         {/* 2. Service */}
         <section id="service" className="glass-card p-6 space-y-3 scroll-mt-6">
           <LegalSectionTitle num="2" id="service-title" title="Description du service" />
-          <p className="text-muted-foreground">CaptenTDB est une plateforme en ligne à vocation éducative proposant :</p>
+          <p className="text-muted-foreground">CaptenTDB est une plateforme en ligne à vocation éducative proposant :</p>
           <ul className="list-disc pl-5 space-y-1.5 text-muted-foreground">
-            <li><strong className="text-foreground">Paper trading :</strong> simulation de trades sur un portefeuille virtuel crédité de 10 000 € fictifs à l'inscription, sans aucun argent réel</li>
-            <li><strong className="text-foreground">Analyse technique & fondamentale :</strong> graphiques, indicateurs, scanner de marchés, points pivots, backtesting, à titre éducatif</li>
-            <li><strong className="text-foreground">Assistant IA :</strong> chatbot pédagogique spécialisé en trading, propulsé par l'API Groq (modèle Llama), ne fournit pas de conseils financiers</li>
-            <li><strong className="text-foreground">Outils complémentaires :</strong> calendrier économique, analyse géopolitique, alertes de prix, palmares, communauté</li>
-            <li><strong className="text-foreground">Option Premium :</strong> fonctionnalités avancées (limites étendues, outils Pro) en échange d'un abonnement mensuel</li>
+            <li><strong className="text-foreground">Paper trading :</strong> simulation de trades sur un portefeuille virtuel crédité de 10 000 € fictifs à l'inscription, sans aucun argent réel</li>
+            <li><strong className="text-foreground">Analyse technique & fondamentale :</strong> graphiques, indicateurs, scanner de marchés, points pivots, backtesting, à titre éducatif</li>
+            <li><strong className="text-foreground">Assistant IA :</strong> chatbot pédagogique spécialisé en trading, propulsé par l'API Groq (modèle Llama), ne fournit pas de conseils financiers</li>
+            <li><strong className="text-foreground">Outils complémentaires :</strong> calendrier économique, analyse géopolitique, alertes de prix, palmares, communauté</li>
+            <li><strong className="text-foreground">Option Premium :</strong> fonctionnalités avancées (limites étendues, outils Pro) en échange d'un abonnement mensuel</li>
           </ul>
           <InfoBox variant="info">
             L'ensemble de ces fonctionnalités est fourni <strong>exclusivement à des fins d'apprentissage et de simulation</strong>. Aucune opération sur des marchés financiers réels n'est possible via CaptenTDB.
@@ -107,7 +107,7 @@ export default async function CguPage() {
             <p><strong className="text-foreground">3.1 Âge minimum.</strong> L'accès au Service est strictement réservé aux personnes physiques âgées d'au moins <strong className="text-foreground">18 ans</strong>. En créant un compte, l'utilisateur déclare sur l'honneur être majeur. L'Éditeur se réserve le droit de supprimer tout compte dont l'utilisateur serait mineur.</p>
             <p><strong className="text-foreground">3.2 Inscription.</strong> L'accès aux fonctionnalités du Service nécessite la création d'un compte. L'utilisateur s'engage à fournir des informations exactes, complètes et à les maintenir à jour. Un seul compte par personne physique est autorisé.</p>
             <p><strong className="text-foreground">3.3 Identifiants.</strong> L'utilisateur est seul responsable de la confidentialité de son adresse e-mail, de son mot de passe et de l'ensemble des actions effectuées depuis son compte. Toute utilisation non autorisée du compte doit être immédiatement signalée à l'Éditeur.</p>
-            <p><strong className="text-foreground">3.4 Vérification e-mail.</strong> Un lien de vérification est envoyé à l'adresse e-mail fournie. Le compte est utilisable dès l'inscription ; la validation du lien confirme l'adresse et conditionne l'envoi des e-mails du Service (réinitialisation du mot de passe, notifications choisies).</p>
+            <p><strong className="text-foreground">3.4 Vérification e-mail.</strong> Un lien de vérification est envoyé à l'adresse e-mail fournie. Le compte est utilisable dès l'inscription ; la validation du lien confirme l'adresse et conditionne l'envoi des e-mails du Service (réinitialisation du mot de passe, notifications choisies).</p>
           </div>
         </section>
 
@@ -136,7 +136,7 @@ export default async function CguPage() {
         {/* 5. Obligations */}
         <section id="obligations" className="glass-card p-6 space-y-3 scroll-mt-6">
           <LegalSectionTitle num="5" id="obligations-title" title="Obligations de l'utilisateur" />
-          <p className="text-muted-foreground">L'utilisateur s'engage à utiliser le Service de manière loyale, licite et conformément à sa destination éducative. À ce titre, il s'interdit notamment de :</p>
+          <p className="text-muted-foreground">L'utilisateur s'engage à utiliser le Service de manière loyale, licite et conformément à sa destination éducative. À ce titre, il s'interdit notamment de :</p>
           <ul className="list-disc pl-5 space-y-1.5 text-muted-foreground">
             <li>Utiliser le Service à des fins commerciales, de démarchage ou de publicité sans autorisation préalable écrite</li>
             <li>Partager de fausses informations, des analyses trompeuses ou tout contenu susceptible d'induire d'autres utilisateurs en erreur sur les marchés financiers</li>
@@ -177,7 +177,7 @@ export default async function CguPage() {
               retirer, parce qu'ils s'appliqueront tels quels le jour venu. */}
           {!OFFRE_PAYANTE_OUVERTE && (
             <InfoBox variant="warning">
-              Aucun abonnement payant n'est ouvert à ce jour : le service est entièrement gratuit
+              Aucun abonnement payant n'est ouvert à ce jour : le service est entièrement gratuit
               et aucun paiement n'est perçu. Le présent article et le suivant ne s'appliqueront
               qu'à compter de l'ouverture effective d'une offre payante.
             </InfoBox>
@@ -188,7 +188,7 @@ export default async function CguPage() {
               renvoient désormais aux CGV, qui suivent le parcours réel. */}
           <p className="text-muted-foreground">
             L&apos;abonnement Premium, payant, relève les limites d&apos;usage du compte gratuit. À la date de ces conditions,
-            cette option n&apos;est pas encore ouverte et aucun paiement n&apos;est perçu : tous les comptes ont l&apos;accès complet. Sa souscription,
+            cette option n&apos;est pas encore ouverte et aucun paiement n&apos;est perçu : tous les comptes ont l&apos;accès complet. Sa souscription,
             son prix, son paiement, sa résiliation (en trois clics depuis la page Premium) et le droit de
             rétractation sont régis par les{" "}
             <Link href="/cgv" className="text-primary hover:underline">conditions générales de vente</Link>, qui
@@ -200,7 +200,7 @@ export default async function CguPage() {
         <section id="retractation" className="glass-card p-6 space-y-4 scroll-mt-6">
           <LegalSectionTitle num="8" id="retractation-title" title="Droit de rétractation" />
           <p className="text-muted-foreground">
-            Le Client dispose de 14 jours à compter de la souscription pour se rétracter, remboursé en entier :
+            Le Client dispose de 14 jours à compter de la souscription pour se rétracter, remboursé en entier :
             voir l&apos;<Link href="/cgv#retractation" className="text-primary hover:underline">article 6 des CGV</Link>,
             qui précise les modalités et contient le modèle de formulaire.
           </p>
@@ -227,10 +227,10 @@ export default async function CguPage() {
           <LegalSectionTitle num="10" id="responsabilite-title" title="Responsabilité & garanties" />
           <div className="space-y-3 text-muted-foreground">
             <p>
-              <strong className="text-foreground">10.1 Absence de garantie.</strong> Le Service est fourni « en l'état » (as is), sans garantie d'aucune sorte, expresse ou implicite, notamment quant à l'exactitude des données, la continuité du service ou l'adéquation à un usage particulier.
+              <strong className="text-foreground">10.1 Absence de garantie.</strong> Le Service est fourni « en l'état » (as is), sans garantie d'aucune sorte, expresse ou implicite, notamment quant à l'exactitude des données, la continuité du service ou l'adéquation à un usage particulier.
             </p>
             <p>
-              <strong className="text-foreground">10.2 Limitation de responsabilité.</strong> Dans toute la mesure permise par la loi applicable, la responsabilité de l'Éditeur ne pourra être engagée pour : les décisions d'investissement de l'utilisateur sur les marchés réels ; les erreurs ou biais dans les réponses de l'assistant IA ; les inexactitudes dans les données de marchés tierces ; les interruptions de service liées à l'infrastructure d'hébergement ou aux API tierces.
+              <strong className="text-foreground">10.2 Limitation de responsabilité.</strong> Dans toute la mesure permise par la loi applicable, la responsabilité de l'Éditeur ne pourra être engagée pour : les décisions d'investissement de l'utilisateur sur les marchés réels ; les erreurs ou biais dans les réponses de l'assistant IA ; les inexactitudes dans les données de marchés tierces ; les interruptions de service liées à l'infrastructure d'hébergement ou aux API tierces.
             </p>
             <p>
               <strong className="text-foreground">10.3 Responsabilité de l'utilisateur.</strong> L'utilisateur est seul responsable de l'utilisation qu'il fait du Service et des informations qu'il y publie. Il garantit l'Éditeur contre tout recours de tiers résultant de son utilisation du Service.
@@ -265,7 +265,7 @@ export default async function CguPage() {
         <section id="force-majeure" className="glass-card p-6 space-y-3 scroll-mt-6">
           <LegalSectionTitle num="13" id="force-majeure-title" title="Force majeure" />
           <p className="text-muted-foreground">
-            L'Éditeur ne pourra être tenu responsable de l'inexécution de tout ou partie de ses obligations au titre des présentes CGU lorsque cette inexécution résulte d'un événement constitutif de force majeure au sens de l'article 1218 du code civil, notamment : catastrophes naturelles, pannes d'infrastructures internet, défaillances des fournisseurs de services tiers (hébergeur, fournisseurs de données, API IA), cyberattaques d'envergure ou actes gouvernementaux.
+            L'Éditeur ne pourra être tenu responsable de l'inexécution de tout ou partie de ses obligations au titre des présentes CGU lorsque cette inexécution résulte d'un événement constitutif de force majeure au sens de l'article 1218 du code civil, notamment : catastrophes naturelles, pannes d'infrastructures internet, défaillances des fournisseurs de services tiers (hébergeur, fournisseurs de données, API IA), cyberattaques d'envergure ou actes gouvernementaux.
           </p>
           <p className="text-muted-foreground">
             L'Éditeur informera l'utilisateur dans les meilleurs délais et s'efforcera de rétablir le Service dès que possible.
@@ -313,14 +313,14 @@ export default async function CguPage() {
               <strong className="text-foreground">16.2 Résolution amiable.</strong> En cas de litige entre l'utilisateur et l'Éditeur, les parties s'engagent à rechercher une solution amiable avant tout recours judiciaire, en contactant l'Éditeur via la plateforme.
             </p>
             <p>
-              <strong className="text-foreground">16.3 Médiation de la consommation.</strong> Le consommateur abonné peut recourir gratuitement à un médiateur de la consommation (art. L.611-1 et suivants du code de la consommation){e.mediateur.nom ? ` : ${e.mediateur.nom}${e.mediateur.site ? ` (${e.mediateur.site.replace(/^https?:\/\//, "")})` : ""}.` : " ; ses coordonnées figurent dans les CGV."}
+              <strong className="text-foreground">16.3 Médiation de la consommation.</strong> Le consommateur abonné peut recourir gratuitement à un médiateur de la consommation (art. L.611-1 et suivants du code de la consommation){e.mediateur.nom ? ` : ${e.mediateur.nom}${e.mediateur.site ? ` (${e.mediateur.site.replace(/^https?:\/\//, "")})` : ""}.` : " ; ses coordonnées figurent dans les CGV."}
             </p>
             <p>
               <strong className="text-foreground">16.4 Juridiction compétente.</strong> À défaut de résolution amiable ou par médiation, tout litige relatif à la validité, l'interprétation ou l'exécution des présentes CGU sera soumis aux juridictions françaises compétentes, sous réserve des règles impératives de protection des consommateurs applicable dans le pays de résidence de l'utilisateur au sein de l'Union européenne.
             </p>
           </div>
           <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-white/10">
-            <span>Version 1.1, Dernière mise à jour : mai 2026</span>
+            <span>Version 1.1, Dernière mise à jour : mai 2026</span>
             <a href="#" className="hover:text-primary transition-colors">↑ Haut de page</a>
           </div>
         </section>

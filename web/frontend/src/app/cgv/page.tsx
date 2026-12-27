@@ -42,7 +42,7 @@ export default async function CgvPage() {
   const prix = prixTexte(e.prix_centimes);
   const contact = e.email
     ? <a href={`mailto:${e.email}`} className="text-primary hover:underline">{e.email}</a>
-    : <span>via la plateforme (section « Communauté » → « Contacter Admin »)</span>;
+    : <span>avec « Écrire à l'équipe », en bas de la page d'accueil ou dans « Mon espace »</span>;
 
   return (
     <>
@@ -59,7 +59,7 @@ export default async function CgvPage() {
           <InfoBox variant="warning">
             <p className="font-semibold">Ces conditions ne sont pas encore en vigueur.</p>
             <p className="mt-1">
-              Aucune offre payante n&apos;est ouverte à ce jour : le service est entièrement gratuit et aucun
+              Aucune offre payante n&apos;est ouverte à ce jour : le service est entièrement gratuit et aucun
               paiement n&apos;est perçu. Le présent document est publié à titre d&apos;information et ne
               s&apos;appliquera qu&apos;à compter de l&apos;ouverture effective de l&apos;abonnement.
             </p>
@@ -76,12 +76,12 @@ export default async function CgvPage() {
           <p className="text-muted-foreground">
             Les présentes conditions générales de vente (CGV) régissent la vente de l&apos;abonnement Premium du
             site <strong className="text-foreground">captentdb.fr</strong> à toute personne physique agissant à
-            des fins non professionnelles (ci-après « le Client »). Elles complètent les{" "}
+            des fins non professionnelles (ci-après « le Client »). Elles complètent les{" "}
             <Link href="/cgu" className="text-primary hover:underline">conditions générales d&apos;utilisation</Link>,
             qui régissent l&apos;usage du site lui-même.
           </p>
           <p className="text-muted-foreground">
-            Le Client les accepte en cochant la case prévue avant le paiement ; la date de cette acceptation et
+            Le Client les accepte en cochant la case prévue avant le paiement ; la date de cette acceptation et
             la version acceptée sont conservées. La version applicable est celle en vigueur au jour de la
             souscription.
           </p>
@@ -102,7 +102,7 @@ export default async function CgvPage() {
             ]} />
           ) : (
             <p className="text-muted-foreground">
-              Le vendeur sera l&apos;éditeur du site une fois immatriculé ; son identité complète, son adresse,
+              Le vendeur sera l&apos;éditeur du site une fois immatriculé ; son identité complète, son adresse,
               son numéro SIREN et ses coordonnées figureront ici et dans les{" "}
               <Link href="/mentions-legales" className="text-primary hover:underline">mentions légales</Link> avant
               toute vente.
@@ -113,11 +113,11 @@ export default async function CgvPage() {
         <section id="produit" className="glass-card p-6 space-y-4 scroll-mt-6">
           <LegalSectionTitle num="3" id="produit-title" title="Service & prix" />
           <p className="text-muted-foreground">
-            L&apos;abonnement Premium est un service numérique : il relève les limites d&apos;usage du compte
+            L&apos;abonnement Premium est un service numérique : il relève les limites d&apos;usage du compte
             gratuit (nombre de scans du marché et de questions à l&apos;assistant par jour, nombre de positions
             virtuelles ouvertes, nombre d&apos;actifs suivis), telles que décrites sur la{" "}
             <Link href="/premium" className="text-primary hover:underline">page Premium</Link> au moment de la
-            souscription. CaptenTDB est un simulateur éducatif : l&apos;abonnement ne donne accès à aucun
+            souscription. CaptenTDB est un simulateur éducatif : l&apos;abonnement ne donne accès à aucun
             service d&apos;investissement, à aucun conseil personnalisé et à aucun marché réel.
           </p>
           <Dl items={[
@@ -127,7 +127,7 @@ export default async function CgvPage() {
             { label: "Accès", value: "Immédiat, dès la confirmation du paiement" },
           ]} />
           <p className="text-muted-foreground">
-            Toute modification du prix est annoncée au moins 30 jours à l&apos;avance par e-mail et sur le site ;
+            Toute modification du prix est annoncée au moins 30 jours à l&apos;avance par e-mail et sur le site ;
             elle ne s&apos;applique qu&apos;aux renouvellements qui suivent ce délai, et le Client peut résilier
             avant qu&apos;elle ne prenne effet.
           </p>
@@ -137,7 +137,7 @@ export default async function CgvPage() {
           <LegalSectionTitle num="4" id="commande-title" title="Commande" />
           <ol className="list-decimal pl-5 space-y-1.5 text-muted-foreground">
             <li>Le Client, connecté à son compte, ouvre la page Premium, qui présente le service, le prix et les présentes conditions.</li>
-            <li>Il coche la case d&apos;acceptation des CGV, puis valide sa commande par le bouton « S&apos;abonner, payer {prix} par mois », qui emporte obligation de paiement.</li>
+            <li>Il coche la case d&apos;acceptation des CGV, puis valide sa commande par le bouton « S&apos;abonner, payer {prix} par mois », qui emporte obligation de paiement.</li>
             <li>Il saisit ses informations de paiement sur la page sécurisée de Stripe et confirme.</li>
             <li>L&apos;accès Premium est activé dès la confirmation du paiement. Une confirmation du contrat, reprenant ses conditions et le formulaire de rétractation, est envoyée par e-mail.</li>
           </ol>
@@ -153,12 +153,12 @@ export default async function CgvPage() {
             </p>
             <p>
               Le premier mois est payé à la souscription, puis chaque mois à la date anniversaire, jusqu&apos;à
-              résiliation. Une facture est émise à chaque paiement ; le Client la retrouve dans « Gérer le
-              paiement et les factures » sur la page Premium.
+              résiliation. Une facture est émise à chaque paiement ; le Client la retrouve dans « Gérer le
+              paiement et les factures » sur la page Premium.
             </p>
             <p>
               En cas d&apos;échec d&apos;un paiement, Stripe présente de nouveau la carte pendant quelques jours
-              et le Client en est prévenu ; s&apos;il n&apos;aboutit pas, l&apos;abonnement prend fin, sans
+              et le Client en est prévenu ; s&apos;il n&apos;aboutit pas, l&apos;abonnement prend fin, sans
               autre frais.
             </p>
           </div>
@@ -177,15 +177,15 @@ export default async function CgvPage() {
           </InfoBox>
           <div className="space-y-3 text-muted-foreground">
             <p>
-              <strong className="text-foreground">Comment.</strong> Par le bouton « Me rétracter » de la page
-              Premium, qui arrête l&apos;abonnement et lance le remboursement immédiatement ; ou par toute
+              <strong className="text-foreground">Comment.</strong> Par le bouton « Me rétracter » de la page
+              Premium, qui arrête l&apos;abonnement et lance le remboursement immédiatement ; ou par toute
               déclaration dénuée d&apos;ambiguïté adressée au vendeur ({contact}), par exemple au moyen du
               modèle ci-dessous.
             </p>
             <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-xs">
-              « À l&apos;attention de {ligneVendeur(e)}{e.email ? ` (${e.email})` : ""}, Je vous notifie par la
+              « À l&apos;attention de {ligneVendeur(e)}{e.email ? ` (${e.email})` : ""}, Je vous notifie par la
               présente ma rétractation du contrat portant sur l&apos;abonnement CaptenTDB Premium, souscrit le
-              [date]. Nom du consommateur, adresse e-mail du compte, date. »
+              [date]. Nom du consommateur, adresse e-mail du compte, date. »
             </div>
           </div>
         </section>
@@ -194,19 +194,19 @@ export default async function CgvPage() {
           <LegalSectionTitle num="7" id="resiliation-title" title="Résiliation" />
           <div className="space-y-3 text-muted-foreground">
             <p>
-              Le Client résilie à tout moment, en trois clics, depuis la page Premium : « Résilier mon
-              abonnement », puis « Confirmer la résiliation » (art. L.215-1-1 du code de la consommation). Un
+              Le Client résilie à tout moment, en trois clics, depuis la page Premium : « Résilier mon
+              abonnement », puis « Confirmer la résiliation » (art. L.215-1-1 du code de la consommation). Un
               e-mail ou un écrit au vendeur produit le même effet.
             </p>
             <p>
-              La résiliation prend effet à la fin du mois en cours, déjà payé : l&apos;accès Premium reste ouvert
+              La résiliation prend effet à la fin du mois en cours, déjà payé : l&apos;accès Premium reste ouvert
               jusque-là et plus aucun paiement n&apos;est prélevé ensuite. Le Client peut revenir sur sa
-              décision jusqu&apos;à cette date (« Garder mon abonnement »). Hors rétractation, le mois entamé
+              décision jusqu&apos;à cette date (« Garder mon abonnement »). Hors rétractation, le mois entamé
               n&apos;est pas remboursé.
             </p>
             <p>
               La suppression du compte met fin à l&apos;abonnement. Le vendeur peut résilier en cas de
-              manquement grave aux CGU, après en avoir informé le Client ; le mois en cours est alors
+              manquement grave aux CGU, après en avoir informé le Client ; le mois en cours est alors
               remboursé au prorata.
             </p>
           </div>
@@ -215,7 +215,7 @@ export default async function CgvPage() {
         <section id="reclamations" className="glass-card p-6 space-y-4 scroll-mt-6">
           <LegalSectionTitle num="8" id="reclamations-title" title="Réclamations & médiation" />
           <div className="space-y-3 text-muted-foreground">
-            <p>Toute réclamation est à adresser au vendeur : {contact}.</p>
+            <p>Toute réclamation est à adresser au vendeur : {contact}.</p>
             <p>
               À défaut de solution dans un délai raisonnable, et au plus tôt après une réclamation écrite, le
               Client peut recourir gratuitement à un médiateur de la consommation (art. L.612-1 du code de la

@@ -72,17 +72,17 @@ def test_compte_exige():
 
 def test_titres_dates_tries_sans_doublon_et_sans_resume(monkeypatch):
     _servir(monkeypatch, [
-        _flux(_article("Le CAC 40 finit en hausse", "https://www.lemonde.fr/1", _il_y_a(hours=5)),
-              _article("L&#039;or au plus haut &amp; le dollar recule", "https://www.lemonde.fr/2", _il_y_a(hours=1)),
-              _article("Trop vieux", "https://www.lemonde.fr/3", _il_y_a(hours=37)),
-              _article("Sans date", "https://www.lemonde.fr/4"),
-              _article("Date illisible", "https://www.lemonde.fr/5", "mardi dernier"),
-              _article("Demain", "https://www.lemonde.fr/6", format_datetime(MAINTENANT + timedelta(hours=5))),
-              _article("Pas en https", "http://www.lemonde.fr/7", _il_y_a(hours=1)),
+        _flux(_article("Le CAC 40 finit en hausse", "https://fr.investing.com/1", _il_y_a(hours=5)),
+              _article("L&#039;or au plus haut &amp; le dollar recule", "https://fr.investing.com/2", _il_y_a(hours=1)),
+              _article("Trop vieux", "https://fr.investing.com/3", _il_y_a(hours=37)),
+              _article("Sans date", "https://fr.investing.com/4"),
+              _article("Date illisible", "https://fr.investing.com/5", "mardi dernier"),
+              _article("Demain", "https://fr.investing.com/6", format_datetime(MAINTENANT + timedelta(hours=5))),
+              _article("Pas en https", "http://fr.investing.com/7", _il_y_a(hours=1)),
               _article("Piège", "javascript:alert(1)", _il_y_a(hours=1)),
-              _article("Le même lien", "https://www.lemonde.fr/1#suite", _il_y_a(hours=6))),
-        _flux(_article("Le CAC 40 finit en hausse !", "https://www.franceinfo.fr/9", _il_y_a(hours=7)),
-              _article("Date sans fuseau", "https://www.franceinfo.fr/10",
+              _article("Le même lien", "https://fr.investing.com/1#suite", _il_y_a(hours=6))),
+        _flux(_article("Le CAC 40 finit en hausse !", "https://fr.investing.com/9", _il_y_a(hours=7)),
+              _article("Date sans fuseau", "https://fr.investing.com/10",
                        (MAINTENANT - timedelta(hours=2)).strftime("%Y-%m-%d %H:%M:%S"))),
     ])
     r = client.get("/api/presse/matin", headers=_compte())
@@ -92,13 +92,13 @@ def test_titres_dates_tries_sans_doublon_et_sans_resume(monkeypatch):
         "L'or au plus haut & le dollar recule", "Date sans fuseau", "Le CAC 40 finit en hausse"]
     t = d["titres"][0]
     assert set(t) == {"id", "titre", "source", "langue", "heure", "lien"}
-    assert t["langue"] == "fr" and t["source"] == "Le Monde" and t["lien"] == "https://www.lemonde.fr/2" and t["id"]
+    assert t["langue"] == "fr" and t["source"] == "Investing.com" and t["lien"] == "https://fr.investing.com/2" and t["id"]
     assert datetime.fromisoformat(t["heure"]).tzinfo and datetime.fromisoformat(d["lu_a"]).tzinfo
     assert "résumé" not in r.text
 
 
 def test_pas_plus_de_titres_que_la_limite(monkeypatch):
-    _servir(monkeypatch, [_flux(*[_article(f"Titre numéro {i}", f"https://www.lemonde.fr/{i}", _il_y_a(minutes=i))
+    _servir(monkeypatch, [_flux(*[_article(f"Titre numéro {i}", f"https://fr.investing.com/{i}", _il_y_a(minutes=i))
                                   for i in range(nf.TITRES_MAX + 20)])])
     titres = client.get("/api/presse/matin", headers=_compte()).json()["titres"]
     assert len(titres) == nf.TITRES_MAX and titres[0]["titre"] == "Titre numéro 0"
@@ -113,19 +113,19 @@ def test_flux_muets_rendent_une_liste_vide(monkeypatch):
 
 def test_un_flux_abime_ne_fait_pas_taire_les_autres(monkeypatch):
     piege = b'<?xml version="1.0"?><!DOCTYPE r [<!ENTITY a "aaaa">]><rss><item><title>&a;</title></item></rss>'
-    _servir(monkeypatch, [b"<html>refus", piege, _flux(_article("Bon titre", "https://www.bfmtv.com/1", _il_y_a(hours=1)))])
+    _servir(monkeypatch, [b"<html>refus", piege, _flux(_article("Bon titre", "https://fr.investing.com/1", _il_y_a(hours=1)))])
     assert [t["titre"] for t in client.get("/api/presse/matin", headers=_compte()).json()["titres"]] == ["Bon titre"]
 
 
 def test_cache_partage_entre_les_comptes(monkeypatch):
-    vu = _servir(monkeypatch, [_flux(_article("Un", "https://www.lemonde.fr/1", _il_y_a(hours=1)))])
+    vu = _servir(monkeypatch, [_flux(_article("Un", "https://fr.investing.com/1", _il_y_a(hours=1)))])
     client.get("/api/presse/matin", headers=_compte())
     client.get("/api/presse/matin", headers=_compte())
     assert vu["n"] == len(nf.FLUX_MATIN)
 
 
 def _titre(nom, **age):
-    return {"id": nom, "titre": nom, "source": "Le Monde", "langue": "fr",
+    return {"id": nom, "titre": nom, "source": "Investing.com", "langue": "fr",
             "heure": (MAINTENANT - timedelta(**age)).isoformat(), "lien": f"https://a.fr/{nom}"}
 
 
@@ -192,16 +192,23 @@ def test_les_flux_disent_leurs_conditions():
         assert f["url"].startswith("https://") and f["conditions"].startswith("https://") and f["name"]
     # Le nom du site n'est envoyé à personne, et le moteur de croisement garde ses flux.
     assert "capten" not in str(nf.ENTETES).lower()
-    assert len(nf.RSS_FEEDS) == 10
+    assert len(nf.RSS_FEEDS) == 8
+
+
+def test_les_redactions_a_usage_personnel_ne_sont_lues_nulle_part():
+    """Le propriétaire les a retirées le 27 décembre 2026 : un accord écrit d'abord, le flux ensuite."""
+    maisons = {nf._maison(f["url"]) for f in nf.FLUX_MATIN + nf.RSS_FEEDS}
+    assert not maisons & {"lemonde.fr", "franceinfo.fr", "bfmtv.com", "tradingsat.com"}
+    assert {f["name"] for f in nf.FLUX_MATIN} == {"Investing.com", "Insee"}
 
 
 def test_un_titre_ne_mene_que_chez_sa_redaction():
-    flux = _flux(_article("Chez nous", "https://abonnes.lemonde.fr/a", _il_y_a(hours=1)),
+    flux = _flux(_article("Chez nous", "https://www.investing.com/a", _il_y_a(hours=1)),
                  _article("Ailleurs", "https://autre.fr/a", _il_y_a(hours=1)),
-                 _article("Presque", "https://faux-lemonde.fr/a", _il_y_a(hours=1)),
+                 _article("Presque", "https://faux-investing.com/a", _il_y_a(hours=1)),
                  _article("Une machine", "https://127.0.0.1/a", _il_y_a(hours=1)),
-                 _article("Un port", "https://www.lemonde.fr:8443/a", _il_y_a(hours=1)))
-    assert [t["titre"] for t in nf.lire_flux(flux, "Le Monde", nf._maison("https://www.lemonde.fr/rss.xml"))] == ["Chez nous"]
+                 _article("Un port", "https://fr.investing.com:8443/a", _il_y_a(hours=1)))
+    assert [t["titre"] for t in nf.lire_flux(flux, "Investing.com", nf._maison("https://fr.investing.com/rss.xml"))] == ["Chez nous"]
 
 
 def test_les_vrais_flux_sont_lus_avec_leur_domaine(monkeypatch):

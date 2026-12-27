@@ -1,9 +1,9 @@
 /* La cloche, les messages avec l’équipe, les avis du compte. */
 /* ---------- dans l'en-tête, chez soi ---------- */
-.cloche-b{position:relative;display:none;place-items:center;width:50px;height:50px;border:0;border-radius:50%;background:rgba(6,34,38,.2);color:inherit;transition:background .25s}
-.chez:not(.nu) .cloche-b{display:grid}
-.cloche-b:hover{background:rgba(6,34,38,.34)}
-.cloche-b svg{width:23px;height:23px}
+.cloche-b,.admin-b{position:relative;flex:none;display:none;place-items:center;width:50px;height:50px;border:0;border-radius:50%;background:rgba(6,34,38,.2);color:inherit;transition:background .25s}
+.chez:not(.nu) .cloche-b,.chez:not(.nu) .admin-b:not([hidden]){display:grid} /* le bouclier : l'administration, pour l'équipe seulement */
+.cloche-b:hover,.admin-b:hover{background:rgba(6,34,38,.34)}
+.cloche-b svg,.admin-b svg{width:23px;height:23px}
 .cl-n{position:absolute;top:-3px;right:-3px;display:grid;place-items:center;min-width:23px;height:23px;padding:0 6px;border-radius:99px;background:var(--corail);color:var(--encre);font:800 14px/*part .2*//1 var(--texte);font-variant-numeric:tabular-nums}
 .cl-n[hidden]{display:none}
 
@@ -177,7 +177,7 @@ a.av-l:hover,button.av-l:hover{background:var(--ivoire)}
   .eq-deux .eq-retour{display:grid}.eq-deux .eq-tout{display:inline-flex;align-items:center}
 }
 @media (max-width:820px){
-  .cloche-b{width:46px;height:46px}
+  .cloche-b,.admin-b{width:46px;height:46px}
   .av-pied{bottom:calc(-22px - env(safe-area-inset-bottom,0px));margin:16px -20px calc(-22px - env(safe-area-inset-bottom,0px));padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px))}
   .a-confirmer{margin:-4px 0 18px;padding:6px 4px 6px 16px}
   .a-confirmer p{flex:1 1 calc(100% - 60px);order:-2}

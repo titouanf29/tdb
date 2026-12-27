@@ -7,9 +7,9 @@ Cette fiche dit quoi décider, quoi régler et quoi vérifier, dans l'ordre.
 
 ## 1. À décider avant d'ouvrir
 
-Quelques décisions appartiennent au propriétaire du site : les droits sur les titres de
-presse, l'affichage des cours, le texte de la politique de confidentialité. Elles lui sont
-remises à part, pas dans ce dépôt, qui est public.
+Quelques décisions appartiennent au propriétaire du site, comme la date de l'annonce aux
+inscrits ou le fournisseur de cours. Elles lui sont remises à part, pas dans ce dépôt, qui est
+public.
 
 Deux choses disparaissent avec la nouvelle version : le fond sombre et l'anglais. Le site a
 un seul thème, clair, et une seule langue.
@@ -105,7 +105,7 @@ le Brent, l'aluminium ou le bétail peut donc changer de valeur, et son stop par
 - Une alerte sur le téléphone, si les clés sont posées.
 - Une leçon et ses cinq questions.
 - Écrire à l'équipe depuis le site, répondre depuis l'administration.
-- L'administration : les visites du jour, la fiche d'une personne.
+- L'administration (le bouclier, en haut à droite, ou l'adresse `/admin`) : les visites du jour, la fiche d'une personne.
 - La même chose sur un vrai iPhone, avec Safari : c'est le seul navigateur qui n'a pas pu être essayé ici.
 
 Les premiers soirs, regarder « Erreurs du site » dans l'administration, onglet « Le site ».
