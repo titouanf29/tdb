@@ -41,10 +41,11 @@ const AVANT = { btc: [14, 1], eth: [14, 1], sol: [8, 1], xrp: [5, 1], bnb: [9, 1
 const PENTE = { crypto: .05, europe: .03, usa: .042, or: .036, devises: .001 }, SANS_VOLUME = new Set(['cac', 'spx']); // un indice ne s'échange pas : pas de volume. Les devises non plus : aucune place ne les compte toutes
 export const sigma = (id) => SIGMA[id] || 1.5, aVolume = (a) => a.monde !== 'devises' && a.classe !== 'indice' && !SANS_VOLUME.has(a.id);
 // « Depuis un mois » part de la dernière clôture connue à la même date, un mois plus tôt. Rend son rang, ou -1 quand la série commence après. Le serveur compte pareil (backend/api/services/depuis.py) : un essai compare les deux.
-const RECULS = { m: 1, t: 3, a: 12, c: 60 };
-export function origine(S, k) {
-  const der = S.t[S.n - 1], d = new Date(der), an = d.getUTCFullYear(), mois = d.getUTCMonth() - (RECULS[k] || 0), cible = k === 's' ? der - 7 * JOUR : Date.UTC(an, mois, Math.min(d.getUTCDate(), new Date(Date.UTC(an, mois + 1, 0)).getUTCDate()));
-  let g = 0, h = S.n; while (g < h) { const m = (g + h) >> 1; if (S.t[m] <= cible) g = m + 1; else h = m; } return g - 1;
+// i : la bougie d'où l'on regarde, la dernière si l'on ne dit rien.
+const RECULS = { m: 1, t: 3, e: 6, a: 12, r: 36, c: 60 };
+export function origine(S, k, i = S.n - 1) {
+  const der = S.t[i], d = new Date(der), an = d.getUTCFullYear(), mois = d.getUTCMonth() - (RECULS[k] || 0), cible = k === 's' ? der - 7 * JOUR : Date.UTC(an, mois, Math.min(d.getUTCDate(), new Date(Date.UTC(an, mois + 1, 0)).getUTCDate()));
+  let g = 0, h = i + 1; while (g < h) { const m = (g + h) >> 1; if (S.t[m] <= cible) g = m + 1; else h = m; } return g - 1;
 }
 export const parAn = (id) => (actif(id).monde === 'crypto' ? 365 : 252), CINQ_ANS = (id) => parAn(id) * 5;
 
@@ -123,6 +124,12 @@ export const suite = (id, b = 'j') => (vite(b) ? serrees(id, b) : HEURES[b] ? en
 // La même histoire en fil continu, pour la courbe simple : les vrais prix de clôture, et rien d'autre. Dans la visite : quatre points par bougie, un petit chemin au hasard qui reste entre le plus haut et le plus bas.
 export const fil = (id, b, n = 0) => garde(id, 'f' + b + n, () => { const S = suite(id, b), d = n ? Math.max(0, S.n - n) : 0; if (VRAI_ICI(id)) { const p = [S.o[d], ...S.c.slice(d)]; return { o: p, h: p, l: p, c: p, v: null, t: [S.t[d], ...S.t.slice(d)], n: p.length, clos: S.clos }; } const c = [], t = [], alea = semer(id.replace('~', '') + b, 71); for (let i = d; i < S.n; i++) { const o = i > d ? S.c[i - 1] : S.o[i], f = S.c[i], e = S.h[i] - S.l[i], pas = i + 1 < S.n ? S.t[i + 1] - S.t[i] : S.t[i] - S.t[i - 1]; if (i === d) { c.push(o); t.push(S.t[i]); } for (let k = 1; k <= 4; k++) { const u = k / 4; c.push(k === 4 ? f : replie(o + (f - o) * u + (alea() + alea() - 1) * e * .55 * Math.sin(Math.PI * u), S.l[i], S.h[i])); t.push(S.t[i] + (b === 'j' ? 0 : Math.min(pas, 36e5) * u)); } } return { o: c, h: c, l: c, c, v: null, t, n: c.length }; });
 export const histoireLongue = (id) => bougies(id).c;
+
+// Les sommets et les creux marquants : une bougie qui domine ses w voisines de chaque côté. De deux sommets qui se suivent, on garde le plus haut. Le serveur a la même règle (_figures.py, pivots).
+export function pivots(H, L, w = Math.max(2, Math.min(8, Math.round(H.length / 22)))) {
+  const l = [], n = H.length; if (n < 12) return l; const seul = (T, i, f) => { for (let j = i - w; j <= i + w; j++) if (j !== i && !f(T[i], T[j])) return false; return true; };
+  for (let i = w; i < n - w; i++) { const haut = seul(H, i, (x, y) => x > y), bas = !haut && seul(L, i, (x, y) => x < y); if (!haut && !bas) continue; const p = { i, prix: haut ? H[i] : L[i], haut }, d = l[l.length - 1]; if (d && d.haut === haut) { if (haut ? p.prix > d.prix : p.prix < d.prix) l[l.length - 1] = p; } else l.push(p); } return l;
+}
 
 /* ---------- les indicateurs ---------- */
 export function moyenne(p, n) { const r = []; let s = 0; for (let i = 0; i < p.length; i++) { s += p[i]; if (i >= n) s -= p[i - n]; r.push(i < n - 1 ? null : s / n); } return r; }
