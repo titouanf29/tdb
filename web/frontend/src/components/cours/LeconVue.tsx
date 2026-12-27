@@ -1,15 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
-import { learnAPI } from "@/lib/api";
+import { learnAPI, type LessonRecord } from "@/lib/api";
 import { MODULE_SERIE, chapitreDe, cleLecon, fiche, voisines } from "@/lib/cours/catalogue";
 import type { LeconSerie } from "@/lib/cours/types";
+import { decouper } from "@/lib/cours/morceaux";
+import { etatDe } from "@/lib/cours/suivi";
 import { Bande, Button, Lien, Nord } from "@/components/design-system";
 import { useTeinte } from "@/lib/teinte";
 import { Quiz } from "@/components/learn/Quiz";
 import { Blocs } from "./Blocs";
+import { Continuer, Pli, usePlis } from "./Pli";
 import { lier, nommer, place, soigner } from "@/lib/cours/liens";
 
 const titres = "text-[clamp(1.625rem,2.4vw,2.125rem)]";
@@ -18,10 +21,13 @@ const titres = "text-[clamp(1.625rem,2.4vw,2.125rem)]";
  * Une leçon de la série, en entier : l’accroche de la vidéo, les parties, les
  * mots des traders, ce qu’il faut retenir, le quiz, et de quoi pratiquer sur
  * le site. Lisible sans compte : c’est la page où arrive un visiteur venu de
- * la vidéo. Avec un compte, la leçon terminée est gardée.
+ * la vidéo.
+ *
+ * Avec un compte, c’est aussi la suite de la leçon courte de l’espace
+ * (src/facade/espace/apprendre.js) : la page dit où l’on en est, ramène aux
+ * leçons, et garde la leçon entière une fois lue. Un débutant l’ouvre partie
+ * par partie (Pli.tsx).
  */
-
-export { MODULE_SERIE, cleLecon };
 
 export function LeconVue({ lecon }: { lecon: LeconSerie }) {
   const f = fiche(lecon.numero)!;
@@ -32,27 +38,31 @@ export function LeconVue({ lecon }: { lecon: LeconSerie }) {
   const aPratique = !!lecon.pratique && lecon.pratique.length > 0;
   const quiz = lecon.quiz.map((q) => ({ ...q, question: nommer(q.question), options: q.options.map(nommer), explanation: nommer(q.explanation) }));
   const { isAuthenticated } = useAuth();
-  const [faite, setFaite] = useState(false);
-  const [score, setScore] = useState<number | null>(null);
+  const cle = cleLecon(lecon.numero);
+  const [suivi, setSuivi] = useState<LessonRecord | null>(null);
+  const [envoi, setEnvoi] = useState<{ note?: number; etat: "part" | "rate" } | null>(null);
+  const etat = isAuthenticated ? etatDe(suivi) : null;
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    learnAPI.lessons().then((r) => {
-      const rec = r.lessons[`${MODULE_SERIE}/${cleLecon(lecon.numero)}`];
-      if (rec) { setFaite(true); setScore(rec.quiz_score); }
-    }).catch(() => {});
-  }, [isAuthenticated, lecon.numero]);
+    learnAPI.lessons().then((r) => setSuivi(r.lessons[`${MODULE_SERIE}/${cle}`] ?? null)).catch(() => {});
+  }, [isAuthenticated, cle]);
 
-  const terminer = (s?: number) => {
-    if (s != null) setScore(s);
+  /** La leçon entière est lue : par ses questions (avec la note, sur 100), ou parce que la personne le dit. */
+  const terminer = (note?: number) => {
     if (!isAuthenticated) return;
-    learnAPI.complete(MODULE_SERIE, cleLecon(lecon.numero), s).then(() => setFaite(true)).catch(() => {});
+    setEnvoi({ note, etat: "part" });
+    learnAPI.complete(MODULE_SERIE, cle, note).then((r) => { setSuivi(r); setEnvoi(null); }).catch(() => setEnvoi({ note, etat: "rate" }));
   };
 
-  const brut = useTeinte()?.niveau === 2; // « je trade déjà » : le texte, sans Nord
+  const niveau = useTeinte()?.niveau;
+  const brut = niveau === 2; // « je trade déjà » : le texte, sans Nord
   const plusieurs = lecon.parties.length > 1;
+  const groupes = useMemo(() => decouper(lecon, parseInt(f.duree, 10)), [lecon, f.duree]);
+  const morceaux = useMemo(() => groupes.flatMap((g) => g.morceaux), [groupes]);
+  const plis = usePlis(useMemo(() => morceaux.map((m) => m.id), [morceaux]), isAuthenticated && niveau === 0);
   const ancres = [
-    ...lecon.parties.map((p, i) => ({ id: `partie-${i + 1}`, titre: nommer(p.titre || "La leçon") })),
+    ...(plusieurs ? groupes : morceaux).map((m) => ({ id: m.id, titre: nommer(m.titre) })),
     { id: "retenir", titre: "À retenir" },
     { id: "mots", titre: "Les mots des traders" },
     { id: "quiz", titre: "Vérifier" },
@@ -67,17 +77,28 @@ export function LeconVue({ lecon }: { lecon: LeconSerie }) {
         nord={brut ? undefined : "pointe"}
       >
         <p className="mt-3 font-semibold">
-          {f.duree} de lecture{faite && <> · Terminée{score != null ? `, quiz ${score}\u00a0%` : ""}</>}
+          {f.duree} de lecture
+          {etat === "essentiel" && " · Essentiel vu"}
+          {etat === "terminee" && ` · Terminée${suivi?.quiz_score != null ? `, quiz ${Math.round((suivi.quiz_score * quiz.length) / 100)} sur ${quiz.length}` : ""}`}
         </p>
       </Bande>
 
       <div className="grid gap-12 lg:grid-cols-[minmax(0,44rem)_minmax(0,1fr)] lg:gap-20">
         <div className="min-w-0">
-          <p className="text-[1.25rem] font-semibold leading-normal">{nommer(lecon.promesse)}</p>
-          {lecon.parties.map((p, i) => (
-            <section key={i} id={`partie-${i + 1}`} className="scroll-mt-28">
-              {plusieurs && <h2 className={`mb-2 mt-14 ${titres}`}>{nommer(p.titre)}</h2>}
-              <Blocs blocs={p.blocs} niveau={plusieurs ? 3 : 2} sansNord={brut} />
+          <p className="mb-8 text-[1.25rem] font-semibold leading-normal">{nommer(lecon.promesse)}</p>
+          {groupes.map((g) => (
+            <section key={g.id} id={g.id} className="scroll-mt-28">
+              {plusieurs && <h2 className={`mb-2 mt-14 ${titres}`}>{nommer(g.titre)}</h2>}
+              <Blocs blocs={g.avant} niveau={plusieurs ? 3 : 2} sansNord={brut} />
+              {g.morceaux.map((m) => {
+                const suivante = plis.suite(m.id);
+                return (
+                  <Pli key={m.id} {...plis.pli(m.id)} niveau={plusieurs ? 3 : 2} titre={nommer(m.titre)} detail={`${m.minutes}\u00a0min`} className="mb-2 mt-10 text-[1.4375rem]">
+                    <Blocs blocs={m.blocs} niveau={plusieurs ? 3 : 2} sansNord={brut} />
+                    {suivante && <Continuer titre={nommer(morceaux[morceaux.indexOf(m) + 1].titre)} onClick={suivante} />}
+                  </Pli>
+                );
+              })}
             </section>
           ))}
 
@@ -93,23 +114,34 @@ export function LeconVue({ lecon }: { lecon: LeconSerie }) {
             </ul>
           </section>
 
-          <section id="mots" className="mt-14 scroll-mt-28">
-            <h2 className={titres}>Les mots des traders</h2>
-            <dl className="mt-3 [&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
-              {lecon.mots.map((m) => (
-                <div key={m.terme} className="grid gap-x-6 gap-y-1 py-3.5 sm:grid-cols-[13rem_minmax(0,1fr)]">
-                  <dt className="font-bold">{nommer(m.terme)}{m.en && <span className="block font-medium" style={{ color: "var(--cap-ink-3)" }} lang="en">{m.en}</span>}</dt>
-                  <dd style={{ color: "var(--cap-ink-2)" }}>{nommer(m.def)}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+          <div className="mt-14">
+            <Pli {...plis.pli("mots")} niveau={2} titre="Les mots des traders" detail={`${lecon.mots.length} mots`} className={titres}>
+              <dl className="mt-3 [&>*+*]:border-t [&>*+*]:border-[color:var(--cap-line)]">
+                {lecon.mots.map((m) => (
+                  <div key={m.terme} className="grid gap-x-6 gap-y-1 py-3.5 sm:grid-cols-[13rem_minmax(0,1fr)]">
+                    <dt className="font-bold">{nommer(m.terme)}{m.en && m.en.toLowerCase() !== m.terme.toLowerCase() && <span className="block font-medium" style={{ color: "var(--cap-ink-3)" }} lang="en">{m.en}</span>}</dt>
+                    <dd style={{ color: "var(--cap-ink-2)" }}>{nommer(m.def)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Pli>
+          </div>
 
           <section id="quiz" className="mt-14 scroll-mt-28 rounded-[30px] bg-[color:var(--craie)] p-5 sm:p-8">
             <h2 className={titres}>Vérifier que c’est clair</h2>
             {!isAuthenticated && <p className="mt-2" style={{ color: "var(--cap-ink-2)" }}>Avec un compte gratuit, votre progression est gardée.</p>}
-            <div className="mt-5"><Quiz questions={quiz} onDone={(s) => terminer(s)} /></div>
+            <div className="mt-5"><Quiz questions={quiz} onDone={terminer} /></div>
           </section>
+
+          {isAuthenticated && (
+            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+              {etat === "terminee"
+                ? <p className="flex items-center gap-2 font-bold" style={{ color: "var(--cap-up)" }}><Check aria-hidden className="h-5 w-5 flex-none" strokeWidth={3} />Leçon terminée</p>
+                : <Button variant="secondary" disabled={envoi?.etat === "part"} onClick={() => terminer(envoi?.note)}>{envoi?.note != null ? "Garder ma note" : "J’ai tout lu"}</Button>}
+              <Button href="/espace/apprendre" variant="quiet">Revenir à mes leçons</Button>
+              <p role="status" className="basis-full empty:hidden">{envoi?.etat === "rate" ? "Ce n’est pas parti. Réessayez dans un instant." : ""}</p>
+            </div>
+          )}
 
           {isAuthenticated && aPratique && (
             <section className="mt-14">

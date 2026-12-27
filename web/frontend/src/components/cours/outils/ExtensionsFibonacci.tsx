@@ -107,7 +107,7 @@ export function ExtensionsFibonacci() {
       </div>
 
       <p className="mt-4 text-[0.98rem] font-semibold" style={{ color: "var(--cap-ink)", fontFamily: "var(--cap-font-display)" }}>Et ensuite&nbsp;?</p>
-      <ChoixSignal label="La suite du trade" options={["Le stop est touché d’abord", "Objectif 1, puis retour à l’entrée", "Objectif 1, puis objectif 2"]} valeur={suite} onChange={setSuite} />
+      <ChoixSignal label="La suite" options={["Le stop est touché d’abord", "Objectif 1, puis retour à l’entrée", "Objectif 1, puis objectif 2"]} valeur={suite} onChange={setSuite} />
       <p aria-live="polite" className="mt-2 text-[0.98rem] leading-relaxed" style={{ color: "var(--cap-ink-2)" }}>
         {lot < 0.01
           ? "Avec un stop aussi large, même 0,01 lot risque plus de 20 $\u00a0: rapprochez le stop, ou passez votre tour."

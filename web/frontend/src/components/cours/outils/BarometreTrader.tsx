@@ -10,11 +10,11 @@ import { LienTenir, ResultatTenir, useAnimeTenir } from "./ElementsTenir";
 
 const QUESTIONS: { q: string; bon: boolean; remede: string }[] = [
   { q: "Mon plan est écrit\u00a0: quand entrer, où sortir, combien risquer.", bon: true, remede: "Écrivez votre plan avant d’ouvrir le graphique (leçon «\u00a0Le plan de trading\u00a0»). Sans plan, ce sont vos émotions qui décident." },
-  { q: "Je connais la somme que je risque par trade, et la perdre ne me fait pas peur.", bon: true, remede: "Baissez la taille jusqu’à ce que la perte possible vous laisse calme\u00a0: 1\u00a0% du compte au plus (leçon «\u00a0La taille de position\u00a0»)." },
-  { q: "J’ai perdu récemment et j’ai envie de me refaire.", bon: false, remede: "C’est l’état exact du revenge trading. Faites une pause, relisez votre journal, revenez plus tard ou demain." },
-  { q: "Je suis fatigué, énervé ou pressé.", bon: false, remede: "La fatigue et l’énervement font faire des erreurs. Un trade attend, votre lucidité non." },
-  { q: "J’ai envie d’entrer parce que «\u00a0ça part sans moi\u00a0».", bon: false, remede: "C’est le FOMO. Un train parti, on le laisse partir\u00a0: attendez un setup de votre plan." },
-  { q: "Je m’ennuie et je cherche quelque chose à faire.", bon: false, remede: "L’ennui mène à l’overtrading. Pas de setup, pas de trade\u00a0: fermez la plateforme." },
+  { q: "Je connais la somme que je risque par position, et la perdre ne me fait pas peur.", bon: true, remede: "Baissez la taille jusqu’à ce que la perte possible vous laisse calme\u00a0: 1\u00a0% du compte au plus (leçon «\u00a0La taille de position\u00a0»)." },
+  { q: "J’ai perdu récemment et j’ai envie de me refaire.", bon: false, remede: "C’est exactement l’envie de revanche. Faites une pause, relisez votre journal, revenez plus tard ou demain." },
+  { q: "Je suis fatigué, énervé ou pressé.", bon: false, remede: "La fatigue et l’énervement font faire des erreurs. Le marché attend, votre lucidité non." },
+  { q: "J’ai envie d’entrer parce que «\u00a0ça part sans moi\u00a0».", bon: false, remede: "C’est la peur de rater le train. Un train parti, on le laisse partir\u00a0: attendez un signal de votre plan." },
+  { q: "Je m’ennuie et je cherche quelque chose à faire.", bon: false, remede: "L’ennui fait prendre trop de positions. Pas de signal, pas de position\u00a0: fermez la plateforme." },
 ];
 
 export function BarometreTrader() {

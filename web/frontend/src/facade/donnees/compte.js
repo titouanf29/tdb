@@ -61,7 +61,7 @@ const ETAPES = {
   notes: () => { const la = new Set(c.notes.map((n) => n.n)); return [
     ...c.notes.filter((n) => !su.notes.has(n.n) && !n.part).reverse().map((n) => { n.part = true; return tenter(() => envoyer('/api/espace/notes', { q: String(n.q || '').slice(0, 60), t: n.t }, garde).then((r) => { n.n = r.note.id; su.notes.add(n.n); }).finally(() => { delete n.part; }), () => { c.notes = c.notes.filter((x) => x !== n); }); }),
     ...[...su.notes].filter((n) => n && !la.has(n)).map((n) => { su.notes.delete(n); return tenter(() => appeler('/api/espace/notes/' + n, { methode: 'DELETE', ...garde }).catch((e) => { if (e.statut !== 404) { su.notes.add(n); throw e; } })); })]; },
-  lues: () => c.lues.filter((n) => !su.lues.has(n)).map((n) => { su.lues.add(n); return tenter(() => envoyer(`/api/learn/lessons/serie/lecon-${n}`, { quiz_score: c.notees?.[n] ?? null }, garde).catch((e) => { su.lues.delete(n); throw e; })); }),
+  lues: () => c.lues.filter((n) => !su.lues.has(n)).map((n) => { su.lues.add(n); return tenter(() => envoyer(`/api/learn/lessons/serie/lecon-${n}`, { quiz_score: c.notees?.[n] ?? null, note_courte: c.courtes?.[n] ?? null, entiere: !!c.entieres?.includes(n) }, garde).catch((e) => { su.lues.delete(n); throw e; })); }),
   missions: () => [[1, 'analysis_open'], [2, 'scanner_run']].filter(([i]) => c.missions[i] && !su.missions[i]).map(([i, action]) => { su.missions[i] = 1; return tenter(() => envoyer('/api/learn/progress/action', { action }, garde).catch((e) => { su.missions[i] = 0; throw e; })); }),
   // une stratégie part avant sa surveillance : on ne surveille que ce que le serveur connaît
   strategies: () => [(async () => {

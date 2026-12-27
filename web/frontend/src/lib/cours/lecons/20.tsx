@@ -20,23 +20,23 @@ const lecon: LeconSerie = {
     blocs: [
       { t: "p", html: "Ces cinq erreurs ont un point commun : aucune ne vient d’une mauvaise analyse. On peut lire parfaitement un graphique et vider son compte avec elles. Elles viennent toutes de la <b>gestion du risque</b> (leçon 7), et de nos émotions (leçon 11). La bonne nouvelle : chacune a un remède simple. Les exemples reprennent le même compte : <b>2 000 $</b>, l’euro-dollar, un risque de 1 %." },
 
-      { t: "h", texte: "Erreur 1 : trader sans stop loss" },
-      { t: "p", html: "Sans <span class=\"mot\">stop loss</span>, rien ne ferme votre position quand le prix part contre vous. La perte grossit, <b>sans limite</b>. Et plus elle grossit, plus il devient difficile de fermer : on attend « que ça revienne », et parfois ça ne revient pas." },
+      { t: "h", texte: "Erreur 1 : prendre position sans stop" },
+      { t: "p", html: "Sans <span class=\"mot\">stop</span>, rien ne ferme votre position quand le prix part contre vous. La perte grossit, <b>sans limite</b>. Et plus elle grossit, plus il devient difficile de fermer : on attend « que ça revienne », et parfois ça ne revient pas." },
       {
         t: "scenes",
         titre: "Une perte que rien n’arrête",
         scenes: [
-          { legende: "Vous achetez 0,10 lot à <b>1,1000</b>, sans stop. Sur cette taille, un pip vaut 1 $.", cfg: { bougies: chute, jusqua: 16, niveaux: [ENTREE], marques: [{ i: 16, type: "achat", label: "Achat" }], unite: "heure" } },
+          { legende: "Vous achetez 0,10 lot à <b>1,1000</b>, sans stop. Sur cette taille, un pip (0,0001) vaut 1 $.", cfg: { bougies: chute, jusqua: 16, niveaux: [ENTREE], marques: [{ i: 16, type: "achat", label: "Achat" }], unite: "heure" } },
           { legende: "Le prix baisse de 20 pips : <b>20 $ de perte</b>. « Ça va remonter. »", cfg: { bougies: chute, jusqua: 24, niveaux: [ENTREE], marques: [{ i: 16, type: "achat", label: "Achat" }], notes: [{ i: 23, prix: 1.0975, texte: "− 20 $", couleur: "var(--cap-down)", dessous: true }], unite: "heure" } },
           { legende: "60 pips plus bas : <b>60 $</b>. Le petit rebond donne de l’espoir, puis la baisse reprend.", cfg: { bougies: chute, jusqua: 36, niveaux: [ENTREE], marques: [{ i: 16, type: "achat", label: "Achat" }], notes: [{ i: 33, prix: 1.0942, texte: "− 60 $", couleur: "var(--cap-down)", dessous: true }], unite: "heure" } },
           { legende: "120 pips : <b>120 $</b>, six fois le risque qu’un stop aurait coupé. Et rien ne dit que ça s’arrête là.", cfg: { bougies: chute, niveaux: [ENTREE], marques: [{ i: 16, type: "achat", label: "Achat" }], notes: [{ i: 48, prix: 1.0880, texte: "− 120 $", couleur: "var(--cap-down)", dessous: true }], zones: [{ i0: 16, i1: 50, p0: 1.088, p1: 1.1, couleur: "var(--cap-down)" }], unite: "heure" } },
-          { legende: "Le même trade avec un stop posé avant d’entrer, à 1,0980 : la perte s’arrête à <b>20 $</b>, là où vous l’aviez décidé.", cfg: { bougies: chute, niveaux: [ENTREE, { prix: 1.098, label: "Stop 1,0980", couleur: "var(--cap-down)", pointille: false, epaisseur: 2 }], marques: [{ i: 16, type: "achat", label: "Achat" }, { i: 21, type: "croix", prix: 1.098 }], zones: [{ i0: 16, i1: 21, p0: 1.098, p1: 1.1, couleur: "var(--cap-down)" }], unite: "heure" } },
+          { legende: "Le même achat, avec un stop posé avant d’entrer, à 1,0980 : la perte s’arrête à <b>20 $</b>, là où vous l’aviez décidé.", cfg: { bougies: chute, niveaux: [ENTREE, { prix: 1.098, label: "Stop 1,0980", couleur: "var(--cap-down)", pointille: false, epaisseur: 2 }], marques: [{ i: 16, type: "achat", label: "Achat" }, { i: 21, type: "croix", prix: 1.098 }], zones: [{ i0: 16, i1: 21, p0: 1.098, p1: 1.1, couleur: "var(--cap-down)" }], unite: "heure" } },
         ],
       },
       { t: "p", html: "<b>Le bon réflexe :</b> le stop se pose <b>avant d’entrer</b>, en même temps que l’ordre (leçon 14), là où votre idée devient fausse (leçon 7). Pas « tout à l’heure », pas « dans ma tête » : un vrai ordre sur la plateforme." },
 
       { t: "h", texte: "Erreur 2 : une position trop grosse" },
-      { t: "p", html: "Avec l’effet de levier (leçon 18), la plateforme vous laisse ouvrir bien plus gros que ce que votre compte peut encaisser. C’est le <span class=\"mot\">surlevier</span> (en anglais <em>over-leverage</em>) : une position si grosse qu’un trade ordinaire fait un trou dans le compte." },
+      { t: "p", html: "Avec l’effet de levier (leçon 18), la plateforme vous laisse ouvrir bien plus gros que ce que votre compte peut encaisser. C’est le <span class=\"mot\">surlevier</span> : une position si grosse qu’une perte ordinaire fait un trou dans le compte." },
       {
         t: "tableau",
         entetes: ["Sur 2 000 $, stop à 20 pips", "1 lot", "0,10 lot"],
@@ -48,10 +48,10 @@ const lecon: LeconSerie = {
         ],
         legende: "Cinq pertes à 10 % du capital du moment : 2 000 × 0,9 puissance 5, environ 1 181 $. À 1 % : environ 1 902 $.",
       },
-      { t: "p", html: "<b>Le bon réflexe :</b> la taille se calcule avec le risque, jamais au feeling. Le calcul en trois étapes de la leçon 19 donne 0,10 lot : 20 $ de risque, 1 % du compte." },
+      { t: "p", html: "<b>Le bon réflexe :</b> la taille se calcule avec le risque, jamais au jugé. Le calcul en trois étapes de la leçon 19 donne 0,10 lot : 20 $ de risque, 1 % du compte." },
 
       { t: "h", texte: "Erreur 3 : vouloir se refaire" },
-      { t: "p", html: "Une perte, ça pique. La tentation : doubler la mise au trade suivant, « pour tout rattraper d’un coup ». Les traders appellent ça le <span class=\"mot\">revenge trading</span>, trader pour se venger du marché ; doubler systématiquement porte un nom, la <span class=\"mot\">martingale</span>. Le marché, lui, ne sait pas que vous avez perdu : le trade suivant n’a pas plus de chances de gagner. Seule sa taille a changé." },
+      { t: "p", html: "Une perte, ça pique. La tentation : doubler la mise la fois suivante, « pour tout rattraper d’un coup ». C’est la <span class=\"mot\">revanche</span> (<em>revenge trading</em>), l’envie de se venger du marché ; doubler systématiquement porte un nom, la <span class=\"mot\">martingale</span>. Le marché, lui, ne sait pas que vous avez perdu : la position suivante n’a pas plus de chances de gagner. Seule sa taille a changé." },
       {
         t: "outil",
         titre: "Doubler, ou garder la même taille ?",
@@ -70,7 +70,7 @@ const lecon: LeconSerie = {
           "<b>Combien je risque</b> : 1 %, d’où la taille.",
         ],
       },
-      { t: "p", html: "Il dit aussi <b>quand rester dehors</b> : juste avant une annonce forte (leçon 13), quand le prix peut sauter de plusieurs dizaines de pips en une minute, dans un sens puis dans l’autre." },
+      { t: "p", html: "Il dit aussi <b>quand rester dehors</b> : juste avant une annonce forte (leçon 13), quand le prix peut sauter d’un coup, dans un sens puis dans l’autre." },
       {
         t: "graphique",
         cfg: { bougies: annonce, surligne: [31, 36], notes: [{ i: 31, prix: 1.0958, texte: "Annonce, 14 h 30", dessous: true }], unite: "minute" },
@@ -87,14 +87,14 @@ const lecon: LeconSerie = {
         el: <StopRecule />,
       },
       { t: "p", html: "<b>Le bon réflexe :</b> un stop peut <b>se rapprocher</b> (par exemple remonter sous un nouveau creux quand le prix va dans votre sens), <b>jamais s’éloigner</b>. Reculé de 20 à 60 pips, il fait passer votre risque de 20 $ à 60 $ : trois fois ce que vous aviez prévu." },
-      { t: "piege", html: "<b>Se souvenir de la fois où ça a marché.</b> Un jour, vous avez reculé votre stop, et le prix est revenu. Ce souvenir est dangereux : il pousse à recommencer, jusqu’au jour où le prix ne revient pas. Une seule grosse perte efface alors des dizaines de petits trades gagnés. Une règle se juge sur cent trades, pas sur un." },
+      { t: "piege", html: "<b>Se souvenir de la fois où ça a marché.</b> Un jour, vous avez reculé votre stop, et le prix est revenu. Ce souvenir est dangereux : il pousse à recommencer, jusqu’au jour où le prix ne revient pas. Une seule grosse perte efface alors des dizaines de petits gains. Une règle se juge sur cent positions, pas sur une." },
 
       { t: "h", texte: "Les cinq bons réflexes" },
       {
         t: "tableau",
         entetes: ["L’erreur", "Le bon réflexe", "Pour aller plus loin"],
         lignes: [
-          ["Pas de stop loss", "Le stop posé avant d’entrer", "Leçons 7 et 14"],
+          ["Pas de stop", "Le stop posé avant d’entrer", "Leçons 7 et 14"],
           ["Une position trop grosse", "La taille calculée avec le risque, 1 %", "Leçons 17, 18 et 19"],
           ["Vouloir se refaire", "La même taille après une perte, ou une pause", "Leçons 7 et 11"],
           ["Entrer sans plan", "Entrée, stop, risque ; pas d’annonce forte", "Leçons 13, 15 et 16"],
@@ -103,24 +103,24 @@ const lecon: LeconSerie = {
       },
       {
         t: "outil",
-        titre: "Avant chaque trade",
-        consigne: "Cochez chaque réflexe seulement s’il est vrai pour le trade que vous préparez.",
+        titre: "Avant chaque position",
+        consigne: "Cochez chaque réflexe seulement s’il est vrai pour la position que vous préparez.",
         el: <ChecklistReflexes />,
       },
       {
         t: "qr", items: [
-          { q: "Et si je suis sûr de mon trade ?", r: "C’est justement là que ces erreurs arrivent : on retire le stop, on grossit la taille. Aucun trade n’est sûr. La plupart des particuliers perdent de l’argent sur les CFD, et presque toujours à cause de ces erreurs-là, pas d’une mauvaise analyse." },
-          { q: "J’ai déjà fait une de ces erreurs. C’est grave ?", r: "Tout le monde les a faites. L’important est de s’en rendre compte. Notez chaque trade dans un journal, avec la règle respectée ou non : au bout de quelques semaines, vous saurez laquelle vous guette." },
+          { q: "Et si je suis sûr de moi ?", r: "C’est justement là que ces erreurs arrivent : on retire le stop, on grossit la taille. Aucune position n’est sûre. La plupart des particuliers perdent de l’argent avec les contrats sur la différence (CFD), et presque toujours à cause de ces erreurs-là, pas d’une mauvaise analyse." },
+          { q: "J’ai déjà fait une de ces erreurs. C’est grave ?", r: "Tout le monde les a faites. L’important est de s’en rendre compte. Notez chaque position dans un journal, avec la règle respectée ou non : au bout de quelques semaines, vous saurez laquelle vous guette." },
           { q: "Le compte démo suffit-il pour s’en défaire ?", r: "C’est le bon endroit pour prendre les réflexes, sans risquer d’argent (leçon 23). Mais les émotions y sont plus faibles : gardez les mêmes règles quand l’argent devient réel." },
         ],
       },
-      { t: "nimbo", texte: "Dans votre journal, notez pour chaque trade si les cinq réflexes étaient là. Je vous aiderai à voir lequel saute le plus souvent.", humeur: "prudent" },
+      { t: "nimbo", texte: "Dans votre journal, notez pour chaque position si les cinq réflexes étaient là. Je vous aiderai à voir lequel saute le plus souvent.", humeur: "prudent" },
     ],
   }],
   mots: [
-    { terme: "Stop loss", en: "stop loss", def: "L’ordre qui ferme la position si le prix va contre vous. Posé avant d’entrer, il fixe la perte maximale." },
-    { terme: "Surlevier", en: "over-leverage", def: "Une position trop grosse pour le compte : un seul trade ordinaire en emporte une grosse part." },
-    { terme: "Revenge trading", en: "revenge trading", def: "Trader pour se refaire après une perte, souvent en augmentant la mise. Une décision d’émotion." },
+    { terme: "Stop", en: "stop loss", def: "L’ordre qui ferme la position si le prix va contre vous. Posé avant d’entrer, il fixe la perte maximale." },
+    { terme: "Surlevier", en: "over-leverage", def: "Une position trop grosse pour le compte : une seule perte ordinaire en emporte une grosse part." },
+    { terme: "Revanche", en: "revenge trading", def: "Vouloir se refaire tout de suite après une perte, souvent en augmentant la mise. Une décision d’émotion." },
     { terme: "Plan de trading", en: "trading plan", def: "Vos règles écrites avant de trader : où entrer, où mettre le stop, combien risquer, quand rester dehors." },
     { terme: "Martingale", en: "martingale", def: "Doubler la mise après chaque perte. Quatre pertes : 1 + 2 + 4 + 8 = 15 % du compte." },
   ],
@@ -133,15 +133,15 @@ const lecon: LeconSerie = {
     "Ces réflexes ne garantissent pas de gagner : ils garantissent que <b>chaque perte reste celle que vous aviez décidée</b>.",
   ],
   quiz: [
-    { question: "Quand faut-il poser son stop loss ?", options: ["Avant d’entrer, avec l’ordre", "Quand le trade commence à perdre", "Seulement sur les gros trades"], correct: 0, explanation: "Posé avant d’entrer, à froid, il fixe la perte maximale. Plus tard, l’émotion décide à votre place." },
-    { question: "Compte de 2 000 $, 1 lot sur l’euro-dollar, stop à 20 pips. Combien perdez-vous si le stop est touché ?", options: ["20 $", "200 $", "2 000 $"], correct: 1, explanation: "20 pips × 10 $ = 200 $, soit 10 % du compte en un seul trade. Avec 0,10 lot : 20 $, 1 %." },
+    { question: "Quand faut-il poser son stop ?", options: ["Avant d’entrer, avec l’ordre", "Quand la position commence à perdre", "Seulement sur les grosses positions"], correct: 0, explanation: "Posé avant d’entrer, à froid, il fixe la perte maximale. Plus tard, l’émotion décide à votre place." },
+    { question: "Compte de 2 000 $, 1 lot sur l’euro-dollar, stop à 20 pips. Combien perdez-vous si le stop est touché ?", options: ["20 $", "200 $", "2 000 $"], correct: 1, explanation: "20 pips × 10 $ = 200 $, soit 10 % du compte en une seule fois. Avec 0,10 lot : 20 $, 1 %." },
     { question: "Vous doublez la mise après chaque perte, en partant de 1 %. Combien avez-vous perdu après quatre pertes ?", options: ["4 %", "8 %", "15 %"], correct: 2, explanation: "1 + 2 + 4 + 8 = 15 % du compte. À taille égale, quatre pertes coûtent 4 %." },
     { question: "Le prix s’approche de votre stop. Que faites-vous ?", options: ["Je le recule pour laisser de la place", "Je le laisse où il est", "Je l’enlève"], correct: 1, explanation: "Le stop est là où l’idée devient fausse. Le reculer augmente le risque sans l’avoir décidé : il peut se rapprocher, jamais s’éloigner." },
-    { question: "Une annonce forte tombe dans cinq minutes. Votre plan dit :", options: ["J’entre vite avant l’annonce", "Je reste dehors et j’attends que le prix se calme", "Je double la taille pour profiter du mouvement"], correct: 1, explanation: "Juste avant une annonce forte, le prix peut sauter de dizaines de pips dans un sens puis dans l’autre. Le plan dit de rester dehors." },
+    { question: "Une annonce forte tombe dans cinq minutes. Votre plan dit :", options: ["J’entre vite avant l’annonce", "Je reste dehors et j’attends que le prix se calme", "Je double la taille pour profiter du mouvement"], correct: 1, explanation: "Juste avant une annonce forte, le prix peut sauter dans un sens puis dans l’autre. Le plan dit de rester dehors." },
   ],
   pratique: [
-    { texte: "Notez vos trades fictifs avec, pour chacun, les réflexes respectés.", href: "/journal", bouton: "Ouvrir le journal" },
-    { texte: "Regardez les annonces fortes de la semaine avant de trader.", href: "/macro", bouton: "Voir l’agenda macro" },
+    { texte: "Notez vos positions fictives avec, pour chacune, les réflexes respectés.", href: "/journal", bouton: "Ouvrir le journal" },
+    { texte: "Regardez les annonces fortes de la semaine avant de trader.", href: "/macro", bouton: "Ouvrir l’agenda" },
   ],
 };
 

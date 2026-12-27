@@ -40,22 +40,22 @@ const dans = (h: number, [a, b]: [number, number]) => h >= a && h < b;
 function attente(jour: Jour, h: number, s: ReturnType<typeof sessions>): { titre: string; texte: string; niveau: number } {
   const { tokyo, londres, newYork, fermeture } = s;
   const wallStreet = heureTexte(newYork[0] + 1.5);
-  if (jour === "samedi") return { titre: "Le forex est fermé", niveau: 0, texte: "Le samedi, personne ne cote les devises\u00a0: pas de prix, pas de trade. Seules les cryptos continuent. Ce qui se passe dans le monde ce week-end se verra à la réouverture." };
-  if (jour === "dimanche" && h < fermeture) return { titre: "Encore fermé", niveau: 0, texte: `Le forex rouvre dimanche vers ${heureTexte(fermeture)}, heure de Paris, quand l’Asie-Pacifique (Sydney, Wellington) commence sa semaine.` };
-  if (jour === "vendredi" && h >= fermeture) return { titre: "La semaine est finie", niveau: 0, texte: `New York a fermé vers ${heureTexte(fermeture)}\u00a0: le forex aussi, jusqu’à dimanche soir. Une position gardée tout le week-end ne peut pas être coupée avant la réouverture.` };
-  if (jour === "dimanche") return { titre: "La réouverture", niveau: 1, texte: "Peu de monde est déjà là\u00a0: les spreads sont souvent larges, et le prix peut repartir d’un autre niveau que vendredi soir (un écart, ou gap), si une nouvelle est tombée pendant le week-end." };
+  if (jour === "samedi") return { titre: "Le marché des devises est fermé", niveau: 0, texte: "Le samedi, personne ne cote les devises\u00a0: pas de prix, pas d’échange. Seules les cryptos continuent. Ce qui se passe dans le monde ce week-end se verra à la réouverture." };
+  if (jour === "dimanche" && h < fermeture) return { titre: "Encore fermé", niveau: 0, texte: `Les devises rouvrent dimanche vers ${heureTexte(fermeture)}, heure de Paris, quand l’Asie-Pacifique (Sydney, Wellington) commence sa semaine.` };
+  if (jour === "vendredi" && h >= fermeture) return { titre: "La semaine est finie", niveau: 0, texte: `New York a fermé vers ${heureTexte(fermeture)}\u00a0: le marché des devises aussi, jusqu’à dimanche soir. Une position gardée tout le week-end ne peut pas être coupée avant la réouverture.` };
+  if (jour === "dimanche") return { titre: "La réouverture", niveau: 1, texte: "Peu de monde est déjà là\u00a0: l’écart entre achat et vente est souvent large, et le prix peut repartir d’un autre niveau que vendredi soir, si une nouvelle est tombée pendant le week-end." };
   const vendredi = jour === "vendredi" ? " Le vendredi, beaucoup ferment leurs positions avant le week-end\u00a0: le mouvement peut s’essouffler plus tôt." : "";
 
-  if (h >= fermeture || h < tokyo[0]) return { titre: "Le creux entre deux journées", niveau: 1, texte: "New York vient de fermer et Tokyo n’a pas encore ouvert. C’est le moment le plus creux\u00a0: peu d’ordres, peu de liquidité, et le spread grandit souvent. C’est aussi l’heure où le courtier compte les frais de nuit (le swap)." };
+  if (h >= fermeture || h < tokyo[0]) return { titre: "Le creux entre deux journées", niveau: 1, texte: "New York vient de fermer et Tokyo n’a pas encore ouvert. C’est le moment le plus creux\u00a0: peu d’ordres, peu de liquidité, et l’écart entre achat et vente grandit souvent. C’est aussi l’heure où le courtier compte les frais de nuit." };
   if (dans(h, londres) && dans(h, newYork)) {
-    if (h >= 14.25 && h < 15) return { titre: "14 h 30\u00a0: les chiffres américains", niveau: 4, texte: `Londres et New York sont ouverts ensemble, et c’est l’heure des grands chiffres américains (l’emploi, l’inflation). Le prix peut sauter de plusieurs dizaines de pips en une minute, et le spread s’élargir\u00a0: c’est la leçon «\u00a0Les annonces économiques\u00a0».${vendredi}` };
+    if (h >= 14.25 && h < 15) return { titre: "14 h 30\u00a0: les chiffres américains", niveau: 4, texte: `Londres et New York sont ouverts ensemble, et c’est l’heure des grands chiffres américains (l’emploi, l’inflation). Le prix peut bouger en une minute plus qu’en toute la nuit, et l’écart entre achat et vente s’élargir\u00a0: c’est la leçon «\u00a0Les annonces économiques\u00a0».${vendredi}` };
     return { titre: "Le chevauchement", niveau: 4, texte: `Londres et New York travaillent en même temps\u00a0: le plus de monde, le plus de liquidité, et souvent les plus grands mouvements de la journée. Wall Street ouvre à ${wallStreet}.${vendredi}` };
   }
-  if (dans(h, tokyo) && dans(h, londres)) return { titre: "Londres ouvre", niveau: 3, texte: "La plus grande place du forex arrive pendant que Tokyo finit sa journée. Le volume grimpe d’un coup, et le prix sort souvent du petit couloir de la nuit." };
+  if (dans(h, tokyo) && dans(h, londres)) return { titre: "Londres ouvre", niveau: 3, texte: "La plus grande place des devises arrive pendant que Tokyo finit sa journée. Le volume grimpe d’un coup, et le prix sort souvent du petit couloir de la nuit." };
   if (dans(h, tokyo)) return { titre: "La session asiatique", niveau: 2, texte: "Tokyo travaille, l’Europe dort. Le yen et le dollar australien bougent davantage\u00a0; pour l’euro-dollar, c’est souvent calme, dans un couloir étroit." };
   if (dans(h, londres)) return { titre: "La matinée de Londres", niveau: 3, texte: "L’Europe est au travail\u00a0: beaucoup d’échanges, des chiffres européens (souvent vers 10 h), des mouvements plus nets que la nuit." };
   if (h < fermeture - 2) return { titre: "New York, seule", niveau: 2, texte: `Londres a fermé à 18 h\u00a0: l’activité retombe peu à peu. Les actions américaines cotent encore jusqu’à ${heureTexte(newYork[0] + 8)}.${vendredi}` };
-  return { titre: "Le marché s’endort", niveau: 1, texte: `Les traders américains finissent leur journée\u00a0: moins d’ordres, et un spread qui commence à grandir. New York ferme vers ${heureTexte(fermeture)}.${vendredi}` };
+  return { titre: "Le marché s’endort", niveau: 1, texte: `Les traders américains finissent leur journée\u00a0: moins d’ordres, et un écart entre achat et vente qui commence à grandir. New York ferme vers ${heureTexte(fermeture)}.${vendredi}` };
 }
 
 // ── Le dessin ──────────────────────────────────────────────────────────────

@@ -15,7 +15,7 @@ const lecon: LeconSerie = {
     titre: "",
     blocs: [
       { t: "h", texte: "Le pip, le petit pas du prix" },
-      { t: "p", html: "Sur le forex, les prix bougent par toutes petites quantités. Pour en parler sans aligner les zéros, les traders ont une unité : le <span class=\"mot\">pip</span>. C’est le petit pas du prix." },
+      { t: "p", html: "Sur le marché des devises, les prix bougent par toutes petites quantités. Pour en parler sans aligner les zéros, les traders ont une unité : le <span class=\"mot\">pip</span>. C’est le petit pas du prix." },
       {
         t: "liste", items: [
           "Sur l'<b>euro-dollar</b> et la plupart des paires, le pip est le <b>4e chiffre après la virgule</b> : de 1,1000 à 1,1001, le prix a monté d’un pip (0,0001).",
@@ -48,11 +48,11 @@ const lecon: LeconSerie = {
         ],
         legende: "Sur l’euro-dollar, le pip se paie en dollars, la seconde monnaie de la paire.",
       },
-      { t: "p", html: "La taille que vous choisissez, c’est votre <span class=\"mot\">taille de position</span> (<em>position size</em>). Vous pouvez prendre des tailles intermédiaires : 0,05 lot, 0,23 lot… La plupart des courtiers acceptent tout multiple de 0,01." },
+      { t: "p", html: "La taille que vous choisissez, c’est votre <span class=\"mot\">taille de position</span>. Vous pouvez prendre des tailles intermédiaires : 0,05 lot, 0,23 lot… La plupart des courtiers acceptent tout multiple de 0,01." },
 
       { t: "h", texte: "Ce que vaut un pip" },
-      { t: "p", html: "La <span class=\"mot\">valeur du pip</span> (<em>pip value</em>), c’est ce que vous gagnez ou perdez quand le prix bouge d’un pip. Le calcul est simple : la taille, multipliée par le pas. 100 000 euros × 0,0001 = <b>10 dollars</b> par pip pour un lot. Dix fois moins de lot, dix fois moins par pip." },
-      { t: "exemple", html: "Le prix d’exemple commun à nos leçons : un compte de <b>2 000 $</b>, une position de <b>0,10 lot</b> sur l’euro-dollar, un stop loss à <b>20 pips</b>. Un pip vaut 1 $, donc le stop coûte <b>20 × 1 $ = 20 $</b>, soit <b>1 %</b> du compte. Avec 1 lot, le même stop coûterait 200 $ : 10 % du compte." },
+      { t: "p", html: "La <span class=\"mot\">valeur du pip</span>, c’est ce que vous gagnez ou perdez quand le prix bouge d’un pip. Le calcul est simple : la taille, multipliée par le pas. 100 000 euros × 0,0001 = <b>10 dollars</b> par pip pour un lot. Dix fois moins de lot, dix fois moins par pip." },
+      { t: "exemple", html: "Le prix d’exemple commun à nos leçons : un compte de <b>2 000 $</b>, une position de <b>0,10 lot</b> sur l’euro-dollar, un stop à <b>20 pips</b>. Un pip vaut 1 $, donc le stop coûte <b>20 × 1 $ = 20 $</b>, soit <b>1 %</b> du compte. Avec 1 lot, le même stop coûterait 200 $ : 10 % du compte." },
       { t: "p", html: "Une nuance honnête : la valeur du pip est de 10 $ par lot sur toutes les paires où le dollar est <b>la seconde monnaie</b> (euro-dollar, livre-dollar…). Sur le dollar-yen, le pip se paie en yens, et sa valeur en dollars dépend du prix : vers 150, environ 6,70 $ par lot. Votre plateforme fait le calcul pour vous." },
 
       { t: "h", texte: "Sur l’or : 100 onces" },
@@ -71,13 +71,13 @@ const lecon: LeconSerie = {
 
       { t: "h", texte: "Un lot entier, c’est énorme pour débuter" },
       { t: "p", html: "Reprenez le graphique plus haut : l’euro-dollar recule de <b>50 pips</b>. Cela arrive en une journée ordinaire. Avec 1 lot acheté à 1,1000, c’est <b>500 $</b> de perte. Avec un mini-lot, 50 $. Avec un micro-lot, <b>5 $</b>. Le mouvement est le même : seule la taille change ce qu’il vous coûte." },
-      { t: "piege", html: "<b>Choisir sa taille « au feeling », ou parce que 1 lot sonne comme une unité normale.</b> Sur un compte de 2 000 $, 1 lot transforme chaque pip en 10 $ : 50 pips contre vous, et un quart du compte a disparu. On commence petit, en micro-lots, et la leçon 19 montre comment calculer la taille juste à partir de son stop." },
+      { t: "piege", html: "<b>Choisir sa taille au jugé, ou parce que 1 lot sonne comme une unité normale.</b> Sur un compte de 2 000 $, 1 lot transforme chaque pip en 10 $ : 50 pips contre vous, et un quart du compte a disparu. On commence petit, en micro-lots, et la leçon 19 montre comment calculer la taille juste à partir de son stop." },
       { t: "qr", items: [
         { q: "Et le « point », que je vois sur certaines plateformes ?", r: "C’est un mot qui change de sens selon la plateforme : parfois une pipette, parfois un pip, parfois 1 $ sur un indice. Fiez-vous au pip, et vérifiez sur votre plateforme ce qu’elle appelle un point." },
         { q: "Pourquoi le pip est-il le 4e chiffre et non le 5e ?", r: "C’est une convention historique : pendant longtemps, les prix s’affichaient avec quatre décimales. La pipette est venue ensuite, pour des prix plus fins, sans changer l’unité que tout le monde utilisait." },
         { q: "Un micro-lot, ce n’est pas trop petit pour gagner quelque chose ?", r: "C’est fait pour apprendre sans se ruiner. Le but des débuts n’est pas de gagner gros, mais de suivre sa méthode avec un risque minuscule. La taille se monte ensuite, avec le compte et avec le calcul de la leçon 19." },
       ] },
-      { t: "nimbo", texte: "Sur la page Trading, la taille de votre position fictive est affichée avant de cliquer. Faites le calcul : combien vaut un pip, combien coûte votre stop ?", humeur: "pointe" },
+      { t: "nimbo", texte: "Sur la page Ordre avancé, la taille de votre position fictive est affichée avant de cliquer. Faites le calcul : combien vaut un pip, combien coûte votre stop ?", humeur: "pointe" },
     ],
   }],
   mots: [
@@ -88,7 +88,7 @@ const lecon: LeconSerie = {
     { terme: "Mini-lot", en: "mini lot", def: "0,10 lot : dix fois plus petit qu’un lot standard." },
     { terme: "Micro-lot", en: "micro lot", def: "0,01 lot : cent fois plus petit qu’un lot standard." },
     { terme: "Valeur du pip", en: "pip value", def: "Ce que rapporte ou coûte un pip : 10 $ par lot sur l’euro-dollar." },
-    { terme: "Taille du contrat", en: "contract size", def: "Le nombre d’unités dans un lot : 100 000 sur le forex, 100 onces sur l’or." },
+    { terme: "Taille du contrat", en: "contract size", def: "Le nombre d’unités dans un lot : 100 000 sur les devises, 100 onces sur l’or." },
     { terme: "Taille de position", en: "position size", def: "Le nombre de lots que vous achetez ou vendez." },
   ],
   retenir: [

@@ -68,7 +68,7 @@ export function CarnetOrdres() {
             <Ligne label="Prix affiché (le meilleur vendeur)" valeur="1,1000" />
             <Ligne label="Dernier prix touché" valeur={fmt(PRIX[dernierNiveau], 4)} />
             <Ligne label="Prix moyen obtenu" fort valeur={fmt(moyen, 5)} />
-            <Ligne label="Slippage" valeur={`${nb(slip, 1)} pip${slip >= 2 ? "s" : ""}, ${usd(slip * 10 * rempli, 2)}`} couleur={slip > 0.05 ? "var(--cap-down)" : undefined} />
+            <Ligne label="Glissement" valeur={`${nb(slip, 1)} pip${slip >= 2 ? "s" : ""}, ${usd(slip * 10 * rempli, 2)}`} couleur={slip > 0.05 ? "var(--cap-down)" : undefined} />
           </Lignes>
           <Verdict ton={slip > 0.05 ? "mal" : "neutre"}>
             {reste > 0

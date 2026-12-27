@@ -97,7 +97,7 @@ const lecon: LeconSerie = {
       {
         t: "graphique",
         cfg: { bougies: surRetour, unite: "heure", niveaux: [{ prix: 1.1, zone: 0.0006, label: "Ancien plafond, nouveau plancher", couleur: "var(--cap-up)" }], surligne: [50] },
-        legende: "Un marteau sur le retour d’une cassure : le plafond cassé de 1,1000 sert de plancher, et la pin bar le confirme. C’est le signal du pullback (leçon 31).",
+        legende: "Un marteau sur le retour d’une cassure : le plafond cassé de 1,1000 sert de plancher, et la pin bar le confirme. C’est le signal attendu lors d’un retour (leçon 31).",
       },
       {
         t: "outil",
@@ -154,13 +154,13 @@ const lecon: LeconSerie = {
         scenes: [
           { legende: "Le marteau est fermé : plus haut à <b>1,1005</b>, pointe de la mèche à <b>1,0985</b>.", cfg: { bougies: marteau, unite: "heure", jusqua: 46, niveaux: [support], surligne: [46] } },
           { legende: "La bougie suivante dépasse 1,1005 : l’achat se déclenche à <b>1,1006</b>, un pip au-dessus du haut.", cfg: { bougies: marteau, unite: "heure", jusqua: 47, niveaux: [support, { prix: 1.1006, label: "Achat 1,1006", couleur: "var(--cap-ink)", pointille: false }], surligne: [46], marques: [{ i: 47, type: "achat", label: "Achat" }] } },
-          { legende: "Le stop, un pip sous la pointe de la mèche : <b>1,0984</b>. Le trade est posé.", cfg: { bougies: marteau, unite: "heure", jusqua: 47, niveaux: [{ prix: 1.1006, label: "Achat 1,1006", couleur: "var(--cap-ink)", pointille: false }, { prix: 1.0984, label: "Stop 1,0984", couleur: "var(--cap-down)", pointille: false }], surligne: [46], marques: [{ i: 47, type: "achat", label: "Achat" }] } },
+          { legende: "Le stop, un pip sous la pointe de la mèche : <b>1,0984</b>. Tout est posé.", cfg: { bougies: marteau, unite: "heure", jusqua: 47, niveaux: [{ prix: 1.1006, label: "Achat 1,1006", couleur: "var(--cap-ink)", pointille: false }, { prix: 1.0984, label: "Stop 1,0984", couleur: "var(--cap-down)", pointille: false }], surligne: [46], marques: [{ i: 47, type: "achat", label: "Achat" }] } },
           { legende: "La hausse suit. Elle aurait pu ne pas suivre : le stop était là pour ça.", cfg: { bougies: marteau, unite: "heure", niveaux: [{ prix: 1.1006, label: "Achat 1,1006", couleur: "var(--cap-ink)", pointille: false }, { prix: 1.0984, label: "Stop 1,0984", couleur: "var(--cap-down)", pointille: false }], surligne: [46], marques: [{ i: 47, type: "achat", label: "Achat" }] } },
         ],
       },
       {
         t: "exemple",
-        titre: "La taille du trade",
+        titre: "La taille de la position",
         html: "Achat à <b>1,1006</b>, stop à <b>1,0984</b> : <b>22 pips</b> de risque. Pour risquer au plus 20 $ (1 % d’un compte de 2 000 $) : 20 ÷ 22 = 0,91 $ par pip, soit <b>0,09 lot</b> (0,90 $ par pip). Si le stop est touché, vous perdez 22 × 0,90 = <b>19,80 $</b>. Un objectif à deux fois le risque serait à 44 pips, vers <b>1,1050</b>.",
       },
 

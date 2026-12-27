@@ -100,7 +100,7 @@ export function StopRecule() {
       <div className="mt-2 grid gap-x-8 sm:grid-cols-2">
         <Curseur label="Votre stop, sous l’entrée" valeur={stop} texte={`${stop} pips, ${usd(stop)}`} min={13} max={60} pas={1}
           onChange={(v) => { if (!joue) setStop(v); }}
-          aide={joue ? "Le trade est joué\u00a0: recommencez pour déplacer le stop." : "À gauche, vous le rapprochez\u00a0; à droite, vous le reculez."} />
+          aide={joue ? "La position est jouée\u00a0: recommencez pour déplacer le stop." : "À gauche, vous le rapprochez\u00a0; à droite, vous le reculez."} />
         <div>
           {avis && <Verdict ton={ton}>{avis}</Verdict>}
           {suite && <Verdict ton={stop > PREVU ? "mal" : "neutre"}>{suite}</Verdict>}

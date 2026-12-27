@@ -49,7 +49,7 @@ const lecon: LeconSerie = {
       },
 
       { t: "h", texte: "La vraie cassure se voit à la clôture" },
-      { t: "p", html: "Une vraie cassure se juge quand la bougie est <b>fermée</b>, sur son prix de clôture. La bougie ferme <b>nettement de l’autre côté du niveau</b>, avec un <b>corps franc</b> : pas un pip au-dessus, mais une vraie distance, et un corps qui occupe l’essentiel de la bougie. Les acheteurs ont gardé le contrôle jusqu’à la dernière seconde." },
+      { t: "p", html: "Une vraie cassure se juge quand la bougie est <b>fermée</b>, sur son prix de clôture. La bougie ferme <b>nettement de l’autre côté du niveau</b>, avec un <b>corps franc</b> : pas un cheveu au-dessus, mais une vraie distance, et un corps qui occupe l’essentiel de la bougie. Les acheteurs ont gardé le contrôle jusqu’à la dernière seconde." },
       { t: "h", texte: "La fausse cassure : un dépassement, puis le retour" },
       { t: "p", html: "La <span class=\"mot\">fausse cassure</span> (fakeout), c’est l’inverse. Le prix <b>dépasse le niveau, puis revient dedans</b>, souvent en laissant une <b>longue mèche</b> au-dessus du plafond. Pendant quelques minutes, tout le monde a cru à la sortie. À la clôture, il n’en reste qu’une mèche." },
       {
@@ -78,7 +78,7 @@ const lecon: LeconSerie = {
       {
         t: "exemple",
         titre: "Le piège, en chiffres",
-        html: "Le prix dépasse 1,1000. Vous achetez tout de suite, à <b>1,1010</b>, avec un stop de 20 pips à <b>1,0990</b> et <b>0,10 lot</b> (1 $ par pip). La bougie clôture à 1,0992, et la suivante descend à 1,0978 : votre stop est touché. <b>−20 $</b>, soit 1 % d’un compte de 2 000 $, pour une cassure qui n’a jamais eu lieu.",
+        html: "Le prix dépasse 1,1000. Vous achetez tout de suite, à <b>1,1010</b>, avec un stop à <b>1,0990</b>, 20 pips plus bas (un pip : 0,0001), et <b>0,10 lot</b> (1 $ par pip). La bougie clôture à 1,0992, et la suivante descend à 1,0978 : votre stop est touché. <b>−20 $</b>, soit 1 % d’un compte de 2 000 $, pour une cassure qui n’a jamais eu lieu.",
       },
       {
         t: "outil",
@@ -104,7 +104,7 @@ const lecon: LeconSerie = {
       { t: "h", texte: "Se protéger, règle 1 : attendre la clôture" },
       { t: "p", html: "Première règle : <b>attendez que la bougie soit fermée</b>. Tant qu’elle se forme, tout peut changer. <b>Une mèche au-dessus du niveau ne compte pas</b> : seule la clôture dit si le prix est vraiment sorti. Vous entrerez parfois un peu plus cher. C’est le prix d’une information de plus." },
       { t: "h", texte: "Se protéger, règle 2 : le retour sur le niveau" },
-      { t: "p", html: "Après une vraie cassure, le prix <b>revient souvent tester le niveau</b> qu’il vient de casser. L’ancien plafond devient un plancher (leçon 33). C’est un endroit <b>plus sûr pour entrer</b> : le prix a prouvé qu’il tenait au-dessus, et votre stop peut se placer juste en dessous. Ce retour a un nom, le pullback : c’est la leçon 31." },
+      { t: "p", html: "Après une vraie cassure, le prix <b>revient souvent tester le niveau</b> qu’il vient de casser. L’ancien plafond devient un plancher (leçon 33). C’est un endroit <b>plus sûr pour entrer</b> : le prix a prouvé qu’il tenait au-dessus, et votre stop peut se placer juste en dessous. La leçon 31 y est consacrée." },
       {
         t: "scenes",
         titre: "Le retour sur le plafond cassé",
@@ -148,7 +148,7 @@ const lecon: LeconSerie = {
       {
         t: "qr",
         items: [
-          { q: "Combien de pips au-delà du niveau pour une clôture « nette » ?", r: "Il n’y a pas de chiffre universel : cela dépend de l’actif et de l’unité de temps. Comparez à la taille des bougies habituelles : une clôture au-delà du niveau d’un bon morceau de bougie, avec un corps franc, est nette. Deux pips au-dessus après une longue mèche ne l’est pas." },
+          { q: "Combien au-delà du niveau pour une clôture « nette » ?", r: "Il n’y a pas de chiffre universel : cela dépend de l’actif et de l’unité de temps. Comparez à la taille des bougies habituelles : une clôture au-delà du niveau d’un bon morceau de bougie, avec un corps franc, est nette. Deux pips au-dessus après une longue mèche ne l’est pas." },
           { q: "Et une cassure par le bas ?", r: "Tout fonctionne à l’envers : le prix clôture nettement sous un support, l’ancien plancher devient un plafond, et le vendeur place son stop au-dessus du niveau cassé." },
           { q: "Le volume peut-il aider ?", r: "Oui, comme indice : une cassure avec beaucoup d’échanges est plus crédible qu’une cassure sans intérêt. C’est la leçon 37." },
         ],
@@ -174,7 +174,7 @@ const lecon: LeconSerie = {
   ],
   quiz: [
     { question: "Une bougie monte au-dessus de la résistance, puis clôture en dessous. Qu’est-ce que c’est ?", options: ["Une vraie cassure", "Une fausse cassure : seule une mèche a dépassé", "Un nouveau support"], correct: 1, explanation: "Une mèche au-dessus du niveau ne compte pas. La bougie a clôturé dessous : le prix n’est pas sorti, c’est un piège typique." },
-    { question: "À quoi reconnaît-on une vraie cassure ?", options: ["Le prix touche le niveau", "La bougie clôture nettement de l’autre côté, avec un corps franc", "Le prix dépasse le niveau d’un pip pendant une seconde"], correct: 1, explanation: "Elle se voit à la clôture : nettement au-delà du niveau, avec un grand corps. Les acheteurs ont gardé le contrôle jusqu’au bout." },
+    { question: "À quoi reconnaît-on une vraie cassure ?", options: ["Le prix touche le niveau", "La bougie clôture nettement de l’autre côté, avec un corps franc", "Le prix dépasse le niveau d’un cheveu, pendant une seconde"], correct: 1, explanation: "Elle se voit à la clôture : nettement au-delà du niveau, avec un grand corps. Les acheteurs ont gardé le contrôle jusqu’au bout." },
     { question: "Pourquoi attendre la fermeture de la bougie ?", options: ["Parce que la plateforme bloque les ordres avant", "Parce que tant qu’elle se forme, la mèche peut revenir dans la zone", "Parce que c’est moins cher"], correct: 1, explanation: "Pendant la bougie, le prix peut dépasser le niveau puis retomber. Seule la clôture dit si la cassure a eu lieu." },
     { question: "Après une vraie cassure d’un plafond, que fait souvent le prix ?", options: ["Il revient tester le niveau, qui sert alors de plancher", "Il ne revient jamais", "Il retourne au plus bas de l’année"], correct: 0, explanation: "Le retour sur le niveau est fréquent : l’ancien plafond devient un plancher, et c’est un endroit plus sûr pour entrer (leçon 31)." },
     { question: "Vous achetez une cassure. Où placer le stop ?", options: ["Très loin, pour ne jamais être touché", "De l’autre côté du niveau cassé", "Pas de stop : la cassure est confirmée"], correct: 1, explanation: "Sous l’ancien plafond : si le prix y retourne, la cassure était fausse, et vous sortez avec une petite perte prévue." },

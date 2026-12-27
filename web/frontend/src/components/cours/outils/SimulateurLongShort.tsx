@@ -45,16 +45,16 @@ export function SimulateurLongShort() {
     <div>
       <div className="flex flex-wrap items-end gap-x-8 gap-y-2">
         <Choix label="Votre sens" valeur={sens} onChange={setSens}
-          options={[{ v: "long", t: "Acheter (long)" }, { v: "short", t: "Vendre (short)" }]} />
+          options={[{ v: "long", t: "Acheter" }, { v: "short", t: "Vendre à découvert" }]} />
       </div>
       <div className="mt-2 grid gap-x-6 sm:grid-cols-2">
         <Curseur label="Le prix de l’or maintenant" min={3900} max={4100} step={1} valeur={p} onChange={setP} affiche={`${nb(p)} $`} />
-        <Curseur label="Distance du stop loss" min={10} max={40} step={5} valeur={risque} onChange={setRisque} affiche={`${nb(risque)} $ (objectif\u00a0: ${nb(risque * 2)} $)`} />
+        <Curseur label="Distance du stop" min={10} max={40} step={5} valeur={risque} onChange={setRisque} affiche={`${nb(risque)} $ (objectif\u00a0: ${nb(risque * 2)} $)`} />
       </div>
 
       <div ref={ref} className="mt-3 w-full">
         <svg viewBox={`0 0 ${w} ${H}`} width="100%" height={H} className="block" role="img"
-          aria-label={`Position ${sens === "long" ? "acheteuse" : "vendeuse"} ouverte à 4 000 dollars. Stop loss à ${nb(sl)}, take profit à ${nb(tp)}, prix actuel ${nb(p)}.`}>
+          aria-label={`Position ${sens === "long" ? "acheteuse" : "vendeuse"} ouverte à 4 000 dollars. Stop à ${nb(sl)}, objectif à ${nb(tp)}, prix actuel ${nb(p)}.`}>
           <rect x={xL} width={xR - xL} y={yGainHaut} height={yGainBas - yGainHaut} fill="var(--cap-up)" opacity="0.07" style={{ transition: calme ? undefined : "all 0.5s ease" }} />
           <rect x={xL} width={xR - xL} y={sens === "long" ? y(ENTREE) : y(hi)} height={sens === "long" ? y(lo) - y(ENTREE) : y(ENTREE) - y(hi)} fill="var(--cap-down)" opacity="0.07" style={{ transition: calme ? undefined : "all 0.5s ease" }} />
           <text x={xR - 8} y={yGainHaut + 18} textAnchor="end" fontSize="12" fill="var(--cap-up)">{sens === "long" ? "plus haut\u00a0: gain" : "plus bas\u00a0: gain"}</text>
@@ -64,9 +64,9 @@ export function SimulateurLongShort() {
             <circle cx={(xL + xR) / 2} cy={0} r={6} fill="var(--cap-ambre)" stroke="var(--cap-surface)" strokeWidth={2} />
             <text x={xR + 6} y={4} fontSize="12" fontWeight="700" fill="var(--cap-amber-ink)">{nb(p)}</text>
           </g>
-          {ligne(tp, `Take profit ${nb(tp)}`, "var(--cap-up)", sens === "short")}
+          {ligne(tp, `Objectif ${nb(tp)}`, "var(--cap-up)", sens === "short")}
           {ligne(ENTREE, sens === "long" ? "Achat à 4 000" : "Vente à 4 000", "var(--cap-ink)")}
-          {ligne(sl, `Stop loss ${nb(sl)}`, "var(--cap-down)", sens === "long")}
+          {ligne(sl, `Stop ${nb(sl)}`, "var(--cap-down)", sens === "long")}
         </svg>
       </div>
 
@@ -76,12 +76,12 @@ export function SimulateurLongShort() {
       </div>
       <Verdict couleur={stopTouche ? "var(--cap-down)" : objectifTouche ? "var(--cap-up)" : undefined}>
         {stopTouche
-          ? <>Le prix est passé {sens === "long" ? "sous" : "au-dessus de"} votre stop loss&nbsp;: la position aurait été fermée à <b>{dollars(sl)}</b>, avec une perte de <b>{dollars(risque)}</b>. Sans stop, vous en seriez à {signe(res)} $.</>
+          ? <>Le prix est passé {sens === "long" ? "sous" : "au-dessus de"} votre stop&nbsp;: la position aurait été fermée à <b>{dollars(sl)}</b>, avec une perte de <b>{dollars(risque)}</b>. Sans stop, vous en seriez à {signe(res)} $.</>
           : objectifTouche
-            ? <>Le prix a atteint votre take profit&nbsp;: la position aurait été fermée à <b>{dollars(tp)}</b>, avec un gain de <b>{dollars(risque * 2)}</b>.</>
+            ? <>Le prix a atteint votre objectif&nbsp;: la position aurait été fermée à <b>{dollars(tp)}</b>, avec un gain de <b>{dollars(risque * 2)}</b>.</>
             : res === 0
               ? <>Le prix n’a pas bougé. Faites-le monter, puis baisser, et changez de sens&nbsp;: {sens === "long" ? "à l’achat, vous gagnez quand ça monte" : "à la vente, vous gagnez quand ça baisse"}.</>
-              : <>{sens === "long" ? "Long" : "Short"}, et le prix {p > ENTREE ? "monte" : "baisse"} de {nb(Math.abs(p - ENTREE))} $&nbsp;: vous êtes <b>{res > 0 ? "en gain" : "en perte"}</b> de {nb(Math.abs(res))} $. {sens === "short" ? "Pour un short, tout s’inverse." : ""}</>}
+              : <>{sens === "long" ? "Acheté" : "Vendu"}, et le prix {p > ENTREE ? "monte" : "baisse"} de {nb(Math.abs(p - ENTREE))} $&nbsp;: vous êtes <b>{res > 0 ? "en gain" : "en perte"}</b> de {nb(Math.abs(res))} $. {sens === "short" ? "Pour une vente, tout s’inverse." : ""}</>}
       </Verdict>
     </div>
   );
@@ -106,7 +106,7 @@ export function RisqueShort() {
       <Curseur label="Un prix extrême pour l’or" min={0} max={max} step={100} valeur={p} onChange={setP} affiche={`${nb(p)} $`} />
       <div ref={ref} className="mt-2 w-full">
         <svg viewBox={`0 0 ${w} ${H}`} width="100%" height={H} className="block" role="img"
-          aria-label="Le gain ou la perte d’un achat et d’une vente à 4 000 dollars, selon le prix de l’or, sans stop loss">
+          aria-label="Le gain ou la perte d’un achat et d’une vente à 4 000 dollars, selon le prix de l’or, sans stop">
           {grads.map((g) => (
             <g key={g}>
               <line x1={G} x2={w - D} y1={y(g)} y2={y(g)} stroke={g === 0 ? "var(--cap-line-strong)" : "var(--cap-line-chart)"} />
@@ -128,8 +128,8 @@ export function RisqueShort() {
         </svg>
       </div>
       <div className="mt-2 flex flex-wrap gap-x-10 gap-y-2" aria-live="polite">
-        <Chiffre label="Achat (long) à 4 000 $" valeur={`${signe(long)} $`} couleur={ton(long)} />
-        <Chiffre label="Vente (short) à 4 000 $" valeur={`${signe(short)} $`} couleur={ton(short)} />
+        <Chiffre label="Achat à 4 000 $" valeur={`${signe(long)} $`} couleur={ton(long)} />
+        <Chiffre label="Vente à 4 000 $" valeur={`${signe(short)} $`} couleur={ton(short)} />
       </div>
       <p className="mt-2 text-[0.95rem]" style={{ color: "var(--cap-ink-2)" }}>
         {p === 0

@@ -82,7 +82,7 @@ export function CalculTaille() {
       ) : tropPetit ? (
         <Verdict ton="mal">
           Le calcul donne {fmt(r.brute, 3)} lot, sous la plus petite taille possible, 0,01 lot. Même 0,01 lot risquerait {usd(minRisque)}, plus que vos {usd(r.risque)}.
-          Ce trade est trop gros pour ce compte avec ce stop&nbsp;: passez votre tour. Ne rapprochez pas le stop juste pour faire entrer la taille.
+          Cette position est trop grosse pour ce compte avec ce stop&nbsp;: passez votre tour. Ne rapprochez pas le stop juste pour faire entrer la taille.
         </Verdict>
       ) : (
         <Verdict ton="bien">

@@ -7,8 +7,9 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional, List
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from .. import database
 from ..database import execute_query, execute_write
 from ..temps import aujourdhui_paris, jour_paris
 from .auth import get_current_user
@@ -58,8 +59,8 @@ MISSIONS = [
     },
     {
         "id": "first_quiz",
-        "title": "Premier quiz",
-        "description": "À la fin d’une leçon, répondez juste à quatre questions sur cinq.",
+        "title": "Premier test réussi",
+        "description": "Testez-vous après une leçon, avec une erreur au plus.",
         "icon": "✅",
         "xp": 150,
         "category": "learn",
@@ -527,9 +528,51 @@ async def record_action(body: ProgressAction, current_user: dict = Depends(get_c
 # costs a permanent divergence.
 
 
+# LA LEÇON COURTE N'EST PAS LA LEÇON ENTIÈRE. L'espace apprend l'essentiel en
+# trois minutes ; la page /lecon/N en donne douze de plus. Une seule ligne
+# « leçon faite » servait aux deux : après l'essentiel, la page entière se
+# disait « Terminée » alors que personne ne l'avait ouverte. Et une seule note
+# mélangeait les trois questions de l'une et les cinq de l'autre.
+#
+#   completed_at : la première fois, quelle que soit la version (l'étape du
+#                  parcours, la mission, la série : une leçon compte une fois) ;
+#   entiere_le   : la leçon entière a été lue ;
+#   note_courte  : la meilleure note aux questions de la leçon courte ;
+#   quiz_score   : la meilleure note aux questions de la leçon entière.
+
+# Une seule erreur : deux bonnes réponses sur trois, ou quatre sur cinq.
+REUSSI = 66
+
+_pretes: set[str] = set()
+
+
+async def _colonnes_lecons() -> None:
+    """Les deux colonnes, pour une base d'avant. Une seule fois par base."""
+    ou = "pg" if database.USE_POSTGRES else str(database.DATABASE_PATH)
+    if ou in _pretes:
+        return
+    from .wallet import transaction
+    try:
+        async with transaction() as tx:
+            await tx.ecrire("ALTER TABLE user_lessons ADD COLUMN note_courte INTEGER")
+            await tx.ecrire("ALTER TABLE user_lessons ADD COLUMN entiere_le TEXT")
+            # Les colonnes viennent de naître : jusqu'ici, finir une leçon voulait
+            # dire la leçon entière. Personne ne perd son « Terminée ».
+            await tx.ecrire("UPDATE user_lessons SET entiere_le = completed_at")
+    except Exception as e:
+        # Elles existent déjà : une lecture le dit, et toute autre panne remonte.
+        logger.debug("Colonnes des leçons : %s", type(e).__name__)
+        await execute_query("SELECT note_courte, entiere_le FROM user_lessons WHERE user_id = ?", (0,))
+    _pretes.add(ou)
+
+
 class LessonDone(BaseModel):
-    # Percentage, 0-100. Absent when the lesson has no quiz.
-    quiz_score: Optional[int] = None
+    # En pour cent. Absente quand les questions n'ont pas été faites.
+    quiz_score: Optional[int] = Field(default=None, ge=0, le=100)
+    note_courte: Optional[int] = Field(default=None, ge=0, le=100)
+    # Sans réponse (une page ouverte avant cette version) : une note aux
+    # questions de la leçon entière dit qu'elle a été lue.
+    entiere: Optional[bool] = None
 
 
 class LessonImport(BaseModel):
@@ -538,21 +581,17 @@ class LessonImport(BaseModel):
     quiz_scores: dict = {}
 
 
+_CHAMPS_LECON = ("quiz_score", "note_courte", "completed_at", "entiere_le")
+
+
 @router.get("/lessons")
 async def get_lessons(current_user: dict = Depends(get_current_user)):
+    await _colonnes_lecons()
     rows = await execute_query(
-        "SELECT lesson_key, quiz_score, completed_at FROM user_lessons WHERE user_id=?",
+        f"SELECT lesson_key, {', '.join(_CHAMPS_LECON)} FROM user_lessons WHERE user_id=?",
         (current_user["id"],),
     )
-    return {
-        "lessons": {
-            r["lesson_key"]: {
-                "quiz_score": r["quiz_score"],
-                "completed_at": r["completed_at"],
-            }
-            for r in rows
-        }
-    }
+    return {"lessons": {r["lesson_key"]: {c: r[c] for c in _CHAMPS_LECON} for r in rows}}
 
 
 @router.post("/lessons/{module_id}/{lesson_id}")
@@ -562,55 +601,53 @@ async def complete_lesson(
     body: LessonDone,
     current_user: dict = Depends(get_current_user),
 ):
-    """Mark a lesson finished, and award the XP that goes with it.
+    """Une leçon lue, en court ou en entier, avec ses notes, et les points qui vont avec.
 
-    Idempotent on the lesson row, deliberately not on the XP: re-finishing a
-    lesson keeps the best quiz score and records no second completion, so the
-    mission counters cannot be farmed by reopening the same lesson.
+    La même leçon ne compte qu'une fois pour les missions, lue en court puis en
+    entier. Les notes gardent la meilleure des tentatives. Un test réussi coche
+    sa mission même sur une leçon déjà lue : on lit d'abord, on se teste après,
+    et la mission « premier test » ne se cochait donc jamais.
     """
+    await _colonnes_lecons()
     user_id = current_user["id"]
     key = f"{module_id}/{lesson_id}"
     now = datetime.now(timezone.utc).isoformat()
+    # Seule la série a deux versions ; les autres leçons n'existent qu'en entier.
+    entiere = module_id != "serie" or (body.entiere if body.entiere is not None else body.quiz_score is not None)
 
-    existing = await execute_query(
-        "SELECT quiz_score FROM user_lessons WHERE user_id=? AND lesson_key=?",
-        (user_id, key),
+    neuve = await _poser_mission(
+        "INSERT INTO user_lessons (user_id, lesson_key, quiz_score, note_courte, completed_at, entiere_le) "
+        "VALUES (?,?,?,?,?,?) ON CONFLICT (user_id, lesson_key) DO NOTHING",
+        (user_id, key, body.quiz_score, body.note_courte, now, now if entiere else None),
     )
-    score = body.quiz_score
-
-    if existing:
-        # Keep the best attempt. A re-read that skips the quiz must not erase
-        # the score from the attempt that passed it.
-        previous = existing[0]["quiz_score"]
-        best = max([v for v in (previous, score) if v is not None], default=None)
-        if best != previous:
-            await execute_write(
-                "UPDATE user_lessons SET quiz_score=? WHERE user_id=? AND lesson_key=?",
-                (best, user_id, key),
-            )
-        return {"already_completed": True, "quiz_score": best, "xp_gained": 0}
-
-    await execute_write(
-        "INSERT INTO user_lessons (user_id, lesson_key, quiz_score, completed_at) VALUES (?,?,?,?) "
-        "ON CONFLICT (user_id, lesson_key) DO NOTHING",
-        (user_id, key, score, now),
-    )
+    if not neuve:
+        # En une seule écriture, sans relire : deux envois ensemble gardent la meilleure note.
+        # -1 veut dire « pas de note » : une relecture n'efface rien.
+        quiz, courte = (-1 if v is None else v for v in (body.quiz_score, body.note_courte))
+        garder = "CASE WHEN COALESCE({0}, -1) < CAST(? AS INTEGER) THEN CAST(? AS INTEGER) ELSE {0} END"
+        await execute_write(
+            f"UPDATE user_lessons SET quiz_score = {garder.format('quiz_score')}, "
+            f"note_courte = {garder.format('note_courte')}, entiere_le = COALESCE(entiere_le, CAST(? AS TEXT)) "
+            "WHERE user_id = ? AND lesson_key = ?",
+            (quiz, quiz, courte, courte, now if entiere else None, user_id, key),
+        )
 
     # The missions engine is the single source of XP, so a first completion
     # goes through it rather than touching user_progress here.
-    reward = await record_action(ProgressAction(action="lesson_complete"), current_user)
-    if score is not None and score >= 70:
-        quiz_reward = await record_action(ProgressAction(action="quiz_pass"), current_user)
-        reward = {
-            **quiz_reward,
-            "xp_gained": reward["xp_gained"] + quiz_reward["xp_gained"],
-            "missions_completed": reward["missions_completed"] + quiz_reward["missions_completed"],
-            "new_badges": reward["new_badges"] + quiz_reward["new_badges"],
-            "mission_titles": reward["mission_titles"] + quiz_reward["mission_titles"],
-            "level_up": reward["level_up"] or quiz_reward["level_up"],
-        }
+    recompenses = []
+    if neuve:
+        recompenses.append(await record_action(ProgressAction(action="lesson_complete"), current_user))
+    if any(v is not None and v >= REUSSI for v in (body.quiz_score, body.note_courte)):
+        recompenses.append(await record_action(ProgressAction(action="quiz_pass"), current_user))
+    gagne = dict(recompenses[-1]) if recompenses else {}
+    for champ in ("missions_completed", "new_badges", "mission_titles"):
+        gagne[champ] = [x for r in recompenses for x in r[champ]]
+    gagne["xp_gained"] = sum(r["xp_gained"] for r in recompenses)
+    gagne["level_up"] = any(r["level_up"] for r in recompenses)
 
-    return {"already_completed": False, "quiz_score": score, **reward}
+    lignes = await execute_query(
+        f"SELECT {', '.join(_CHAMPS_LECON)} FROM user_lessons WHERE user_id=? AND lesson_key=?", (user_id, key))
+    return {"already_completed": not neuve, **(lignes[0] if lignes else {}), **gagne}
 
 
 @router.post("/lessons/import")
@@ -625,6 +662,7 @@ async def import_lessons(
     time, so replaying them through the missions engine would pay twice for
     the same work. This only restores the map of where the user got to.
     """
+    await _colonnes_lecons()
     user_id = current_user["id"]
     now = datetime.now(timezone.utc).isoformat()
 
@@ -642,9 +680,9 @@ async def import_lessons(
         if score is not None:
             score = max(0, min(100, score))
         await execute_write(
-            "INSERT INTO user_lessons (user_id, lesson_key, quiz_score, completed_at) VALUES (?,?,?,?) "
+            "INSERT INTO user_lessons (user_id, lesson_key, quiz_score, completed_at, entiere_le) VALUES (?,?,?,?,?) "
             "ON CONFLICT (user_id, lesson_key) DO NOTHING",
-            (user_id, key, score, now),
+            (user_id, key, score, now, now),
         )
         known.add(key)
         added += 1

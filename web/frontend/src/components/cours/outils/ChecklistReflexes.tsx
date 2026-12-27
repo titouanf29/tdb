@@ -12,10 +12,10 @@ import { BoutonLien, Verdict, useCalme } from "./ElementsRisque";
  * l’expliquent. Tant qu’une case manque, le trade n’est pas prêt.
  */
 const REFLEXES = [
-  { titre: "Mon stop loss est posé avant d’entrer.", detail: "Là où mon idée devient fausse, sous le dernier creux pour un achat.", lecons: [7, 14] },
+  { titre: "Mon stop est posé avant d’entrer.", detail: "Là où mon idée devient fausse, sous le dernier creux pour un achat.", lecons: [7, 14] },
   { titre: "Ma taille est calculée sur mon risque.", detail: "1\u00a0% du compte\u00a0: 20 $ sur 2\u00a0000 $, divisés par ce que coûte le stop pour un lot.", lecons: [17, 18, 19] },
   { titre: "Après une perte, je garde la même taille, ou je fais une pause.", detail: "Pas de mise doublée pour se refaire.", lecons: [7, 11] },
-  { titre: "J’ai un plan\u00a0: où j’entre, où est mon stop, combien je risque.", detail: "Et pas d’annonce forte dans les minutes qui viennent. Le spread compté.", lecons: [13, 15, 16] },
+  { titre: "J’ai un plan\u00a0: où j’entre, où est mon stop, combien je risque.", detail: "Et pas d’annonce forte dans les minutes qui viennent. L’écart entre achat et vente compté.", lecons: [13, 15, 16] },
   { titre: "Mon stop ne reculera pas.", detail: "Il peut se rapprocher pour protéger un gain, jamais s’éloigner.", lecons: [7, 15] },
 ];
 
@@ -57,8 +57,8 @@ export function ChecklistReflexes() {
       </ul>
       <Verdict ton={n === REFLEXES.length ? "bien" : "neutre"}>
         {n === REFLEXES.length
-          ? "Les cinq réflexes sont là\u00a0: le trade peut partir. Cela ne garantit pas un gain. Cela garantit que, s’il y a une perte, ce sera celle que vous aviez décidée."
-          : `${n} sur ${REFLEXES.length}. Tant qu’une case manque, le trade attend.`}
+          ? "Les cinq réflexes sont là\u00a0: l’ordre peut partir. Cela ne garantit pas un gain. Cela garantit que, s’il y a une perte, ce sera celle que vous aviez décidée."
+          : `${n} sur ${REFLEXES.length}. Tant qu’une case manque, l’ordre attend.`}
       </Verdict>
       {n > 0 && <div className="mt-1"><BoutonLien onClick={() => setCoches(REFLEXES.map(() => false))}>Tout décocher</BoutonLien></div>}
     </div>

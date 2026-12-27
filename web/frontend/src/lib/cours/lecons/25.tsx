@@ -36,7 +36,7 @@ const T1 = L + 1.272 * M, T2 = L + 1.618 * M;
 const lecon: LeconSerie = {
   numero: 25,
   accroche: "38,2 %, 61,8 % : beaucoup de traders tracent ces lignes. D’où viennent ces chiffres, et à quoi servent-ils ?",
-  promesse: "À la fin de cette leçon en trois parties, vous saurez d’où viennent les niveaux de Fibonacci, comment tracer un retracement pour trouver une zone d’entrée, et comment utiliser les extensions pour placer vos objectifs.",
+  promesse: "À la fin de cette leçon en trois parties, vous saurez d’où viennent les niveaux de Fibonacci, comment mesurer un retour en arrière pour trouver une zone d’entrée, et comment utiliser les extensions pour placer vos objectifs.",
   parties: [
     {
       titre: "D’où viennent les chiffres",
@@ -51,7 +51,7 @@ const lecon: LeconSerie = {
         },
 
         { t: "h", texte: "Le nombre d’or : 1,618" },
-        { t: "p", html: "Prenez un nombre de la suite et divisez-le par celui juste avant. Au début, ça saute : 2 ÷ 1 = 2 ; 3 ÷ 2 = 1,5 ; 5 ÷ 3 = 1,667 ; 8 ÷ 5 = 1,6. Puis ça se stabilise : 89 ÷ 55 = <b>1,618</b>. Plus on avance dans la suite, plus on tombe près de ce nombre : c’est le <span class=\"mot\">nombre d’or</span> (golden ratio), environ 1,618." },
+        { t: "p", html: "Prenez un nombre de la suite et divisez-le par celui juste avant. Au début, ça saute : 2 ÷ 1 = 2 ; 3 ÷ 2 = 1,5 ; 5 ÷ 3 = 1,667 ; 8 ÷ 5 = 1,6. Puis ça se stabilise : 89 ÷ 55 = <b>1,618</b>. Plus on avance dans la suite, plus on tombe près de ce nombre : c’est le <span class=\"mot\">nombre d’or</span>, environ 1,618." },
 
         { t: "h", texte: "Les pourcentages : 61,8 %, 38,2 %, 23,6 %" },
         { t: "p", html: "Faites maintenant l’inverse : divisez un nombre par ceux qui le <b>suivent</b>. On retrouve les pourcentages que les traders tracent." },
@@ -67,13 +67,13 @@ const lecon: LeconSerie = {
           legende: "Le 50 % ne vient pas de la suite. On l’ajoute parce que beaucoup de traders surveillent la moitié d’un mouvement.",
         },
 
-        { t: "h", texte: "À quoi ça sert : le retracement" },
-        { t: "p", html: "Un prix ne monte jamais en ligne droite. Il monte, puis il revient un peu en arrière, puis il repart. Ce retour en arrière, c’est un <span class=\"mot\">retracement</span> (retracement). La question que se posent les traders : <b>de combien va-t-il revenir ?</b> Les pourcentages de Fibonacci donnent des réponses possibles, mesurées sur la hauteur du mouvement." },
+        { t: "h", texte: "À quoi ça sert : mesurer le retour" },
+        { t: "p", html: "Un prix ne monte jamais en ligne droite. Il monte, puis il revient un peu en arrière, puis il repart. Ce retour en arrière, c’est un <span class=\"mot\">retracement</span>. La question que se posent les traders : <b>de combien va-t-il revenir ?</b> Les pourcentages de Fibonacci donnent des réponses possibles, mesurées sur la hauteur du mouvement." },
         {
           t: "scenes",
           titre: "Une montée de 200 pips, et un retour",
           scenes: [
-            { legende: "L’euro-dollar monte de <b>1,1000 à 1,1200</b> : 200 pips.", cfg: { bougies: retour382, unite: "heure", jusqua: 24, marques: [{ i: 4, type: "point", prix: 1.1 }, { i: 24, type: "point", prix: 1.12 }] } },
+            { legende: "L’euro-dollar monte de <b>1,1000 à 1,1200</b> : 200 pips (un pip : 0,0001).", cfg: { bougies: retour382, unite: "heure", jusqua: 24, marques: [{ i: 4, type: "point", prix: 1.1 }, { i: 24, type: "point", prix: 1.12 }] } },
             { legende: "On trace les niveaux sur cette montée : 38,2 %, 50 % et 61,8 % du chemin, en partant du haut.", cfg: { bougies: retour382, unite: "heure", jusqua: 24, marques: [{ i: 4, type: "point", prix: 1.1 }, { i: 24, type: "point", prix: 1.12 }], niveaux: fibNiveaux } },
             { legende: "Le prix redescend jusqu’à <b>1,1124</b>, puis repart. Il est revenu de 76 pips sur 200 : <b>38,2 %</b> de sa montée.", cfg: { bougies: retour382, unite: "heure", marques: [{ i: 4, type: "point", prix: 1.1 }, { i: 24, type: "point", prix: 1.12 }, { i: 32, type: "achat", label: "38,2 %" }], niveaux: fibNiveaux } },
           ],
@@ -105,11 +105,11 @@ const lecon: LeconSerie = {
       titre: "Tracer un retracement",
       blocs: [
         { t: "h", texte: "D’abord, un mouvement clair" },
-        { t: "p", html: "Le prix vient de monter fort et vous voulez acheter. Tout en haut, c’est risqué : vous achetez au prix le plus cher, et le stop est loin. Le retracement vous aide à trouver un meilleur endroit. Mais il lui faut <b>un mouvement clair</b> : une tendance, avec un <span class=\"mot\">creux</span> (swing low, le point le plus bas d’où part la montée) et un <span class=\"mot\">sommet</span> (swing high, le point le plus haut qu’elle atteint)." },
+        { t: "p", html: "Le prix vient de monter fort et vous voulez acheter. Tout en haut, c’est risqué : vous achetez au prix le plus cher, et le stop est loin. Le retracement vous aide à trouver un meilleur endroit. Mais il lui faut <b>un mouvement clair</b> : une tendance, avec un <span class=\"mot\">creux</span> (le point le plus bas, d’où part la montée) et un <span class=\"mot\">sommet</span> (le point le plus haut qu’elle atteint)." },
         {
           t: "graphique",
           cfg: { bougies: enRond, unite: "heure" },
-          legende: "Ici, pas de mouvement clair : le prix tourne en rond (un range, leçon 34). Quel creux, quel sommet ? Il n’y a rien à mesurer. Fibonacci ne sert pas dans ce cas.",
+          legende: "Ici, pas de mouvement clair : le prix tourne en rond (un couloir, leçon 34). Quel creux, quel sommet ? Il n’y a rien à mesurer. Fibonacci ne sert pas dans ce cas.",
         },
         { t: "h", texte: "L’outil, du creux au sommet" },
         { t: "p", html: "Sur votre plateforme, prenez l’outil Fibonacci. Cliquez sur le creux, et tirez jusqu’au sommet. Accrochez-le aux <b>mèches</b> : le plus bas de la bougie du creux, le plus haut de la bougie du sommet. Les niveaux apparaissent." },
@@ -132,7 +132,7 @@ const lecon: LeconSerie = {
         },
 
         { t: "h", texte: "Dans la zone, attendre un signal" },
-        { t: "p", html: "Quand le prix arrive dans la zone, <b>n’achetez pas tout de suite</b>. Il peut continuer à baisser et traverser tous les niveaux. Attendez qu’il montre qu’il est repoussé : par exemple, <b>une bougie avec une longue mèche en bas</b>. Le prix est descendu, et les acheteurs l’ont ramené vers le haut avant la clôture (c’est la pin bar, leçon 32)." },
+        { t: "p", html: "Quand le prix arrive dans la zone, <b>n’achetez pas tout de suite</b>. Il peut continuer à baisser et traverser tous les niveaux. Attendez qu’il montre qu’il est repoussé : par exemple, <b>une bougie avec une longue mèche en bas</b>. Le prix est descendu, et les acheteurs l’ont ramené vers le haut avant la clôture (leçon 32)." },
         {
           t: "scenes",
           titre: "Le signal dans la zone",
@@ -170,7 +170,7 @@ const lecon: LeconSerie = {
       titre: "Les extensions, où sortir",
       blocs: [
         { t: "h", texte: "Le problème de la sortie" },
-        { t: "p", html: "Vous êtes entré au bon endroit. Mais où sortir ? Trop tôt, vous ratez une partie du mouvement. Trop tard, le prix s’est retourné et votre gain a fondu. Les <span class=\"mot\">extensions de Fibonacci</span> (Fibonacci extensions) donnent des objectifs, décidés <b>avant</b> d’entrer." },
+        { t: "p", html: "Vous êtes entré au bon endroit. Mais où sortir ? Trop tôt, vous ratez une partie du mouvement. Trop tard, le prix s’est retourné et votre gain a fondu. Les <span class=\"mot\">extensions de Fibonacci</span> donnent des objectifs, décidés <b>avant</b> d’entrer." },
         { t: "h", texte: "127,2 % et 161,8 % du mouvement" },
         { t: "p", html: "On reprend le mouvement, du creux au sommet : c’est <b>100 %</b>. On le prolonge au-dessus du sommet, à <b>127,2 %</b>, puis à <b>161,8 %</b> de sa hauteur, toujours <b>mesurés depuis le creux</b>." },
         {
@@ -190,16 +190,16 @@ const lecon: LeconSerie = {
           ],
         },
         { t: "h", texte: "Deux objectifs, et le stop à l’entrée" },
-        { t: "p", html: "Une idée simple : au premier objectif, <b>sortez la moitié</b> de votre position. Puis <b>remontez votre stop à votre prix d’entrée</b> : c’est le <span class=\"mot\">break-even</span> (le point mort, ni gain ni perte). Si le prix se retourne, le reste sort à zéro : il est protégé. S’il continue, le reste vise le deuxième objectif." },
+        { t: "p", html: "Une idée simple : au premier objectif, <b>sortez la moitié</b> de votre position. Puis <b>remontez votre stop à votre prix d’entrée</b> : c’est le <span class=\"mot\">point mort</span> (<em>break-even</em>), ni gain ni perte. Si le prix se retourne, le reste sort à zéro : il est protégé. S’il continue, le reste vise le deuxième objectif." },
         {
           t: "outil",
-          titre: "Réglez votre trade",
+          titre: "Réglez votre position",
           consigne: "Déplacez l’entrée et le stop. Regardez le risque, les objectifs, la taille de position, puis choisissez une suite.",
           el: <ExtensionsFibonacci />,
         },
 
         { t: "h", texte: "Avant d’entrer : comparer le risque à l’objectif" },
-        { t: "p", html: "Avant chaque trade, posez-vous une question : <b>combien je risque, pour viser combien ?</b> C’est le rapport <span class=\"mot\">risque / rendement</span> (risk/reward). Ici, vous risquez <b>40 pips</b>, jusqu’au stop, et vous visez <b>174 pips</b>, jusqu’au premier objectif : <b>plus de quatre fois plus</b>. Même si une partie de vos trades touche le stop, ceux qui atteignent l’objectif peuvent compenser. Un trade qui risque 40 pips pour en viser 30 ne vaut, lui, presque jamais la peine." },
+        { t: "p", html: "Avant chaque position, posez-vous une question : <b>combien je risque, pour viser combien ?</b> C’est le rapport <span class=\"mot\">risque / rendement</span>. Ici, vous risquez <b>40 pips</b>, jusqu’au stop, et vous visez <b>174 pips</b>, jusqu’au premier objectif : <b>plus de quatre fois plus</b>. Même si une partie de vos positions touche le stop, celles qui atteignent l’objectif peuvent compenser. Risquer 40 pips pour en viser 30 ne vaut presque jamais la peine." },
         {
           t: "exemple",
           titre: "Ce que vaut le plan, en dollars",

@@ -44,13 +44,13 @@ const lecon: LeconSerie = {
     titre: "",
     blocs: [
       { t: "h", texte: "Quatre prix dans une bougie" },
-      { t: "p", html: "Une <span class=\"mot\">bougie</span> (en anglais, <em>candlestick</em>) résume ce qui s’est passé pendant une période : une minute, une heure, un jour. Elle tient en <b>quatre prix</b>, que les traders désignent par leurs initiales anglaises, <span class=\"mot\">OHLC</span> :" },
+      { t: "p", html: "Une <span class=\"mot\">bougie</span> résume ce qui s’est passé pendant une période : une minute, une heure, un jour. Elle tient en <b>quatre prix</b>. Sur bien des graphiques, vous les verrez réduits à une lettre, l’initiale du mot anglais :" },
       {
         t: "liste", items: [
-          "<b>L’ouverture</b> (<em>open</em>) : le premier prix de la période.",
-          "<b>Le plus haut</b> (<em>high</em>) : le prix le plus élevé atteint pendant la période.",
-          "<b>Le plus bas</b> (<em>low</em>) : le prix le plus bas atteint.",
-          "<b>La clôture</b> (<em>close</em>) : le dernier prix, celui où la période se termine.",
+          "<b>L’ouverture</b> (O, pour <em>open</em>) : le premier prix de la période.",
+          "<b>Le plus haut</b> (H, pour <em>high</em>) : le prix le plus élevé atteint pendant la période.",
+          "<b>Le plus bas</b> (L, pour <em>low</em>) : le prix le plus bas atteint.",
+          "<b>La clôture</b> (C, pour <em>close</em>) : le dernier prix, celui où la période se termine.",
         ],
       },
       {
@@ -59,7 +59,7 @@ const lecon: LeconSerie = {
         legende: "Des bougies d’une heure sur l’or (prix d’exemple). Survolez ou touchez une bougie : ses quatre prix s’affichent. Celle qui est encadrée a ouvert à 3 986 $ et clôturé à 4 004 $.",
       },
       { t: "h", texte: "Le corps et les mèches" },
-      { t: "p", html: "Entre l’ouverture et la clôture, c’est le <span class=\"mot\">corps</span> (<em>body</em>), le rectangle épais. Au-dessus et en dessous, les traits fins sont les <span class=\"mot\">mèches</span> (<em>wicks</em>, ou <em>shadows</em>) : elles montrent <b>jusqu’où le prix est allé</b> pendant la période, avant d’en revenir." },
+      { t: "p", html: "Entre l’ouverture et la clôture, c’est le <span class=\"mot\">corps</span>, le rectangle épais. Au-dessus et en dessous, les traits fins sont les <span class=\"mot\">mèches</span> : elles montrent <b>jusqu’où le prix est allé</b> pendant la période, avant d’en revenir." },
       { t: "p", html: "La couleur du corps dit qui a gagné. <b style=\"color:var(--cap-up)\">Vert</b> : la clôture est au-dessus de l’ouverture, le prix a monté, <b>les acheteurs ont gagné</b> la période. <b style=\"color:var(--cap-down)\">Rouge</b> : la clôture est en dessous, <b>les vendeurs l’ont emporté</b>. Sur une bougie verte, l’ouverture est en bas du corps ; sur une rouge, elle est en haut." },
       {
         t: "exemple",
@@ -75,7 +75,7 @@ const lecon: LeconSerie = {
       },
       { t: "p", html: "Retenez ce que montre l’outil : le plus haut et le plus bas <b>ne reviennent jamais en arrière</b>. Une fois le prix allé à 4 019 $, la mèche haute existe, même si le prix redescend. C’est pour ça que les mèches sont précieuses : elles gardent la trace des attaques qui ont échoué." },
       { t: "h", texte: "Ce que dit une grande mèche : le rejet" },
-      { t: "p", html: "Une longue mèche en haut veut dire que le prix est monté, mais que <b>les vendeurs l’ont repoussé</b> avant la clôture. C’est un <span class=\"mot\">rejet</span> (<em>rejection</em>). Une longue mèche en bas, c’est l’inverse : le prix a plongé, et <b>les acheteurs l’ont repoussé</b>. Le rejet compte surtout quand il se produit sur un niveau important, un support ou une résistance (leçon 33)." },
+      { t: "p", html: "Une longue mèche en haut veut dire que le prix est monté, mais que <b>les vendeurs l’ont repoussé</b> avant la clôture. C’est un <span class=\"mot\">rejet</span>. Une longue mèche en bas, c’est l’inverse : le prix a plongé, et <b>les acheteurs l’ont repoussé</b>. Le rejet compte surtout quand il se produit sur un niveau important, un support ou une résistance (leçon 33)." },
       {
         t: "scenes",
         titre: "Deux rejets, deux camps",
@@ -105,7 +105,7 @@ const lecon: LeconSerie = {
         cfg: { bougies: avalement, surligne: [23, 24], notes: [{ i: 24, prix: 3968, texte: "l’avalement", dessous: true }] },
         legende: "La bougie rouge va de 3 991 $ à 3 978 $ ; la verte qui suit va de 3 976 $ à 3 997 $ : son corps couvre entièrement le rouge. Le prix repart.",
       },
-      { t: "p", html: "<b>Le <span class=\"mot\">doji</span></b> : l’ouverture et la clôture sont presque égales. Le corps n’est qu’un trait, avec des mèches de chaque côté. Ni les acheteurs ni les vendeurs n’ont gagné : <b>le marché hésite</b>. Après une longue hausse, cette hésitation peut annoncer une pause ou un retournement ; au milieu d’un range, elle ne dit presque rien." },
+      { t: "p", html: "<b>Le <span class=\"mot\">doji</span></b>, un nom japonais : l’ouverture et la clôture sont presque égales. Le corps n’est qu’un trait, avec des mèches de chaque côté. Ni les acheteurs ni les vendeurs n’ont gagné : <b>le marché hésite</b>. Après une longue hausse, cette hésitation peut annoncer une pause ou un retournement ; quand le prix tourne en rond, elle ne dit presque rien." },
       {
         t: "graphique",
         cfg: { bougies: doji, surligne: [23], notes: [{ i: 23, prix: 4027, texte: "doji", dessous: true }] },
@@ -142,10 +142,10 @@ const lecon: LeconSerie = {
         scenes: [
           { legende: "Le même marteau qu’avant, après une baisse. Tentant d’acheter tout de suite.", cfg: { bougies: rate, jusqua: 25, surligne: [25] } },
           { legende: "Mais la bougie suivante ne confirme pas : elle clôture plus bas. Pas de confirmation, pas d’achat.", cfg: { bougies: rate, jusqua: 26, surligne: [25] } },
-          { legende: "La baisse reprend, bien plus bas que le marteau. Celui qui avait acheté sans attendre, et sans stop, aurait souffert.", cfg: { bougies: rate, surligne: [25], marques: [{ i: 26, type: "croix", prix: rate[26].c }] } },
+          { legende: "La baisse reprend, bien plus bas que le marteau. Celui qui avait acheté sans attendre, et sans stop (un prix de sortie choisi d’avance), aurait souffert.", cfg: { bougies: rate, surligne: [25], marques: [{ i: 26, type: "croix", prix: rate[26].c }] } },
         ],
       },
-      { t: "piege", html: "<b>Voir des marteaux partout.</b> Sur un graphique de 5 minutes, il y a des marteaux et des dojis toutes les heures : la plupart ne veulent rien dire. Une bougie compte d’autant plus que son <b>unité de temps est grande</b> (un marteau journalier pèse plus qu’un marteau de 5 minutes) et qu’elle apparaît <b>sur un niveau</b>. Et même alors, rien n’est garanti : le stop reste obligatoire." },
+      { t: "piege", html: "<b>Voir des marteaux partout.</b> Sur un graphique de 5 minutes, il y a des marteaux et des dojis toutes les heures : la plupart ne veulent rien dire. Une bougie compte d’autant plus que son <b>unité de temps est grande</b> (un marteau qui a mis un jour à se former pèse plus qu’un marteau de 5 minutes) et qu’elle apparaît <b>sur un niveau</b>. Et même alors, rien n’est garanti : le stop reste obligatoire." },
       {
         t: "qr", items: [
           { q: "La couleur suffit-elle à lire une bougie ?", r: "Non. Une bougie verte avec une immense mèche haute raconte que les acheteurs ont gagné de peu, après avoir été repoussés. Lisez toujours la couleur, la taille du corps et la longueur des mèches ensemble." },
@@ -158,7 +158,7 @@ const lecon: LeconSerie = {
   }],
   mots: [
     { terme: "Bougie japonaise", en: "candlestick", def: "Le dessin d’une période en quatre prix : un corps et deux mèches." },
-    { terme: "OHLC", en: "open, high, low, close", def: "Les quatre prix d’une bougie : ouverture, plus haut, plus bas, clôture." },
+    { terme: "Les quatre prix", en: "open, high, low, close (OHLC)", def: "Ce qu’une bougie retient d’une période : ouverture, plus haut, plus bas, clôture." },
     { terme: "Corps", en: "body", def: "Le rectangle entre l’ouverture et la clôture : vert si le prix a monté, rouge s’il a baissé." },
     { terme: "Mèche", en: "wick, shadow", def: "Le trait fin au-dessus ou au-dessous du corps : jusqu’où le prix est allé." },
     { terme: "Rejet", en: "rejection", def: "Une longue mèche : le prix est allé loin, et un camp l’a repoussé avant la clôture." },
@@ -167,7 +167,7 @@ const lecon: LeconSerie = {
     { terme: "Doji", en: "doji", def: "Une bougie dont l’ouverture et la clôture sont presque égales : le marché hésite." },
   ],
   retenir: [
-    "Une bougie, c’est <b>quatre prix</b> : ouverture, plus haut, plus bas, clôture (OHLC).",
+    "Une bougie, c’est <b>quatre prix</b> : ouverture, plus haut, plus bas, clôture.",
     "<b>Le corps dit qui a gagné</b> : vert, les acheteurs ; rouge, les vendeurs.",
     "<b>Les mèches disent qui a été repoussé</b> : une longue mèche est un rejet.",
     "Une bougie n’est finie qu'<b>à sa clôture</b> : avant, elle peut encore changer.",
@@ -182,7 +182,7 @@ const lecon: LeconSerie = {
     { question: "Vous voyez un marteau. Que faites-vous ?", options: ["J’achète immédiatement, sans stop", "J’attends la confirmation et je regarde s’il est sur un niveau", "Je vends"], correct: 1, explanation: "Un marteau est un signal, pas une garantie. On attend la bougie suivante qui confirme, on vérifie qu’il apparaît sur un niveau, et on place un stop." },
   ],
   pratique: [
-    { texte: "Ouvrez un graphique en bougies et cherchez un marteau, un avalement et un doji sur le journalier.", href: "/analysis", bouton: "Ouvrir l’analyse" },
+    { texte: "Ouvrez un graphique en bougies et cherchez un marteau, un avalement et un doji sur des bougies d’un jour.", href: "/analysis", bouton: "Ouvrir l’analyse" },
     { texte: "Revoyez les mots de la leçon dans le glossaire.", href: "/learn/glossaire", bouton: "Voir le glossaire" },
   ],
 };

@@ -44,7 +44,7 @@ export function RejeuBacktest({ bougies, zoneBas, zoneHaut, depart = 5, stop = 2
       // La bougie qu’on quitte était un setup laissé passer ?
       if (!ps.some((p) => p.sortie == null) && estSetup(tt) && !ps.some((p) => p.i === tt || p.sortie === tt) && !mq.includes(tt)) {
         mq.push(tt);
-        msg = `La bougie ${tt + 1} remplissait la règle d’entrée, et vous l’avez laissée passer. Dans un backtest, chaque setup compte, les bons comme les mauvais.`;
+        msg = `La bougie ${tt + 1} remplissait la règle d’entrée, et vous l’avez laissée passer. Dans un test, chaque signal compte, les bons comme les mauvais.`;
       }
       tt++;
       const b = bougies[tt];
@@ -70,8 +70,8 @@ export function RejeuBacktest({ bougies, zoneBas, zoneHaut, depart = 5, stop = 2
       setHorsRegle((h) => h + 1);
       const b = bougies[t];
       setMessage(b.l > zoneHaut
-        ? `Pas de setup\u00a0: la bougie ${t + 1} n’a pas touché la zone (son plus bas est à ${fmt(b.l, 4)}). Vos règles disent d’attendre.`
-        : `Pas de setup\u00a0: la bougie ${t + 1} a touché la zone mais clôture dessous (${fmt(b.c, 4)}). Vos règles disent d’attendre.`);
+        ? `Pas de signal\u00a0: la bougie ${t + 1} n’a pas touché la zone (son plus bas est à ${fmt(b.l, 4)}). Vos règles disent d’attendre.`
+        : `Pas de signal\u00a0: la bougie ${t + 1} a touché la zone mais clôture dessous (${fmt(b.c, 4)}). Vos règles disent d’attendre.`);
       return;
     }
     const e = bougies[t].c;
@@ -108,7 +108,7 @@ export function RejeuBacktest({ bougies, zoneBas, zoneHaut, depart = 5, stop = 2
       <div className="mb-3 rounded-[18px] px-4 py-3 text-[0.93rem] leading-relaxed" style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-2)" }}>
         <p className="mb-1 italic" style={{ fontFamily: "var(--cap-font-display)", color: "var(--cap-amber-ink)" }}>Mes règles, écrites avant de regarder</p>
         <ol className="list-decimal space-y-0.5 pl-5">
-          <li><b style={{ color: "var(--cap-ink)" }}>Setup</b>&nbsp;: une bougie touche la zone de support ({fmt(zoneBas, 4)} à {fmt(zoneHaut, 4)}) et <b style={{ color: "var(--cap-ink)" }}>clôture au-dessus de {fmt(zoneHaut, 4)}</b>. J’achète à sa clôture.</li>
+          <li><b style={{ color: "var(--cap-ink)" }}>Signal</b>&nbsp;: une bougie touche la zone de support ({fmt(zoneBas, 4)} à {fmt(zoneHaut, 4)}) et <b style={{ color: "var(--cap-ink)" }}>clôture au-dessus de {fmt(zoneHaut, 4)}</b>. J’achète à sa clôture.</li>
           <li><b style={{ color: "var(--cap-ink)" }}>Stop</b>&nbsp;: {stop} pips sous l’entrée. <b style={{ color: "var(--cap-ink)" }}>Sortie</b>&nbsp;: {obj} pips au-dessus.</li>
           <li><b style={{ color: "var(--cap-ink)" }}>Risque</b>&nbsp;: 0,10 lot, soit {stop} $ par position (1&nbsp;% de 2&nbsp;000 $). Une seule position à la fois. Frais&nbsp;: {frais} $ par position.</li>
         </ol>
@@ -127,7 +127,7 @@ export function RejeuBacktest({ bougies, zoneBas, zoneHaut, depart = 5, stop = 2
         <button type="button" onClick={acheter} disabled={fini || !!ouverte}
           className="inline-flex min-h-11 items-center rounded-[16px] px-4 text-[0.95rem] font-semibold disabled:opacity-40"
           style={{ color: "var(--cap-up)", boxShadow: "inset 0 0 0 1.5px var(--cap-up)" }}>
-          Acheter (setup)
+          Acheter (signal)
         </button>
         <LienTenir onClick={() => avancer(5)} disabled={fini}>Cinq bougies</LienTenir>
         <LienTenir onClick={() => { setCoin((c) => !c); if (!coin) setTriche(true); }} disabled={fini}>
@@ -176,10 +176,10 @@ export function RejeuBacktest({ bougies, zoneBas, zoneHaut, depart = 5, stop = 2
           </div>
           <ResultatTenir className="mt-3">
             {triche ? (
-              <p><b style={{ color: "var(--cap-down)" }}>Ce backtest ne vaut rien</b>&nbsp;: vous avez soulevé le masque. Même sans le vouloir, savoir la suite change vos décisions, et le résultat devient trop beau. Recommencez sans regarder.</p>
+              <p><b style={{ color: "var(--cap-down)" }}>Ce test ne vaut rien</b>&nbsp;: vous avez soulevé le masque. Même sans le vouloir, savoir la suite change vos décisions, et le résultat devient trop beau. Recommencez sans regarder.</p>
             ) : (
               <p>
-                {manques.length > 0 && <>Vous avez laissé passer {manques.length} setup{manques.length > 1 ? "s" : ""}&nbsp;: un backtest honnête les prend tous. </>}
+                {manques.length > 0 && <>Vous avez laissé passer {manques.length} {manques.length > 1 ? "signaux" : "signal"}&nbsp;: un test honnête les prend tous. </>}
                 {horsRegle > 0 && <>Vous avez voulu acheter {horsRegle} fois hors des règles. </>}
                 {fermees.length > 0
                   ? <>Surtout, <b style={{ color: "var(--cap-ink)" }}>{fermees.length} positions, c’est beaucoup trop peu</b> pour juger une idée&nbsp;: avec si peu, un coup de chance ressemble à une méthode. Il en faudrait au moins cinquante, sur des périodes calmes et agitées. La courbe ci-dessous montre ce qui peut arriver ensuite.</>

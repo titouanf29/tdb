@@ -58,7 +58,7 @@ const lecon: LeconSerie = {
           { legende: "<b>Regardez à gauche</b> du graphique, sur le passé : c’est là que les niveaux se sont formés.", cfg: { bougies: carte } },
           { legende: "<b>Cherchez les rebonds nets</b> : les endroits où le prix a fait demi-tour franchement, plusieurs fois.", cfg: { bougies: carte, marques: [{ i: 20, type: "point" }, { i: 50, type: "point" }, { i: 86, type: "point" }, { i: 6, type: "point", prix: 60 }, { i: 36, type: "point", prix: 59.8 }, { i: 70, type: "point", prix: 59.9 }] } },
           { legende: "<b>Tracez une zone</b> qui passe par ces rebonds, mèches comprises.", cfg: { bougies: carte, niveaux: [{ prix: 50.1, zone: 0.8, label: "Support", couleur: "var(--cap-up)" }, { prix: 59.9, zone: 0.8, label: "Résistance", couleur: "var(--cap-down)" }] } },
-          { legende: "<b>Gardez-en deux ou trois</b>, les plus nets. Ici, deux suffisent : un plancher à 50, un plafond à 60. Entre les deux, le prix tourne en rond (c’est le range, leçon 34).", cfg: { bougies: carte, niveaux: [{ prix: 50.1, zone: 0.8, label: "Support", couleur: "var(--cap-up)" }, { prix: 59.9, zone: 0.8, label: "Résistance", couleur: "var(--cap-down)" }], zones: [{ i0: 0, i1: 92, p0: 50.5, p1: 59.5, couleur: "var(--cap-ink-3)" }] } },
+          { legende: "<b>Gardez-en deux ou trois</b>, les plus nets. Ici, deux suffisent : un plancher à 50, un plafond à 60. Entre les deux, le prix tourne en rond (c’est un couloir, leçon 34).", cfg: { bougies: carte, niveaux: [{ prix: 50.1, zone: 0.8, label: "Support", couleur: "var(--cap-up)" }, { prix: 59.9, zone: 0.8, label: "Résistance", couleur: "var(--cap-down)" }], zones: [{ i0: 0, i1: 92, p0: 50.5, p1: 59.5, couleur: "var(--cap-ink-3)" }] } },
         ],
       },
       { t: "h", texte: "Ce qui rend un niveau solide" },
@@ -75,7 +75,7 @@ const lecon: LeconSerie = {
         legende: "Plus le prix a réagi à un niveau, et plus l’unité de temps est grande, plus le niveau compte.",
       },
       { t: "h", texte: "La résistance cassée devient un support" },
-      { t: "p", html: "Quand le prix casse enfin une résistance et s’installe au-dessus, ce plafond change souvent de rôle : il devient <b>un plancher</b>. Ceux qui ont raté la cassure attendent un retour sur ce niveau pour acheter. C’est le pullback (leçon 31), et les traders anglophones parlent de <span class=\"mot\">role reversal</span>." },
+      { t: "p", html: "Quand le prix casse enfin une résistance et s’installe au-dessus, ce plafond change souvent de rôle : il devient <b>un plancher</b>. Ceux qui ont raté la cassure attendent souvent que le prix y revienne pour acheter (leçon 31)." },
       {
         t: "scenes",
         titre: "Du plafond au plancher",
@@ -93,7 +93,7 @@ const lecon: LeconSerie = {
         el: <TraceNiveau bougies={exercice} max={1} solutions={[{ prix: 41.5, tolerance: 0.7, label: "Le support" }]}
           expliquer="Trois rebonds nets, autour de 41,5 : c’est le plancher." />,
       },
-      { t: "h", texte: "S’en servir pour un trade" },
+      { t: "h", texte: "S’en servir pour une position" },
       {
         t: "exemple",
         html: "Le support est la zone 91,5 à 92,6. Le prix y revient et une bougie le rejette : vous achetez à <b>93</b>. Le stop se place <b>sous la zone</b>, à 91, là où le support serait vraiment cassé : vous risquez 2 par action. L’objectif est la résistance, à <b>101</b> : vous visez 8. Le gain possible vaut <b>quatre fois</b> le risque. Avec un stop collé à 92, la moindre mèche vous aurait sorti.",
@@ -122,7 +122,7 @@ const lecon: LeconSerie = {
     { question: "Le prix est descendu trois fois vers 50 et est reparti à chaque fois. Que voyez-vous ?", options: ["Une résistance à 50", "Un support à 50", "Une tendance baissière"], correct: 1, explanation: "Un niveau où le prix arrête de baisser, plusieurs fois, est un support : un plancher." },
     { question: "Pourquoi tracer une zone plutôt qu’un trait ?", options: ["Parce que c’est plus joli", "Parce que les mèches dépassent souvent un peu le niveau", "Parce qu’un trait est interdit"], correct: 1, explanation: "Le prix réagit autour d’un niveau, pas au centime près. Une bande englobe les mèches qui dépassent." },
     { question: "Quel niveau est le plus solide ?", options: ["Un niveau touché une fois en cinq minutes", "Un niveau touché trois fois en journalier", "Un niveau tracé au hasard"], correct: 1, explanation: "Plusieurs réactions nettes, sur une grande unité de temps : c’est ce qui rend un niveau solide." },
-    { question: "Le prix casse une résistance à 100, puis revient sur 100. Que se passe-t-il souvent ?", options: ["100 sert de support", "Le prix continue de baisser à coup sûr", "Le niveau n’existe plus"], correct: 0, explanation: "Une résistance cassée change souvent de rôle et devient un support : c’est le pullback." },
+    { question: "Le prix casse une résistance à 100, puis revient sur 100. Que se passe-t-il souvent ?", options: ["100 sert de support", "Le prix continue de baisser à coup sûr", "Le niveau n’existe plus"], correct: 0, explanation: "Une résistance cassée change souvent de rôle et devient un support : le plafond d’hier est le plancher d’aujourd’hui." },
     { question: "Vous achetez sur un support. Où placer le stop ?", options: ["Juste au-dessus de votre prix d’achat", "Au milieu de la zone", "Sous la zone, là où le support serait vraiment cassé"], correct: 2, explanation: "Sous la zone : là où votre idée devient fausse. Collé au niveau, la moindre mèche vous sortirait." },
   ],
   pratique: [

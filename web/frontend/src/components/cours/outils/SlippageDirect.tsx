@@ -55,9 +55,9 @@ export function SlippageDirect() {
   let ton: "neutre" | "bien" | "mal" = "neutre";
   if (dernier) {
     if (!dernier.passe) { avis = `Le prix est passé à ${prix(dernier)}, au-dessus de votre limite de 1,1000\u00a0: l’ordre n’est pas exécuté. Il attend. Il passera si le prix revient à 1,1000 ou plus bas, peut-être jamais.`; }
-    else if (dernier.ecart > 0) { avis = `Vous avez demandé 1,1000 et obtenu ${prix(dernier)}\u00a0: ${ecrireEcart(dernier.ecart)} de slippage contre vous, soit ${usd(dernier.ecart * 10 * TAILLE, 2)} sur 0,10 lot.`; ton = "mal"; }
-    else if (dernier.ecart < 0) { avis = `Obtenu ${prix(dernier)}, ${ecrireEcart(dernier.ecart)} mieux que demandé\u00a0: un slippage en votre faveur, ${usd(-dernier.ecart * 10 * TAILLE, 2)} de gagnés. Ça arrive aussi.`; ton = "bien"; }
-    else avis = "Obtenu 1,10000, exactement le prix demandé\u00a0: pas de slippage.";
+    else if (dernier.ecart > 0) { avis = `Vous avez demandé 1,1000 et obtenu ${prix(dernier)}\u00a0: ${ecrireEcart(dernier.ecart)} de glissement contre vous, soit ${usd(dernier.ecart * 10 * TAILLE, 2)} sur 0,10 lot.`; ton = "mal"; }
+    else if (dernier.ecart < 0) { avis = `Obtenu ${prix(dernier)}, ${ecrireEcart(dernier.ecart)} mieux que demandé\u00a0: un glissement en votre faveur, ${usd(-dernier.ecart * 10 * TAILLE, 2)} de gagnés. Ça arrive aussi.`; ton = "bien"; }
+    else avis = "Obtenu 1,10000, exactement le prix demandé\u00a0: pas de glissement.";
   }
 
   const passes = histo.filter((e) => e.passe);
@@ -84,7 +84,7 @@ export function SlippageDirect() {
         <Lignes>
           <Ligne label="Prix demandé" valeur="1,10000" />
           <Ligne label="Prix obtenu" fort valeur={envoi ? "…" : dernier ? (dernier.passe ? prix(dernier) : "en attente") : "?"} />
-          <Ligne label="Slippage" valeur={dernier && dernier.passe ? `${dernier.ecart > 0 ? "− " : dernier.ecart < 0 ? "+ " : ""}${usd(Math.abs(dernier.ecart) * 10 * TAILLE, 2)}` : "?"}
+          <Ligne label="Glissement" valeur={dernier && dernier.passe ? `${dernier.ecart > 0 ? "− " : dernier.ecart < 0 ? "+ " : ""}${usd(Math.abs(dernier.ecart) * 10 * TAILLE, 2)}` : "?"}
             couleur={dernier && dernier.passe ? (dernier.ecart > 0 ? "var(--cap-down)" : dernier.ecart < 0 ? "var(--cap-up)" : undefined) : undefined} />
         </Lignes>
         <div>

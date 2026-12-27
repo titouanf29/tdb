@@ -36,13 +36,13 @@ const decor = { niveaux: [{ prix: 1.105, zone: 0.0008, label: "Plafond 1,1050", 
 
 const lecon: LeconSerie = {
   numero: 34,
-  accroche: "Le prix monte, redescend, remonte… et ne va nulle part. C’est un range.",
+  accroche: "Le prix monte, redescend, remonte… et ne va nulle part. Il est dans un couloir.",
   promesse: "À la fin de cette leçon, vous saurez reconnaître un range, y acheter et y vendre aux bons endroits avec un stop bien placé, éviter le milieu, et savoir quand le range est fini.",
   parties: [{
     titre: "",
     blocs: [
       { t: "h", texte: "Le prix tourne en rond" },
-      { t: "p", html: "Un <span class=\"mot\">range</span>, c’est quand le prix <b>va et vient entre un plancher et un plafond</b>. Il n’y a pas de tendance : les sommets restent au même niveau, les creux aussi (leçon 28). Les acheteurs défendent le bas, les vendeurs défendent le haut, et aucun camp ne l’emporte. Les traders disent aussi que le marché est « en consolidation »." },
+      { t: "p", html: "Un couloir, que les traders appellent un <span class=\"mot\">range</span>, c’est quand le prix <b>va et vient entre un plancher et un plafond</b>. Il n’y a pas de tendance : les sommets restent au même niveau, les creux aussi (leçon 28). Les acheteurs défendent le bas, les vendeurs défendent le haut, et aucun camp ne l’emporte. Les traders disent aussi que le marché est « en consolidation »." },
       {
         t: "graphique",
         cfg: { bougies: range, niveaux: [plafond, plancher], vivant: true },
@@ -72,11 +72,11 @@ const lecon: LeconSerie = {
       { t: "p", html: "Et le <b>stop se place de l’autre côté de la zone</b> : sous le plancher si vous achetez, au-dessus du plafond si vous vendez. Si le prix y passe, ce n’est pas une mèche de plus : <b>le range est peut-être fini</b>, et votre raison d’acheter a disparu." },
       {
         t: "scenes",
-        titre: "Les deux trades du range",
+        titre: "Les deux positions du range",
         scenes: [
           { legende: "Le prix revient sur le plancher, pour la troisième fois.", cfg: { bougies: range, jusqua: 32, niveaux: [plafond, plancher] } },
           { legende: "<b>Achat</b> près de 3 960 $. Stop sous la zone, à 3 935 $. Objectif juste sous le plafond, vers 4 040 $.", cfg: { bougies: range, jusqua: 33, niveaux: [plafond, plancher, { prix: 3935, label: "Stop 3 935", couleur: "var(--cap-down)", pointille: false }, { prix: 4040, label: "Objectif 4 040", couleur: "var(--cap-up)", pointille: false }], marques: [{ i: 33, type: "achat", label: "Achat" }] } },
-          { legende: "Le prix traverse le range jusqu’à l’objectif. Puis, au plafond, le trade inverse : <b>vente</b> vers 4 040 $, stop au-dessus de la zone, à 4 065 $.", cfg: { bougies: range, niveaux: [plafond, plancher, { prix: 4065, label: "Stop 4 065", couleur: "var(--cap-down)", pointille: false }], marques: [{ i: 33, type: "achat", label: "Achat" }, { i: 39, type: "vente", label: "Vente" }] } },
+          { legende: "Le prix traverse le range jusqu’à l’objectif. Puis, au plafond, la position inverse : <b>vente</b> vers 4 040 $, stop au-dessus de la zone, à 4 065 $.", cfg: { bougies: range, niveaux: [plafond, plancher, { prix: 4065, label: "Stop 4 065", couleur: "var(--cap-down)", pointille: false }], marques: [{ i: 33, type: "achat", label: "Achat" }, { i: 39, type: "vente", label: "Vente" }] } },
         ],
       },
       {
@@ -87,7 +87,7 @@ const lecon: LeconSerie = {
       { t: "p", html: "Au milieu du range, vous n’avez <b>ni bon prix, ni bon endroit pour le stop</b>. Le stop logique reste sous le plancher, donc loin ; et l’objectif, le plafond, est proche. Vous risquez beaucoup pour gagner peu." },
       {
         t: "piege",
-        html: "<b>Acheter au milieu, à 1,1000.</b> Le stop logique est toujours sous le plancher, à 1,0940 : <b>60 pips</b>. L’objectif, 1,1040, n’est qu’à <b>40 pips</b>. Pour garder 20 $ de risque, il faudrait réduire la position à environ 0,03 lot, et le gain visé tomberait vers 13 $ : vous risquez 20 $ pour en gagner 13. Et si vous gardez 0,10 lot, vous risquez 60 $, soit 3 % du compte. Dans les deux cas, c’est un mauvais trade. <b>Attendez que le prix vienne au bord.</b>",
+        html: "<b>Acheter au milieu, à 1,1000.</b> Le stop logique est toujours sous le plancher, à 1,0940 : <b>60 pips</b>. L’objectif, 1,1040, n’est qu’à <b>40 pips</b>. Pour garder 20 $ de risque, il faudrait réduire la position à environ 0,03 lot, et le gain visé tomberait vers 13 $ : vous risquez 20 $ pour en gagner 13. Et si vous gardez 0,10 lot, vous risquez 60 $, soit 3 % du compte. Dans les deux cas, le compte n’y est pas. <b>Attendez que le prix vienne au bord.</b>",
       },
       { t: "h", texte: "Un range finit toujours par casser" },
       { t: "p", html: "Aucun range ne dure pour toujours. Un jour, les acheteurs ou les vendeurs l’emportent : le prix <b>sort</b>, par le haut ou par le bas, et une tendance peut commencer. Mais attention aux <span class=\"mot\">fausses cassures</span> (<em>fakeouts</em>) : <b>une mèche dehors n’est pas une sortie</b>. Comme on l’a vu avec les ruptures de structure (leçon 28), on attend <b>la clôture</b> dehors." },
@@ -99,7 +99,7 @@ const lecon: LeconSerie = {
           { legende: "Une bougie plonge jusqu’à 3 932 $, sous le plancher… mais <b>clôture à 3 958 $</b>, dans le range. Ce n’est qu’une mèche : une fausse sortie. Ceux qui ont vendu la « cassure » sont piégés.", cfg: { bougies: sorties, jusqua: 31, niveaux: [plafond, plancher], surligne: [30] } },
           { legende: "Le prix remonte jusqu’au plafond : le range était toujours là.", cfg: { bougies: sorties, jusqua: 40, niveaux: [plafond, plancher], surligne: [30] } },
           { legende: "Cette fois, une bougie <b>clôture à 4 074 $</b>, nettement au-dessus du plafond : le range est cassé.", cfg: { bougies: sorties, jusqua: 44, niveaux: [plafond, plancher], marques: [{ i: 44, type: "achat", label: "Clôture dehors" }] } },
-          { legende: "Une tendance haussière commence. L’ancien plafond peut servir de plancher lors d’un retour (leçon 31, le pullback).", cfg: { bougies: sorties, niveaux: [{ ...plafond, label: "Ancien plafond", couleur: "var(--cap-up)" }, plancher], marques: [{ i: 44, type: "achat", label: "Clôture dehors" }] } },
+          { legende: "Une tendance haussière commence. L’ancien plafond peut servir de plancher lors d’un retour (leçon 31).", cfg: { bougies: sorties, niveaux: [{ ...plafond, label: "Ancien plafond", couleur: "var(--cap-up)" }, plancher], marques: [{ i: 44, type: "achat", label: "Clôture dehors" }] } },
         ],
       },
       { t: "h", texte: "Ne pas forcer" },
@@ -132,7 +132,7 @@ const lecon: LeconSerie = {
               dessin: { marques: [{ i: 76, type: "point", prix: 1.1074 }] } },
             { jusqua: 85, question: "Le prix revient vers 1,1050, l’ancien plafond, et repart. Que représente maintenant ce niveau ?", bonne: "support",
               options: [{ v: "support", texte: "Un support possible" }, { v: "plafond", texte: "Toujours un plafond" }],
-              expliquer: "Un plafond cassé devient souvent un plancher (leçon 33) : ceux qui ont raté la sortie achètent le retour. C’est le pullback de la leçon 31.",
+              expliquer: "Un plafond cassé devient souvent un plancher (leçon 33) : ceux qui ont raté la sortie achètent le retour. C’est le retour de la leçon 31.",
               dessin: { marques: [{ i: 79, type: "achat", label: "Retour" }] } },
           ]} />,
       },
@@ -140,14 +140,14 @@ const lecon: LeconSerie = {
         t: "qr", items: [
           { q: "Combien de temps dure un range ?", r: "De quelques heures à plusieurs mois, selon l’unité de temps. Plus il dure, plus ses bords sont regardés, et plus la sortie, quand elle vient, attire du monde." },
           { q: "Par où va-t-il sortir ?", r: "Personne ne le sait à l’avance. La tendance d’avant le range donne un indice (un range dans une grande hausse sort plus souvent par le haut), mais ce n’est qu’un indice. On attend la clôture dehors." },
-          { q: "Faut-il jouer les deux sens ?", r: "Vous pouvez, si le range est large. S’il est étroit, l’écart entre achat et objectif devient trop petit face au spread et au stop : mieux vaut attendre la sortie." },
+          { q: "Faut-il jouer les deux sens ?", r: "Vous pouvez, si le range est large. S’il est étroit, la distance entre l’achat et l’objectif devient trop courte face aux frais et au stop : mieux vaut attendre la sortie." },
         ],
       },
       { t: "nimbo", texte: "Dans Ma stratégie, vous pouvez écrire votre règle de range : deux contacts de chaque côté, entrée près d’un bord, stop de l’autre côté de la zone, et jamais au milieu. Une règle écrite se tient mieux.", humeur: "pointe" },
     ],
   }],
   mots: [
-    { terme: "Range", en: "range", def: "Un prix qui va et vient entre un plancher et un plafond, sans tendance." },
+    { terme: "Range", en: "range", def: "Un couloir : le prix va et vient entre un plancher et un plafond, sans tendance." },
     { terme: "Plancher", en: "range low, floor", def: "Le bas du range, où les acheteurs reviennent." },
     { terme: "Plafond", en: "range high, ceiling", def: "Le haut du range, où les vendeurs reviennent." },
     { terme: "Consolidation", en: "consolidation", def: "Une pause du marché, souvent sous forme de range, avant de repartir." },
@@ -155,7 +155,7 @@ const lecon: LeconSerie = {
     { terme: "Fausse cassure", en: "fakeout", def: "Une mèche dehors, mais une clôture revenue dans le range." },
   ],
   retenir: [
-    "Un range : le prix va et vient entre <b>un plancher et un plafond</b>, sans tendance.",
+    "Un couloir, ou range : le prix va et vient entre <b>un plancher et un plafond</b>, sans tendance.",
     "Pour le reconnaître : <b>au moins deux contacts en bas, et deux en haut</b>.",
     "Le plan : <b>acheter près du plancher, vendre près du plafond</b>.",
     "Le stop <b>de l’autre côté de la zone</b> ; jamais d’entrée <b>au milieu</b>.",
@@ -166,7 +166,7 @@ const lecon: LeconSerie = {
     { question: "Combien de contacts faut-il, au minimum, pour parler de range ?", options: ["Un en bas et un en haut", "Deux en bas et deux en haut", "Cinq de chaque côté"], correct: 1, explanation: "Deux contacts en bas et deux en haut : avant, ce n’est qu’une idée. Le prix peut très bien continuer sa route après un seul rebond." },
     { question: "Vous achetez près du plancher d’un range. Où placer le stop ?", options: ["Sous le plancher, de l’autre côté de la zone", "Au milieu du range", "Au-dessus du plafond"], correct: 0, explanation: "Sous la zone du plancher : si le prix y passe, le range est peut-être fini et votre raison d’acheter a disparu." },
     { question: "Range entre 1,0950 et 1,1050. Achat à 1,0960, stop 1,0940, 0,10 lot. Combien risquez-vous ?", options: ["10 $", "20 $", "200 $"], correct: 1, explanation: "Le stop est à 20 pips. Avec 0,10 lot sur l’euro-dollar, un pip vaut 1 $ : 20 × 1 = 20 $, soit 1 % d’un compte de 2 000 $." },
-    { question: "Pourquoi éviter d’acheter au milieu du range ?", options: ["Parce que c’est interdit", "Parce que le stop est loin et l’objectif proche", "Parce que le spread y est plus cher"], correct: 1, explanation: "Au milieu, le stop logique reste sous le plancher (loin) et l’objectif, le plafond, est proche : on risque beaucoup pour gagner peu." },
+    { question: "Pourquoi éviter d’acheter au milieu du range ?", options: ["Parce que c’est interdit", "Parce que le stop est loin et l’objectif proche", "Parce que les frais y sont plus chers"], correct: 1, explanation: "Au milieu, le stop logique reste sous le plancher (loin) et l’objectif, le plafond, est proche : on risque beaucoup pour gagner peu." },
     { question: "Une bougie dépasse le plafond avec une mèche, puis clôture dans le range. Que conclure ?", options: ["Le range est fini, j’achète", "Rien : une mèche dehors n’est pas une sortie", "Il faut vendre tout de suite"], correct: 1, explanation: "On juge à la clôture. Une mèche dehors suivie d’une clôture dedans est souvent une fausse cassure : le range tient." },
   ],
   pratique: [

@@ -40,7 +40,7 @@ const notesHausse = [
 const lecon: LeconSerie = {
   numero: 28,
   accroche: "Ça monte, ou ça descend ? Pour le savoir, regardez les sommets et les creux.",
-  promesse: "À la fin de cette leçon, vous saurez lire la structure du marché en un coup d’œil : l’escalier qui monte, celui qui descend, le range, et le moment où la structure casse.",
+  promesse: "À la fin de cette leçon, vous saurez lire la structure du marché en un coup d’œil : l’escalier qui monte, celui qui descend, le couloir, et le moment où la structure casse.",
   parties: [{
     titre: "",
     blocs: [
@@ -48,11 +48,11 @@ const lecon: LeconSerie = {
       { t: "p", html: "Le prix ne monte jamais en ligne droite, et ne baisse jamais en ligne droite. Il avance <b>en zigzag</b> : il monte un peu, recule, remonte. Ce zigzag laisse deux sortes de points :" },
       {
         t: "liste", items: [
-          "un <span class=\"mot\">sommet</span> (<em>swing high</em>) : là où le prix monte, puis redescend ;",
-          "un <span class=\"mot\">creux</span> (<em>swing low</em>) : là où le prix descend, puis remonte.",
+          "un <span class=\"mot\">sommet</span> : là où le prix monte, puis redescend ;",
+          "un <span class=\"mot\">creux</span> : là où le prix descend, puis remonte.",
         ],
       },
-      { t: "p", html: "La <span class=\"mot\">structure du marché</span> (<em>market structure</em>), c’est la façon dont ces points s’enchaînent. Il suffit de comparer chaque sommet au sommet d’avant, et chaque creux au creux d’avant." },
+      { t: "p", html: "La <span class=\"mot\">structure du marché</span>, c’est la façon dont ces points s’enchaînent. Il suffit de comparer chaque sommet au sommet d’avant, et chaque creux au creux d’avant." },
       {
         t: "scenes",
         titre: "Du zigzag à l’escalier",
@@ -61,7 +61,7 @@ const lecon: LeconSerie = {
           { legende: "Les <b>sommets</b> : là où le prix a fait demi-tour vers le bas.", cfg: { bougies: hausse, marques: ptsHausse.h.map(([i, p]) => ({ i, prix: p, type: "point" as const })) } },
           { legende: "Les <b>creux</b> : là où il a fait demi-tour vers le haut.", cfg: { bougies: hausse, marques: [...ptsHausse.h, ...ptsHausse.c].map(([i, p]) => ({ i, prix: p, type: "point" as const })) } },
           { legende: "Reliés dans l’ordre, ils dessinent un <b>escalier qui monte</b> : chaque marche plus haute que la précédente.", cfg: { bougies: hausse, marques: [...ptsHausse.h, ...ptsHausse.c].map(([i, p]) => ({ i, prix: p, type: "point" as const })), traits: zigzag.slice(1).map((p, k) => ({ de: zigzag[k], a: p, couleur: "var(--cap-ink-3)" }))} },
-          { legende: "Chaque sommet plus haut : <b>HH</b> (<em>higher high</em>). Chaque creux plus haut : <b>HL</b> (<em>higher low</em>). C’est la définition d’une tendance haussière.", cfg: { bougies: hausse, marques: [...ptsHausse.h, ...ptsHausse.c].map(([i, p]) => ({ i, prix: p, type: "point" as const })), notes: notesHausse } },
+          { legende: "Chaque sommet est plus haut que le précédent, noté <b>HH</b>. Chaque creux aussi, noté <b>HL</b>. C’est la définition d’une tendance haussière.", cfg: { bougies: hausse, marques: [...ptsHausse.h, ...ptsHausse.c].map(([i, p]) => ({ i, prix: p, type: "point" as const })), notes: notesHausse } },
         ],
       },
       { t: "h", texte: "En hausse : sommets et creux plus hauts" },
@@ -73,8 +73,8 @@ const lecon: LeconSerie = {
         cfg: { bougies: baisse, marques: [[11, 110], [23, 108], [35, 106], [47, 104], [6, 107], [18, 105], [30, 103], [42, 101]].map(([i, p]) => ({ i, prix: p, type: "point" as const })), notes: [...[[23, 108], [35, 106], [47, 104]].map(([i, p]) => ({ i, prix: p, texte: "LH", couleur: "var(--cap-down)" })), ...[[18, 105], [30, 103], [42, 101]].map(([i, p]) => ({ i, prix: p, texte: "LL", couleur: "var(--cap-down)", dessous: true }))] },
         legende: "Un escalier qui descend : LH, LL, LH, LL… Tant que ça dure, la baisse est en place.",
       },
-      { t: "h", texte: "Au même niveau : pas de tendance, un range" },
-      { t: "p", html: "Quand les sommets et les creux restent <b>à peu près au même niveau</b>, il n’y a pas de tendance. Le prix tourne en rond entre un plancher et un plafond : c’est un <span class=\"mot\">range</span> (leçon 34). Ni escalier qui monte, ni escalier qui descend : un couloir." },
+      { t: "h", texte: "Au même niveau : pas de tendance, un couloir" },
+      { t: "p", html: "Quand les sommets et les creux restent <b>à peu près au même niveau</b>, il n’y a pas de tendance. Le prix tourne en rond entre un plancher et un plafond : c’est un <span class=\"mot\">couloir</span> (<em>range</em>, leçon 34). Ni escalier qui monte, ni escalier qui descend." },
       {
         t: "graphique",
         cfg: { bougies: range, niveaux: [{ prix: 108, zone: 0.6, label: "Sommets au même niveau", couleur: "var(--cap-ink-2)" }, { prix: 100.1, zone: 0.6, label: "Creux au même niveau", couleur: "var(--cap-ink-2)" }] },
@@ -82,12 +82,12 @@ const lecon: LeconSerie = {
       },
       {
         t: "tableau",
-        entetes: ["Ce que font les points", "En anglais", "La structure"],
+        entetes: ["Ce que font les points", "Noté sur les graphiques", "La structure"],
         lignes: [
           ["Sommets plus hauts et creux plus hauts", "HH et HL", "Tendance haussière"],
           ["Sommets plus bas et creux plus bas", "LH et LL", "Tendance baissière"],
-          ["Sommets et creux au même niveau", "", "Range"],
-          ["Signaux mélangés (un HH puis un LL…)", "", "Transition : prudence"],
+          ["Sommets et creux au même niveau", "", "Couloir"],
+          ["Signaux mélangés (un sommet plus haut, puis un creux plus bas…)", "", "Transition : prudence"],
         ],
       },
       {
@@ -104,7 +104,7 @@ const lecon: LeconSerie = {
       },
       { t: "h", texte: "Le moment clé : le dernier creux" },
       { t: "p", html: "En tendance haussière, un point compte plus que tous les autres : <b>le dernier creux</b>. Tant qu’il tient, l’escalier monte. Si une bougie <b>clôture</b> sous ce dernier creux, la structure est cassée : les traders parlent de <span class=\"mot\">cassure de structure</span> (<em>break of structure</em>)." },
-      { t: "p", html: "Attention à ce que ça veut dire. Une structure cassée <b>ne veut pas dire que le prix va baisser</b>. Elle veut dire que <b>la hausse n’est plus sûre</b> : l’escalier s’est interrompu. La suite peut être une baisse, un range, ou une reprise. En baisse, c’est le miroir : on surveille le dernier sommet." },
+      { t: "p", html: "Attention à ce que ça veut dire. Une structure cassée <b>ne veut pas dire que le prix va baisser</b>. Elle veut dire que <b>la hausse n’est plus sûre</b> : l’escalier s’est interrompu. La suite peut être une baisse, un couloir, ou une reprise. En baisse, c’est le miroir : on surveille le dernier sommet." },
       {
         t: "scenes",
         titre: "La structure qui casse",
@@ -165,7 +165,7 @@ const lecon: LeconSerie = {
       {
         t: "qr", items: [
           { q: "Combien de points faut-il pour parler de tendance ?", r: "Au moins deux sommets et deux creux, pour pouvoir comparer. Plus l’escalier a de marches, plus la tendance est installée." },
-          { q: "Et si un sommet est plus haut mais le creux suivant plus bas ?", r: "Les signaux se mélangent : c’est souvent une transition, ou le début d’un range. Dans le doute, on ne force pas une lecture ; on attend le point suivant." },
+          { q: "Et si un sommet est plus haut mais le creux suivant plus bas ?", r: "Les signaux se mélangent : c’est souvent une transition, ou le début d’un couloir. Dans le doute, on ne force pas une lecture ; on attend le point suivant." },
           { q: "La structure suffit-elle pour trader ?", r: "Non. Elle dit dans quel sens chercher. Il faut ensuite un endroit précis pour entrer (un support, une ligne de tendance, leçon 29) et un stop. Et même ainsi, rien n’est garanti." },
         ],
       },
@@ -180,23 +180,23 @@ const lecon: LeconSerie = {
     { terme: "Creux plus haut", en: "higher low (HL)", def: "Un creux au-dessus du creux précédent : les acheteurs reviennent plus tôt." },
     { terme: "Sommet plus bas", en: "lower high (LH)", def: "Un sommet sous le sommet précédent : les rebonds s’essoufflent." },
     { terme: "Creux plus bas", en: "lower low (LL)", def: "Un creux sous le creux précédent." },
-    { terme: "Range", en: "range", def: "Des sommets et des creux au même niveau : pas de tendance." },
+    { terme: "Couloir", en: "range", def: "Des sommets et des creux au même niveau : pas de tendance." },
     { terme: "Cassure de structure", en: "break of structure", def: "Une clôture sous le dernier creux (en hausse) ou au-dessus du dernier sommet (en baisse)." },
   ],
   retenir: [
     "Le prix avance <b>en zigzag</b> : des sommets et des creux.",
-    "<b>Sommets et creux plus hauts</b> (HH, HL) : hausse. <b>Plus bas</b> (LH, LL) : baisse. <b>Au même niveau</b> : range.",
+    "<b>Sommets et creux plus hauts</b> : hausse. <b>Plus bas</b> : baisse. <b>Au même niveau</b> : couloir.",
     "En hausse, surveillez <b>le dernier creux</b> : tant qu’il tient, l’escalier monte.",
     "Une <b>clôture</b> sous ce creux casse la structure ; une mèche seule ne casse rien.",
     "Structure cassée ne veut pas dire baisse : <b>la hausse n’est simplement plus sûre</b>.",
     "Pour la tracer : <b>une unité de temps</b>, <b>seulement les points nets</b>, et chaque point comparé au précédent.",
   ],
   quiz: [
-    { question: "Les creux successifs sont à 100, 103 puis 106. Comment s’appellent les deux derniers ?", options: ["Des lower lows", "Des higher lows", "Des higher highs"], correct: 1, explanation: "Chaque creux est plus haut que le précédent : ce sont des creux plus hauts, des higher lows (HL)." },
-    { question: "Sommets à 110, 108, 106 ; creux à 104, 102, 100. Quelle structure ?", options: ["Haussière", "Baissière", "Un range"], correct: 1, explanation: "Des sommets plus bas (LH) et des creux plus bas (LL) : c’est un escalier qui descend, une tendance baissière." },
+    { question: "Les creux successifs sont à 100, 103 puis 106. Comment s’appellent les deux derniers ?", options: ["Des creux plus bas (LL)", "Des creux plus hauts (HL)", "Des sommets plus hauts (HH)"], correct: 1, explanation: "Chaque creux est plus haut que le précédent : ce sont des creux plus hauts (HL)." },
+    { question: "Sommets à 110, 108, 106 ; creux à 104, 102, 100. Quelle structure ?", options: ["Haussière", "Baissière", "Un couloir"], correct: 1, explanation: "Des sommets plus bas (LH) et des creux plus bas (LL) : c’est un escalier qui descend, une tendance baissière." },
     { question: "En tendance haussière, quel point surveiller en priorité ?", options: ["Le premier creux de la tendance", "Le dernier sommet", "Le dernier creux"], correct: 2, explanation: "Le dernier creux : tant qu’aucune bougie ne clôture dessous, l’escalier qui monte est intact." },
     { question: "Une mèche passe sous le dernier creux, mais la bougie clôture au-dessus. La structure est-elle cassée ?", options: ["Oui", "Non", "Seulement si le volume est fort"], correct: 1, explanation: "On juge à la clôture. Une mèche dessous est une attaque des vendeurs, repoussée : la structure tient encore." },
-    { question: "La structure haussière vient de casser. Qu’est-ce que ça veut dire ?", options: ["Le prix va forcément baisser", "La hausse n’est plus sûre", "Il faut acheter, c’est moins cher"], correct: 1, explanation: "Une cassure de structure interrompt l’escalier. La suite peut être une baisse, un range ou une reprise : on arrête d’acheter les creux et on attend une nouvelle structure." },
+    { question: "La structure haussière vient de casser. Qu’est-ce que ça veut dire ?", options: ["Le prix va forcément baisser", "La hausse n’est plus sûre", "Il faut acheter, c’est moins cher"], correct: 1, explanation: "Une cassure de structure interrompt l’escalier. La suite peut être une baisse, un couloir ou une reprise : on arrête d’acheter les creux et on attend une nouvelle structure." },
   ],
   pratique: [
     { texte: "Ouvrez un actif en 4 heures et marquez les trois derniers sommets et creux : quelle est la structure ?", href: "/analysis", bouton: "Ouvrir l’analyse" },

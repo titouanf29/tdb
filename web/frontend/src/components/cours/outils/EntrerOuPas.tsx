@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { nommer } from "@/lib/cours/liens";
 import { BoutonInd, ChoixInd, LectureInd, RecommencerInd, transitionInd, useCalmeInd } from "./ElementsIndicateurs";
 
 /**
@@ -9,18 +10,18 @@ import { BoutonInd, ChoixInd, LectureInd, RecommencerInd, transitionInd, useCalm
  * à rester dehors.
  */
 type Cases = [boolean, boolean, boolean];
-const NOMS = ["Le marché, l’heure", "Le setup", "Le stop, la taille"];
+const NOMS = ["Le marché, l’heure", "Le signal", "Le stop, la taille"];
 
 const SITUATIONS: { texte: string; cases: Cases; jamais?: string; pourquoi: string }[] = [
   { texte: "Mardi, 15\u00a0h\u00a010. L’euro-dollar revient sur son support à 1,0950. Une bougie le rejette, avec une longue mèche basse. Entrée à 1,0950, stop à 1,0930 (20 pips), 0,10 lot\u00a0: 20 $ de risque sur 2\u00a0000 $.",
     cases: [true, true, true], pourquoi: "Trois oui, aucune règle « jamais » en jeu\u00a0: vous pouvez entrer. Ce qui ne garantit pas le gain\u00a0: le plan dit quand entrer, pas comment ça finira." },
-  { texte: "Mercredi, 11 h 30. Même support, même bougie de rejet, même stop. Le setup est parfait.",
-    cases: [false, true, true], pourquoi: "Votre plan dit de 14 h à 17 h. Un beau setup en dehors de vos heures reste en dehors de votre plan." },
+  { texte: "Mercredi, 11 h 30. Même support, même bougie de rejet, même stop. Le signal est parfait.",
+    cases: [false, true, true], pourquoi: "Votre plan dit de 14 h à 17 h. Un beau signal en dehors de vos heures reste en dehors de votre plan." },
   { texte: "Jeudi, 15\u00a0h\u00a045. Le prix traverse le support sans s’arrêter. « Il va forcément rebondir », vous dites-vous.",
-    cases: [true, false, true], pourquoi: "Pas de bougie qui rejette le support\u00a0: ce n’est pas votre setup. « Forcément » n’existe pas en trading." },
+    cases: [true, false, true], pourquoi: "Pas de bougie qui rejette le support\u00a0: ce n’est pas votre signal. « Forcément » n’existe pas en trading." },
   { texte: "Vendredi, 14 h 20. Support touché, bougie de rejet, stop et taille prêts. À 14 h 30 tombe le chiffre de l’emploi américain.",
-    cases: [true, true, true], jamais: "Entrer juste avant une annonce forte", pourquoi: "Les trois cases sont cochées, mais votre règle 6 l’interdit\u00a0: à 14\u00a0h\u00a030, le prix peut sauter votre stop (leçon «\u00a0Le slippage\u00a0»)." },
-  { texte: "Lundi, 16\u00a0h. Setup présent, bonne heure. Vous avez perdu hier\u00a0: vous prenez 0,30 lot « pour vous refaire ». 60 $ de risque.",
+    cases: [true, true, true], jamais: "Entrer juste avant une annonce forte", pourquoi: nommer("Les trois cases sont cochées, mais votre règle 6 l’interdit\u00a0: à 14\u00a0h\u00a030, le prix peut sauter votre stop (leçon 22).") },
+  { texte: "Lundi, 16\u00a0h. Signal présent, bonne heure. Vous avez perdu hier\u00a0: vous prenez 0,30 lot « pour vous refaire ». 60 $ de risque.",
     cases: [true, true, false], pourquoi: "60 $, c’est 3\u00a0% de 2\u00a0000 $. Votre plan dit 1\u00a0% au plus\u00a0: 20 $, donc 0,10 lot avec ce stop." },
 ];
 
@@ -43,7 +44,7 @@ export function EntrerOuPas() {
   return (
     <div>
       <div className="mb-3 rounded-[18px] px-4 py-3 text-[0.92rem]" style={{ backgroundColor: "var(--cap-surface-2)", color: "var(--cap-ink-2)" }}>
-        <b style={{ color: "var(--cap-ink)" }}>Le plan&nbsp;:</b> euro-dollar, de 14&nbsp;h à 17&nbsp;h (heure de Paris)&nbsp;; setup&nbsp;: retour sur un support et bougie qui le rejette&nbsp;;
+        <b style={{ color: "var(--cap-ink)" }}>Le plan&nbsp;:</b> euro-dollar, de 14&nbsp;h à 17&nbsp;h (heure de Paris)&nbsp;; signal&nbsp;: retour sur un support et bougie qui le rejette&nbsp;;
         stop juste sous le support&nbsp;; 1&nbsp;% au plus (20 $ sur 2&nbsp;000 $)&nbsp;; sortie au dernier sommet&nbsp;; jamais avant une annonce forte, jamais de stop reculé.
       </div>
       <p className="font-semibold" style={{ color: "var(--cap-amber-ink)" }}>Situation {k + 1} sur {SITUATIONS.length}</p>

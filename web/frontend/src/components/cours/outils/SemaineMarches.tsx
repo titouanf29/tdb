@@ -6,7 +6,7 @@ import { Curseur, heureTexte, JOURS, Lien, maintenantParis, useAnimer } from "./
 
 /**
  * Une semaine-type des marchés, à l’heure de Paris : on choisit un jour et une
- * heure (ou « maintenant »), et l’on voit ce qui est ouvert : forex, or,
+ * heure (ou « maintenant »), et l’on voit ce qui est ouvert : devises, or,
  * crypto, bourses européennes, Wall Street. Chaque marché a sa bande de la
  * journée, et le curseur montre où l’on en est.
  */
@@ -14,7 +14,7 @@ import { Curseur, heureTexte, JOURS, Lien, maintenantParis, useAnimer } from "./
 type Marche = { nom: string; detail: string; ouvert: (j: number, h: number) => boolean; pause?: (j: number, h: number) => boolean };
 
 const MARCHES: Marche[] = [
-  { nom: "Forex", detail: "euro-dollar, livre-dollar…", ouvert: (j, h) => (j <= 3 ? true : j === 4 ? h < 23 : j === 6 ? h >= 23 : false) },
+  { nom: "Devises", detail: "euro-dollar, livre-dollar…", ouvert: (j, h) => (j <= 3 ? true : j === 4 ? h < 23 : j === 6 ? h >= 23 : false) },
   {
     nom: "Or", detail: "XAUUSD", ouvert: (j, h) => (j <= 3 ? h < 23 : j === 4 ? h < 23 : false),
     pause: (j, h) => j <= 3 && h >= 23,
@@ -40,16 +40,16 @@ function plages(m: Marche, j: number): [number, number][] {
 const COURTS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
 function commentaire(j: number, h: number): string {
-  if (j === 5 || (j === 6 && h < 23)) return "Le week-end\u00a0: seule la crypto cote. Le forex rouvre dimanche vers 23 h.";
+  if (j === 5 || (j === 6 && h < 23)) return "Le week-end\u00a0: seule la crypto cote. Les devises rouvrent dimanche vers 23 h.";
   if (j === 4 && h >= 23) return "Vendredi soir\u00a0: tout ferme, sauf la crypto, jusqu’à dimanche soir.";
-  if (j === 6) return "Dimanche soir\u00a0: le forex rouvre, avec peu de monde et un spread souvent large.";
+  if (j === 6) return "Dimanche soir\u00a0: les devises rouvrent, avec peu de monde, et un écart souvent large entre achat et vente.";
   if (h >= 15.5 && h < 18) return "Londres et New York sont ouverts ensemble, Wall Street aussi\u00a0: le moment le plus actif de la journée.";
-  if (h >= 14 && h < 15.5) return "New York arrive\u00a0: le forex et l’or s’animent, avec les chiffres américains de 14 h 30. Wall Street ouvre à 15 h 30.";
-  if (h >= 9 && h < 14) return "L’Europe travaille\u00a0: Londres mène le forex, les bourses européennes sont ouvertes.";
-  if (h >= 18 && h < 22) return "Le soir\u00a0: Wall Street cote encore, le forex et l’or se calment peu à peu.";
-  if (h >= 22 && h < 23) return "Wall Street a fermé. Le forex et l’or vivent leur dernière heure, très calme.";
-  if (h >= 23) return "Le creux de la nuit\u00a0: l’or fait sa pause quotidienne, le forex tourne au ralenti.";
-  return "La nuit\u00a0: la session asiatique. Le forex et l’or cotent, souvent calmement. Les bourses sont fermées.";
+  if (h >= 14 && h < 15.5) return "New York arrive\u00a0: les devises et l’or s’animent, avec les chiffres américains de 14 h 30. Wall Street ouvre à 15 h 30.";
+  if (h >= 9 && h < 14) return "L’Europe travaille\u00a0: Londres mène les devises, les bourses européennes sont ouvertes.";
+  if (h >= 18 && h < 22) return "Le soir\u00a0: Wall Street cote encore, les devises et l’or se calment peu à peu.";
+  if (h >= 22 && h < 23) return "Wall Street a fermé. Les devises et l’or vivent leur dernière heure, très calme.";
+  if (h >= 23) return "Le creux de la nuit\u00a0: l’or fait sa pause quotidienne, les devises tournent au ralenti.";
+  return "La nuit\u00a0: la session asiatique. Les devises et l’or cotent, souvent calmement. Les bourses sont fermées.";
 }
 
 export function SemaineMarches() {

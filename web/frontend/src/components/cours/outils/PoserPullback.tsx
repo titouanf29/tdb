@@ -98,7 +98,7 @@ export function PoserPullback({ bougies, jusqua, niveau, sommet }: {
       if (bougies[i].l <= s) { issue = `Le stop a été touché d’abord, à la bougie ${i + 1}\u00a0: −${risque} pips.`; break; }
       if (bougies[i].h >= o) { issue = `L’objectif a été atteint à la bougie ${i + 1}\u00a0: +${vise} pips.`; break; }
     }
-    if (!issue) issue = "Ni le stop ni l’objectif n’ont été touchés sur ce graphique\u00a0: le trade serait toujours ouvert.";
+    if (!issue) issue = "Ni le stop ni l’objectif n’ont été touchés sur ce graphique\u00a0: la position serait toujours ouverte.";
   }
 
   return (
@@ -108,7 +108,7 @@ export function PoserPullback({ bougies, jusqua, niveau, sommet }: {
         <ChoixSignal label="Ce que vous placez" options={NOMS.map((x, k) => (p[k] != null ? `${x} ✓` : x))} valeur={quoi} onChange={(k) => setQuoi(k as Quoi)} disabled={verifie} />
       </div>
       <GraphiqueEcole bougies={bougies} jusqua={fin} niveaux={niveaux} surligne={[jusqua]} apparition={false} sansSurvol={!verifie}
-        onClic={verifie ? undefined : clic} ariaLabel="Graphique du pullback&nbsp;: cliquez pour placer l’entrée, le stop et l’objectif" />
+        onClic={verifie ? undefined : clic} ariaLabel="Graphique du retour sur le niveau&nbsp;: cliquez pour placer l’entrée, le stop et l’objectif" />
       <div className="mt-3 grid gap-x-8 sm:grid-cols-2">
         <div>
           <ChiffreSignal label="Risque, de l’entrée au stop" valeur={risque != null ? `${risque} pips` : "à placer"} couleur="var(--cap-down)" />

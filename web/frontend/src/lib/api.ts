@@ -3570,18 +3570,22 @@ export const missionsAPI = {
 // d'appareil remettait le parcours à zéro.
 export interface LessonRecord {
   quiz_score: number | null;
+  /** La note des trois questions de la leçon courte (espace, « Apprendre »). */
+  note_courte?: number | null;
   completed_at: string;
+  /** Vide tant que seule la leçon courte a été lue. */
+  entiere_le?: string | null;
 }
 
 export const learnAPI = {
   lessons: () => fetchAPI<{ lessons: Record<string, LessonRecord> }>("/api/learn/lessons"),
 
   complete: (moduleId: string, lessonId: string, quizScore?: number) =>
-    fetchAPI<ActionResult & { already_completed: boolean; quiz_score: number | null }>(
+    fetchAPI<ActionResult & LessonRecord & { already_completed: boolean }>(
       `/api/learn/lessons/${moduleId}/${lessonId}`,
-      { method: "POST", body: JSON.stringify({ quiz_score: quizScore ?? null }) }
+      { method: "POST", body: JSON.stringify({ quiz_score: quizScore ?? null, entiere: true }) }
     ).then((r) => {
-      if (!r.already_completed) annoncerRecompenses(r);
+      annoncerRecompenses(r); // même déjà vue en court, une leçon peut réussir la mission du premier test
       if (typeof window !== "undefined") window.dispatchEvent(new Event(EVT_PROGRESSION));
       return r;
     }),

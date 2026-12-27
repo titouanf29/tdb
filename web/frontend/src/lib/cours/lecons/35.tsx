@@ -38,18 +38,18 @@ const lignesDec = [
 
 const lecon: LeconSerie = {
   numero: 35,
-  accroche: "Le range se resserre : les sommets baissent, ou les creux montent… Le prix se prépare à sortir.",
+  accroche: "Le couloir se resserre : les sommets baissent, ou les creux montent… Le prix se prépare à sortir.",
   promesse: "À la fin de cette leçon, vous saurez reconnaître les trois triangles, savoir lequel penche d’un côté (sans certitude), et entrer proprement : sur une clôture dehors, avec un stop dans le triangle.",
   parties: [{
     titre: "",
     blocs: [
-      { t: "h", texte: "Un range qui se resserre" },
-      { t: "p", html: "Un <span class=\"mot\">triangle</span>, c’est un range (leçon 34) qui se resserre : <b>deux lignes qui se rapprochent</b>, et le prix coincé entre les deux. À chaque aller-retour, l’espace se réduit. Les sommets baissent, ou les creux montent, ou les deux. Le prix ne peut pas rester coincé indéfiniment : il se prépare à sortir." },
+      { t: "h", texte: "Un couloir qui se resserre" },
+      { t: "p", html: "Un <span class=\"mot\">triangle</span>, c’est un couloir (leçon 34) qui se resserre : <b>deux lignes qui se rapprochent</b>, et le prix coincé entre les deux. À chaque aller-retour, l’espace se réduit. Les sommets baissent, ou les creux montent, ou les deux. Le prix ne peut pas rester coincé indéfiniment : il se prépare à sortir." },
       {
         t: "scenes",
         titre: "Le prix coincé entre deux lignes",
         scenes: [
-          { legende: "Le prix va et vient, comme dans un range…", cfg: { bougies: sym, jusqua: 35 } },
+          { legende: "Le prix va et vient, comme dans un couloir…", cfg: { bougies: sym, jusqua: 35 } },
           { legende: "… mais chaque sommet est plus bas que le précédent : 4 060 $, 4 040 $, 4 020 $.", cfg: { bougies: sym, jusqua: 35, traits: [{ de: [4, 4060], a: [28, 4020], couleur: HAUT }] } },
           { legende: "Et chaque creux plus haut : 3 940 $, 3 960 $, 3 980 $. Deux lignes qui se rapprochent : un triangle.", cfg: { bougies: sym, jusqua: 35, traits: [{ de: [4, 4060], a: [43, 3995], couleur: HAUT }, { de: [10, 3940], a: [43, 3995], couleur: BAS }] } },
           { legende: "Le prix finit par sortir, ici par le bas, sur une clôture nette sous la ligne.", cfg: { bougies: sym, traits: [{ de: [4, 4060], a: [43, 3995], couleur: HAUT }, { de: [10, 3940], a: [43, 3995], couleur: BAS }], marques: [{ i: 38, type: "vente", label: "Sortie" }] } },
@@ -158,7 +158,7 @@ const lecon: LeconSerie = {
     ],
   }],
   mots: [
-    { terme: "Triangle", en: "triangle", def: "Un range qui se resserre : deux lignes qui se rapprochent, le prix coincé entre elles." },
+    { terme: "Triangle", en: "triangle", def: "Un couloir qui se resserre : deux lignes qui se rapprochent, le prix coincé entre elles." },
     { terme: "Triangle ascendant", en: "ascending triangle", def: "Un plafond plat et des creux de plus en plus hauts ; sort plus souvent par le haut." },
     { terme: "Triangle descendant", en: "descending triangle", def: "Un plancher plat et des sommets de plus en plus bas ; sort plus souvent par le bas." },
     { terme: "Triangle symétrique", en: "symmetrical triangle", def: "Des sommets qui baissent et des creux qui montent ; aucun sens favori." },
@@ -167,7 +167,7 @@ const lecon: LeconSerie = {
     { terme: "Pointe", en: "apex", def: "Le point où les deux lignes se croisent. Tout près, le triangle perd souvent sa force." },
   ],
   retenir: [
-    "Un triangle est <b>un range qui se resserre</b> : deux lignes qui se rapprochent.",
+    "Un triangle est <b>un couloir qui se resserre</b> : deux lignes qui se rapprochent.",
     "<b>Ascendant</b> (plafond plat, creux qui montent) : plus souvent par le haut, pas toujours.",
     "<b>Descendant</b> (plancher plat, sommets qui baissent) : plus souvent par le bas.",
     "<b>Symétrique</b> : aucun sens favori, on attend la sortie.",

@@ -7,7 +7,7 @@ import { BoutonLire, ChoixLire, RecommencerLire, RetourLire } from "./ElementsLi
 
 /**
  * Deviner, puis voir la correction dessinée : plusieurs graphiques, une
- * question (« hausse, baisse ou range ? », « quel triangle ? »), et après la
+ * question (« hausse, baisse ou couloir ? », « quel triangle ? »), et après la
  * réponse, le dessin qui la justifie (points, lignes, niveaux) avec une phrase.
  */
 export interface CasFigure {

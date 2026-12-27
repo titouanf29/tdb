@@ -41,9 +41,9 @@ const lecon: LeconSerie = {
       titre: "Le double sommet et le double creux",
       blocs: [
         { t: "h", texte: "Une figure chartiste, c’est quoi ?" },
-        { t: "p", html: "Une <span class=\"mot\">figure chartiste</span> (en anglais <em>chart pattern</em>), c’est <b>un dessin que le prix fait souvent</b> sur un graphique. Les traders les ont repérées depuis plus d’un siècle, en regardant des milliers de graphiques : certains dessins reviennent, et ils sont parfois suivis du même mouvement." },
+        { t: "p", html: "Une <span class=\"mot\">figure chartiste</span>, c’est <b>un dessin que le prix fait souvent</b> sur un graphique. Les traders les ont repérées depuis plus d’un siècle, en regardant des milliers de graphiques : certains dessins reviennent, et ils sont parfois suivis du même mouvement." },
         { t: "p", html: "Le mot important est <b>parfois</b>. Une figure n’est pas une prédiction. Elle dit : « dans cette situation, voilà ce qui arrive assez souvent, et voilà le prix qui me dira si je me suis trompé ». C’est déjà beaucoup, parce qu’elle vous donne un endroit précis pour entrer et un endroit précis pour sortir." },
-        { t: "p", html: "Pour la lire, vous avez besoin de deux notions vues dans la leçon 33 : la <span class=\"mot\">résistance</span> (<em>resistance</em>), un plafond où le prix a arrêté de monter, et le <span class=\"mot\">support</span> (<em>support</em>), un plancher où il a arrêté de baisser. Sur les graphiques de cette leçon, la résistance est en rouge, le support en vert, et la ligne de cou en orange." },
+        { t: "p", html: "Pour la lire, vous avez besoin de deux notions vues dans la leçon 33 : la <span class=\"mot\">résistance</span>, un plafond où le prix a arrêté de monter, et le <span class=\"mot\">support</span>, un plancher où il a arrêté de baisser. Sur les graphiques de cette leçon, la résistance est en rouge, le support en vert, et la ligne de cou en orange." },
         { t: "h", texte: "Le double sommet, en quatre temps" },
         { t: "p", html: "Le <span class=\"mot\">double sommet</span> (<em>double top</em>), c’est <b>deux sommets au même niveau</b>, après une hausse. Le prix monte, bute sur un plafond, redescend, remonte… et bute au même endroit. Deux fois, les acheteurs ont essayé de passer, deux fois les vendeurs les ont arrêtés. Suivez-le étape par étape." },
         {
@@ -98,7 +98,7 @@ const lecon: LeconSerie = {
           t: "qr", items: [
             { q: "Les deux sommets doivent-ils être exactement au même prix ?", r: "Non. Comme pour un support ou une résistance, c’est une zone : quelques dollars d’écart sur l’or, ou une mèche qui dépasse un peu, ne changent rien. Si le deuxième sommet passe nettement au-dessus du premier, en revanche, ce n’est plus un double sommet : c’est une hausse qui continue." },
             { q: "Combien de temps entre les deux sommets ?", r: "Assez pour qu’on voie un vrai creux entre les deux : une dizaine de bougies au moins. Deux sommets collés l’un à l’autre ne disent pas grand-chose." },
-            { q: "Ça marche sur toutes les unités de temps ?", r: "Le dessin existe partout, du graphique en 5 minutes au graphique hebdomadaire. Comme pour les niveaux, une figure sur une grande unité de temps (le jour, la semaine) est vue par plus de monde, et compte davantage." },
+            { q: "Ça marche sur toutes les unités de temps ?", r: "Le dessin existe partout, des bougies de 5 minutes à celles d’une semaine. Comme pour les niveaux, une figure sur une grande unité de temps (le jour, la semaine) est vue par plus de monde, et compte davantage." },
           ],
         },
         { t: "piege", html: "<b>Vendre au deuxième sommet, avant la cassure.</b> C’est tentant : vous « voyez » la figure et vous voulez entrer tôt, au meilleur prix. Mais tant que la ligne de cou n’est pas cassée, vous pariez sur un dessin qui n’existe pas encore. Attendez la clôture sous la ligne de cou : vous entrez un peu moins bien, mais sur une figure confirmée." },
@@ -124,7 +124,7 @@ const lecon: LeconSerie = {
         },
         { t: "p", html: "La ligne de cou n’est pas toujours horizontale. Si le deuxième creux est un peu plus haut ou un peu plus bas que le premier, elle penche : on la trace quand même par les deux creux, comme une ligne de tendance (leçon 29), et c’est sa cassure qui compte." },
         { t: "h", texte: "La tête et les épaules inversée" },
-        { t: "p", html: "À l’envers, après une baisse, c’est la <span class=\"mot\">tête et épaules inversée</span> (<em>inverse head and shoulders</em>) : trois creux, celui du milieu <b>le plus bas</b>. La ligne de cou relie les deux sommets intermédiaires, et sa cassure <b>vers le haut</b> annonce plutôt une hausse." },
+        { t: "p", html: "À l’envers, après une baisse, c’est la <span class=\"mot\">tête et épaules inversée</span> : trois creux, celui du milieu <b>le plus bas</b>. La ligne de cou relie les deux sommets intermédiaires, et sa cassure <b>vers le haut</b> annonce plutôt une hausse." },
         {
           t: "outil",
           titre: "Retournez la carte",
@@ -134,7 +134,7 @@ const lecon: LeconSerie = {
             dos={{ titre: "Tête et épaules inversée", texte: "Trois creux, la tête au milieu plus basse que les épaules, après une baisse. La ligne de cou relie les deux sommets. Cassée vers le haut : <b>un retournement à la hausse possible</b>.", cfg: { bougies: teteInv, notes: [{ i: 11, prix: 3940, texte: "Épaule", dessous: true }, { i: 22, prix: 3850, texte: "Tête", dessous: true }, { i: 32, prix: 3938, texte: "Épaule", dessous: true }], traits: [{ de: [16, 4000], a: [27, 3995], prolonger: true, couleur: COU, pointille: true, label: "Ligne de cou" }] } }} />,
         },
         { t: "h", texte: "Le triangle : le prix se resserre" },
-        { t: "p", html: "Dans un <span class=\"mot\">triangle symétrique</span> (<em>symmetrical triangle</em>), le prix rebondit entre <b>deux lignes qui se rapprochent</b> : des sommets de plus en plus bas, des creux de plus en plus hauts. Acheteurs et vendeurs se rapprochent d’un prix qui leur convient à tous, l’amplitude diminue, et l’énergie s’accumule, comme un ressort qu’on comprime." },
+        { t: "p", html: "Dans un <span class=\"mot\">triangle symétrique</span>, le prix rebondit entre <b>deux lignes qui se rapprochent</b> : des sommets de plus en plus bas, des creux de plus en plus hauts. Acheteurs et vendeurs se rapprochent d’un prix qui leur convient à tous, l’amplitude diminue, et l’énergie s’accumule, comme un ressort qu’on comprime." },
         { t: "p", html: "Puis le prix <b>en sort</b>, souvent avec force. Dans quel sens ? Le triangle symétrique ne le dit pas : <b>c’est la cassure qui donne le sens</b>. Les triangles ont toute une leçon à eux, la leçon 35." },
         {
           t: "scenes",
@@ -152,19 +152,19 @@ const lecon: LeconSerie = {
           legende: "Le même triangle aurait pu sortir par le bas. Avant la cassure, les deux sens sont possibles : c’est pour ça qu’on attend.",
         },
         { t: "h", texte: "La fausse cassure" },
-        { t: "p", html: "Attention : le prix peut casser une ligne, puis <b>revenir de l’autre côté</b>, comme si de rien n’était. C’est une <span class=\"mot\">fausse cassure</span> (<em>false breakout</em>, leçon 30). Ceux qui étaient entrés sur la cassure se retrouvent piégés, et leur sortie précipitée accélère souvent le mouvement inverse." },
+        { t: "p", html: "Attention : le prix peut casser une ligne, puis <b>revenir de l’autre côté</b>, comme si de rien n’était. C’est une <span class=\"mot\">fausse cassure</span> (leçon 30). Ceux qui étaient entrés sur la cassure se retrouvent piégés, et leur sortie précipitée accélère souvent le mouvement inverse." },
         {
           t: "scenes",
           titre: "Une cassure qui n’en était pas une",
           scenes: [
             { legende: "Deux fois, le prix bute sous 4 100 $ : une résistance.", cfg: { bougies: fausse, jusqua: 29, unite: "heure", niveaux: [{ prix: 4100, label: "Résistance", couleur: R }] } },
-            { legende: "Une grande bougie clôture au-dessus. Ça ressemble à une cassure, et un trader achète, avec un stop loss sous la résistance, à 4 075 $.", cfg: { bougies: fausse, jusqua: 31, unite: "heure", niveaux: [{ prix: 4100, label: "Résistance", couleur: R }, { prix: 4075, label: "Stop loss", couleur: "var(--cap-ink-2)" }], marques: [{ i: 31, type: "achat", prix: fausse[31].c, label: "Achat" }] } },
-            { legende: "Dès la bougie suivante, le prix revient sous 4 100 $ et touche le stop : <b>c’était une fausse cassure</b>. La perte est petite, et elle était prévue.", cfg: { bougies: fausse, jusqua: 33, unite: "heure", niveaux: [{ prix: 4100, label: "Résistance", couleur: R }, { prix: 4075, label: "Stop loss", couleur: "var(--cap-ink-2)" }], marques: [{ i: 31, type: "achat", prix: fausse[31].c, label: "Achat" }, { i: 32, type: "croix", prix: 4075 }] } },
-            { legende: "Sans stop, il aurait regardé le prix fondre jusqu’à 3 950 $. Avec, il est sorti vite, et il attend la prochaine occasion.", cfg: { bougies: fausse, unite: "heure", niveaux: [{ prix: 4100, label: "Résistance", couleur: R }, { prix: 4075, label: "Stop loss", couleur: "var(--cap-ink-2)" }], marques: [{ i: 31, type: "achat", prix: fausse[31].c, label: "Achat" }, { i: 32, type: "croix", prix: 4075 }] } },
+            { legende: "Une grande bougie clôture au-dessus. Ça ressemble à une cassure, et un trader achète, avec un stop sous la résistance, à 4 075 $.", cfg: { bougies: fausse, jusqua: 31, unite: "heure", niveaux: [{ prix: 4100, label: "Résistance", couleur: R }, { prix: 4075, label: "Stop", couleur: "var(--cap-ink-2)" }], marques: [{ i: 31, type: "achat", prix: fausse[31].c, label: "Achat" }] } },
+            { legende: "Dès la bougie suivante, le prix revient sous 4 100 $ et touche le stop : <b>c’était une fausse cassure</b>. La perte est petite, et elle était prévue.", cfg: { bougies: fausse, jusqua: 33, unite: "heure", niveaux: [{ prix: 4100, label: "Résistance", couleur: R }, { prix: 4075, label: "Stop", couleur: "var(--cap-ink-2)" }], marques: [{ i: 31, type: "achat", prix: fausse[31].c, label: "Achat" }, { i: 32, type: "croix", prix: 4075 }] } },
+            { legende: "Sans stop, il aurait regardé le prix fondre jusqu’à 3 950 $. Avec, il est sorti vite, et il attend la prochaine occasion.", cfg: { bougies: fausse, unite: "heure", niveaux: [{ prix: 4100, label: "Résistance", couleur: R }, { prix: 4075, label: "Stop", couleur: "var(--cap-ink-2)" }], marques: [{ i: 31, type: "achat", prix: fausse[31].c, label: "Achat" }, { i: 32, type: "croix", prix: 4075 }] } },
           ],
         },
-        { t: "h", texte: "Jamais une garantie, toujours un stop loss" },
-        { t: "p", html: "Toutes les figures de cette leçon échouent régulièrement. Une figure confirmée peut repartir dans l’autre sens, une cassure peut être fausse. C’est pourquoi chaque trade sur une figure a son <span class=\"mot\">stop loss</span> (<em>stop loss</em>, leçon 20) : l’ordre qui coupe la perte au prix où la figure n’a plus de sens." },
+        { t: "h", texte: "Jamais une garantie, toujours un stop" },
+        { t: "p", html: "Toutes les figures de cette leçon échouent régulièrement. Une figure confirmée peut repartir dans l’autre sens, une cassure peut être fausse. C’est pourquoi chaque position prise sur une figure a son <span class=\"mot\">stop</span> (<em>stop loss</em>, leçon 20) : l’ordre qui coupe la perte au prix où la figure n’a plus de sens." },
         {
           t: "liste", items: [
             "Double sommet, tête et épaules : le stop se place <b>au-dessus du dernier sommet</b> (le deuxième sommet, ou l’épaule droite). Si le prix y remonte, la figure est ratée.",
@@ -174,7 +174,7 @@ const lecon: LeconSerie = {
         },
         {
           t: "exemple",
-          html: "Un double sommet sur l’or : sommets à <b>4 120 $</b>, ligne de cou à <b>4 030 $</b>. Une bougie clôture à <b>4 020 $</b> : vous vendez (un short, leçon 15) à 4 020 $, avec un stop au-dessus du deuxième sommet, à <b>4 125 $</b>. Le risque est de 105 $ par once. Avec un compte de 2 000 $ et 1 % de risque, soit 20 $, vous ne pouvez exposer qu’environ <b>0,19 once</b> (20 ÷ 105), soit moins d’un micro-lot (1 once) : la figure est trop grande pour ce compte, et ce n’est pas grave. Une figure qui ne rentre pas dans votre risque, on la regarde, on ne la trade pas. Sur un graphique en 15 minutes, la même figure fait peut-être 15 $ de haut, et là, le calcul devient possible (leçon 19).",
+          html: "Un double sommet sur l’or : sommets à <b>4 120 $</b>, ligne de cou à <b>4 030 $</b>. Une bougie clôture à <b>4 020 $</b> : vous vendez (à découvert, leçon 15) à 4 020 $, avec un stop au-dessus du deuxième sommet, à <b>4 125 $</b>. Le risque est de 105 $ par once. Avec un compte de 2 000 $ et 1 % de risque, soit 20 $, vous ne pouvez exposer qu’environ <b>0,19 once</b> (20 ÷ 105), soit moins d’un micro-lot (1 once) : la figure est trop grande pour ce compte, et ce n’est pas grave. Une figure qui ne rentre pas dans votre risque, on la regarde, on n’y touche pas. Sur un graphique en 15 minutes, la même figure fait peut-être 15 $ de haut, et là, le calcul devient possible (leçon 19).",
         },
         { t: "piege", html: "<b>Voir des figures partout.</b> Quand on vient d’apprendre la tête et les épaules, on en trouve sur chaque graphique. Exigez un dessin net, qui saute aux yeux sans plisser les yeux, et attendez la cassure. Une figure qu’il faut chercher longtemps n’en est pas une." },
         {
@@ -189,7 +189,7 @@ const lecon: LeconSerie = {
             { cfg: { bougies: q5 }, options: ["Un double creux", "Une tête et épaules inversée", "Un triangle"], correct: 1, explication: "Trois creux, celui du milieu le plus bas, après une baisse : la version inversée. La cassure de la ligne de cou se fait vers le haut.", correction: { traits: [{ de: [15, 4000], a: [26, 3997], prolonger: true, couleur: COU, pointille: true, label: "Ligne de cou" }] } },
           ]} />,
         },
-        { t: "nimbo", texte: "Sur la page Analyse, ouvrez le graphique d’un actif en journalier et cherchez un double sommet ou un double creux net. Puis demandez-vous : où passe la ligne de cou, et a-t-elle été cassée en clôture ?", humeur: "pointe" },
+        { t: "nimbo", texte: "Sur la page Analyse, ouvrez le graphique d’un actif en bougies d’un jour et cherchez un double sommet ou un double creux net. Puis demandez-vous : où passe la ligne de cou, et a-t-elle été cassée en clôture ?", humeur: "pointe" },
       ],
     },
   ],
@@ -198,11 +198,11 @@ const lecon: LeconSerie = {
     { terme: "Double sommet", en: "double top", def: "Deux sommets au même niveau après une hausse, sur une résistance ; confirmé quand le prix casse la ligne de cou vers le bas." },
     { terme: "Double creux", en: "double bottom", def: "Deux creux au même niveau après une baisse, sur un support ; confirmé quand le prix casse la ligne de cou vers le haut." },
     { terme: "Ligne de cou", en: "neckline", def: "La ligne qui passe par le creux (ou les creux) entre les sommets d’une figure ; sa cassure confirme la figure." },
-    { terme: "Tête et épaules", en: "head and shoulders", def: "Trois sommets, celui du milieu le plus haut ; une figure de retournement possible après une hausse. À l’envers (inverse head and shoulders), après une baisse." },
+    { terme: "Tête et épaules", en: "head and shoulders, inverse head and shoulders", def: "Trois sommets, celui du milieu le plus haut ; une figure de retournement possible après une hausse. À l’envers, après une baisse." },
     { terme: "Triangle symétrique", en: "symmetrical triangle", def: "Le prix rebondit entre deux lignes qui se rapprochent, puis en sort ; la cassure donne le sens." },
     { terme: "Cassure", en: "breakout", def: "Le prix clôture au-delà d’une ligne ou d’un niveau." },
     { terme: "Fausse cassure", en: "false breakout", def: "Le prix casse une ligne, puis revient de l’autre côté : ceux qui sont entrés sur la cassure sont piégés." },
-    { terme: "Stop loss", en: "stop loss", def: "L’ordre qui ferme la position au prix où l’idée devient fausse, pour que la perte reste petite." },
+    { terme: "Stop", en: "stop loss", def: "L’ordre qui ferme la position au prix où l’idée devient fausse, pour que la perte reste petite." },
   ],
   retenir: [
     "Une <b>figure chartiste</b> est un dessin que le prix fait souvent : elle annonce <b>parfois</b> la suite, jamais à coup sûr.",
@@ -210,18 +210,18 @@ const lecon: LeconSerie = {
     "La <b>ligne de cou</b> passe par le creux du milieu (ou relie les deux creux). <b>Sans cassure en clôture, pas de figure.</b>",
     "La <b>tête et les épaules</b> : trois sommets, la tête plus haute ; un retournement possible. Sa version <b>inversée</b> suit une baisse.",
     "Le <b>triangle</b> : deux lignes qui se rapprochent, puis une sortie souvent forte ; <b>c’est la cassure qui donne le sens</b>.",
-    "Une cassure peut être <b>fausse</b> : chaque trade sur une figure a son <b>stop loss</b>, placé là où la figure n’a plus de sens.",
+    "Une cassure peut être <b>fausse</b> : chaque position prise sur une figure a son <b>stop</b>, placé là où la figure n’a plus de sens.",
   ],
   quiz: [
     { question: "Le prix a fait deux sommets à 4 120 $, avec un creux à 4 030 $ entre les deux. Il est maintenant à 4 060 $. La figure est-elle confirmée ?", options: ["Oui, deux sommets suffisent", "Non, il faut une clôture sous 4 030 $", "Oui, puisque le prix baisse"], correct: 1, explanation: "Tant que le prix reste au-dessus de la ligne de cou, rien n’est sûr : il peut repartir vers le haut. C’est la clôture sous la ligne de cou qui confirme le double sommet." },
     { question: "Dans un double creux, par où passe la ligne de cou ?", options: ["Par les deux creux", "Par le sommet entre les deux creux", "Par le plus haut du graphique"], correct: 1, explanation: "Dans un double creux, la ligne de cou passe par le sommet du milieu. Sa cassure vers le haut confirme la figure." },
     { question: "Qu’est-ce qui distingue la tête et les épaules d’un simple enchaînement de trois sommets ?", options: ["Le sommet du milieu est le plus haut, les deux autres à peu près au même niveau", "Les trois sommets sont exactement au même prix", "Le troisième sommet est le plus haut"], correct: 0, explanation: "La tête, au milieu, dépasse les deux épaules. Une épaule droite plus basse que la tête montre des acheteurs à bout de souffle." },
     { question: "Le prix se resserre dans un triangle symétrique. Dans quel sens va-t-il sortir ?", options: ["Toujours vers le haut", "Toujours vers le bas", "On ne le sait qu’à la cassure"], correct: 2, explanation: "Le triangle symétrique ne donne pas le sens : il dit qu’un mouvement se prépare. C’est la cassure qui le donne, et elle peut encore être fausse." },
-    { question: "Vous vendez sur la cassure de la ligne de cou d’une tête et épaules. Où placer le stop loss ?", options: ["Aucun, la figure est confirmée", "Au-dessus de l’épaule droite", "Juste sous votre prix de vente"], correct: 1, explanation: "Si le prix remonte au-dessus de l’épaule droite, la figure est ratée : c’est là que votre idée devient fausse. Une figure n’est jamais une garantie." },
+    { question: "Vous vendez sur la cassure de la ligne de cou d’une tête et épaules. Où placer le stop ?", options: ["Aucun, la figure est confirmée", "Au-dessus de l’épaule droite", "Juste sous votre prix de vente"], correct: 1, explanation: "Si le prix remonte au-dessus de l’épaule droite, la figure est ratée : c’est là que votre idée devient fausse. Une figure n’est jamais une garantie." },
   ],
   pratique: [
     { texte: "Cherchez un double sommet ou un double creux sur le graphique d’un actif, et tracez sa ligne de cou.", href: "/analysis", bouton: "Ouvrir l’analyse" },
-    { texte: "Sur une figure confirmée, placez un trade fictif avec son stop loss au bon endroit.", href: "/trading?from=lecon", bouton: "Prendre position" },
+    { texte: "Sur une figure confirmée, prenez une position fictive, avec son stop au bon endroit.", href: "/trading?from=lecon", bouton: "Prendre position" },
   ],
 };
 

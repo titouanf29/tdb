@@ -79,8 +79,8 @@ export function MacdCouches({ bougies, depart }: { bougies: Bougie[]; depart?: n
         points={pointsPrix} panneaux={[panneau]}
         ariaLabel="Le prix, ses moyennes exponentielles 12 et 26, et le MACD" hauteur={230} etroitHauteur={180} />
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-        <PastilleInd couleur="var(--cap-bleu)">EMA 12, la rapide</PastilleInd>
-        <PastilleInd couleur="var(--cap-gris-trait)">EMA 26, la lente</PastilleInd>
+        <PastilleInd couleur="var(--cap-bleu)">Moyenne 12, la rapide</PastilleInd>
+        <PastilleInd couleur="var(--cap-gris-trait)">Moyenne 26, la lente</PastilleInd>
         {couche >= 2 && <PastilleInd couleur="var(--cap-bleu)">Ligne MACD</PastilleInd>}
         {couche >= 3 && <PastilleInd couleur="var(--cap-amber-ink)">Ligne de signal</PastilleInd>}
       </div>
@@ -90,7 +90,7 @@ export function MacdCouches({ bougies, depart }: { bougies: Bougie[]; depart?: n
       <div className="mt-2">
         <LectureInd>
           <p className="tabular-nums">
-            EMA 12&nbsp;: <b style={{ color: "var(--cap-ink)" }}>{nf(vR, 1)} $</b>, EMA 26&nbsp;: <b style={{ color: "var(--cap-ink)" }}>{nf(vL, 1)} $</b>.{" "}
+            Rapide&nbsp;: <b style={{ color: "var(--cap-ink)" }}>{nf(vR, 1)} $</b>, lente&nbsp;: <b style={{ color: "var(--cap-ink)" }}>{nf(vL, 1)} $</b>.{" "}
             {couche === 1 && (vR > vL ? "La rapide est au-dessus de la lente\u00a0: les prix récents tirent la moyenne vers le haut." : "La rapide est sous la lente\u00a0: les prix récents tirent la moyenne vers le bas.")}
           </p>
           {couche >= 2 && (
