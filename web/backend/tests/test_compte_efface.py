@@ -1,6 +1,7 @@
 """Le compte effacé ne laisse rien, et l'export rend tout ce qui a été gardé."""
 
 import asyncio
+import inspect
 import re
 import secrets
 from pathlib import Path
@@ -249,10 +250,29 @@ def test_export_complet():
     # Ce que la personne a écrit aux autres, et la réponse de l'équipe.
     assert [m["content"] for m in d["community_messages"]] == ["bonjour"]
     assert [(m["subject"], m["message"], m["is_admin"]) for m in d["team_messages"]] == [("aide", "m", 0), ("aide", "m", 1)]
+    # Ce que l'administration compte, et ce que le compte a fait, sans le numéro de personne.
+    assert {"jour": "2020-01-01", "type": "visite", "nb": 1} in d["visites"]
+    assert [(a["symbol"], a["timeframe"]) for a in d["analyses"]] == [("AAPL", "swing")]
+    assert [x["semaine"] for x in d["defis"]] == ["2020-S01"]
+    assert [x["message"] for x in d["demandes_premium"]] == ["svp"]
+    assert not any("user_id" in x or "processed_by" in x for k in ("visites", "analyses", "defis", "demandes_premium") for x in d[k])
     assert d["accords"]["cgu_version"] == "2026-12-01"
     assert d["accords"]["cgu_acceptees_le"] and d["accords"]["majeur_declare_le"]
     assert d["account"]["email"] == email
     assert "password_hash" not in r.text and "$2b$" not in r.text
+
+
+# Absentes du fichier à dessein : jetons, clés d'envoi, compteurs et copies du service. Les réglages (web_user_settings) y sont, lus à part.
+HORS_EXPORT = {"user_changelog_reads", "web_scan_usage", "email_verification_tokens", "password_reset_tokens",
+               "push_abonnements", "macro_notifie", "espace_ordres", "nord_questions", "community_message_likes",
+               "community_signalements", "dashboard_snapshots", "web_user_settings"}
+
+
+def test_l_export_n_oublie_aucune_table():
+    """Une table neuve entre dans le fichier « Mes données », ou dans la liste ci-dessus avec sa raison."""
+    source = inspect.getsource(users.export_user_data)
+    absentes = {t for t in (*users._TABLES_TEXTE, *users._TABLES_ENTIER) if not re.search(rf"\b{t}\b", source)}
+    assert absentes == HORS_EXPORT
 
 
 def test_export_d_un_compte_neuf():

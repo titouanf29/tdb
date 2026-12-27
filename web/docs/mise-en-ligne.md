@@ -54,6 +54,10 @@ La base se met à jour d'elle-même au démarrage : des tables et des colonnes s
 rien n'est retiré. Les comptes, les favoris, les positions, les leçons lues et les
 stratégies de vos utilisateurs restent en place.
 
+Une chose s'efface, dix minutes après le démarrage puis chaque jour : les conversations avec
+l'assistant et les avis de la cloche qui ont plus de 90 jours. La politique de confidentialité
+l'annonçait déjà, l'ancien site ne le faisait pas.
+
 Cela a été répété le 27 décembre 2026, sur une base remplie par la version en ligne
 aujourd'hui, puis ouverte par la nouvelle : aucune ligne perdue, les mêmes soldes, les
 mêmes positions, les mêmes leçons. Des lignes volontairement abîmées n'empêchent plus un
@@ -89,3 +93,5 @@ Dans Railway, chaque service garde ses déploiements : ouvrir le précédent et 
 « Redeploy », sur le frontend puis sur le backend. L'ancienne version ignore les
 tables et les colonnes ajoutées : rien n'est à défaire dans la base.
 Ce retour a été répété lui aussi, sur la même base : l'ancienne version relit et écrit tout.
+Seules les conversations et les avis de plus de 90 jours, effacés entre-temps, ne reviennent
+pas : ils restent dans la sauvegarde de l'étape 1.

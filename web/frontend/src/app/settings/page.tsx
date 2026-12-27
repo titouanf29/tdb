@@ -220,7 +220,7 @@ function ProfileSection() {
                 Exporter mes données
               </span>
               <Text size="caption" className="mt-1">
-                Un fichier JSON&nbsp;: compte, positions, journal, favoris, progression.
+                Un fichier JSON&nbsp;: compte, positions, journal, favoris, progression, visites.
               </Text>
             </div>
             <Button variant="secondary" size="md" onClick={exportData} disabled={exporting}>

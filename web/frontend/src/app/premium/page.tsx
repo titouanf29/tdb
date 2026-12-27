@@ -89,8 +89,9 @@ const QUESTIONS: { q: string; r: React.ReactNode }[] = [
     q: "Mes données sont-elles revendues\u00a0?",
     r: (
       <>
-        Non. Aucun traceur publicitaire, aucun outil de mesure d’audience, aucune
-        revente. Ce qui est collecté et pourquoi est listé dans la{" "}
+        Non. Aucun traceur publicitaire, aucune revente. Le site compte lui-même les
+        visites et ce qui sert le plus, sans passer par un service extérieur. Ce qui
+        est collecté et pourquoi est listé dans la{" "}
         <Link href="/politique-de-confidentialite" className="cap-lien">
           politique de confidentialité
         </Link>.

@@ -666,7 +666,7 @@ async def verify_email(request: Request, response: Response, token: str):
         "SELECT * FROM email_verification_tokens WHERE token = ?", (token,)
     )
     if not rows:
-        raise HTTPException(status_code=400, detail="Ce lien n'est plus valable : il a déjà servi, ou un lien plus récent a été envoyé. Demandez-en un nouveau.")
+        raise HTTPException(status_code=400, detail="Ce lien n'est plus valable : il a expiré, il a déjà servi, ou un lien plus récent a été envoyé. Demandez-en un nouveau.")
 
     record = rows[0]
     if datetime.now(timezone.utc) > datetime.fromisoformat(record["expires_at"]):

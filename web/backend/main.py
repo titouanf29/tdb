@@ -190,6 +190,17 @@ async def lifespan(app: FastAPI):
             await _asyncio.sleep(900)
     _communaute_tache = _asyncio.create_task(_communaute_boucle())
 
+    # Une fois par jour, ce qui a dépassé la durée annoncée par la politique de
+    # confidentialité s'efface : les vieilles conversations avec l'assistant,
+    # les vieux avis, les liens expirés (services/menage.py).
+    async def _menage_boucle():
+        from api.services import menage
+        await _asyncio.sleep(600)
+        while True:
+            await menage.passer()
+            await _asyncio.sleep(24 * 3600)
+    _menage_tache = _asyncio.create_task(_menage_boucle())
+
     yield
     # Les processus du rejeu (_rejeu.py) s'arrêtent avec le serveur.
     from api.routes._rejeu import arreter as _arreter_rejeu
@@ -202,6 +213,7 @@ async def lifespan(app: FastAPI):
     _bilan_tache.cancel()
     _matin_tache.cancel()
     _communaute_tache.cancel()
+    _menage_tache.cancel()
     _demo_tache.cancel()
     print("👋 TDB Web API shutting down...")
 

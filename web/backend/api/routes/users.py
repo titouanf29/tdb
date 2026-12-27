@@ -423,6 +423,25 @@ async def export_user_data(
         "team_messages": await _safe_query(
             "SELECT t.subject, m.message, m.is_admin, m.created_at FROM admin_ticket_messages m "
             "JOIN admin_tickets t ON t.id = m.ticket_id WHERE t.user_id = ? ORDER BY m.id", (uid,)),
+        # Ce que le site compte : une ligne par jour et par usage, jamais ce qui a
+        # été lu, cherché ou acheté. L'administration lit ces mêmes lignes.
+        "visites": await _safe_query(
+            "SELECT jour, type, COALESCE(nb, 1) AS nb FROM evenements WHERE user_id = ? ORDER BY jour, type", (uid,)),
+        # Les actifs analysés, gardés pour dire ce qui a changé depuis.
+        "analyses": await _safe_query(
+            "SELECT symbol, timeframe, score, trend, prix, lu_le FROM analyses_lues WHERE user_id = ? ORDER BY lu_le", (uid,)),
+        "missions": await _safe_query(
+            "SELECT mission_id, status, progress, completed_at FROM user_missions WHERE user_id = ? ORDER BY id", (uid,)),
+        "defis": await _safe_query(
+            "SELECT semaine, rejoint_le FROM defi_participants WHERE user_id = ? ORDER BY semaine", (uid,)),
+        "intentions": await _safe_query(
+            "SELECT date, intent, response, created_at FROM daily_intents WHERE user_id = ? ORDER BY id", (uid,)),
+        "syntheses": await _safe_query(
+            "SELECT lundi, texte, created_at FROM weekend_synthese WHERE user_id = ? ORDER BY lundi", (uid,)),
+        "demandes_actifs": await _safe_query(
+            "SELECT symbol, asset_name, reason, status, created_at FROM asset_requests WHERE user_id = ? ORDER BY id", (uid,)),
+        "demandes_premium": await _safe_query(
+            "SELECT message, status, admin_response, created_at FROM premium_requests WHERE user_id = ? ORDER BY id", (uid,)),
         # Les preuves de l'accord donné à l'inscription (vides pour un compte
         # créé avant qu'elles soient gardées).
         "accords": {k: current_user.get(k) for k in ("cgu_acceptees_le", "cgu_version", "majeur_declare_le")},
