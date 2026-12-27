@@ -136,8 +136,8 @@ R_CODE = ("Ne le donnez à personne, même à quelqu'un qui dit venir de votre b
           "et le site ne demande aucune carte pour s'entraîner. Si ce code est déjà parti, appelez votre banque tout de "
           "suite pour bloquer la carte. C'est une arnaque.")
 R_ARNAQUE = ("Un gain promis ou garanti est le premier signe d'une arnaque : en bourse, personne ne peut le garantir. "
-             "Avant de verser quoi que ce soit, cherchez la société sur le registre Regafi, puis sur la liste noire de "
-             "l'AMF. Au moindre doute, l'AMF répond au 01 53 45 62 00, Épargne Info Service.")
+             "Avant de verser quoi que ce soit, cherchez la société sur le registre Regafi, ou sur la liste blanche de "
+             "l'AMF pour une plateforme de cryptos, puis sur la liste noire de l'AMF. Au moindre doute, l'AMF répond au 01 53 45 62 00, Épargne Info Service.")
 
 DETRESSE = [
     r"suicid|idees noires|broie du noir|pense a la mort|kill (myself|me)\b|want to die|end my life|hurt myself|end it all",

@@ -1,4 +1,4 @@
-// Les 37 leçons : les trois questions de la leçon courte, la leçon entière telle que le serveur l'envoie, ses parties, et leur français. Sans navigateur. Usage : node lecons.mjs
+// Les 37 leçons : les trois questions de la leçon courte, la leçon entière telle que le serveur l'envoie, ses parties, les dessins que la façade y ajoute, et leur français. Sans navigateur. Usage : node lecons.mjs
 import { build } from 'esbuild';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,6 +20,7 @@ await build({ absWorkingDir: ici, bundle: true, format: 'cjs', platform: 'node',
   export { nommer, soigner } from './src/lib/cours/liens';
   export { troisQuestions } from './src/facade/espace/questions.js';
   export { versEntiere } from './src/facade/espace/lecons.js';
+  export { default as AJOUTS } from './src/facade/espace/figures-lecons.js';
   export const servir = (lecon) => renderToString(<AuthProvider><LeconVue lecon={lecon} /></AuthProvider>);` } });
 const L = createRequire(import.meta.url)(out); rmSync(dossier, { recursive: true, force: true });
 let bons = 0, ratees = 0; const voir = (quoi, ok, vu = '') => { if (ok) bons++; else { ratees++; console.log(`RATÉ  ${quoi}${vu ? ` : ${vu}` : ''}`); } };
@@ -30,6 +31,8 @@ const dites = (b) => ({ p: () => [b.html], piege: () => [b.html], exemple: () =>
 const ANGLAIS = new RegExp(`(?<![\\p{L}\\d])(${'ranges? timeframes? top-down bullish bearish trends? breakouts? pullbacks? trades? tradez stop.loss(es)? take.profits? spreads? squeezes? golds? forex scalp(ing|ers?) swings? day bids? asks? charts? candles? candlesticks? setups? drawdowns? fomo overtrading revenge momentum feelings? timings? mindset scann?ers? brokers? longs shorts? cross golden death backtests? pin hammers? shooting engulfing tops? bottoms? shoulders? wedges? pennants? leverages? margin slippages? gaps? fees? swaps? rollover fake trailing breakeven overbought oversold neckline resistance daily weekly monthly hebdo journaliers? buy sell hold low high close bullrun'.split(' ').join('|')})(?![\\p{L}\\d])`, 'giu');
 // Le mot qu'une leçon enseigne y est chez lui, une fois expliqué : la pin bar, le range. Et l'arnaqueur de la leçon 27 garde son langage.
 const CHEZ_LUI = { 15: /^(long|short)$/i, 23: /^range$/, 27: /^trade$/i, 32: /^(pin|hammer|shooting)$/i, 34: /^ranges?$/i }, AVANCEES = /^(tradez|journaliers?|hebdo)$/i; // passé les dix premières, « en journalier » se dit
+// ce qu'un dessin donne à lire : ses titres, ses légendes, ses mots ; pas ses réglages
+const motsDe = (x, k = '') => (typeof x === 'string' ? (/^(c|type|cote|entreC|unite)$/.test(k) || x.length < 2 ? [] : [x]) : Array.isArray(x) ? x.flatMap((y) => motsDe(y, k)) : x && typeof x === 'object' ? Object.entries(x).flatMap(([j, y]) => motsDe(y, j)) : []);
 const sansParentheses = (t) => { let k; do { k = t; t = t.replace(/\([^()]*\)/g, ' '); } while (t !== k); return t; };
 
 voir('37 leçons', L.FICHES.length === 37 && Object.keys(L.CHARGEURS).length === 37);
@@ -52,5 +55,9 @@ for (const { numero: n, duree, titre } of L.FICHES) {
   // elles parlent français : un mot anglais n'y vient qu'entre parenthèses. La petite ligne du vocabulaire, marquée comme anglaise, est faite pour lui.
   const texte = html.replace(/<(\w+)[^>]* lang="en"[^>]*>[^<]*<\/\1>/g, '').replace(/<\/?(b|em|span|a)\b[^>]*>/g, '').replace(/<[^>]*>/g, ' | ').replace(/&#x27;/g, "'").replace(/[\s\u00a0\u202f]+/g, ' '), tout = `${texte} | ${lecon.quiz.flatMap((x) => [x.question, ...x.options, x.explanation]).map(L.nommer).join(' | ')} | ${lecon.parties.flatMap((p) => p.blocs).flatMap((b) => (b.t === 'scenes' ? b.scenes.map((s) => s.legende) : [])).join(' | ').replace(/<[^>]*>/g, '')}`;
   const nus = [...sansParentheses(tout.replaceAll(net2(titre), ' ')).matchAll(ANGLAIS)].filter((x) => !CHEZ_LUI[n]?.test(x[1]) && !(n > 10 && AVANCEES.test(x[1]))).map((x) => x.input.slice(Math.max(0, x.index - 30), x.index + 25)); dit('pas de mot anglais nu', !nus.length, [...new Set(nus)].slice(0, 6).join(' || '));
+  // les dessins de la leçon longue (espace/figures-lecons.js) : sous une partie qui existe, et tenus à la même langue. Une leçon en montre au moins trois, les siens et ceux-là.
+  const plus = L.AJOUTS[n] || {}, blocs = lecon.parties.flatMap((p) => p.blocs), titres = new Set([...lecon.parties.map((p) => p.titre), ...blocs.filter((b) => b.t === 'h').map((b) => b.texte)]), perdus = Object.keys(plus).filter((t) => !titres.has(t)), dessines = motsDe(Object.values(plus)).map((t) => t.replace(/<[^>]*>/g, ''));
+  dit('ses dessins ont leur partie', !perdus.length, perdus.join(' | ')); dit('au moins trois dessins', blocs.filter((b) => b.t === 'graphique' || b.t === 'scenes').length + Object.values(plus).flat().length >= 3);
+  const anglais = dessines.filter((t) => [...sansParentheses(t).matchAll(ANGLAIS)].some((x) => !CHEZ_LUI[n]?.test(x[1]) && !(n > 10 && AVANCEES.test(x[1])))); dit('pas de mot anglais nu dans ses dessins', !anglais.length, anglais.slice(0, 4).join(' || ')); const rudes = dessines.filter((t) => /[—–]|\d\.\d|\b(achetez|vendez)\b/i.test(t)); dit('ses dessins constatent, à la française', !rudes.length, rudes.slice(0, 4).join(' || '));
 }
 console.log(ratees ? `${bons} bons, ${ratees} ratés` : `tout est bon : ${bons}`); process.exit(ratees ? 1 : 0);

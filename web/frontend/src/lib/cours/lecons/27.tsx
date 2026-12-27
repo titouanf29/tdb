@@ -76,7 +76,7 @@ const lecon: LeconSerie = {
       {
         t: "liste", items: [
           "<b>La liste noire de l’Autorité des marchés financiers (AMF)</b>, le gendarme de la bourse en France. Elle publie les sites et les sociétés qui proposent des placements <b>sans y être autorisés</b>. Si le nom y est, n’allez pas plus loin.",
-          "<b>Le registre Regafi</b>, tenu par l’Autorité de contrôle prudentiel et de résolution (ACPR), rattachée à la Banque de France. Il dit <b>qui a le droit d’exercer</b> (banques, prestataires de services d’investissement…). Si le nom n’y est pas, cette société n’a pas le droit de gérer votre argent.",
+          "<b>Le registre officiel de son métier</b>. Il dit <b>qui a le droit d’exercer</b>. Pour un courtier ou une banque, c’est <b>Regafi</b>, tenu par l’Autorité de contrôle prudentiel et de résolution (ACPR), rattachée à la Banque de France. Pour une plateforme de cryptomonnaies, c’est la <b>liste blanche de l’AMF</b> ; pour un conseiller en investissements financiers, <b>Orias</b>. Si le nom n’y est pas, ne confiez rien à cette société.",
         ],
       },
       { t: "p", html: "Attention : une absence de la liste noire ne prouve rien, les escrocs changent de nom tous les mois. C’est la <b>présence dans le registre officiel</b> qui compte. Et méfiez-vous des sites qui imitent le nom d’une vraie société agréée : vérifiez l’adresse exacte du site." },
@@ -94,7 +94,7 @@ const lecon: LeconSerie = {
     { terme: "Pyramide de Ponzi", en: "Ponzi scheme", def: "Une fausse promesse de rendement où les premiers sont payés avec l’argent des nouveaux ; elle s’effondre quand les nouveaux n’arrivent plus." },
     { terme: "Gain garanti", en: "guaranteed returns", def: "La promesse qui trahit l’arnaque : en trading, rien n’est garanti." },
     { terme: "Liste noire de l’AMF", en: "AMF blacklist", def: "La liste, publiée par l’Autorité des marchés financiers, des sites et sociétés qui proposent des placements sans autorisation." },
-    { terme: "Regafi", en: "Regafi register", def: "Le registre officiel, tenu par l’ACPR (Banque de France), des sociétés qui ont le droit d’exercer." },
+    { terme: "Regafi", en: "Regafi register", def: "Le registre officiel, tenu par l’ACPR (Banque de France), des banques et des courtiers qui ont le droit d’exercer." },
     { terme: "Arnaque à la récupération", en: "recovery scam", def: "La deuxième arnaque : on promet aux victimes de récupérer leur argent contre des frais payés d’avance." },
   ],
   retenir: [
@@ -102,14 +102,14 @@ const lecon: LeconSerie = {
     "10 % par semaine, ce serait <b>plus de 140 fois la mise en un an</b> : impossible, donc mensonger.",
     "Une capture se truque en une minute, une voiture se loue : <b>ce ne sont pas des preuves</b>.",
     "La <b>pyramide de Ponzi</b> paie les premiers avec l’argent des nouveaux, et <b>s’effondre</b> quand ils n’arrivent plus.",
-    "Avant de confier un euro : la <b>liste noire de l’AMF</b> et le <b>registre Regafi</b>.",
+    "Avant de confier un euro : la <b>liste noire de l’AMF</b>, puis le <b>registre officiel</b> (Regafi pour un courtier ou une banque).",
     "<b>Jamais vos codes</b>, jamais d’argent à un inconnu, même pour « récupérer » une perte. Le vrai trading est lent, et il a des pertes.",
   ],
   quiz: [
     { question: "Une publicité promet « 10 % par semaine, garanti ». Que vaut cette promesse ?", options: ["Elle est crédible si la personne montre ses gains", "C’est un signe d’arnaque : rien n’est garanti, et ce serait plus de 140 fois la mise en un an", "C’est un bon rendement, mais risqué"], correct: 1, explanation: "Aucun trader ne peut garantir un gain. Et 1,1 multiplié par lui-même 52 fois donne plus de 142 : une promesse impossible." },
     { question: "Un trader montre une capture de compte à +18 000 $ et une voiture de luxe. Qu’est-ce que ça prouve ?", options: ["Qu’il gagne beaucoup", "Rien : une capture se truque et une voiture se loue", "Que sa méthode marche pour tout le monde"], correct: 1, explanation: "Les fausses preuves sont le deuxième signe. Une capture peut venir d’un compte démo ou être retouchée en une minute." },
     { question: "Dans une pyramide de Ponzi, avec quel argent les premiers sont-ils payés ?", options: ["Avec les gains du trading", "Avec l’argent des nouveaux", "Avec l’argent de l’État"], correct: 1, explanation: "Il n’y a aucun investissement réel. Quand les nouveaux n’arrivent plus, la caisse ne peut plus payer, et tout s’effondre." },
-    { question: "Où vérifier qu’une société a le droit de gérer votre argent en France ?", options: ["Dans les commentaires sous ses vidéos", "Dans le registre Regafi et sur la liste noire de l’AMF", "Sur son propre site"], correct: 1, explanation: "Le registre Regafi dit qui a le droit d’exercer ; la liste noire de l’AMF signale les sites non autorisés. Les avis et le site de la société ne prouvent rien." },
+    { question: "Où vérifier qu’un courtier a le droit d’exercer en France ?", options: ["Dans les commentaires sous ses vidéos", "Dans le registre Regafi et sur la liste noire de l’AMF", "Sur son propre site"], correct: 1, explanation: "Le registre Regafi dit qui a le droit d’exercer ; la liste noire de l’AMF signale les sites non autorisés. Les avis et le site de la société ne prouvent rien." },
     { question: "Après une arnaque, un cabinet propose de récupérer votre argent contre 490 € de frais. Que faire ?", options: ["Payer vite, avant que le dossier soit clos", "Refuser : c’est souvent la deuxième arnaque ; porter plainte et prévenir sa banque", "Lui donner vos codes pour qu’il suive l’argent"], correct: 1, explanation: "Les arnaques à la récupération visent les victimes de la première. Ne payez rien d’avance, ne donnez jamais vos codes." },
   ],
   pratique: [

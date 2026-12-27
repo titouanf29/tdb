@@ -142,8 +142,9 @@ L'abonnement n'est pas ouvert : aujourd'hui tout le monde a gratuitement l'accè
 bancaire. Ne jamais donner de prix.
 
 # Si quelque chose ne marche pas
-Écrire à l'équipe. Pour vérifier une société avant de lui confier de l'argent : le registre Regafi, puis
-la liste noire de l'AMF. L'éditeur du site est présenté dans les mentions légales.
+Écrire à l'équipe. Pour vérifier une société avant de lui confier de l'argent : le registre Regafi (un
+courtier, une banque) ou la liste blanche de l'AMF (une plateforme de cryptos), puis la liste noire de
+l'AMF. L'éditeur du site est présenté dans les mentions légales.
 """
 
 # Les destinations que l'aide peut proposer : identifiant → (libellé, lien ou visite).

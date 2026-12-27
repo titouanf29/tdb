@@ -56,14 +56,50 @@ const PORTES = { connexion: '/login', inscription: '/register', accueil: '/visit
 const POLICES = [['Red Hat Display', 900, 'titre'], ['Red Hat Text', 700, 'texte']], police = ([nom, gras], url) => `@font-face{font-family:"${nom}";font-style:normal;font-weight:300 ${gras};font-display:swap;src:url(${url}) format("woff2")}`;
 
 /* ---------- les leçons entières ---------- */
-// Le texte et les cinq questions viennent de src/lib/cours, comme la page /lecon/N : une seule source. Ici, du texte seul, un petit fichier par leçon, lu quand on l'ouvre.
-let cours = null; const DECOR = new Set(['graphique', 'scenes', 'outil', 'nimbo']);
+// Le texte, les graphiques et les cinq questions viennent de src/lib/cours, comme la page /lecon/N : une seule source. Un petit fichier par leçon, lu quand on l'ouvre.
+// Des outils à manipuler, il ne reste que le nom : ils vivent sur la page de la leçon. Les dessins qui manquent au texte sont à part, dans src/facade/espace/figures-lecons.js.
+let cours = null; const JOUE = new Set(['nimbo']), TEINTE = { up: 'h', down: 'b', bleu: 'u', 'amber-ink': 'r', ambre: 'o', 'gris-trait': 'g', 'ink-3': 'g', ink: 'e', 'ink-2': 'e' }; // les couleurs, en une lettre : espace-lecons.css les rend
+const colle = (t) => t.replace(/(?<=\d) (?=\$)|(?<=[×÷]) (?=\d)|(?<=\d\)?) (?=[×÷] \(?\d)/g, '\u00a0'); // un nombre ne quitte ni son signe, ni son opération
+const seul = (f) => import('data:text/javascript;base64,' + readFileSync(join(SRC, f)).toString('base64'));
+// Un cours tient en petits entiers : l'ouverture comptée depuis la clôture d'avant, le corps, la mèche du haut, celle du bas. Le pas est assez fin pour qu'un prix rond le reste.
+function tasser(b, volume) {
+  const ecart = Math.max(...b.map((x) => x.h)) - Math.min(...b.map((x) => x.l)), dec = Math.max(0, Math.ceil(-Math.log10(ecart / 300))), e = (v) => Math.round(v * 10 ** dec), d = []; let avant = 0;
+  for (const x of b) { const o = e(x.o), c = e(x.c); d.push(o - avant, c - o, Math.max(0, e(x.h) - Math.max(o, c)), Math.max(0, Math.min(o, c) - e(x.l))); avant = c; }
+  return volume ? { dec, d, v: b.map((x) => x.v) } : { dec, d };
+}
+// Un dessin, prêt pour espace/figures.js : le cours rangé avec ceux de la leçon (une seule fois, même s'il sert à dix étapes), les couleurs en une lettre, les nombres sans leurs poussières.
+function dessins(serie, net, propres) {
+  const cles = [], cours = [], volumes = new Set(), CODE = new Set(['g', 'c', 'type', 'cote', 'bougies']);
+  const ranger = (b, volume) => { const k = JSON.stringify(b.map((x) => [x.o, x.h, x.l, x.c])); let i = cles.indexOf(k); if (i < 0) { i = cles.push(k) - 1; cours.push(b); } if (volume) volumes.add(i); return i; };
+  const net1 = (x, cle) => (typeof x === 'number' ? +x.toPrecision(9) : typeof x === 'string' ? (/^var\(--cap-/.test(x) ? TEINTE[x.slice(10, -1)] || 'e' : CODE.has(cle) ? x : cle === 'leg' || cle === 'titre' ? net(x) : texte(colle(x))) : Array.isArray(x) ? x.map((y) => net1(y, cle)) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined).map(([k, v]) => [k === 'couleur' ? 'c' : k, net1(v, k)])) : x);
+  // une courbe peut se dire comme un cours, par ses points de passage : elle part alors de 100, et se lit en pour cent de mouvement
+  const courbe = ({ chemin, graine, bruit, ...x }) => (chemin ? { ...x, v: serie(chemin, { graine, bruit }).map((b) => +(b.c - 100).toFixed(2)) } : x);
+  // `comme` : reprendre le énième cours de la leçon ; `fenetre` : n'en garder qu'un morceau ; `meches` : reprendre une bougie à la main, { 19: { h: 1.1018 } }
+  const vue = ({ bougies, chemin, graine, bruit, meche, meches, volume, hauteur, apparition, sansSurvol, comme, fenetre, ...c }) => { if (comme !== undefined) bougies = propres[comme]; if (fenetre) bougies = bougies.slice(fenetre[0], fenetre[1] + 1); if (c.courbes) c = { ...c, courbes: c.courbes.map(courbe) }; if (chemin) bougies = serie(chemin, { graine, bruit, meche }).map((b, i) => ({ ...b, ...meches?.[i], ...(volume ? { v: volume[i] ?? b.v } : {}) })); return { ...net1(c), ...(bougies ? { s: ranger(bougies, c.panneaux?.includes('volume')) } : {}) }; };
+  return {
+    graphique: (b) => [{ t: 'fig', leg: b.legende && net(b.legende), vues: [vue(b.cfg)] }],
+    // des étapes qui changent de cours en chemin sont deux dessins : on ne compare pas ce que l'on ne voit pas ensemble
+    scenes(b) { const l = []; for (const s of b.scenes) { const v = { leg: net(s.legende).replace(/^(<b>)?\d+\.(<\/b>)?\s/, ''), ...vue(s.cfg) }, d = l[l.length - 1]; if (d && d.vues[0].s === v.s) d.vues.push(v); else l.push({ t: 'fig', vues: [v] }); } if (b.titre) l[0].titre = net(b.titre); return l; },
+    // un dessin ajouté : une vue, des étapes (`vues`) ou plusieurs cas côte à côte (`cas`)
+    plus({ apres, leg, titre, commun, vues, cas, ...v }) { return { t: 'fig', ...(titre ? { titre: net(titre) } : {}), ...(leg ? { leg: net(leg) } : {}), ...(commun ? { commun } : {}), ...(cas ? { cas: cas.map((x) => vue({ ...v, ...x })) } : { vues: (vues || [{}]).map((x) => vue({ ...v, ...x })) }) }; },
+    series: () => cours.map((b, i) => tasser(b, volumes.has(i))),
+  };
+}
 const lesCours = () => (cours ||= (async () => {
   const numeros = readdirSync(join(ICI, 'src/lib/cours/lecons')).map((f) => parseInt(f, 10)).filter(Boolean).sort((a, b) => a - b), vide = { name: 'sans-dessin', setup(b) { b.onResolve({ filter: /components\// }, () => ({ path: 'vide', namespace: 'vide' })); b.onLoad({ filter: /.*/, namespace: 'vide' }, () => ({ contents: 'module.exports = new Proxy({}, { get: (_, k) => (k === "__esModule" ? false : () => null) });', loader: 'js' })); } };
-  const r = await build({ absWorkingDir: ICI, bundle: true, write: false, format: 'esm', logLevel: 'error', jsx: 'transform', jsxFactory: 'rien', jsxFragment: 'rien', banner: { js: 'const rien = () => null;' }, plugins: [vide], stdin: { resolveDir: ICI, loader: 'ts', contents: numeros.map((n) => `export { default as l${n} } from './src/lib/cours/lecons/${String(n).padStart(2, '0')}';`).join('') + "export { nommer } from './src/lib/cours/liens';" } });
-  const m = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64')), net = (t) => texte(m.nommer(t).replace(/(?<=\d) (?=\$)/g, '\u00a0').replace(/<\/?em>/g, '').replace(/<span class="mot">([^]*?)<\/span>/g, '<b>$1</b>').replace(/<b style=[^>]*>/g, '<b>').replace(/<a href="\/(lecon\/\d+)"[^>]*>([^]*?)<\/a>/g, '<button type="button" class="lien-mot" data-vers="$1">$2</button>'));
-  const nets = (x) => (typeof x === 'string' ? net(x) : Array.isArray(x) ? x.map(nets) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === 't' ? v : nets(v)])) : x);
-  return Object.fromEntries(numeros.map((n) => { const l = m['l' + n]; return [n, nets({ accroche: l.accroche, promesse: l.promesse, texte: l.parties.flatMap((p) => [...(p.titre ? [{ t: 'h', texte: p.titre }] : []), ...p.blocs]).filter((b) => !DECOR.has(b.t)), mots: l.mots, retenir: l.retenir, quiz: l.quiz.map((q) => ({ q: q.question, r: q.options, juste: q.correct, dit: q.explanation })) })]; }));
+  const r = await build({ absWorkingDir: ICI, bundle: true, write: false, format: 'esm', logLevel: 'error', jsx: 'transform', jsxFactory: 'rien', jsxFragment: 'rien', banner: { js: 'const rien = () => null;' }, plugins: [vide], stdin: { resolveDir: ICI, loader: 'ts', contents: numeros.map((n) => `export { default as l${n} } from './src/lib/cours/lecons/${String(n).padStart(2, '0')}';`).join('') + "export { nommer } from './src/lib/cours/liens'; export { serie } from './src/lib/cours/marche';" } });
+  const m = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64')), PLUS = (await seul('espace/figures-lecons.js')).default, net = (t) => texte(colle(m.nommer(t)).replace(/<\/?em>/g, '').replace(/<span class="mot">([^]*?)<\/span>/g, '<b>$1</b>').replace(/<b style=[^>]*>/g, '<b>').replace(/<a href="\/(lecon\/\d+)"[^>]*>([^]*?)<\/a>/g, '<button type="button" class="lien-mot" data-vers="$1">$2</button>'));
+  const nets = (x) => (typeof x === 'string' ? net(x) : Array.isArray(x) ? x.map(nets) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === 't' ? v : nets(v)])) : x), titre = (b) => b.t === 'h' || b.t === 'H';
+  return Object.fromEntries(numeros.map((n) => {
+    const l = m['l' + n], blocs = l.parties.flatMap((p) => [...(p.titre ? [{ t: 'H', texte: p.titre }] : []), ...p.blocs]).filter((b) => !JOUE.has(b.t)), ajouts = new Map();
+    const propres = [...new Map(blocs.flatMap((b) => (b.t === 'graphique' ? [b.cfg] : b.t === 'scenes' ? b.scenes.map((s) => s.cfg) : [])).map((c) => [JSON.stringify(c.bougies.map((x) => x.c)), c.bougies])).values()], D = dessins(m.serie, net, propres);
+    for (const [nom, f] of Object.entries(PLUS[n] || {})) { // « 16 : { titre de la partie : dessin } » ; `apres` compte les blocs qui passent devant, un paragraphe si rien n'est dit
+      const i = nom ? blocs.findIndex((b) => titre(b) && b.texte === nom) : -1; if (nom && i < 0) throw new Error(`La leçon ${n} n’a plus de partie « ${nom} » : à corriger dans src/facade/espace/figures-lecons.js`);
+      let fin = i + 1; while (fin < blocs.length && !titre(blocs[fin])) fin++; for (const x of [f].flat()) { const ou = Math.min(fin, i + 1 + (x.apres ?? 1)); ajouts.set(ou, [...(ajouts.get(ou) || []), D.plus(x)]); }
+    }
+    const suite = blocs.flatMap((b, i) => [...(ajouts.get(i) || []), ...(D[b.t] ? D[b.t](b) : [b.t === 'outil' ? { t: 'outil', titre: net(b.titre) } : nets(b)])]).concat(ajouts.get(blocs.length) || []);
+    return [n, { ...nets({ promesse: l.promesse, mots: l.mots, retenir: l.retenir, quiz: l.quiz.map((q) => ({ q: q.question, r: q.options, juste: q.correct, dit: q.explanation })) }), texte: suite, series: D.series() }];
+  }));
 })());
 const COURS = { name: 'cours', setup(b) {
   b.onResolve({ filter: /\/_cours\.js$/ }, () => ({ path: 'index', namespace: 'cours' })); b.onResolve({ filter: /^lecon-\d+$/, namespace: 'cours' }, (a) => ({ path: a.path, namespace: 'cours' }));
@@ -127,7 +163,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     await pourLeSite({ silence: mode === '--silence' || mode === '--veille' });
     if (mode === '--veille') { // le dossier entier est regardé ; plusieurs changements d'affilée ne font qu'une fabrication
       let t = 0; console.log('La façade se refait à chaque changement.');
-      watch(SRC, { recursive: true }, (_, f) => { if (/^_page\.js$/.test(f || '')) return; clearTimeout(t); t = setTimeout(() => pourLeSite({ silence: true }).then(() => console.log('façade refaite'), (e) => console.error(e.message)), 160); });
+      watch(SRC, { recursive: true }, (_, f) => { if (/^_page\.js$/.test(f || '')) return; if (/figures-lecons/.test(f || '')) cours = null; clearTimeout(t); t = setTimeout(() => pourLeSite({ silence: true }).then(() => console.log('façade refaite'), (e) => console.error(e.message)), 160); });
     }
   }
 }
