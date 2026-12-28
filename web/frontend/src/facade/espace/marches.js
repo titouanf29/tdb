@@ -2,7 +2,7 @@
 import { $, $$, esc, poser, calme, borne, typo, centrer, plusTard } from './commun.js';
 import { icone } from '../cases.js';
 import { jeton, prixDe, prixVoulu, cadran24 } from '../mondes.js';
-import { euros, pct, nb, enEuros, monnaie as monnaieDe, monde, actif, MONDES, avecAlertes } from './compte.js';
+import { euros, pct, nb, position, decouverte, enEuros, monnaie as monnaieDe, monde, actif, MONDES, avecAlertes } from './compte.js';
 import { horaireDe, horaireDuJour, exception, journeeDe } from './heures.js';
 import { lirePrixEcrit } from './sorties.js';
 import { placesDe, fraicheurDuGroupe } from '../../lib/seances.ts';
@@ -97,6 +97,8 @@ export const marches = {
 // les alertes d'un actif : la cloche se remplit, une étiquette les dit, un trait les montre sur la courbe
 const alertesDe = (c, id) => c.alertes.map((x, i) => ({ ...x, i })).filter((x) => x.id === id), sensDit = (x) => (x.sens === 'sous' ? 'sous' : 'au-dessus de');
 export const etiquettes = (c, a) => ((l) => l.slice(0, l.length > 3 ? 2 : 3).map((x) => `<span class="x-alerte">${icone('cloche')}<span>Alerte ${sensDit(x)} ${prixVoulu(a, x.px)}</span><button type="button" data-oter="${x.i}" aria-label="Retirer l’alerte ${sensDit(x)} ${prixVoulu(a, x.px)}">${icone('croix')}</button></span>`).join('') + (l.length > 3 ? `<button type="button" class="x-alerte autres" data-alerter>et ${l.length - 2} autres</button>` : ''))(alertesDe(c, a.id));
+/** Ce que l'on tient, posé sur les bougies : le prix payé, le stop, l'objectif. */
+export const lignesTenues = (c, a) => [position(c, a.id), decouverte(c, a.id)].filter(Boolean).flatMap((p) => [{ v: p.px, classe: 'k-revient', nom: p.decouvert ? 'Vendu à découvert' : 'Votre prix' }, p.stop && { v: p.stop, classe: 'k-stop', nom: 'Stop' }, p.but && { v: p.but, classe: 'k-but', nom: 'Objectif' }].filter(Boolean)).map((x) => ({ ...x, doux: true, proche: true, libre: true }));
 export const traits = (c, a) => alertesDe(c, a.id).map((x) => ({ v: x.px, classe: 'g-alerte', nom: 'Alerte', doux: true, libre: true })), clocheDit = (c, a) => (alertesDe(c, a.id).length ? `Une autre alerte ${sur(a)}` : `Poser une alerte ${sur(a)}`), alertee = (c, a) => alertesDe(c, a.id).length > 0;
 // en simple, un grand prix se dit sans virgule : « 3 394 $ »
 export const prixRond = (a, v) => (v >= 1000 ? nb(v, 0) + a.unite.replace(' ', '\u00a0') : prixDe(a, v));

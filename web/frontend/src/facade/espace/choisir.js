@@ -40,6 +40,7 @@ function manier(boite, en, fini) {
   const x = R.find((y) => y.getAttribute('aria-selected') === 'true') || R[0], voir = () => { L.scrollTop = Math.max(0, x.offsetTop - L.offsetTop - (L.clientHeight - x.offsetHeight) / 2); }; voir(); return { voir, aller, ici: +x.dataset.i };
 }
 
+const montrer = (b, oui) => { b.setAttribute('aria-expanded', oui); b.parentElement?.classList.toggle('ch-ouvert', oui); }; // la flèche du cadre se retourne
 const leur = (ctx, cle) => $$(`[data-ch="${CSS.escape(cle)}"]`, ctx.racine).find((x) => !x.closest('.part,[inert]'));
 /** Ouvre la liste de ce bouton. */
 export function ouvrirListe(ctx, b) {
@@ -47,10 +48,10 @@ export function ouvrirListe(ctx, b) {
   const html = `<div class="ch-l${en ? ' ch-cases' : ''}" role="listbox" aria-label="${esc(nom)}"${en ? ` style="--en:${en}"` : ''}>${l.map((o, i) => rang(o, i, i === s.selectedIndex, vif?.(o.value) || o.dataset.d)).join('')}</div>`;
   // Le choix est fait. L'écran a pu se redessiner pendant que la liste était ouverte : on retrouve la même, on la change, et l'on y reste.
   const finir = (i) => {
-    b.setAttribute('aria-expanded', 'false'); const B = b.isConnected ? b : leur(ctx, cle), S = B?.nextElementSibling, v = typeof i === 'number' ? l[i].value : null, revenir = () => { const n = leur(ctx, cle); if (n && (document.activeElement === document.body || !document.activeElement?.isConnected || document.activeElement.matches('h1'))) n.focus({ preventScroll: true }); };
+    montrer(b, false); const B = b.isConnected ? b : leur(ctx, cle), S = B?.nextElementSibling, v = typeof i === 'number' ? l[i].value : null, revenir = () => { const n = leur(ctx, cle); if (n && (document.activeElement === document.body || !document.activeElement?.isConnected || document.activeElement.matches('h1'))) n.focus({ preventScroll: true }); };
     if (!B) return; B.focus({ preventScroll: true }); if (v !== null && v !== S.value) { remettre(S, v); S.dispatchEvent(new Event('change', { bubbles: true })); } if (!B.isConnected || document.activeElement !== B) { revenir(); setTimeout(revenir, 40); }
   };
-  b.setAttribute('aria-expanded', 'true');
+  montrer(b, true);
   if (tel()) { let choix = null; ctx.tiroir(`<h2 tabindex="-1">${esc(nom)}</h2>${html}`, { classe: 'tiroir-ch', monter(t, clore) { manier(t, en, (i) => { choix = i; clore(); }); }, fermeture() { finir(choix); setTimeout(() => finir(null), 0); } }); return; }
 
   const d = document.createElement('dialog'), fil = new AbortController(), o = { signal: fil.signal }; d.className = 'ch-liste'; d.style.cssText = ctx.racine.style.cssText; d.innerHTML = html; d.setAttribute('aria-label', nom); typoDans(d); ctx.racine.append(d);
@@ -60,7 +61,7 @@ export function ouvrirListe(ctx, b) {
   const clore = (i = null) => {
     if (fil.signal.aborted) return; fil.abort(); d.close(); if (calme.matches) d.remove(); else { d.classList.add('ferme'); const fin = () => d.remove(); d.animate([{ opacity: 1 }, { opacity: 0, transform: `translateY(${dessous ? -5 : 5}px) scale(.985)` }], { duration: 130, easing: 'ease-in', fill: 'forwards' }).finished.then(fin, fin); } finir(i);
   };
-  d.clore = () => clore(); d.menage = () => { fil.abort(); b.setAttribute('aria-expanded', 'false'); }; const M = manier(d, en, clore); $$('[role="option"]', d)[M.ici].focus({ preventScroll: true });
+  d.clore = () => clore(); d.menage = () => { fil.abort(); montrer(b, false); }; const M = manier(d, en, clore); $$('[role="option"]', d)[M.ici].focus({ preventScroll: true });
   d.addEventListener('cancel', (e) => { e.preventDefault(); clore(); }, o); d.addEventListener('pointerdown', (e) => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) { e.preventDefault(); clore(); } }, o);
   addEventListener('resize', () => clore(), o); addEventListener('scroll', (e) => { if (d.contains(e.target)) return; const y = b.isConnected ? b.getBoundingClientRect().top - a.top : 999; if (Math.abs(y) > 48) clore(); else d.style.translate = `0 ${y}px`; }, { ...o, capture: true, passive: true }); // la page défile encore un peu : la liste suit son bouton. Elle défile pour de bon : elle se referme
   if (!calme.matches) d.animate([{ opacity: 0, transform: `translateY(${dessous ? -8 : 8}px) scale(.96)` }, { opacity: 1, transform: 'none' }], { duration: 190, easing: 'cubic-bezier(.2,1,.3,1)' });

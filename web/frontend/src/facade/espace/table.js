@@ -22,7 +22,7 @@ function groupes(o) { const l = []; for (const k of o.colonnes) if (l.length && 
 export function table(o) {
   if (!o.lignes.length) return `<p class="doux tb-vide">${o.vide || ''}</p>`;
   const e = etatDe(o), choix = auChoix(o), n = o.max && !e.tout ? o.lignes.length - o.max : 0;
-  return `<div class="tb${o.plus || o.vers ? '' : ' fixe'}" data-tb="${o.id}">${choix.length > 1 ? `<div class="tb-choix" role="group" aria-label="Colonne affichée">${choix.map((k) => `<button type="button" data-tb-la="${k.id}" aria-pressed="${k.id === e.la}">${k.nom}</button>`).join('')}</div>` : ''}
+  return `<div class="tb${o.plus || o.vers ? '' : ' fixe'}${o.colonnes.some((k) => k.id === 'score') ? ' tb-score' : ''}" data-tb="${o.id}">${choix.length > 1 ? `<div class="tb-choix" role="group" aria-label="Colonne affichée">${choix.map((k) => `<button type="button" data-tb-la="${k.id}" aria-pressed="${k.id === e.la}">${k.nom}</button>`).join('')}</div>` : ''}
     <table><caption class="invisible">${esc(o.nom)}</caption><thead>${groupes(o)}<tr>${o.colonnes.map((k, i) => `<th scope="col" data-c="${k.id}" class="${i ? classe(k, e) : 'tel'}"${k.v ? ` aria-sort="${sensDe(o, k)}"><button type="button" data-tb-tri="${k.id}"${k.dit ? ` title="${esc(k.dit)}"` : ''}><span>${k.nom}</span>${icone('bas')}</button>` : `><span>${k.nom}</span>`}</th>`).join('')}</tr></thead><tbody>${corps(o)}</tbody></table>${n > 0 ? `<button type="button" class="lien-simple" data-tb-tout>Voir les ${o.lignes.length} lignes</button>` : ''}</div>`;
 }
 

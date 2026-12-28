@@ -33,7 +33,7 @@
 .ch-cases [aria-selected="true"]:focus-visible{box-shadow:inset 0 0 0 3px var(--encre),inset 0 0 0 5px var(--ivoire)}
 /* la flèche se retourne quand la liste est ouverte */
 .oc-trou>svg,.w-nom>svg,.r-choix>svg,.tq-ch>svg,.mo-ch>svg{transition:transform .25s var(--doux)}
-.oc-trou:has([aria-expanded="true"])>svg,.w-nom:has([aria-expanded="true"])>svg,.r-choix:has([aria-expanded="true"])>svg,.tq-ch:has([aria-expanded="true"])>svg,.mo-ch:has([aria-expanded="true"])>svg{transform:rotate(180deg)}
+.oc-trou.ch-ouvert>svg,.w-nom.ch-ouvert>svg,.r-choix.ch-ouvert>svg,.tq-ch.ch-ouvert>svg,.mo-ch.ch-ouvert>svg{transform:rotate(180deg)}
 /* au téléphone : le même choix, dans un panneau qui monte du bas */
 .tiroir-ch .ch-l{margin:16px -8px 0;overflow:visible}
 .tiroir-ch .ch-l [role="option"]{min-height:58px}

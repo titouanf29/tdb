@@ -175,7 +175,7 @@
 .tuiles-monde label:hover{background:#EFEADD}
 .tuiles-monde label:active{transform:scale(.97)}
 .tuiles-monde label:has(:checked){background:var(--c);color:#fff}
-.tuiles-monde label:has(:checked) i{background:#fff;color:var(--c)}
+.tuiles-monde label>:checked~i{background:#fff;color:var(--c)}
 label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px}
 .tuile-hesite{min-height:76px;border:2px dashed #CDC4AE;border-radius:22px;background:none;font:600 16px/1.2 var(--texte);padding:8px 14px}
 .tuile-hesite:hover{border-color:var(--encre)}
@@ -187,8 +187,8 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .choix-ligne svg{width:18px;height:18px;stroke-width:3.2}
 .choix-ligne:hover{background:#EFEADD}
 .choix-ligne:has(:checked){background:var(--encre);color:var(--ivoire)}
-.choix-ligne:has(:checked) small{color:var(--brume)}
-.choix-ligne:has(:checked) i{background:var(--corail);color:var(--encre)}
+.choix-ligne>:checked~* small{color:var(--brume)}
+.choix-ligne>:checked~i{background:var(--corail);color:var(--encre)}
 .seuils{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 0;padding:0;list-style:none;font-weight:600;font-size:16px;color:var(--gris)}
 .seuils li{display:flex;align-items:center;gap:7px}
 .seuils svg{width:22px;height:22px;padding:4px;border-radius:50%;background:rgba(6,34,38,.1);color:transparent;stroke-width:3.4;transition:background .25s,color .25s}
@@ -199,7 +199,7 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .case-accord a{position:relative;z-index:1;display:inline-block;padding:7px 8px;margin:-7px -4px;color:var(--gris);text-underline-offset:4px;white-space:nowrap}
 .case-accord i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--craie);box-shadow:inset 0 0 0 2px #B9B19D;color:transparent;transition:background .2s,color .2s,box-shadow .2s}
 .case-accord svg{width:22px;height:22px;stroke-width:3.2}
-.case-accord:has(:checked) i{background:var(--m);color:#fff;box-shadow:none}
+.case-accord>:checked~i{background:var(--m);color:#fff;box-shadow:none}
 .installe-liste{display:grid;gap:12px;margin:22px 0 14px;padding:0;list-style:none;font-weight:600;font-size:18px}
 .installe-liste li{display:flex;align-items:center;gap:14px;opacity:.35;transition:opacity .3s}
 .installe-liste svg{flex:none;width:36px;height:36px;padding:8px;border-radius:50%;background:rgba(6,34,38,.1);color:transparent;stroke-width:3.4;transition:background .3s,color .3s,transform .5s var(--ressort)}
@@ -219,7 +219,7 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 @media (min-width:821px) and (max-width:1420px){.e-marches .pastilles button{padding-right:13px}.e-marches .pastilles{gap:6px}}
 @media (min-width:1331px) and (max-width:1420px){.e-marches .pastilles button{gap:7px;padding-right:11px}.e-marches .pastilles i{width:34px;height:34px}}
 @media (min-width:821px) and (max-width:1330px){.e-marches .pastilles{max-width:490px;gap:8px 6px}}
-@media (min-width:821px) and (max-width:1420px){.a-mots .pastilles:has(:nth-child(5)){gap:6px}.a-mots .pastilles:has(:nth-child(5)) button:not(.ajouter){gap:7px;padding-right:12px}}
+@media (min-width:821px) and (max-width:1420px){.a-mots .pastilles:has(:nth-child(5)){gap:6px}.a-mots .pastilles>button:not(.ajouter):first-child:nth-last-child(n+5),.a-mots .pastilles>button:first-child:nth-last-child(n+5)~button:not(.ajouter){gap:7px;padding-right:12px}}
 .pastilles button:hover{background:rgba(6,34,38,.34)}
 .pastilles button:active{transform:scale(.95)}
 .pastilles [aria-pressed="true"],.pastilles [aria-pressed="true"]:hover{background:var(--ivoire);color:var(--encre)}
@@ -977,7 +977,7 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .piste{opacity:.8}
 /* les noms posés sur un graphique, et le repère laissé là où l'on a touché */
 .l-k .k-ligne text{font-size:15px;stroke-width:6px}
-.l-k .k-epingle:has(text:empty) circle{r:7px;stroke:var(--encre);stroke-width:2.5}
+.l-k .k-epingle.k-vide circle{r:7px;stroke:var(--encre);stroke-width:2.5}
 .k-mot.repere text{font-size:16px;stroke-width:7px}
 /* leçon 16 : les deux prix */
 .en-prix .g-scene{inset:0;--v:0;--d:.33}

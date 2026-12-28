@@ -143,9 +143,9 @@ a.av-l:hover,button.av-l:hover{background:var(--ivoire)}
   .cloche-b,.admin-b{width:46px;height:46px}
   .av-pied{bottom:calc(-22px - env(safe-area-inset-bottom,0px));margin:16px -20px calc(-22px - env(safe-area-inset-bottom,0px));padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px))}
   .a-confirmer{margin:-4px 0 18px;padding:6px 4px 6px 16px}
-  .a-confirmer p{flex:1 1 calc(100% - 60px);order:-2}
+  .a-confirmer p{order:-2}
   .a-confirmer .a-taire{order:-1;align-self:flex-start}
-  .a-confirmer:has(.a-taire) p{flex:1 1 0;min-width:calc(100% - 60px)}
+  .a-confirmer p{flex:1 1 0;min-width:calc(100% - 60px)}
   .e-equipe{min-height:0;align-items:stretch;flex-direction:column;gap:4px}
   .eq-mots{padding-bottom:0}
   .eq-lui{margin-bottom:calc(-1*var(--bord) + 4px)}

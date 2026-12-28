@@ -343,7 +343,7 @@
   .fi-q{order:-1;flex-basis:100%;max-width:none}
 }
 @media (max-width:599px){
-  .espace .pr-carte h2.tm{font-size:20px}.espace .pr-carte h2.tl{font-size:16.5px;line-height:1.22}.pr-carte:has(h2.tl) header{padding-bottom:4px}.pr-carte:has(h2.tl) .pr-tampon{display:none}
+  .espace .pr-carte h2.tm{font-size:20px}.espace .pr-carte h2.tl{font-size:16.5px;line-height:1.22}article.pr-carte.pr-long header{padding-bottom:4px}article.pr-carte.pr-long .pr-tampon{display:none}
   .simple .e-presse{grid-template-columns:minmax(0,1fr) 96px;gap:0 6px}
   .ps-mots{grid-column:1/-1;padding-bottom:0}.simple .ps-mots .mot-nord{margin-top:14px;font-size:17px;max-width:100%}
   .simple .e-presse .place-nord{grid-column:2;width:96px;height:92px;margin:0}

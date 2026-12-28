@@ -217,11 +217,11 @@
 .p-chiffres .tb-rien{font-weight:600;color:var(--brume)}
 /* une troisième ligne : le voisin garde la même place, les chiffres restent alignés ; un lien prend toute la case */
 .espace .p-chiffres .p-de{font:600 15px/1.2 var(--texte);letter-spacing:0;white-space:normal;color:var(--ivoire)}
-.p-chiffres>div:nth-child(odd):has(+div .p-de):not(:has(.p-de))::after,.p-chiffres>div:nth-child(odd):has(.p-de)+div:not(:has(.p-de))::after{content:"\200b";font:600 15px/1.2 var(--texte)}
-.p-chiffres>div:has(a){position:relative;transition:background .2s}
+.p-chiffres>.p-un:nth-child(odd):has(+.p-trois):not(.p-trois)::after,.p-chiffres>.p-trois:nth-child(odd)+.p-un:not(.p-trois)::after{content:"\200b";font:600 15px/1.2 var(--texte)}
+.p-chiffres>.p-lien{position:relative;transition:background .2s}
 .espace .p-chiffres .lien-simple{min-height:0;padding:0;font-size:15px}
 .p-chiffres .lien-simple::before{content:"";position:absolute;inset:0}
-@media (hover:hover){.p-chiffres>div:has(a):hover{background:color-mix(in srgb,var(--m2) 90%,#021417)}}
+@media (hover:hover){.p-chiffres>.p-lien:hover{background:color-mix(in srgb,var(--m2) 90%,#021417)}}
 @media (min-width:821px){
   .brut .p-chiffres:not(.p-ici){grid-column:2;grid-row:1/4}
   .p-ici{grid-template-columns:repeat(6,minmax(0,1fr));margin-top:20px}

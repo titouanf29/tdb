@@ -81,11 +81,11 @@
 
 /* au téléphone, l'anneau prend la place du logo : quatre colonnes, et rien ne se touche */
 @container (max-width:460px){
-  .tb:has([data-c="score"]) tbody .jeton{display:none!important}
-  .tb:has(th[data-c="score"]) [data-c="nom"]{width:30%!important;max-width:none}
-  .tb:has(th[data-c="score"]) [data-c].la{width:22%}
-  .tb:has(th[data-c="score"]) [data-c="score"]{width:19%}
-  .tb:has(th[data-c="score"]) tbody td{font-size:15px!important}
+  div.tb.tb-score tbody .jeton{display:none!important}
+  div.tb.tb-score [data-c="nom"]{width:30%!important;max-width:none}
+  div.tb.tb-score [data-c].la{width:22%}
+  div.tb.tb-score [data-c="score"]{width:19%}
+  div.tb.tb-score tbody td{font-size:15px!important}
 }
 @container (max-width:310px){.sc-mini .sc-rond{width:38px;height:38px}}
 

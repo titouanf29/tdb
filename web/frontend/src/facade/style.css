@@ -63,8 +63,8 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
 @keyframes cligne{0%,96.6%,100%{opacity:0}97.200%,99.200%{opacity:1}}
 .mini[data-regard]:has(.n-droite) .n-calme{opacity:0}
 .mini[data-regard="gauche"] .n-gauche,.mini[data-regard="droite"] .n-droite,.mini[data-regard="bas"] .n-bas{opacity:1}
-:is(a,button):hover>.mini:has(.n-rieur) img{opacity:0;animation:none}
-:is(a,button):hover>.mini:has(.n-rieur) .n-rieur{opacity:1}
+:is(a,button):hover>.mini.rit img{opacity:0;animation:none}
+:is(a,button):hover>.mini.rit .n-rieur{opacity:1}
 /* son portrait dans un rond */
 .n-rond{position:relative;display:inline-block;flex:none;width:38px;height:38px;border-radius:50%;background:#FFE9C2;overflow:hidden}
 .n-rond svg{position:absolute;left:-9%;top:-1%;width:118%;height:118%}

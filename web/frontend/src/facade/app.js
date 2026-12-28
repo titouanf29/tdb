@@ -693,7 +693,7 @@ scene.poser(POSES.haut); if (!enHaut || calme.matches) scene.montrer({ tel: true
 changerActe(Math.min(DERNIER, Math.round(pas))); naviguer();
 // Nord en petit : des photos du vrai personnage, prises une par une quand rien ne presse.
 const PHOTOS = { calme: {}, clos: { ferme: true }, rieur: { humeur: 'fier' }, gauche: { regard: [-1, -.7] }, droite: { regard: [1, -.7] }, bas: { regard: [0, -1] } }, albums = {}, humeurs = {}, pause = (d) => new Promise((f) => setTimeout(f, d)); let album = '', pret = '', foulard = choisi.couleur;
-function coller(n, src, r) { for (const x of $$('[data-mini]', r)) { if (/gauche|droite|bas/.test(n) && !x.closest('.dock')) continue; let i = $('.n-' + n, x); if (!i) { i = new Image(); i.alt = ''; i.className = 'n-' + n; x.append(i); } if (i.src !== src) i.src = src; if (n === 'calme') { const v = $('svg', x); if (v) v.remove(); } } }
+function coller(n, src, r) { for (const x of $$('[data-mini]', r)) { if (/gauche|droite|bas/.test(n) && !x.closest('.dock')) continue; let i = $('.n-' + n, x); if (!i) { i = new Image(); i.alt = ''; i.className = 'n-' + n; x.append(i); if (n === 'rieur') x.classList.add('rit'); } if (i.src !== src) i.src = src; if (n === 'calme') { const v = $('svg', x); if (v) v.remove(); } } }
 const cleCouleur = () => cleVoulue; let cleVoulue = choisi.id;
 async function photographier(cle = choisi.id, couleur = choisi.couleur, delai = 0) {
   foulard = couleur; cleVoulue = cle; if (scene.sorte !== '3d' || album === cle) return; album = cle; if (delai) await pause(delai); const a = albums[cle] ||= {};
