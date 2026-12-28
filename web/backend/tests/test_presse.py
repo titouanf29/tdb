@@ -7,6 +7,9 @@ par des relecteurs qui ne connaissaient pas le code. Une première version en
 lisait un sur quatre à l'envers : chaque ligne garde la trace d'une erreur.
 """
 import asyncio
+import sys
+import time
+import types
 from collections import Counter
 
 import pytest
@@ -40,10 +43,11 @@ def panneau(monkeypatch):
                      "url": f"https://exemple.test/{i}"} for i, t in enumerate(titres)]
         monkeypatch.setattr(context, "collect_all", flux)
         monkeypatch.setitem(context._CACHE, "dossiers", [])
-        monkeypatch.setitem(context._CACHE, "at", 0.0)
+        monkeypatch.setitem(context._CACHE, "lu", None)
+        monkeypatch.setitem(context._CACHE, "jusqu_a", 0.0)
         return asyncio.run(context.pour_symbole(symbole, **marche))
     yield lire
-    context._CACHE.update(at=0.0, dossiers=[])
+    context._CACHE.update(lu=None, jusqu_a=0.0, dossiers=[])
 
 
 # ── Ce que dit un titre ─────────────────────────────────────────────────────
@@ -311,7 +315,8 @@ def test_un_titre_cite_dit_son_journal_et_mene_a_l_article(monkeypatch):
         monkeypatch.setattr(store, "enregistrer", neuf)
         monkeypatch.setattr(context, "collect_all", flux)
         monkeypatch.setitem(context._CACHE, "dossiers", [])
-        monkeypatch.setitem(context._CACHE, "at", 0.0)
+        monkeypatch.setitem(context._CACHE, "lu", None)
+        monkeypatch.setitem(context._CACHE, "jusqu_a", 0.0)
         return asyncio.run(context.pour_symbole("XOM"))["evenements"][0]
 
     e = lire("CNBC Markets", "https://www.cnbc.com/2026/12/28/oil.html")
@@ -321,7 +326,169 @@ def test_un_titre_cite_dit_son_journal_et_mene_a_l_article(monkeypatch):
     assert lire("Journal sans surnom", "https://exemple.test/a")["article"]["journal"] == "Journal sans surnom"
     for mauvais in ("javascript:alert(1)", "http://www.cnbc.com/a", "https://a@b.test/", ""):
         assert lire("BBC World", mauvais)["article"] == {"journal": "BBC", "lien": None, "langue": "en"}
-    context._CACHE.update(at=0.0, dossiers=[])
+    context._CACHE.update(lu=None, jusqu_a=0.0, dossiers=[])
+
+
+# ── Une lecture pour tous, et rien ne se perd ───────────────────────────────
+
+
+@pytest.fixture
+def kiosque(monkeypatch):
+    """Des journaux de papier : ce qu'ils disent, combien de fois on les a lus, et l'heure qu'il est."""
+    class K:
+        titres, lectures, heure, lent = [], 0, 1000.0, 0.0
+
+        def passer(self, secondes):
+            self.heure += secondes
+
+    k = K()
+
+    async def neuf(_dossier):
+        return {"nouveau": True, "nouveaute": 1.0, "absorption": 0.0, "age_heures": 0.0, "changements": []}
+
+    async def flux():
+        k.lectures += 1
+        await asyncio.sleep(k.lent)
+        if isinstance(k.titres, Exception):
+            raise k.titres
+        return [{"title": t, "summary": "", "source": s, "link": ""} for s, t in k.titres]
+
+    avant, vue = dict(context._CACHE), dict(context._VEILLE)
+    monkeypatch.setattr(store, "enregistrer", neuf)
+    monkeypatch.setattr(context, "collect_all", flux)
+    monkeypatch.setattr(context, "time", types.SimpleNamespace(monotonic=lambda: k.heure))  # la montre du lecteur, et elle seule
+    context._CACHE.update(lu=None, jusqu_a=0.0, dossiers=[])
+    yield k
+    context._CACHE.update(avant)
+    context._VEILLE.update(vue)
+
+
+CALME = [("BBC Business", "How to choose a winter coat"), ("BBC World", "A quiet day at the zoo"),
+         ("NYT Business", "The best cookies of the year")]
+
+
+def test_un_jour_calme_se_garde_comme_un_autre(kiosque):
+    """Aucun dossier n'est pas « rien lu » : les journaux ne sont pas relus à chaque fiche ouverte."""
+    kiosque.titres = CALME
+    for symbole in ("XOM", "AAPL", "GC=F", "BTC-USD"):
+        r = asyncio.run(context.pour_symbole(symbole))
+        assert not r["couvert"] and r["veille"]["articles"] == 3
+    assert kiosque.lectures == 1
+    assert r["veille"]["redactions"] == 2  # BBC Business et BBC World : une seule maison
+    kiosque.passer(context.DUREE - 1)
+    asyncio.run(context.pour_symbole("XOM"))
+    assert kiosque.lectures == 1
+
+
+@pytest.mark.parametrize("panne", [[], RuntimeError("réseau")])
+def test_une_panne_n_efface_pas_la_derniere_lecture(kiosque, panne):
+    kiosque.titres = [("MarketWatch", BAISSE_DU_BARIL)]
+    lu_a = asyncio.run(context.pour_symbole("XOM"))["veille"]["lu_a"]
+    kiosque.titres = panne
+    kiosque.passer(context.VIEUX + 1)
+    r = asyncio.run(context.pour_symbole("XOM"))
+    assert kiosque.lectures == 2 and r["couvert"] and r["veille"]["lu_a"] == lu_a  # l'heure dite reste la vraie
+    asyncio.run(context.pour_symbole("XOM"))
+    assert kiosque.lectures == 2  # on ne frappe pas à la porte à chaque visite
+    kiosque.passer(context.APRES_PANNE)
+    asyncio.run(context.pour_symbole("XOM"))
+    assert kiosque.lectures == 3
+
+
+def test_rien_n_a_encore_pu_etre_lu(kiosque):
+    kiosque.titres = []
+    context._VEILLE.update(articles=0, lu_a=None)
+    r = asyncio.run(context.pour_symbole("XOM"))
+    assert not r["couvert"] and r["veille"]["articles"] == 0  # l'écran dit « Aucun article n'a pu être lu »
+
+
+def test_dix_visiteurs_une_seule_lecture(kiosque):
+    kiosque.titres, kiosque.lent = [("MarketWatch", BAISSE_DU_BARIL)], .02
+
+    async def ensemble():
+        return await asyncio.gather(*[context.pour_symbole("XOM") for _ in range(10)])
+    assert all(r["couvert"] for r in asyncio.run(ensemble())) and kiosque.lectures == 1
+
+
+def test_une_lecture_un_peu_vieille_se_sert_pendant_la_neuve(kiosque):
+    """Personne n'attend les journaux : l'ancienne lecture part tout de suite, la neuve arrive derrière."""
+    kiosque.titres = [("MarketWatch", BAISSE_DU_BARIL)]
+
+    async def deux():
+        assert (await context.pour_symbole("XOM"))["couvert"]
+        kiosque.titres, kiosque.lent = CALME, .02
+        kiosque.passer(context.DUREE + 1)
+        pendant = await context.pour_symbole("XOM")
+        assert pendant["couvert"] and not context._lecture.done()  # servie avant la fin de la neuve
+        await context._lecture
+        return await context.pour_symbole("XOM")
+    assert not asyncio.run(deux())["couvert"] and kiosque.lectures == 2
+
+
+def test_un_visiteur_qui_part_ne_coupe_pas_la_lecture(kiosque):
+    kiosque.titres, kiosque.lent = [("MarketWatch", BAISSE_DU_BARIL)], .02
+
+    async def partir():
+        t = asyncio.create_task(context.pour_symbole("XOM"))
+        await asyncio.sleep(0)
+        t.cancel()
+        return await context.pour_symbole("XOM")
+    assert asyncio.run(partir())["couvert"] and kiosque.lectures == 1
+
+
+def test_la_traduction_ne_retient_personne(monkeypatch):
+    """Un traducteur lent : la page part avec les titres d'origine, et le reste du serveur continue de répondre."""
+    from api.routes import semaine
+
+    appels = []
+
+    class Lent:
+        def __init__(self, **_):
+            pass
+
+        def translate(self, t):
+            appels.append(t)
+            time.sleep(.05)
+            return "Le baril recule"
+
+    monkeypatch.setitem(sys.modules, "deep_translator", types.SimpleNamespace(GoogleTranslator=Lent))
+    monkeypatch.setattr(semaine, "_TRADUCTIONS", {})
+    monkeypatch.setattr(semaine, "ATTENTE_TRADUCTION", .03)
+
+    async def page():
+        battements = 0
+
+        async def coeur():
+            nonlocal battements
+            while True:
+                await asyncio.sleep(.002)
+                battements += 1
+        c = asyncio.create_task(coeur())
+        premiere = await semaine._en_francais(["Oil slips", "Le pétrole recule sur la semaine"])
+        vus = battements
+        await asyncio.sleep(.08)
+        c.cancel()
+        return premiere, vus, await semaine._en_francais(["Oil slips"])
+
+    premiere, vus, ensuite = asyncio.run(page())
+    assert premiere == ["Oil slips", "Le pétrole recule sur la semaine"] and vus >= 3
+    assert ensuite == ["Le baril recule"] and appels == ["Oil slips"]
+
+
+def test_un_traducteur_en_panne_n_est_pas_retenu(monkeypatch):
+    from api.routes import semaine
+
+    class Casse:
+        def __init__(self, **_):
+            pass
+
+        def translate(self, t):
+            raise RuntimeError("trop de demandes")
+
+    monkeypatch.setitem(sys.modules, "deep_translator", types.SimpleNamespace(GoogleTranslator=Casse))
+    monkeypatch.setattr(semaine, "_TRADUCTIONS", {})
+    assert asyncio.run(semaine._en_francais(["Oil slips"])) == ["Oil slips"]
+    assert semaine._TRADUCTIONS == {} and not semaine._traduction.locked()
 
 
 def test_chaque_flux_a_un_nom_de_journal():

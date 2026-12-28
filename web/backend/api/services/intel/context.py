@@ -17,6 +17,8 @@ on le DIT. Un écran qui trouve toujours quelque chose à dire sur chaque actif
 ment sur la moitié d'entre eux.
 """
 
+import asyncio
+import logging
 import time
 from datetime import datetime, timezone
 
@@ -24,10 +26,19 @@ from . import (cluster, confidence, exposure, reaction, sens, sources, store,
                transmission)
 from ..news_fetcher import _lien_sur, collect_all
 
+logger = logging.getLogger(__name__)
+
 # Le moteur ne relit pas les flux à chaque consultation : les flux changent
 # toutes les quelques minutes, les consultations toutes les secondes.
-_CACHE: dict = {"at": 0.0, "dossiers": []}
-_TTL = 600.0
+#
+# Un jour calme, la lecture ne donne aucun dossier. C'est un résultat comme un
+# autre, et il se garde aussi longtemps : sans cela, chaque fiche ouverte ce
+# jour-là redemandait leurs articles à tous les journaux.
+DUREE = 600.0       # dix minutes
+APRES_PANNE = 60.0  # aucun journal n'a répondu : on retente au bout d'une minute
+VIEUX = 3600.0      # jusqu'à une heure, l'ancienne lecture est servie pendant que la neuve se fait
+_CACHE: dict = {"dossiers": [], "lu": None, "jusqu_a": 0.0}
+_lecture: asyncio.Task | None = None
 
 # Ce que la dernière lecture a réellement vu. Sert à répondre honnêtement quand
 # le moteur ne trouve rien : « rien à signaler » ne veut rien dire tant qu'on
@@ -41,15 +52,44 @@ def veille() -> dict:
     return dict(_VEILLE)
 
 
-async def _dossiers(force: bool = False) -> list[dict]:
+async def _dossiers() -> list[dict]:
     """Les dossiers du moment, montés une fois puis réutilisés."""
-    if not force and _CACHE["dossiers"] and time.monotonic() - _CACHE["at"] < _TTL:
-        return _CACHE["dossiers"]
+    maintenant = time.monotonic()
+    if maintenant >= _CACHE["jusqu_a"]:
+        tache = _lancer_lecture()
+        if _CACHE["lu"] is None or maintenant - _CACHE["lu"] > VIEUX:
+            # Le bouclier : un visiteur qui part ne coupe pas la lecture des autres.
+            await asyncio.shield(tache)
+    return _CACHE["dossiers"]
 
+
+def _lancer_lecture() -> asyncio.Task:
+    """Une seule lecture à la fois, partagée par tous ceux qui l'attendent."""
+    global _lecture
+    if _lecture is None or _lecture.done() or _lecture.get_loop() is not asyncio.get_running_loop():
+        _lecture = asyncio.create_task(_relire())
+    return _lecture
+
+
+async def _relire() -> None:
+    debut = time.monotonic()
     try:
-        articles = await collect_all()
-    except Exception:
-        return _CACHE["dossiers"]
+        dossiers = await _monter()
+    except Exception as exc:
+        logger.warning("presse : lecture manquée (%s)", exc)
+        dossiers = None
+    if dossiers is None:
+        # On garde l'ancien résultat, avec son heure à lui : l'écran la dit.
+        _CACHE["jusqu_a"] = time.monotonic() + APRES_PANNE
+        return
+    _CACHE.update(dossiers=dossiers, lu=debut, jusqu_a=debut + DUREE)
+
+
+async def _monter() -> list[dict] | None:
+    """Lire les journaux et monter les dossiers. None : aucun n'a répondu."""
+    articles = await collect_all()
+    if not articles:
+        return None
 
     groupes = cluster.grouper(articles)
     out = []
@@ -101,11 +141,10 @@ async def _dossiers(force: bool = False) -> list[dict]:
             "suivi": suivi,
         })
 
-    _CACHE["dossiers"] = out
-    _CACHE["at"] = time.monotonic()
     _VEILLE.update({
         "articles": len(articles),
-        "redactions": len({a.get("source") for a in articles if a.get("source")}),
+        # Des rédactions, pas des flux : BBC Business et BBC World n'en font qu'une.
+        "redactions": len({sources.editeur_de(a) for a in articles}),
         "groupes": len(groupes),
         "dossiers": len(out),
         "lu_a": datetime.now(timezone.utc).isoformat(),

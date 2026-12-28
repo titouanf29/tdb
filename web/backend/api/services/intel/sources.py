@@ -2,7 +2,7 @@
 Combien de sources INDÉPENDANTES, et pas combien d'articles.
 
 C'est le piège central que décrit le cahier des charges, et il est très
-concret ici. Nos huit flux se réduisent à sept éditeurs : BBC Business et BBC
+concret ici. Nos sept flux se réduisent à six éditeurs : BBC Business et BBC
 World sont la même rédaction. Compter « 2 sources » quand la même salle de
 rédaction a publié deux fois est déjà une erreur de facteur deux — et elle se
 produit tous les jours, puisque ces flux se recoupent massivement.
@@ -34,7 +34,6 @@ EDITEUR: dict[str, str] = {
     "NYT Business": "nyt",
     "Investing.com": "investing",
     "Guardian Business": "guardian",
-    "DW Business": "dw",
 }
 
 # Le nom à écrire à côté d'un titre : celui du journal, pas celui de son flux.
@@ -44,7 +43,6 @@ JOURNAL: dict[str, str] = {
     "CNBC Markets": "CNBC",
     "NYT Business": "The New York Times",
     "Guardian Business": "The Guardian",
-    "DW Business": "Deutsche Welle",
 }
 
 # Les agences de presse. Quand plusieurs éditeurs les citent, ils ne se

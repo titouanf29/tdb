@@ -34,6 +34,7 @@ import asyncio
 import json
 import logging
 import math
+import threading
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -342,6 +343,8 @@ async def _actifs(suivis: list[str], reperes: list[str], lundi_ecoule: date) -> 
 # ── 3. L'actualité ────────────────────────────────────────────────────────
 
 _TRADUCTIONS: dict[str, str] = {}
+_traduction = threading.Lock()   # une à la fois : un service lent ne doit pas occuper tous les fils du serveur
+ATTENTE_TRADUCTION = 6.0         # secondes ; ensuite la page part avec les titres d'origine
 
 
 def _deja_francais(t: str) -> bool:
@@ -353,21 +356,32 @@ def _traduire(titres: list[str]) -> list[str]:
     """En français, une fois par titre. Un échec n'est PAS mémorisé : le
     service de traduction limite son débit, et un refus passager ne doit pas
     laisser le titre en anglais jusqu'au redémarrage du serveur."""
-    a_faire = [t for t in titres if t and t not in _TRADUCTIONS and not _deja_francais(t)]
-    if a_faire:
+    def reste() -> list[str]:
+        return [t for t in titres if t and t not in _TRADUCTIONS and not _deja_francais(t)]
+
+    if reste() and _traduction.acquire(timeout=ATTENTE_TRADUCTION):
         try:
             from deep_translator import GoogleTranslator
             tr = GoogleTranslator(source="auto", target="fr")
-            for t in a_faire:
-                try:
-                    fr = tr.translate(t)
-                    if fr:
-                        _TRADUCTIONS[t] = fr
-                except Exception:
-                    break
+            for t in reste():   # relu une fois son tour venu : un autre vient peut-être de les traduire
+                fr = tr.translate(t)
+                if fr:
+                    _TRADUCTIONS[t] = fr
         except Exception:
             pass
+        finally:
+            _traduction.release()
     return [_TRADUCTIONS.get(t, t) for t in titres]
+
+
+async def _en_francais(titres: list[str]) -> list[str]:
+    """La même chose, sans faire attendre les autres visiteurs : le service
+    répond titre par titre, parfois lentement. Trop lent, la page part avec ce
+    qui est prêt ; le reste finit derrière, pour la visite suivante."""
+    try:
+        return await asyncio.wait_for(asyncio.to_thread(_traduire, titres), ATTENTE_TRADUCTION)
+    except asyncio.TimeoutError:
+        return [_TRADUCTIONS.get(t, t) for t in titres]
 
 
 def _touches(dossier: dict, suivis: list[str]) -> list[str]:
@@ -417,7 +431,7 @@ async def _actualite(suivis: list[str]) -> dict:
 
     sujets.sort(key=lambda x: x["_poids"], reverse=True)
     garde = sujets[:7]
-    for s, fr in zip(garde, _traduire([s["titre"] for s in garde])):
+    for s, fr in zip(garde, await _en_francais([s["titre"] for s in garde])):
         s["titre_fr"] = fr
         s["traduit"] = fr != s["titre"] or _deja_francais(fr)
         s.pop("_poids", None)
@@ -437,7 +451,7 @@ async def _actualite(suivis: list[str]) -> dict:
                 "sens": ev.get("sens"), "conteste": ev.get("conteste", False),
                 "a_surveiller": ev.get("a_surveiller"),
             })
-    for p, fr in zip(par_actif, _traduire([p["titre"] or "" for p in par_actif])):
+    for p, fr in zip(par_actif, await _en_francais([p["titre"] or "" for p in par_actif])):
         p["titre_fr"] = fr
         p["traduit"] = fr != (p["titre"] or "") or _deja_francais(fr)
 

@@ -2,7 +2,7 @@
 News fetcher — parses free RSS feeds to extract high-impact macro/financial/geopolitical news.
 No API key required.
 
-Reuters feeds are deprecated (404). Replaced with BBC, CNBC, MarketWatch, NYT, Investing.com, Guardian, DW.
+Reuters feeds are deprecated (404). Replaced with BBC, CNBC, MarketWatch, NYT, Investing.com, Guardian.
 """
 import asyncio
 import hashlib
@@ -67,7 +67,7 @@ RSS_FEEDS = [
         "language": "en",
         "category": "markets",
     },
-    # ── Deux rédactions de plus, et c'est le point ──────────────────────────
+    # ── Une rédaction de plus, et c'est le point ────────────────────────────
     #
     # Le moteur mesure la certitude d'un fait au nombre de RÉDACTIONS
     # INDÉPENDANTES qui le couvrent. Nos flux se réduisaient à quatre maisons,
@@ -75,25 +75,23 @@ RSS_FEEDS = [
     # fait ne pouvait pratiquement jamais dépasser « possible » sur l'échelle
     # d'incertitude, quelle que soit sa solidité réelle.
     #
-    # Ces deux-là sont des salles de rédaction distinctes, pas des
-    # agrégateurs : un agrégateur qui republie des dépêches gonflerait le
-    # décompte de voix sans rien confirmer, ce qui est exactement l'erreur que
-    # cette couche existe pour éviter.
+    # Celle-ci est une salle de rédaction distincte, pas un agrégateur : un
+    # agrégateur qui republie des dépêches gonflerait le décompte de voix sans
+    # rien confirmer, ce qui est exactement l'erreur que cette couche existe
+    # pour éviter.
     {
         "name": "Guardian Business",
         "url": "https://www.theguardian.com/uk/business/rss",
         "language": "en",
         "category": "business",
     },
-    {
-        "name": "DW Business",
-        "url": "https://rss.dw.com/rdf/rss-en-bus",
-        "language": "en",
-        "category": "business",
-    },
     # Le Monde n'est pas dans la liste : ses flux sont réservés à un usage
     # personnel. Mesuré le 27 décembre 2026 : sur 83 sujets, il en confirmait
     # un seul, sans changer son niveau de certitude.
+    #
+    # Deutsche Welle non plus : son flux est écrit dans un autre dialecte (RDF),
+    # que _fetch_feed ne lit pas. Il n'a jamais donné un article. Le remettre
+    # demande de lire ses conditions, puis de compter ce que cette voix change.
 ]
 
 # ─── La presse du matin : des flux français, et eux seuls ─────────────────────

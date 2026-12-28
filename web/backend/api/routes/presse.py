@@ -6,7 +6,7 @@ serveur ne sait donc pas qui lit quoi.
 
 Un seul cache pour tout le monde, relu au plus toutes les dix minutes. Quand
 il a vieilli, il est servi tel quel et la relecture part derrière : personne
-n'attend onze flux. Si les flux se taisent, la liste est vide : un titre
+n'attend les journaux. Si les flux se taisent, la liste est vide : un titre
 inventé, même en exemple, serait pire que rien.
 """
 from __future__ import annotations
