@@ -86,6 +86,19 @@ mène, puis tous, au repos, si la connexion le permet.
 - Dans les essais, `nordEssai.tout()` charge tout d'avance. `essais/tard.js` vérifie
   l'attente, la coupure et la touche Retour.
 
+## Rester souple au téléphone
+
+Un graphique que l'on tire se redessine soixante fois par seconde. Chaque image doit
+demander très peu au navigateur.
+
+- `:has()` coûte cher quand sa cible n'a pas de nom. `.carte:has(input:checked) *` oblige
+  le navigateur à relire toute la page à chaque trait redessiné. La cible porte donc une
+  classe, un identifiant ou un attribut, jamais une simple balise ni `*`. Mieux encore :
+  un frère (`input:checked~i`), ou une classe posée par le code. `essais/legers.mjs` refuse le reste.
+- Dans `bougies.js`, ce qui se mesure se mesure une fois par vue, pas une fois par nom.
+- `essais/souple.js` tire le graphique et compte les éléments relus par image : 150 au
+  plus. Ce compte ne dépend pas de la vitesse de l'ordinateur.
+
 ## Les navigateurs un peu anciens, et les pannes
 
 `tete.js` passe avant tout le reste, sur la façade comme sur les pages React.
@@ -325,6 +338,10 @@ node essais/scanner.js 1 390                     # le scanner, par de vrais gest
 node essais/scanner-vrai.js 1 390                # le scanner d'un compte connecté : serveur lent, en panne, nouvelle en retard
 node essais/coupes.js 2 360                      # rien n'est coupé ni recouvert : noms longs, comptes d'une entreprise, positions
 TAILLE=130 node essais/coupes.js 1 390           # la même chose, en grand texte
+node essais/etiquettes.js 390                    # les noms posés sur le graphique du trader : aucun n'en couvre un autre
+node essais/tenues.js 390                        # avec les bases, ce que l'on tient se pose sur les bougies
+node essais/legers.mjs                           # les règles de style trop lourdes, sans navigateur
+node essais/souple.js 390                        # le graphique reste souple sous le doigt
 node essais/heure.js 1 390                       # une position qui se referme à l'heure choisie, du scanner au journal
 node essais/listes.js 390                        # les listes à choisir : au doigt, à la souris, au clavier
 node essais/reglages.js 390 1                    # « Mon espace » : chaque réglage se garde et se voit
