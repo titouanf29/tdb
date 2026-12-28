@@ -19,7 +19,8 @@ export const agite = (d) => (!d.agitation || !d.agitation.etat ? null : { calme:
 export const enArgent = (d) => (d.agitation ? `Un jour ordinaire, 100 € y varient d’environ ${nb(d.agitation.ordinaire, d.agitation.ordinaire < 10 ? 2 : 0)} €, entre le plus bas et le plus haut.` : '');
 // ce qui touche l'actif lui-même passe avant ce qui touche tout le monde
 export function bientot(d) { const l = d.rendez_vous, propre = l.find((x) => (x.genre === 'resultats' || x.genre === 'dividende') && x.jours <= 75); return propre || l.find((x) => x.genre === 'decision') || l[0] || null; }
-const quand = (x) => (x.jours === 0 ? 'aujourd’hui' : x.jours === 1 ? 'demain' : `${x.estime ? 'vers le' : 'le'} ${le(x.quand)}`);
+/** « aujourd'hui », « demain », « vers le 28 janvier » : le jour d'un rendez-vous. */
+export const quand = (x) => (x.jours === 0 ? 'aujourd’hui' : x.jours === 1 ? 'demain' : `${x.estime ? 'vers le' : 'le'} ${le(x.quand)}`);
 const QUI = [[/ Fed$/, 'La banque centrale américaine'], [/ BCE$/, 'La banque centrale européenne'], [/Banque d.Angleterre$/, 'La banque centrale britannique'], [/Banque du Japon$/, 'La banque centrale japonaise']];
 export function direRendezVous(x) {
   if (!x) return { t: 'Aucun rendez-vous connu dans les prochaines semaines.', s: 'Le prix peut quand même bouger sans prévenir.' };

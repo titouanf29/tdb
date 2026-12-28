@@ -7,9 +7,9 @@ import { placesDe } from '../../lib/seances.ts';
 import { lireBougies } from '../donnees/cours.js';
 import { actif, monde } from './compte.js';
 import { manque } from './moteur.js';
-import { bas, chez } from './reperes.js';
+import { bas } from './reperes.js';
 import { epure, brut } from './simple.js';
-import { duJour, meilleurs, penche, quandDit, surActif } from './journal.js';
+import { duJour, meilleurs } from './journal.js';
 import { depechesDe, lireDepeches, lirePresse, presseAttendue, suivrePresse } from '../donnees/presse.js';
 import { MARCHES, actifsLus, deQuand, enRetard, etatDuTableau, jourIci, lireTableau, oublierTableau, prixIci, rangDe, tousLesActifs } from '../donnees/tableau.js';
 import { symboleDe } from '../donnees/symboles.js';
@@ -21,10 +21,11 @@ import { agendaDe, heureDite, jourDit, lireAgenda, unParNom } from './agenda.js'
 import { pageDuSite } from '../adresses.js';
 import { MINI, chercher, peser } from './occasions-tri.js';
 import { direLaJournee, direPlage, heure, leJour, lirePlage, ouvertDans, part, placesDuMarche } from './plage.js';
-import { AVERTIR, DUREE, LONGUE_COURTE, MESURE, VAUT, aLui, comprendre, direChoix, direMesure, direNouvelle, memeTitre, net, pointsDe } from './occasions-dit.js';
+import { AVERTIR, DUREE, LONGUE_COURTE, MESURE, VAUT, comprendre, direChoix, direMesure, direNouvelle, memeTitre, net, pointsDe } from './occasions-dit.js';
 import { accorderPhrase, adresse, changer, demandeDe, lireAdresse, motChange, phrase, vientDePartir } from './scan.js';
 import { accorderJournee, journee, vivreJournee } from './frise.js';
-import { cartes, corps, dessin, gestes, lien, optsOcc, paru, quandDe } from './occasions-carte.js';
+import { cartes, corps, dessin, gestes, optsOcc, quandDe } from './occasions-carte.js';
+import { datee, lien, paru, presseSur } from './presse-sur.js';
 
 /* ---------- où en est-on : prêt à partir, ou des résultats sous les yeux ; ce que l'on a tapé ; combien de cartes ---------- */
 let phase = 'pret', o = null, tape = null, montre = 0; // tape : { texte, r, ids, vu, perdu, ici, attend : ses chiffres arrivent, lit : ses nouvelles arrivent }
@@ -41,8 +42,7 @@ const lot = () => (o.marche === 'tout' ? 'tous' : o.marche);
 // un titre n'est lu que pour les actifs qu'il nomme ou qu'il touche
 function titres(c) { if (!c.vrai) return { has: () => true }; const ids = new Set(); for (const x of duJour(c)) if (!x.l.ecarte) for (const id of [...(x.l.actifs || []), ...Object.keys(x.l.touche)]) ids.add(id); return ids; }
 const JOURS = { jour: 1.5, semaine: 6, mois: 6 }, siennes = (id) => depechesDe(symboleDe(id), JOURS[o.duree]); // une nouvelle d'il y a quatre jours compte encore sur une semaine, plus sur une journée
-const datee = (x) => (x.h ? x : { ...x, h: quandDit(x.quand) }); // une dépêche arrive avec son instant : la page dit son heure
-const surLui = (c, id, cites) => { const l = cites ? surActif(c, id).map((x) => ({ ...x, sens: penche(x, id), force: x.l.touche[id]?.[1] || 1, nomme: (x.l.actifs || []).includes(id) })) : []; const d = c.vrai && siennes(id); return d?.length ? aLui(l, d, id, chez(actif(id)), penche).map(datee) : l; };
+const surLui = (c, id, cites) => presseSur(c, id, JOURS[o.duree], cites);
 const completer = (c, { a, l }, ids) => ({ a, l: l && { ...l, prix: prixIci(a, l), jour: jourIci(a, l), signes: l.signes || scoreIci(a.id)?.signes }, t: surLui(c, a.id, ids.has(a.id)), tard: enRetard(a, l), lue: !c.vrai || siennes(a.id) !== null });
 // ce qu'il bouge d'ordinaire entre ces deux heures ; 0 : sa Bourse est fermée
 const fenetre = (x, J) => { const p = placesDe(symboleDe(x.a.id)); return ouvertDans(p, J).length ? (x.l?.atr || 0) * part(x.a.monde, p, J) : 0; };

@@ -9,7 +9,7 @@ const QUESTIONS = [
   ['Comment ça marche ici ?', [['accueil', '#/accueil', 'visite'], ['lecon', null, '']]],
   ['Où est la loupe ?', [['accueil', '#/accueil', 'dialogue']]],
   ['Comment poser une alerte ?', [['accueil', '#/accueil', 'dialogue']]],
-  ['Préviens-moi si le bitcoin baisse', [['accueil', '#/accueil', 'dialogue']]],
+  ['Préviens-moi si le bitcoin baisse', []], // trois seuils se touchent dans la réponse elle-même
   ['Je veux acheter du Nvidia', [['actif', null, 'dialogue'], ['actif', null, '']]],
   ['Comment jouer ?', [['temps', '#/temps', ''], ['jouer', '#/jouer', '']]],
   ['Je peux changer mes marchés ?', [['accueil', '#/accueil', 'dialogue']]],
@@ -31,7 +31,7 @@ const ou = (p) => p.evaluate(() => ({ ecran: document.querySelector('[data-ecran
 async function demander(p, q) {
   await p.fill('.causer-e input', q); await p.press('.causer-e input', 'Enter');
   await p.waitForFunction(() => { const x = document.querySelector('.causer-e form'); return x && !x.classList.contains('occupe') && document.querySelectorAll('.causer-e .lui').length; }, null, { timeout: 9000 }); await pause(700);
-  return p.evaluate(() => { const l = [...document.querySelectorAll('.causer-e .lui')].pop(); return { dit: l.textContent, liens: [...(l.nextElementSibling?.classList.contains('suites') ? l.nextElementSibling.querySelectorAll('a') : [])].map((a) => [a.textContent, a.getAttribute('href')]), propositions: [...(l.nextElementSibling?.classList.contains('suites') ? l.nextElementSibling.querySelectorAll('button') : [])].map((b) => b.textContent) }; });
+  return p.evaluate(() => { const l = [...document.querySelectorAll('.causer-e .lui')].pop(), s = [...document.querySelectorAll('.causer-e .suites')].filter((x) => l.compareDocumentPosition(x) & 4).pop(); return { dit: l.textContent, liens: [...(s?.querySelectorAll('a, .geste') || [])].map((a) => [a.textContent, a.getAttribute('href') || 'geste']), propositions: [...(s?.querySelectorAll('button:not(.geste)') || [])].map((b) => b.textContent) }; });
 }
 (async () => {
   const s = http.createServer((q, r) => { const f = path.join(dist, q.url === '/' ? 'test.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': types[path.extname(f)] || 'text/plain' }); r.end(d); }); }); await new Promise((f) => s.listen(0, f)); port = s.address().port;
@@ -46,9 +46,9 @@ async function demander(p, q) {
     if (process.env.PHOTOS !== '0') await p.screenshot({ path: path.join(vues, `${nom}-${String(i).padStart(2, '0')}.png`) });
     if (attendus) ok('autant de boutons que prévu', r.liens.length === attendus.length, r.liens);
     const e0 = await ou(p); ok('la page ne déborde pas', e0.large <= 0, e0);
-    for (const [k, [ecran, hash, quoi]] of (attendus || []).entries()) {
+    for (const [k, [ecran, hash, quoi]] of (attendus || []).slice(0, r.liens.length).entries()) {
       if (k) { await p.evaluate(() => { location.hash = '#/nord'; }); await pause(1100); }
-      await p.evaluate((n) => { const l = [...document.querySelectorAll('.causer-e .suites')].pop(); l.querySelectorAll('a')[n].click(); }, k); await pause(3100);
+      await p.evaluate((n) => { const l = [...document.querySelectorAll('.causer-e .suites')].pop(); l.querySelectorAll('a, .geste')[n].click(); }, k); await pause(3100);
       const e = await ou(p), bon = e.ecran === ecran && (!hash || e.hash === hash) && (quoi === 'visite' ? e.visite : quoi === 'dialogue' ? (!!e.dialogue || (+l > 900 && e.ticket)) && !e.visite : !e.dialogue && !e.visite);
       ok(`« ${r.liens[k]?.[0]} » mène où il faut`, bon, e); console.log(`      ${r.liens[k]?.[0]} : ${e.ecran} ${e.hash} ${e.visite ? '(visite)' : e.dialogue ? '(' + e.dialogue + ')' : ''}`);
       if (process.env.PHOTOS !== '0') await p.screenshot({ path: path.join(vues, `${nom}-${String(i).padStart(2, '0')}-${k}.png`) });

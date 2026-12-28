@@ -22,10 +22,12 @@ function secousses(S, d) { const n = 24, l = []; for (let i = S.n - n; i < S.n; 
 function paliers(S, de, P, a) { const c = S.c.slice(de), l = [P.haut, P.bas].filter(Boolean), y = cadreDe([...c, ...l.map((x) => x.prix)], 14, 20), x = (i) => 4 + i / (c.length - 1) * (L - 14); return `<svg class="rg-dessin" viewBox="0 0 ${L} ${H}" aria-hidden="true"><path class="rg-fond" d="${chemin(c, x, y)}"/>${l.map((v) => `<path class="rg-palier" d="M0 ${f1(y(v.prix))}H${L}"/><text x="2" y="${f1(v === P.haut ? y(v.prix) - 6 : y(v.prix) + 16)}">${esc(prixDe(a, v.prix))}</text>`).join('')}<circle class="rg-ici" cx="${f1(x(c.length - 1))}" cy="${f1(y(c[c.length - 1]))}" r="6"/></svg>`; }
 // avant un rendez-vous, le prix attend ; après, il part d'un côté ou de l'autre, et personne ne sait lequel
 const rendezVous = (mot) => `<svg class="rg-dessin" viewBox="0 0 ${L} ${H}" aria-hidden="true"><path class="rg-seuil" d="M126 24V100"/><path class="rg-fond" d="M126 63L148 44L160 52L186 26L202 35L252 10"/><path class="rg-fond" d="M126 63L148 80L160 71L186 92L202 84L252 101"/><path class="rg-prix" d="M4 61L22 67L38 58L56 65L74 57L92 66L110 59L126 63"/><circle class="rg-ici" cx="126" cy="63" r="6"/><text x="126" y="13" text-anchor="middle">${mot}</text></svg>`;
-const regle = (a, an) => `<div class="an-annee" style="--k:${borne(an.place / 100, .02, .98)}"><i></i><dl><div><dt>Au plus bas${an.entiere ? ' de l’année' : ''}</dt><dd>${esc(prixDe(a, an.bas))}</dd></div><div><dt>Au plus haut</dt><dd>${esc(prixDe(a, an.haut))}</dd></div></dl></div>`;
+/** Du plus bas au plus haut, et où l'on en est. an : { haut, bas, place, entiere }. */
+export const regle = (a, an) => `<div class="an-annee" style="--k:${borne(an.place / 100, .02, .98)}"><i></i><dl><div><dt>Au plus bas${an.entiere ? ' de l’année' : ''}</dt><dd>${esc(prixDe(a, an.bas))}</dd></div><div><dt>Au plus haut</dt><dd>${esc(prixDe(a, an.haut))}</dd></div></dl></div>`;
 
 /* ---------- les arrêts ---------- */
-const place = (k) => (k >= 200 / 3 ? 'plutôt vers le haut' : k <= 100 / 3 ? 'plutôt vers le bas' : 'à peu près au milieu'), jourDe = (S, iso) => { const t = Date.parse(iso); let i = S.n - 1; while (i > 0 && S.t[i] > t + 432e5) i--; return i; };
+export const place = (k) => (k >= 200 / 3 ? 'plutôt vers le haut' : k <= 100 / 3 ? 'plutôt vers le bas' : 'à peu près au milieu');
+const jourDe = (S, iso) => { const t = Date.parse(iso); let i = S.n - 1; while (i > 0 && S.t[i] > t + 432e5) i--; return i; };
 /** Les arrêts de cet actif, dans l'ordre : { id, titre, dit, dessin, surLaCourbe, montre: { de, i0, i1, zones, courbes, lignes, humeur } }. simple : les mots de tous les jours, ou ceux du métier. */
 export function arrets(a, d, simple) {
   const S = bougies(a.id), n = S.n, px = (v) => prixDe(a, v), nom = petit(sujet(a)), an = d.annee, unAn = Math.max(0, origine(S, 'a') + 1), trois = Math.max(0, n - (a.monde === 'crypto' ? 90 : 64)), M = ligneDoree(a, 'j'), l = [], signe = d.score?.signes[1];

@@ -131,7 +131,7 @@ export function relire() {
   try { const c = JSON.parse(localStorage.getItem(CLE)); if (!c || c.v !== 1 || !Array.isArray(c.mondes) || !c.mondes.length || !c.positions.every((p) => actif(p.id) && p.px > 0 && p.mise >= 0) || !MONDES.some((m) => m.id === c.ici)) return null; if (c.matin === undefined && c.neuf) c.matin = 10000; if (!c.presse && Array.isArray(c.blocs) && !c.blocs.includes('presse')) c.blocs.splice(3, 0, 'presse'); const r = { ...ancien(c.ici), ...c, pseudo: String(c.pseudo).slice(0, 18) }; if (!c.jeu) { r.jeu = 1; if (parDefaut(r)) r.blocs = rangement(r); else if (!r.blocs.includes('jeu')) r.blocs.splice(1, 0, 'jeu'); } if (!c.scan) { r.scan = 1; if (parDefaut(r)) r.blocs = rangement(r); else if (!brut(r) && !r.blocs.includes('scanner')) r.blocs.splice(1, 0, 'scanner'); } return r; } catch { return null; }
 }
 // un actif par son sigle, son nom écrit n'importe comment, ou l'un de ses surnoms
-export const nu = (t) => String(t).toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+export const nu = (t) => String(t).toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[^a-z0-9]/g, '');
 const AUSSI = { ai: 'al', gold: 'or', xau: 'or', xauusd: 'or', silver: 'argent', wti: 'petrole', oil: 'petrole', mc: 'lvmh', air: 'airbus', loreal: 'oreal', cac: 'cac', sp500: 'spx', sandp: 'spx', forex: 'eurusd', euro: 'eurusd', dollar: 'eurusd' };
 export const trouverActif = (x) => { const a = actif(x); return (a && (reel.oui || !a.deplus) && a) || ACTIFS.find((y) => nu(y.n) === nu(x)) || actif(AUSSI[nu(x)]); };
 export { ACTIFS, MONDES, LECONS, monde, actif };

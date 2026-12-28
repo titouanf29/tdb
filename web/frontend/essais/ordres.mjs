@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { compte, demander, N } from './compte-vrai.mjs';
+import { compte, demander, serveur, N } from './compte-vrai.mjs';
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src'), dos = mkdtempSync(join(tmpdir(), 'ordres-')), out = join(dos, 'o.mjs');
 await build({ stdin: { contents: "export { entendre, hesite } from './facade/espace/ordres.js'; export { reel } from './facade/mondes.js';", resolveDir: src }, bundle: true, format: 'esm', platform: 'node', outfile: out, external: ['./prix-*'], define: { SEULE: 'false', IMAGES: '{}' }, logLevel: 'error' });
@@ -22,6 +22,12 @@ const PHRASES = [
 for (const [q, id, part] of PHRASES) { const o = entendre(q), p = o?.part, vu = !o ? 'rien' : `${o.geste} ${o.actifs[0]?.id || '-'} ${!p ? 'tout' : p.euros ? `${p.euros} €` : p[0] || '?'}`, voulu = `vendre ${id || '-'} ${part === null ? 'tout' : part}`; voir(`« ${q} »`, vu === voulu, `${vu}, au lieu de ${voulu}`); }
 // ce qui n'est pas un ordre n'en devient pas un
 for (const q of ['dois-je vendre la moitié de mes apple', 'faut-il vendre une partie', 'comment vendre une partie', 'pourquoi vendre la moitié', "la moitié des traders perdent de l'argent"]) voir(`« ${q} » n'est pas un ordre`, !entendre(q), JSON.stringify(entendre(q)));
+
+// ce que l'on a sur un seul actif, dit de vingt façons ; et ce qui y ressemble sans l'être
+const SIENNES = [['ma position apple', 'aapl'], ["ma position sur l'or", 'or'], ['où en est ma position apple ?', 'aapl'], ['résultat de ma position tesla', 'tsla'], ["combien j'ai sur apple", 'aapl'], ["j'ai combien de bitcoin ?", 'btc'], ["est-ce que j'ai de l'or ?", 'or'], ["j'ai du bitcoin ?", 'btc'], ["combien j'ai mis sur nvidia", 'nvda'], ['ma mise sur le bitcoin', 'btc'], ['mes actions apple', 'aapl'], ['mes achats de tesla', 'tsla'], ['mon short tesla', 'tsla'], ["la valeur de ma ligne apple", 'aapl'], ["j'ai acheté apple", 'aapl'], ['position apple', 'aapl'], ['pos aapl', 'aapl'], ['montre-moi ma ligne apple', 'aapl']];
+for (const sec of [false, true]) for (const [q, id] of SIENNES) { const o = entendre(q, sec), vu = `${o?.geste} ${o?.actifs?.map((a) => a.id).join(' ')}`; voir(`« ${q} »${sec ? ', à qui trade déjà' : ''}`, vu === `ligne ${id}`, vu); }
+for (const q of ["j'ai peur de l'or", "j'ai une question sur apple", "j'ai de l'argent", 'les actions apple', 'position longue ou courte apple ?', 'quelle position prendre sur apple', "j'ai perdu sur apple", "j'ai 500 € sur apple", 'mon stop apple', 'ma stratégie apple', 'ma leçon', 'ma position', 'mes positions', "j'ai compris", 'pourquoi ma position apple baisse']) voir(`« ${q} » ne demande pas sa ligne`, entendre(q)?.geste !== 'ligne', JSON.stringify(entendre(q)?.actifs?.map((a) => a.id)));
+for (const q of ['ma position', 'où en est ma position ?', 'mes positions', 'positions']) voir(`« ${q} » : toutes ses lignes`, entendre(q)?.geste === 'positions', entendre(q)?.geste);
 
 // ce que l'on veut acheter, et pour combien : des euros, des dollars, un nombre de titres, ou rien de dit
 const ACHATS = [
@@ -45,6 +51,12 @@ for (const n of [0, 1, 2]) {
   await essai('une part, un actif nommé', DEUX, n, "vends la moitié d'apple", /^La vente est prête : rien ne part avant que vous validiez\./); await essai('une partie, sans dire laquelle', DEUX, n, "vends une partie d'apple", /^La vente est prête\. Choisissez combien :/);
   await essai('une part, sans dire de quoi', DEUX, n, 'vends la moitié', /^Quelle ligne \? \| Apple.*Bitcoin/); await essai('une part, et une seule ligne', UNE, n, 'vends la moitié', /^La vente est prête :/);
   await essai('rien à vendre', {}, n, 'comment vendre une partie ?', /on peut vendre une partie.*rien à vendre/i); await essai('un avis', UNE, n, 'je dois vendre la moitié ?', /./, /^Oui\b/);
+}
+for (const n of [0, 1, 2]) {
+  await essai('sa ligne', DEUX, n, 'ma position apple', n === 2 ? /^Apple : 1 530 €, \+28,50 € \(\+1,9 %\)\. Revient 200,00 \$, sans stop\. \| Voir Apple.*Vendre.*Stop et objectif/ : /^Vous avez placé 1 500 € sur Apple.* : cela vaut 1 530 €, soit \+28,50 €.* Votre ligne n’a pas de stop : rien n’arrête la perte\. \| Voir Apple.*Vendre.*Stop et objectif/);
+  await essai('rien dessus', UNE, n, 'ma position tesla', n === 2 ? /^Pas de position sur Tesla\. \| Voir Tesla.*Acheter, en fictif/ : /^Votre compte fictif n’a rien sur Tesla en ce moment\. \| Voir Tesla.*Acheter, en fictif/); await essai('déjà refermée', { ventes: [['tsla', 'Tesla', -12.3]] }, n, 'ma position tesla', n === 2 ? /Dernière fermée : −12,30 €\./ : /La dernière fois, vous y avez perdu 12,30 €\./);
+  await essai('tout vendre, deux lignes', DEUX, n, 'vends tout', /^Une ligne à la fois\. Laquelle \? \| Apple.*Bitcoin/); await essai('tout vendre, une ligne', UNE, n, 'vends tout', /^La vente est prête/); await essai('tout vendre, rien', {}, n, 'vends tout', /rien à vendre/); await essai('suivre plusieurs actifs', {}, n, 'suis tesla et amazon', /^Tesla et Amazon sont dans vos suivis\./);
+  await essai('le dollar, à l’envers', {}, n, 'le dollar est haut ?', /^Le dollar se lit face à l’euro, à l’envers/); await essai('les nouvelles, sans actif', {}, n, 'actu du jour', /presse/, /Je n’ai pas (?:la|de) réponse/);
 }
 for (const n of [0, 1, 2]) { await essai('trop pour le compte', UNE, n, "achète 50000 € d'apple", /^Il vous reste 8 498,50 €.* : pas assez pour 50 000 €\./); await essai('trop peu', UNE, n, 'achète 5 € de bitcoin', /^Un achat commence à 10 €\./); }
 for (const n of [0, 1]) { await essai('entre deux', UNE, n, 'or ou btc ?', /^Lequel choisir, c’est à vous de le dire\. /, /Choisir la somme/); await essai('la différence', UNE, n, 'différence entre btc et eth', /./, /Lequel choisir|Je n’ai pas la réponse/); }
@@ -95,7 +107,7 @@ for (const n of [0, 1, 2]) {
   ]) { const r = await vues(n, q, ctx); voir(`à découvert, « ${q} », niveau ${n}`, veut.test(r.dit) && !jamais.test(r.dit) && !SALE.test(r.dit) && (!apres || apres()), `${r.dit} ; stop ${sienne()?.stop}, objectif ${sienne()?.but}`); }
   // un achat et une vente à découvert du même actif : le prix écrit dit de laquelle on parle
   V.acheter(ctx.c, 'tsla', 300, t.prix * .95, t.prix * 1.2); const achat = () => ctx.c.positions.find((p) => p.id === 'tsla' && p.sens !== 'SHORT'); await vues(n, `stop tesla ${x(.92)}`, ctx); await vues(n, `stop tesla ${x(1.07)}`, ctx); voir(`les deux à la fois, niveau ${n} : chacun son stop`, achat().stop === +x(.92) && sienne().stop === +x(1.07), [achat().stop, sienne().stop]);
-  const sans = await vues(n, 'referme ma vente à découvert'); voir(`rien à refermer, niveau ${n}`, /^Vous n’avez aucune vente à découvert/.test(sans.dit), sans.dit); const tout = await vues(n, 'referme tout', ctx); voir(`« referme tout », niveau ${n} : il demande laquelle`, /^Quelle ligne/.test(tout.dit) && tout.liens.length === 3, tout.dit); const autre = await vues(n, 'rachète apple'); voir(`« rachète apple » sans rien à découvert, niveau ${n} : un achat`, autre.geste === 'acheter' && !/découvert/.test(autre.dit), autre.dit);
+  const sans = await vues(n, 'referme ma vente à découvert'); voir(`rien à refermer, niveau ${n}`, /^Vous n’avez aucune vente à découvert/.test(sans.dit), sans.dit); const tout = await vues(n, 'referme tout', ctx); voir(`« referme tout », niveau ${n} : il demande laquelle`, /^Une ligne à la fois\. Laquelle/.test(tout.dit) && tout.liens.length === 3, tout.dit); const autre = await vues(n, 'rachète apple'); voir(`« rachète apple » sans rien à découvert, niveau ${n} : un achat`, autre.geste === 'acheter' && !/découvert/.test(autre.dit), autre.dit);
 }
 
 // les commandes données en exemple suivent le côté de la ligne : tapées telles quelles, aucune n'est refusée. Et une ligne sans stop se dit, des deux côtés
@@ -121,4 +133,12 @@ for (const n of [0, 1, 2]) {
 }
 // ce que Nord dit du compte reste dans la page : ces échanges-là ne rejoignent pas l'historique envoyé au serveur
 for (const n of [0, 1, 2]) for (const q of ["aide-moi à faire de l'argent", 'on peut gagner combien par mois', 'et maintenant ?', 'aide-moi', 'résume mon compte', 'je vends ou je garde', 'mon stop est bien placé ?', 'est ce que je prends trop de risques', 'combien je mets sur un trade', 'je dois vendre mon bitcoin ?', "j'ai fait une bêtise", "j'ai peur que ça baisse", 'je moyenne à la baisse ?', "c'est quoi le plus sûr", 'donne moi un conseil', 'apple', 'mes positions']) { const r = await demander(compte({ ...DEUX, niveau: n }), q); voir(`« ${q} », niveau ${n}, reste dans la page`, r.part === false, `part: ${r.part}, ${net(r.dit).slice(0, 120)}`); }
+// avec tout le catalogue, de petits mots français sont aussi des sigles : « le bitcoin » n'est pas LE, le bœuf. Seuls ou en capitales, ils le redeviennent
+serveur['/api/market/catalogue'] = { surnoms: {}, actifs: [['LE=F', 'Bœuf vif', 'matiere', 'or'], ['MA', 'Mastercard', 'action', 'usa'], ['EN.PA', 'Bouygues', 'action', 'europe'], ['BAS.DE', 'BASF', 'action', 'europe'], ['NET', 'Cloudflare', 'action', 'usa'], ['GF=F', 'Bœuf à l’engrais', 'matiere', 'or'], ['HG=F', 'Cuivre', 'matiere', 'or'], ['SB=F', 'Sucre', 'matiere', 'or'], ['ZC=F', 'Maïs', 'matiere', 'or'], ['ORA.PA', 'Orange', 'action', 'europe']].map(([symbol, nom, classe, monde]) => ({ symbol, nom, classe, monde, place: '', devise: /PA|DE/.test(symbol) ? 'EUR' : 'USD' })) };
+for (const n of [0, 1, 2]) {
+  for (const [q, veut] of [['le bitcoin', /bitcoin/i], ['montre le bitcoin', /bitcoin/i], ['alerte sur le bitcoin 60000', /bitcoin/i], ['ma position sur le bitcoin', /bitcoin/i], ['en bas apple', /Apple/], ['compare le bitcoin et apple', /côte à côte|bitcoin/i], ['achète en bitcoin 100 €', /bitcoin/i], ['le score du bitcoin', /bitcoin/i]]) await essai('un petit mot français', DEUX, n, q, veut, /Bœuf|Mastercard|Bouygues|BASF|Cloudflare/i);
+}
+for (const [q, veut] of [['LE', /bœuf/i], ['MA', /Mastercard/], ['montre MA', /Mastercard/], ['mastercard', /Mastercard/]]) await essai('un sigle', DEUX, 2, q, veut);
+// une matière première porte le nom de la chose même, avec ou sans « œ » ; les autres mots courants attendent toujours « action » ou une majuscule
+for (const n of [0, 1, 2]) { for (const [q, veut] of [['bœuf', /bœuf/i], ['boeuf', /bœuf/i], ['le prix du bœuf', /bœuf/i], ['cuivre', /cuivre/i], ['le cours du cuivre', /cuivre/i], ['sucre', /sucre/i], ['maïs', /maïs/i], ['ma position sur le cuivre', /rien sur le cuivre|Pas de position sur le cuivre/]]) await essai('une matière première', DEUX, n, q, veut, /Je n’ai pas (?:la|de) réponse/); await essai('un mot seul, écrit comme le nom', DEUX, n, 'orange', /Orange/, /Je n’ai pas (?:la|de) réponse/); if (n < 2) await essai('une orange dans une phrase', DEUX, n, 'la couleur orange veut dire quoi', /./, /Voir Orange/); if (n < 2) await essai('« mais » reste un mot', DEUX, n, 'mais je comprends pas', /./, /maïs/i); }
 void N; console.log(`${bons} bons, ${rates} ratés`); process.exit(rates ? 1 : 0);

@@ -8,6 +8,8 @@ import { epure, brut } from './simple.js';
 import { sujet, bas, sur, chez } from './reperes.js';
 import { active, enListe } from './strategie.js';
 import { hesite } from './ordres.js';
+import { court } from './court.js';
+import { SUR_LUI } from './court-dit.js';
 import { bilan } from './resultat.js';
 import { scoreIci } from '../donnees/signes.js';
 import { compteDit } from './score.js';
@@ -93,6 +95,7 @@ const EN_PREMIER = ['scandit', 'cote', 'scoredit', 'tromper', 'ia', 'pourmoi', '
 /** Ce que la personne demande pour elle : { quoi, a (l'actif nommé), q }, ou null. nomme : trouve l'actif dont parle une phrase. */
 export function demandePersonnelle(question, c, nomme = () => null) {
   const q = nette(question); if (!q || q.split(' ').length > 20) return null; const oui = ([, l, non]) => l.some((r) => r.test(q)) && !non?.test(q), parmi = (l) => MOTIFS.find((x) => l.includes(x[0]) && oui(x))?.[0], a = nomme(question) || null;
+  const bref = court(question); if (bref) return { ...bref, q }; // « actu Tesla », « score Apple »
   const v = comprendre(question), tot = parmi(EN_PREMIER); if (tot === 'scan' && a && !v.marche) return { quoi: v.plage && !v.titre ? 'heures' : 'avis', a, q, v }; if (tot) return { quoi: tot, a, q, v }; if (hesite(question)) return null; // « Apple ou Nvidia ? » : la comparaison répond
   const ligne = parmi(['unstop', 'buts', 'stops', 'garder']); if (ligne) return { quoi: ligne, a, q };
   if (a && sesHeures(q, v)) return { quoi: 'heures', a, q, v };
@@ -205,13 +208,16 @@ const DIRE = {
     if (brut(c)) return { dit: uni(oui, `Vente à découvert${a ? ` ${sur(a)}` : ''} : gain si le prix baisse, perte s’il monte. Ici, tout se referme d’office au double du prix d’entrée ; en réel, la perte peut dépasser la mise.`, !a && '« short nvda 500 » prépare l’ordre.'), court: !a, liens };
     return { dit: uni(oui, `${tour([`Miser sur la baisse${a ? ` ${chez(a)}` : ''}, c’est vendre à découvert`, 'Cela s’appelle vendre à découvert'], n)} : vous vendez d’abord, et vous rachetez plus tard. Vous gagnez si le prix a baissé, vous perdez s’il a monté.`, 'Ici, la perte s’arrête à votre mise. En vrai, elle peut la dépasser.'), court: !a, liens };
   },
-  avis(c, { a, q, quoi }, n, E) {
+  ...SUR_LUI,
+  avis(c, { a, q, quoi, score }, n, E) {
     const s = scoreIci(a.id), p = E.L.find((x) => x.id === a.id && dIci(x)), futur = quoi === 'prevoir', liens = [voir(a), p || /\b(vend\w*|garde\w*)\b/.test(q) ? LIGNES : ['Prévoir sa sortie', '#/lecon/7']], avis = { a, s, p };
     const choix = 'Acheter, vendre ou attendre : je ne choisis jamais à votre place.', compte = s ? `Dans les prix passés ${chez(a)}, ${petit(compteDit(s))}` : `${tour(['Je n’ai pas', 'Je n’ai toujours pas', 'Non, je n’ai pas'], n)} assez de jours de prix pour compter les signes ${chez(a)}.`;
     const mien = p ? `${enBaisse(p) ? `Vous misez sur sa baisse : ${euros(p.mise)} engagés` : `Vous en avez pour ${euros(valeur(p))}`}${a.prix === null ? '' : `, ${signe(gain(p))} depuis l’${enBaisse(p) ? 'entrée' : 'achat'}`}, ${p.stop ? `avec un stop à ${prixDe(a, p.stop)}` : 'sans stop'}.` : /\b(mon|ma|mes)\b/.test(q) && /\bvend|\bgard/.test(q) ? 'Vous n’en avez pas ici.' : '';
     // « trop tard ? », « c'est mort ? » : une prévision, sous un autre nom
     const tard = !futur && /\btrop tard\b|\b(mort|morte|foutue?|cuit|fini)\b/.test(q); if (tard) return { dit: uni(brut(c) ? 'Cela ne se sait qu’après coup.' : tour(['Cela ne se sait qu’après coup, jamais avant. Voici seulement où il en est.', 'Personne ne peut le dire aujourd’hui : on ne le voit qu’après. Voici où il en est.'], n), compte, mien, !brut(c) && 'C’est un constat, pas une consigne.'), liens, avis };
     if (brut(c)) return { dit: uni(futur && 'Personne ne le sait, moi compris.', s ? relu(n, `${a.n} : ${s.dit}. ${compteDit(s)}`) : compte, futur ? '' : choix), liens, avis };
+    if (score && !s) return { dit: `Je n’ai pas assez de jours de prix pour donner un score ${/^L/.test(sujet(a)) && sujet(a) !== a.n ? `à ${bas(a)}`.replace(/^à le /, 'au ') : `à ${bas(a)}`}.`, liens: [voir(a)] };
+    if (score && s) return { dit: uni(`Le score ${chez(a)} : ${s.dit}.`, compteDit(s), mien, 'Il compte des signes passés : il ne dit pas quoi faire.'), liens, avis };
     const debut = futur ? tour(['Personne ne le sait, moi compris. Je peux seulement vous montrer où il en est, des deux côtés.', 'Personne ne le sait, ni moi, ni les experts. Voici seulement où il en est.'], n) : tour(['Regardons les deux côtés.', 'Je vous montre les deux côtés, et vous tranchez.', 'Deux colonnes, et pas de verdict.'], n);
     return { dit: uni(debut, compte, mien, futur ? 'C’est un constat, pas une consigne.' : choix), liens, avis };
   },
@@ -342,7 +348,7 @@ export function calmes(c, E, a, q) {
 const sesMots = (c, v) => Object.fromEntries(['duree', 'plage', 'marche', 'sens'].filter((k) => v && v[k] !== null && !(v[k] === 'asie' && !c.vrai)).map((k) => [k, v[k]]));
 /** La réponse : { dit, liens, questions }, et ce qui se dessine : pas, occasion, avis, compte, sorties, mouvements, calmes, score. n : combien de fois on l'a déjà demandée, pour ne pas commencer deux fois de la même façon. */
 export function repondrePour(c, d, n = 0) {
-  const r = DIRE[d.quoi]?.(c, d, n, etat(c)); if (!r) return null;
+  const r = DIRE[d.quoi]?.(c, d, n, etat(c)); if (!r) return null; if (d.dollar && d.quoi !== 'nouvelles') r.dit = `Le dollar se lit face à l’euro, à l’envers : quand l’un monte, l’autre baisse. ${r.dit}`;
   const mots = r.occasion && sesMots(c, d.v);
   return { ...r, quoi: d.quoi, a: d.a, mots, liens: (r.pas ? r.pas.map((x) => [x.nom, x.lien]) : r.occasion ? [[OCCASIONS[0], `#/${Object.keys(mots).length ? adresse({ ...demandeDe(c), ...mots }) : 'occasions'}`], ['Prévoir sa sortie', '#/lecon/7']] : r.liens || []).slice(0, 3), questions: r.questions || [] };
 }

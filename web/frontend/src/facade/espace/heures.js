@@ -7,7 +7,8 @@ export const minuit = (t) => Math.floor((t - heureParis(t) * HEURE) / MIN + 1e-6
 export const places = (m) => (TEMOINS[m.id] ? placesDe(TEMOINS[m.id]) : []);
 const duree = (ms) => { const m = Math.max(1, Math.round(ms / MIN)); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
 const DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }), NOM = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long' }), leJour = ((f) => (t) => f.format(t).replace(/^1 /, '1er '))(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' }));
-const quantieme = (t) => Date.parse(DATE.format(t)) / JOUR, dans = (t, la) => quantieme(t) - quantieme(la); // en jours, à Paris
+/** Le numéro du jour, à Paris : la bougie d'un jour porte le même, une fois divisée par sa durée. */
+export const quantieme = (t) => Date.parse(DATE.format(t)) / JOUR; const dans = (t, la) => quantieme(t) - quantieme(la); // en jours, à Paris
 
 const reprise = (o, j) => (j <= 1 ? 'demain' : j < 7 ? NOM.format(o) : 'le ' + leJour(o)); // au-delà d'une semaine, « lundi » ferait revenir trop tôt
 /** « aujourd'hui », « demain », « lundi », « le 4 janvier » : ce jour-là, vu d'aujourd'hui. */

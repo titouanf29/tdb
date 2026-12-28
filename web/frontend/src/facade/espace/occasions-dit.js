@@ -93,7 +93,7 @@ export function aLui(l, depeches, id, qui, penche) {
   for (const d of depeches) {
     const L = lireUn(d), nomme = L.actifs.includes(id), lui = L.touche[id], cle = net(d.t); if (L.ecarte || (L.constat && !L.cause) || !(nomme || lui) || textes.has(cle)) continue; textes.add(cle);
     const sur = !!lui && !!L.quoi && !L.doute && !L.contredit && !RACONTE.test(L.quoi); if (sur ? vus.has(L.quoi) : muette) continue; if (sur) vus.add(L.quoi); else muette = true; // un article que l'on ne sait pas résumer : un seul suffit
-    r.push({ ...d, l: L, sens: sur ? penche({ l: L }, id) : 0, force: lui?.[1] || 1, nomme, depeche: true, quoi: sur ? L.quoi : L.doute ? `Un article parle ${qui}, sans rien de confirmé.` : L.constat ? 'Un article raconte ce qu’il vient de faire.' : `Un article parle ${qui}.` });
+    r.push({ ...d, l: L, sens: sur ? penche({ l: L }, id) : 0, force: lui?.[1] || 1, nomme, depeche: true, vague: !sur, quoi: sur ? L.quoi : L.doute ? `Un article parle ${qui}, sans rien de confirmé.` : L.constat ? 'Un article raconte ce que son prix vient de faire.' : `Un article parle ${qui}.` });
   }
   return r;
 }

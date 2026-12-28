@@ -121,6 +121,16 @@
 .n-occasion .bouton{max-width:100%;line-height:1.2;text-align:center}
 .n-occasion p{margin-top:10px;font-size:16px;line-height:1.45;color:#2B4246}
 
+/* ---------- les nouvelles d'un actif : une par ligne, avec le côté où elle penche ---------- */
+.n-presse{margin:0;padding:0;list-style:none}
+.n-presse li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:13px;align-items:start;padding:12px 0 13px}
+.n-presse li+li{border-top:1px solid #E3DCCB}
+.n-presse .sc-marque{width:30px;height:30px;margin-top:2px}.n-presse .sc-marque svg{width:17px;height:17px}
+.n-presse :is(p,q){display:block;margin:0;font-weight:600;font-size:17px;line-height:1.38;color:var(--encre);quotes:"«\00a0" "\00a0»" "“" "”"}
+.n-presse small{display:block;margin-top:3px;font-size:15px;line-height:1.35;color:var(--gris)}
+.n-presse small a{position:relative;display:inline-block;padding:3px 0;color:var(--encre);font-weight:600;text-underline-offset:3px}
+.n-presse small a::after{content:'';position:absolute;top:-10px;right:-8px;bottom:-10px;left:-8px}
+
 /* ---------- le pour et le contre ---------- */
 .av-tete{display:flex;align-items:center;gap:20px}
 .av-tete p{flex:1;min-width:0;margin:0}

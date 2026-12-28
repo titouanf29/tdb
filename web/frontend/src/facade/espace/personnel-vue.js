@@ -14,9 +14,11 @@ import { epure, brut } from './simple.js';
 import { barres } from './dessins-nord.js';
 import { icone } from '../cases.js';
 import { boutonScan, phrase, vivrePhrase } from './scan.js';
+import { lien } from './presse-sur.js';
+import { regle } from './regarder.js';
 
 /** Y a-t-il quelque chose à dessiner pour cette réponse ? */
-export const dessine = (r) => !!(r.pas?.length || r.occasion || r.avis || r.compte || r.sorties || r.mouvements || r.calmes?.length > 1 || r.score);
+export const dessine = (r) => !!(r.pas?.length || r.occasion || r.avis || r.compte || r.sorties || r.mouvements || r.calmes?.length > 1 || r.score || r.nouvelles?.length || r.annee);
 const vers = (lien) => `data-vers="${esc(lien.replace(/^#\/?/, ''))}"`;
 
 /* ---------- les choses à faire : la première d'abord ---------- */
@@ -65,6 +67,8 @@ function mouvements(l, c) {
   const f = barres(l.map((x) => x.a.v)); return `<ul class="n-mouv">${l.map((x) => `<li><button type="button" data-vers="actif/${x.a.id}">${jeton(x.a)}<span class="np-nom"><b>${esc(x.a.n)}</b><small>${x.j === null ? prixDe(x.a) : brut(c) ? `${nb(x.j, 1)} ATR` : enJours(x.j)}</small></span><span class="${x.a.v < 0 ? 'bais' : 'haus'}">${f(x.a.v)}</span><b class="${teint(x.a.v)}">${pct(x.a.v)}</b></button></li>`).join('')}</ul>`;
 }
 
+/** Ses nouvelles, de la plus récente à la plus ancienne : de quel côté chacune penche, et où elle est parue. */
+const presse = (l) => `<ul class="n-presse">${l.map((t) => `<li>${marque(t.sens > 0 ? 'hausse' : t.sens < 0 ? 'baisse' : 'plat')}<div>${lien(t)}</div></li>`).join('')}</ul>`;
 /** Du plus calme au plus remuant, sur la même échelle : de combien chacun bouge un jour ordinaire. */
 function agites(l, c) {
   const f = barres(l.map((x) => x.o)); return `<ul class="n-mouv">${l.map((x) => `<li><button type="button" data-vers="actif/${x.a.id}">${jeton(x.a)}<span class="np-nom"><b>${esc(x.a.n)}</b><small>${brut(c) ? 'ATR 14, en % du prix' : 'un jour ordinaire'}</small></span><span>${f(x.o)}</span><b>${nb(x.o, 1)} %</b></button></li>`).join('')}</ul>`;
@@ -73,7 +77,7 @@ function agites(l, c) {
 /** Pose le dessin sous la réponse. r : ce que rend repondrePour, avec les mouvements déjà comptés. */
 export function dessiner(d, r, ctx) {
   const c = ctx.c; if (r.avis) { avis(d, r.avis, ctx); return; }
-  poser(d, [r.compte && compte(c), r.sorties && sorties(c, r.a), r.mouvements?.length && mouvements(r.mouvements, c), r.calmes?.length > 1 && agites(r.calmes, c), r.pas?.length && etapes(r.pas), r.occasion && occasion(c, r.mots), r.score && `<p class="n-cle">${AVERTIR_COURT} <button type="button" class="lien-simple" data-sc-comment aria-haspopup="dialog">Comment il se calcule</button></p>`].filter(Boolean).join(''));
+  poser(d, [r.compte && compte(c), r.sorties && sorties(c, r.a), r.mouvements?.length && mouvements(r.mouvements, c), r.calmes?.length > 1 && agites(r.calmes, c), r.nouvelles?.length && presse(r.nouvelles), r.annee && regle(r.a, r.annee), r.pas?.length && etapes(r.pas), r.occasion && occasion(c, r.mots), r.score && `<p class="n-cle">${AVERTIR_COURT} <button type="button" class="lien-simple" data-sc-comment aria-haspopup="dialog">Comment il se calcule</button></p>`].filter(Boolean).join(''));
   if (r.occasion) vivrePhrase(d, ctx);
   d.addEventListener('click', (e) => { const b = e.target.closest('[data-n-stop]'); if (b) changerSorties(ctx, b.dataset.nStop, b.dataset.sens || null); });
 }

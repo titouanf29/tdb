@@ -151,7 +151,8 @@
 :is(.oc-zones,.oc-plus) .sc-marque svg{width:17px;height:17px}
 :is(.oc-zones,.oc-plus,.oc-verif) q{display:block;margin-top:5px;font-weight:600;font-size:16px;line-height:1.38;quotes:"«\00a0" "\00a0»" "“" "”"}
 :is(.oc-zones,.oc-plus,.oc-verif) :is(q,p)+small{display:block;margin-top:3px;font-size:15px;line-height:1.35;color:var(--gris)}
-:is(.oc-zones,.oc-plus,.oc-verif) small a{display:inline-block;padding:3px 0;color:var(--encre);font-weight:600;text-underline-offset:3px}
+:is(.oc-zones,.oc-plus,.oc-verif) small a{position:relative;display:inline-block;padding:3px 0;color:var(--encre);font-weight:600;text-underline-offset:3px}
+:is(.oc-zones,.oc-plus,.oc-verif) small a::after{content:'';position:absolute;top:-10px;right:-8px;bottom:-10px;left:-8px}
 .oc-avant{grid-area:avant;align-self:start;padding:17px 20px 14px;border-radius:22px;background:var(--ivoire)}
 .oc-avant ul{margin-top:4px}
 .oc-avant li{padding:8px 0}

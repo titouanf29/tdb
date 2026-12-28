@@ -64,9 +64,11 @@ export function apprendre(lignes) {
 const DEPART = [['AI.PA', 'Air Liquide'], ['MC.PA', 'LVMH'], ['AIR.PA', 'Airbus'], ['OR.PA', 'L’Oréal'], ['SAP.DE', 'SAP'], ['ASML.AS', 'ASML'], ['AAPL', 'Apple'], ['NVDA', 'Nvidia'], ['MSFT', 'Microsoft'], ['TSLA', 'Tesla'], ['AMZN', 'Amazon']];
 apprendre([...DEPART.map(([symbol, nom]) => ({ symbol, nom, classe: 'action' })), ...['BTC-USD', 'ETH-USD', 'SOL-USD', 'XRP-USD', 'BNB-USD'].map((symbol) => ({ symbol, nom: symbol, classe: 'crypto' }))]);
 
+// des sociétés qui portent le nom d'un actif, sans être lui
+const HOMONYMES = /\b(?:American Bitcoin|Bitcoin (?:Depot|Standard|Suisse|Magazine)|Apple Hospitality)\b/g;
 /** Les actifs nommés dans un titre : [{ id, i, j, genre, nom }], dans l'ordre du titre, places comptées dans le texte de nu(). */
 export function nommes(s) {
-  let m = s; const l = [], pris = (i, j) => { m = m.slice(0, i) + '\u0001'.repeat(j - i) + m.slice(j); }, jeux = JEUX.test(s), affaires = AFFAIRES.test(s), chaine = CHAINE.test(s);
+  let m = s.replace(HOMONYMES, (t) => '\u0001'.repeat(t.length)); const l = [], pris = (i, j) => { m = m.slice(0, i) + '\u0001'.repeat(j - i) + m.slice(j); }, jeux = JEUX.test(s), affaires = AFFAIRES.test(s), chaine = CHAINE.test(s);
   for (const x of REGISTRE) for (const y of m.matchAll(x.r)) {
     const i = y.index, j = i + y[0].length, avant = s.slice(0, i), apres = s.slice(j), rubrique = (!avant.trim() || /^Affaire $/.test(avant)) && /^( SA\.?| SE| INTERNATIONAL)?\s?:/.test(apres) && (y[0] === y[0].toUpperCase() || avant || x.genre === 'action');
     if (x.rubrique && !rubrique && !/^[^a-z]*$/.test(avant)) continue; // en capitales : seulement en tête de rubrique

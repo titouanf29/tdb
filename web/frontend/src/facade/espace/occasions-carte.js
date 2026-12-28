@@ -1,6 +1,6 @@
 // Ce que le scanner montre d'un actif : de quel côté une position est possible, pourquoi (la tendance, l'actualité, le score), et ce qu'il faut savoir avant. Une carte par actif, ou une ligne du tableau pour qui trade déjà.
 // Les phrases viennent de occasions-dit.js, le tri de occasions-tri.js. E : ce que l'on regarde, { c, o : la demande (scan.js), J : le jour choisi (plage.js), ou null }.
-import { citer, esc, poser } from './commun.js';
+import { esc, poser } from './commun.js';
 import { icone } from '../cases.js';
 import { jeton, prixDe } from '../mondes.js';
 import { placesDe, retardAnnonce } from '../../lib/seances.ts';
@@ -17,6 +17,7 @@ import { enCouleur } from './poste.js';
 import { dOrdinaire, mouvement } from './occasions-tri.js';
 import { direDans, direPlage, direSaBourse, ecrirePlage, versOrdre } from './plage.js';
 import { POSITION, aSavoir, direRaisons, raisons } from './occasions-dit.js';
+import { lien } from './presse-sur.js';
 
 const grand = (t) => t.charAt(0).toUpperCase() + t.slice(1), sensDe = (s) => (s > 0 ? 'hausse' : s < 0 ? 'baisse' : 'plat'), FLECHE = { hausse: 'monte', baisse: 'baisse', plat: 'egal' };
 export const quandDe = (c, x) => (c.vrai ? seanceDe(x.l) || 'aujourd’hui' : seanceDite(x.a));
@@ -27,11 +28,6 @@ const couts = (id, sens, duree) => { const t = sens > 0 && duree !== 'jour' ? ta
 const plageDe = ({ J }, x) => (J && x.o ? { dit: grand(direDans(J)), o: x.o } : null), ordinaireDe = (E, x) => plageDe(E, x)?.o ?? dOrdinaire(x.l, E.o.duree);
 
 const pastille = (s, ic) => `<i class="sc-marque" data-sens="${sensDe(s)}" aria-hidden="true">${icone(ic || FLECHE[sensDe(s)])}</i>`;
-const article = (t) => (t.lien ? ` <a href="${esc(t.lien)}" target="_blank" rel="noopener noreferrer">Lire l’article<span class="invisible">, nouvel onglet</span></a>` : ''), dOu = (t) => (t.source ? `${esc(t.source)}, ${t.h}.` : 'Titre d’exemple.');
-/** Où un titre est paru : son journal, son heure, son lien. */
-export const paru = (t) => `<small>${dOu(t)}${article(t)}</small>`;
-/** Un titre de la page Presse se cite. Une dépêche lue pour ce seul actif se dit avec nos mots : le titre reste chez celui qui l'a écrit. */
-export const lien = (t) => `${t.depeche ? `<p>${esc(t.quoi)}</p>` : `<q>${esc(citer(t.t))}</q>`}${paru(t)}`;
 
 /* ---------- les raisons, et ce qu'il faut savoir avant ---------- */
 const uneRaison = (f) => `<li>${pastille(f.sens)}<div><p class="oc-r"><span>${f.nom}</span> <b>${esc(f.dit)}</b></p>${f.t ? `<p>${esc(f.t)}</p>` : ''}${(f.titres || []).map(lien).join('')}</div></li>`;

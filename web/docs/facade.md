@@ -265,6 +265,15 @@ stratégie, sur les prix qui ont vraiment existé.
 - Les réponses de `personnel.js` parlent du compte et ne partent pas au serveur
   (`part: false`). Elles calculent, elles ne choisissent jamais à la place de la
   personne. Leur dessin est dans `personnel-vue.js` ; sans lui, le texte se suffit.
+- Un actif et deux mots suffisent. `court.js` comprend « actu Tesla », « score Apple »,
+  « résultats Apple », « l'or est cher ? » : il faut un seul actif, et tout ce qui reste doit
+  être un mot attendu, sinon il se tait et la suite cherche. `court-dit.js` répond : des dates
+  et des chiffres, jamais un verdict. `presse-sur.js` est la liste de ce qui se dit d'un actif,
+  la même que celle du scanner : une phrase du site, la source, l'heure, le lien.
+- « Ma position Apple », « combien j'ai sur l'or ? » : le geste `ligne` (`ordres.js`, puis
+  `agir.js`). Ce que l'on y a, et ce qui peut la refermer sans que l'on touche à rien.
+- Au milieu d'une phrase, un petit mot français n'est pas un sigle : « le bitcoin » n'est pas
+  LE, le bœuf (`OUTILS`, dans `ordres.js`). Seul, ou en capitales, il le redevient.
 - `comparer.js` et `alerte-carte.js` se chargent à la demande : une comparaison, une
   alerte posée ou à poser.
 - L'aide a sa place, à côté du fil ou dans un tiroir (`aide-nord.js`) : jamais dans la

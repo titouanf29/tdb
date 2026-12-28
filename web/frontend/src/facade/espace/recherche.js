@@ -13,7 +13,7 @@ import { epure, brut as cru } from './simple.js';
 import { PASSES } from './passe.js';
 import { versTous } from './tous.js';
 
-const lettres = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'-]/g, ' ');
+const lettres = (t) => String(t).toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'-]/g, ' ');
 const ENVIES = { crypto: ['Travailler la crypto', 'monde/crypto'], europe: ['Acheter une action européenne', 'marche/europe'], usa: ['Regarder les actions américaines', 'marche/usa'], or: ['Suivre l’or', 'actif/or'], devises: ['Comprendre les devises', 'monde/devises'] };
 const SYN = { crypto: 'bitcoin btc ethereum eth coin', europe: 'paris bourse cac francfort', usa: 'wall street amerique new york nasdaq', or: 'gold xau matieres premieres petrole', devises: 'forex fx change monnaie' };
 // ce que l'on peut faire ici, les mots qui y mènent, puis ceux qui NOMMENT le geste : tapés tels quels, le geste passe devant la définition du mot
