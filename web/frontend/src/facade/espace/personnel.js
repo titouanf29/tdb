@@ -7,7 +7,7 @@ import { lire, enClair } from '../nord.js';
 import { epure, brut } from './simple.js';
 import { sujet, bas, sur, chez } from './reperes.js';
 import { active, enListe } from './strategie.js';
-import { hesite } from './ordres.js';
+import { aLEnvers, direEnvers, hesite } from './ordres.js';
 import { court } from './court.js';
 import { SUR_LUI } from './court-dit.js';
 import { bilan } from './resultat.js';
@@ -80,7 +80,9 @@ const MOTIFS = [
     /\bpar (quoi|ou)\b.{0,20}\b(commence\w*|debut\w*|demarre\w*)\b|\b(commence\w*|debut\w*|demarre\w*)\b.{0,6}\bpar (quoi|ou)\b/, /\b(le mieux|l'ideal|le plus simple|le plus facile)\b.{0,16}\bpour (debuter|commencer|demarrer|un debutant)\b/, /^(aide[rz]?|aidez|guide[rz]?|accompagne[rz]?)[ -](moi|nous|me)( (nord|un peu|a|pour|bien|mieux|commencer|debuter|demarrer|progresser|avancer|trader|me lancer|m'y mettre|ici))*$/]],
 ];
 // un actif nommé, et l'on demande ce qu'il vaut, ou ce que l'on doit en faire
-const AVIS = /\b(je fais quoi|on fait quoi|que faire|quoi faire|que (dois.je|je dois) faire|qu'est-ce que (je|on) (fais|fait|dois)|(dois.je|faut.il|je dois|devrais.je|je devrais|il faut|faut) (en )?(acheter|vendre|shorter|garder|attendre|prendre|investir)|(faut|dois).{0,6}\bque (j'|je ).{0,4}(achete|vende|garde)|c'est le moment|le bon moment|c'est (l'|une )(bonne )?occasion|(tu|vous) (en )?(penses?|pensez)|(ton|votre) avis|que penser|c'est (bien|bon|nul|pas mal|interessant|une (bonne|mauvaise) (action|affaire|entreprise|boite|idee))|(bon(ne)?|mauvaise?) (achat|affaire|idee|placement|investissement|action|plan)|vau[tx] (\w+ )?(le coup|la peine)|trop tard|(mort|morte|foutue?|cuit|fini) *$|c'est (mort|foutu|cuit|fini)|valent (\w+ )?(le coup|la peine)|interessante?|parle[rz]?([ -]moi)? (de|du|d')|analyse[rz]?|raconte[rz]?([ -]moi)?)(?![a-z])/;
+const AVIS = /\b(je fais quoi|on fait quoi|que faire|quoi faire|que (dois.je|je dois) faire|qu'est-ce que (je|on) (fais|fait|dois)|(dois.je|faut.il|je dois|devrais.je|je devrais|il faut|faut) (en )?(acheter|vendre|shorter|garder|attendre|prendre|investir)|(faut|dois).{0,6}\bque (j'|je ).{0,4}(achete|vende|garde)|c'est le moment|le bon moment|c'est (l'|une )(bonne )?occasion|(tu|vous) (en )?(penses?|pensez)|(penses|pensez)[ -](tu|vous)|(ton|votre) avis|que penser|c'est (bien|bon|nul|pas mal|interessant|une (bonne|mauvaise) (action|affaire|entreprise|boite|idee))|(bon(ne)?|mauvaise?) (achat|affaire|idee|placement|investissement|action|plan)|vau[tx] (\w+ )?(le coup|la peine)|trop tard|(mort|morte|foutue?|cuit|fini) *$|c'est (mort|foutu|cuit|fini)|valent (\w+ )?(le coup|la peine)|interessante?|parle[rz]?([ -]moi)? (de|du|d')|analyse[rz]?|raconte[rz]?([ -]moi)?)(?![a-z])/;
+// « investir dans Apple », sans rien d'autre : on y pense, on ne le demande pas encore
+const ENVIE = /^(?:investir|miser|parier|placer) (?:dans|sur|en) (?!.*\b(?:risque\w*|danger\w*|baisse|hausse|ou|combien)\b)/;
 const nette = (question) => enClair(lire(question)).replace(/[?!.…,;:]+(?=\s|$)/g, ' ').replace(/\bqu'est ce\b/g, "qu'est-ce").replace(/\s+/g, ' ').trim().replace(/^(?:(?:nord|est-ce que|tu|vous|on|peux|pouvez|pourrais|pourriez|peut|j'aimerais|je voudrais|je veux|il faut|faut|que|qu')[ -]?)+m'aid(?:er|es|ez|iez) (?=(?:a|pour) )/, 'aide-moi ');
 /* « je voudrais un trade aujourd'hui, sur la crypto, entre 8 h et 19 h » : elle veut quelque chose, pour trader, à un moment. Un rythme (« faire du day trading »), des années, une alerte ou un horaire d'ouverture n'en sont pas. */
 const VEUT = /\b(veux|voudrais|souhaite\w*|aimerais|cherche\w*|envie|vais|compte|faut|faudrait|possible|propose\w*|trouve\w*|montre\w*|donne\w*|conseille\w*|regarde\w*|voir|quel(?:le)?s?|quoi|que|y a)\b/, TRADER = /\b(trades?|trader|investir|investissements?|positions?|occasions?|opportunites?|entrainer|exercer|coups?|idees?|(?<!the )longs?|(?<!big )shorts?|swings?|regarde[rz]?|placer|interessante?s?|bouge\w*)\b/;
@@ -99,7 +101,7 @@ export function demandePersonnelle(question, c, nomme = () => null) {
   const v = comprendre(question), tot = parmi(EN_PREMIER); if (tot === 'scan' && a && !v.marche) return { quoi: v.plage && !v.titre ? 'heures' : 'avis', a, q, v }; if (tot) return { quoi: tot, a, q, v }; if (hesite(question)) return null; // « Apple ou Nvidia ? » : la comparaison répond
   const ligne = parmi(['unstop', 'buts', 'stops', 'garder']); if (ligne) return { quoi: ligne, a, q };
   if (a && sesHeures(q, v)) return { quoi: 'heures', a, q, v };
-  if (a && AVIS.test(q) && !/\b(pourquoi|comment|quand|strategies?|regles?)\b/.test(q)) return { quoi: 'avis', a, q };
+  if (a && (AVIS.test(q) || ENVIE.test(q)) && !/\b(pourquoi|comment|quand|strategies?|regles?)\b/.test(q)) return { quoi: 'avis', a, q };
   if (a && /\b(risquee?s?|dangereu\w+|volatile?s?|stables?|sures?)\b|\b(est|plus|moins|vraiment|assez|aussi) sur$/.test(q) && !/\b(pourquoi|comment|quand|strategies?|regles?|stops?|je (ne )?suis|courtiers?|plateformes?|sites?|levier)\b/.test(q)) return { quoi: 'calme', a, q }; // « Tesla, c'est risqué ? »
   if (a && (predit(q) || /\b(monte|baisse|grimpe|chute|descend)r? (encore|toujours)\b|\b(encore|toujours) (monter|baisser|grimper|chuter)\b/.test(q)) && !/\b(selon|d'apres|analystes?|experts?|influenceurs?|pourquoi|comment)\b/.test(q)) return { quoi: 'prevoir', a, q };
   if (GRAVE.test(q)) return null; const quoi = MOTIFS.find((x) => oui(x) && !(x[0] === 'baisse' && a && !/^(comment|est-ce|peut-on|on peut|c'est (possible|risque|dangereux)|(quel|quels|combien)\b)/.test(q)) && !(['argent', 'combien', 'quoi'].includes(x[0]) && AUTRES.test(q)) && (!a || AVEC_UN_ACTIF.includes(x[0])))?.[0] || (!a && !AUTRES.test(q) && veutScanner(q, v) ? 'scan' : '');
@@ -107,7 +109,7 @@ export function demandePersonnelle(question, c, nomme = () => null) {
 }
 
 /** « l'euro/dollar » plutôt que « l'euro » : côte à côte, une paire se dit en entier. */
-export const entier = (a) => (a.classe === 'devise' && a.n.includes('/') ? bas(a).replace(/[^\s’]+$/, a.n.toLowerCase()) : bas(a)), aComparer = (a, b) => `Comparer ${entier(a)} et ${entier(b)}`;
+export const entier = (a) => (a.classe === 'devise' && a.n.includes('/') ? (bas(a).match(/^(?:le |la |l’)/)?.[0] || '') + a.n.toLowerCase() : bas(a)), aComparer = (a, b) => `Comparer ${entier(a)} et ${entier(b)}`;
 
 /* ---------- le compte, en quelques nombres ---------- */
 const cent = (v) => Math.round(v * 100) / 100, A = (p) => actif(p.id), tour = (l, n) => l[n % l.length], maj = (t) => t[0].toUpperCase() + t.slice(1), petit = (t) => t[0].toLowerCase() + t.slice(1), uni = (...l) => l.filter(Boolean).join(' ').replace(/ +/g, ' ').trim();
@@ -346,9 +348,11 @@ export function calmes(c, E, a, q) {
 }
 /** Ce qu'elle a dit d'une recherche : { duree, plage, marche, sens }, sans ce qu'elle n'a pas dit. */
 const sesMots = (c, v) => Object.fromEntries(['duree', 'plage', 'marche', 'sens'].filter((k) => v && v[k] !== null && !(v[k] === 'asie' && !c.vrai)).map((k) => [k, v[k]]));
+// une phrase de plus, juste avant la première qui nomme l'actif
+const devant = (dit, a, ajout) => { const l = dit.split(/(?<=[.?!]) /), noms = [a.n, sujet(a), bas(a), chez(a)], i = l.findIndex((x) => noms.some((n) => x.includes(n))); l.splice(Math.max(0, i), 0, ajout); return l.join(' '); };
 /** La réponse : { dit, liens, questions }, et ce qui se dessine : pas, occasion, avis, compte, sorties, mouvements, calmes, score. n : combien de fois on l'a déjà demandée, pour ne pas commencer deux fois de la même façon. */
 export function repondrePour(c, d, n = 0) {
-  const r = DIRE[d.quoi]?.(c, d, n, etat(c)); if (!r) return null; if (d.dollar && d.quoi !== 'nouvelles') r.dit = `Le dollar se lit face à l’euro, à l’envers : quand l’un monte, l’autre baisse. ${r.dit}`;
+  const r = DIRE[d.quoi]?.(c, d, n, etat(c)); if (!r) return null; const e = !['nouvelles', 'calme'].includes(d.quoi) && aLEnvers(d.a, d.q); if (e) r.dit = devant(r.dit, d.a, direEnvers(e));
   const mots = r.occasion && sesMots(c, d.v);
   return { ...r, quoi: d.quoi, a: d.a, mots, liens: (r.pas ? r.pas.map((x) => [x.nom, x.lien]) : r.occasion ? [[OCCASIONS[0], `#/${Object.keys(mots).length ? adresse({ ...demandeDe(c), ...mots }) : 'occasions'}`], ['Prévoir sa sortie', '#/lecon/7']] : r.liens || []).slice(0, 3), questions: r.questions || [] };
 }

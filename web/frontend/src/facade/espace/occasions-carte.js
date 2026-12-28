@@ -7,7 +7,7 @@ import { placesDe, retardAnnonce } from '../../lib/seances.ts';
 import { nb, pct, teint } from './compte.js';
 import { bougies, frais, origine, recue, taxe } from './moteur.js';
 import { seanceDite } from './reperes.js';
-import { epure } from './simple.js';
+import { brut, epure } from './simple.js';
 import { seanceDe } from '../donnees/tableau.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { scoreIci } from '../donnees/signes.js';
@@ -30,7 +30,7 @@ const plageDe = ({ J }, x) => (J && x.o ? { dit: grand(direDans(J)), o: x.o } : 
 const pastille = (s, ic) => `<i class="sc-marque" data-sens="${sensDe(s)}" aria-hidden="true">${icone(ic || FLECHE[sensDe(s)])}</i>`;
 
 /* ---------- les raisons, et ce qu'il faut savoir avant ---------- */
-const uneRaison = (f) => `<li>${pastille(f.sens)}<div><p class="oc-r"><span>${f.nom}</span> <b>${esc(f.dit)}</b></p>${f.t ? `<p>${esc(f.t)}</p>` : ''}${(f.titres || []).map(lien).join('')}</div></li>`;
+const uneRaison = (f, dire) => `<li>${pastille(f.sens)}<div><p class="oc-r"><span>${f.nom}</span> <b>${esc(f.dit)}</b></p>${f.t ? `<p>${esc(f.t)}</p>` : ''}${(f.titres || []).map((t) => lien(t, dire)).join('')}</div></li>`;
 // sa Bourse et le retard de ses prix ne comptent que sur une journée ; la carte du jour dit déjà les heures du marché que l'on regarde
 // un nom que l'on a tapé peut dormir ces jours-ci : la carte dit alors de quel jour elle parle
 const saBourse = ({ c, o, J }, { a }, deux) => {
@@ -62,7 +62,7 @@ export function corps(E, r, plus, deja) {
   const { x } = r, { a } = x, k = optsDe(E, x), s = scoreIci(a.id), R = raisons(r, { ...k, s, exemple: !E.c.vrai });
   return `<div class="oc-tete"><h3 class="oc-nom"><button type="button" data-vers="actif/${esc(a.id)}">${tour(s, jeton(a))}<b>${esc(a.n)}</b></button></h3>${plus ? '' : `<p class="oc-cote" data-sens="${sensDe(r.sens)}">${icone(r.sens > 0 ? 'monte' : 'baisse')}${POSITION[r.sens][0]}</p>`}<p class="oc-prix"><b>${prixDe(a, x.l.prix)}</b></p></div>
     <div class="oc-zones"><div class="oc-montre"><div class="oc-dessin ${teint(mouvement(x.l, E.o.duree) || 0)}" data-oc-trait="${esc(a.id)}">${dessin(E, x)}</div>${barres(E, r, x, k.quand)}</div>
-    <div class="oc-vu"><h4>${plus ? 'Ce que j’ai vu' : direRaisons(R)}</h4><ul>${R.l.map(uneRaison).join('')}</ul></div>
+    <div class="oc-vu"><h4>${plus ? 'Ce que j’ai vu' : direRaisons(R)}</h4><ul>${R.l.map((f) => uneRaison(f, !brut(E.c))).join('')}</ul></div>
     <div class="oc-avant"><h4>À savoir avant</h4>${avant(E, r, x, k, { deja, deux: !!plus, n: epure(E.c) ? 1 : 2 })}</div>${gestes(a, r.sens, E.o, plus)}</div>`;
 }
 /** Les cartes de la liste. par : combien s'ouvrent à la fois ; ce qui vaut pour tous se redit dans chaque lot. */
@@ -80,7 +80,7 @@ const colonnes = ({ o, J }) => [{ ...COLONNES[0], html: (x) => COLONNES[0].html(
   { id: 'pts', nom: 'Points', dit: 'Ce que la règle de tri lui donne. Elle range, elle ne prédit rien', v: (x) => x.r.total, html: (x) => nb(x.r.total, 1) }];
 export const optsOcc = (E, ctx, R) => optsActifs(ctx, { id: 'occasions', nom: 'Ce qui sort de l’ordinaire', colonnes: colonnes(E), lignes: R.map((r) => ({ a: r.x.a, l: r.x.l, t: r.x.t, r })), tri: ['pts', -1], la: 'xatr', max: 15,
   plus: (d, x) => {
-    const h = document.createElement('div'), g = document.createElement('div'), k = optsDe(E, x), dire = () => { const R1 = raisons(x.r, { ...k, s: scoreIci(x.a.id), exemple: !E.c.vrai }); poser(h, `<div><h4>${direRaisons(R1)}</h4><ul>${R1.l.map(uneRaison).join('')}</ul></div><div><h4>À savoir avant</h4>${avant(E, x.r, x.r.x, k, {})}</div>`); };
+    const h = document.createElement('div'), g = document.createElement('div'), k = optsDe(E, x), dire = () => { const R1 = raisons(x.r, { ...k, s: scoreIci(x.a.id), exemple: !E.c.vrai }); poser(h, `<div><h4>${direRaisons(R1)}</h4><ul>${R1.l.map((f) => uneRaison(f)).join('')}</ul></div><div><h4>À savoir avant</h4>${avant(E, x.r, x.r.x, k, {})}</div>`); };
     h.className = 'oc-plus'; dire(); d.append(h, g); if (x.r.x.lue === false) E.lire?.(x).then((neuf) => { if (neuf && h.isConnected) dire(); }); // ses nouvelles n'avaient pas été demandées
     return suiteDe(g, x.a, ctx, x.r.sens, heuresDe(E.o));
   } });

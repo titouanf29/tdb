@@ -6,6 +6,7 @@ import { actif, nb, pct, euros, signe, valeur, gain } from './compte.js';
 import { dossierDe, lireDossier } from '../donnees/analyse.js';
 import { lirePresse } from '../donnees/presse.js';
 import { quandDit } from './agir.js';
+import { aLEnvers, direEnvers } from './ordres.js';
 import { duJourMeme } from './heures.js';
 import { surActif, penche } from './journal.js';
 import { titreDe } from './lecture.js';
@@ -20,7 +21,7 @@ const VRAI = /\best-ce que\b|\b(monte|baisse) ou\b|\bc'est (normal|grave|beaucou
 // « pourquoi nvidia bouge autant ? » : sans dire dans quel sens. Un actif nommé, sinon c'est une question de cours ; comme « pourquoi le bitcoin bouge tout le temps », ou « plus que l'or »
 const REMUE = /^(?!.*\b(tout le temps|sans (arret|cesse)|(plus|moins) (\w+ )?que)\b).*\bbouge(nt)?\b/;
 // une question de cours, pas de ce qu'il se passe là : « pourquoi l'or monte quand le dollar baisse », « pourquoi le bitcoin a chuté en 2022 »
-const COURS = /\bs'(il|elle)s?\b|\b(quand|lorsque|si|toujours|souvent|en general|d'habitude|historiquement|pendant (la|les|une))\b|\b(19|20)\d\d\b|\bapres (le|un) halving\b|\b(alors qu\w*|malgre|pourtant|apres)\b.{0,40}\b(bon(ne)?s?|meilleure?s?|excellente?s?|records?)\b/;
+const COURS = /\bs'(il|elle)s?\b|\b(quand|lorsque|si|toujours|souvent|en general|d'habitude|historiquement|pendant (la|les|une))\b|\b(19|20)\d\d\b|\bdepuis (des|plusieurs|quelques|(les )?(deux|trois|quatre|cinq|dix|vingt|[2-9]|\d\d)( dernieres?)?) (ans|annees)\b|\bapres (le|un) halving\b|\b(alors qu\w*|malgre|pourtant|apres)\b.{0,40}\b(bon(ne)?s?|meilleure?s?|excellente?s?|records?)\b/;
 // sans nom d'actif : « pourquoi ça baisse », « pourquoi mes actions chutent » ; ou tout un marché : « pourquoi la crypto baisse »
 const FLOU = /\b(ca|ils?|elles?|tout|(le|les|mes) prix|m(on|es) (achats?|actions?|cryptos?|positions?|lignes?|actifs?|portefeuille))\b/, MARCHES = [[/\b(la|les|des) cryptos?\b/, () => ['btc', 'la plus grosse']], [/\b(la bourse|les bourses|les marches|les actions|les indices)\b/, (c) => (c.ici === 'usa' ? ['spx', 'qui résume la Bourse américaine'] : ['cac', 'qui résume la Bourse de Paris'])]];
 // « qu'est-ce qui fait bouger l'or ? » : pas ce qu'il se passe là, ce qui compte d'habitude
@@ -60,7 +61,9 @@ const bougePar = (c, a) => (epure(c) ? reperesDe(a).bouge?.replace(/ à \d+ h( \
 const compte = (c, a) => { const l = c.positions.filter((p) => p.id === a.id); if (!l.length || a.prix === null) return ''; const g = l.reduce((s, p) => s + gain(p), 0), baisse = l.every((p) => p.sens === 'SHORT'); return `${baisse ? 'Vous misez sur sa baisse' : 'Votre ligne'} : ${euros(l.reduce((s, p) => s + valeur(p), 0))}, soit ${signe(g)} depuis l’${baisse ? 'entrée' : 'achat'}.`; };
 /** [phrase, liens], ou null si la question parle d'autre chose. fait : « Le bitcoin perd 1,12 % aujourd'hui. » presse : en visite seulement, ce que disent les titres d'exemple. */
 export function cause(c, question, nomme, { fait, presse } = {}) {
-  const x = demandeDeCause(question), qui = deQui(c, x, nomme); if (!qui) return null;
+  const x = demandeDeCause(question), qui = deQui(c, x, nomme); if (!qui) return null; const e = aLEnvers(qui.a, question); if (e) { const r = repondreCause(c, { ...x, sens: -x.sens }, qui, { fait, presse }); return r && [`${direEnvers(e)} ${r[0]}`, r[1]]; } return repondreCause(c, x, qui, { fait, presse });
+}
+function repondreCause(c, x, qui, { fait, presse }) {
   const { a, dit, parmi } = qui, v = a.v, sans = v === null || v === undefined, quand = quandDit(a), liens = [[`Voir ${bas(a)}`, `#/actif/${a.id}`], ...(c.vrai ? [['Voir la presse', '#/presse']] : [])];
   if (x.moteurs) { const b = bougePar(c, a); return b ? [`Pour ${bas(a)}, ce qui compte souvent : ${b}. Et un prix bouge aussi sans raison.`, liens] : null; }
   const tete = parmi ? `Dans vos achats, c’est ${bas(a)} qui ${!x.sens ? 'bouge' : x.sens < 0 ? 'baisse' : 'monte'} le plus : ${pct(v, 2)} ${quand}.` : dit ? fait(a).replace(sujet(a), `${sujet(a)}, ${dit},`) : fait(a);

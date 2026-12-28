@@ -271,7 +271,14 @@ stratégie, sur les prix qui ont vraiment existé.
   et des chiffres, jamais un verdict. `presse-sur.js` est la liste de ce qui se dit d'un actif,
   la même que celle du scanner : une phrase du site, la source, l'heure, le lien.
 - « Ma position Apple », « combien j'ai sur l'or ? » : le geste `ligne` (`ordres.js`, puis
-  `agir.js`). Ce que l'on y a, et ce qui peut la refermer sans que l'on touche à rien.
+  `agir.js`). Ce que l'on y a, et ce qui peut la refermer sans que l'on touche à rien. Un achat
+  et une vente à découvert sur le même actif font deux lignes, dites l'une après l'autre.
+- Une nouvelle qui ne nomme pas l'actif dit pourquoi elle est là (`parce`, dans
+  `presse-sur.js`) : « Le dollar est l'une de ses deux monnaies ». Pas chez qui trade déjà.
+- Une monnaie qui est la seconde de sa paire se lit à l'envers : le yen dans dollar/yen, le
+  dollar dans euro/dollar (`aLEnvers`, dans `ordres.js`). Nord le dit, et « achète du yen »
+  prépare une vente à découvert de dollar/yen, jamais un achat. Une nouvelle paire dont la
+  seconde monnaie peut se demander seule s'ajoute à `SECONDES`.
 - Au milieu d'une phrase, un petit mot français n'est pas un sigle : « le bitcoin » n'est pas
   LE, le bœuf (`OUTILS`, dans `ordres.js`). Seul, ou en capitales, il le redevient.
 - `comparer.js` et `alerte-carte.js` se chargent à la demande : une comparaison, une

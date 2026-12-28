@@ -132,6 +132,6 @@ export function relire() {
 }
 // un actif par son sigle, son nom écrit n'importe comment, ou l'un de ses surnoms
 export const nu = (t) => String(t).toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[^a-z0-9]/g, '');
-const AUSSI = { ai: 'al', gold: 'or', xau: 'or', xauusd: 'or', silver: 'argent', wti: 'petrole', oil: 'petrole', mc: 'lvmh', air: 'airbus', loreal: 'oreal', cac: 'cac', sp500: 'spx', sandp: 'spx', forex: 'eurusd', euro: 'eurusd', dollar: 'eurusd' };
+const AUSSI = { ai: 'al', gold: 'or', xau: 'or', xauusd: 'or', silver: 'argent', wti: 'petrole', oil: 'petrole', mc: 'lvmh', air: 'airbus', loreal: 'oreal', cac: 'cac', sp500: 'spx', sandp: 'spx', forex: 'eurusd', euro: 'eurusd', dollar: 'eurusd', yen: 'usdjpy', livresterling: 'gbpusd', sterling: 'gbpusd', francsuisse: 'usdchf', yendollar: 'usdjpy', dollareuro: 'eurusd', dollarlivre: 'gbpusd', livreeuro: 'eurgbp', francdollar: 'usdchf', dollarfrancsuisse: 'usdchf' };
 export const trouverActif = (x) => { const a = actif(x); return (a && (reel.oui || !a.deplus) && a) || ACTIFS.find((y) => nu(y.n) === nu(x)) || actif(AUSSI[nu(x)]); };
 export { ACTIFS, MONDES, LECONS, monde, actif };
