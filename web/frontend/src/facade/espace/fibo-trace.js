@@ -34,8 +34,8 @@ export function poserFibo(o) {
   /* ---------- le dessin ---------- */
   const calque = {
     // les prix que l'échelle de droite doit laisser voir, et ceux qui doivent tenir dans la hauteur
-    prix: () => (M && outil !== 't' && outil !== 'e' ? niveaux(outil, V || M).map((n) => n.v) : []), voir: () => (M?.C && outil === 'x' ? niveaux('x', M).slice(0, 2).map((n) => n.v) : []),
-    dessiner(plan, noms, { X, Y, L, HP, fin, prix }) {
+    prix: () => (M && outil !== 't' && outil !== 'e' ? niveaux(outil, V || M).map((n) => n.v) : []), voir: () => (M?.C && outil === 'x' ? niveaux('x', M).slice(0, 2).map((n) => n.v) : []), droite: () => (M && (outil === 'r' || outil === 'x') ? 60 * gros : 0),
+    dessiner(plan, noms, { X, Y, L, HP, fin, prix, ecrits = [] }) {
       veiller(); if (!M || (outil === 'x' && !M.C)) { plan.innerHTML = noms.innerHTML = ''; neuf = true; return; }
       const D = V || M, S = o.S(), N = outil === 't' ? marques(S, M).map((m) => ({ ...m, nom: String(m.n) })) : niveaux(outil, D, S.n - 1), monte = monteDe(M), lesBouts = outil === 'x' ? ['A', 'B', 'C'] : outil === 't' ? ['A'] : ['A', 'B'], enHaut = (k) => (k === 'B' ? monte : !monte);
       if (neuf) {
@@ -43,24 +43,27 @@ export function poserFibo(o) {
         if (!garde) noms.innerHTML = `<g>${N.map(() => '<text class="fb-nom"/><text class="fb-prix"/>').join('')}</g>${lesBouts.map((k) => `<g class="fb-prise" data-bout="${k}"><circle class="fb-vise" r="24"/><circle class="fb-rond" r="9"/><circle class="fb-coeur" r="3"/><text class="fb-mot"/></g>`).join('')}`; neuf = false; gros = parseFloat(getComputedStyle($('.fb-mot', noms)).fontSize) / 14 || 1; // la taille du texte choisie
       }
       const zones = $$('.fb-zone', plan), [minces, forts, elan] = $$('path', plan), T = noms.firstElementChild.children, xA = X(D.A.i), ecrire = (t, x, y, mot) => { t.style.display = mot ? '' : 'none'; if (!mot) return; t.setAttribute('x', f1(x)); t.setAttribute('y', f1(y)); const m = typo(mot); if (t.textContent !== m) t.textContent = m; };
+      // chaque nom écrit devient un mur pour les suivants : ceux de la position d'abord, puis nos niveaux, puis nos bouts
+      const boite = (x, y, w) => ({ g: x, d: x + w, h: y - 12 * gros, b: y + 3 * gros }), murs = ecrits.map((e) => boite(e.x, e.y, e.w)), heurte = (b) => murs.some((q) => q.g < b.d + 5 && b.g < q.d + 5 && q.h < b.b + 2 && b.h < q.b + 2), aDroite = (mot, x, y) => boite(x - mot.length * 8 * gros, y, mot.length * 8 * gros);
       let m = '', f = ''; for (const z of zones) z.style.display = 'none'; const pris = [], prisP = [Y(prix)], libre = (l, y, d) => !l.some((v) => Math.abs(v - y) < d), ordre = N.map((n, k) => [n, k]).sort((p, q) => rang(p[0].r) - rang(q[0].r));
       if (outil === 't') { let dernierX = Infinity; for (let k = N.length - 1; k >= 0; k--) { const x = X(N[k].i), la = x > 2 && x < L - 2, d = `M${f1(x)} 22V${f1(HP)}`; if (la && N[k].touche) f += d; else if (la) m += d; const ecrit = la && dernierX - x >= 24; if (ecrit) dernierX = x; ecrire(T[k * 2], x, 15, ecrit ? N[k].nom : ''); T[k * 2].setAttribute('text-anchor', 'middle'); ecrire(T[k * 2 + 1], 0, 0, ''); } }
-      else if (outil === 'e') { const loin = fin, d = D.B.v - D.A.v; for (const [n, k] of ordre) { const v = D.A.v + d * (1 - n.r) * (loin - D.A.i) / (D.B.i - D.A.i), s = couper(xA, Y(D.A.v), X(loin), Y(v), L, HP); if (s) f += s.d; const dehors = s && s.x < L - 1, y = s && (dehors ? (s.y < HP / 2 ? 16 : HP - 8) : Math.max(16, Math.min(HP - 6, s.y - 7))), x = s && (dehors ? s.x - 10 : L - 6), ok = s && !pris.some((p) => Math.abs(p[0] - x) < 52 && Math.abs(p[1] - y) < 16); if (ok) pris.push([x, y]); ecrire(T[k * 2], x || 0, y || 0, ok ? n.nom : ''); ecrire(T[k * 2 + 1], 0, 0, ''); } }
+      else if (outil === 'e') { const loin = fin, d = D.B.v - D.A.v; for (const [n, k] of ordre) { const v = D.A.v + d * (1 - n.r) * (loin - D.A.i) / (D.B.i - D.A.i), s = couper(xA, Y(D.A.v), X(loin), Y(v), L, HP); if (s) f += s.d; const dehors = s && s.x < L - 1, y = s && (dehors ? (s.y < HP / 2 ? 16 : HP - 8) : Math.max(16, Math.min(HP - 6, s.y - 7))), x = s && (dehors ? s.x - 10 : L - 6), b = s && [0, -18 * gros, 18 * gros].map((d) => y + d).find((q) => q > 14 * gros && q < HP - 2 && !heurte(aDroite(n.nom, x, q))), ok = b !== undefined && b !== null; if (ok) murs.push(aDroite(n.nom, x, b)); ecrire(T[k * 2], x || 0, b || 0, ok ? n.nom : ''); ecrire(T[k * 2 + 1], 0, 0, ''); } }
       else {
         // du premier bout jusqu'au bord droit : les niveaux traversent tout le mouvement, et la suite
         const x = borne(xA, 0, L), aY = (r) => borne(Y(D.B.v - (D.B.v - D.A.v) * r), 0, HP);
         if (outil === 'r') ZONES.forEach(([p, q], k) => { const y0 = Math.min(aY(p), aY(q)), y1 = Math.max(aY(p), aY(q)), z = zones[k]; if (y1 - y0 < 1 || x >= L) return; z.style.display = ''; z.setAttribute('x', f1(x)); z.setAttribute('width', f1(L - x)); z.setAttribute('y', f1(y0)); z.setAttribute('height', f1(y1 - y0)); });
         for (const [n, k] of ordre) {
           const y = Y(n.v), la = y > 2 && y < HP - 2; if (la) { const s = `M${f1(x)} ${f1(y)}H${f1(L)}`; if (outil === 'x' || (n.r >= .38 && n.r <= .62)) f += s; else m += s; }
-          const h = y < 20 * gros ? y + 17 * gros : y - 5, ok = la && libre(pris, h, 16 * gros), okP = la && libre(prisP, y, 19 * gros); if (ok) pris.push(h); if (okP) prisP.push(y); ecrire(T[k * 2], L - 6, h, ok ? n.nom : ''); ecrire(T[k * 2 + 1], L + 8, y + 4.8, okP ? o.chiffre(n.v) : '');
+          const h = (y < 20 * gros ? [y + 17 * gros] : [y - 5, y + 17 * gros]).find((q) => q < HP - 2 && libre(pris, q, 16 * gros) && !heurte(aDroite(n.nom, L - 6, q))), ok = la && h !== undefined, okP = la && libre(prisP, y, 19 * gros); if (ok) { pris.push(h); murs.push(aDroite(n.nom, L - 6, h)); } if (okP) prisP.push(y); ecrire(T[k * 2], L - 6, h || 0, ok ? n.nom : ''); ecrire(T[k * 2 + 1], L + 8, y + 4.8, okP ? o.chiffre(n.v) : '');
         }
       }
       minces.setAttribute('d', m); forts.setAttribute('d', f); const l = [D.A, D.B, ...(outil === 'x' ? [D.C] : [])]; elan.setAttribute('d', outil === 't' ? '' : l.slice(1).map((p, k) => couper(X(l[k].i), Y(l[k].v), X(p.i), Y(p.v), L, HP)?.d || '').join(''));
-      // les bouts, et leur nom : creux ou sommet, avec sa date. Le nom reste entre les bords, au large des niveaux écrits à droite
-      const dits = []; for (const g of $$('.fb-prise', noms)) {
+      // les bouts, et leur nom : creux ou sommet, avec sa date. Au-dessus d'un sommet, au-dessous d'un creux ; à côté si la place est prise, un cran plus loin ensuite. Sinon il se tait : la carte, dessous, dit les deux dates
+      for (const g of $$('.fb-prise', noms)) {
         const k = g.dataset.bout, p = D[k], x = X(p.i), y = Y(p.v), la = x > -3 && x < L + 3 && y > -3 && y < HP + 3; g.style.display = la ? '' : 'none'; if (!la) continue; g.setAttribute('transform', `translate(${f1(x)} ${f1(y)})`);
-        const t = g.lastElementChild, haut = enHaut(k), mot = typo(`${haut ? 'Sommet' : 'Creux'}, ${o.jour(M[k].i)}`), w = mot.length * 7.6 * gros, dy = haut ? -16 : 15 + 12 * gros, my = y + dy, bord = L - ((outil === 'r' || outil === 'x') && pris.some((h) => Math.abs(h - my) < 17 * gros) ? 62 * gros : 4), mx = borne(x - w / 2, 4, Math.max(4, bord - w)), gene = my < 10 || my > HP - 2 || dits.some(([a, b, c]) => Math.abs(b - my) < 17 * gros && mx < a + c + 6 && a < mx + w + 6); t.style.display = gene ? 'none' : '';
-        if (!gene) { dits.push([mx, my, w]); t.setAttribute('x', f1(mx - x)); t.setAttribute('y', f1(dy)); if (t.textContent !== mot) t.textContent = mot; }
+        const t = g.lastElementChild, haut = enHaut(k), mot = typo(`${haut ? 'Sommet' : 'Creux'}, ${o.jour(M[k].i)}`), w = mot.length * 7.6 * gros, dy = haut ? -16 : 15 + 12 * gros, cran = (haut ? -18 : 18) * gros, dansLesBords = (q) => borne(q, 4, Math.max(4, L - 4 - w)); let place = null;
+        for (const my of [y + dy, y + dy + cran, y + dy + 2 * cran]) for (const mx of [x - w / 2, x - w * .8, x - w * .2, x - w - 4, x + 4, x - w - 40, x + 40].map(dansLesBords)) if (!place && my > 11 * gros && my < HP - 2 && !heurte(boite(mx, my, w))) place = [mx, my];
+        t.style.display = place ? '' : 'none'; if (place) { murs.push(boite(...place, w)); t.setAttribute('x', f1(place[0] - x)); t.setAttribute('y', f1(place[1] - y)); if (t.textContent !== mot) t.textContent = mot; }
       }
     },
   };
