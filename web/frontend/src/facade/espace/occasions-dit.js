@@ -111,10 +111,13 @@ export function aSavoir(r, { duree, simple, cout = .2, taxe = false, plage = nul
   const { l } = r.x, t = [], m = MESURE[duree], F = [...r.pour, ...r.contre].sort((a, b) => b.points - a.points), b = F.find((f) => f.cle === 'bouge' && f.fois >= 1), tete = (deux ? F : r.pour)[0], dire = (x, sens = 0) => t.length < n && t.push({ t: x, sens });
   // ce qui ne vaut que pour lui
   if (place) dire(place);
+  const o = plage ? plage.o : dOrdinaire(l, duree), prix = `Entrer puis sortir coûte environ ${nb(cout, 2)}\u202f%${taxe ? ', taxe comprise' : ' de frais'}.`, frais = () => dire(`${prix} ${plage ? plage.dit : { jour: 'D’un jour à l’autre', semaine: 'En une semaine', mois: 'En un mois' }[duree]}, il ne bouge d’ordinaire que de ${nb(o, o < 1 ? 2 : 1)}\u202f%.`);
+  if (cout >= o) frais(); // les frais mangent tout le mouvement attendu : c'est la première chose à savoir
   if (b) dire(`Après ${UNITE[duree]} ${duree === 'semaine' ? 'pareille' : 'pareil'}, la ${b.sens > 0 ? 'hausse' : 'baisse'} n’a continué ${m.apres} que ${m.suite[b.sens > 0 ? 0 : 1]} fois sur 100.`);
+  if (cout > o * .5 && cout < o) frais();
   const loin = l.rsi >= 70 ? 1 : l.rsi !== null && l.rsi <= 30 ? -1 : 0; if (loin && !F.some((f) => f.cle === 'rsi') && (deux || loin === r.sens)) dire(`${simple ? 'A déjà' : `RSI à ${nb(l.rsi, 0)} : déjà`} beaucoup ${loin > 0 ? 'monté' : 'baissé'} en deux semaines.`);
   if (l.atr >= 5) dire(`Très nerveux : ${nb(l.atr, 0)}\u202f% entre le plus bas et le plus haut d’une journée. Une petite mise suffit pour s’exercer.`);
-  const o = plage ? plage.o : dOrdinaire(l, duree), prix = `Entrer puis sortir coûte environ ${nb(cout, 2)}\u202f%${taxe ? ', taxe comprise' : ' de frais'}.`; if (cout > o * .2) dire(`${prix} ${plage ? plage.dit : { jour: 'D’un jour à l’autre', semaine: 'En une semaine', mois: 'En un mois' }[duree]}, il ne bouge d’ordinaire que de ${nb(o, o < 1 ? 2 : 1)}\u202f%.`);
+  if (cout > o * .2 && cout <= o * .5) frais();
   if (!deux && l.an * r.sens < -5 && (duree !== 'mois' || simple || b)) dire(`Sur un an, il va dans l’autre sens : ${pct(l.an, 0)}.`, -r.sens); // sur un mois, la tendance vient de le dire
   if (l.vol > 0 && l.vol < .6) dire(`Peu de monde dessus : ${nb(l.vol, 1)} fois une séance ordinaire.`);
   // ce qui vaut pour tous : une fois par liste

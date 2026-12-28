@@ -12,6 +12,8 @@
 .espace h1,.espace h2,.espace h3{letter-spacing:-.03em}
 .espace small{font-size:15px}
 .espace .bouton{font-size:17px}
+/* une icône garde sa taille : c'est le texte à côté qui passe à la ligne */
+:where(.espace svg[width="24"]){flex:none}
 .espace .bouton.petit{font-size:16px}
 .espace .pale{opacity:.5}.espace .bouton.pale{opacity:1;background:#FFC2B1;color:#46302A}.espace .bouton.encre.pale{background:#D9D2C2;color:#33454A}
 .espace .plus{color:var(--hausse)}

@@ -76,7 +76,7 @@
 
 /* la fiche de qui trade : le petit mot passe sous le chiffre, le bouton garde sa taille, les niveaux tiennent en largeur */
 .espace.serre .p-stats dd small{white-space:normal}
-.espace.serre .xp-chiffres .tete-bloc .bouton{flex:none;font-size:16px/*part .4*/}
+.espace.serre .xp-chiffres .tete-bloc .bouton{font-size:16px/*part .4*/}
 .espace.serre .an-niv :is(th,td){font-size:16px/*part .3*/}
 
 /* les tables : le nom passe à la ligne, il n'est pas coupé. La presse : l'heure et le journal, puis les actifs dessous */

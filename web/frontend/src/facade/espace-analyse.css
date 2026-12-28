@@ -63,6 +63,7 @@
 .an-niv .ici th{padding-left:12px;border-radius:10px 0 0 10px;color:var(--ivoire)}.an-niv .ici td{padding-right:12px;border-radius:0 10px 10px 0}
 .an-niv .ici+tr>*{border-top:0}
 .an-ag th.g+th.g,.an-ag td.g{padding-left:14px;font-weight:500;white-space:normal}
+.an-ag td.g{padding-block:8px}
 .an-ag tbody th{color:var(--encre)}.an-ag small{font-weight:500;font-size:15px;color:var(--gris)}
 .xp-bas .an-brut .an-st{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px}
 .an-brut .an-large .an-st{grid-template-columns:repeat(4,minmax(0,1fr))}
