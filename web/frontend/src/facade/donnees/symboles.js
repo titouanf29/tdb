@@ -2,6 +2,7 @@
 // Les autres actifs du site (plus de neuf cents) arrivent avec le catalogue, au premier besoin.
 import { ACTIFS, actif, declarer } from '../mondes.js';
 import { appeler } from './reseau.js';
+import { sigle } from './sigle.js';
 
 export const SYMBOLES = {
   btc: 'BTC-USD', eth: 'ETH-USD', sol: 'SOL-USD', xrp: 'XRP-USD', bnb: 'BNB-USD',
@@ -17,10 +18,9 @@ export const symboleDe = (id) => SYMBOLES[id] || id, idDe = (s) => RETOUR[s] || 
 const MONNAIES = { crypto: 'USD', europe: 'EUR', usa: 'USD', or: 'USD' }, SIGNES = { EUR: ' €', USD: ' $', GBP: ' £', JPY: ' ¥', CHF: ' CHF', INR: ' ₹', KRW: ' ₩' };
 for (const a of ACTIFS) { const s = SYMBOLES[a.id]; a.devise = a.monde === 'devises' ? s.slice(3, 6) : MONNAIES[a.monde]; if (a.monde === 'devises') a.base = s.slice(0, 3); a.classe = { crypto: 'crypto', or: 'matiere', devises: 'devise' }[a.monde] || (s[0] === '^' ? 'indice' : 'action'); if (a.id === 'ble' || a.id === 'cafe') a.echelle = 100; }
 
-// un jeton pour un actif que nous n'avons pas dessiné : deux lettres, une couleur qui ne change jamais
+// un jeton pour un actif que nous n'avons pas dessiné : ses lettres (sigle.js), et une couleur qui ne change jamais
 const COULEURS = [['#0F6A70', '#fff'], ['#1F5FA8', '#fff'], ['#8E2A3C', '#fff'], ['#7A4B12', '#fff'], ['#2A3A8C', '#fff'], ['#24784F', '#fff'], ['#7A3E9D', '#fff'], ['#274A63', '#fff'], ['#5C3722', '#fff'], ['#23292F', '#fff'], ['#E8B54A', '#062226'], ['#AEBBC0', '#062226']];
-const hache = (t) => { let h = 17; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }, PIECES = { EUR: '€', USD: '$', GBP: '£', JPY: '¥', CHF: 'Fr' };
-const sigle = (x) => { if (x.classe === 'devise') { const p = (d) => PIECES[d] || d.slice(0, 2); return x.symbol.length === 8 ? `${p(x.symbol.slice(0, 3))}/${p(x.symbol.slice(3, 6))}` : `$/${p(x.symbol.slice(0, 3))}`; } if (x.classe === 'fonds') { const s = x.symbol.replace(/\W/g, ''); if (s.length <= 4) return s; } const mots = x.nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9&]+/g, ' ').trim().split(' ').filter((m) => !/^(the|la|le|les|de|du|des|et|l|d)$/i.test(m)); return !mots.length ? x.symbol.replace(/\W/g, '').slice(0, 2) : mots.length > 1 ? (mots[0][0] + mots[1][0]).toUpperCase() : mots[0][0].toUpperCase() + (mots[0][1] || '').toLowerCase(); };
+const hache = (t) => { let h = 17; for (const c of t) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const LIEUX = { indice: 'Indice', fonds: 'Fonds', matiere: 'Matière première', devise: 'Devises', crypto: 'Crypto' };
 // le nombre de décimales d'un prix, d'après sa taille : 0,34 et 0,35 ne sont pas le même prix
 export const decimales = (a, p) => (a.classe === 'devise' ? (p >= 20 ? 2 : 4) : a.classe === 'indice' ? (p >= 1000 ? 1 : 2) : p >= 10000 ? 0 : p >= 1 ? 2 : p >= .01 ? 4 : p >= .0001 ? 6 : 8);

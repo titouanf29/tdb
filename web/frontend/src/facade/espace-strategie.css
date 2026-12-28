@@ -658,7 +658,7 @@
 .w-actifs button{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:4px 16px 4px 5px;border:0;border-radius:999px;background:#E6DFCF;color:inherit;font:600 16px/1 var(--texte);transition:background .25s}
 .w-actifs [aria-pressed="false"]{color:#46585A}
 .w-actifs [aria-pressed="true"]{background:var(--mf);color:var(--ivoire)}
-.w-actifs .jeton{width:36px;height:36px;font-size:15px}
+.w-actifs .jeton{width:36px;height:36px;font-size:14px}
 .w-actifs .w-autre{padding:4px 16px 4px 14px;background:none;box-shadow:inset 0 0 0 2px #CFC6B2}.w-autre svg{width:20px;height:20px}
 .t-autre .champ{margin-top:16px}.t-autre .w-rien:empty{display:none}
 .w-fin{padding:4px 6px;color:var(--brume);font-size:16px;line-height:1.4}
@@ -668,7 +668,7 @@
 .w-voir button{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:4px 16px 4px 5px;border:0;border-radius:999px;background:rgba(6,34,38,.2);color:var(--ivoire);font:600 16px/1 var(--texte);transition:background .25s}
 .w-voir button:hover{background:rgba(6,34,38,.34)}
 .w-voir [aria-pressed="true"],.w-voir [aria-pressed="true"]:hover{background:var(--ivoire);color:var(--encre)}
-.w-voir .jeton{width:36px;height:36px;font-size:15px}
+.w-voir .jeton{width:36px;height:36px;font-size:14px}
 .w-graphe{position:relative;height:clamp(180px,100svh - 490px,460px);margin-top:18px}
 .w-vu{margin-top:8px;color:var(--brume);font-size:16px}
 .w-bilan .w-dessus{margin-top:-26px;pointer-events:none}

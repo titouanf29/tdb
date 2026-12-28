@@ -24,7 +24,8 @@ const nb = (v, d) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maxim
 export const prixVoulu = (a, v) => (Number.isInteger(v) && a.dec < 2 ? nb(v, 0) + a.unite.replace(' ', '\u00a0') : prixDe(a, v));
 export const prixDe = (a, v = a.prix) => (v === null || v === undefined ? (a.muet ? 'Indisponible' : '…') : nb(v, a.dec) + a.unite.replace(' ', '\u00a0'));
 export const varDe = (v) => { if (v === null || v === undefined) return ''; const r = +v.toFixed(2); return `${r > 0 ? '+' : r < 0 ? '−' : ''}${nb(Math.abs(r), 2)}\u202f%`; };
-export const jeton = (a, t = '') => `<span class="jeton ${t}" style="background:${a.fond};color:${a.encre}">${a.s}</span>`;
+// deux capitales et un signe de plus (QQQ, AU/$) : les lettres se serrent, pour tenir dans les petits ronds
+export const jeton = (a, t = '') => `<span class="jeton ${t}${a.s.length > 2 && /[A-Z]{2}/.test(a.s) ? ' j-serre' : ''}" style="background:${a.fond};color:${a.encre}">${a.s}</span>`;
 
 // Une suite de prix d'exemple, toujours la même pour un actif donné, qui finit sur sa variation du jour.
 export function serie(a, n = 40, ampleur = 1, sel = 0) {

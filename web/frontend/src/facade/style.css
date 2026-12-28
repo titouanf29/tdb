@@ -629,6 +629,7 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
 .m-titre .cadran24{grid-column:2;grid-row:1/3;margin-right:-6px;--arc:#FFD27A}
 .vue .m-lignes{margin:16px 18px 0;padding:4px 16px}
 .jeton{flex:none;display:grid!important;place-items:center;width:42px;height:42px;border-radius:50%;font:800 15px/1 var(--titre);letter-spacing:-.02em}
+.jeton.j-serre{letter-spacing:-.08em}
 .jeton.grand{width:56px;height:56px;font-size:19px}
 .mini-courbe{flex:none;margin-left:auto;stroke-width:2.4}
 .m-lignes>div{gap:11px}
