@@ -3,19 +3,22 @@
     python scripts/mesurer_fibonacci.py [cours.pkl]
 
 Soixante actifs de toutes les familles, dix ans de cours d'un jour. À une date
-sur cinq, on pose l'outil comme le site le pose (espace/fibo.js) : sur les 120
-dernières bougies, du plus bas au plus haut, dans l'ordre où ils sont venus.
-Chaque mouvement ne compte qu'une fois. Puis on regarde la suite, que l'outil ne
-connaissait pas : quand le prix touche un niveau, repart-il d'une journée
-ordinaire (1 ATR) dans le sens du mouvement avant de le traverser d'autant ?
+sur cinq, Node pose l'outil avec le code du site, lu tel qu'il est
+(facade/espace/fibo.js), dans ses deux façons : le grand mouvement des 120
+dernières bougies, et le dernier mouvement. Chaque mouvement ne compte qu'une
+fois. Puis on regarde la suite, que l'outil ne connaissait pas : quand le prix
+touche un niveau, repart-il d'une journée ordinaire (1 ATR) dans le sens du
+mouvement avant de le traverser d'autant ?
 
 La question est posée à tous les pourcentages, de 20 à 90 : si 38,2, 50 ou
 61,8 % avaient quelque chose de particulier, ils sortiraient du lot.
 """
 from __future__ import annotations
 
+import json
 import os
 import pickle
+import subprocess
 import sys
 import tempfile
 import warnings
@@ -25,13 +28,25 @@ from pathlib import Path
 import numpy as np
 
 warnings.filterwarnings("ignore")
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ICI = Path(__file__).resolve().parent
+sys.path.insert(0, str(ICI.parent))
 os.environ.setdefault("DATABASE_URL", f"sqlite:///{tempfile.gettempdir()}/mesure-fibonacci.db")
 
-VUES, SUITE, MINI = 120, 60, 4.0       # la fenêtre du site, ce que l'on regarde après, l'ampleur du mouvement en ATR
+VUES, SUITE, MINI = 120, 60, 3.0       # la fenêtre du site, ce que l'on regarde après, et l'ampleur en ATR sous laquelle Nord dit que le mouvement est trop petit
 PARTS = np.round(np.arange(.20, .901, .01), 2)
 NIVEAUX = {"23,6 %": .236, "38,2 %": .382, "50 %": .5, "61,8 %": .618, "78,6 %": .786}
 TOUTES = np.unique(np.concatenate([PARTS, list(NIVEAUX.values())]).round(3))
+FACONS = {"plage": "la plage affichée", "moment": "le dernier mouvement"}
+# le code du site pose l'outil à chaque date, sans rien voir de la suite ; les deux premières bougies de la plage sont laissées, comme à l'écran
+NODE = r"""
+import { readFileSync } from 'node:fs';
+const { mouvement, dernier } = await import(process.argv[2]), VUES = +process.argv[4], S = [];
+for (const x of readFileSync(process.argv[3], 'utf8').split('\n')) if (x) {
+  const { s, h, l, c } = JSON.parse(x), t = c.map((_, i) => i);
+  for (let i = VUES + 20; i < c.length - 5; i += 5) { const B = { n: i + 1, t, h, l, c }; for (const [f, m] of [['plage', mouvement(B, i + 1 - VUES + 2, i + 1)], ['moment', dernier(B)]]) if (m) S.push([s, f, i, m.A.i, m.B.i, m.B.v > m.A.v]); }
+}
+process.stdout.write(JSON.stringify(S));
+"""
 
 
 def _atr(h, l, c, n=14):
@@ -46,35 +61,31 @@ def _atr(h, l, c, n=14):
 
 
 def _un(arg):
-    s, b = arg
+    """Les touches de chaque niveau, pour les mouvements d'un actif."""
+    s, b, poses = arg
     h, l, c = (np.asarray(b[k], float) for k in "hlc")
     n, atr, vus, out = len(c), _atr(h, l, c), set(), []
-    for t in range(VUES + 20, n - 5, 5):
-        de = t + 1 - VUES
-        ih, il = de + int(np.argmax(h[de:t + 1])), de + int(np.argmin(l[de:t + 1]))
-        if ih == il or (ih, il) in vus:
-            continue
-        monte, fin = il < ih, max(ih, il)
-        haut, bas = h[ih], l[il]
-        if not np.isfinite(atr[fin]) or haut - bas < MINI * atr[fin]:
+    for facon, t, ia, ib, monte in poses:
+        if (facon, ia, ib) in vus:
             continue
         # tout se lit comme une montée : une descente est retournée
-        H, L, C, sommet, creux = (h, l, c, haut, bas) if monte else (-l, -h, -c, -bas, -haut)
-        deja = (sommet - L[fin + 1:t + 1].min()) / (sommet - creux) if t > fin else 0.0
-        vus.add((ih, il))
+        H, L, C = (h, l, c) if monte else (-l, -h, -c)
+        sommet, creux = H[ib], L[ia]
+        if not np.isfinite(atr[ib]) or sommet - creux < MINI * atr[ib]:
+            continue
+        deja = (sommet - L[ib + 1:t + 1].min()) / (sommet - creux) if t > ib else 0.0
+        vus.add((facon, ia, ib))
+        fin = min(n, t + 1 + SUITE)
+        if (repris := np.flatnonzero(H[t + 1:fin] > sommet)).size:   # le mouvement a repris : ce n'est plus le même
+            fin = t + 1 + int(repris[0])
+        fond = np.minimum.accumulate(L[t + 1:fin])
         for part in TOUTES:
             if part <= deja + .005:
                 continue
             niveau = sommet - part * (sommet - creux)
-            touche = None
-            for k in range(t + 1, min(n, t + 1 + SUITE)):
-                if H[k] > sommet:          # le mouvement a repris : ce n'est plus le même
-                    break
-                if L[k] <= niveau:
-                    touche = k
-                    break
-            if touche is None:
-                continue
+            if not (ici := np.flatnonzero(fond <= niveau)).size:
+                break
+            touche = t + 1 + int(ici[0])
             d, r = atr[touche - 1], np.nan
             if L[touche] <= niveau - d:
                 r = 0.0
@@ -87,8 +98,8 @@ def _un(arg):
                         r = .5 if bas_ and haut_ else float(haut_)
                         break
             if np.isfinite(r):
-                out.append((part, r, b["t"][touche]))
-    return s, len(vus), out
+                out.append((part, r, b["t"][touche], facon == "moment"))
+    return s, sum(f == "plage" for f, _, _ in vus), sum(f == "moment" for f, _, _ in vus), out
 
 
 def principal(fichier: Path) -> None:
@@ -96,11 +107,24 @@ def principal(fichier: Path) -> None:
     from scripts.mesurer_signes import ACTIFS
     cours = pickle.loads(fichier.read_bytes())
     lus = {s: bougies(cours[s], s, "1d") for s in ACTIFS if s in cours}
+    with tempfile.TemporaryDirectory() as d:
+        series, script = Path(d) / "series.jsonl", Path(d) / "poser.mjs"
+        series.write_text("".join(json.dumps({"s": s, **{k: [float(v) for v in b[k]] for k in "hlc"}}) + "\n" for s, b in lus.items() if b), encoding="utf-8")
+        script.write_text(NODE, encoding="utf-8")
+        fibo = ICI.parents[1] / "frontend" / "src" / "facade" / "espace" / "fibo.js"
+        poses: dict[str, list] = {}
+        for s, *x in json.loads(subprocess.run(["node", "--no-warnings", str(script), str(fibo), str(series), str(VUES)], capture_output=True, text=True, check=True).stdout):
+            poses.setdefault(s, []).append(x)
     with Pool(3) as p:
-        L = list(p.imap_unordered(_un, [(s, b) for s, b in lus.items() if b]))
-    X = np.array([x for _, _, l in L for x in l])
-    print(f"{sum(n for _, n, _ in L)} mouvements, {len(L)} actifs, touches du "
-          f"{np.datetime64(int(X[:, 2].min()), 'ms').astype('datetime64[D]')} au {np.datetime64(int(X[:, 2].max()), 'ms').astype('datetime64[D]')}")
+        L = list(p.imap_unordered(_un, [(s, b, poses.get(s, [])) for s, b in lus.items() if b]))
+    tout = np.array([x for *_, l in L for x in l])
+    print(f"{len(L)} actifs, touches du {np.datetime64(int(tout[:, 2].min()), 'ms').astype('datetime64[D]')} au {np.datetime64(int(tout[:, 2].max()), 'ms').astype('datetime64[D]')}")
+    for k, nom in enumerate(FACONS.values()):
+        print(f"\n{nom} : {sum(x[1 + k] for x in L)} mouvements")
+        dire(tout[tout[:, 3] == k])
+
+
+def dire(X: np.ndarray) -> None:
     taux = lambda m: (100 * X[m, 1].mean(), int(m.sum()))
     est = lambda v: np.abs(X[:, 0] - v) < 1e-9
     voisins = lambda v: np.any([est(p) for p in PARTS if .03 <= abs(p - v) <= .10 and all(abs(p - q) > .015 for q in NIVEAUX.values())], axis=0)

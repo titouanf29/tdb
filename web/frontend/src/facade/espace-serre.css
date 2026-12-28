@@ -86,3 +86,6 @@
 
 /* acheter : quatre montants sur une ligne */
 .espace.serre .t-puces button{padding-inline:2px;font-size:16px/*part .4*/}
+.espace.serre .fb-sur{grid-template-columns:1fr}
+.espace.serre .fb-outils{grid-template-columns:auto auto}
+.espace.serre .fb-outils button{padding:0 6px}

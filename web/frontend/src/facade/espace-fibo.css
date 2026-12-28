@@ -43,32 +43,47 @@
 @media (min-width:821px){.xp-poste:not(.en-grand) .xp-indics .xp-trait~.xp-trait{flex-basis:100%;height:0;margin:0}}
 .xp-indics .xp-fib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .xp-indics .xp-fib:not([aria-pressed="true"]){background:rgba(6,34,38,.46)}
+/* l'outil passe devant : la grille, les moyennes et le volume s'effacent un peu */
 .avec-calque .k-grille text{opacity:.62}
-.avec-calque .k-grille path{stroke:rgba(245,242,234,.06)}
+.avec-calque .k-grille path{stroke:rgba(245,242,234,.05)}
 .avec-calque .k-grille .k-pied{stroke:rgba(245,242,234,.3)}
+.k-courbes{transition:opacity .25s}
+.avec-calque .k-courbes{opacity:.5}
+.brut .avec-calque :is(.k-volume,.k-moyvol){opacity:.42}
 .k-calque path{fill:none}
-.fb-zone{fill:rgba(255,224,138,.13)}
-.fb-avant{stroke:var(--ivoire);stroke-width:1;opacity:.22}
-.fb-fin{stroke:var(--ivoire);stroke-width:1.2;opacity:.62}
-.fb-fort{stroke:var(--ivoire);stroke-width:1.9;opacity:.95}
-.fb-elan{stroke:var(--corail);stroke-width:2;stroke-dasharray:2 6;stroke-linecap:round}
-.fb-nom,.fb-prix{fill:var(--ivoire);font:700 14px/1 var(--texte);font-variant-numeric:tabular-nums}
-.fb-nom{stroke:var(--k-fond);stroke-width:5px;paint-order:stroke;stroke-linejoin:round;text-anchor:end}
+/* ce que le prix a rendu : peu, la moitié, presque tout */
+.fb-zone{fill:rgba(142,200,255,.15)}
+.fb-zone.fz-moitie{fill:rgba(255,206,92,.23)}
+.fb-zone.fz-fond{fill:rgba(255,124,86,.16)}
+.fb-fin{stroke:var(--ivoire);stroke-width:1.2;opacity:.72}
+.fb-fort{stroke:#FFE3A0;stroke-width:2}
+.fb-elan{stroke:var(--corail);stroke-width:2.4;stroke-dasharray:1 7;stroke-linecap:round}
+.fb-nom,.fb-prix,.fb-mot{fill:var(--ivoire);font:700 14px/1 var(--texte);font-variant-numeric:tabular-nums}
+.fb-nom,.fb-mot{stroke:var(--k-fond);stroke-width:5px;paint-order:stroke;stroke-linejoin:round}
+.fb-nom{text-anchor:end}
+.fb-mot{pointer-events:none}
 .fb-prise{cursor:grab;touch-action:none}
 .fb-prise.tenue{cursor:grabbing}
 .fb-vise{fill:transparent;stroke:none}
 .fb-rond{fill:var(--corail);stroke:var(--k-fond);stroke-width:3;transition:r .18s}
-.fb-prise:hover .fb-rond,.tenue .fb-rond{r:11px}
+.fb-coeur{fill:var(--ivoire);stroke:none;pointer-events:none}
+.fb-prise:hover .fb-rond,.tenue .fb-rond{r:12px}
 
-/* --- sa carte : l'outil, la lecture, les deux bouts --- */
+/* --- sa carte : l'outil, le mouvement que l'on mesure, la lecture, les deux bouts --- */
 .xp-fibo{container-type:inline-size;margin-top:14px;padding:18px 20px 20px;border-radius:26px;background:var(--craie);color:var(--encre)}
 .xp-fibo[hidden]{display:none}
 .fb-haut{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .fb-outils{display:flex;gap:2px;min-width:0;padding:4px;border-radius:999px;background:#F3EFE4;overflow-x:auto;scrollbar-width:none}
 .fb-outils::-webkit-scrollbar{display:none}
-.fb-outils button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--encre);font:600 16px/1 var(--texte);transition:background .2s,color .2s}
+.fb-outils button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:none;color:var(--encre);font:600 16px/1 var(--texte);font-size:16px/*part .5*/;transition:background .2s,color .2s}
 .fb-outils button:hover{background:#E9DFCB}
 .fb-outils [aria-pressed="true"],.fb-outils [aria-pressed="true"]:hover{background:var(--encre);color:var(--ivoire)}
+.fb-sur{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.fb-sur button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:0 14px;border:0;border-radius:18px;background:#F3EFE4;color:var(--encre);font:600 16px/1.2 var(--texte);transition:background .2s}
+.fb-sur button::before{content:"";flex:none;width:18px;height:18px;box-sizing:border-box;border:2px solid #7C8C8E;border-radius:50%;background:var(--craie);transition:border .15s}
+.fb-sur button:hover{background:#E9DFCB}
+.fb-sur [aria-pressed="true"],.fb-sur [aria-pressed="true"]:hover{background:#FFE0D3;font-weight:700}
+.fb-sur [aria-pressed="true"]::before{border:6px solid var(--braise)}
 .xp-fibo .rond-clair{width:44px;height:44px;background:#F3EFE4}
 .xp-fibo .rond-clair:hover{background:#E9DFCB}
 .fb-dit{margin-top:16px}
@@ -91,7 +106,14 @@
 .fb-bout button:last-child svg{transform:rotate(180deg)}
 .fb-bout b{min-width:82px;font-weight:700;font-size:16px;line-height:1.2;text-align:center;font-variant-numeric:tabular-nums}
 .fb-bout i{display:block;font-style:normal;font-weight:500;color:var(--gris)}
-.fb-bouts .lien-simple{margin:0 0 0 auto;font-size:16px}
+.fb-cles{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;list-style:none;color:var(--gris);font:600 16px/1.3 var(--texte)}
+.fb-cles li{display:flex;align-items:center;gap:8px}
+.fb-cles li::before{content:"";flex:none;width:18px;height:18px;border-radius:6px;background:#8EC8FF}
+.fb-cles .fz-moitie::before{background:#FFCE5C}
+.fb-cles .fz-fond::before{background:#FF7C56}
+.fb-cles .ici{color:var(--encre);font-weight:700}
+.fb-bouts[hidden]{display:none}
+.fb-bouts p{flex:1 1 220px;margin:0;color:var(--gris);font-size:16px;line-height:1.35}
 .fb-limite{margin:12px 0 0;color:var(--gris);font-size:16px;line-height:1.4}
 @container (max-width:560px){
   .fb-haut{align-items:flex-start}
@@ -103,13 +125,14 @@
   .fb-bornes li>strong{grid-row:2;grid-column:2}
   .fb-bornes li>small{grid-row:3;grid-column:1/3;font-size:15px}
   .fb-bornes li>button{grid-row:1/4;grid-column:3}
-  .fb-bout{width:100%}.fb-bout>span{width:44px}.fb-bout b{flex:1}
-  .fb-bouts .lien-simple{margin:4px auto 0}
+  .fb-bout{width:100%}.fb-bout>span{width:3.9em}.fb-bout b{flex:1}
+  .fb-bouts p{flex-basis:100%}
+  .fb-sur button{padding:0 8px}
 }
 /* en grand, sur un ordinateur, la carte se range à droite ; sur un petit écran, il ne reste que le choix de l'outil */
 @media (min-width:1000px){
   .xp-poste.en-grand:has(.xp-fibo:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr) auto;column-gap:20px}
   .en-grand>.xp-fibo{grid-column:2;grid-row:1/4;align-self:start;max-height:100%;margin:0;overflow-y:auto}
 }
-@media (max-width:999px){.en-grand>.xp-fibo{padding:8px 10px}.en-grand>.xp-fibo>:not(.fb-haut){display:none}}
+@media (max-width:999px){.en-grand>.xp-fibo{padding:8px 10px}.en-grand>.xp-fibo>:not(.fb-haut,.fb-sur){display:none}.en-grand>.xp-fibo .fb-sur{margin-top:8px}}
 @media (max-height:500px) and (orientation:landscape){.en-grand>.xp-fibo{display:none}}

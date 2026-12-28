@@ -145,7 +145,11 @@ comment le lire, ce qu'il a valu. La touche E fait de même sur une fiche.
 - Deux doigts, la molette ou les boutons agrandissent ; un doigt déplace, un appui long
   lit une bougie. Au clavier : + et -, les flèches, F pour le plein écran, ? pour la liste.
 - Fibonacci : `espace/fibo.js` calcule et commente, `fibo-trace.js` dessine et suit le
-  doigt. `scripts/mesurer_fibonacci.py` dit ce que valent ces niveaux.
+  doigt. Deux façons de choisir le mouvement : la plage affichée (elle se repose quand on
+  glisse ou qu'on zoome) et le dernier mouvement. Les bouts sont toujours de vrais
+  retournements, jamais le bord de l'écran ; un bout tiré à la main reste où on l'a mis.
+- `scripts/mesurer_fibonacci.py` lit ce même fichier et dit ce que valent ces niveaux.
+  Changer la façon de les poser, c'est refaire la mesure.
 
 ## Miser sur la baisse
 
