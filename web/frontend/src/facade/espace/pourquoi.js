@@ -47,7 +47,7 @@ const h = (t) => t.replace(':', ' h ').replace(/ 00$/, '').replace(/^0/, ''), PA
 // le jour : ce qu'il a parcouru, du plus bas au plus haut, face à un jour ordinaire. Une journée qui n'est pas finie peut encore s'agiter
 function leJour(a, g, fini, chiffres) {
   const x = g && g.aujourdhui !== null && g.ordinaire ? g.aujourdhui / g.ordinaire : null; if (x === null) return ['', 0];
-  const c = chiffres ? ` (${nb(g.aujourdhui, 1)} % entre le plus bas et le plus haut, ${nb(g.ordinaire, 1)} % d’ordinaire)` : '', est = duJourMeme(a) ? 'C’est' : 'C’était';
+  const c = chiffres ? ` (${nb(g.aujourdhui, 1)} % entre le plus bas et le plus haut, contre ${nb(g.ordinaire, 1)} % par jour en ce moment)` : '', est = duJourMeme(a) ? 'C’est' : 'C’était';
   if (x > 1.3) return [`${est} plus qu’un jour ordinaire${c}.`, 1];
   return [`${!fini && x < .7 ? 'Jusqu’ici, c’est' : est} un jour ${x < .7 ? 'plutôt calme' : 'ordinaire'}${c} : un prix bouge aussi sans raison.`, x < .7 ? -1 : 0];
 }

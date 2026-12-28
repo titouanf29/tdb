@@ -22,6 +22,8 @@ const TABLE = [
   [r('chui|chuis|chu|jsuis|jsui|jsuit'), 'je suis'], [r('jveu|jveux|jve'), 'je veux'], [r("chépa|chepa|jsp|jsé pa|jsai pa|jsais pas|chais pas|chaipa|j'sais pas"), 'je sais pas'], [new RegExp(DE + "(?<!\\d ?)(?:g|gé|jé|jè|jai) (?=\\p{L})", 'giu'), "j'ai "], [new RegExp(DE + "(?:moi )?t (?=(?:un|une|qui|ki|sur|bête|bete|nul|fort|con|pas|trop|vraiment|humain|réel|reel|là|où|ou|toi)" + FIN + ")", 'giu'), "t'es "],
   // « jchange », « jrajoute » : aucun mot français ne commence ainsi ; JPY et JPMorgan, si
   [new RegExp(DE + "j(?=[bcdfgklmnpqrstvxz]\\p{L}{2,})(?!p(?:y|m|eg|morgan|g))", 'giu'), 'je '],
+  // l'apostrophe oubliée : « combien dactions », « perdre de largent », « dabord »
+  [new RegExp(DE + "(?<!\\p{L}['’])([dl])(?=(?:actions?|argent|ordres?|alertes?|achats?|objectifs?|indices?|euros?|analyses?|actualit[eé]s?|application|appli)" + FIN + ')', 'giu'), (m, a) => `${a}'`], [new RegExp(DE + "d(?=(?:abord|accord|habitude|ailleurs|avance|acheter|attendre)" + FIN + ')', 'giu'), "d'"],
   // « sa » pour « ça »
   [new RegExp(DE + 'sa (?=(?:' + VERBES + ")(?![\\p{L}]))", 'giu'), 'ça '], [r("(ça|ca|cela) (?:ve|veu|veux) (dire|dir)"), 'ça veut dire'], [r('(?:ve|veu|veux) dire'), 'veut dire'],
   // « ya », « ya til »

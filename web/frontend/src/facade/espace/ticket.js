@@ -27,14 +27,14 @@ const MOTS = {
   SHORT: { ordre: (m) => `Vendre à découvert pour ${m} €`, fait: 'Vendu à découvert', sort: 'rachète', vers: ['monte', 'descend'], vide: 'Il ne vous reste rien', cout: 'La vente a coûté', pourquoi: 'Pourquoi cette vente ?', encore: 'Passer un autre ordre', place: (m, a) => `Vous avez vendu à découvert ${m} fictifs ${sur(a)}.` },
 };
 
-/** somme : ce que l'on a déjà dit vouloir placer, en euros. cote : LONG, ou SHORT pour commencer du côté de la baisse. plage : les heures choisies dans le scanner, [8, 19] ; la position se referme à la fin. */
-export const ouvrirTicket = (ctx, a, somme, cote, plage) => ctx.tiroir(`<h2 tabindex="-1" class="invisible">Un ordre ${sur(a)}</h2><div data-ticket></div>`, { classe: 'tiroir-ticket', monter: (d, clore) => ticket($('[data-ticket]', d), ctx, a, clore, somme, cote, plage) });
+/** somme : ce que l'on a déjà dit vouloir placer, en euros. cote : LONG, ou SHORT pour commencer du côté de la baisse. plage : les heures choisies dans le scanner, [8, 19] ; la position se referme à la fin. voulu : les sorties déjà dites, { stop, but }, en prix. */
+export const ouvrirTicket = (ctx, a, somme, cote, plage, voulu) => ctx.tiroir(`<h2 tabindex="-1" class="invisible">Un ordre ${sur(a)}</h2><div data-ticket></div>`, { classe: 'tiroir-ticket', monter: (d, clore) => ticket($('[data-ticket]', d), ctx, a, clore, somme, cote, plage, voulu) });
 
-export function ticket(el, ctx, a, fermer, somme = 0, cote = 'LONG', plage = null) {
+export function ticket(el, ctx, a, fermer, somme = 0, cote = 'LONG', plage = null, voulu = null) {
   // chez soi, sans prix du moment, pas d'ordre : on attend qu'il arrive, et on le dit
   if (ctx.c.vrai && (a.prix === null || a.ancien)) {
     let fin = null; const dire = () => poser(el, `<div class="t-boite t-sans"><div class="t-tete">${jeton(a)}<p><b>${a.n}</b><small>${prixDe(a)}</small></p></div><p class="doux" role="status">${a.muet ? 'La source n’a pas de prix en ce moment. Sans prix, pas d’ordre.' : 'Le prix arrive…'}</p></div>`); dire();
-    const la = ctx.auCours((ids) => { if (!ids.has(a.id) || fin) return; if (a.prix === null || a.ancien) { dire(); return; } la(); fin = ticket(el, ctx, a, fermer, somme, cote, plage); }); return () => { la(); fin?.(); };
+    const la = ctx.auCours((ids) => { if (!ids.has(a.id) || fin) return; if (a.prix === null || a.ancien) { dire(); return; } la(); fin = ticket(el, ctx, a, fermer, somme, cote, plage, voulu); }); return () => { la(); fin?.(); };
   }
   const c = ctx.c, sobre = epure(c), r = rythmeDe(c), heure = finDe(a, plage), dansLaJournee = () => heure.jour || vite(r.bougie); // revendu le jour même, un achat ne garde pas de taxe
   const { bougie, brut, pas, rond, ...depart } = sortiesDe(c, a.id, heure.bouge), pc = (v) => nb(v, v % 1 ? (pas < .1 || pas === .25 ? 2 : 1) : 0);
@@ -44,7 +44,7 @@ export function ticket(el, ctx, a, fermer, somme = 0, cote = 'LONG', plage = nul
   function regler(neuf) {
     sens = neuf; s = vers(sens); mots = MOTS[sens]; p0 = laLigne(c, a.id, sens); deja = p0 ? Math.abs(poids(p0)) : 0; maxi = maximum(c, a, sens);
     const ecart = (v) => +(Math.abs(v / a.prix - 1) * 100).toFixed(2); sien = p0 && p0.stop && p0.but && s * (a.prix - p0.stop) > 0 && s * (p0.but - a.prix) > 0 ? { stop: ecart(p0.stop), but: ecart(p0.but) } : null; // on en a déjà : les sorties choisies restent, et valent pour le tout
-    Object.assign(q, depart, sien);
+    Object.assign(q, depart, sien); if (voulu && neuf === cote) for (const k of ['stop', 'but']) if (voulu[k]) q[k] = ecart(voulu[k]);
     max = { stop: Math.min(95, Math.max(rond(brut * 4), 2, q.stop)), but: Math.max(rond(brut * 8), 4, q.but) }; if (s < 0) max.but = Math.min(95, max.but); // un prix ne descend pas sous zéro ; à découvert, tout est perdu quand il a doublé
   }
   regler(cote); q.mise = somme || Math.min(gout(c, 'mise'), Math.floor(maxi));

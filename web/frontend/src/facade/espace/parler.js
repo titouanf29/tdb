@@ -3,7 +3,7 @@ import { $, $$, esc, poser, typo, calme, citer, attendre } from './commun.js';
 import { creerNord, lire, enClair, motSeul, debanque, saitDeja, loin, RESERVE, lEssentiel, dedans, propre, enDanger, titreDe } from '../nord.js';
 import { oral } from './oral.js';
 import { icone } from '../cases.js';
-import { monde, actif, euros, total, prochaine, valeur, dIci, ACTIFS } from './compte.js';
+import { monde, actif, euros, total, prochaine, valeur, dIci, enEuros, ACTIFS } from './compte.js';
 import { prixDe, reel, COURT } from '../mondes.js';
 import { seule } from '../adresses.js';
 import { rythmeDe } from './rythme.js';
@@ -18,7 +18,7 @@ import { epure, brut } from './simple.js';
 import { MOTS } from './mots.js';
 import { precis } from './precis.js';
 import { actifsNommes, aLEnvers, direEnvers, enNomPropre, entendre } from './ordres.js';
-import { agir, preparer, lirePrixDe, lireAn, mesSuivis, mouvement } from './agir.js';
+import { agir, preparer, lirePrixDe, lireAn, lireDix, mesSuivis, mouvement } from './agir.js';
 import { choisirCourt } from './vendre.js';
 import { lireScores } from '../donnees/signes.js';
 import { lireDossier } from '../donnees/analyse.js';
@@ -34,6 +34,8 @@ import { panneau, ouvrirAide } from './aide-nord.js';
 import { demandePersonnelle, repondrePour, aComparer, autourDe, devant } from './personnel.js';
 import { pareil } from './court.js';
 import { absent } from './absents.js';
+import { redire, direFait } from './tournures.js';
+import { demande, enPetit } from './demandes.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { OU } from './plage.js';
 
@@ -52,7 +54,7 @@ const ANNONCE = /^(?:(?:et|mais|alors|donc|bonjour|salut|dis|tiens),?\s+)?(?:(?:
 // « ouais, il y a eu une annonce dans la presse, comme quoi tesla… » : le nom retrouve sa majuscule, et ce qui le précède, qui ne fait qu'annoncer, s'en va
 const ANNONCER = /\b(annonces?|presse|parait|lu|vu|entendu|appris|nouvelles?|news|infos?|comme quoi|sais pas|on dit|dit que|raconte|journal|journaux)\b/;
 const aSonNom = (t) => { const r = /\n/.test(t) ? null : enNomPropre(t); if (!r) return t; const l = r[0].split(' '), avant = lire(l.slice(0, r[1]).join(' ')); return r[1] > 1 && ANNONCER.test(avant) && !/\b(pourquoi|comment|quand|est-ce|si|que faire)\b/.test(avant) ? l.slice(r[1]).join(' ') : r[0]; };
-const morceaux = (t) => aSonNom(t).split(/[?!;\n]|\.\s|,\s*(?=(?:je|j.|on|que|qu.|faut|dois|c.est|tu|vous|est-ce)\b)/i).map((x) => x.trim().replace(ANNONCE, '').replace(/^[«"\s]+|[»".\s]+$/g, '')).filter((t) => { const q = lire(t); return !(q.split(' ').length < 3 || /^(pourquoi|comment|quand|combien|quel|quelle|qui|ou|est-ce|c'est|qu'|que|a quoi|explique|parle|dis|peux|pouvez|dois|faut|je|j'|on|mon|ma|mes|tu|vous|si|et)\b/.test(q) || /\b(je|j'ai|mon|ma|mes|moi)\b/.test(q)); });
+const morceaux = (t) => aSonNom(t).split(/[?!;\n]|\.\s|,\s*(?=(?:je|j.|on|que|qu.|faut|dois|c.est|tu|vous|est-ce)\b)/i).map((x) => x.trim().replace(ANNONCE, '').replace(/^[«"\s]+|[»".\s]+$/g, '')).filter((t) => { const q = lire(t); return !(q.split(' ').length < 3 || /^(pourquoi|comment|quand|combien|quel|quelle|qui|ou|est-ce|c'est|qu'|que|a quoi|explique|parle|dis|peux|pouvez|dois|faut|je|j'|on|mon|ma|mes|tu|vous|si|et|achete[rz]?|vend(?:s|re|ez)|investir|garde[rz]?|attend(?:s|re|ez)|shorte[rz]?)\b/.test(q) || /\b(je|j'ai|mon|ma|mes|moi)\b/.test(q)); });
 function titreLu(question, c) {
   if (/\b(tiktok|youtube|instagram|facebook)\b/i.test(question)) return null; // une vidéo vue quelque part n'est pas un titre de presse
   for (const t of morceaux(question)) {
@@ -164,7 +166,7 @@ const dossierVite = (a) => Promise.race([lireDossier(a.id).catch(() => null), at
 const posees = new WeakMap(), deja = (c, cle) => { const m = posees.get(c) || posees.set(c, new Map()).get(c), n = m.get(cle) || 0; m.set(cle, n + 1); return n; };
 // un chiffre de son graphique se calcule sur ses bougies d'un jour ; ses niveaux et sa force, sur son analyse. Son petit dessin arrive avec lui
 async function unChiffre(c, d) {
-  const [M, V] = await Promise.all([import('./chiffre-dit.js'), import('./expliquer.js')]).catch(() => []); if (!M) return null; if (M.AVEC_DOSSIER.has(d.cle)) await dossierVite(d.a);
+  const [M, V] = await Promise.all([import('./chiffre-dit.js'), import('./expliquer.js')]).catch(() => []); if (!M) return null; await Promise.all([M.AVEC_DOSSIER.has(d.cle) && dossierVite(d.a), lireDix([d.a])]);
   const r = await avecCours(() => M.direChiffre(c, d)); if (Array.isArray(r)) return { dit: r[0], liens: [[`Voir ${bas(d.a)}`, `#/actif/${d.a.id}`]], questions: [] }; const e = aLEnvers(d.a, d.q);
   return { ...r, dit: `${e ? devant(r.dit, d.a, direEnvers(e)) : r.dit}${reel.oui ? '' : ' Ce sont des prix d’exemple.'}`, tracer: V.poserChiffre, questions: [], quoi: d.quoi, a: d.a };
 }
@@ -189,12 +191,27 @@ const CHANGE = /\btaux(?: de change)?(?: (?:du|de la|de l['’]|entre l['’]|en
 const enLignes = (t) => AUTREMENT.find(([, r]) => r.test(lire(t)))?.[0] || t.replace(CHANGE, 'prix ');
 // « RSI Apple », puis « et Nvidia ? » : la même demande, pour un autre
 const dernieres = new WeakMap();
+// « perdu 30 %, combien pour remonter ? », « 1 000 € d'Apple, ça fait combien d'actions ? » : un petit calcul. Son module n'arrive qu'avec la première phrase qui porte un nombre, ou un mot de calcul
+const CHIFFREE = /\d|\b(?:deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt|trente|quarante|cinquante|cent|mille|pour ?cent|demie?|moitie|fractions?|bouts?|morceaux?|enti[eè]res?|entiers?|pips?|levier|ratio|frais)\b/i;
+const REDIT = new Set(['nombre', 'prixDe', 'passe', 'frais', 'niveau']), nommerIci = (mots) => { const t = mots.join(' '), r = t ? actifsNommes(t, false, true) : { actifs: [], reste: '' }, s = t && !r.actifs.length ? actifsNommes(t, true, true) : r, { actifs, reste } = s.actifs.length === 1 ? s : r; return { actifs, reste: reste ? reste.split(' ') : [] }; };
+async function calculer(ctx, question) {
+  const c = ctx.c, avant = dernieres.get(c)?.calcul, suite = avant && REDIT.has(avant.cle) && avant.a && pareil(question); if (!suite && !CHIFFREE.test(question)) return null;
+  const [L, V] = await Promise.all([import('./calcul.js'), import('./calcul-dit.js'), preparer(c)]), clair = enClair(lire(question)), nommes = suite ? [suite] : nommerIci(L.restes(L.preparer(clair))).actifs; if (nommes.length === 1) await lirePrixDe(nommes); // le prix du moment d'abord : le calcul part de lui
+  const d = suite ? { ...avant, a: suite } : L.lireCalcul(clair, { total: total(c), nommer: nommerIci, enDevise: (a, v) => v * a.prix / enEuros(a) }); if (!d) return null; await lirePrixDe(V.aLire(d).filter((a) => !nommes.includes(a))); if (V.AVEC_HISTOIRE.has(d.cle)) await lireDix(V.aLire(d)); const r = await avecCours(() => { const x = V.direCalcul(c, d); return x && [x.dit, x.liens]; }); if (!r) return null;
+  dernieres.set(c, { calcul: d }); return { dit: r[0], liens: r[1], questions: [], part: false };
+}
 async function chercherReponse(ctx, tapee, tours) {
   // la question telle qu'on l'aurait écrite à tête reposée ; un appel à l'aide en « SMS » reste un appel à l'aide
-  const question = enLignes(oral(tapee)), grave = question !== tapee && enDanger(question); if (grave) return { dit: grave, liens: [], questions: [], part: false, grave: true };
+  const nue = enLignes(oral(tapee)), grave = nue !== tapee && enDanger(nue); if (grave) return { dit: grave, liens: [], questions: [], part: false, grave: true };
+  // ses autres mots demandent la liste des actifs, qu'un simple bonjour n'attend pas
+  if (!DIRE.some(([r]) => r.test(lire(nue).replace(/[?!., ]+$/, '')))) await preparer(ctx.c); const question = redire(nue, ctx.c);
+  const compte = await calculer(ctx, question); if (compte) return compte;
+  let su0 = direFait(ctx.c, question); if (su0) { const y = nomme(question); if (y?.prix === null) { await lirePrixDe([y]); su0 = direFait(ctx.c, question) || su0; } return { dit: su0[0], liens: su0[1], questions: [], part: false }; }
+  const petit = enPetit(question, ctx.c); if (petit && nomme(petit.reste)) { const r = await chercherReponse(ctx, petit.reste, tours); return { ...r, dit: `${r.dit} ${petit.dit}` }; }
+  const va = demande(question, ctx.c); if (va) { await Promise.all([va.route?.(), va.lire && lirePrixDe(va.lire), va.an && (va.an === 'dix' ? lireDix : lireAn)(va.lire), va.scores && Promise.race([lireScores(va.scores), attendre(4000)])]); const r = await avecCours(va.dire); if (r) return { dit: r[0], liens: r[1], questions: [], part: false }; }
   const c = ctx.c, sec = brut(c), argent = demandeDeResultat(question, sec); if (argent) { await preparer(c); await Promise.all([lireVentes(c, argent, question), lirePrixDe(c.positions.map((p) => actif(p.id)))]); const r = surLeCompte(c, question); if (r) return { dit: r[0], liens: r[1], questions: [], humeur: r.humeur, part: false }; }
   const humain = entrePersonnes(c, question); if (humain) return { ...humain, part: false }; await preparer(c);
-  const avant = dernieres.get(c), autre = avant && pareil(question), pour = autre ? { ...avant, a: autre, q: lire(question) } : demandePersonnelle(question, c, nomme); dernieres.set(c, pour?.bref ? pour : null);
+  const avant = dernieres.get(c), autre = avant?.quoi && pareil(question), pour = autre ? { ...avant, a: autre, q: lire(question) } : demandePersonnelle(question, c, nomme); dernieres.set(c, pour?.bref ? pour : null);
   const perso = pour && await repondreLui(ctx, pour), su = perso?.demander && c.vrai ? await questionner(tapee, 'nord', tours) : null; // son métier n'est pas écrit : l'IA le dit, si elle est là
   if (su?.source === 'ia') return { dit: propre(su.texte), liens: perso.liens, questions: [], ia: !su.ecrite, reste: resteDit(su.reste) }; if (perso) return perso;
   const sans = absent(c, question); if (sans) return { dit: sans[0], liens: sans[1], questions: [], part: false };

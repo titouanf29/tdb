@@ -290,6 +290,21 @@ stratégie, sur les prix qui ont vraiment existé.
   souvent demandés que le site n'a pas, et le lien pour les demander ; en ajouter un à la
   liste des actifs suffit, il passe avant. `presse-sur.js` est la liste de ce qui se dit d'un actif,
   la même que celle du scanner : une phrase du site, la source, l'heure, le lien.
+- Un calcul demandé se fait : « perdu 30 %, combien pour remonter ? », « 1 000 € d'Apple il y
+  a cinq ans ». `calcul.js` lit la phrase, et rien d'autre : il manque un nombre, un nom, ou
+  il reste trop de mots inconnus, et la phrase suit son chemin habituel. `calcul-dit.js`
+  compte et répond, dans le ton de chacun. `essais/calculs.mjs` refait chaque nombre.
+- `tournures.js` ramène une façon de dire à la phrase que Nord connaît, corrige une seule
+  faute dans un nom très connu, et tient les faits du site qui se disent en deux phrases.
+  Quand le site change (un ordre, un frais, une limite), c'est là qu'il faut relire.
+- `demandes.js` et `demandes-prix.js` : ce qui porte sur plusieurs actifs, un marché ou une
+  date. La prochaine réunion de la Fed, le RSI le plus bas des trois, les plus fortes hausses
+  d'un marché, un point pivot, un trou à l'ouverture, deux prix qui bougent ensemble, la
+  place d'un stop, le recul du compte. Chacun dit ce qu'il lui faut lire (`lire`, `an`,
+  `scores`, `route`), `parler.js` va le chercher, puis `dire()` répond.
+  `essais/tournures.mjs` les tient, devant un serveur imité.
+- Pour remonter plus loin qu'un an, demander `lireDix` d'abord : `suite` rend ce qui est déjà
+  là, et une fiche ouverte n'a lu qu'une année.
 - « Ma position Apple », « combien j'ai sur l'or ? » : le geste `ligne` (`ordres.js`, puis
   `agir.js`). Ce que l'on y a, et ce qui peut la refermer sans que l'on touche à rien. Un achat
   et une vente à découvert sur le même actif font deux lignes, dites l'une après l'autre.
@@ -314,7 +329,8 @@ stratégie, sur les prix qui ont vraiment existé.
 - Une mise en garde (dette, arnaque, code de carte, détresse) passe toujours, sans
   réserve. La page et le serveur (`api/routes/nord.py`) disent la même phrase.
 - Une plainte n'est pas un ordre : « mon stop a sauté » n'ouvre aucun réglage.
-- Après une nouvelle règle : `essais/questions.js`, `essais/libres.mjs`, `essais/urgences.js`.
+- Après une nouvelle règle : `essais/questions.js`, `essais/libres.mjs`, `essais/urgences.js`,
+  `essais/courtes.mjs`, `essais/calculs.mjs`, `essais/tournures.mjs`.
 
 ## L'essayer
 

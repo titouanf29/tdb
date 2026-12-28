@@ -33,8 +33,8 @@ function annee(X) {
   return H > 0 && B >= 0 ? `En un an, c’est ${bas(h.a)} qui a le plus monté : ${P(H)}, contre ${P(B)} pour ${bas(b.a)}.` : H > 0 ? `En un an, ${bas(h.a)} a gagné ${abs(H)}, et ${bas(b.a)} a perdu ${abs(B)}.` : `En un an, les deux ont baissé : ${bas(b.a)} de ${abs(B)}, ${bas(h.a)} de ${abs(H)}.`;
 }
 function remous(X, premier) {
-  const l = tries(X, 'atr'), h = l[0], b = l[l.length - 1]; if (l.length < 2) return ''; if (h.m.atr <= b.m.atr * 1.15) return `Un jour ordinaire, ils bougent ${l.length > 2 ? 'à peu près autant' : 'autant l’un que l’autre'} : autour de ${nb((h.m.atr + b.m.atr) / 2, 1)} %.`;
-  return `C’est ${premier === h ? 'aussi ' : ''}${bas(h.a)} qui bouge le plus : ${nb(h.m.atr, 1)} % un jour ordinaire, contre ${nb(b.m.atr, 1)} % pour ${bas(b.a)}.`;
+  const l = tries(X, 'atr'), h = l[0], b = l[l.length - 1]; if (l.length < 2) return ''; if (h.m.atr <= b.m.atr * 1.15) return `Ces dernières semaines, ils bougent ${l.length > 2 ? 'à peu près autant' : 'autant l’un que l’autre'} : autour de ${nb((h.m.atr + b.m.atr) / 2, 1)} % par jour.`;
+  return `C’est ${premier === h ? 'aussi ' : ''}${bas(h.a)} qui bouge le plus : ${nb(h.m.atr, 1)} % par jour ces dernières semaines, contre ${nb(b.m.atr, 1)} % pour ${bas(b.a)}.`;
 }
 // ce que l'année ne montre pas : le mois qui la contredit, sinon la place de chacun sous son plus haut
 function nuance(X, premier) {

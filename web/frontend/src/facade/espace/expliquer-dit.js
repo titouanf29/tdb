@@ -55,6 +55,7 @@ const alerte = (x, v, dit) => (pres(x, v) && Math.abs(v / x.p - 1) > .0005 ? [{ 
 /* ---------- son chemin : de combien le prix a bougé ---------- */
 const DUREES = { jour: ['1 jour', 'un jour'], s: ['1 semaine', 'une semaine', 's'], mois: ['1 mois', 'un mois', 'm'], t: ['3 mois', 'trois mois', 't'], e: ['6 mois', 'six mois', 'e'], an: ['1 an', 'un an', 'a'] };
 const LIRE = { jour: 'Un jour ne dit presque rien à lui seul. Regardez s’il sort de l’ordinaire, puis ce qu’en dit la presse.', court: 'Comparez-le à son mouvement ordinaire, pas à celui d’un autre actif : 3 % en un mois, c’est beaucoup pour l’euro, presque rien pour une crypto.', long: 'Plus la durée est longue, plus elle montre le fond. Un an de hausse peut cacher trois mois de baisse : lisez les durées ensemble.' };
+const dix = (S) => ((S.t[S.n - 1] - S.t[0]) / 31557e6 > 9.5 ? 'en dix ans' : `depuis ${new Date(S.t[0]).getUTCFullYear()}`);
 const chemin = (cle) => {
   const [nom, dite, lettre] = DUREES[cle];
   return {
@@ -62,12 +63,14 @@ const chemin = (cle) => {
     cas(x) {
       const { S, n, p } = x, de = lettre ? origine(S, lettre) : n - 1; if (de < 0) return null; const v = lettre || x.a.v === null || x.a.v === undefined ? (p / S.c[de] - 1) * 100 : x.a.v, L = n - de;
       const l = retenu(x, `chemin ${L}`, () => { const r = []; for (let i = L; i < n; i++) r.push(Math.abs(S.c[i] / S.c[i - L] - 1) * 100); return trie(r); }), ord = l.length >= 60 ? milieu(l) : null, rang = ord === null ? null : part(l, Math.abs(v));
-      return { v, de, ord, rang, valeur: pct(v, lettre ? 1 : 2), teinte: v, sous: ord === null ? '' : `± ${nb(ord, 1)} %`, mot: rang === null ? '' : rang >= 80 ? 'beaucoup, pour lui' : rang <= 30 ? 'peu, pour lui' : 'ordinaire, pour lui' };
+      // une grande baisse se compare aux baisses : l'or bouge souvent de 15 % en un an, mais presque toujours vers le haut
+      const T = retenu(x, `sens ${L}`, () => { const r = []; for (let i = L; i < n; i++) r.push((S.c[i] / S.c[i - L] - 1) * 100); return r; }), autant = T.length >= 250 && Math.abs(v) > (ord || 0) ? T.filter((y) => (v < 0 ? y <= v : y >= v)).length / T.length * 100 : null, rare = autant !== null && autant <= 5 ? Math.max(1, Math.round(autant)) : null;
+      return { v, de, ord, rang, rare, valeur: pct(v, lettre ? 1 : 2), teinte: v, sous: ord === null ? '' : `± ${nb(ord, 1)} %`, mot: rang === null ? '' : rare ? 'rare, pour lui' : rang >= 80 ? 'beaucoup, pour lui' : rang <= 30 ? 'peu, pour lui' : 'ordinaire, pour lui' };
     },
     dire(x, c) {
       const { S, n, p, px } = x, de = c.de, bas = Math.min(p, ...S.l.slice(de + 1)), haut = Math.max(p, ...S.h.slice(de + 1)), z = x.atr ? (p / S.c[de] - 1) / (x.atr / p * Math.sqrt(21)) : 0, tot = de - 5;
       return {
-        pourquoi: [lettre ? `Le ${x.le(de)}, il finissait à ${px(S.c[de])}. Il est à ${px(p)}.` : `À la clôture d’avant, il valait ${px(S.c[de])}. Il vaut ${px(p)}.`, `Entre les deux, il est descendu jusqu’à ${px(bas)} et monté jusqu’à ${px(haut)}.`, ...(c.ord === null ? [] : [`D’ordinaire, en ${dite}, il bouge de ${net(c.ord)}, dans un sens ou dans l’autre. ${c.rang >= 80 ? `Cette fois, c’est beaucoup : ${c.rang} fois sur 100, il a moins bougé.` : c.rang <= 30 ? `Cette fois, c’est peu : ${100 - c.rang} fois sur 100, il a bougé davantage.` : 'Cette fois, rien d’inhabituel.'}`])],
+        pourquoi: [lettre ? `Le ${x.le(de)}, il finissait à ${px(S.c[de])}. Il est à ${px(p)}.` : `À la clôture d’avant, il valait ${px(S.c[de])}. Il vaut ${px(p)}.`, `Entre les deux, il est descendu jusqu’à ${px(bas)} et monté jusqu’à ${px(haut)}.`, ...(c.ord === null ? [] : [`D’ordinaire, en ${dite}, il bouge de ${net(c.ord)}, dans un sens ou dans l’autre. ${c.rare ? `Cette fois, c’est rare : ${c.rare === 1 ? 'une fois' : `${c.rare} fois`} sur 100 seulement, ${dix(S)}, il a autant ${c.v < 0 ? 'baissé' : 'monté'}.` : c.rang >= 80 ? `Cette fois, c’est beaucoup : ${c.rang} fois sur 100, il a moins bougé.` : c.rang <= 30 ? `Cette fois, c’est peu : ${100 - c.rang} fois sur 100, il a bougé davantage.` : 'Cette fois, rien d’inhabituel.'}`])],
         lire: LIRE[cle === 'jour' ? 'jour' : cle === 's' || cle === 'mois' ? 'court' : 'long'], piege: lettre && tot >= 0 && cle !== 's' ? `Le jour de départ compte autant que l’arrivée. Parti une semaine plus tôt, le même calcul donnerait ${pct((p / S.c[tot] - 1) * 100, 1)}.` : 'Le jour de départ compte autant que l’arrivée : après un creux, la hausse paraît toujours plus belle.',
         ...(cle === 'mois' ? { mesure: z > 1 ? 'moisHaut' : z < -1 ? 'moisBas' : 'moisMilieu', cas: z > 1 ? 'Après un mois de forte hausse' : z < -1 ? 'Après un mois de forte baisse' : 'Après un mois sans éclat' } : {}),
         dessin: { de: lettre ? de : Math.max(0, n - 21), courbes: [{ v: S.c, cl: 'prix' }], niveaux: [{ v: S.c[de], nom: 'départ' }], points: [{ i: de, v: S.c[de] }, { i: n, v: p, vif: true }] }, alertes: alerte(x, S.c[de], lettre ? `son prix d’il y a ${dite}` : 'sa clôture d’avant'), lecon: 3,
@@ -81,6 +84,8 @@ const chemin = (cle) => {
 function poids(S, k) { let h = 0, b = 0; for (let i = 1; i <= k; i++) { const d = S.c[i] - S.c[i - 1], u = Math.max(0, d), v = Math.max(0, -d); if (i <= 14) { h += u / 14; b += v / 14; } else { h = (h * 13 + u) / 14; b = (b * 13 + v) / 14; } } return [h, b]; }
 // la prochaine clôture qui mettrait le RSI à T
 function cibleRsi(x, T) { const [h, b] = poids(x.S, x.k), monte = T / (100 - T) * b * 13 - h * 13; return x.S.c[x.k] + (monte >= 0 ? monte : -(h * 13 * (100 - T) / T - b * 13)); }
+/** Le prix où le RSI passerait ce seuil à la prochaine clôture, ou null s'il en est trop loin. */
+export function prixDuRsi(x, seuil) { const v = cibleRsi(x, seuil); return pres(x, v) ? v : null; }
 const rsi = {
   nom: 'RSI 14',
   cas(x) { const v = ind.rsi(x.id, 'j')[x.n]; if (v === null || v === undefined) return null; const r = Math.round(v); return { v, valeur: nb(v, 0), sous: r >= 70 ? 'suracheté' : r > 55 ? 'en hausse' : r >= 45 ? 'équilibré' : r > 30 ? 'en baisse' : 'survendu', mot: r >= 70 ? 'suracheté' : r > 55 ? 'les hausses dominent' : r >= 45 ? 'équilibré' : r > 30 ? 'les baisses dominent' : 'survendu' }; },
@@ -110,7 +115,7 @@ const macd = {
 };
 const sto = {
   nom: 'Stochastique',
-  cas(x) { const v = ind.sto(x.id, 'j').k[x.n]; if (v === null || v === undefined) return null; const r = Math.round(v); return { v, valeur: nb(v, 0), sous: r > 80 ? 'tout en haut' : r < 20 ? 'tout en bas' : 'au milieu', mot: r > 80 ? 'tout en haut de ses 14 jours' : r < 20 ? 'tout en bas de ses 14 jours' : 'entre les deux' }; },
+  cas(x) { const v = ind.sto(x.id, 'j').k[x.n]; if (v === null || v === undefined) return null; const r = Math.round(v); return { v, valeur: nb(v, 0), sous: r >= 80 ? 'tout en haut' : r <= 20 ? 'tout en bas' : r >= 65 ? 'dans le haut' : r <= 35 ? 'dans le bas' : 'au milieu', mot: r >= 80 ? 'tout en haut de ses 14 jours' : r <= 20 ? 'tout en bas de ses 14 jours' : r >= 65 ? 'dans le haut de ses 14 jours' : r <= 35 ? 'dans le bas de ses 14 jours' : 'entre les deux' }; },
   dire(x, c) {
     const { S, n, px } = x, T = ind.sto(x.id, 'j'), h = Math.max(...S.h.slice(n - 13)), b = Math.min(...S.l.slice(n - 13)), l = T.k.slice(x.an), haut = Math.round(l.filter((v) => v > 80).length / l.length * 100), bas = Math.round(l.filter((v) => v < 20).length / l.length * 100);
     return {

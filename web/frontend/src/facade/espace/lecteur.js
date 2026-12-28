@@ -12,6 +12,7 @@ export function plat(t) {
 const HAUT = /\b(monte(nt)?|montee|monter|hauss\w+|augment\w+|grimp\w+|bond(i\w*|s)?\b|s'envol\w+|envol\w+|flamb\w+|records?|relev(e|ent|er|ement)\b|progress\w+|acceler\w+|rebond\w*|gagn(e|ent|er)\b|repart(ent)?\b|doubl(e|ent)\b|tripl(e|ent)\b|se renforce\w*|s'apprecie\w*|plus (haut|eleve|fort)e?s?|depass\w+|superieure?s?|meilleure?s?|mieux que|plus (d'|de |que )([a-z-]+ )?(que )?(prevu|attendu)e?s?|au-dessus|explos(e|ent)\b|robustes?|solides?|remont\w+|s'emball\w+|abondante?s?|exceptionnelle?s?)/g;
 const BAS = /\b(baiss\w+|recul\w*|chut\w+|plong(e|ent|er|eon)\b|diminu\w+|redui(t|sent|re)\b|reduction|coup(e|ent|er|es)\b|abaiss\w+|ralenti\w*|repli\w*|tomb\w+|perd(ent|re|u)?\b|s'effondr\w+|effondrement|degringol\w+|ced(e|ent)\b|decroch\w+|plus (bas|faible)(se|s|ses)?\b|sous (les|leurs?) (attentes|previsions|objectifs)|inferieure?s?|decoi(t|vent)|decevante?s?|moins ((d'|de |que )([a-z-]+ )?(que )?(prevu|attendu)e?s?|bonn?e?s?)|faibl\w+|frein\w+|manqu(e|ent)\b|s'affaibli\w*|affaibli\w*|mauvaise?s?|en berne|devisse\w*|s'essouffl\w+)/g;
 const STABLE = /\b(inchangee?s?|maint(ient|iennent|enus?|enir|ien)|stables?|statu quo|en pause|ne (touche|bouge|change)\w* (pas|rien)|laiss\w+)/g;
+const HESITE = /\b(mitigee?s?|partagee?s?|hesit(?:e|ent|ante?s?)|indecise?s?|sans direction|en ordre disperse|peu changee?s?|(?:fait|font) du surplace|pietin(?:e|ent))\b/;
 const tous = (r, s) => [...s.matchAll(r)].map((m) => ({ i: m.index, j: m.index + m[0].length }));
 
 /* ---------- les faux amis : le bon mot, au mauvais endroit ---------- */
@@ -354,6 +355,8 @@ export function lireTitre(titre, source = '') {
   }
   // un prix qui a bougé, et la raison : seul l'actif dont parle le titre garde un sens
   if (lu && dits.length && lu.nature !== 'Entreprise' && lu.nature !== 'Devises') lu = { ...lu, touche: Object.fromEntries(Object.entries(lu.touche).map(([id, [v, f]]) => [id, [faits[id] ? v : 0, f]])) };
+  // « le pétrole mitigé alors que… », « l'or hésite » : le titre dit lui-même que rien ne l'emporte
+  { const m = lu && !dits.length && net.match(HESITE), x = m && noms.find((y) => y.j <= m.index && m.index - y.j < 24); if (x) { vus.push([m.index, m.index + m[0].length]); lu = { ...lu, touche: fois(lu.touche, 0), quoi: `${leurNom(x)} hésite.`, parce: 'Le titre le dit : des raisons tirent de chaque côté, et aucune ne l’emporte.' }; } }
   if (lu) {
     for (const [i, j] of vus) noter(i, j, 'fait'); const sujet = [...BANQUES.map((b) => b.r), /\betats-unis\b|\bchine\b|\bpekin\b|\bwashington\b|\bopep\b/, CRYPTO, PRODUIT, /\bl'or\b|\bd'or\b|\bor\b/, /\bble\b|\bcafes?\b|\bcafeiers?\b/, /\binflation\b|\btaux\b|\bdroits? de douanes?\b|\bpuces?\b|\bluxe\b|\bgaz\b/]; for (const r of sujet) { const m = net.match(r); if (m) noter(m.index, m.index + m[0].length, 'sujet'); } nommer();
     if (doute) noter(doute.index, doute.index + doute[0].length, 'doute'); if (prevu) noter(prevu.index, prevu.index + prevu[0].length, 'doute'); if (surprise) noter(surprise.index, surprise.index + surprise[0].length, 'fait');

@@ -22,9 +22,9 @@ export const AVEC_DOSSIER = new Set(['niveaux', 'force']);
 /* ---------- ce qu'un prix a fait ---------- */
 const aFait = (v) => (Math.abs(v) < .05 ? 'n’a presque pas bougé' : v >= 200 ? `a été multiplié par ${nb(1 + v / 100, 1)}` : `a ${v > 0 ? 'gagné' : 'perdu'} ${net(v)}`);
 // [ce que l'on dit devant, ce que lit un trader, la case d'« Expliquer » ou le nombre d'années]
-const DUREE = { jour: ['', 'dernière séance', 'jour'], s: ['En une semaine', '1 semaine', 's'], m: ['En un mois', '1 mois', 'mois'], t: ['En trois mois', '3 mois', 't'], e: ['En six mois', '6 mois', 'e'], jan: ['Depuis janvier', 'depuis janvier'], a: ['En un an', '1 an', 'an'], r: ['En trois ans', '3 ans'], c: ['En cinq ans', '5 ans'], d: ['En dix ans', '10 ans'] };
+export const DUREE = { jour: ['', 'dernière séance', 'jour'], s: ['En une semaine', '1 semaine', 's'], m: ['En un mois', '1 mois', 'mois'], t: ['En trois mois', '3 mois', 't'], e: ['En six mois', '6 mois', 'e'], jan: ['Depuis janvier', 'depuis janvier'], a: ['En un an', '1 an', 'an'], r: ['En trois ans', '3 ans'], c: ['En cinq ans', '5 ans'], d: ['En dix ans', '10 ans'] };
 /** La bougie d'où part une durée ; −1 quand on ne connaît pas ses prix d'aussi loin. */
-function depart(S, k) {
+export function depart(S, k) {
   if (k === 'd') return enAnnees(S) > 9.9 ? 0 : -1; if (k !== 'jan') return origine(S, k);
   const an = new Date(S.t[S.n - 1]).getUTCFullYear(); let i = S.n - 1; while (i >= 0 && new Date(S.t[i]).getUTCFullYear() === an) i--; return i;
 }
@@ -68,13 +68,14 @@ const DIRE = {
   },
   atr(x, k, e) {
     const { a, px } = x, p = nb(k.v, k.v < 1 ? 2 : 1), etat = e.pourquoi[2], humeur = /^C’est (agité|calme)/.exec(etat)?.[1];
-    return [uni(`Un jour ordinaire, le prix ${chez(a)} bouge d’environ ${p} %. Pour 1 000 € placés, c’est à peu près ${nb(Math.max(1, Math.round(k.v * 10)), 0)} €, en plus ou en moins.`, humeur && `En ce moment, il est plus ${humeur} que d’habitude.`),
-      `Un jour ordinaire, le prix ${chez(a)} parcourt ${p} %, soit ${px(x.atr)} : c’est son ATR. Un stop posé plus près peut sauter sur le bruit d’une seule journée.`, `ATR 14 ${chez(a)} : ${px(x.atr)}, soit ${p} % du prix. ${etat}`];
+    const jour = humeur ? ['En ce moment', ' par jour'] : ['Un jour ordinaire', '']; // un prix agité plus que d'habitude n'a rien d'ordinaire
+    return [uni(`${jour[0]}, le prix ${chez(a)} bouge d’environ ${p} %${jour[1]}. Pour 1 000 € placés, c’est à peu près ${nb(Math.max(1, Math.round(k.v * 10)), 0)} €, en plus ou en moins.`, humeur && `C’est plus ${humeur} que d’habitude.`),
+      `${jour[0]}, le prix ${chez(a)} parcourt ${p} %${jour[1]}, soit ${px(x.atr)} : c’est son ATR. Un stop posé plus près peut sauter sur le bruit d’une seule journée.`, `ATR 14 ${chez(a)} : ${px(x.atr)}, soit ${p} % du prix. ${etat}`];
   },
   // la volatilité « par an » ne parle qu'à qui la connaît : pour qui débute, c'est de combien il bouge en un jour
   hv(x, k, e, d, ton) {
     const { a } = x, t = cas(x, 'atr'), p = t && nb(t.v, t.v < 1 ? 2 : 1); if (!ton && t) { const y = expliquer(x, 'atr'); return { dits: [`${DIRE.atr(x, t, y)[0]} Plus ce chiffre est grand, plus le prix est agité.`], cle: 'atr', e: y }; }
-    return ['', uni(`La volatilité ${chez(a)} est de ${nb(k.v, 0)} % par an.`, t && `Un jour ordinaire, son prix parcourt ${p} %.`, e.pourquoi[1]), uni(`Volatilité ${chez(a)}, sur 20 jours : ${nb(k.v, 0)} % par an.`, t && `ATR 14 : ${p} % par jour.`, e.pourquoi[1])];
+    return ['', uni(`La volatilité ${chez(a)} est de ${nb(k.v, 0)} % par an.`, t && `En ce moment, son prix parcourt ${p} % par jour.`, e.pourquoi[1]), uni(`Volatilité ${chez(a)}, sur 20 jours : ${nb(k.v, 0)} % par an.`, t && `ATR 14 : ${p} % par jour.`, e.pourquoi[1])];
   },
   vol(x, k, e) {
     const { a, v = k.v } = x, le = x.le(x.k), combien = v >= 2 ? `${nb(v, 1)} fois le volume habituel` : `${nb(v * 100, 0)} % du volume habituel`;
@@ -123,6 +124,8 @@ const LIBRES = {
   // la dernière séance, en quatre prix
   seance(x) {
     const { S, n, a, px, p } = x, o = S.o[n], h = Math.max(S.h[n], p), b = Math.min(S.l[n], p), v = S.c[n - 1], finie = x.k === n, le = x.le(n), g = (p / v - 1) * 100; if (!(o > 0) || !(v > 0)) return null;
+    // une séance dont on n'a encore que le dernier prix : ni ouverture, ni plus haut, ni plus bas
+    if (h === b && !x.crypto) { const un = `Le ${le}, le prix ${chez(a)} ${finie ? 'a fini' : 'est'} à ${px(p)}, contre ${px(v)} à la clôture d’avant : ${pct(g, 2)}.`; return { dits: [un, un, `${a.n}, séance du ${le} : ${finie ? 'clôture' : 'prix'} ${px(p)}, ${pct(g, 2)} sur la clôture d’avant (${px(v)}). Ouverture et extrêmes pas encore arrivés.`], cle: 'jour', lecon: 3, nom: 'Ses dernières séances', d: { ...expliquer(x, 'jour').dessin, niveaux: [{ v, nom: 'clôture d’avant' }] } }; }
     const dit = uni(`Le ${le}, le prix ${chez(a)} a ouvert à ${px(o)}.`, h > b && `Il est allé de ${px(b)} à ${px(h)}${finie ? '' : ', pour l’instant'}.`, `${finie ? 'Il a fini' : 'Il est'} à ${px(p)}, contre ${px(v)} ${x.crypto ? 'la veille' : 'à la clôture d’avant'}.`);
     return { dits: [dit, dit, `${a.n}, ${x.crypto ? 'journée' : 'séance'} du ${le} : ouverture ${px(o)}, plus haut ${px(h)}, plus bas ${px(b)}, ${finie ? 'clôture' : 'prix'} ${px(p)}. ${x.crypto ? 'Veille' : 'Clôture d’avant'} : ${px(v)} (${pct(g, 2)}).`], cle: 'jour', lecon: 3, nom: 'Ses dernières séances', d: { ...expliquer(x, 'jour').dessin, niveaux: [{ v, nom: x.crypto ? 'la veille' : 'clôture d’avant' }] } };
   },
