@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 
 from . import (cluster, confidence, exposure, reaction, sens, sources, store,
                transmission)
-from ..news_fetcher import collect_all
+from ..news_fetcher import _lien_sur, collect_all
 
 # Le moteur ne relit pas les flux à chaque consultation : les flux changent
 # toutes les quelques minutes, les consultations toutes les secondes.
@@ -69,6 +69,7 @@ async def _dossiers(force: bool = False) -> list[dict]:
         titre = cluster.titre_du_groupe(groupe)
         for chaine in t["chaines"]:
             chaine["titre"] = _titre_porteur(groupe, chaine["porteurs"], titre)
+        origines = _origines(groupe, {titre, *(ch["titre"] for ch in t["chaines"])})
 
         # La persistance donne la nouveauté : sans elle, un fait de la semaine
         # dernière pèserait autant qu'un fait de ce matin.
@@ -83,7 +84,7 @@ async def _dossiers(force: bool = False) -> list[dict]:
                 "source_primaire": a["source_primaire"],
                 # Le sens se lit dans tous les titres du dossier, pas dans le
                 # seul qu'on garde : la page de la semaine les relit d'ici.
-                "details": {"agences": a["agences"], "titres": titres},
+                "details": {"agences": a["agences"], "titres": titres, "article": origines.get(titre)},
             })
         except Exception:
             suivi = {"nouveau": True, "nouveaute": 1.0, "absorption": 0.0,
@@ -92,6 +93,7 @@ async def _dossiers(force: bool = False) -> list[dict]:
         out.append({
             "titre": titre,
             "titres": titres,
+            "origines": origines,
             "entites": sorted(centrales),
             "fait": c,
             "sources": a,
@@ -108,6 +110,21 @@ async def _dossiers(force: bool = False) -> list[dict]:
         "dossiers": len(out),
         "lu_a": datetime.now(timezone.utc).isoformat(),
     })
+    return out
+
+
+def _origines(groupe: list[dict], titres: set[str]) -> dict[str, dict]:
+    """Le journal et l'adresse de chaque titre que l'écran va citer.
+
+    Un titre appartient à qui l'a écrit : il se montre avec son journal et le
+    chemin vers l'article. Une adresse douteuse disparaît, le nom reste.
+    """
+    out: dict[str, dict] = {}
+    for a in groupe:
+        t, flux = a.get("title") or "", a.get("source") or ""
+        if t in titres and flux and t not in out:
+            out[t] = {"journal": sources.JOURNAL.get(flux, flux), "lien": _lien_sur(a.get("link") or "") or None,
+                      "langue": a.get("language") or ""}
     return out
 
 
@@ -290,6 +307,7 @@ async def pour_symbole(
             **clair,
             "effet": _effet(lien, clair),
             "titre": chaine.get("titre") or d["titre"],
+            "article": d.get("origines", {}).get(chaine.get("titre") or d["titre"]),
             "niveau": d["fait"]["niveau"],
             "confiance": d["fait"]["confiance"],
             "raisons": d["fait"]["raisons"],

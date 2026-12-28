@@ -37,6 +37,16 @@ EDITEUR: dict[str, str] = {
     "DW Business": "dw",
 }
 
+# Le nom à écrire à côté d'un titre : celui du journal, pas celui de son flux.
+JOURNAL: dict[str, str] = {
+    "BBC Business": "BBC",
+    "BBC World": "BBC",
+    "CNBC Markets": "CNBC",
+    "NYT Business": "The New York Times",
+    "Guardian Business": "The Guardian",
+    "DW Business": "Deutsche Welle",
+}
+
 # Les agences de presse. Quand plusieurs éditeurs les citent, ils ne se
 # confirment pas l'un l'autre : ils relaient la même dépêche.
 AGENCES = (

@@ -410,6 +410,7 @@ async def _actualite(suivis: list[str]) -> dict:
             "confiance": round(float(r.get("confiance") or 0), 2),
             "niveau": r.get("niveau"),
             "premiere_vue": r.get("premiere_vue"),
+            "article": (r.get("details") or {}).get("article"),
             "vos_actifs": [{"symbole": s, "nom": _nom(s)} for s in concerne],
             "_poids": poids + (1.0 if concerne else 0.0),
         })
@@ -432,7 +433,7 @@ async def _actualite(suivis: list[str]) -> dict:
             ev = c["evenements"][0]
             par_actif.append({
                 "symbole": s, "nom": _nom(s), "resume": c["resume"],
-                "titre": ev.get("titre"), "effet": ev.get("effet"),
+                "titre": ev.get("titre"), "article": ev.get("article"), "effet": ev.get("effet"),
                 "sens": ev.get("sens"), "conteste": ev.get("conteste", False),
                 "a_surveiller": ev.get("a_surveiller"),
             })

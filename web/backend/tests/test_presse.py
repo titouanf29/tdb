@@ -297,6 +297,43 @@ def test_le_titre_cite_est_celui_qui_donne_le_sens(panneau):
     assert e["mecanisme"][0] == "le titre dit que le baril baisse"
 
 
+def test_un_titre_cite_dit_son_journal_et_mene_a_l_article(monkeypatch):
+    """Un titre appartient à qui l'a écrit : l'écran le nomme, et une adresse douteuse disparaît sans emporter le nom."""
+    recus = []
+
+    async def neuf(dossier):
+        recus.append(dossier)
+        return {"nouveau": True, "nouveaute": 1.0, "absorption": 0.0, "age_heures": 0.0, "changements": []}
+
+    def lire(source, lien):
+        async def flux():
+            return [{"title": BAISSE_DU_BARIL, "summary": "", "source": source, "language": "en", "link": lien}]
+        monkeypatch.setattr(store, "enregistrer", neuf)
+        monkeypatch.setattr(context, "collect_all", flux)
+        monkeypatch.setitem(context._CACHE, "dossiers", [])
+        monkeypatch.setitem(context._CACHE, "at", 0.0)
+        return asyncio.run(context.pour_symbole("XOM"))["evenements"][0]
+
+    e = lire("CNBC Markets", "https://www.cnbc.com/2026/12/28/oil.html")
+    assert e["titre"] == BAISSE_DU_BARIL
+    assert e["article"] == {"journal": "CNBC", "lien": "https://www.cnbc.com/2026/12/28/oil.html", "langue": "en"}
+    assert recus[-1]["details"]["article"] == e["article"]  # la page de la semaine le relit d'ici
+    assert lire("Journal sans surnom", "https://exemple.test/a")["article"]["journal"] == "Journal sans surnom"
+    for mauvais in ("javascript:alert(1)", "http://www.cnbc.com/a", "https://a@b.test/", ""):
+        assert lire("BBC World", mauvais)["article"] == {"journal": "BBC", "lien": None, "langue": "en"}
+    context._CACHE.update(at=0.0, dossiers=[])
+
+
+def test_chaque_flux_a_un_nom_de_journal():
+    """Le nom d'un flux (« NYT Business ») n'est pas celui d'un journal."""
+    from api.services.intel import sources
+    from api.services.news_fetcher import RSS_FEEDS
+    for f in RSS_FEEDS:
+        nom = sources.JOURNAL.get(f["name"], f["name"])
+        assert not nom.endswith((" Business", " Markets", " World")), nom
+    assert set(sources.JOURNAL) <= {f["name"] for f in RSS_FEEDS}
+
+
 def test_l_or_et_une_treve(panneau):
     e = panneau("GC=F", TREVE)["evenements"][0]
     assert e["sens"] == -1 and "le risque retombe" in e["effet"]

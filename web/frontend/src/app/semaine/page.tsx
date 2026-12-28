@@ -7,6 +7,7 @@ import { chiffresDe, unParNom } from "@/lib/macro";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { LienArticle, quiLeDit } from "@/components/analysis/LienArticle";
 import { ArrowUpRight, Loader2 } from "lucide-react";
 import {
   semaineAPI, APIError,
@@ -329,12 +330,13 @@ function Contenu({ d, synthese, syntheseEnCours }: {
                   </Text>
                 </div>
                 <Text size="small" className="mt-1">{typo(a.resume)}</Text>
-                <Text size="caption" className="mt-2">«&nbsp;<Titre x={a} />&nbsp;»</Text>
+                <Text size="caption" className="mt-2">«&nbsp;<Titre x={a} />&nbsp;»{a.article?.journal ? `, ${a.article.journal}` : ""}</Text>
                 {a.a_surveiller && <Text size="caption" className="mt-1">À surveiller&nbsp;: {typo(a.a_surveiller)}.</Text>}
                 <Link href={`/analysis?symbol=${encodeURIComponent(a.symbole)}`}
                   className="cap-lien mt-1 inline-flex min-h-[44px] items-center gap-1">
                   Voir l’analyse <ArrowUpRight size={18} aria-hidden />
                 </Link>
+                <LienArticle article={a.article} className="ml-5" />
               </li>
             ))}
           </ul>
@@ -348,12 +350,13 @@ function Contenu({ d, synthese, syntheseEnCours }: {
               <li key={i} className="py-3 first:pt-0 last:pb-0">
                 <Text size="small" tone="ink"><Titre x={n} /></Text>
                 <Text size="caption" className="mt-1">
-                  {n.voix} source{n.voix > 1 ? "s" : ""}
+                  {quiLeDit(n.article, n.voix)}
                   {n.voix <= 1 ? ", à confirmer" : ""}
                   {/* Sans date, « la Fed relève graduellement » ne se situe pas. */}
                   {n.premiere_vue ? `, vu ${ilYA(n.premiere_vue)}` : ""}
                   {n.vos_actifs.length > 0 && <>, touche {n.vos_actifs.map((a) => a.nom).join(", ")}</>}
                 </Text>
+                <LienArticle article={n.article} />
               </li>
             ))}
           </ul>

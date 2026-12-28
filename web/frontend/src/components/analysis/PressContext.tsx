@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown, Loader2, Newspaper } from "lucide-react";
 import { intelAPI, type IntelContext, type IntelEvenement } from "@/lib/api";
 import { DUR, EASE, Panel, Text } from "@/components/design-system";
+import { LienArticle, quiLeDit } from "./LienArticle";
 
 /**
  * Ce que la presse dit de cet actif — la façade du moteur d'intelligence.
@@ -271,7 +272,7 @@ function Evenement({
           <Text size="caption" tone="faint" as="span" className="mt-0.5 block">
             {niveau.mot.toLowerCase()}
             {", "}
-            {e.voix > 1 ? `${e.voix} rédactions indépendantes` : "une seule rédaction"}
+            {quiLeDit(e.article, e.voix)}
             {e.age_heures >= 1 && `, ${ageEnMots(e.age_heures)}`}
           </Text>
         </span>
@@ -377,6 +378,8 @@ function Evenement({
                   {e.raisons.join(", ")}.
                 </Text>
               )}
+
+              <LienArticle article={e.article} className="mt-1" />
             </div>
           </motion.div>
         )}

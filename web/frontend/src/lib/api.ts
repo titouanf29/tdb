@@ -759,8 +759,12 @@ export interface IntelVeille {
   lu_a: string | null;
 }
 
+/** L'article dont l'écran cite le titre. `lien` manque quand l'adresse n'est pas sûre. */
+export interface ArticleCite { journal: string; lien: string | null; langue?: string }
+
 export interface IntelEvenement {
   titre: string;
+  article?: ArticleCite | null;
   /** L'échelle d'incertitude : CONFIRMED, PROBABLE, POSSIBLE, UNCERTAIN, DISPUTED, FALSE. */
   niveau: string;
   confiance: number;
@@ -3762,11 +3766,11 @@ export interface PreparationSemaine {
   actualite: {
     sujets: {
       /** traduit : faux quand le titre est resté dans sa langue. */
-      titre: string; titre_fr: string; traduit?: boolean; voix: number; articles: number; confiance: number;
+      titre: string; titre_fr: string; traduit?: boolean; voix: number; articles: number; confiance: number; article?: ArticleCite | null;
       niveau: string; premiere_vue: string; vos_actifs: { symbole: string; nom: string }[];
     }[];
     vos_actifs: {
-      symbole: string; nom: string; resume: string; titre: string; titre_fr: string; traduit?: boolean;
+      symbole: string; nom: string; resume: string; titre: string; titre_fr: string; traduit?: boolean; article?: ArticleCite | null;
       effet: string; sens: number; conteste: boolean; a_surveiller: string;
     }[];
     veille: { articles?: number; redactions?: number; lu_a?: string | null };
