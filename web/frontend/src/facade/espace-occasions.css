@@ -273,9 +273,9 @@
 .tb tbody th .oc-sens{display:none}
 @container (max-width:47.5rem){.oc-table .tb tbody th small{display:none}.oc-table .tb tbody th .oc-sens{display:flex;margin-top:3px;font-size:15px}.oc-table .tb [data-c="nom"]{width:40%}}
 @container (max-width:460px){.oc-table.oc-table .tb [data-c="nom"]{width:36%!important}}
-.oc-sens{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--hausse)}
+.oc-sens{display:inline-flex;align-items:baseline;gap:5px;font-weight:700;color:var(--hausse)}
 .oc-sens[data-sens="baisse"]{color:var(--baisse)}
-.oc-sens svg{width:17px;height:17px;stroke-width:2.8}
+.oc-sens svg{align-self:center;width:17px;height:17px;stroke-width:2.8}
 .oc-titres{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;font-weight:700}
 .oc-titres svg{width:16px;height:16px;stroke-width:2.6}
 .oc-titres[data-sens="hausse"] svg{color:var(--hausse)}.oc-titres[data-sens="baisse"] svg{color:var(--baisse)}

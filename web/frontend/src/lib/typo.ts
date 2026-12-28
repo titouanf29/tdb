@@ -2,7 +2,7 @@
  *  Un nombre, un pourcentage, un deux-points ou le « 40 » du CAC 40 ne passe pas seul à la ligne. */
 export function typo(texte: string): string {
   return texte.replace(/'/g, "’").replace(/\s*[—–]\s+/g, ", ").replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u202f")
-    .replace(/(CAC|S&P|Nasdaq|FTSE|Nikkei|Stoxx) (?=\d)/g, "$1\u00a0").replace(/ ([:;?!»%€])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(\d) (h|min)\b( (?=\d\d\b))?/g, (_, n, u, suite) => `${n}\u00a0${u}${suite ? "\u00a0" : ""}`)
+    .replace(/(CAC|S&P|Nasdaq|FTSE|Nikkei|Stoxx) (?=\d)/g, "$1\u00a0").replace(/ ([:;?!»%€])/g, "\u00a0$1").replace(/« /g, "«\u00a0").replace(/(États|Pays|Royaume)-(Unis|Uni|Bas)(?![a-zà-ÿ])/g, "$1\u2060-\u2060$2").replace(/(\d) (h|min)\b( (?=\d\d\b))?/g, (_, n, u, suite) => `${n}\u00a0${u}${suite ? "\u00a0" : ""}`)
     .replace(/\b(\d\d?|1er) (?=(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)(?![a-zà-ÿ]))/g, "$1\u00a0");
 }
 

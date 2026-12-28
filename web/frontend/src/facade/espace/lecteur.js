@@ -6,7 +6,7 @@ export { apprendre, memes };
 /* ---------- le texte, sans accents ni majuscules, avec la place de chaque lettre dans l'original ---------- */
 export function plat(t) {
   let s = ''; const ou = [];
-  for (let i = 0; i < t.length; i++) for (const c of t[i].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’‘`´ʼ]/g, "'").replace(/[\s\u00a0\u202f]/g, ' ').replace(/[\u2010-\u2015\u2060]/g, '-').replace('œ', 'oe').replace('æ', 'ae')) { s += c; ou.push(i); }
+  for (let i = 0; i < t.length; i++) for (const c of t[i].normalize('NFD').replace(/[\u0300-\u036f\u2060]/g, '').toLowerCase().replace(/[’‘`´ʼ]/g, "'").replace(/[\s\u00a0\u202f]/g, ' ').replace(/[\u2010-\u2015]/g, '-').replace('œ', 'oe').replace('æ', 'ae')) { s += c; ou.push(i); }
   return { s: s.replace(/etats unis/g, 'etats-unis').replace(/\bd or\b/g, "d'or").replace(/\bl or\b/g, "l'or").replace(/\bl'or noir\b/g, '  petrole').replace(/\bor noir\b/g, 'petrole'), ou }; // même longueur : les places restent justes
 }
 const HAUT = /\b(monte(nt)?|montee|monter|hauss\w+|augment\w+|grimp\w+|bond(i\w*|s)?\b|s'envol\w+|envol\w+|flamb\w+|records?|relev(e|ent|er|ement)\b|progress\w+|acceler\w+|rebond\w*|gagn(e|ent|er)\b|repart(ent)?\b|doubl(e|ent)\b|tripl(e|ent)\b|se renforce\w*|s'apprecie\w*|plus (haut|eleve|fort)e?s?|depass\w+|superieure?s?|meilleure?s?|mieux que|plus (d'|de |que )([a-z-]+ )?(que )?(prevu|attendu)e?s?|au-dessus|explos(e|ent)\b|robustes?|solides?|remont\w+|s'emball\w+|abondante?s?|exceptionnelle?s?)/g;

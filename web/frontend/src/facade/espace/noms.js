@@ -4,7 +4,7 @@
 /* ---------- le texte sans accents, majuscules gardées : la même longueur que l'original, à une lettre près ---------- */
 export function nu(t) {
   let s = ''; const ou = [];
-  for (let i = 0; i < t.length; i++) for (const c of t[i].normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘`´ʼ]/g, "'").replace(/[\s\u00a0\u202f]/g, ' ').replace(/[\u2010-\u2015\u2060\u2212]/g, '-').replace('œ', 'oe').replace('Œ', 'OE').replace('æ', 'ae')) { s += c; ou.push(i); }
+  for (let i = 0; i < t.length; i++) for (const c of t[i].normalize('NFD').replace(/[\u0300-\u036f\u2060]/g, '').replace(/[’‘`´ʼ]/g, "'").replace(/[\s\u00a0\u202f]/g, ' ').replace(/[\u2010-\u2015\u2212]/g, '-').replace('œ', 'oe').replace('Œ', 'OE').replace('æ', 'ae')) { s += c; ou.push(i); }
   return { s, ou };
 }
 

@@ -1,4 +1,4 @@
-// node oral.mjs : ce que les gens tapent (« jpeu perdre combien ») est remis en français avant que Nord ne lise. 1. les tournures connues ; 2. un texte déjà français ressort tel quel : tous ceux du site y passent ; 3. un appel à l'aide en « SMS » reste un appel à l'aide.
+// node oral.mjs : ce que les gens tapent (« jpeu perdre combien ») est remis en français avant que Nord ne lise. 1. les tournures connues ; 2. un texte déjà français ressort tel quel : tous ceux du site y passent ; 3. un bouton touché envoie son texte à Nord : mis en page, il se relit comme il a été écrit ; 4. un appel à l'aide en « SMS » reste un appel à l'aide.
 import { build } from 'esbuild';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,8 +8,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ici = join(dirname(fileURLToPath(import.meta.url)), '..'), dos = mkdtempSync(join(tmpdir(), 'oral-')), out = join(dos, 'o.mjs');
 const nord = { name: 'nord', setup(b) { b.onResolve({ filter: /\/nord$/ }, (a) => ({ path: join(a.resolveDir, a.path + '.ts') })); } };
 await build({ absWorkingDir: ici, bundle: true, format: 'esm', platform: 'node', jsx: 'automatic', outfile: out, logLevel: 'error', plugins: [nord], banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url); for (const [k, v] of Object.entries({ window: globalThis, matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener() {}, innerWidth: 390, location: { hash: '', search: '', pathname: '' } })) globalThis[k] ??= v;" }, define: { SEULE: 'true', IMAGES: '{}', 'process.env.NODE_ENV': '"production"' }, external: ['./prix-*'], stdin: { resolveDir: ici, loader: 'tsx', contents: `
-  export { oral } from './src/facade/espace/oral.js'; export { enDanger } from './src/facade/nord.js'; export { MOTS } from './src/facade/espace/mots.js'; export { PRECIS } from './src/facade/espace/precis.js'; export { CHARGEURS } from './src/lib/cours/lecons';` } });
-const { oral, enDanger, MOTS, PRECIS, CHARGEURS } = await import(pathToFileURL(out)); rmSync(dos, { recursive: true, force: true });
+  export { oral } from './src/facade/espace/oral.js'; export { enDanger, typo, lire as relire } from './src/facade/nord.js'; export { MOTS } from './src/facade/espace/mots.js'; export { PRECIS } from './src/facade/espace/precis.js'; export { CHARGEURS } from './src/lib/cours/lecons';` } });
+const { oral, enDanger, typo, relire, MOTS, PRECIS, CHARGEURS } = await import(pathToFileURL(out)); rmSync(dos, { recursive: true, force: true });
 let bons = 0, rates = 0; const voir = (quoi, ok, vu = '') => { if (ok) bons++; else { rates++; console.log(`RATÉ  ${quoi}${vu ? `\n   eu  ${vu}` : ''}`); } };
 
 const TOURNURES = [
@@ -31,6 +31,11 @@ const lire = (x, cle = '') => { if (typeof x === 'string') { if (!['t', 'type', 
 for (const n of Object.keys(CHARGEURS)) lire((await CHARGEURS[n]()).default); lire(MOTS); lire(PRECIS);
 let changees = 0; for (const p of phrases) { const o = oral(p); if (o.toLowerCase() !== p.toLowerCase().replace(/bitcoins/g, 'bitcoin')) { changees++; if (changees < 16) console.log(`CHANGÉ  ${p}\n     →  ${o}`); } }
 voir(`les ${phrases.size} phrases du site ressortent telles quelles`, !changees && phrases.size > 5000, `${changees} changées`);
+
+// la mise en page : ses liants et ses espaces ne se voient pas, et ne changent pas ce que Nord comprend
+const serre = (t) => relire(t).replace(/ /g, ''); let autres = 0; for (const p of phrases) if (serre(typo(p)) !== serre(p)) { autres++; if (autres < 9) console.log(`RELU AUTREMENT  ${p}\n     →  ${relire(typo(p))}`); }
+voir('mises en page, elles se relisent pareil', !autres, `${autres} relues autrement`);
+for (const t of ['Scanner les États-Unis', 'Et si on allait aux Pays-Bas ?', 'Montrez-moi l’Europe, puis le Royaume-Uni']) voir(`« ${t} » ne se coupe pas au trait d'union`, /[a-z]\u2060-\u2060[A-Z]/.test(typo(t)) && serre(typo(t)) === serre(t), JSON.stringify(typo(t)));
 
 // l'aide : en français, Nord la reconnaît ; en « SMS » aussi
 for (const t of ['g envie den finir', 'jveu mourir', "g plu envi de vivre", 'jveu en finir', 'chui accro au trading', "jarrive plus a marreter de trader", 'on ma arnaké sur 1 plateforme', 'g des dettes et jcontinu a trader', 'aide-moi à arrêter de jouer', 'aide moi a arreter de trader', 'aide moi a decrocher du trading']) voir(`appel à l'aide : « ${t} »`, !!enDanger(oral(t)) || !!enDanger(t), oral(t));
