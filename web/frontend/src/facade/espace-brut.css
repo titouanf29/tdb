@@ -35,7 +35,7 @@
 .tb-chaud::before{content:"";position:absolute;inset:0;border-radius:inherit;background:currentColor;opacity:calc(var(--f,0)*.17)}
 .tb-courbe{display:block;width:100%;max-width:64px;height:28px;margin-left:auto;overflow:visible;stroke:none}
 .tb-courbe path{fill:none;stroke:#7D9092;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
-.tb-courbe.plus path{stroke:#1C8A5E}.tb-courbe.moins path{stroke:#D1435A}
+.tb-courbe.plus path{stroke:var(--sc-hausse,#1C8A5E)}.tb-courbe.moins path{stroke:var(--sc-baisse,#D1435A)}
 .tb-sur{display:none}
 .tb-fort,.tb-faible{padding:4px 9px 5px;border-radius:8px;background:#F7E3C0;color:#5A3300}
 .tb-faible{background:#DCE9F7;color:#123E68}
@@ -498,6 +498,7 @@ html:has(.sous-grand){overflow:hidden}
 }
 @media (max-width:820px){
   .brut .x-tete{flex-wrap:wrap;gap:10px 12px}
+  .brut .x-tete h1{font-size:24px;font-size:min(1.5rem,max(.9375rem,100cqi/var(--n,5)));hyphens:manual}
   .brut .x-tete .etoile{margin-left:auto}
   .brut .x-prix{order:5;flex:1 1 100%;margin:0}
   .brut .x-prix .chiffres{font-size:36px}

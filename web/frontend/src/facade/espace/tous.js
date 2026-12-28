@@ -1,5 +1,5 @@
 // Tous les actifs du site. Débutant : quelques noms connus et la recherche. Les bases : des listes par famille. Qui trade déjà : le tableau entier, et ses filtres.
-import { $, $$, coupable, esc, poser, typo, calme, centrer, plusTard } from './commun.js';
+import { $, $$, coupable, esc, nomDeLigne, poser, typo, calme, centrer, plusTard } from './commun.js';
 import { icone } from '../cases.js';
 import { ACTIFS, jeton, prixDe, varDe } from '../mondes.js';
 import { pct, nb, nu, teint, actif, monde, MONDES } from './compte.js';
@@ -58,7 +58,7 @@ const feuilleSimple = (c) => { const siens = MONDES.filter((w) => (m === 'tout' 
 
 /* ---------- les bases : des listes ---------- */
 const droite = (x) => { const j = jourIci(x.a, x.l); return `<b>${prix(x)}</b><small class="signee ${teint(j)}">${varDe(j)}</small>`; };
-const rang = (c, x) => { const s = scoreIci(x.a.id); return `<div class="ligne-avec" data-l="${esc(x.a.id)}"><button type="button" class="ligne-actif" data-vers="actif/${esc(x.a.id)}">${tour(s, jeton(x.a))}<span class="qui"><b>${esc(x.a.n)}</b><small>${s ? ligneScore(s) + (enRetard(x.a, x.l) ? `, ${enRetard(x.a, x.l)}` : '') : esc(lieu(x))}</small></span><span class="combien">${droite(x)}</span></button>${etoile(c, x.a)}</div>`; };
+const rang = (c, x) => { const s = scoreIci(x.a.id); return `<div class="ligne-avec" data-l="${esc(x.a.id)}"><button type="button" class="ligne-actif" data-vers="actif/${esc(x.a.id)}">${tour(s, jeton(x.a))}<span class="qui">${nomDeLigne(x.a.n)}<small>${s ? ligneScore(s) + (enRetard(x.a, x.l) ? `, ${enRetard(x.a, x.l)}` : '') : esc(lieu(x))}</small></span><span class="combien">${droite(x)}</span></button>${etoile(c, x.a)}</div>`; };
 const triees = (l) => { const t = f.tri || 'monte', j = (x) => jourIci(x.a, x.l); return t === 'az' ? [...l].sort((x, y) => x.a.n.localeCompare(y.a.n, 'fr')) : l.filter((x) => (t === 'monte' ? j(x) > 0 : j(x) < 0)).sort((x, y) => (t === 'monte' ? j(y) - j(x) : j(x) - j(y))); };
 function listeHtml(c) {
   const l = lignesDe(c), F = FAMILLES.map(([id, t]) => [id, t, l.filter((x) => familleDe(x.a) === id).length]).filter((x) => x[2]), ici = triees(l.filter((x) => passe(x))), t = f.tri || 'monte';

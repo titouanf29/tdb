@@ -103,8 +103,9 @@
   .etoile{margin-right:-8px}
   .e-actif{display:block}
   .x-tete{gap:10px}
+  .x-tete>div{flex:1 1 0;container-type:inline-size} /* le nom prend la place qui reste : les deux boutons gardent la leur */
   .x-tete .jeton{width:46px;height:46px;font-size:16px}
-  .espace .x-tete h1{font-size:25px;line-height:1.05}
+  .espace .x-tete h1{font-size:25px;font-size:min(1.5625rem,max(.9375rem,100cqi/var(--n,5)));line-height:1.05;overflow-wrap:break-word}
   .x-tete small{font-size:15px;margin-top:2px}
   .x-prix .chiffres{font-size:clamp(42px,13vw,60px)}
   .barre-ordre{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
@@ -233,10 +234,13 @@
   .bloc-dedans,.carte{padding-inline:17px}
   .a-gestes i{width:54px;height:54px}
   .t-puces button{font-size:15px}
-  .x-tete{gap:8px}.espace .x-tete h1{font-size:22px}.x-tete .etoile,.x-tete .rond-clair{width:44px;height:44px}.x-tete .jeton{width:40px;height:40px}
+  .x-tete{gap:8px}.espace .x-tete h1{font-size:22px;font-size:min(1.375rem,max(.9375rem,100cqi/var(--n,5)))}.x-tete .etoile,.x-tete .rond-clair{width:44px;height:44px}.x-tete .jeton{width:40px;height:40px}
   .periodes button{padding:0 8px}
   .ligne-actif{gap:10px}.ligne-actif .jeton{width:40px;height:40px}.ligne-actif .combien{min-width:0}
 }
+/* une ligne d'actif : le prix ne prend que sa place, le nom a le reste ; un mot de quinze lettres s'écrit un peu plus petit */
+@media (max-width:599px){.ligne-actif .combien{min-width:0}}
+@media (max-width:411px){.ligne-actif .b-long{font-size:15px;letter-spacing:-.02em;overflow-wrap:break-word}}
 @media (max-width:350px){
   .route{--pas:106px}
   .route li button>span{font-size:15px}

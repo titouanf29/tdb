@@ -7,7 +7,15 @@ export const borne = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), attendre 
 export function plusTard(f, ms) { const fil = new AbortController(), h = setTimeout(() => { if (document.hidden) document.addEventListener('visibilitychange', () => f(), { once: true, signal: fil.signal }); else f(); }, ms); return () => { clearTimeout(h); fil.abort(); }; }
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 /** Un nom dans une colonne étroite : « TotalEnergies » peut passer à la ligne entre ses deux mots. */
-export const coupable = (n) => esc(n).replace(/([a-zà-ÿ]{4,})(?=[A-ZÀ-Ý][a-zà-ÿ]{4,})/g, '$1<wbr>');
+export const coupable = (n) => esc(n).replace(/\/(?=\S)/g, '/<wbr>').replace(/([a-zà-ÿ]{4,})(?=[A-ZÀ-Ý][a-zà-ÿ]{4,}|electronics)/g, '$1<wbr>')
+  // les mots de douze lettres et plus de notre catalogue ont leur trait d'union de réserve, qui ne paraît qu'au bout d'une ligne trop courte
+  .replace(/\b(Pharma|Communi|Infra|Semi|Enter|Inter|Constel|Techno|Health|Labora|Life|Thera|Schlum|Consoli|Construc|Decentra)(?=[a-z]{4,})/g, '$1\u00ad');
+// le nom d'une fiche : son plus long mot, mesuré à peu près (en corps de lettre), choisit une taille qui le garde entier à côté des boutons (--n, lu par .x-tete h1)
+const large = (l) => (l === '\u00ad' ? 0 : /[mwMW@&œæ]/.test(l) ? .93 : /[iljtfrI1'’.,-]/.test(l) ? .39 : /[A-ZÀ-Ý0-9]/.test(l) ? .74 : .57);
+export const plusLong = (n) => Math.max(2, ...coupable(n).replace(/&\w+;/g, '&').split(/<wbr>|\s|(?<=-)/).map((m) => [...m].reduce((s, l) => s + large(l), 0)));
+/** Le nom dans une ligne d'actif : un mot de quinze lettres s'y écrit un peu plus petit sur un petit téléphone. */
+export const nomDeLigne = (n) => `<b${plusLong(n) > 6.8 ? ' class="b-long"' : ''}>${coupable(n)}</b>`;
+export const nomDeFiche = (a, dessous) => `<div style="--n:${plusLong(a.n).toFixed(2)}"><h1 tabindex="-1">${coupable(a.n)}</h1>${dessous}</div>`;
 export const typoDans = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.data = typo(w.currentNode.data); return el; };
 export const poser = (el, html) => { el.innerHTML = html; return typoDans(el); };
 export { typo };

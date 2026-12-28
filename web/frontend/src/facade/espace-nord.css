@@ -171,7 +171,7 @@
 .np-libre{display:grid;place-items:center;border-radius:50%;background:#E9DFCB;font-weight:700}
 .n-mouv button>b{font-weight:700;font-size:17px;text-align:right;white-space:nowrap}
 .n-mouv b.plus{color:var(--hausse)}.n-mouv b.moins{color:var(--baisse)}
-.n-mouv .haus{--ton:#1C8A5E}.n-mouv .bais{--ton:#D1435A}
+.n-mouv .haus{--ton:var(--sc-hausse,#1C8A5E)}.n-mouv .bais{--ton:var(--sc-baisse,#D1435A)}
 .n-sorties li{padding:14px 0 16px}
 .n-sorties li:first-child{padding-top:4px}
 .ns-tete{display:flex;align-items:center;gap:12px}
@@ -179,7 +179,7 @@
 .ns-tete span:last-child{font-weight:700;font-size:17px}
 .ns-piste{position:relative;height:16px;margin:14px 8px 10px;--h:7px}
 .ns-piste::before{content:"";position:absolute;inset-inline:0;top:7px;height:2px;border-radius:2px;background:#DDD5C3}
-.ns-rouge{position:absolute;top:5px;height:6px;border-radius:4px 0 0 4px;background:#D1435A}
+.ns-rouge{position:absolute;top:5px;height:6px;border-radius:4px 0 0 4px;background:var(--sc-baisse,#D1435A)}
 .ns-piste s,.n-cle s{position:absolute;top:0;width:3px;height:16px;margin-left:-1.5px;border-radius:2px;background:var(--encre)}
 .ns-piste em,.ns-point{position:absolute;top:0;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#3B52C1;box-shadow:0 0 0 2.5px var(--craie)}
 .ns-bouts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 22px}

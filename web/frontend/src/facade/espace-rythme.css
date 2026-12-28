@@ -102,6 +102,9 @@
   .espace .x-mode{font-size:15px;gap:5px}
   .x-bas .x-seance{order:-2}.x-bas .tenue{order:-3}.x-bas .x-frais{order:-1}.x-bas .n-long{order:1}.x-bas .n-mois{order:1}
 }
+/* le rythme tient sur une ligne : quand la place manque, le calendrier s'efface avant les mots */
+@media (max-width:820px){.espace .x-mode{white-space:nowrap}}
+@container (max-width:7.8rem){.espace .x-mode svg:first-child{display:none}}
 @media (max-width:350px){.espace .x-mode svg:first-child{display:none}.x-seance{grid-template-columns:minmax(0,1fr)}}
 /* le panneau du rythme */
 .t-rythme .tiroir-dedans{min-height:min(560px,82svh)}

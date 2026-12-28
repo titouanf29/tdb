@@ -45,6 +45,8 @@
 .espace.serre .x-etat .a-gain svg{flex:none}
 .espace.serre .x-etat .a-gain span{white-space:nowrap}
 .espace.serre .x-mode{white-space:nowrap}
+.espace.serre .x-tete{flex-wrap:wrap;row-gap:12px} /* en grand texte, le nom a sa ligne, et les deux boutons restent ensemble */
+.espace.serre .x-tete>div{order:4;flex:1 1 100%}
 .espace.serre .periodes button{white-space:nowrap}
 @media (max-width:380px){.espace.serre .e-actif .periodes button{padding-inline:3px;font-size:16px/*part .5*/}}
 .espace.serre .x-mode svg:first-child{display:none}
