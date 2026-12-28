@@ -135,14 +135,6 @@
 }
 /* le rythme et les couleurs, ailleurs dans le site */
 .lv-geste{margin-top:18px}
-.r-rythme .w-rythmes{margin:14px 0 12px}
-.r-rythme .w-rythmes button{background:var(--ivoire)}
-.r-rythme .w-rythmes button[aria-pressed="true"]{background:var(--encre)}
-.rythme-dit{margin:0;line-height:1.45}
-.vue-essai{display:flex;gap:22px;margin:16px 0 0;font:800 22px/1 var(--titre);font-variant-numeric:tabular-nums}
-.vue-essai b{display:inline-flex;align-items:center;gap:8px}
-.vue-essai svg{width:22px;height:22px}
-.vue-essai .plus{color:var(--hausse)}.vue-essai .moins{color:var(--baisse)}
 .carte-entree .levier{gap:10px;--b:56px}
 .carte-entree .lv-vue{height:112px;border-radius:18px}
 .carte-entree .lv-dit{min-height:76px}

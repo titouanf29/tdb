@@ -1,0 +1,180 @@
+/* ============ MON ESPACE (espace/moi.js) : les sections à gauche, une seule carte à droite. Au téléphone, une liste, puis une page par section ============ */
+.e-moi{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:32px;align-items:end}
+.e-moi h1{overflow-wrap:anywhere}
+.brut .e-moi{display:block;padding-bottom:calc(var(--bord,34px) + 14px)}
+.brut .e-moi h1{font-size:clamp(28px,3vw,40px)}
+
+.mo{display:grid;grid-template-columns:292px minmax(0,800px);gap:24px clamp(24px,3.4vw,52px);align-items:start}
+.mo ul{margin:0;padding:0;list-style:none}
+.mo b{font-weight:700}
+
+/* ---------- la liste des sections ---------- */
+.mo-cote{position:sticky;top:96px;display:grid;gap:16px}
+.en-exemple .mo-cote{top:140px}
+.mo-nav,.mo-nav ul{display:grid;gap:4px}
+.mo-nav button,.mo-nav summary,.mo-equipe{display:flex;align-items:center;gap:13px;width:100%;min-height:56px;padding:6px 20px 6px 7px;border:0;border-radius:999px;background:none;color:inherit;font:600 17px/1.25 var(--texte);text-align:left;cursor:pointer;list-style:none;transition:background .2s}
+.mo-nav summary::-webkit-details-marker{display:none}
+.mo-nav button>span,.mo-equipe>span{flex:1;min-width:0}
+.mo-nav button b,.mo-equipe b{display:block;font-weight:inherit}
+.mo-nav i,.mo-equipe i{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;transition:background .25s,color .25s}
+.mo-nav i svg,.mo-equipe i svg{width:23px;height:23px}
+.mo-nav small,.mo-nav button>svg{display:none}
+.mo-nav button:hover,.mo-nav summary:hover{background:rgba(6,34,38,.055)}
+.mo-nav [aria-current]{background:var(--craie);font-weight:700}
+.mo-nav [aria-current]:hover{background:var(--craie)}
+.mo-nav [aria-current] i{background:var(--m);color:#fff}
+.mo-nav summary>span{flex:1}
+.mo-nav summary>svg{flex:none;width:20px;height:20px;transition:transform .25s var(--doux)}
+.mo-nav details[open]>summary>svg{transform:rotate(180deg)}
+.mo-nav details ul{margin-top:4px}
+/* la porte de l'équipe : à part, et toujours là */
+.mo-equipe{min-height:64px;padding:10px 20px 10px 11px;border-radius:24px;background:var(--ciel)}
+.mo-equipe:hover{background:#CFE3E4}
+.mo-equipe b{font-weight:700}
+.mo-equipe small{display:block;margin-top:2px;color:#2C4B4F;font-size:15px;line-height:1.25;font-weight:500}
+.mo-equipe em{flex:none;display:grid;place-items:center;min-width:26px;height:26px;padding:0 7px;border-radius:99px;background:var(--corail);color:var(--encre);font:800 15px/1 var(--texte)}
+
+/* ---------- une section ---------- */
+.mo-corps{min-width:0;container-type:inline-size}
+.mo-carte{padding:30px 38px 16px}
+.mo-carte h2{margin-bottom:8px;font-size:30px;font-weight:900;line-height:1.08}
+.mo-carte h3{margin:30px 0 2px;font-size:21px;font-weight:800}
+.mo-dit{margin:0 0 10px;color:var(--gris);line-height:1.4}
+/* une ligne : le nom et ce qu'il fait à gauche, la commande à droite, toujours au même endroit */
+.mo-l{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 28px;min-height:88px;padding:16px 0;border-top:1px solid #ECE7DB;color:inherit;text-decoration:none}
+.mo-l[hidden]{display:none}
+.mo-carte>:is(h2,h3)+.mo-l,.mo-carte>.mo-l:first-child{border-top:0}
+.mo-m{min-width:0}
+.mo-m b,.mo-appareil b{display:block;font:700 18px/1.25 var(--texte)}
+.mo-m small,.mo-appareil small{display:block;margin-top:3px;color:var(--gris);font-size:16px;font-weight:400;line-height:1.38;text-wrap:pretty}
+.mo-m small[hidden]{display:none}
+.mo-c{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px 12px;min-width:0}
+.mo-large{grid-template-columns:minmax(0,1fr)}
+.mo-large>.mo-c{justify-content:flex-start}
+.mo-v{font-weight:700;font-size:18px;overflow-wrap:anywhere}
+.mo-c .bouton.clair{background:var(--ivoire)}
+.mo-c .bouton.clair:hover{background:var(--sable)}
+[data-regle][aria-busy="true"] .mo-c{opacity:.55}
+/* un choix parmi deux, trois ou quatre */
+.mo-seg{display:inline-grid;grid-template-columns:repeat(var(--n),auto);gap:2px;padding:5px;border-radius:30px;background:var(--ivoire)}
+.mo-seg label{position:relative;display:grid;border-radius:25px;cursor:pointer}
+.mo-seg input,.mo-puces input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.mo-seg label>span{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:6px 18px;border-radius:25px;font:600 16px/1.15 var(--texte);text-align:center;transition:background .22s,color .22s}
+.mo-seg label:hover>span{background:#EAE4D5}
+.mo-seg :checked+span,.mo-seg label:hover :checked+span{background:var(--encre);color:var(--ivoire)}
+.mo-seg label:has(input:focus-visible){outline-offset:2px}
+/* les trois tailles se montrent au lieu de se dire */
+.mo-lettres label>span::before{content:"Aa";content:"Aa"/"";font:800 17px/*part 0*//1 var(--titre)}
+.mo-lettres label:nth-child(2)>span::before{font-size:22px/*part 0*/}
+.mo-lettres label:nth-child(3)>span::before{font-size:28px/*part 0*/}
+/* les deux paires de couleurs aussi : elles gardent leur teinte quand on les choisit */
+.mo-essais label>span{gap:14px;font:800 17px/1 var(--titre);font-variant-numeric:tabular-nums}
+.mo-essais i{font-style:normal;white-space:nowrap}
+.mo-essais .v1 .h{color:#0B6B47}.mo-essais .v1 .b{color:#B4233A}
+.mo-essais .v2 .h{color:#1C5FA8}.mo-essais .v2 .b{color:#A84B00}
+.mo-essais :checked+span,.mo-essais label:hover :checked+span{background:var(--craie);color:inherit;box-shadow:inset 0 0 0 2.5px var(--encre)}
+/* une valeur dans notre liste (espace/choisir.js) */
+.mo-ch{position:relative;display:inline-flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:6px 16px 6px 20px;border-radius:999px;background:var(--ivoire);font-size:17px;transition:background .2s}
+.mo-ch b{font-weight:600;line-height:1.2}
+.mo-ch:hover{background:var(--sable)}
+.mo-ch>svg{flex:none;width:20px;height:20px}
+/* plusieurs à la fois */
+.mo-puces{display:flex;flex-wrap:wrap;gap:8px}
+.mo-puces label{position:relative;display:block;border-radius:999px}
+.mo-puces label>span{display:flex;align-items:center;min-height:46px;padding:4px 18px;border-radius:999px;background:var(--ivoire);font:600 16px/1.1 var(--texte);transition:background .2s,color .2s}
+.mo-puces svg{width:18px;height:18px;margin-right:8px;stroke-width:2.8;display:none}
+.mo-puces label:hover>span{background:var(--sable)}
+.mo-puces :checked+span,.mo-puces label:hover :checked+span{background:var(--encre);color:var(--ivoire)}
+.mo-puces :checked+span svg{display:block}
+/* un interrupteur : toute la ligne se touche */
+.mo-b{cursor:pointer}
+.mo-b .bascule,.mo-case .bascule{gap:0}
+.mo-b:has(input:focus-visible),.mo-case:has(input:focus-visible){outline-offset:4px;border-radius:14px}
+.mo-cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 44px;width:100%}
+.mo-case{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:58px;border-top:1px solid #ECE7DB;font:600 17px/1.25 var(--texte);cursor:pointer}
+.mo-case .bascule{flex:none}
+.mo-large:has(.mo-cases){padding-bottom:6px}
+/* une porte vers une autre page */
+.mo-a{transition:background .2s}
+.mo-a::before{content:"";position:absolute;inset:6px -16px;z-index:0;border-radius:20px;background:transparent;transition:background .2s}
+.mo-a:hover::before{background:#FAF7F0}
+.mo-a>*{position:relative}
+.mo-a>svg{width:21px;height:21px;color:var(--gris)}
+/* les couleurs : la première s'écrit, les autres se montrent */
+.teinte{position:relative;display:block;border-radius:50%}
+.teinte i{display:grid;place-items:center;border-radius:50%;background:var(--t);color:transparent;transition:transform .35s var(--ressort),box-shadow .25s}
+.teinte svg{width:24px;height:24px;stroke-width:3.2}
+.teinte span{position:absolute;left:50%;top:100%;z-index:3;margin-top:7px;padding:4px 10px 5px;border-radius:9px;background:var(--encre);color:var(--ivoire);font-weight:600;font-size:15px;line-height:1.2;white-space:nowrap;transform:translateX(-50%);opacity:0;pointer-events:none;transition:opacity .15s}
+.teinte:hover span,.teinte:has(:focus-visible) span{opacity:1}
+.teinte:hover i{transform:scale(1.08)}
+.mo-teintes{display:grid;grid-template-columns:repeat(12,auto);justify-content:space-between;align-items:center;gap:14px 0;width:100%;margin:0}
+.mo-teintes .teinte i{width:48px;height:48px;box-shadow:inset 0 0 0 1.5px rgba(6,34,38,.2)}
+.mo-teintes .teinte:has(:checked) i{box-shadow:0 0 0 3px var(--craie),0 0 0 6px var(--encre);color:#fff}
+.mo-teintes .teinte.claire:has(:checked) i{color:var(--encre);box-shadow:inset 0 0 0 1.5px rgba(6,34,38,.2),0 0 0 3px var(--craie),0 0 0 6px var(--encre)}
+.mo-teintes .auto{grid-column:1/-1;justify-self:start;display:flex;align-items:center;gap:11px;min-height:52px;padding:5px 20px 5px 6px;border-radius:999px;background:var(--ivoire);transition:background .25s,color .25s}
+.mo-teintes .auto i,.mo-teintes .auto:hover i{width:42px;height:42px;transform:none}
+.mo-teintes .auto span{position:static;margin:0;padding:0;background:none;color:inherit;font-size:16px;transform:none;opacity:1}
+.mo-teintes .auto:hover{background:var(--sable)}
+.mo-teintes .auto:has(:checked){background:var(--encre);color:var(--ivoire)}
+.mo-teintes .auto:has(:checked) i,.mo-teintes .auto.claire:has(:checked) i{box-shadow:inset 0 0 0 2px var(--ivoire)}
+.mo-photo{position:absolute;top:-34px;right:0;width:118px;height:118px}
+/* les marchés, l'appareil */
+.mo-mondes{padding:0 0 6px}
+.mo-mondes .mes-mondes{width:100%}
+.mo-appareil li{min-height:88px;padding:14px 0;gap:28px;border-top:1px solid #ECE7DB}
+.mo-appareil li:first-child{border-top:1px solid #ECE7DB}
+.mo-heures{min-height:0;padding-top:0;border-top:0}
+.mo-heures .mo-m b{font-weight:600;font-size:17px;color:var(--gris)}
+.mo-l .c-mail{justify-content:flex-end;margin:0;font-size:17px}
+
+/* ---------- la carte est étroite : la commande passe sous son nom ---------- */
+@container (max-width:39rem){
+  .mo-carte{padding:14px 20px 8px}
+  .mo-l:not(.mo-b,.mo-a){grid-template-columns:minmax(0,1fr)}
+  .mo-l{gap:13px 18px;padding:18px 0}
+  .mo-l>.mo-c{justify-content:flex-start}
+  .mo-l[data-regle="prenom"]>.mo-c{justify-content:space-between}
+  .mo-l .mo-seg{display:grid;grid-template-columns:repeat(var(--n),auto);width:100%}
+  .mo-seg label>span{min-height:50px;padding:6px 4px}
+  .mo-lettres label>span{flex-direction:column;justify-content:flex-end;gap:5px;min-height:70px;padding-bottom:11px;line-height:1.1}
+  .mo-essais label>span{flex-wrap:wrap;gap:4px 12px}
+  .mo-l .mo-ch{flex:1}
+  .mo-cases{grid-template-columns:minmax(0,1fr)}
+  .mo-teintes{grid-template-columns:repeat(6,auto);gap:12px 0}
+  .mo-l .c-mail{justify-content:flex-start}
+  .mo-appareil li{gap:18px}
+}
+
+/* ---------- le téléphone ---------- */
+@media (max-width:820px){
+  .e-moi{display:block}
+  .mo{display:block}
+  .mo-cote{position:static;gap:14px}
+  .mo-nav{gap:14px}
+  .mo-nav ul{gap:0;padding:4px 18px;border-radius:26px;background:var(--craie)}
+  .mo-nav li+li{border-top:1px solid #ECE7DB}
+  .mo-nav button{gap:14px;min-height:76px;padding:10px 0;border-radius:18px}
+  .mo-nav button:hover{background:none}
+  .mo-nav button b{font-weight:700}
+  .mo-nav i{background:var(--mc);color:var(--mf)}
+  .mo-nav button>svg{display:block;flex:none;width:20px;height:20px;color:var(--gris)}
+  .mo-nav small{display:block;margin-top:2px;overflow:hidden;color:var(--gris);font-size:16px;font-weight:400;line-height:1.3;text-overflow:ellipsis;white-space:nowrap}
+  .mo-nav summary{min-height:64px;padding:8px 18px;border-radius:26px;background:var(--craie);font-weight:700}
+  .mo-nav details ul{margin-top:14px}
+  .mo-equipe{padding:12px 18px;border-radius:26px}
+  .mo-carte h3{margin-top:22px}
+  .mo-photo{display:none}
+}
+/* une fenêtre étroite, un texte très grand : quatre par ligne, sans se toucher */
+@container (max-width:19rem){.mo-teintes{grid-template-columns:repeat(4,auto)}}
+/* un écran bas : la liste suit la page au lieu de rester en vue */
+@media (max-height:700px){.mo-cote{position:static}}
+
+/* ---------- les leçons de la semaine (espace/gouts.js) : un point par leçon promise ---------- */
+.sm{display:flex;align-items:center;gap:12px;margin-top:14px;font-weight:600;font-size:17px;line-height:1.35;text-wrap:pretty}
+.sm-points{flex:none;display:flex;gap:6px}
+.sm-points i{width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 2px currentColor;opacity:.6}
+.sm-points .oui{background:currentColor;opacity:1}
+
+/* ---------- Nord se tait tant qu'on ne le touche pas (« Si je l'appelle ») ---------- */
+.discret :is(.e-marches,.e-tous,.e-occasions,.e-moi) .mot-nord:not(.dit){visibility:hidden}

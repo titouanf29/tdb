@@ -11,6 +11,7 @@ import { siennes } from './strategie.js';
 import { SansCours, manque, dehors } from './moteur.js';
 import { creerCloche } from './cloche.js';
 import { epure, brut } from './simple.js';
+import { gout, nordParle } from './gouts.js';
 import { aSuivre } from './poste.js';
 import { seule, chezSoi, connecte, adresseDe, cheminDe, adresseVitrine, choisirBase } from '../adresses.js';
 import { compte, signaler } from '../donnees/compte.js';
@@ -21,6 +22,7 @@ import { entrerVrai, sortirVrai, lireBougies, lirePrix, lireActif, redemander, r
 import { idDe, catalogue, ranger } from '../donnees/symboles.js';
 import { jeton, prixDe, varDe, actif } from '../mondes.js';
 import { touches, ligneTenue } from './touches.js';
+import { ouvrirListe, toucheListe } from './choisir.js';
 import { enPhrase, remonter } from '../imprevu.js';
 
 // Les écrans de l'arrivée sont là d'emblée. Les autres viennent quand on les ouvre, ou un peu avant : quand rien ne presse, ou dès qu'un doigt approche de leur porte.
@@ -38,7 +40,7 @@ export const preparer = (chemin) => { const t = TARD[premierMot(chemin)]; return
 /** Tout faire venir, d'un coup : pour les essais. */
 export const toutPreparer = () => Promise.all([...Object.values(TARD), RECHERCHE, VISITE].map((t) => t()));
 const ONGLETS = [['accueil', 'accueil', 'Accueil'], ['marches', 'courbe', 'Marchés'], ['nord', null, 'Nord'], ['apprendre', 'livre', 'Apprendre'], ['jouer', 'rejouer', 'S’entraîner']];
-const PARENT = { actif: 'marches', tous: 'marches', occasions: 'marches', presse: 'marches', lecon: 'apprendre', temps: 'jouer', seance: 'jouer', regles: 'jouer', creer: 'jouer', atelier: 'jouer', moi: '', equipe: '' }, TENU = { accueil: 1, nord: 1, presse: 1, marches: 1, actif: 2, regles: 1, creer: 2, jouer: 1, temps: 3, moi: 1 }; // ce qui dépasse ce rang dans l'adresse est un geste, pas un écran
+const PARENT = { actif: 'marches', tous: 'marches', occasions: 'marches', presse: 'marches', lecon: 'apprendre', temps: 'jouer', seance: 'jouer', regles: 'jouer', creer: 'jouer', atelier: 'jouer', moi: '', equipe: '' }, TENU = { accueil: 1, nord: 1, presse: 1, marches: 1, actif: 2, regles: 1, creer: 2, jouer: 1, temps: 3, moi: 2 }; // ce qui dépasse ce rang dans l'adresse est un geste, pas un écran
 // un compte effacé ne revient pas : ni par la touche Retour, ni après un rechargement
 const VIERGE = 'captentdb-vierge', vierge = (oui) => { try { if (oui === undefined) return !!sessionStorage.getItem(VIERGE); if (oui) sessionStorage.setItem(VIERGE, '1'); else sessionStorage.removeItem(VIERGE); } catch { /* tant pis */ } return false; };
 const SORTIE = ['Quitter la maquette', 'Quitter']; // sur le site, ce bouton ne sert qu'à la connexion et à l'inscription : en visite, le ruban le remplace
@@ -67,6 +69,8 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   const tete = $('#e-tete'), ruban = $('#e-ruban'), bande = $('#e-bande'), fond = $('#e-fond'), nappe = $('#e-nappe'), zone = $('#e-zone'), hote = $('#e-hote'), feuille = $('#e-feuille'), annonce = $('#e-annonce'), bref = $('#e-bref'), marque = $('.onglets-marque', racine), basse = $('#e-basse'), sol = $('#e-marche'), TITRE = document.documentElement.dataset.titre || document.title, parole = $('#e-parole'), onglets = $('.onglets', racine); garnir(racine);
   let c = null, ouvert = false, ici = '', args = [], ecran = null, fermer = null, place = null, vise = null, viseA = 0, neuve = true, porte = false, enRoute = null, nappeVa = null, suiveur = null, couleurs = null, mode = null, revient = false, visite = null; const t = () => performance.now() / 1000;
 
+  // « si je l'appelle » : il ne commente plus. Là où sa bulle fait avancer (une leçon, une stratégie, le jeu), il parle toujours
+  const MUETS = new Set(['accueil', 'marches', 'tous', 'occasions', 'moi', 'actif', 'regles']), discret = () => !!c && gout(c, 'nord') === 'calme';
   const bulle = () => { const b = $('.mot-nord', zone.lastElementChild || zone); return b && ($(':scope>p', b) || b); }, aBouton = (b) => b.matches('.a-nord .mot-nord>p');
   const ecrireBulle = (b, texte, html) => { b.dataset.dit = texte; const mettre = () => { if (html) poser(b, html); else b.textContent = typo(texte); b.classList.remove('change'); }; if (calme.matches) { mettre(); return; } b.classList.add('change'); setTimeout(() => b.dataset.dit === texte && mettre(), 170); };
   // moins de vingt lettres de large : le texte est très grand pour cet écran, on empile (espace-serre.css)
@@ -81,7 +85,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     effacer() { oublier(); vierge(true); aller('inscription', { sens: -1 }); c = null; ctx.voir(); }, // tout recommencer : on repart de la première question
     humeur(h, sens = 1, duree) { tenir(); scene.humeur(h, t(), sens, duree); },
     // la bulle de Nord, sur l'écran en cours
-    mot(texte, html) { const b = bulle(); if (!b || b.dataset.dit === texte) return; if (!html && aBouton(b)) chuchoter(texte, 5200); else ecrireBulle(b, texte, html); },
+    mot(texte, html) { if (discret() && MUETS.has(racine.dataset.ecran)) return; const b = bulle(); if (!b || b.dataset.dit === texte) return; if (!html && aBouton(b)) chuchoter(texte, 5200); else ecrireBulle(b, texte, html); },
     viser(p, ms = 1e9) { vise = p; viseA = performance.now() + ms; },
     loger(el) { if (!el) return; place = el; neuve = true; }, // une autre place, sur le même écran : il y court
     suivre(f) { suiveur = f; },
@@ -89,7 +93,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     taire() { clearTimeout(ctx.dire.t); bref.hidden = true; }, // ce que Nord vient d'annoncer n'est plus vrai
     dire(texte, action) { bref.hidden = false; bref.innerHTML = `<span class="mini" data-mini aria-hidden="true"></span><span>${esc(typo(texte))}</span>${action ? `<button type="button">${esc(action[0])}</button>` : ''}`; garnir(bref); if (action) $('button', bref).addEventListener('click', () => { bref.hidden = true; action[1](); }); if (!calme.matches) bref.animate([{ transform: 'translate(-50%,-120%)', opacity: 0 }, { transform: 'translate(-50%,0)', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.22,1.2,.36,1)' }); clearTimeout(ctx.dire.t); ctx.dire.t = setTimeout(() => { bref.hidden = true; }, action ? 7000 : 4600); },
     barrer() { if (ecran?.barre) { poser(basse, ecran.barre(c, args[0])); garnir(basse); } }, // la barre du bas, quand ce que l'on possède a changé
-    voir() { racine.dataset.vue = (c && c.vue) || ''; racine.classList.toggle('simple', !!c && epure(c)); racine.classList.toggle('brut', !!c && brut(c)); document.documentElement.style.fontSize = ouvert && c && c.taille ? c.taille + '%' : ''; serrer(); }, // des couleurs faciles à distinguer, l'allure de son profil, un texte plus grand
+    voir() { racine.dataset.vue = (c && c.vue) || ''; racine.classList.toggle('simple', !!c && epure(c)); racine.classList.toggle('brut', !!c && brut(c)); racine.classList.toggle('discret', discret()); document.documentElement.style.fontSize = ouvert && c && c.taille ? c.taille + '%' : ''; serrer(); }, // des couleurs faciles à distinguer, l'allure de son profil, un texte plus grand
     // un état passager de l'écran (ranger ses blocs) : la touche Retour en sort, sans quitter la page
     passer(fin) { passager = fin; if (fin) doubler(); },
     // chez soi : des bougies qui manquent se demandent avant le geste ; quand tout est là, le geste part tout de suite
@@ -99,7 +103,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     // l'inscription avance d'une question : une entrée de plus dans l'historique
     etape(question, neuve) { const s = history.state || {}; return ecrire({ question, tour, rang: (s.rang || 0) + (neuve ? 1 : 0), pousse: !!neuve || !!s.pousse }, neuve); },
     // la même page, autrement filtrée : l'adresse le dit, sans redessiner l'écran
-    situer(chemin) { ici = chemin; args = chemin.split('/').slice(1); const { espace, ...reste } = history.state || {}; ecrire(reste); },
+    situer(chemin) { const neuve = chemin !== ici; ici = chemin; args = chemin.split('/').slice(1); const { espace, ...reste } = history.state || {}; ecrire({ ...reste, ...(double && neuve ? { choisi: true } : {}) }); },
     auRetour(f) { auRetour = f; }, inscrit() { faits.add(tour); }, tenir: () => tenir(60),
     // Nord fait visiter : quand le compte vient d'être créé, ou plus tard si on le lui demande. Si l'on touche autre chose avant qu'il commence, il n'insiste pas. Qui trade déjà n'est pas visité d'office : le menu suffit.
     visiter(ms) { if (ms === undefined && c && brut(c)) return; racine.classList.add('en-visite'); clearTimeout(ctx.visiter.t); const guide = VISITE(), non = () => racine.classList.remove('en-visite'), commencer = (m) => { if (ouvert && $('dialog.ferme[open]', racine)) { ctx.visiter(120); return; } if (!ouvert || visite || ici !== 'accueil' || $('dialog[open]', racine)) { non(); return; } commencerVisite(m.creerVisite); }; guide.catch(() => {}); ctx.visiter.t = setTimeout(() => (VISITE.la ? commencer(VISITE.la) : guide.then(commencer, non)), calme.matches ? 40 : ms ?? 1250); },
@@ -171,8 +175,10 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     if (nom === 'marche') nom = 'marches'; if (!ECRANS[nom] && !TARD[nom]) [nom, reste] = ['accueil', []]; if (nom === 'actif' || nom === 'seance') { const a = deLAdresse(reste[0]); if (a) reste[0] = a.id; else { if (chezSoi() && compte.la() && !o.cherche) { chercherAilleurs(reste[0]).then((oui) => { if (ouvert) { aller(oui ? chemin : 'marches', { ...o, cherche: true }); if (!oui) { ecrire(); ctx.dire('Cet actif n’est pas sur le site.'); } } }); return; } [nom, reste] = ['marches', []]; } } else if (nom === 'lecon' && !LECONS[reste[0]]) [nom, reste] = ['apprendre', []]; 
     // le compte affiché suit l'adresse : chez soi, le vrai, venu du serveur ; en visite, celui de Camille
     if (nom === 'connexion' || nom === 'inscription') { /* on n'est encore personne */ } else if (chezSoi()) { if (!compte.la()) [nom, reste] = ['connexion', [[nom, ...reste].join('/')]]; else { if (c !== compte.c) ctx.ouvrir(compte.c); if (c.inconnu && nom !== 'connaissance' && !dejaDit(c)) [nom, reste] = ['connaissance', [[nom, ...reste].join('/')]]; } } else if (!c || c === compte.c || c.vrai) { sortirVrai(); const r = relire(); if (!r && vierge()) [nom, reste] = ['inscription', []]; else ctx.ouvrir(r || ancien(mondeVitrine() || 'crypto')); }
+    // « la page qui s'ouvre » : en arrivant seulement. Le logo, l'onglet et un rechargement mènent toujours à l'accueil
+    if (nom === 'accueil' && !reste.length && c && (o.arrivee || (!ecran && !history.state?.espace))) nom = gout(c, 'page') || nom;
     if (nom === 'regles' && !siennes(c).length) [nom, reste] = ['creer', []]; if (nom === 'creer' && !reste.length && brut(c)) [nom, reste] = ['atelier', ['neuve']]; if (nom === 'atelier' && !reste.length && !siennes(c).length) reste = ['neuve']; // pas encore de stratégie : on en crée une
-    if (!ECRANS[nom]) { attendre(nom, chemin, o); return; } demande++; if (attendu) { attendu = false; onglet(nom); }
+    if (!ECRANS[nom]) { attendre(nom, chemin, o); return; } demande++; if (attendu) { attendu = false; onglet(nom); } if (ECRANS[nom].lire) reste = ECRANS[nom].lire(reste); // une adresse d'avant, ou inconnue : l'écran la remet d'aplomb
     // un geste n'est pas une adresse : « accueil/alertes », « actif/or/ordre », « nord/une question » se font une fois, puis l'adresse redevient celle de l'écran
     const tenu = TENU[nom], geste = tenu ? reste.slice(tenu - 1) : [], fixe = tenu ? reste.slice(0, tenu - 1) : reste, cle = [nom, ...fixe].join('/'); if (cle === ici && !o.encore) { vider(); if (geste.length && ecran.geste) ecran.geste(ctx, ...reste); else scrollTo({ top: 0, behavior: calme.matches ? 'auto' : 'smooth' }); return; } vider();
     tenir(); explique = ''; const premier = !ecran, avant = ici.split('/')[0], sens = o.sens ?? Math.sign(rang(nom) - rang(avant)), y0 = scrollY, h0 = bande.offsetHeight, vz = zone.lastElementChild, vf = feuille.lastElementChild; if (enRoute) enRoute();
@@ -217,9 +223,11 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   const ecrire = (plus = {}, neuve = false) => { if (!ouvert) return false; try { history[neuve ? 'pushState' : 'replaceState']({ espace: ici, ...plus }, '', adresseDe(ici)); return true; } catch { return false; } }; // un visualiseur peut le refuser
   const garderY = (y) => { try { if (history.state?.espace) history.replaceState({ ...history.state, y: Math.round(y) }, ''); } catch { /* tant pis */ } }; // où en était la page, pour y revenir
   const doubler = () => { if (double) return false; garderY(scrollY); if (!ecrire({ double: true }, true)) return false; return double = true; };
-  const noterRoute = (remplace) => { if (ecran === inscription) tour = Date.now(); ecrire(ecran === inscription ? { question: inscription.question(), rang: 0, tour } : {}, !double && !remplace); double = false; };
+  // l'entrée d'un panneau refermé laisse sa place à la page suivante ; sauf si l'on y a fait un choix qui a changé l'adresse : c'est là qu'il faut revenir
+  const noterRoute = (remplace) => { if (ecran === inscription) tour = Date.now(); ecrire(ecran === inscription ? { question: inscription.question(), rang: 0, tour } : {}, (!double || !!history.state?.choisi) && !remplace); double = false; };
   addEventListener('popstate', (e) => {
-    if (!ouvert) return; const s = e.state || {}, v = s.espace, etait = double, d = $$('dialog:not(.visite)', racine).filter((x) => !x.classList.contains('ferme')); double = !!s.double;
+    if (!ouvert) return; const s = e.state || {}, etait = double, d = $$('dialog:not(.visite)', racine).filter((x) => !x.classList.contains('ferme')); let v = s.espace; double = !!s.double;
+    if (etait && !s.double && v && v !== ici && racine.dataset.ecran === v.split('/')[0]) { const { espace, ...reste } = s; ecrire(reste); v = ici; } // un choix fait depuis un panneau a changé l'adresse de cette page : l'étape d'en dessous la prend aussi, Retour ne défait pas le choix
     if (visite && !visite.rentre) { visite.rentre = true; visite.arreter(); if (v === ici) return; }
     if (!v) { if (cheminDe()) { aller(cheminDe(), { retour: true }); ecrire(); } else quitter({ retour: true }); return; } // une adresse tapée à la main n'a pas encore d'état
     if (v === 'inscription' && (faits.has(s.tour) || (c && !ecran?.nu && (seule || chezSoi())))) { if (avance && avance === s.tour) { history.go(1); return; } history.go(-(s.rang || 0) - 1); setTimeout(() => { if (ouvert && ecran !== inscription) ecrire(); }, 600); return; } avance = 0; // le compte est créé : on ne repasse pas par les questions, ni en reculant, ni en avançant
@@ -246,7 +254,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   /* ---------- les gestes communs ---------- */
   bref.addEventListener('click', (e) => { if (!e.target.closest('button')) bref.hidden = true; }); // lu : on l'enlève d'un toucher
   // un mot en passant, puis la bulle reprend ce qu'elle disait
-  let retour = 0; function chuchoter(texte, ms = 2600) { const b = bulle(); if (!b) { direEnRoute(texte, ms); return; } const suite = chuchoter.b === b && chuchoter.avant, avant = suite || b.innerHTML, dit = texte.replace('\n', ' '), cle = suite ? chuchoter.cle : b.dataset.dit, m = aBouton(b) && b.parentNode; chuchoter.b = b; chuchoter.avant = avant; chuchoter.cle = cle; if (m && !m.classList.contains('ailleurs')) { m.style.minHeight = m.offsetHeight + 'px'; m.classList.add('ailleurs'); } if (b.dataset.dit !== dit) ecrireBulle(b, dit); clearTimeout(retour); retour = setTimeout(() => { chuchoter.avant = ''; if (m) { m.classList.remove('ailleurs'); m.style.minHeight = ''; } if (b.isConnected && b.dataset.dit === dit) { b.innerHTML = avant; if (cle === undefined) delete b.dataset.dit; else b.dataset.dit = cle; } }, ms); }
+  let retour = 0; function chuchoter(texte, ms = 2600) { const b = bulle(); if (!b) { direEnRoute(texte, ms); return; } const suite = chuchoter.b === b && chuchoter.avant, avant = suite || b.innerHTML, dit = texte.replace('\n', ' '), cle = suite ? chuchoter.cle : b.dataset.dit, m = aBouton(b) && b.parentNode; b.closest('.mot-nord').classList.add('dit'); chuchoter.b = b; chuchoter.avant = avant; chuchoter.cle = cle; if (m && !m.classList.contains('ailleurs')) { m.style.minHeight = m.offsetHeight + 'px'; m.classList.add('ailleurs'); } if (b.dataset.dit !== dit) ecrireBulle(b, dit); clearTimeout(retour); retour = setTimeout(() => { chuchoter.avant = ''; b.closest('.mot-nord')?.classList.remove('dit'); if (m) { m.classList.remove('ailleurs'); m.style.minHeight = ''; } if (b.isConnected && b.dataset.dit === dit) { b.innerHTML = avant; if (cle === undefined) delete b.dataset.dit; else b.dataset.dit = cle; } }, ms); }
   // on le touche : s'il dort, il se réveille ; sinon il explique l'écran ; et si l'on insiste, il joue
   let explique = '', expliqueA = 0; function toucherChezLui() {
     const suite = racine.classList.contains('raconte') && $('.ecran-bande:not(.part) [data-avance]', zone); if (suite) { toucher(() => {}); suite.click(); return; } // il raconte : un toucher, et il continue
@@ -255,10 +263,12 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   }
   racine.addEventListener('click', (e) => {
     if (e.target.closest('.place-nord')) { toucherChezLui(); return; }
+    { const l = e.target.closest('[data-ch]'); if (l) { ouvrirListe(ctx, l); return; } }
     if (e.target.closest('[data-sc-comment]')) { ouvrirComment(ctx, racine.dataset.ecran === 'actif' ? scoreIci(args[0]) : null); return; }
     { const x = e.target.closest('[data-expliquer]'); if (x) { const id = racine.dataset.ecran === 'actif' ? args[0] : x.closest('[data-de]')?.dataset.de; if (id) import('./expliquer.js').then((m) => { if (ouvert) m.ouvrirExpliquer(ctx, id, x.dataset.expliquer); }, (y) => ctx.dire(enPhrase(y))); return; } } const b = e.target.closest('[data-vers],[data-chercher],[data-quitter],[data-logo]'); if (!b) return; if (b.matches('[data-chercher]')) { rechercher(); return; } if (b.matches('[data-quitter]')) { quitter(); return; } if (b.matches('[data-logo]')) { if (ecran?.nu) quitter(); else aller('accueil'); return; }
     e.preventDefault(); const v = b.querySelector('.jeton'), r = v && v.getBoundingClientRect(); vider(); aller(b.dataset.vers, { apres: r && b.dataset.vers.startsWith('actif/') ? (z) => ecran.accueillir?.(z, r) : null });
   });
+  racine.addEventListener('keydown', (e) => { toucheListe(ctx, e); });
   addEventListener('keydown', (e) => { if (!ouvert || !c || ecran?.nu || touches(e, ctx)) return; if ((e.key === '/' && !e.target.closest('input,textarea,select')) || (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey))) { if ($('dialog[open]')) return; e.preventDefault(); rechercher(); } });
   addEventListener('scroll', () => { if (ouvert) tete.classList.toggle('posee', scrollY > 12); }, { passive: true }); addEventListener('resize', () => { if (ouvert) serrer(); if (ouvert) marquer($('.onglets [aria-current]', tete)); });
 
@@ -309,7 +319,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   }
   function image(ms, dt, sourisXY, sourisA) {
     if (document.hidden) return; if (visite) { visite.image(ms, dt); return; } const hr = hote.getBoundingClientRect(), l = hote.clientWidth, h = hote.clientHeight; if (!l || !h) return; let naissance = false;
-    const r = place && place.isConnected ? place.getBoundingClientRect() : null, sous = ecran?.barre && petit.matches && r && r.width > 2 && r.top + r.height * (P.la ? .75 : .5) > basse.getBoundingClientRect().top, parti = sous || (r && r.width > 2 ? r.bottom < (P.la ? 104 : 66) + enHaut() : hr.bottom < 4), veut = petit.matches && parti && !!ecran?.autour && !brut(c) && !racine.classList.contains('raconte'); racine.classList.toggle('loin', parti && !veut && !P.la);
+    const r = place && place.isConnected ? place.getBoundingClientRect() : null, sous = ecran?.barre && petit.matches && r && r.width > 2 && r.top + r.height * (P.la ? .75 : .5) > basse.getBoundingClientRect().top, parti = sous || (r && r.width > 2 ? r.bottom < (P.la ? 104 : 66) + enHaut() : hr.bottom < 4), veut = petit.matches && parti && !!ecran?.autour && nordParle(c) && !racine.classList.contains('raconte'); racine.classList.toggle('loin', parti && !veut && !P.la);
     if (P.la || veut) {
       if (!P.la) { P.la = true; P.x = null; P.cache = 1; chez = false; sol.append(scene.toile); scene.montrer({ nord: true, socle: false }); scene.ombrer(0); }
       if (veut || (P.cache < .9 && !calme.matches)) { promener(ms, dt, veut); return; } P.la = false; P.dit = ''; parole.classList.remove('la'); onglets.classList.remove('sorti'); // sa place est revenue : il passe derrière la barre, et ressort là-haut

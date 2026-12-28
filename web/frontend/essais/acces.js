@@ -1,6 +1,6 @@
 // acces.js largeur hauteur simple|complet|brut [écrans,…] : axe (WCAG 2.1 AA) sur chaque écran, et la taille des cibles au doigt
 const fs = require('fs'), { ouvrir } = require('./vif.js'), [l = '390', h = '844', mode = 'simple', liste = ''] = process.argv.slice(2);
-const TOUT = ['accueil', 'marches', 'occasions/semaine/tout', 'presse', 'actif/or', 'apprendre', 'lecon/1', 'lecon/7', 'jouer', 'temps/or', 'creer', 'atelier', 'regles', 'moi', 'nord', 'seance/btc', 'presse/jeu', 'actif/or/ordre', 'actif/or/ordre/baisse'], ecrans = liste ? liste.split(',') : TOUT, axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const TOUT = ['accueil', 'marches', 'occasions/semaine/tout', 'presse', 'actif/or', 'apprendre', 'lecon/1', 'lecon/7', 'jouer', 'temps/or', 'creer', 'atelier', 'regles', 'moi', 'moi/vous', 'moi/affichage', 'moi/nord', 'moi/marches', 'moi/accueil', 'moi/achats', 'moi/avis', 'moi/compte', 'nord', 'seance/btc', 'presse/jeu', 'actif/or/ordre', 'actif/or/ordre/baisse'], ecrans = liste ? liste.split(',') : TOUT, axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 (async () => {
   const o = await ouvrir({ l: +l, h: +h, dist: process.env.DIST || require('path').join(__dirname, '../seule'), calme: true }), p = o.p; await o.compte({ monde: process.env.MONDE || 'or', niveau: { simple: 0, brut: 2 }[mode] ?? 1, but: 'comprendre' });
   for (const e of ecrans) {

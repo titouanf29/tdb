@@ -27,17 +27,13 @@ import { blocScore, blocAnalyse, monterAnalyse, allerAuScore } from './analyse.j
 import { mini, scoreTicket, scoreEnLigne, remplir } from './score.js';
 import { scoreIci } from '../donnees/signes.js';
 import { cartePourquoi, suivrePourquoi } from './presse.js';
+import { TAILLES, SUR, SOUS, PLACES, pro, surDe, allumes, sousDe, uniteDe } from './pro-reglages.js';
+import { gout } from './gouts.js';
 import { enBaisse, vers, penche, choixCote, presserCote, coteDit, dejaEnFace, ouvrirDecouvert, refermer } from './decouvert.js';
 
-/* ---------- les réglages du graphique : ils suivent la personne d'un actif à l'autre, et d'un appareil à l'autre ---------- */
-// la lettre du moteur, le nom, et la série que l'on demande au serveur
-const TAILLES = [['m', '5 min', 'm', 'Bougies de cinq minutes'], ['q', '15 min', 'q', 'Bougies de quinze minutes'], ['u', '1 h', 'u', 'Bougies d’une heure'], ['U', '4 h', 'u', 'Bougies de quatre heures'], ['j', '1 j', 'j', 'Bougies d’un jour'], ['s', '1 sem.', 'j', 'Bougies d’une semaine'], ['M', '1 mois', 'j', 'Bougies d’un mois']];
-const DEPART = { minutes: 'm', jour: 'q', semaines: 'j', annees: 's' }, brute = (b) => TAILLES.find((x) => x[0] === b)[2], minute = (b) => 'mqu'.includes(brute(b));
-const SUR = [['m20', 'MM20', 'trois'], ['m50', 'MM50', 'deux'], ['m200', 'MM200', 'un'], ['bandes', 'Bandes'], ['juste', 'VWAP', 'quatre'], ['niveaux', 'Niveaux'], ['vol', 'Volume']], SOUS = [['rsi', 'RSI'], ['macd', 'MACD'], ['sto', 'Stoch.'], ['adx', 'ADX'], ['atr', 'ATR']];
-const pro = (c) => (c.pro ||= {}), surDe = (c) => { const v = Array.isArray(pro(c).sur) ? pro(c).sur : ['m50', 'm200', 'vol']; return SUR.map((x) => x[0]).filter((k) => v.includes(k)); };
-// les panneaux du dessous, toujours dans le même ordre : deux au plus sur un téléphone, trois ailleurs. Un de trop, et le premier allumé laisse sa place. Un compte d'avant n'en gardait qu'un, écrit en un mot
-const PLACES = () => (matchMedia('(max-width:820px)').matches ? 2 : 3), allumes = (c) => { const v = pro(c).sous ?? 'rsi'; return (Array.isArray(v) ? v : [v]).filter((k) => SOUS.some((x) => x[0] === k)).slice(-PLACES()); }, sousDe = (c) => { const l = allumes(c); return SOUS.map((x) => x[0]).filter((k) => l.includes(k)); };
-const aLa = (a, b) => recue(a.id, brute(b)) !== null, taille = (c, a) => { const b = TAILLES.some((x) => x[0] === pro(c).b) ? pro(c).b : DEPART[c.rythme] || 'j'; return !c.vrai || aLa(a, b) ? b : 'j'; };
+/* ---------- les réglages du graphique (pro-reglages.js) ---------- */
+const brute = (b) => TAILLES.find((x) => x[0] === b)[2], minute = (b) => 'mqu'.includes(brute(b));
+const aLa = (a, b) => recue(a.id, brute(b)) !== null, taille = (c, a) => { const b = uniteDe(c); return !c.vrai || aLa(a, b) ? b : 'j'; };
 const avecVolume = (a) => a.classe !== 'indice' && a.monde !== 'devises';
 // le VWAP repart de zéro à chaque séance : au-delà de quatre heures, il n'y a rien à tracer. Son bouton le dit, et ne reste pas allumé pour rien
 const enSeance = (c, a) => TAILLES.filter(([k]) => minute(k) && (!c.vrai || aLa(a, k))).map((x) => x[1]), sansVwap = (c, a) => { const l = enSeance(c, a); return l.length ? `Le VWAP se lit en ${l.slice(0, -1).join(', ')}${l.length > 1 ? ' ou ' : ''}${l[l.length - 1]}.` : 'Pas de VWAP pour cet actif : ses bougies les plus courtes durent un jour.'; };
@@ -59,13 +55,13 @@ export function ticketPro(el, ctx, a, { fermer = null, prevu = () => {}, somme =
   // sans prix du moment, pas d'ordre : on attend qu'il arrive, et on le dit
   if (sans()) { let fin = null; const dire = () => poser(el, `<div class="t-boite t-sans"><div class="t-tete">${jeton(a)}<p><b>${a.n}</b><small>${prixDe(a)}</small></p></div><p class="doux" role="status">${a.muet ? 'Pas de prix en ce moment. Aucun ordre possible.' : 'Le prix arrive…'}</p></div>`); dire(); const la = ctx.auCours((ids) => { if (!ids.has(a.id) || fin) return; if (sans()) { dire(); return; } la(); fin = ticketPro(el, ctx, a, { fermer, prevu, somme, cote, tourne }); }); return () => { la(); fin?.(); }; }
   let sens = cote, s = vers(sens), p0 = laLigne(c, a.id, sens); const atr = () => { try { return ordinaire(a.id, taille(c, a)); } catch (e) { if (!(e instanceof SansCours)) throw e; return 0; } }, net = (v) => +v.toFixed(a.dec), ecrire = (v) => (v ? nb(v, a.dec) : ''), u0 = atr(), id = `o${Date.now().toString(36)}`, taxee = !vite(rythmeDe(c).bougie); // revendu le jour même, un achat ne garde pas de taxe
-  // les sorties de départ : celles de la ligne déjà tenue dans ce sens, sinon 2 et 4 ATR
-  const depart = (k) => (p0 ? p0[k === 'stop' ? 'stop' : 'but'] : u0 && a.prix * (1 + (k === 'stop' ? -2 : 4) * s * u0 / 100) > 0 ? net(a.prix * (1 + (k === 'stop' ? -2 : 4) * s * u0 / 100)) : null);
+  // les sorties de départ : celles de la ligne déjà tenue dans ce sens, sinon celles que l'on s'est réglées (2 ATR et 2 R, tant que l'on n'a rien dit)
+  const ecart = { stop: -gout(c, 'stop'), but: gout(c, 'stop') * gout(c, 'but') }, depart = (k) => { if (p0) return p0[k]; const v = a.prix * (1 + ecart[k] * s * u0 / 100); return u0 && v > 0 ? net(v) : null; };
   const puce = (de, v, t, dit) => `<button type="button" data-puce="${v}" data-de="${de}" aria-label="${dit}">${t}</button>`, champ = (k, nom, v) => `<label class="champ"><span>${nom}</span><input type="text" inputmode="decimal" autocomplete="off" maxlength="14" data-champ="${k}" value="${v}" placeholder="aucun" aria-describedby="${id}"></label>`;
   // dans la page, le nom et le prix sont déjà là, et le score a sa carte : le ticket ne garde que l'ordre
   poser(el, `<div class="t-boite o-pro">${fermer ? `<div class="t-tete">${jeton(a)}<p><b>${a.n}</b><small data-px="${a.id}">${prixDe(a)}</small></p><small>Disponible<b>${euros(c.especes)}</b></small></div>` : ''}<div class="t-dort"></div>
     ${choixCote(c, sens)}<div class="t-autre"></div>
-    <div class="o-ligne">${champ('mise', 'Montant, en €', somme ? nb(somme, somme % 1 ? 2 : 0) : nb(Math.max(0, Math.min(250, Math.floor(maximum(c, a, sens)))), 0))}<div class="t-puces" role="group" aria-label="Part du disponible">${[10, 25, 50, 100].map((v) => puce('part', v, v === 100 ? '<b>Max</b>' : `<b>${v}</b><i>%</i>`, v === 100 ? 'Tout le disponible' : `${v} % du disponible`)).join('')}</div></div>
+    <div class="o-ligne">${champ('mise', 'Montant, en €', somme ? nb(somme, somme % 1 ? 2 : 0) : nb(Math.max(0, Math.min(gout(c, 'mise'), Math.floor(maximum(c, a, sens)))), 0))}<div class="t-puces" role="group" aria-label="Part du disponible">${[10, 25, 50, 100].map((v) => puce('part', v, v === 100 ? '<b>Max</b>' : `<b>${v}</b><i>%</i>`, v === 100 ? 'Tout le disponible' : `${v} % du disponible`)).join('')}</div></div>
     <div class="o-ligne">${champ('stop', 'Stop', ecrire(depart('stop')))}<div class="t-puces" role="group" aria-label="Distance du stop">${[1, 2, 3].map((v) => puce('stop', v, `<b>${v}</b><i>ATR</i>`, `Stop à ${v} ATR`)).join('')}${puce('stop', 0, icone('croix'), 'Sans stop')}</div></div>
     <div class="o-ligne">${champ('but', 'Objectif', ecrire(depart('but')))}<div class="t-puces" role="group" aria-label="Distance de l’objectif">${[1, 2, 3].map((v) => puce('but', v, `<b>${v}</b><i>R</i>`, `Objectif à ${v} fois le risque`)).join('')}${puce('but', 0, icone('croix'), 'Sans objectif')}</div></div>
     <div class="o-risque" role="group" aria-label="Montant calculé d’après le risque"><span>Risquer</span>${[.5, 1, 2].map((v) => puce('risque', v, `${nb(v, v % 1 ? 1 : 0)}\u202f%`, `Risquer ${nb(v, v % 1 ? 1 : 0)} % du compte`)).join('')}</div>

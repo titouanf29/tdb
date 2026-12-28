@@ -8,9 +8,6 @@
 .oc-trou:hover{background:#fff}
 .oc-trou b{font-weight:800}
 .oc-trou svg{flex:none;width:21px;height:21px;color:var(--gris)}
-.oc-trou select{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;font:600 17px/1.2 var(--texte);cursor:pointer}
-.oc-trou option{background:#fff;color:var(--encre)}
-.oc-trou:has(select:focus-visible){outline:3px solid var(--anneau);outline-offset:3px}
 .oc-champ{position:relative;width:min(590px,100%);margin-top:22px}
 .oc-champ input{width:100%;height:60px;padding:0 70px 0 24px;border:2px solid transparent;border-radius:999px;background:var(--ivoire);color:var(--encre);font:500 18px/1 var(--texte);text-overflow:ellipsis}
 .oc-champ input::placeholder{color:var(--gris);opacity:1}

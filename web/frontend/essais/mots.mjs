@@ -26,7 +26,7 @@ prix valeur montant coût total débité euros dollar livre yen payé achat ache
 dernier dernière premier meilleur pire gagnants cas ordinaire reste motif chemin mystère partie liste suivie suivi famille presse agenda rendez vous
 voir choisir choisi chercher recherché lire dit analyser commenté complet complète avancé intermédiaire découverte affichage détail contexte scénarios qualité méthode version vérifications données manquantes forme
 idée large normale stricte exigence établies visé tenir situe se me sont est ici aller retour arrête piège annuler réessayer rouvrir noter écrivez prévenir chargement suffit londres new york apple
-regardez le trop ça sans pour proche prochaine annonce exercer somme placée dans fait rapport son historique autres mesures comptes entreprise montre affichée affichées nombre ce source lues confiance typique croissance ventes sort
+regardez le trop ça sans pour proche prochaine annonce exercer somme placée dans fait rapport son historique autres mesures comptes entreprise montre affichée affichées nombre ce source lues confiance typique croissance ventes sort garder quelques coup site
 `.split(/\s+/).map(clef));
 // des codes du programme, et les noms des gens
 const CODES = /^(LONG|SHORT|BULL|BEAR|NFD|JSON|SMS|IA|FAITES|ROMPUE|HH|HL|IP|AU|AAPL|GSPC|FCHI|DX|LVMH|BNP|SAP|ASML|DJI|IXIC|RUT|GDAXI|AEX|BFX|SSMI|HSI|KS11|BSESN|MIB|BEL)$/;

@@ -1,6 +1,6 @@
 // serres.js largeur hauteur taille simple|complet|brut : les textes tassés dans une colonne étroite (trois lignes ou plus sur moins de 34 % de l'écran), avec une stratégie créée
 const { ouvrir } = require('./vif.js'), [l = '390', h = '844', taille = '130', mode = 'simple'] = process.argv.slice(2);
-const ECRANS = ['accueil', 'marches', 'presse', 'actif/or', 'actif/or/strategie', 'apprendre', 'lecon/1', 'jouer', 'temps/or', 'regles', 'creer', 'creer/mots', 'atelier', 'moi', 'nord', 'seance/btc'];
+const ECRANS = ['accueil', 'marches', 'presse', 'actif/or', 'actif/or/strategie', 'apprendre', 'lecon/1', 'jouer', 'temps/or', 'regles', 'creer', 'creer/mots', 'atelier', 'moi', 'moi/vous', 'moi/affichage', 'moi/nord', 'moi/marches', 'moi/accueil', 'moi/achats', 'moi/avis', 'moi/compte', 'nord', 'seance/btc'];
 const chercher = (part) => {
   const net = (s) => (s || '').replace(/[\u202f\u00a0]/g, ' ').replace(/\u2060/g, '').replace(/\s+/g, ' ').trim(), r = [];
   for (const x of document.querySelectorAll('.espace *')) {

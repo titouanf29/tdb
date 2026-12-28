@@ -7,9 +7,10 @@ import { euros, signe, nb, total, laLigne, valeur, poids, quantite, desFrais, te
 import { acheter, maximum, facture, MINIMUM } from '../donnees/actes.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { scoreIci } from '../donnees/signes.js';
-import { bougies, suite, ordinaire, recue, vite } from './moteur.js';
+import { bougies, suite, vite } from './moteur.js';
 import { ordreFerme, prixFige } from './ferme.js';
-import { CADENCE } from './strategie.js';
+import { sortiesDe } from './depart.js';
+import { gout } from './gouts.js';
 import { rythmeDe } from './rythme.js';
 import { sur, chez } from './reperes.js';
 import { epure } from './simple.js';
@@ -34,18 +35,17 @@ export function ticket(el, ctx, a, fermer, somme = 0, cote = 'LONG') {
     const la = ctx.auCours((ids) => { if (!ids.has(a.id) || fin) return; if (a.prix === null || a.ancien) { dire(); return; } la(); fin = ticket(el, ctx, a, fermer, somme, cote); }); return () => { la(); fin?.(); };
   }
   const c = ctx.c, sobre = epure(c), r = rythmeDe(c), dansLaJournee = vite(r.bougie); // revendu le jour même, un achat ne garde pas de taxe
-  // le stop et l'objectif partent de ce que l'actif fait d'ordinaire, au rythme choisi : quelques dixièmes de % en minutes, bien plus loin sur des années
-  const b0 = c.vrai && vite(r.bougie) && !recue(a.id, r.bougie) ? 'j' : r.bougie, /* pas de petites bougies pour lui : un jour ordinaire sert de mesure */ k0 = CADENCE[b0], brut = k0.stop * ordinaire(a.id, b0), pas = [.05, .1, .25, .5, 1, 2].find((x) => brut / x <= 14) || 2, rond = (v) => Math.max(pas, Math.round(v / pas) * pas), pc = (v) => nb(v, v % 1 ? (pas < .1 || pas === .25 ? 2 : 1) : 0);
+  const { bougie, brut, pas, rond, ...depart } = sortiesDe(c, a.id), pc = (v) => nb(v, v % 1 ? (pas < .1 || pas === .25 ? 2 : 1) : 0);
 
   // ce qui dépend du côté : la ligne déjà tenue, ses sorties, ce que l'on peut mettre, et jusqu'où chaque prix peut aller
   let sens, s, mots, p0, deja, maxi, sien, max; const q = { mise: 0, stop: 0, but: 0 };
   function regler(neuf) {
     sens = neuf; s = vers(sens); mots = MOTS[sens]; p0 = laLigne(c, a.id, sens); deja = p0 ? Math.abs(poids(p0)) : 0; maxi = maximum(c, a, sens);
     const ecart = (v) => +(Math.abs(v / a.prix - 1) * 100).toFixed(2); sien = p0 && p0.stop && p0.but && s * (a.prix - p0.stop) > 0 && s * (p0.but - a.prix) > 0 ? { stop: ecart(p0.stop), but: ecart(p0.but) } : null; // on en a déjà : les sorties choisies restent, et valent pour le tout
-    Object.assign(q, { stop: Math.min(40, rond(brut)), but: Math.min(80, rond(brut * Math.min(2, k0.but))), ...sien });
+    Object.assign(q, depart, sien);
     max = { stop: Math.min(95, Math.max(rond(brut * 4), 2, q.stop)), but: Math.max(rond(brut * 8), 4, q.but) }; if (s < 0) max.but = Math.min(95, max.but); // un prix ne descend pas sous zéro ; à découvert, tout est perdu quand il a doublé
   }
-  regler(cote); q.mise = somme || Math.min(250, Math.floor(maxi));
+  regler(cote); q.mise = somme || Math.min(gout(c, 'mise'), Math.floor(maxi));
   const bouge = (k) => (k === 'but' ? s : -s) * q[k], sortie = (k) => (sien && q[k] === sien[k] ? p0[k] : +(a.prix * (1 + bouge(k) / 100)).toPrecision(6)), PRIX = 'Changer les prix où Nord ferme pour vous';
 
   // dans la page, le nom et le prix sont déjà en grand à côté : le ticket commence par le choix, et l'argent disponible se lit près du montant
@@ -54,7 +54,7 @@ export function ticket(el, ctx, a, fermer, somme = 0, cote = 'LONG') {
     <label class="t-mise"><span>Combien ?${fermer ? '' : `<small>sur ${euros(c.especes)}</small>`}</span><span class="t-champ"><input type="text" inputmode="decimal" value="${String(q.mise).replace('.', ',')}" maxlength="7" autocomplete="off" aria-label="Montant en euros fictifs"><i>€</i></span></label><div class="t-puces">${[100, 250, 500, 1000].map((v) => `<button type="button" data-mise="${v}">${nb(v, 0)} €</button>`).join('')}</div>
     ${sobre ? `<div class="t-phrase"><p aria-live="polite"></p><button type="button" class="lien-simple" data-changer aria-expanded="false" aria-label="${PRIX}">Changer</button></div>` : ''}<div class="t-zones"><svg aria-hidden="true"><rect class="z-gain"/><rect class="z-perte"/><path class="z-prix"/><path class="z-ici"/><g class="z-main but"><path/><circle r="13"/><path class="z-fleches" d="M-4 -3l4 -4 4 4M-4 3l4 4 4 -4"/></g><g class="z-main stop"><path/><circle r="13"/><path class="z-fleches" d="M-4 -3l4 -4 4 4M-4 3l4 4 4 -4"/></g></svg><span class="z-nom but"></span><span class="z-nom stop"></span></div>
     <div class="t-sorties">${[['stop', 'Si vous avez tort', 'moins', 'tort'], ['but', 'Si vous avez raison', 'plus', 'raison']].map(([k, t, x, d]) => `<div class="t-sortie ${k}"><p id="pas-${k}">${t}</p><b class="${x}" data-${d}></b><span role="group" aria-labelledby="pas-${k}"><button type="button" data-pas="${k}" data-d="-1" aria-label="${k === 'stop' ? 'Stop' : 'Objectif'} plus près">−</button><output aria-live="polite"></output><button type="button" data-pas="${k}" data-d="1" aria-label="${k === 'stop' ? 'Stop' : 'Objectif'} plus loin">+</button></span></div>`).join('')}</div><p class="t-avis" aria-live="polite"></p>${c.vrai && !sobre ? '<p class="t-frais"></p>' : ''}<button type="button" class="bouton plein-large" data-valider></button><div class="t-score"></div></div>`);
-  const champ = $('input', el), zone = $('.t-zones', el), svg = $('svg', zone), ok = $('[data-valider]', el), avis = $('.t-avis', el), lignefrais = $('.t-frais', el), vals = c.vrai ? (vite(b0) ? suite(a.id, b0).c.slice(-40) : bougies(a.id).c.slice(-34)) : serie(a, 34, 3, 2);
+  const champ = $('input', el), zone = $('.t-zones', el), svg = $('svg', zone), ok = $('[data-valider]', el), avis = $('.t-avis', el), lignefrais = $('.t-frais', el), vals = c.vrai ? (vite(bougie) ? suite(a.id, bougie).c.slice(-40) : bougies(a.id).c.slice(-34)) : serie(a, 34, 3, 2);
 
   /* ---------- le dessin : le prix, puis les deux zones ---------- */
   // ce que l'on montre, en % du prix : jusqu'où vers le haut, jusqu'où vers le bas, l'objectif, le stop

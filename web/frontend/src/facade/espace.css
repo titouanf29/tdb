@@ -788,26 +788,8 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .veilles small{color:var(--gris)}
 .veilles .ok small{color:var(--hausse);font-weight:700}
 
-/* ---------- mon espace ---------- */
-.e-moi{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:clamp(28px,4vw,72px);align-items:end}
-.o-mots fieldset{margin:22px 0 0;padding:0;border:0}
-.o-mots legend{padding:0;font-weight:600;font-size:17px;color:var(--brume)}
-.teintes{display:flex;flex-wrap:wrap;gap:10px;margin-top:11px}
-.teinte{position:relative;display:block;border-radius:50%}
-.teinte i{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--t);box-shadow:inset 0 0 0 2.5px rgba(245,242,234,.5);color:transparent;transition:transform .35s var(--ressort),box-shadow .25s}
-.teinte svg{width:25px;height:25px;stroke-width:3.2}
-.teinte span{position:absolute;left:50%;top:100%;z-index:3;margin-top:7px;padding:4px 10px 5px;border-radius:9px;background:var(--encre);color:var(--ivoire);font-weight:600;font-size:15px;line-height:1.2;white-space:nowrap;transform:translateX(-50%);opacity:0;pointer-events:none;transition:opacity .15s}
-.teinte:hover span,.teinte:has(:focus-visible) span{opacity:1}
-.teinte:hover i{transform:scale(1.08)}
-.teinte:has(:checked) i{box-shadow:inset 0 0 0 4px var(--ivoire);color:#fff}
+/* ---------- ses marchés, ses avis ---------- */
 .bande label:has(input:focus-visible){outline-color:var(--corail)}
-.o-lui{display:flex;justify-content:center;align-items:flex-end;gap:4px;margin-bottom:-34px}
-.o-lui .mot-nord{order:2;margin:0 0 150px -20px;border-bottom-left-radius:6px}
-.o-lui .place-nord{width:min(300px,70%);height:320px}
-.reglages{columns:2 430px;column-gap:20px}
-.reglages .carte{break-inside:avoid;margin:0 0 20px}
-.reglages .choix-ligne{margin-top:9px}
-.reglages .carte>p+.choix-ligne{margin-top:16px}
 .mes-mondes li{position:relative;display:flex;align-items:center;gap:14px;min-height:74px;border-top:1px solid #ECE7DB}
 .mes-mondes li:first-child{border-top:0}
 .mes-mondes li>i{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--cc);color:var(--c);transition:background .25s,color .25s}
@@ -821,15 +803,6 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .avis li{display:flex;align-items:center;gap:14px;min-height:68px;border-top:1px solid #ECE7DB}
 .avis li:first-child{border-top:0}
 .avis b{display:block;line-height:1.28}
-.trois{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:16px;padding:5px;border-radius:999px;background:var(--ivoire)}
-.trois button{min-height:46px;border:0;border-radius:999px;background:none;font:600 16px/1 var(--texte);transition:background .25s,color .25s}
-.trois [aria-pressed="true"]{background:var(--encre);color:var(--ivoire)}
-.deux-choix{grid-template-columns:repeat(2,1fr)}
-.espace .mot-exemple{min-height:7.4em;margin-top:18px;color:var(--encre);font-size:18px;line-height:1.45}
-.mot-exemple b{display:block;margin-bottom:4px;font:900 27px/1.1 var(--titre);letter-spacing:-.035em}
-.fin-maquette .gestes{margin-top:18px}
-.fin-maquette .bouton.clair{background:var(--ivoire)}
-.fin-maquette .bouton.clair:hover{background:var(--sable)}
 
 /* ---------- parler à Nord ---------- */
 .e-parler{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);column-gap:clamp(24px,4vw,64px);align-items:center;padding-block:96px 40px}
@@ -1081,11 +1054,3 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .c-mail small{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-weight:600;font-size:15px;line-height:1.1}
 .c-mail .oui{background:#DDEFE4;color:#0B4F33}.c-mail .non{background:#FFE6D6;color:#7A2A0C}
 .c-mail svg{width:16px;height:16px;stroke-width:3.2}
-.r-compte .doux{margin:12px 0 0}.r-compte>.bouton{margin-top:14px}
-.c-liens{display:grid;gap:4px;margin:18px 0 0;padding:0;list-style:none}
-.c-liens a{display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 14px;margin:0 -14px;border-radius:20px;color:inherit;font-weight:600;text-decoration:none;transition:background .2s}
-.c-liens a:hover{background:var(--ivoire)}
-.c-liens small{display:block;margin-top:2px;font-weight:400;color:var(--gris)}
-.c-liens svg{flex:none;width:24px;height:24px}.c-liens span{flex:1;min-width:0}.c-liens svg:last-child{width:20px;height:20px;color:var(--gris)}
-.r-compte .gestes{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:20px}
-.r-compte .bouton.clair{background:var(--ivoire)}.r-compte .bouton.clair:hover{background:var(--sable)}

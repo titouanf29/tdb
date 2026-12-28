@@ -11,6 +11,7 @@ import { manque } from './moteur.js';
 import { ouverture } from './heures.js';
 import { epure, brut, repli } from './simple.js';
 import { table, monterTable } from './table.js';
+import { liste } from './choisir.js';
 import { boutonTouches, ouvrirTouches } from './touches.js';
 import { mesures, enCouleur, deplier } from './poste.js';
 import { basculerSuivi, etoile } from './marches.js';
@@ -92,7 +93,7 @@ export const optsActifs = (ctx, o) => ({ colonnes: COLONNES, cle: (x) => x.a.id,
 const optsTous = (c, ctx) => optsActifs(ctx, { id: 'tous', nom: 'Tous les actifs', tri: ['jour', -1], max: 100, lignes: lignesDe(c).filter((x) => passe(x)) });
 const choixDe = (y, l) => y.choix || [...new Map(l.map((x) => placeDe(x.a)).filter(Boolean).map((x) => [nu(x), x]))].sort((a, b) => a[1].localeCompare(b[1], 'fr'));
 function filtresHtml(c) {
-  const l = lignesDe(c); return `<label class="t-nom"><span class="invisible">Nom ou symbole</span>${icone('loupe')}<input type="search" data-q value="${esc(f.q || '')}" placeholder="Nom ou symbole" autocomplete="off" spellcheck="false"></label>${FILTRES.map((y) => { const k = choixDe(y, l).map(([v, t]) => [v, t, l.filter((x) => passe(x, y.id) && y.oui(x, v)).length]).filter(([v, , n]) => n || f[y.id] === v || y.id !== 'famille'), un = (y.id === 'famille' || y.id === 'place') && k.length < 2 && !f[y.id]; return un ? '' : `<label class="t-f${f[y.id] ? ' mis' : ''}"><span>${y.nom}</span><select data-f="${y.id}"><option value="">${y.tout || 'Tous'}</option>${k.map(([v, t, n]) => `<option value="${v}"${f[y.id] === v ? ' selected' : ''}>${esc(t)}${f[y.id] === v ? '' : ` (${n})`}</option>`).join('')}</select></label>`; }).join('')}`;
+  const l = lignesDe(c); return `<label class="t-nom"><span class="invisible">Nom ou symbole</span>${icone('loupe')}<input type="search" data-q value="${esc(f.q || '')}" placeholder="Nom ou symbole" autocomplete="off" spellcheck="false"></label>${FILTRES.map((y) => { const k = choixDe(y, l).map(([v, t]) => [v, t, l.filter((x) => passe(x, y.id) && y.oui(x, v)).length]).filter(([v, , n]) => n || f[y.id] === v || y.id !== 'famille'), un = (y.id === 'famille' || y.id === 'place') && k.length < 2 && !f[y.id]; const tous = y.tout || 'Tous'; return un ? '' : `<div class="t-f${f[y.id] ? ' mis' : ''}"><span aria-hidden="true">${y.nom}</span><b aria-hidden="true">${esc(k.find(([v]) => v === f[y.id])?.[1] || tous)}</b>${liste(`data-f="${y.id}"`, `f-${y.id}`, y.nom, [['', tous], ...k.map(([v, t, n]) => [v, t, { n: nb(n, 0) }])], f[y.id] || '')}</div>`; }).join('')}`;
 }
 const poses = () => Object.keys(f).filter((k) => k !== 'tri').length;
 const compteHtml = (c) => { const l = lignesDe(c), n = l.filter((x) => passe(x)).length; return `<p class="t-n" role="status"><b>${n}</b>${n === l.length ? ` actif${n > 1 ? 's' : ''}` : ` sur ${l.length}`}</p><p class="t-quand">${quand(c, l)}</p><button type="button" class="lien-simple" data-effacer${poses() ? '' : ' hidden'}>Effacer les filtres</button>${boutonTouches}`; };
@@ -122,7 +123,7 @@ export const tous = {
       T?.fermer(); o = optsTous(c, ctx); poser($('.t-haut', z), compteHtml(c)); const n = $('[data-poses]', z); n.textContent = poses(); n.hidden = !poses();
       poser(h, (enPanne ? rate : '') + (o.lignes.length ? table(o) : '<p class="doux t-rien">Aucun actif ne passe tous ces filtres.</p>')); T = o.lignes.length ? monterTable(h, o) : null;
     }
-    const filtres = () => { if (!plein) return; const s = document.activeElement?.dataset?.f; const q = $('[data-q]', z); if (document.activeElement === q) { const r = document.createElement('div'); r.innerHTML = filtresHtml(c); for (const x of $$('.t-f', $('.t-filtres', z))) x.remove(); $('.t-filtres', z).append(...$$('.t-f', r)); } else poser($('.t-filtres', z), filtresHtml(c)); if (s) $(`[data-f="${s}"]`, z)?.focus({ preventScroll: true }); };
+    const filtres = () => { if (!plein) return; const s = document.activeElement?.dataset?.ch; const q = $('[data-q]', z); if (document.activeElement === q) { const r = document.createElement('div'); r.innerHTML = filtresHtml(c); for (const x of $$('.t-f', $('.t-filtres', z))) x.remove(); $('.t-filtres', z).append(...$$('.t-f', r)); } else poser($('.t-filtres', z), filtresHtml(c)); if (s) $(`[data-ch="${s}"]`, z)?.focus({ preventScroll: true }); };
     const tout = () => { filtres(); peindre(); };
     async function charger() {
       clearTimeout(reprise); if (!c.vrai) { tout(); return; } const lot = lotDe(); if (actifsLus()) tout();

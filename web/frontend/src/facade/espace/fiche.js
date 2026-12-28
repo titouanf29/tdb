@@ -26,6 +26,7 @@ import { lireDossier } from '../donnees/analyse.js';
 import { poserEssais } from './essais.js';
 import { changerSorties } from './sorties.js';
 import { invitationDe, nomDe } from './epoques.js';
+import { liste } from './choisir.js';
 import { etiquettes, traits, clocheDit, alertee, grand, lieu, enE, etoile, basculerSuivi, ouvrirTicket, ticket, poserAlerte, prixRond, visible } from './marches.js';
 import { vendreActif } from './vendre.js';
 import { enBaisse, motsDe, versOu, refermer } from './decouvert.js';
@@ -205,7 +206,7 @@ export const fiche = {
     function jouerIci(s, s0, L2) {
       let r = null; try { r = rejouer(s); } catch (e) { if (!(e instanceof SansCours)) throw e; ctx.dire('Cet actif n’a pas les petites bougies de cette stratégie.'); return; } const l = r.essais; clearTimeout(minute); histoire = { sorte: 'strategie', s, s0, r, l, L2, k: -1 }; passer('strategie'); apercu();
     }
-    const quoi = () => { const { L2, s0 } = histoire; return L2.length > 1 ? `<label class="r-choix"><span class="invisible">Quelle stratégie ?</span><select data-laquelle>${L2.map((x, i) => `<option value="${i}"${x === s0 ? ' selected' : ''}>${esc(x.nom)}</option>`).join('')}</select>${icone('bas')}</label>` : `<b class="r-nom">${esc(s0.nom)}</b>`; };
+    const quoi = () => { const { L2, s0 } = histoire; return L2.length > 1 ? `<span class="r-choix"><b aria-hidden="true">${esc(s0.nom)}</b>${icone('bas')}${liste('data-laquelle', 'laquelle', 'Stratégie', L2.map((x, i) => [i, x.nom, { i: 'boussole' }]), L2.indexOf(s0))}</span>` : `<b class="r-nom">${esc(s0.nom)}</b>`; };
     function apercu() {
       const { s, r, l } = histoire, n = r.t.length, S = suite(a.id, s.bougie), K = (r.finGarde / 10000 - 1) * 100, retire = histoire.s0.conditions.length - s.conditions.length, quand = surCombien(s.bougie, r.t); histoire.k = -1;
       const ouvert = l.length - r.faits, creux = `avec un creux de −${nb(r.creuxGarde, 0)}\u202f%`;

@@ -15,6 +15,11 @@
 [data-teinte="or"]      { --m0: #845100; --m1: #80500A; --m2: #5C3705; --mf: #523004; --foulard: #935C08; }
 [data-teinte="devises"] { --m0: #206B46; --m1: #1D6443; --m2: #144A31; --mf: #0F3E28; --foulard: #24784F; }
 [data-teinte="prune"]   { --m0: #9456B8; --m1: #6E388E; --m2: #4C2466; --mf: #3C1A52; --foulard: #7A3E9D; }
+[data-teinte="azur"]    { --m0: #2A72B5; --m1: #21609C; --m2: #153F6B; --mf: #123E6B; --foulard: #1F6FB8; }
+[data-teinte="nuit"]    { --m0: #3D4D86; --m1: #2C3868; --m2: #1B2447; --mf: #171F40; --foulard: #33437A; }
+[data-teinte="framboise"] { --m0: #AF4274; --m1: #93305C; --m2: #661E40; --mf: #4F1732; --foulard: #A8386C; }
+[data-teinte="cacao"]   { --m0: #72503F; --m1: #5C3F31; --m2: #3F2A20; --mf: #331F16; --foulard: #6A4636; }
+[data-teinte="olive"]   { --m0: #687130; --m1: #545D22; --m2: #393F15; --mf: #2B3010; --foulard: #606A28; }
 [data-teinte="ardoise"] { --m0: #4F6D88; --m1: #425C76; --m2: #2E4256; --mf: #1E2D3B; --foulard: #46607A; }
 html[data-taille="115"] { font-size: 115%; }
 html[data-taille="130"] { font-size: 130%; }

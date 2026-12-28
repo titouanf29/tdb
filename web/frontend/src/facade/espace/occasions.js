@@ -18,6 +18,7 @@ import { ligneScore, piedScore, tour } from './score.js';
 import { COLONNES, SCORE, lignesDe, optsActifs, suiteDe } from './tous.js';
 import { table, monterTable } from './table.js';
 import { enCouleur } from './poste.js';
+import { liste, remettre } from './choisir.js';
 import { agendaDe, heureDite, jourDit, lireAgenda, unParNom } from './agenda.js';
 import { pageDuSite } from '../adresses.js';
 import { DUREES, chercher, dOrdinaire, mouvement, peser } from './occasions-tri.js';
@@ -47,8 +48,9 @@ const quandDe = (c, x) => (c.vrai ? seanceDe(x.l) || 'aujourd’hui' : seanceDit
 const couts = (id, sens) => { const t = sens > 0 && o.duree !== 'jour' ? taxe(id, 'j') : 0; return { cout: (2 * frais(id) + t) * 100, taxe: t > 0 }; };
 
 /* ---------- la phrase à compléter ---------- */
-const lesChoix = (c) => ({ duree: DUREES.map((k) => [k, DUREE[k]]), marche: ['tout', ...MARCHES].filter((k) => c.vrai || k !== 'asie').map((k) => [k, OU[k]]), sens: ['0', '1', '-1'].map((k) => [k, SENS[k]]) });
-const trou = (c, cle, nom, fin) => { const l = lesChoix(c)[cle], v = String(o[cle]); return `<span class="oc-bout"><span class="oc-trou"><b aria-hidden="true">${l.find(([k]) => k === v)[1]}</b>${icone('bas')}<select data-oc="${cle}" aria-label="${nom}">${l.map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${grand(t)}</option>`).join('')}</select></span>${fin}</span>`; };
+const AIDE = { jour: ['soleil', 'Ouvrir et refermer le même jour'], semaine: ['calendrier', 'Garder quelques jours'], mois: ['sablier', 'Laisser le temps à une tendance'], 0: ['regles', 'Ce qui monte et ce qui baisse'], 1: ['monte', 'Position longue'], '-1': ['baisse', 'Position courte, ou « short »'], tout: ['grille', 'Tout le site, d’un coup'] };
+const lesChoix = (c) => { const x = (T) => (k) => [k, grand(T[k]), { court: T[k], i: AIDE[k]?.[0] || (k === 'asie' ? 'monde' : k), d: AIDE[k]?.[1] || '' }]; return { duree: DUREES.map(x(DUREE)), marche: ['tout', ...MARCHES].filter((k) => c.vrai || k !== 'asie').map(x(OU)), sens: ['0', '1', '-1'].map(x(SENS)) }; };
+const trou = (c, cle, nom, fin) => { const l = lesChoix(c)[cle], v = String(o[cle]); return `<span class="oc-bout"><span class="oc-trou"><b aria-hidden="true">${l.find(([k]) => k === v)[2].court}</b>${icone('bas')}${liste(`data-oc="${cle}"`, `oc-${cle}`, nom, l, v, { vivant: cle === 'marche' ? 'ouvert' : '' })}</span>${fin}</span>`; };
 const phrase = (c) => `<p class="oc-phrase"><span>Je m’entraîne sur ${trou(c, 'duree', 'Durée', '.')}</span> <span>Je regarde ${trou(c, 'marche', 'Marché', ',')}</span> <span>${trou(c, 'sens', 'Sens', '.')}</span></p>`;
 // deux envies, et une nouvelle : la vraie du jour chez soi, une supposition en visite
 const ENVIES = ['Un trade sur une journée aux États-Unis', 'Ce qui baisse en Europe, sur une semaine'];
@@ -139,10 +141,10 @@ export const occasions = {
   },
   feuille: (c) => `<div class="oc-dit"></div><section class="oc-liste"><div class="liste-tete"><h2 class="oc-titre">Je cherche</h2><p class="t-quand"></p></div><div class="oc-zone">${attente}</div></section><div class="oc-bas">${valeur(c)}</div>${scanner(c)}<p class="pied-e">${c.vrai ? '' : 'Prix et titres d’exemple. '}${AVERTIR}</p>`,
   monter(z, ctx) {
-    const c = ctx.c, changer = (neuf) => { montre = combien(c); Object.assign(o, neuf); for (const s of $$('[data-oc]', z)) { const v = String(o[s.dataset.oc]); if (s.value !== v) s.value = v; const b = s.parentNode.querySelector('b'), t = lesChoix(c)[s.dataset.oc].find(([k]) => k === v)[1]; if (b.dataset.v !== v && b.textContent !== t) { poser(b, t); if (!calme.matches) b.animate([{ opacity: .2, transform: 'translateY(5px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' }); } b.dataset.v = v; } ctx.situer(ici()); ctx.accorder(occasions.mode(c), $('[data-oc="marche"]', z)); };
+    const c = ctx.c, changer = (neuf) => { montre = combien(c); Object.assign(o, neuf); for (const s of $$('[data-oc]', z)) remettre(s, String(o[s.dataset.oc])); ctx.situer(ici()); ctx.accorder(occasions.mode(c), $('[data-oc="marche"]', z)); };
     const dire = () => { poser($('.oc-compris', z), compris()); const f = $('.fe-occasions:not(.part)', ctx.racine); f?.dispatchEvent(new Event('occasions')); };
     z.addEventListener('change', (e) => { const s = e.target.dataset.oc; if (!s) return; changer({ [s]: s === 'sens' ? +e.target.value : e.target.value }); if (tape && !tape.ids.length) tape = null; dire(); });
-    z.addEventListener('mettre', (e) => { const [k, v] = e.detail.split(':'); changer({ [k]: k === 'sens' ? +v : v }); dire(); $(`[data-oc="${k}"]`, z).focus({ preventScroll: true }); });
+    z.addEventListener('mettre', (e) => { const [k, v] = e.detail.split(':'); changer({ [k]: k === 'sens' ? +v : v }); dire(); $(`[data-ch="oc-${k}"]`, z).focus({ preventScroll: true }); });
     async function lire(texte) {
       const t = texte.trim(), i = $('.oc-champ input', z); if (!t) { tape = null; dire(); i.focus(); return; } i.value = t; const r = comprendre(t), n = tape = { texte: t, r, ids: r.ids.filter((id) => actif(id)), vu: null, perdu: false, ici: c.vrai };
       // « or », « total » : un nom tout seul se cherche comme dans la recherche du site

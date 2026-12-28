@@ -90,6 +90,10 @@ REGLAGES_MAX = 48 * 1024  # au-delà, le dernier envoi d'une page qui se ferme n
 _BLOCS = ("veille", "jeu", "route", "actifs", "horaires", "semaine", "mot", "missions", "presse", "bouge",
           "rythme", "regle", "journal", "alertes")
 _MONDES = ("crypto", "europe", "usa", "or", "devises")
+# ce que chacun peut se choisir dans « Mon espace » (facade/espace/gouts.js, PERMIS) : la page qui s'ouvre, les leçons
+# par semaine, le montant, le stop et l'objectif proposés, et si Nord commente. Ce qui n'y est pas vaut l'habitude.
+_GOUTS = {"page": ("marches", "nord", "apprendre", "jouer"), "lecons": (1, 3, 5), "mise": (100, 250, 500, 1000),
+          "stop": (1, 2, 3), "but": (1, 2, 3), "nord": ("parle", "calme")}
 _MOT = re.compile(r"[a-z]{1,20}")
 _HEX = re.compile(r"#[0-9A-Fa-f]{6}")
 
@@ -100,7 +104,7 @@ def defauts() -> dict:
         "larges": {}, "graphe": None, "marche": None, "motJour": None, "rappels": [], "encours": None, "vus": {},
         "seances": {"n": 0, "tout": 0, "frais": 0}, "jeu": {"n": 0, "l": [], "cours": None},
         "atelier": {"brouillon": None, "reponses": None, "phrase": None},
-        "connu": False, "regleOn": False, "profils": {},
+        "connu": False, "regleOn": False, "profils": {}, "gouts": {},
     }
 
 
@@ -179,6 +183,12 @@ def _atelier(v):
             "phrase": phrase[:500] if isinstance(phrase, str) else None}
 
 
+def _gouts(v) -> dict:
+    """Un goût inconnu ou faux tombe seul ; les autres restent."""
+    _exiger(isinstance(v, dict))
+    return {k: v[k] for k, permis in _GOUTS.items() if any(type(v.get(k)) is type(x) and v[k] == x for x in permis)}
+
+
 def _blocs(v):
     # Un nom inconnu tombe, le rangement reste : une page plus récente que le
     # serveur ne doit pas remettre l'accueil de quelqu'un à zéro.
@@ -192,7 +202,7 @@ _REGLES = {
     "v": lambda v: 1,
     "taille": _parmi(100, 115, 130),
     "vue": _parmi("", "adaptee"),
-    "couleur": _parmi(*_MONDES, "prune", "ardoise"),
+    "couleur": _parmi(*_MONDES, "azur", "nuit", "prune", "framboise", "cacao", "olive", "ardoise"),
     # Il finit dans un attribut `style` de la page : rien d'autre qu'une couleur.
     "foulard": lambda v: _exiger(isinstance(v, str) and _HEX.fullmatch(v), v),
     "blocs": _blocs,
@@ -210,6 +220,7 @@ _REGLES = {
     "connu": _parmi(True, False),
     "regleOn": _parmi(True, False),
     "profils": lambda v: _exiger(isinstance(v, dict) and octets(v) <= 4 * 1024, v),
+    "gouts": _gouts,
 }
 
 

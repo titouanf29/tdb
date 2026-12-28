@@ -3,8 +3,10 @@
 Sans réseau : les cours sont fixés par l'essai."""
 import asyncio
 import json
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -145,7 +147,7 @@ def test_seul_ce_qui_est_envoye_change():
     ("motJour", -1), ("rappels", {}), ("encours", {"n": 0}), ("encours", {"n": 201}), ("encours", {"n": 3, "k": 21}),
     ("vus", []), ("seances", {"n": -1}), ("seances", {"n": 1, "tout": "3"}), ("jeu", []), ("jeu", {"l": 3}),
     ("atelier", {"brouillon": "a" * 17000}), ("connu", "oui"), ("regleOn", 1), ("profils", {"a": "b" * 5000}),
-    ("profils", [1]), ("atelier", {"brouillon": [[[[[[[[1]]]]]]]]})])
+    ("profils", [1]), ("gouts", []), ("gouts", "calme"), ("atelier", {"brouillon": [[[[[[[[1]]]]]]]]})])
 def test_une_valeur_fausse_vaut_son_defaut(cle, faux):
     h, _ = compte()
     r = ecrire(h, reglages={cle: faux, "taille": 130} if cle != "taille" else {cle: faux})["reglages"]
@@ -162,10 +164,38 @@ def test_les_bonnes_valeurs_passent():
            "seances": {"n": 3, "tout": -12.5, "frais": 4},
            "jeu": {"n": 2, "l": [{"m": 1.5}], "cours": {"n": 1, "coups": [1, 2]}},
            "atelier": {"brouillon": {"a": [1]}, "reponses": {"b": 1}, "phrase": "Je suis la tendance."},
-           "connu": True, "regleOn": True, "profils": {"crypto": {"rythme": "jour"}}}
+           "connu": True, "regleOn": True, "profils": {"crypto": {"rythme": "jour"}},
+           "gouts": {"page": "marches", "lecons": 3, "mise": 500, "stop": 1, "but": 3, "nord": "calme"}}
     r = ecrire(h, reglages=bon)["reglages"]
     assert {k: r[k] for k in bon} == bon
     assert lire(h)["reglages"] == r
+
+
+def test_un_gout_faux_tombe_seul():
+    h, _ = compte()
+    r = ecrire(h, reglages={"gouts": {"page": "admin", "lecons": True, "mise": 250.5, "stop": "2", "but": 1, "nord": None, "x": 1}})["reglages"]
+    assert r["gouts"] == {"but": 1}
+    r = ecrire(h, reglages={"gouts": {}})["reglages"]
+    assert r["gouts"] == {}  # revenir à l'habitude efface
+
+
+FACADE = Path(__file__).resolve().parents[2] / "frontend" / "src"
+
+
+def test_la_page_et_le_serveur_connaissent_les_memes_gouts():
+    ligne = re.search(r"export const PERMIS = \{(.*?)\};", (FACADE / "facade/espace/gouts.js").read_text("utf-8")).group(1)
+    page = {k: tuple(json.loads("[" + v.replace("'", '"') + "]")) for k, v in re.findall(r"(\w+): \[(.*?)\]", ligne)}
+    assert page == E._GOUTS
+
+
+def test_les_memes_couleurs_partout():
+    """Une couleur que la page propose et que le serveur refuse se perdrait au premier rechargement."""
+    ids = re.search(r"export const COULEURS = \[(.*?)\]", (FACADE / "facade/espace/compte.js").read_text("utf-8")).group(1)
+    page = re.findall(r"'(\w+)'", ids)
+    assert len(page) == 12 and all(E._REGLES["couleur"](x) == x for x in page)
+    site = re.search(r"const COULEURS = \[(.*?)\]", (FACADE / "lib/teinte.ts").read_text("utf-8")).group(1)
+    assert sorted(re.findall(r'"(\w+)"', site)) == sorted(page)
+    assert sorted(re.findall(r'\[data-teinte="(\w+)"\]\s*\{', (FACADE / "styles/cadre.css").read_text("utf-8"))) == sorted(page)
 
 
 def test_ce_qui_deborde_est_taille():

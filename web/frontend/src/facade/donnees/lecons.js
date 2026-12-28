@@ -18,12 +18,11 @@ export const noteCourte = (c, n) => mieux(su(c, n, 'note_courte'), c.courtes?.[n
 export const surTrois = (v) => Math.round(v * 3 / 100);
 /** La leçon entière a-t-elle été lue ? */
 export const entiereLue = (c, n) => !!su(c, n, 'entiere_le') || !!c.entieres?.includes(n);
-/** Quand la leçon a été lue, si on le sait. */
-export const lueLe = (c, n) => { const t = c.cles?.[cle(n)]?.completed_at, d = t ? new Date(/Z|[+-]\d\d:?\d\d$/.test(t) ? t : t.replace(' ', 'T') + 'Z') : null; return d && !isNaN(d) ? d : null; };
+export { lueLe } from '../espace/gouts.js';
 
 // Une leçon pas encore lue le devient, et ce que l'on en sait part avec elle (compte.js). Pour une leçon déjà lue, l'envoi part seul : s'il ne passe pas, l'appel échoue et l'écran le dit.
 async function garder(ctx, n, corps) {
-  const c = ctx.c; if (!c.lues.includes(n)) { c.lues.push(n); c.missions[0] = 1; ctx.garder(); ctx.signaler?.('lecon'); return; }
+  const c = ctx.c; if (!c.lues.includes(n)) { c.lues.push(n); (c.luesLe ||= {})[n] = Date.now(); c.missions[0] = 1; ctx.garder(); ctx.signaler?.('lecon'); return; }
   ctx.garder(); if (c.vrai && corps) await envoyer('/api/learn/lessons/' + cle(n), corps, { garde: true });
 }
 const cocher = (c, n) => { const deja = entiereLue(c, n); if (!deja) (c.entieres ||= []).push(n); return deja; };

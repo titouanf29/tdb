@@ -380,7 +380,7 @@ figcaption.fl-leg{max-width:44em;margin-top:15px}
 .tq-puces button{min-width:44px;min-height:44px;padding:0 11px;border:0;border-radius:14px;background:var(--ivoire);color:inherit;font:600 16px/1 var(--texte);font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
 .tq-puces button:hover{background:var(--sable)}
 .tq-puces [aria-pressed="true"],.tq-puces [aria-pressed="true"]:hover{background:var(--encre);color:var(--ivoire)}
-.tq-an select{flex:0 0 auto;min-width:150px;min-height:46px;padding:0 14px;border:0;border-radius:14px;background:var(--ivoire);color:inherit;font:700 17px/1 var(--texte);font-variant-numeric:tabular-nums}
+.tq-ch{position:relative;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:space-between;gap:10px;min-width:150px;min-height:46px;padding:0 12px 0 16px;border-radius:14px;background:var(--ivoire);transition:background .2s}.tq-ch:hover{background:var(--sable)}.tq-ch b{font:700 17px/1 var(--texte);font-variant-numeric:tabular-nums}.tq-ch svg{flex:none;width:20px;height:20px}
 .tq-attend{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px;padding:12px 14px;border-radius:18px;background:var(--ivoire)}
 .tq-attend p{display:grid;gap:2px;margin:0;font-size:15px;line-height:1.3}
 .tq-attend .petit{flex:none;min-height:46px;padding:0 18px;font-size:16px}

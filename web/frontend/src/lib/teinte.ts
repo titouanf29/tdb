@@ -14,7 +14,7 @@ import { getToken } from "./auth";
 export const CLE_TEINTE = "tdb_teinte";
 export interface Teinte { couleur: string; foulard: string | null; taille: number; niveau: number; nom: string }
 
-const COULEURS = ["crypto", "europe", "usa", "or", "devises", "prune", "ardoise"];
+const COULEURS = ["crypto", "europe", "usa", "or", "devises", "azur", "nuit", "prune", "framboise", "cacao", "olive", "ardoise"];
 const EVT = "tdb-teinte";
 
 export function lireTeinte(): Teinte | null {

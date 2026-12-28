@@ -8,6 +8,7 @@ import { rejouer, auHasard, maintenant, manque, suite, vite, SANS, SansCours } f
 import { chandelles, quandCourt } from './bougies.js';
 import { table, monterTable } from './table.js';
 import { facteur } from './poste.js';
+import { liste } from './choisir.js';
 import { siennes, active, coursDe, presente, copie, temps, recul, enListe, enBref, TAILLE, tarifDe, veille, veiller, choisir, changer, libre, MAX } from './strategie.js';
 import { enSerie, anciennes, monterAnciennes, monterListe, SOURCE } from './strategies.js';
 
@@ -107,7 +108,7 @@ const regle = (c, s) => `<div class="tete-bloc"><h2>Règle</h2>${s.versions > 1 
 export const banc = {
   bande(c) {
     const l = siennes(c), s = active(c), m = monde(s.monde), { r } = jouee(s), depuis = r ? `depuis le ${new Date(r.t[0]).toLocaleDateString('fr-FR', { day: 'numeric', month: vite(s.bougie) ? 'long' : 'short', ...(vite(s.bougie) ? {} : { year: 'numeric' }) }).replace(/^1 /, '1er ')}` : '';
-    return `<div class="w-tete bc-tete"><span class="w-nom"><h1 tabindex="-1">${esc(s.nom)}</h1>${l.length > 1 ? `${icone('bas')}<select data-laquelle aria-label="Voir une autre stratégie">${l.map((x, i) => `<option value="${i}"${x === s ? ' selected' : ''}>${esc(x.nom)}</option>`).join('')}</select>` : ''}</span><small>${m.nom}, ${s.actifs.length} actif${s.actifs.length > 1 ? 's' : ''}, ${TAILLE[s.bougie]}, ${depuis || recul(s.bougie)}</small><span class="bc-gestes"><button type="button" class="bouton clair petit" data-vers="atelier">${icone('reglages')}<span>Modifier</span></button><button type="button" class="rond-clair" ${l.length >= MAX ? 'data-plein' : 'data-vers="atelier/neuve"'} aria-label="Nouvelle stratégie">${icone('plus')}</button></span></div>
+    return `<div class="w-tete bc-tete"><span class="w-nom"><h1 tabindex="-1">${esc(s.nom)}</h1>${l.length > 1 ? `${icone('bas')}${liste('data-laquelle', 'laquelle', 'Stratégie', l.map((x, i) => [i, x.nom, { i: 'boussole', d: `${monde(x.monde).nom}, ${vite(x.bougie) ? `bougies de ${temps(x.bougie, 1)}` : recul(x.bougie)}` }]), l.indexOf(s))}` : ''}</span><small>${m.nom}, ${s.actifs.length} actif${s.actifs.length > 1 ? 's' : ''}, ${TAILLE[s.bougie]}, ${depuis || recul(s.bougie)}</small><span class="bc-gestes"><button type="button" class="bouton clair petit" data-vers="atelier">${icone('reglages')}<span>Modifier</span></button><button type="button" class="rond-clair" ${l.length >= MAX ? 'data-plein' : 'data-vers="atelier/neuve"'} aria-label="Nouvelle stratégie">${icone('plus')}</button></span></div>
     <p class="pk-lu bc-lu" id="bc-lu"></p><div class="bc-courbe" id="bc-courbe"></div>
     <div class="bc-fiche"><i class="place-nord" data-pose="derriere" data-ry="-.12"></i><section class="bc-carte" aria-label="Les chiffres">${r ? chiffres(s, r) : '<p class="doux">Pas de bougies pour ces actifs à cette taille.</p>'}</section></div>`;
   },

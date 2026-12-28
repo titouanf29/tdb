@@ -54,14 +54,13 @@
 .t-nom input::placeholder{color:#566A6D;opacity:1;font-weight:500}
 .t-f{position:relative;padding:0}
 .t-f>span{position:absolute;left:13px;top:9px;font-size:15px;line-height:1;color:var(--gris);pointer-events:none}
-.t-f select{width:100%;height:58px;padding:22px 26px 0 13px;border:0;border-radius:14px;background:none;font:600 16px/1.2 var(--texte);color:inherit;appearance:none;text-overflow:ellipsis;cursor:pointer}
+.t-f>b{display:block;padding:28px 27px 9px 13px;font:600 16px/1.2 var(--texte);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .t-f::after{content:"";position:absolute;right:13px;bottom:17px;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
 .t-f:hover{background:var(--sable)}
 .t-f.mis{background:var(--encre);color:var(--ivoire)}.t-f.mis>span{color:var(--ivoire)}
-.t-f select option{background:#fff;color:var(--encre)}
-.t-nom:focus-within,.t-f:focus-within{box-shadow:0 0 0 2.5px var(--encre)}
-.t-f.mis:focus-within{box-shadow:0 0 0 2.5px var(--craie),0 0 0 5px var(--encre)}
-.t-f select:focus-visible{outline:none}
+.t-nom:focus-within,.t-f:has(:focus-visible){box-shadow:0 0 0 2.5px var(--encre)}
+.t-f.mis:has(:focus-visible){box-shadow:0 0 0 2.5px var(--craie),0 0 0 5px var(--encre)}
+.t-f .ch-b:focus-visible{outline:none}
 .t-tout .t-haut{justify-content:flex-start;margin-top:14px;min-height:44px}
 .t-n{white-space:nowrap;font-size:17px;font-variant-numeric:tabular-nums}.t-n b{display:inline;font:800 21px/1 var(--titre);letter-spacing:-.02em}
 .t-tout .t-haut .lien-simple{margin:0 0 0 auto}

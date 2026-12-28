@@ -12,6 +12,7 @@ import { promeneur, bas, croix, faits, DEMAIN } from './recit.js';
 import { coursDe, presente, parJour, libre as sansBut, siennes, active, surLui, verdict, direConditions, direSorties, simplement, simplesSorties, motsDe, court, enListe, copie, cinq, ajuster, T, journees, temps, unites, recul, risqueVrai, tarifDe, LIMITE, PLEIN, interdit, veille, veiller, choisir, retirer, remettre, changer as garderA } from './strategie.js';
 import { RYTHMES } from './rythme.js';
 import { epure, brut, repli } from './simple.js';
+import { liste } from './choisir.js';
 import { banc } from './banc.js';
 
 const memo = { cle: '', r: null }, calcul = (s) => { const k = JSON.stringify([s, coursDe(s).map(([id, b]) => { const S = recue(id, b); return S ? [S.n, S.t[S.n - 1], S.c[S.n - 1]] : 0; })]); if (memo.cle !== k) { memo.cle = k; memo.r = rejouer(s); } return memo.r; };
@@ -59,7 +60,7 @@ export const regles = {
   bande(c) {
     if (auBanc(c)) return banc.bande(c);
     const l = siennes(c), s = active(c), m = monde(s.monde);
-    return `<div class="w-tete"><span class="w-nom"><h1 tabindex="-1">${esc(s.nom)}</h1>${l.length > 1 ? `${icone('bas')}<select data-laquelle aria-label="Voir une autre stratégie">${l.map((x, i) => `<option value="${i}"${x === s ? ' selected' : ''}>${esc(x.nom)}</option>`).join('')}</select>` : ''}</span><small>${m.nom}, ${s.actifs.length} actif${s.actifs.length > 1 ? 's' : ''}, ${vite(s.bougie) ? `${ans(s)}, bougies de ${temps(s.bougie, 1)}` : `${ans(s)} de prix passés`}</small><button type="button" class="rond-clair" ${l.length >= 10 ? 'data-plein' : 'data-vers="creer"'} aria-label="Nouvelle stratégie">${icone('plus')}</button></div>
+    return `<div class="w-tete"><span class="w-nom"><h1 tabindex="-1">${esc(s.nom)}</h1>${l.length > 1 ? `${icone('bas')}${liste('data-laquelle', 'laquelle', 'Stratégie', l.map((x, i) => [i, x.nom, { i: 'boussole', d: `${monde(x.monde).nom}, ${vite(x.bougie) ? `bougies de ${temps(x.bougie, 1)}` : ans(x)}` }]), l.indexOf(s))}` : ''}</span><small>${m.nom}, ${s.actifs.length} actif${s.actifs.length > 1 ? 's' : ''}, ${vite(s.bougie) ? `${ans(s)}, bougies de ${temps(s.bougie, 1)}` : `${ans(s)} de prix passés`}</small><button type="button" class="rond-clair" ${l.length >= 10 ? 'data-plein' : 'data-vers="creer"'} aria-label="Nouvelle stratégie">${icone('plus')}</button></div>
     <div class="w-courbe" id="w-courbe"></div><section class="x-recit w-recit" aria-label="Ce qu’elle aurait donné"></section>`;
   },
   feuille(c) {

@@ -8,6 +8,7 @@ import { active } from './strategie.js';
 import { chandelles, lHeure, quandCourt, leJour as jourDit } from './bougies.js';
 import { plan, auHasard } from './seance.js';
 import { table, monterTable } from './table.js';
+import { liste } from './choisir.js';
 import { PASSES, passe, debutAn } from './passe.js';
 import { MARCHES, DIT, ouAller, laissee, retenir } from './epoques.js';
 import { depuisCent, jouerStrategie } from './temps.js';
@@ -76,8 +77,8 @@ function monterPartie(f, ctx, id0, an0, mode0, sc) { // sc : une séance, et non
     function regler(garderFocus) {
       const actifF = garderFocus && document.activeElement?.dataset, l = mystere() || sc ? [] : annees(); if (!mystere() && !sc) regl.an = borne(regl.an || 2020, l[0], l[l.length - 1]); chiffres.hidden = true; bas.innerHTML = ''; const s = !sc && active(c), x = !sc && laissee(c);
       poser(bord, `${x && !x.elle ? `<div class="tq-attend"><p><b>Partie en cours</b><span>${esc(x.mystere ? 'marché mystère' : actif(x.id).n)}${x.quand ? `, ${x.quand.replace('le ', '')}` : ''}, ${x.moi}</span></p><button type="button" class="bouton encre petit" data-reprendre>Reprendre</button></div>` : ''}<h2>Réglages</h2>
-        ${sc ? `${puces('Bougies', 'b', [['m', '5 min'], ['q', '15 min']], sc.b)}<label class="tq-regl tq-an"><span>Séance</span><select data-jour>${lesSeances(S).reverse().map((j) => `<option value="${j}"${j === sc.jour ? ' selected' : ''}>${jourDit(S.jours[j])}</option>`).join('')}</select></label>` : puces('Marché', 'marche', [...MARCHES.map((k) => [k, k === 'eurusd' ? 'EUR/USD' : actif(k).n]), ['mystere', 'Mystère']], choisi)}
-        ${sc ? '' : mystere() ? '<p class="doux tq-secret">Ni nom, ni date. Le prix part de 100.</p>' : `<label class="tq-regl tq-an"><span>Départ</span><select data-an aria-label="Année de départ">${l.map((y) => `<option${y === regl.an ? ' selected' : ''}>${y}</option>`).join('')}</select></label>`}
+        ${sc ? `${puces('Bougies', 'b', [['m', '5 min'], ['q', '15 min']], sc.b)}<div class="tq-regl tq-an"><span aria-hidden="true">Séance</span><span class="tq-ch"><b aria-hidden="true">${jourDit(S.jours[sc.jour])}</b>${icone('bas')}${liste('data-jour', 'jour', 'Séance', lesSeances(S).reverse().map((j) => [j, jourDit(S.jours[j])]), sc.jour)}</span></div>` : puces('Marché', 'marche', [...MARCHES.map((k) => [k, k === 'eurusd' ? 'EUR/USD' : actif(k).n]), ['mystere', 'Mystère']], choisi)}
+        ${sc ? '' : mystere() ? '<p class="doux tq-secret">Ni nom, ni date. Le prix part de 100.</p>' : `<div class="tq-regl tq-an"><span aria-hidden="true">Départ</span><span class="tq-ch"><b aria-hidden="true">${regl.an}</b>${icone('bas')}${liste('data-an', 'an', 'Année de départ', l.map((y) => [y, String(y)]), regl.an, { en: 4 })}</span></div>`}
         ${puces('Un pas', 'pas', lesPas(), regl.pas)}${puces('Risque', 'risque', RISQUES, regl.risque)}${puces('Stop, en ATR', 'stop', STOPS, regl.stop)}${puces('Objectif', 'but', BUTS, regl.but)}
         <button type="button" class="bouton plein-large" data-depart>Commencer</button>${s && !mystere() ? `<button type="button" class="lien-simple" data-sienne>Y passer « ${esc(s.nom)} »</button>` : ''}`);
       poser(entete, `<span>${sc ? `Vraie séance du ${jourDit(S.jours[sc.jour])}` : mystere() ? 'Marché mystère' : `${actif(id).n}, vrais prix`}</span><span>${euros(DEPART)} fictifs</span>${mystere() ? '' : `<span>Frais ${nb(frais(id) * 100, 2)} % par ordre</span>`}`); if (actifF?.regl) $(`[data-regl="${actifF.regl}"][data-v="${actifF.v}"]`, bord)?.focus({ preventScroll: true }); dessiner(false);

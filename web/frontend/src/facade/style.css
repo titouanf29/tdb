@@ -18,7 +18,7 @@
 :where(a,button,summary,label,select){touch-action:manipulation} /* deux touchers rapides : deux fois le bouton, pas un zoom ; pincer agrandit toujours */
 html{scroll-behavior:smooth;scroll-padding-bottom:112px}
 @supports (-webkit-touch-callout:none){html{-webkit-text-size-adjust:100%}} /* seulement sur iPhone, où le texte gonflerait à l'horizontale ; ailleurs, le réglage du téléphone compte */
-html:has(dialog[open]){overflow:hidden;scrollbar-gutter:stable;background:#1F3B3F}html.sans-barre:has(dialog[open]){scrollbar-gutter:auto}
+html:has(dialog[open]:not(.ch-liste)){overflow:hidden;scrollbar-gutter:stable;background:#1F3B3F}html.sans-barre:has(dialog[open]:not(.ch-liste)){scrollbar-gutter:auto} /* une petite liste ouverte sous son bouton laisse la page comme elle est */
 body{margin:0;background:var(--petrole);color:var(--encre);font:400 17px/1.55 var(--texte);overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4{font-family:var(--titre);margin:0;text-wrap:balance}
 p{margin:0}

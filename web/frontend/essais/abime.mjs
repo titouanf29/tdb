@@ -14,7 +14,7 @@ const M = await import(pathToFileURL(out)); rmSync(dos, { recursive: true, force
 
 const L = (x) => ({ symbol: 'AAPL', ids: [1], mise: 500, px: 300, prix: 330, stop: null, objectif: null, frais: 0.5, taxe: 0, frais_vente: 0.5, quantite: 1.9, depuis: '2026-12-20T10:00:00', jour: '2026-12-24', ...x });
 const F = (x) => ({ id: 1, symbol: 'AAPL', nom: 'Apple', gain: 12.5, mise: 500, le: '2026-12-21T10:00:00', raison: 'vente', ...x });
-const reglages = { taille: 100, vue: '', couleur: null, foulard: null, larges: {}, graphe: null, rappels: [], vus: {}, seances: {}, connu: [], profils: {}, marche: null, motJour: null, encours: null, jeu: {}, atelier: { brouillon: null, reponses: null, phrase: '' }, blocs: null };
+const reglages = { taille: 100, vue: '', couleur: null, foulard: null, larges: {}, graphe: null, rappels: [], vus: {}, seances: {}, connu: [], profils: {}, gouts: {}, marche: null, motJour: null, encours: null, jeu: {}, atelier: { brouillon: null, reponses: null, phrase: '' }, blocs: null };
 const espace = (x = {}) => ({ moi: { id: 7, prenom: 'Léa', email: 'essai@exemple.fr', email_verifie: true, admin: false, premium: false, cree_le: '2026-01-01' }, profil: { niveau: 1, but: 'comprendre', rythme: 'semaines', mondes: ['usa'], bienvenue_vue: true }, reglages, portefeuille: { lignes: [], fermees: [], especes: 1000, matin: 1000, achats: 3, realise: 0, depart: 10000 }, lecons: { lues: [], cles: {} }, jour: { serie: 0, semaine: [], missions: [] }, suivis: [], alertes: [], notes: [], strategies: [], notifications: { non_lues: 0 }, messages: { non_lus: 0 }, limites: {}, ...x });
 const CAS = [
   ['une ligne saine', [L()], 1, 1500],
