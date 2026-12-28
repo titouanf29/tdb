@@ -11,7 +11,7 @@ import { bas, chez } from './reperes.js';
 import { epure, brut } from './simple.js';
 import { duJour, meilleurs, penche, surActif } from './journal.js';
 import { depechesDe, lireDepeches, lirePresse, presseAttendue, suivrePresse } from '../donnees/presse.js';
-import { MARCHES, actifsLus, deQuand, enRetard, etatDuTableau, jourIci, lireTableau, oublierTableau, prixIci, tousLesActifs } from '../donnees/tableau.js';
+import { MARCHES, actifsLus, deQuand, enRetard, etatDuTableau, jourIci, lireTableau, oublierTableau, prixIci, rangDe, tousLesActifs } from '../donnees/tableau.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { scoreIci } from '../donnees/signes.js';
 import { piedScore } from './score.js';
@@ -27,7 +27,7 @@ import { accorderJournee, journee, vivreJournee } from './frise.js';
 import { cartes, corps, dessin, gestes, lien, optsOcc, quandDe } from './occasions-carte.js';
 
 /* ---------- où en est-on : prêt à partir, ou des résultats sous les yeux ; ce que l'on a tapé ; combien de cartes ---------- */
-let phase = 'pret', o = null, tape = null, montre = 0; // tape : { texte, r, ids, vu, perdu, ici }
+let phase = 'pret', o = null, tape = null, montre = 0; // tape : { texte, r, ids, vu, perdu, ici, attend }
 const tel = () => matchMedia('(max-width:820px)').matches, sousLeHaut = () => (tel() ? 84 : 108), combien = (c) => (epure(c) ? 3 : 4);
 const bandeIci = (ctx) => $('.e-occasions:not(.part)', ctx.racine), feuilleIci = (ctx) => $('.fe-occasions:not(.part)', ctx.racine), dire = (ctx, quoi) => feuilleIci(ctx)?.dispatchEvent(new CustomEvent('scan', { detail: quoi }));
 /** Un ou plusieurs mots changent, d'où que ça vienne : la phrase, l'adresse, la couleur de la page et la feuille suivent. */
@@ -88,7 +88,7 @@ function retrouver(c, L, id) {
 function reponse(c) {
   if (!tape || !tape.ids.length || tape.perdu) return ''; const id = tape.vu, y = lui(c, id), L = tape.r.titre; if (!y) return ''; const { x, J } = y, a = x.a, N = L && direNouvelle(L, id, bas(a), x.l, { quand: quandDe(c, x), suppose: tape.r.suppose }), sens = N?.sens || o.sens;
   const autres = tape.ids.length > 1 ? `<div class="oc-eux" role="group" aria-label="Choisir l’actif à regarder">${tape.ids.slice(0, 5).map((z) => `<button type="button" data-oc-vu="${esc(z)}" aria-pressed="${z === id}">${jeton(actif(z))}<b>${esc(actif(z).n)}</b></button>`).join('')}</div>` : '';
-  return `${L ? `${autres}<div class="oc-lu"><p>${N.quoi ? `<b>${esc(N.quoi)}</b> ` : ''}${esc(N.effet)}</p>${N.prix ? `<p>${esc(N.prix)}</p>` : ''}<div class="oc-verif">${retrouver(c, L, id)}</div></div>` : autres}${x.l ? corps({ c, o, J }, peser(x, o.duree, sens), true) : `<p class="doux">Ses chiffres ne sont pas arrivés.</p>${gestes(a, sens, true)}`}`;
+  return `${L ? `${autres}<div class="oc-lu"><p>${N.quoi ? `<b>${esc(N.quoi)}</b> ` : ''}${esc(N.effet)}</p>${N.prix ? `<p>${esc(N.prix)}</p>` : ''}<div class="oc-verif">${retrouver(c, L, id)}</div></div>` : autres}${x.l ? corps({ c, o, J }, peser(x, o.duree, sens), true) : `<p class="doux">${tape.attend ? 'Ses chiffres arrivent.' : 'Ses chiffres ne sont pas arrivés.'}</p>${gestes(a, sens, true)}`}`;
 }
 const repondu = () => !!tape && tape.ids.length > 0; // une réponse porte une carte entière : elle prend toute la largeur
 const parole = (c) => `<section class="carte oc-parole"><div class="tete-bloc"><h2 tabindex="-1">Vous avez lu une nouvelle ?</h2><button type="button" class="rond-clair" data-oc-oter aria-label="Effacer"${tape ? '' : ' hidden'}>${icone('croix')}</button></div><p class="oc-parole-dit">${brut(c) ? 'Une nouvelle, un nom, ou une demande : je dis ce que j’en vois.' : 'Écrivez-la comme vous l’avez lue. Je dis qui elle touche, et ce que le prix en a déjà fait.'}</p>${champ()}<div class="oc-puces"${tape ? ' hidden' : ''}>${puces(c)}</div><p class="oc-compris" aria-live="polite">${tape && (tape.ids.length || tape.perdu) ? compris(c) : ''}</p><div class="oc-dit">${reponse(c)}</div></section>`;
@@ -174,13 +174,20 @@ export const occasions = {
     }
     /* --- ce qui est tapé --- */
     const P = () => $('.oc-parole', z), repondre = () => { poser($('.oc-compris', P()), tape && (tape.ids.length || tape.perdu) ? compris(c) : ''); poser($('.oc-dit', P()), reponse(c)); $('[data-oc-oter]', P()).hidden = !tape; $('.oc-puces', P()).hidden = !!tape; P().parentNode.classList.toggle('oc-large', repondu()); ctx.garnir(P()); };
+    // la réponse se redessine sans reprendre la main de qui s'y promène au clavier
+    const redire = () => { const f = document.activeElement, d = f?.closest('.oc-dit') ? f.dataset : {}, q = d.ocVu ? `[data-oc-vu="${CSS.escape(d.ocVu)}"]` : d.vers ? `[data-vers="${CSS.escape(d.vers)}"]` : ''; repondre(); tracer(); if (q) $(q, P())?.focus({ preventScroll: true }); };
+    // il est peut-être d'un autre marché que celui que l'on regarde : ses chiffres et ses nouvelles se demandent. On les attend un peu ; en retard, ils se posent à leur arrivée
+    async function chercherSes(n, ms) {
+      const id = n.vu, a = id && actif(id); if (!c.vrai || !a) return; const m = MARCHES.includes(a.monde) ? a.monde : 'tous', la2 = () => tape === n && n.vu === id && la(); let tard = false; n.attend = !rangDe(a);
+      const tout = Promise.allSettled([n.attend && lireTableau(m), lireDepeches([symboleDe(id)])]).then(() => { if (!la2()) return; n.attend = false; if (tard) redire(); }); await Promise.race([tout, attendre(ms)]); tard = true;
+    }
     async function lire(texte) {
       const t = texte.trim(), i = $('.oc-champ input', z); if (!t) { tape = null; repondre(); i.focus(); return; } i.value = t; const r = comprendre(t), n = tape = { texte: t, r, ids: r.ids.filter((id) => actif(id)), vu: null, perdu: false, ici: c.vrai };
       // « or », « total » : un nom tout seul se cherche comme dans la recherche du site
       if (r.rien || (r.titre && !n.ids.length)) { const m = await import('./recherche.js').catch(() => null); if (c.vrai) await tousLesActifs().catch(() => {}); if (tape !== n || !la()) return; const a = t.split(' ').length < 5 && m?.trouverActifs(t, c, 1)[0]; if (a) { n.ids = [a.id]; r.titre = null; } else n.perdu = true; }
       n.vu = n.ids[0] || null; const mots = n.perdu ? null : { ...(r.duree && { duree: r.duree }), ...(r.plage && { plage: r.plage }), ...(r.marche && { marche: r.marche }), ...(r.sens !== null && { sens: r.sens }) };
       if (!n.ids.length && !n.perdu) { mettre(ctx, mots, { quoi: 'envie' }); repondre(); lancer(); return; } // une envie : c'est une demande, elle part tout de suite
-      if (mots && Object.keys(mots).length) mettre(ctx, mots, { quoi: 'envie' }); if (c.vrai && n.vu) await Promise.race([lireDepeches([symboleDe(n.vu)]), attendre(1400)]); if (tape !== n || !la()) return; repondre(); tracer(); if (n.perdu) ctx.humeur('cherche', 1, 1.4); else { const y = P().getBoundingClientRect(); if (y.top > innerHeight * .3 || y.top < 60) scrollBy({ top: y.top - sousLeHaut(), behavior: calme.matches ? 'auto' : 'smooth' }); }
+      if (mots && Object.keys(mots).length) mettre(ctx, mots, { quoi: 'envie' }); await chercherSes(n, 1400); if (tape !== n || !la()) return; repondre(); tracer(); if (n.perdu) ctx.humeur('cherche', 1, 1.4); else { const y = P().getBoundingClientRect(); if (y.top > innerHeight * .3 || y.top < 60) scrollBy({ top: y.top - sousLeHaut(), behavior: calme.matches ? 'auto' : 'smooth' }); }
     }
     z.addEventListener('scan', (e) => { const q = e.detail; aSuivre(); if (q === 'glisse') return; if (q === 'lancer') { lancer(); return; } passe++; tours = 0; basDePage(); if (tape?.ids.length) repondre(); if (q === 'envie') return; if (phase === 'pret') poser(H, pret(c) + inviter()); charger(); });
     z.addEventListener('submit', (e) => { e.preventDefault(); const i = $('.oc-champ input', z); lire(i.value); i.blur(); });
@@ -194,7 +201,7 @@ export const occasions = {
       else if (d.ofPrendre) mettre(ctx, { plage: lirePlage(d.ofPrendre) });
       else if (d.ocMettre) { const [k, v] = d.ocMettre.split(':'); mettre(ctx, { [k]: k === 'sens' ? +v : k === 'plage' ? lirePlage(v) : v }); $('.oc-titre', H)?.focus({ preventScroll: true }); }
       else if ('ocOter' in d) { tape = null; const i = $('.oc-champ input', z); i.value = ''; repondre(); i.focus({ preventScroll: true }); }
-      else if (d.ocVu) { tape.vu = d.ocVu; repondre(); tracer(); $(`[data-oc-vu="${CSS.escape(d.ocVu)}"]`, z)?.focus({ preventScroll: true }); }
+      else if (d.ocVu) { const n = tape; n.vu = d.ocVu; chercherSes(n, 0); redire(); }
     });
     const lacher = vivreJournee(JR, () => o.plage, (plage, fin) => mettre(ctx, { plage }, { quoi: fin ? 'mots' : 'glisse' })), minute = setInterval(() => { if (!document.hidden && !$('.of-frise.tire', JR) && !JR.contains(document.activeElement)) aSuivre(); }, 6e4);
     if (vientDePartir()) lancer(); else charger(); if (c.vrai) lireAgenda(c).then(() => { if (!la()) return; aSuivre(); basDePage(); });
