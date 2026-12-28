@@ -183,7 +183,7 @@
   ["cours limité", "limité|ordre"],
   ["prendre ses gains", "encaisser"],
   ["mon argent est où", "disponibles"],
-  ["quel est mon solde", "disponibles"],
+  ["quel est mon solde", "disponibles|entiers"],
   ["où sont mes alertes ?", "encore"],
   ["c'est quoi le mot marge", "garantie"],
   ["strategie", "règles|décisions"],

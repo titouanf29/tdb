@@ -27,6 +27,8 @@ import { lire, enClair } from '../nord.js';
 /** Chez soi, le catalogue entier : sans lui, Nord ne connaît que ce que l'écran a déjà montré. */
 export const preparer = (c) => (c.vrai ? Promise.race([catalogue().catch(() => null), new Promise((f) => setTimeout(f, 5000))]) : null);
 /** Le prix du moment, et le jour de sa séance. Celui venu avec le compte n'a pas encore de date, celui d'il y a une minute se relit ; si le serveur tarde, on garde le prix que l'on a. */
+/** Le bouton qui ouvre ses suivis, sur l'écran des marchés. */
+export const mesSuivis = (ctx) => ['Voir mes suivis', () => { filtrer('suivis'); ctx.aller('marches'); }];
 export const lirePrixDe = async (l) => {
   const vieux = reel.oui ? l.filter((a) => a.prix === null || !a.lu || Date.now() - a.lu > 6e4) : [], sans = vieux.filter((a) => a.prix === null); if (!vieux.length) return;
   const lire = lirePrix(vieux.map((a) => a.id), 6000).catch(() => {}); await (sans.length ? lire : Promise.race([lire, new Promise((f) => setTimeout(f, 3000))]));
@@ -176,7 +178,7 @@ const FAIRE = {
     return { dit: v === null ? `${sec ? '' : 'C’est fait. '}${sujet(a)} n’a plus ${nu}.` : sec ? `${nomDe(p)}, ${nom} à ${prixDe(a, v)} (${pct((v / a.prix - 1) * 100, 1)}). Résultat s’il est touché : ${signe(g)}.` : `C’est fait. Si ${bas(a)} ${aBas ? 'descend' : 'monte'} à ${prixDe(a, v)}, je ${court(p) ? 'rachète' : 'vends'} pour vous. Vous ${g < 0 ? 'perdriez' : 'gagneriez'} alors environ ${euros(Math.abs(g))}.`, humeur: 'joie', liens: [retour] };
   },
   async suivre(ctx, { actifs }) {
-    const c = ctx.c, avant = c.suivis, neufs = actifs.filter((x) => !avant.includes(x.id)).slice(0, 6), deja = actifs.filter((x) => avant.includes(x.id)), un = neufs.length === 1, MIENS = ['Voir mes suivis', () => { filtrer('suivis'); ctx.aller('marches'); }];
+    const c = ctx.c, avant = c.suivis, neufs = actifs.filter((x) => !avant.includes(x.id)).slice(0, 6), deja = actifs.filter((x) => avant.includes(x.id)), un = neufs.length === 1, MIENS = mesSuivis(ctx);
     if (!neufs.length) return { dit: `Vous suivez déjà ${enListe(deja.map(bas))}.`, liens: [MIENS] }; c.suivis = [...neufs.map((x) => x.id), ...avant]; ctx.garder();
     return { dit: `${un ? `${sujet(neufs[0])} est` : `${enListe(neufs.map((x) => x.n))} sont`} dans vos suivis.${deja.length ? ` Vous suiviez déjà ${enListe(deja.map(bas))}.` : ''}`, humeur: 'joie', liens: [defaire(() => { c.suivis = c.suivis.filter((x) => !neufs.some((y) => y.id === x)); ctx.garder(); }, un ? 'Retiré de vos suivis.' : 'Retirés de vos suivis.'), un ? [`Voir ${bas(neufs[0])}`, `#/actif/${neufs[0].id}`] : MIENS] };
   },

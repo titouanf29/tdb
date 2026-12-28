@@ -17,8 +17,8 @@ import { chercher } from './recherche.js';
 import { epure, brut } from './simple.js';
 import { MOTS } from './mots.js';
 import { precis } from './precis.js';
-import { actifsNommes, enNomPropre, entendre } from './ordres.js';
-import { agir, preparer, lirePrixDe, lireAn, mouvement } from './agir.js';
+import { actifsNommes, aLEnvers, direEnvers, enNomPropre, entendre } from './ordres.js';
+import { agir, preparer, lirePrixDe, lireAn, mesSuivis, mouvement } from './agir.js';
 import { choisirCourt } from './vendre.js';
 import { lireScores } from '../donnees/signes.js';
 import { lireDossier } from '../donnees/analyse.js';
@@ -31,7 +31,9 @@ import { lireBougies } from '../donnees/cours.js';
 import { questionner, resteDit } from '../donnees/nord.js';
 import { pupitre, heure } from './pupitre.js';
 import { panneau, ouvrirAide } from './aide-nord.js';
-import { demandePersonnelle, repondrePour, aComparer, autourDe } from './personnel.js';
+import { demandePersonnelle, repondrePour, aComparer, autourDe, devant } from './personnel.js';
+import { pareil } from './court.js';
+import { absent } from './absents.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { OU } from './plage.js';
 
@@ -158,13 +160,19 @@ const DIRE = [
 function entrePersonnes(c, question) { const q = lire(question).replace(/[?!., ]+$/, ''); if (q.split(' ').length > 9) return null; const x = DIRE.find(([r]) => r.test(q)); if (!x || (brut(c) && !x[3])) return null; const la = x[1](c, q); if (!la) return null; const [dit, liens = [], questions = []] = brut(c) ? [x[3]] : la, encore = !brut(c) && x[4] && deja(c, `dire ${DIRE.indexOf(x)}`); return { dit: encore ? x[4] : dit, liens, questions, humeur: x[2] }; }
 
 // combien de fois une question a déjà été posée sur ce compte : la réponse ne commence pas deux fois de la même façon
-const dossierVite = (a) => Promise.race([lireDossier(a.id).catch(() => null), attendre(6000)]), LIRE = { nouvelles: (a) => Promise.race([Promise.all([lireDepeches([symboleDe(a.id)]).catch(() => null), lirePresse()]), attendre(7000)]), resultats: dossierVite, dividende: dossierVite, cher: (a) => Promise.all([dossierVite(a), lireAn([a])]), haut: (a) => lireAn([a]) }; // ce qu'il faut avoir lu avant de répondre en deux mots
+const dossierVite = (a) => Promise.race([lireDossier(a.id).catch(() => null), attendre(6000)]), LIRE = { nouvelles: (a) => Promise.race([Promise.all([lireDepeches([symboleDe(a.id)]).catch(() => null), lirePresse()]), attendre(7000)]), resultats: dossierVite, dividende: dossierVite, comptes: dossierVite, cher: (a) => Promise.all([dossierVite(a), lireAn([a])]), haut: (a) => lireAn([a]) }; // ce qu'il faut avoir lu avant de répondre en deux mots
 const posees = new WeakMap(), deja = (c, cle) => { const m = posees.get(c) || posees.set(c, new Map()).get(c), n = m.get(cle) || 0; m.set(cle, n + 1); return n; };
+// un chiffre de son graphique se calcule sur ses bougies d'un jour ; ses niveaux et sa force, sur son analyse. Son petit dessin arrive avec lui
+async function unChiffre(c, d) {
+  const [M, V] = await Promise.all([import('./chiffre-dit.js'), import('./expliquer.js')]).catch(() => []); if (!M) return null; if (M.AVEC_DOSSIER.has(d.cle)) await dossierVite(d.a);
+  const r = await avecCours(() => M.direChiffre(c, d)); if (Array.isArray(r)) return { dit: r[0], liens: [[`Voir ${bas(d.a)}`, `#/actif/${d.a.id}`]], questions: [] }; const e = aLEnvers(d.a, d.q);
+  return { ...r, dit: `${e ? devant(r.dit, d.a, direEnvers(e)) : r.dit}${reel.oui ? '' : ' Ce sont des prix d’exemple.'}`, tracer: V.poserChiffre, questions: [], quoi: d.quoi, a: d.a };
+}
 /** Une question pour soi : les prix et les bougies dont la réponse a besoin, puis le texte, puis son dessin. Rien de tout cela ne part au serveur. */
 async function repondreLui(ctx, d) {
-  const c = ctx.c, siens = c.positions.map((p) => actif(p.id)).filter(Boolean), ensemble = d.quoi === 'bouge' ? [...siens, ...c.suivis.map(actif).filter(Boolean)] : siens, autour = d.quoi === 'calme' ? autourDe(c, d.q) : d.quoi === 'bouge' && !ensemble.length ? monde(c.ici).actifs.map(actif) : [], tous = [...new Set([...ensemble, ...autour, ...(d.a ? [d.a] : [])])];
-  await lirePrixDe(tous); if (c.vrai) await Promise.all([['point', 'combien', 'argent'].includes(d.quoi) ? lireVentes(c, { k: 't' }, '') : null, ['stops', 'garder', 'erreur', 'peur', 'risque', 'bouge', 'calme', 'avis', 'prevoir', 'heures'].includes(d.quoi) ? lireAn(d.a && ['avis', 'prevoir', 'heures'].includes(d.quoi) ? [d.a] : tous) : null, d.a && ['avis', 'prevoir', 'garder', 'heures'].includes(d.quoi) ? Promise.race([lireScores([d.a.id]), attendre(4000)]) : null, d.a && LIRE[d.quoi]?.(d.a)]);
-  const r = repondrePour(c, d, deja(c, d.quoi + (d.a?.id || ''))); if (!r) return null; if (r.court) r.liens = [['Choisir un actif', () => choisirCourt(ctx)], ...r.liens];
+  const c = ctx.c, siens = c.positions.map((p) => actif(p.id)).filter(Boolean), suit = c.suivis.map(actif).filter(Boolean), ensemble = d.quoi === 'bouge' ? [...siens, ...suit] : d.quoi === 'liste' ? suit : siens, autour = d.quoi === 'calme' ? autourDe(c, d.q) : d.quoi === 'bouge' && !ensemble.length ? monde(c.ici).actifs.map(actif) : [], tous = [...new Set([...ensemble, ...autour, ...(d.a ? [d.a] : [])])];
+  await lirePrixDe(tous); if (c.vrai) await Promise.all([['point', 'combien', 'argent', 'capital'].includes(d.quoi) ? lireVentes(c, { k: 't' }, '') : null, ['stops', 'garder', 'erreur', 'peur', 'risque', 'bouge', 'calme', 'avis', 'prevoir', 'heures', 'liste'].includes(d.quoi) ? lireAn(d.a && ['avis', 'prevoir', 'heures'].includes(d.quoi) ? [d.a] : tous) : null, d.a && ['avis', 'prevoir', 'garder', 'heures'].includes(d.quoi) ? Promise.race([lireScores([d.a.id]), attendre(4000)]) : null, d.a && LIRE[d.quoi]?.(d.a)]);
+  const r = d.quoi === 'chiffre' ? await unChiffre(c, d) : repondrePour(c, d, deja(c, d.quoi + (d.a?.id || ''))); if (!r) return null; if (r.court) r.liens = [['Choisir un actif', () => choisirCourt(ctx)], ...r.liens]; if (r.suivis) r.liens = [mesSuivis(ctx), ...r.liens];
   // le dessin remplace les liens qu'il montre déjà ; s'il n'arrive pas, les liens restent
   const V = await import('./personnel-vue.js').catch(() => null), trace = V?.dessine(r);
   return { ...r, part: false, liens: trace && (r.pas || r.occasion) ? [] : r.liens, ...(trace ? { apres: (x) => V.dessiner(x, r, ctx) } : {}) };
@@ -174,14 +182,22 @@ export async function repondreA(ctx, tapee, tours = []) {
   const r = await chercherReponse(ctx, tapee, tours), c = ctx.c; if (!r.conseil) return r; const n = deja(c, `? ${enClair(lire(tapee))}`);
   return n ? { ...r, dit: `${(brut(c) ? ['Je le redis.', 'Même réponse.', 'Je reprends.'] : ['Je reprends.', 'Encore une fois, sans se presser.', 'On la relit ensemble.'])[(n - 1) % 3]} ${r.dit}${epure(c) && n === 1 ? ' Si un mot vous bloque, écrivez-le-moi, juste lui.' : ''}`, part: false } : r;
 }
-// « quels sont mes trades ? » : ce sont ses lignes, pas la définition du mot
-const enLignes = (t) => (/^((montre[rz]?|affiche[rz]?|liste[rz]?|donne[rz]?)([ -]moi)? |voir |ou en sont |quels sont |c'est quoi )?mes trades( en cours| ouverts)?[ ?!.]*$/.test(lire(t)) ? 'mes positions' : t);
+// « quels sont mes trades ? » : ce sont ses lignes, pas la définition du mot. « mes notes », « mon niveau », « mes progrès » : d'autres mots pour ce que l'on sait déjà dire
+const AUTREMENT = Object.entries({ 'mes positions': 'mes (?:trades|ordres)(?: en cours| ouverts)?', 'mon journal': 'mes notes', 'mon profil': 'mon niveau(?: (?:actuel|de (?:trading|trader)))?', 'mon parcours': '(?:ma progression|mes progres|mon avancement|mon apprentissage)(?: dans les lecons| actuel(?:le)?)?' }).map(([dit, r]) => [dit, new RegExp(`^(?:(?:montre[rz]?|affiche[rz]?|liste[rz]?|donne[rz]?)(?:[ -]moi)? |voir |ou (?:est|sont|en est|en sont) |quel(?:le)?s? (?:est|sont) |c'est quoi )?${r}[ ?!.]*$`)]);
+// « taux euro dollar », « taux de change de la livre » : le prix d'une monnaie
+const CHANGE = /\btaux(?: de change)?(?: (?:du|de la|de l['’]|entre l['’]|entre le|entre la))? ?(?=(?:euro|dollar|livre|yen|franc|eur|usd|gbp|jpy|chf)s?\b)/i;
+const enLignes = (t) => AUTREMENT.find(([, r]) => r.test(lire(t)))?.[0] || t.replace(CHANGE, 'prix ');
+// « RSI Apple », puis « et Nvidia ? » : la même demande, pour un autre
+const dernieres = new WeakMap();
 async function chercherReponse(ctx, tapee, tours) {
   // la question telle qu'on l'aurait écrite à tête reposée ; un appel à l'aide en « SMS » reste un appel à l'aide
   const question = enLignes(oral(tapee)), grave = question !== tapee && enDanger(question); if (grave) return { dit: grave, liens: [], questions: [], part: false, grave: true };
   const c = ctx.c, sec = brut(c), argent = demandeDeResultat(question, sec); if (argent) { await preparer(c); await Promise.all([lireVentes(c, argent, question), lirePrixDe(c.positions.map((p) => actif(p.id)))]); const r = surLeCompte(c, question); if (r) return { dit: r[0], liens: r[1], questions: [], humeur: r.humeur, part: false }; }
   const humain = entrePersonnes(c, question); if (humain) return { ...humain, part: false }; await preparer(c);
-  const pour = demandePersonnelle(question, c, nomme), perso = pour && await repondreLui(ctx, pour); if (perso) return perso;
+  const avant = dernieres.get(c), autre = avant && pareil(question), pour = autre ? { ...avant, a: autre, q: lire(question) } : demandePersonnelle(question, c, nomme); dernieres.set(c, pour?.bref ? pour : null);
+  const perso = pour && await repondreLui(ctx, pour), su = perso?.demander && c.vrai ? await questionner(tapee, 'nord', tours) : null; // son métier n'est pas écrit : l'IA le dit, si elle est là
+  if (su?.source === 'ia') return { dit: propre(su.texte), liens: perso.liens, questions: [], ia: !su.ecrite, reste: resteDit(su.reste) }; if (perso) return perso;
+  const sans = absent(c, question); if (sans) return { dit: sans[0], liens: sans[1], questions: [], part: false };
   if (raconte(c, question)) { await lirePrixDe([nomme(question)]); const r = await avecCours(() => titreLu(question, c)); if (r) return { dit: sec ? serre(r[0]) : r[0], liens: r[1], questions: [] }; }
   const pq = demandeDeCause(question), dont = deQui(c, pq, nomme(question))?.a; if (dont) { await lirePrixDe([dont]); await lireCause(c, dont); const r = await avecCours(() => pourquoiLui(c, question)); if (r) return { dit: r[0], liens: r[1], questions: [] }; }
   // un mot à expliquer passe avant les gestes : « c'est quoi, une alerte ? » n'en pose pas. Seul, « BTC » reste un actif à montrer
@@ -231,7 +247,7 @@ const lancer = (c) => (epure(c) ? troisQuestions(c).map((t) => `<button type="bu
 // ce qui vient d'être dit ne reste pas caché sous le champ, qui colle au bas de l'écran ; ce que l'on lisait (la question, le mot touché) n'en sort jamais
 const degager = (el, garde) => requestAnimationFrame(() => { const champ = $('.demande', boite), trop = Math.min(el.getBoundingClientRect().bottom + 14 - champ.getBoundingClientRect().top, garde.getBoundingClientRect().top - 74); if (getComputedStyle(champ).position === 'sticky' && trop > 4) scrollBy({ top: trop, behavior: calme.matches ? 'auto' : 'smooth' }); });
 function creer(ctx) {
-  boite = document.createElement('div'); boite.className = 'causer-e'; poser(boite, `<div class="fil" role="group" aria-label="Conversation avec Nord"></div><p class="invisible" role="status" aria-live="polite"></p><form class="demande"><button type="button" class="n-idees" data-n-idees aria-haspopup="dialog" aria-label="Idées de questions">Idées</button><input type="text" name="question" maxlength="400" autocomplete="off" enterkeyhint="send" aria-label="Votre question à Nord" placeholder="${epure(ctx.c) ? 'Votre question' : 'Votre question, ou un actif'}"><button type="submit" class="envoi" aria-label="Envoyer">${icone('envoyer')}</button></form><div class="n-themes" role="group" aria-label="Thème" hidden></div><div class="idees"></div><div class="n-pied"><p class="mention">Nord explique. C’est toujours vous qui décidez.</p><button type="button" class="lien-simple n-vider" data-n-vider>Effacer la conversation</button></div>`);
+  boite = document.createElement('div'); boite.className = 'causer-e'; poser(boite, `<div class="fil" role="group" aria-label="Conversation avec Nord"></div><p class="invisible" role="status" aria-live="polite"></p><form class="demande"><button type="button" class="n-idees" data-n-idees aria-haspopup="dialog" aria-label="Idées de questions">Idées</button><input type="text" name="question" maxlength="400" autocomplete="off" enterkeyhint="send" aria-label="Votre question à Nord" placeholder="${epure(ctx.c) || ctx.racine.classList.contains('serre') ? 'Votre question' : 'Votre question, ou un actif'}"><button type="submit" class="envoi" aria-label="Envoyer">${icone('envoyer')}</button></form><div class="n-themes" role="group" aria-label="Thème" hidden></div><div class="idees"></div><div class="n-pied"><p class="mention">Nord explique. C’est toujours vous qui décidez.</p><button type="button" class="lien-simple n-vider" data-n-vider>Effacer la conversation</button></div>`);
   const q = (s) => $(s, boite), mention = q('.mention'); parle = creerNord({ fil: q('.fil'), annonce: q('[role="status"]'), formulaire: q('form'), champ: q('input'), idees: q('.idees'), mention, humeur: (h) => ctxIci.humeur(h), viser: (el) => ctxIci.viser(el, 4000), contexte: seule ? () => `Le visiteur essaie en ce moment la maquette de son espace, une fois connecté. Le monde qu'il regarde : ${monde(ctxIci.c.ici).nom}. Quand il dit « ça » ou « ce marché », il parle de ce monde. ${faits(ctxIci.c)}` : null, chezVous: (t) => chezVousPour(ctxIci.c, t),
     repondre: async (question, tours) => { const r = await repondreA(ctxIci, question, tours), c = ctxIci.c, suite = r.apres; if (r.ia) mention.textContent = typo('Nord répond avec une IA : il peut se tromper. C’est toujours vous qui décidez.'); return { ...r, apres: (d, p) => { suite?.(d); if (r.reste) d.insertAdjacentHTML('beforeend', `<p class="n-reste">${typo(r.reste)}</p>`); toucherLesMots(p, d, question, epure(c) ? 3 : 4); } }; },
     liensIci, montrer: (moi) => degager($('.fil', boite), moi), commence: () => { boite.classList.add('parle'); q('input').placeholder = 'Votre question'; ctxIci.racine.classList.add('en-parle'); ctxIci.signaler?.('nord'); }, suivre: (moi) => { const p = document.createElement('p'); p.className = 'n-coupe'; p.innerHTML = `<time>${typo(heure())}</time>`; moi.before(p); moi.insertAdjacentHTML('afterbegin', '<span class="invisible">Vous : </span>'); } });

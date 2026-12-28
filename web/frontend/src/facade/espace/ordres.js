@@ -110,7 +110,7 @@ const RECIT = /\b(a|ont|est|sont|etait|s'est|n'a|n'ont) (\w+ ){0,2}(saute\w*|tou
 const sansPlus = (mots) => VIDE.test(mots.replace(/\b(lignes?|positions?|achats?|toutes?|tous|actifs?|ici|la|dernier|derniere|d'hier|hier|nouvelle|autre|cette|ce|ces|loss|profit)\b/g, ' ').replace(/\s+/g, ' ').trim());
 const nue = (t) => t.replace(/[-+−]?\d[\d ]*(?:[.,]\d+)?\s?(?:k\b|%|€|\$|£)?/g, ' ').replace(/[€$£]/g, ' ').replace(/\s+/g, ' ').trim();
 // « apple ce matin », « le bitcoin en ce moment », « ça donne quoi, tesla » : le moment où l'on demande n'ajoute rien au nom. « hier », « cette semaine » : on dira aussi ce que le prix a fait depuis
-const M = (s) => new RegExp(`(^| )(?:${s})(?= |$)`), MOMENTS = M("ce (?:matin|midi|soir)|cet apres-midi|cette nuit|en ce moment|en direct|en bourse|tout de suite|actuellement|du (?:jour|moment)|(?:ca|il|elle) (?:donne|dit|fait) quoi|(?:(?:ca|il|elle) )?(?:baisse|monte|grimpe|chute|descend|bouge|recule|plonge)");
+const M = (s) => new RegExp(`(^| )(?:${s})(?= |$)`), MOMENTS = M("ce (?:matin|midi|soir)|cet apres-midi|cette nuit|en ce moment|en direct|en bourse|tout de suite|actuellement|du (?:jour|moment)|(?:ca|il|elle) (?:donne|dit|fait) quoi|(?:que|qu'est-ce que) fait|(?:(?:ca|il|elle) )?(?:baisse|monte|grimpe|chute|descend|bouge|recule|plonge)");
 const DEPUIS = [['hier', M('(?:depuis )?hier(?: soir)?')], ['s', M('(?:sur|en|depuis) (?:une|1|la) semaine|cette semaine|(?:sur|en|ces) (?:7|sept) (?:derniers )?jours')], ['m', M('(?:sur|en|depuis) (?:un|1|le) mois|ce mois(?:-ci| ci)?|(?:sur|en|ces) (?:30|trente) (?:derniers )?jours')], ['t', M('(?:sur|en|depuis|ces) (?:trois|3) (?:derniers )?mois|ce trimestre')], ['a', M("(?:sur|en|depuis) (?:un|1) an|sur l'annee|cette annee")]];
 /** { texte, depuis } : la phrase sans le moment ni la durée ; null si elle n'en dit rien. */
 function sansMoment(texte) {
@@ -130,7 +130,7 @@ function sienne(question, clair) {
 /** { geste, actifs, depuis (« hier », « cette semaine »), x (le prix écrit), quoi ('stop' | 'but'), sens, oter, part (de ce que l'on vend), somme (de ce que l'on achète) } ou null. sec : qui trade déjà ; un nom suffit. */
 export function entendre(question, sec = false) {
   const q = lire(question).replace(/[?!.\s]+$/, ''), clair = enClair(q); if (!q) return null; if (G.positions.test(clair)) return { geste: 'positions' }; if (G.alertes.test(clair)) return { geste: 'alertes' };
-  if (sec) { if (/^(aide|help|\?|commandes?)$/.test(q)) return { geste: 'aide' }; if (/^(efface[rz]?|clear|vider?|nettoie)$/.test(q)) return { geste: 'effacer' }; if (/^(suivis?|liste|watchlist)$/.test(q)) return { geste: 'suivis' }; }
+  if (sec) { if (/^(aide|help|\?|commandes?)$/.test(q)) return { geste: 'aide' }; if (/^(efface[rz]?|clear|vider?|nettoie)$/.test(q)) return { geste: 'effacer' }; if (/^(?:(?:ma|mes|la|voir|montre[rz]?(?:[ -]moi)?) )*(?:suivis?|liste(?: de suivis?)?|watch ?-?list|favoris)$/.test(q)) return { geste: 'suivis' }; }
   const les = sienne(question, clair); if (les) return { geste: 'ligne', actifs: les };
   const choix = !G.alerte.test(clair) && !G.previens.test(clair) && !G.stop.test(clair) && hesite(question); if (choix) return { geste: 'comparer', actifs: choix, lequel: !/\bdiff/.test(q) };
   if (DOUTE.test(clair) && !/^comment (?:va|vont|se porte(?:nt)?) /.test(clair)) return null;

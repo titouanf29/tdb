@@ -37,7 +37,7 @@
 .ex-toile .trait{stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
 .ex-toile .prix{stroke:var(--encre)}
 .ex-toile .pale{stroke:#9FB0B0;stroke-width:1.8}
-.ex-toile .fil{stroke:#728588;stroke-width:1.6;stroke-dasharray:4 4}
+.ex-toile .tirets{stroke:#728588;stroke-width:1.6;stroke-dasharray:4 4}
 .ex-toile .un{stroke:#3B52C1}
 .ex-toile .deux{stroke:#A83612}
 .ex-toile .hausse:not(.barre){stroke:var(--sc-hausse,#1C8A5E)}
@@ -52,11 +52,15 @@
 .ex-dessin figcaption{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;font-size:15px;font-weight:600;color:var(--gris)}
 .ex-dessin figcaption span{display:inline-flex;align-items:center;gap:8px}
 .ex-dessin figcaption i{width:18px;height:4px;border-radius:2px;background:var(--encre)}
+.ex-dessin figcaption i.tirets{background:repeating-linear-gradient(90deg,#728588 0 4px,transparent 4px 7px)}
 .ex-dessin figcaption i.un{background:#3B52C1}
 .ex-dessin figcaption i.deux{background:#A83612}
 .ex-dessin figcaption i.hausse{background:var(--sc-hausse,#1C8A5E)}
 .ex-dessin figcaption i.baisse{background:var(--sc-baisse,#D1435A)}
 .ex-dessin figcaption i.ex-nappe{height:12px;border-radius:4px;background:#C9D8DF}
+/* sous une réponse de Nord : le même dessin, puis « Expliquer ce chiffre » */
+.n-chiffre .ex-dessin{margin:0}
+.n-chiffre>.lien-simple{margin-top:6px}
 /* cent parts, partagées en deux */
 .ex-corps .ex-part{display:grid;grid-template-columns:minmax(max-content,calc(var(--k)*1%)) minmax(max-content,1fr);gap:4px;margin-top:14px;font-size:15px;font-weight:600;line-height:1.2}
 .ex-part span{padding-top:16px;background:linear-gradient(var(--sc-hausse,#1C8A5E),var(--sc-hausse,#1C8A5E)) 0 0/100% 9px no-repeat}

@@ -102,3 +102,7 @@
 .espace.serre .fb-sur{grid-template-columns:1fr}
 .espace.serre .fb-outils{grid-template-columns:auto auto}
 .espace.serre .fb-outils button{padding:0 6px}
+
+/* écrire à Nord : « Votre question » en entier dans sa case */
+.espace.serre .causer-e .demande input::placeholder{font-size:.86em}
+@media (max-width:359px){.causer-e .demande input::placeholder{font-size:.86em}}

@@ -1,6 +1,6 @@
-// Ce que Nord dit d'un actif quand on le demande en deux mots : ses nouvelles, ses résultats, son dividende, s'il est cher, s'il est haut. La demande se lit dans court.js.
+// Ce que Nord dit d'un actif quand on le demande en deux mots : ses nouvelles, ses comptes, son dividende, son métier, s'il est cher, s'il est haut. La demande se lit dans court.js ; ce qui se lit sur le graphique est dans chiffre-dit.js.
 // Des dates et des chiffres, jamais un verdict. Ce qui manque se dit : en visite, ni comptes ni vraie presse ; chez soi, ce qui n'arrive pas.
-import { prixDe, reel } from '../mondes.js';
+import { prixDe, reel, LECONS } from '../mondes.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { depechesDe } from '../donnees/presse.js';
 import { dossierDe } from '../donnees/analyse.js';
@@ -12,7 +12,10 @@ import { presseSur } from './presse-sur.js';
 import { direRendezVous, quand } from './lecture.js';
 import { mesures } from './poste.js';
 import { origine } from './moteur.js';
+import { monnaie, enEuros } from './compte.js';
 import { place } from './regarder.js';
+import { cEst } from './annees.js';
+import { genre } from './guide.js';
 
 const uni = (...l) => l.filter(Boolean).join(' '), voir = (a) => [`Voir ${bas(a)}`, `#/actif/${a.id}`], connu = (v) => v !== null && v !== undefined;
 const PRESSE = ['Voir la presse', '#/presse'], ANNONCES = ['Leçon : Les annonces économiques', '#/lecon/13'], MARCHE = ['Leçon : Quel marché choisir ?', '#/lecon/2'], PALIERS = ['Leçon : Les supports et les résistances, en détail', '#/lecon/33'];
@@ -36,6 +39,17 @@ function situer(c, a, avant) {
   if (brut(c)) return { dit: uni(avant, `${avant ? 'Prix' : a.n} : ${px(a.prix)}, à ${nb(k, 0)}\u202f% de sa fourchette${an.entiere ? ' d’un an' : ''}, entre ${px(an.bas)} et ${px(an.haut)}.`), annee, liens };
   return { dit: uni(avant, `${an.entiere ? 'En un an' : 'Depuis qu’il est coté'}, le prix ${chez(a)} est allé de ${px(an.bas)} à ${px(an.haut)}. Il est ${ou}.`, k >= 200 / 3 ? HAUT : k <= 100 / 3 ? BAS : ENTRE), annee, liens };
 }
+
+/* ---------- un chiffre de ses comptes : [pour qui débute, pour qui a les bases, pour qui trade déjà] ---------- */
+const MEME_METIER = 'Cela se compare entre entreprises du même métier.', c100 = (v) => nb(Math.abs(v), Math.abs(v) < 10 ? 1 : 0);
+const COMPTES = {
+  vaut: ['vaut', (v, a, c, e) => { const s = somme(c, v, e.devise); return [`Pour acheter toutes les actions ${chez(a)} d’un coup, il faudrait environ ${s}. C’est ce que l’on appelle sa capitalisation.`, `Toutes les actions ${chez(a)} réunies valent ${s} : c’est sa capitalisation. Elle change chaque jour, avec le prix.`, `Capitalisation ${chez(a)} : ${s}.`]; }],
+  beta: ['beta', (v, a) => { const t = `Quand toute sa Bourse bouge de 1 %, ${bas(a)} bouge en moyenne de ${nb(Math.abs(v), 1)} %${v < 0 ? ', dans l’autre sens' : ''} : c’est son bêta. Il est mesuré sur le passé, et il change avec le temps.`; return [t, t, `Bêta ${chez(a)} : ${v < 0 ? '−' : ''}${nb(Math.abs(v), 2)}.`]; }],
+  marge: ['marge', (v, a) => { const t = v < 0 ? `Quand ${bas(a)} vend pour 100 €, l’entreprise en perd ${c100(v)}, une fois tout payé : sa marge nette est négative.` : `Quand ${bas(a)} vend pour 100 €, il lui en reste ${c100(v)}, une fois tout payé : c’est sa marge nette.`; return [t, `${t} ${MEME_METIER}`, `Marge nette ${chez(a)} : ${pct(v, 1).replace('+', '')}.`]; }],
+  dette: ['dette_sur_fonds', (v, a) => { const t = `Pour 100 € qui sont vraiment à elle, l’entreprise en a emprunté ${nb(v, 0)}. C’est sa dette, comparée à ses fonds propres.`; return [t, `${t} ${MEME_METIER}`, `Dette ${chez(a)} : ${nb(v, 0)}\u202f% des fonds propres.`]; }],
+  roe: ['roe', (v, a) => { const t = `Pour 100 € confiés par ses actionnaires, l’entreprise en a ${v < 0 ? 'perdu' : 'gagné'} ${c100(v)} en un an : c’est son ROE.`; return [t, `${t} Il se lit avec sa dette : emprunter le gonfle.`, `ROE ${chez(a)} : ${pct(v, 1).replace('+', '')}.`]; }],
+  pbr: ['prix_sur_fonds', (v, a) => { const t = `La Bourse paie ${bas(a)} ${nb(v, 1)} fois ses fonds propres : ce qui appartient à l’entreprise, une fois ses dettes retirées.`; return [t, `${t} ${MEME_METIER}`, `Prix sur fonds propres ${chez(a)} : ${nb(v, 1)}.`]; }],
+};
 
 /** Quand la place manque : d'abord les titres qui le nomment et que l'on sait lire. Ils se montrent ensuite du plus récent au plus ancien. */
 const PESE = (t) => (t.nomme ? 2 : 0) + (t.sens ? 1 : 0) - (t.vague ? 3 : 0), recents = (x, y) => (y.quand || 0) - (x.quand || 0);
@@ -81,4 +95,26 @@ export const SUR_LUI = {
     return { dit: epure(c) ? `Un prix seul ne le dit pas : on le compare à ce que l’entreprise gagne. ${nom} vaut ${fois} années de ses bénéfices. Beaucoup, ou peu ? Cela se juge entre entreprises du même métier.` : `Cher par rapport à quoi ? ${nom} vaut ${fois} années de bénéfice : c’est son PER. Haut, les acheteurs paient d’avance une croissance qu’ils espèrent. Il se compare entre entreprises du même métier.`, liens };
   },
   haut: (c, { a }) => situer(c, a, ''),
+  // « dette Apple », « capitalisation LVMH » : un chiffre, et ce qu'il veut dire
+  comptes(c, { a, cle }) {
+    const nom = sujet(a), liens = [voir(a), MARCHE]; if (a.classe !== 'action') return { dit: a.classe === 'indice' ? `${nom} n’a pas de comptes à lui : il suit des entreprises, et chacune a les siens.` : a.classe === 'fonds' ? `${nom} est un fonds, pas une entreprise : il n’a ni ventes, ni bénéfices à lui.` : a.classe === 'crypto' && cle === 'vaut' ? `Je n’ai pas la capitalisation ${chez(a)}. C’est son prix, multiplié par toutes les pièces déjà en circulation.` : `${nom} n’a pas de comptes : ce n’est pas une entreprise.`, liens };
+    if (!c.vrai) return { dit: 'Les comptes des entreprises manquent aux exemples. Sur le site, vous verrez ce que vaut chaque entreprise, ce qu’elle vend et ce qu’elle gagne.', liens };
+    const d = dossierDe(a.id); if (!d) return { dit: attendus(a, 'Les comptes'), liens }; const [champ, dire] = COMPTES[cle], v = d.entreprise?.[champ];
+    return { dit: connu(v) ? dire(v, a, c, d.entreprise)[brut(c) ? 2 : epure(c) ? 0 : 1] : `Je n’ai pas ce chiffre pour ${bas(a)}.`, liens };
+  },
+  // « Apple en euros » : son prix, et ce qu'il fait au taux du moment
+  euros(c, { a }) {
+    const liens = [voir(a)], prix = prixDe(a); if (a.prix === null) return { dit: attendus(a, 'Les prix'), liens };
+    if (a.classe === 'indice') return { dit: uni(`${sujet(a)} se compte en points, pas en euros : ${prix}.`, 'Ce qui se lit, c’est sa hausse ou sa baisse, en %.', sonPrix(a)), liens };
+    if (monnaie(a) === 'EUR') return { dit: uni(`Ici, le prix ${chez(a)} est déjà en euros : ${prix}.`, sonPrix(a)), liens };
+    const e = enEuros(a), v = e !== null && `${nb(e, e >= 1e4 ? 0 : e >= 1 ? 2 : e >= .01 ? 4 : 6)} €`;
+    return { dit: !v ? `${sujet(a)} vaut ${prix}. Le taux de change n’est pas arrivé : je ne peux pas encore le dire en euros.` : brut(c) ? `${a.n} : ${prix}, soit ${v} au taux du moment.` : `${sujet(a)} vaut ${prix}, soit environ ${v} au taux du moment. Quand vous achetez ici, la conversion se fait toute seule.`, liens };
+  },
+  // « que fait Nvidia ? » : son métier, quand on l'a écrit. Sinon on le dit, et l'IA complète si elle est là (demander, dans parler.js)
+  activite(c, { a }) {
+    const metier = cEst(a.id), g = genre(a), nom = a.classe === 'devise' ? a.n : sujet(a), n = a.id === 'or' ? 5 : a.classe === 'devise' ? 17 : 0, liens = [voir(a), LECONS[n] ? [`Leçon : ${LECONS[n].t}`, `#/lecon/${n}`] : MARCHE], [m0, ...reste] = metier, dit = /^Windows/.test(metier) ? metier : m0 && m0.toLowerCase() + reste.join('');
+    if (!metier) return { dit: uni(`${brut(c) ? `${a.n} : ${g}` : `${nom}, c’est ${g}`}.`, a.classe === 'action' ? 'Son métier n’est pas encore écrit ici.' : '', sonPrix(a)), liens, demander: true };
+    // « une crypto : une crypto pour les virements » se dirait deux fois
+    return { dit: uni(a.classe !== 'action' ? `${nom}, c’est ${/^(?:Une|La) crypto /.test(metier) ? '' : `${g} : `}${dit}` : brut(c) ? `${a.n}, ${g} : ${dit}` : `${nom}, c’est ${g}. Son métier : ${dit}`, sonPrix(a)), liens };
+  },
 };

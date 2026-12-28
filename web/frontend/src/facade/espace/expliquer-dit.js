@@ -38,14 +38,14 @@ export function lecteur(a, { dossier = null, vrai = false } = {}) {
 // ce qui se lit sur dix ans ne change pas d'un prix à l'autre : on le garde
 const memoire = new Map(), retenu = (x, cle, f) => { const k = `${x.id} ${cle}`, m = memoire.get(k); if (m && m.n === x.S.n && m.t === x.S.t[0]) return m.v; const v = f(); memoire.set(k, { n: x.S.n, t: x.S.t[0], v }); return v; };
 /** Depuis combien de bougies f est vraie, la dernière comprise. */
-const depuis = (n, f) => { let q = 0; while (n - q >= 0 && f(n - q)) q++; return q; };
+export const depuis = (n, f) => { let q = 0; while (n - q >= 0 && f(n - q)) q++; return q; };
 /** Combien de fois f change d'avis entre deux bougies. */
 const allers = (de, a, f) => { let q = 0, d = f(de); for (let i = de + 1; i <= a; i++) { const v = f(i); if (v !== d) { q++; d = v; } } return q; };
 // le plus long passage où f reste vraie
 const passage = (n, f) => { let m = 0, q = 0; for (let i = 0; i <= n; i++) { q = f(i) ? q + 1 : 0; if (q > m) m = q; } return m; };
 const fois = (q) => (q > 1 ? `${nb(q, 0)} fois` : q ? 'une fois' : 'jamais'), pres = (x, v) => v > 0 && x.atr > 0 && Math.abs(v - x.p) <= 9 * x.atr;
 // un écart de prix sans unité : le MACD, son signal
-const fin = (x, v) => { const d = Math.min(6, Math.max(0, Math.ceil(2 - Math.log10(x.atr || 1)))), r = +v.toFixed(d); return `${r > 0 ? '+' : r < 0 ? '−' : ''}${nb(Math.abs(r), d)}`; };
+export const fin = (x, v) => { const d = Math.min(6, Math.max(0, Math.ceil(2 - Math.log10(x.atr || 1)))), r = +v.toFixed(d); return `${r > 0 ? '+' : r < 0 ? '−' : ''}${nb(Math.abs(r), d)}`; };
 const alerte = (x, v, dit) => (pres(x, v) && Math.abs(v / x.p - 1) > .0005 ? [{ v, dit }] : []);
 
 /* Chaque chiffre : cas(x), ce que montre sa case, vite ; dire(x, c), tout le reste, quand on l'ouvre.
@@ -195,7 +195,7 @@ const bandes = {
     return {
       pourquoi: [`Autour de sa moyenne de 20 jours, ${px(B.m[n])}, deux bandes : ${px(B.b[n])} en bas, ${px(B.h[n])} en haut. Le prix est ${c.v > 100 ? 'au-dessus de la bande haute' : c.v < 0 ? 'sous la bande basse' : `à ${nb(c.v, 0)} % du chemin entre les deux`}.`, `Elles sont écartées de ${net(c.L)}, contre ${net(c.med)} d’ordinaire depuis un an : ${c.rang <= 25 ? 'serrées, le prix est calme' : c.rang >= 75 ? 'larges, le prix s’agite' : 'rien d’inhabituel'}.`],
       lire: `Leur écart suit l’agitation du prix. Pour cet actif, ${dedans} jours sur 100 finissent entre les deux.`, piege: `Toucher une bande n’est pas un signal. Dans une hausse, le prix longe celle du haut : jusqu’à ${x.jours(colle)} de suite dans le quart du haut, ici.`,
-      mesure: c.v > 100 ? 'bandeHaut' : c.v < 0 ? 'bandeBas' : 'bandeMilieu', cas: c.v > 100 ? 'Après une clôture au-dessus de la bande haute' : c.v < 0 ? 'Après une clôture sous la bande basse' : 'Avec un prix entre ses bandes', dessin: { de: n - 74, nappe: B, courbes: [{ v: B.m, cl: 'fil' }, { v: S.c, cl: 'prix' }], points: [{ i: n, v: x.p, vif: true }], cles: [['prix', 'le prix'], ['nappe', 'les bandes']] }, alertes: [...alerte(x, B.b[n], 'la bande basse'), ...alerte(x, B.h[n], 'la bande haute')], voir: ['sur', 'bandes'], lecon: 9,
+      mesure: c.v > 100 ? 'bandeHaut' : c.v < 0 ? 'bandeBas' : 'bandeMilieu', cas: c.v > 100 ? 'Après une clôture au-dessus de la bande haute' : c.v < 0 ? 'Après une clôture sous la bande basse' : 'Avec un prix entre ses bandes', dessin: { de: n - 74, nappe: B, courbes: [{ v: B.m, cl: 'tirets' }, { v: S.c, cl: 'prix' }], points: [{ i: n, v: x.p, vif: true }], cles: [['prix', 'le prix'], ['nappe', 'les bandes'], ['tirets', 'leur milieu']] }, alertes: [...alerte(x, B.b[n], 'la bande basse'), ...alerte(x, B.h[n], 'la bande haute')], voir: ['sur', 'bandes'], lecon: 9,
     };
   },
 };

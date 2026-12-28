@@ -56,6 +56,7 @@ export const MOTS = [
   ['Commission', 'Ce que le courtier prend à chaque ordre. À la longue, cela compte.', 21],
   ['Ordre', 'Votre instruction d’achat ou de vente : tout de suite, ou seulement au prix que vous avez choisi. Ici, aucun n’arrive en Bourse : tout est fictif.', 14],
   ['Marge', 'L’argent bloqué en garantie quand on joue plus gros que sa mise, avec un levier. Quand elle ne suffit plus, la position est fermée d’office.', 18],
+  ['Taux de change', 'Le prix d’une monnaie dans une autre : combien de dollars pour un euro, par exemple. Il bouge du dimanche soir au vendredi soir, jour et nuit.', 17],
   ['Taux', 'Le prix de l’argent que l’on emprunte. Quand une banque centrale le change, tous les marchés peuvent bouger.', 13],
   ['Banque centrale', 'Celle qui règle la monnaie d’un pays ou d’une zone, et ses taux. Quand elle parle, tous les marchés écoutent.', 13],
   ['Inflation', 'La hausse générale des prix : avec la même somme, on achète moins. Les marchés guettent son chiffre, chaque mois.', 13],

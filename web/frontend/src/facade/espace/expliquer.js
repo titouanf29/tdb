@@ -28,11 +28,13 @@ export function dessin(d, x, L, nom = '') {
   if (d.nappe) { let h = '', b = ''; for (let i = de; i <= a; i++) if (d.nappe.h[i] !== null) { h += `${h ? 'L' : 'M'}${f1(X(i))} ${f1(Y(d.nappe.h[i]))}`; b = `L${f1(X(i))} ${f1(Y(d.nappe.b[i]))}${b}`; } if (h) s += `<path class="ex-nappe" d="${h}${b}z"/>`; }
   for (const v of seuils) { s += `<path class="seuil" d="M0 ${f1(Y(v))}H${f1(W)}"/>`; ecrire(dit(v), W + 7, Y(v) + 4.5); } if (d.zero) s += `<path class="seuil" d="M0 ${f1(Y(0))}H${f1(W)}"/>`;
   if (d.barres) { const l = Math.max(1.5, W / (n + 1) * .64), sol = Y(Math.max(mi, 0)), c = { hausse: '', baisse: '', gris: '', vive: '' }; for (let i = de; i <= a; i++) { const v = d.barres[i]; if (v === null || v === undefined) continue; const k = d.gris ? 'gris' : d.sensBarres ? (d.sensBarres[i] >= (d.sensBarres[i - 1] ?? d.sensBarres[i]) ? 'hausse' : 'baisse') : v >= 0 ? 'hausse' : 'baisse'; c[k] += `M${f1(X(i) - l / 2)} ${f1(sol)}V${f1(Y(v))}h${f1(l)}V${f1(sol)}z`; } for (const k in c) if (c[k]) s += `<path class="barre ${k}" d="${c[k]}"/>`; if (d.vive !== undefined) s += `<path class="cadre" d="M${f1(X(d.vive) - l / 2 - 2.5)} ${f1(sol)}V${f1(Y(d.barres[d.vive]) - 3)}h${f1(l + 5)}V${f1(sol)}"/>`; }
+  // deux noms ne se couvrent pas : celui qui vient après cherche une autre place, et faute de place libre, celle qui le touche le moins
+  const boites = [], touche = (x0, l, y) => Math.max(0, ...boites.map(([u, v, w]) => (x0 < v + 6 && x0 + l > u - 6 ? 15 - Math.abs(w - y) : 0)));
   for (const q of d.niveaux || []) {
-    const y = Y(q.v), t = `${q.nom} ${x.px(q.v)}`, l = t.length * 7.6 + 6, courbe = d.courbes?.[0]?.v; s += `<path class="niveau" d="M0 ${f1(y)}H${f1(W)}"/>`;
+    const y = Y(q.v), t = q.seul ? q.nom : `${q.nom} ${x.px(q.v)}`, l = t.length * 7.6 + 6, courbe = d.courbes?.[0]?.v; s += `<path class="niveau" d="M0 ${f1(y)}H${f1(W)}"/>`;
     // quatre places possibles : celle dont la courbe reste la plus loin
     const libre = (x0, y0) => { let m = 99; if (courbe) for (let i = de; i <= a; i++) if (courbe[i] !== null && X(i) > x0 - 8 && X(i) < x0 + l + 8) m = Math.min(m, Math.abs(Y(courbe[i]) - y0)); return m; };
-    const [ou, py] = [[0, -7], [1, -7], [0, 17], [1, 17]].map(([k, e]) => [k, y + e]).filter(([, v]) => v > 11 && v < bas - 3).map((v) => [...v, libre(v[0] ? W - l : 0, v[1] - 4)]).sort((u, v) => Math.min(v[2], 26) - Math.min(u[2], 26))[0] || [0, y - 7]; ecrire(t, ou ? W - 2 : 2, py, ou ? 'end' : 'start', 'fort');
+    const [ou, py] = [[0, -7], [1, -7], [0, 17], [1, 17]].map(([k, e]) => [k, y + e]).filter(([, v]) => v > 11 && v < bas - 3).map((v) => { const x0 = v[0] ? W - l : 0, k = touche(x0, l, v[1]); return [...v, k ? -k : libre(x0, v[1] - 4)]; }).sort((u, v) => Math.min(v[2], 26) - Math.min(u[2], 26))[0] || [0, y - 7]; boites.push([ou ? W - l : 0, ou ? W : l, py]); ecrire(t, ou ? W - 2 : 2, py, ou ? 'end' : 'start', 'fort');
   }
   for (const q of d.courbes || []) s += `<path class="trait ${q.cl}" d="${chemin(q.v)}"/>`;
   for (const q of d.traits || []) s += `<path class="trait ${q.cl}" d="M${f1(X(q.i0))} ${f1(Y(q.v0))}L${f1(X(q.i1))} ${f1(Y(q.v1))}"/>`;
@@ -49,11 +51,20 @@ const stops = (e) => `<h3>Un stop à cette distance tient-il ?</h3><p>Combien de
 // lui contre son marché, durée par durée
 const face = ({ nom, l }, a) => { const M = Math.max(1, ...l.flatMap((y) => [Math.abs(y.lui), Math.abs(y.autre)])), cl = (v) => (v >= 0 ? 'hausse' : 'baisse'); return `<div class="ex-face">${l.map((y) => `<div><h3>${y.t}</h3><ul class="ex-barres">${rangee(a.n, Math.abs(y.lui) / M, pct(y.lui, 1), cl(y.lui))}${rangee(nom, Math.abs(y.autre) / M, pct(y.autre, 1), `${cl(y.autre)} pale`)}</ul></div>`).join('')}</div>`; };
 
+/** Un dessin et sa légende ; dessin() le remplit quand on connaît la largeur. */
+const figure = (d) => `<figure class="ex-dessin"><div class="ex-toile"></div>${d.cles ? `<figcaption>${d.cles.map(([k, t]) => `<span><i class="${k === 'nappe' ? 'ex-nappe' : k}"></i>${t}</span>`).join('')}</figcaption>` : ''}</figure>`;
+/** Le chiffre que l'on a demandé à Nord en deux mots (chiffre-dit.js), sous sa réponse : son dessin, et de quoi l'ouvrir en entier. q : { a, x, d, face, cle, nom }. */
+export function poserChiffre(z, q) {
+  const b = document.createElement('div'); b.className = 'n-chiffre'; b.dataset.de = q.a.id; poser(b, `${q.d ? figure(q.d) : ''}${q.face ? face(q.face, q.a) : ''}${q.cle ? `<button type="button" class="lien-simple" data-expliquer="${q.cle}" aria-haspopup="dialog">Expliquer ce chiffre</button>` : ''}`); z.append(b); if (!q.d) return;
+  const t = $('.ex-toile', b); let large = 0; const tracer = () => { const w = b.clientWidth; if (w && Math.abs(w - large) > 1) { large = w; t.innerHTML = dessin(q.d, q.x, w, q.nom); } }; tracer();
+  const oeil = new ResizeObserver(() => (b.isConnected ? tracer() : oeil.disconnect())); oeil.observe(b);
+}
+
 /* ---------- le tiroir ---------- */
 function corps(e, x, ctx, trader) {
   const { a, vrai } = x, d = e.dessin, teinte = e.teinte === undefined ? '' : +e.teinte.toFixed(1) > 0 ? 'plus' : +e.teinte.toFixed(1) < 0 ? 'moins' : '';
   return `<p class="ex-qui">${jeton(a)}<span>${a.n}, ${e.nom.replace(/^(?!MACD|MM|RSI|ADX|ATR|Bollinger)./, (l) => l.toLowerCase())}</span></p><h2 tabindex="-1">${e.question}</h2><p class="ex-valeur"><b class="${teinte}">${e.valeur}</b>${e.mot ? `<span>${e.mot}</span>` : ''}</p>
-    ${d ? `<figure class="ex-dessin"><div class="ex-toile"></div>${d.cles ? `<figcaption>${d.cles.map(([k, t]) => `<span><i class="${k === 'nappe' ? 'ex-nappe' : k}"></i>${t}</span>`).join('')}</figcaption>` : ''}</figure>` : ''}${d?.part ? `<p class="ex-part" style="--k:${d.part[0]}"><span><b>${d.part[0]}</b> ${d.part[1]}</span><span><b>${100 - d.part[0]}</b> ${d.part[2]}</span></p>` : ''}${e.face ? face(e.face, a) : ''}
+    ${d ? figure(d) : ''}${d?.part ? `<p class="ex-part" style="--k:${d.part[0]}"><span><b>${d.part[0]}</b> ${d.part[1]}</span><span><b>${100 - d.part[0]}</b> ${d.part[2]}</span></p>` : ''}${e.face ? face(e.face, a) : ''}
     ${e.pourquoi.map((p) => `<p>${p}</p>`).join('')}<h3>Comment le lire</h3><p>${e.lire}</p>${e.mesure ? vaut(e) : e.stops ? stops(e) : ''}<h3>Ce que ça ne dit pas</h3><p>${e.piege}</p>
     <div class="ex-gestes">${trader && e.voir ? `<button type="button" class="bouton encre" data-voir>${icone('bougies')}Le voir sur le graphique</button>` : ''}${e.alertes.map((y) => `<button type="button" class="bouton ex-alerte" data-a="${y.v}">${icone('cloche')}<span>Alerte à ${x.px(y.v)}<small>${y.dit}</small></span></button>`).join('')}${e.alertes.length ? '' : `<button type="button" class="bouton" data-alerte>${icone('cloche')}Créer une alerte</button>`}${LECONS[e.lecon] ? `<button type="button" class="lien-simple" data-vers="lecon/${e.lecon}">La leçon : ${esc(LECONS[e.lecon].t)}</button>` : ''}</div>
     <p class="ex-source">${vrai ? '' : 'Prix d’exemple. '}Calculé sur ses prix passés : ce n’est pas un conseil.</p>`;

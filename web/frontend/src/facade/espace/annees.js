@@ -39,7 +39,7 @@ const LONG = {
   usdchf: ['Combien de francs suisses pour un dollar.', 'Des taux américains élevés.', 'Le franc monte souvent quand le monde s’inquiète : la paire baisse.'],
   eurgbp: ['Combien de livres pour un euro.', 'Des taux plus hauts en zone euro qu’à Londres.', 'L’inverse. Une monnaie n’a pas de raison de monter toujours.'],
 };
-export const porte = (id) => LONG[id]?.[1] || '';
+export const porte = (id) => LONG[id]?.[1] || '', cEst = (id) => LONG[id]?.[0] || '';
 export const carteLong = (a) => { const l = LONG[a.id]; return l ? `<section class="carte n-long"><h2>Sur des années, on regarde</h2><dl>${[['livre', 'Ce que c’est', l[0]], ['monte', 'Ce qui le porte', l[1]], ['baisse', 'Ce qui peut le freiner', l[2]]].map(([ic, t, d]) => `<div><dt><i>${icone(ic)}</i>${t}</dt><dd>${d}</dd></div>`).join('')}</dl></section>` : ''; };
 
 /* ---------- un peu chaque mois ---------- */

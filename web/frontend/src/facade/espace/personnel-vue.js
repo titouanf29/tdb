@@ -18,7 +18,7 @@ import { lien } from './presse-sur.js';
 import { regle } from './regarder.js';
 
 /** Y a-t-il quelque chose à dessiner pour cette réponse ? */
-export const dessine = (r) => !!(r.pas?.length || r.occasion || r.avis || r.compte || r.sorties || r.mouvements || r.calmes?.length > 1 || r.score || r.nouvelles?.length || r.annee);
+export const dessine = (r) => !!(r.pas?.length || r.occasion || r.avis || r.compte || r.sorties || r.mouvements || r.calmes?.length > 1 || r.score || r.nouvelles?.length || r.annee || (r.chiffre && r.tracer));
 const vers = (lien) => `data-vers="${esc(lien.replace(/^#\/?/, ''))}"`;
 
 /* ---------- les choses à faire : la première d'abord ---------- */
@@ -78,6 +78,6 @@ function agites(l, c) {
 export function dessiner(d, r, ctx) {
   const c = ctx.c; if (r.avis) { avis(d, r.avis, ctx); return; }
   poser(d, [r.compte && compte(c), r.sorties && sorties(c, r.a), r.mouvements?.length && mouvements(r.mouvements, c), r.calmes?.length > 1 && agites(r.calmes, c), r.nouvelles?.length && presse(r.nouvelles, !brut(c)), r.annee && regle(r.a, r.annee), r.pas?.length && etapes(r.pas), r.occasion && occasion(c, r.mots), r.score && `<p class="n-cle">${AVERTIR_COURT} <button type="button" class="lien-simple" data-sc-comment aria-haspopup="dialog">Comment il se calcule</button></p>`].filter(Boolean).join(''));
-  if (r.occasion) vivrePhrase(d, ctx);
+  if (r.chiffre) r.tracer(d, r.chiffre); if (r.occasion) vivrePhrase(d, ctx);
   d.addEventListener('click', (e) => { const b = e.target.closest('[data-n-stop]'); if (b) changerSorties(ctx, b.dataset.nStop, b.dataset.sens || null); });
 }

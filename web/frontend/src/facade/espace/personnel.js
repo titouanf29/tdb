@@ -23,6 +23,7 @@ import { adresse, demandeDe } from './scan.js';
 import { placesDe } from '../../lib/seances.ts';
 import { symboleDe } from '../donnees/symboles.js';
 import { direJour, direSaBourse, direSesHeures, heure, leJour, part, versOrdre } from './plage.js';
+import { direFermee } from './a-l-heure.js';
 
 /* ---------- reconnaître la question ---------- */
 const R = (s) => new RegExp(s), DE_L_ARGENT = "(?:de l'argent|d'argent|l'argent|des sous|du fric|de la thune|des thunes|de la tune|du pognon|du ble|de la maille|des benefices?|des profits?|des gains?|argent|sous|fric|thunes?|pognon)";
@@ -94,10 +95,19 @@ const veutScanner = (q, v) => !v.annees && !v.titre && !PAS_SCAN.test(q) && ((!!
 // « je veux trader le bitcoin de 8 h à 12 h » : un actif, et des heures ; pas une question sur ce qu'il vient de faire
 const DES_HEURES = /\b\d{1,2}\s?(?:h|heures?)(?:\d{2})?\b/, sesHeures = (q, v) => !!v.plage && !v.titre && !v.annees && !PAS_SCAN.test(q) && !TRISTE.test(q) && (DES_HEURES.test(q) || TRADER.test(q));
 const EN_PREMIER = ['scandit', 'cote', 'scoredit', 'tromper', 'ia', 'pourmoi', 'scan'], AVEC_UN_ACTIF = ['baisse', 'stops', 'unstop', 'buts', 'garder', 'risque', 'mise', 'pas', 'argent', 'combien', 'bon', 'bouge', 'calme', 'erreur', 'peur', 'moyenner'];
-/** Ce que la personne demande pour elle : { quoi, a (l'actif nommé), q }, ou null. nomme : trouve l'actif dont parle une phrase. */
+// « solde », « mon capital », « ma liste », « mon dernier trade » : la phrase entière, et rien d'autre. Un mot de plus, et elle suit les motifs plus haut
+const SEUL = (s) => R(`^(?:(?:ou (?:est|sont|en est|en sont)|quel(?:le)?s? (?:est|sont)|c'est quoi|combien vaut|montre[rz]?(?:[ -]moi)?|affiche[rz]?|donne[rz]?(?:[ -]moi)?|voir|consulter|et) )*(?:${s})$`), PASSES = "(?:passee?s|fermee?s|terminee?s|cloturee?s|vendus|finis)", TRADES = '(?:trades?|positions?|ordres?|achats?|operations?|transactions?)';
+const MOI = [
+  ['capital', SEUL("(?:(?:mon|le|notre) )?(?:capital|solde|cash)(?: (?:de depart|initial|actuel|total|disponible|restant|fictif|du compte))*|mon argent(?: (?:disponible|fictif|restant))*|combien (?:est-ce que )?(?:j'ai|ai-je) (?:deja |en tout )?(?:investi|depense|place|mise)(?: (?:en tout|au total|jusqu'ici|aujourd'hui|pour l'instant))?")],
+  ['manote', SEUL("(?:mon score|ma note)(?: (?:actuel(?:le)?|globale?|general(?:e)?|de trader|a moi))*|(?:score|note) (?:j'ai|ai-je)")],
+  ['passe', SEUL(`(?:(?:mon|mes|les|l') ?)?historiques?(?: (?:de (?:mes |tous mes )?(?:${TRADES}|ventes?)|du compte))?|(?:mes|les) ventes|(?:mes|les) ${TRADES} ${PASSES}|mes (?:anciens|anciennes|derniers|dernieres) (?:${TRADES}|ventes?)|(?:mon|ma|le|la) derniere? (?:trade|vente|operation|transaction)(?: ${PASSES.replace(/s\b/g, '')})?|mes (?:operations|transactions)`)],
+  ['liste', SEUL('(?:(?:ma|mes|la) )?(?:liste(?: de suivis?)?|watch ?-?list|suivis?|favoris)|(?:mes |les )?actifs? (?:suivis?|que je suis)')],
+];
+/** Ce que la personne demande pour elle : { quoi, a (l'actif nommé), q, bref (demandé en deux mots) }, ou null. nomme : trouve l'actif dont parle une phrase. */
 export function demandePersonnelle(question, c, nomme = () => null) {
   const q = nette(question); if (!q || q.split(' ').length > 20) return null; const oui = ([, l, non]) => l.some((r) => r.test(q)) && !non?.test(q), parmi = (l) => MOTIFS.find((x) => l.includes(x[0]) && oui(x))?.[0], a = nomme(question) || null;
-  const bref = court(question); if (bref) return { ...bref, q }; // « actu Tesla », « score Apple »
+  const bref = court(question); if (bref) return { ...bref, q, bref: true }; // « actu Tesla », « score Apple »
+  const moi = !/^c'est quoi (?!mon |ma |mes )/.test(q) && MOI.find(([k, r]) => r.test(q) && !(k === 'liste' && brut(c)))?.[0]; if (moi) return { quoi: moi, q }; // sa liste, pour qui trade déjà, est un tableau (agir.js) ; « c'est quoi le solde disponible » demande le mot
   const v = comprendre(question), tot = parmi(EN_PREMIER); if (tot === 'scan' && a && !v.marche) return { quoi: v.plage && !v.titre ? 'heures' : 'avis', a, q, v }; if (tot) return { quoi: tot, a, q, v }; if (hesite(question)) return null; // « Apple ou Nvidia ? » : la comparaison répond
   const ligne = parmi(['unstop', 'buts', 'stops', 'garder']); if (ligne) return { quoi: ligne, a, q };
   if (a && sesHeures(q, v)) return { quoi: 'heures', a, q, v };
@@ -209,6 +219,28 @@ const DIRE = {
     const oui = /^((est-ce que|et|alors) )*(je|on|tu) (peux|peut)\b|\bpeut-on\b|\bpossible\b|^((est-ce qu')?on) gagne\b/.test(q) && 'Oui.', liens = [...(a ? [['Préparer l’ordre', `#/actif/${a.id}/ordre/baisse`]] : []), ['Leçon : Acheter ou vendre', '#/lecon/15']];
     if (brut(c)) return { dit: uni(oui, `Vente à découvert${a ? ` ${sur(a)}` : ''} : gain si le prix baisse, perte s’il monte. Ici, tout se referme d’office au double du prix d’entrée ; en réel, la perte peut dépasser la mise.`, !a && '« short nvda 500 » prépare l’ordre.'), court: !a, liens };
     return { dit: uni(oui, `${tour([`Miser sur la baisse${a ? ` ${chez(a)}` : ''}, c’est vendre à découvert`, 'Cela s’appelle vendre à découvert'], n)} : vous vendez d’abord, et vous rachetez plus tard. Vous gagnez si le prix a baissé, vous perdez s’il a monté.`, 'Ici, la perte s’arrête à votre mise. En vrai, elle peut la dépasser.'), court: !a, liens };
+  },
+  // « solde », « mon capital », « combien j'ai placé ? » : ce que vaut le compte, et où est l'argent
+  capital(c, d, n, E) {
+    if (!E.L.length) return { dit: E.neuf ? `Vos ${euros(c.especes)} fictifs sont entiers : vous n’avez encore rien acheté.` : `Tout est vendu : ${euros(c.especes)} fictifs disponibles, ${depuis(E)}.`, liens: [CHOISIR, RISQUE] };
+    const debut = E.base ? `, pour ${euros(E.base)} au départ` : ''; return { dit: uni(brut(c) ? `${euros(E.T)}${debut}. Placés : ${euros(E.place)}, sur ${lignes(c, E.L.length)}. Disponibles : ${euros(c.especes)}.` : `Votre compte vaut ${euros(E.T)}, en argent fictif${debut}. ${euros(E.place)} sont placés sur ${lignes(c, E.L.length)}, ${euros(c.especes)} sont disponibles.`, manquent(E)), compte: true, liens: [LIGNES, RISQUE] };
+  },
+  manote(c, d, n, E) {
+    const a = lesSiens(c, E)[0] || actif(monde(c.ici).actifs[0]), voila = `Pour en voir un, écrivez « score ${a.n} ».`; if (brut(c)) return { dit: `Le score note un actif, de 0 à 100, jamais une personne. ${voila}`, liens: [] };
+    return { dit: uni('Je ne vous note pas : le score, de 0 à 100, se donne à un actif, jamais à une personne.', voila, c.lues.length && `De votre côté, ce sont les leçons qui se comptent : ${c.lues.length} sur 37.`), liens: [['Voir les leçons', '#/apprendre']] };
+  },
+  // « mon dernier trade », « mes ventes », « mon historique » : ce qui s'est refermé, le plus récent d'abord
+  passe(c, { q }, n, E) {
+    const F = c.fermees || [], l = F.slice(0, /\b(?:mon|ma|le|la) dernier/.test(q) ? 1 : brut(c) ? 5 : 3), journal = ['Voir mon journal', c.vrai ? '/journal' : '#/accueil/journal'], cours = E.L.length && `En ce moment, vous avez ${lignes(c, E.L.length)} en cours.`;
+    if (!l.length) return { dit: uni(!c.vrai && c.achats > c.positions.length ? 'Pendant la visite, je ne garde pas la liste de vos ventes. Sur le site, elles sont toutes dans votre journal.' : 'Aucune vente pour l’instant.', cours || (E.neuf && `Vos ${euros(c.especes)} fictifs sont entiers.`)), liens: [E.L.length ? LIGNES : CHOISIR] };
+    const nom = (f) => actif(f.id)?.n || f.nom, quand = (f) => { const t = Date.parse(f.le); return t ? `le ${new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }).format(t).replace(/^1 /, '1er ')}` : ''; }, achete = l.every((f) => !enBaisse(f));
+    if (l.length === 1) { const f = l[0]; return { dit: uni(f.raison && f.raison !== 'vous' ? direFermee(f) : uni(`${achete ? 'Votre dernière vente' : 'Votre dernière position refermée'} : ${nom(f)}, ${signe(f.gain)}`, quand(f)).replace(/ (le \d)/, ', $1') + '.', cours), liens: [journal] }; }
+    return { dit: uni(`${brut(c) ? `${l.length} dernières ${achete ? 'ventes' : 'positions refermées'}` : `Vos ${l.length} dernières ${achete ? 'ventes' : 'positions refermées'}`} : ${l.map((f) => `${nom(f)} ${signe(f.gain)}`).join(' ; ')}.`, !brut(c) && F.length > l.length && 'Toutes les autres sont dans votre journal.', !brut(c) && cours), liens: [journal, LIGNES] };
+  },
+  // sa liste, pour qui ne trade pas encore : qui en fait partie, et ce qu'ils font aujourd'hui. suivis : le bouton qui l'ouvre (parler.js)
+  liste(c, d, n, E) {
+    const S = c.suivis.map(actif).filter(Boolean); if (!S.length) return { dit: 'Votre liste est vide. Touchez l’étoile à côté d’un nom, dans « Marchés », et il y entre.', liens: [['Voir les marchés', '#/marches']] };
+    return { dit: uni(`Vous suivez ${S.length > 5 ? `${S.length} actifs` : enListe(S.map(entier))}.`, S.length > 1 && 'Du plus remuant au plus calme :'), mouvements: remue(c, { ...E, L: [] }), suivis: true, liens: [] };
   },
   ...SUR_LUI,
   avis(c, { a, q, quoi, score }, n, E) {
@@ -349,7 +381,7 @@ export function calmes(c, E, a, q) {
 /** Ce qu'elle a dit d'une recherche : { duree, plage, marche, sens }, sans ce qu'elle n'a pas dit. */
 const sesMots = (c, v) => Object.fromEntries(['duree', 'plage', 'marche', 'sens'].filter((k) => v && v[k] !== null && !(v[k] === 'asie' && !c.vrai)).map((k) => [k, v[k]]));
 // une phrase de plus, juste avant la première qui nomme l'actif
-const devant = (dit, a, ajout) => { const l = dit.split(/(?<=[.?!]) /), noms = [a.n, sujet(a), bas(a), chez(a)], i = l.findIndex((x) => noms.some((n) => x.includes(n))); l.splice(Math.max(0, i), 0, ajout); return l.join(' '); };
+export const devant = (dit, a, ajout) => { const l = dit.split(/(?<=[.?!]) /), noms = [a.n, sujet(a), bas(a), chez(a)], i = l.findIndex((x) => noms.some((n) => x.includes(n))); l.splice(Math.max(0, i), 0, ajout); return l.join(' '); };
 /** La réponse : { dit, liens, questions }, et ce qui se dessine : pas, occasion, avis, compte, sorties, mouvements, calmes, score. n : combien de fois on l'a déjà demandée, pour ne pas commencer deux fois de la même façon. */
 export function repondrePour(c, d, n = 0) {
   const r = DIRE[d.quoi]?.(c, d, n, etat(c)); if (!r) return null; const e = !['nouvelles', 'calme'].includes(d.quoi) && aLEnvers(d.a, d.q); if (e) r.dit = devant(r.dit, d.a, direEnvers(e));

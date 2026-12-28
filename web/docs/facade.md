@@ -283,7 +283,12 @@ stratégie, sur les prix qui ont vraiment existé.
 - Un actif et deux mots suffisent. `court.js` comprend « actu Tesla », « score Apple »,
   « résultats Apple », « l'or est cher ? » : il faut un seul actif, et tout ce qui reste doit
   être un mot attendu, sinon il se tait et la suite cherche. `court-dit.js` répond : des dates
-  et des chiffres, jamais un verdict. `presse-sur.js` est la liste de ce qui se dit d'un actif,
+  et des chiffres, jamais un verdict. « RSI Apple », « record du bitcoin », « support de
+  l'or » : `chiffre-dit.js` dit le chiffre dans le ton de chacun, avec le petit dessin et
+  « Expliquer ce chiffre » (les mêmes que ceux du tiroir). « Et Nvidia ? » refait la demande
+  d'avant. `essais/courtes.mjs` recalcule chaque nombre de son côté. `absents.js` : les noms
+  souvent demandés que le site n'a pas, et le lien pour les demander ; en ajouter un à la
+  liste des actifs suffit, il passe avant. `presse-sur.js` est la liste de ce qui se dit d'un actif,
   la même que celle du scanner : une phrase du site, la source, l'heure, le lien.
 - « Ma position Apple », « combien j'ai sur l'or ? » : le geste `ligne` (`ordres.js`, puis
   `agir.js`). Ce que l'on y a, et ce qui peut la refermer sans que l'on touche à rien. Un achat
@@ -330,6 +335,7 @@ node essais/questions.js                         # les réponses de Nord, sans n
 node essais/libres.mjs                           # des questions écrites sans connaître ses réponses : il sait, il doute, ou il le dit
 node essais/anciens.mjs                          # les iPhone restés avant iOS 16.4, sans navigateur
 node essais/expliquer.mjs                        # chaque phrase d'« Expliquer », sur tous les actifs d'exemple
+node essais/courtes.mjs                          # « RSI Apple », « solde », « cacao » : le bon chiffre, son dessin, et les faux amis
 node essais/fibo.mjs                             # Fibonacci : le mouvement, les niveaux, les phrases
 node essais/decouvert.mjs                        # la vente à découvert : l'argent, les stops, les phrases
 node essais/occasions.mjs                        # le scanner : le tri et les phrases
