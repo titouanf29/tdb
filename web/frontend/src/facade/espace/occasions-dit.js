@@ -13,18 +13,18 @@ const grand = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 export const direChoix = (o, heures = '') => grand(`${DUREE[o.duree]}, ${o.duree === 'jour' && heures ? `${heures}, ` : ''}${OU[o.marche]}, ${SENS[o.sens]}.`);
 /** Les deux positions, au début d'une phrase et dans un tableau. */
 export const POSITION = { 1: ['Position longue possible', 'Long'], '-1': ['Position short possible', 'Short'] };
-export const LONGUE_COURTE = 'Longue : on gagne si le prix monte. Short : on gagne s’il baisse.';
+export const LONGUE_COURTE = 'Longue : on gagne si le prix monte, on perd s’il baisse. Short : l’inverse.';
 
 /* ---------- ce que vaut la liste ----------
    La semaine et le mois : backend/scripts/mesurer_occasions.py, 60 actifs, 1 804 jours de janvier 2020 à décembre 2026, les trois premiers de chaque sens.
    La journée : backend/scripts/mesurer_heures.py, les mêmes actifs, 748 jours de décembre 2023 à décembre 2026, cinq plages d'heures, 18 877 choix. À refaire quand la règle change.
    n : sur 100 choix, combien sont allés ensuite dans le même sens. suite : ce qu'a fait le prix après un grand mouvement, à la hausse puis à la baisse. */
 export const MESURE = {
-  jour: { n: 50, apres: 'dans les heures qui suivent', quand: 'Entre deux heures de la même journée', depuis: 'sur trois ans', suite: [49, 48] },
+  jour: { n: 50, apres: 'dans les heures suivantes', quand: 'Entre deux heures de la même journée', depuis: 'sur trois ans', suite: [49, 48] },
   semaine: { n: 50, apres: 'la semaine suivante', quand: 'La semaine suivante', depuis: 'depuis 2020', suite: [54, 43] },
   mois: { n: 50, apres: 'le mois suivant', quand: 'Le mois suivant', depuis: 'depuis 2020', suite: [56, 43] },
 };
-export const VAUT = 'Cette liste trouve ce qui a bougé. Elle ne sait pas où ça va.';
+export const VAUT = 'Cette liste trouve ce qui sort de l’ordinaire. Elle ne sait pas où ça va.';
 export const direMesure = (duree) => { const m = MESURE[duree]; return `Nous l’avons vérifié sur 60 actifs, ${m.depuis}, sans la presse. ${m.quand}, les premiers de la liste sont allés dans le même sens ${m.n} fois sur 100. Une pièce lancée en l’air ferait aussi bien, et il reste les frais à payer.`; };
 export const AVERTIR = 'Rien ici n’est un conseil d’investissement. Vous vous entraînez avec de l’argent fictif.';
 
@@ -54,7 +54,8 @@ function tendance(r, { duree, simple, quand }, F) {
   if (p === null) return { sens: bord?.sens || 0, dit: bord ? 'À un bout de son année' : 'Je ne la vois pas', t: bord ? rang.trim() : `Son mouvement ${la} n’est pas encore arrivé.` };
   const fois = Math.abs(p) / dOrdinaire(l, duree), sens = fois >= .5 ? Math.sign(p) : bord?.sens || 0, fort = b && b.fois >= 1, cote = simple ? ['en hausse', 'en baisse'] : ['acheteuse', 'vendeuse'], loin = l[SUR[duree][0]], plus = !simple && Number.isFinite(loin) && loin !== null ? ` ${SUR[duree][1]} : ${pct(loin, 1)}.` : '';
   const t = b ? direFait(b, { duree, simple, quand }) : simple ? (fois < .5 ? `Le prix n’a presque pas bougé ${la} : ${pct(p, 1)}.` : `A ${p > 0 ? 'monté' : 'baissé'} de ${nb(Math.abs(p), 1)}\u202f% ${la}, comme d’ordinaire.`) : `${pct(p, 1)} ${la}, ${nb(foisOrdinaire({ fois: Math.abs(p) / (l.atr * GRAND[duree]) }, duree), 1)} fois son mouvement ordinaire.`;
-  return { sens, dit: sens ? `${fort ? 'Nettement' : 'Plutôt'} ${cote[sens > 0 ? 0 : 1]}` : 'Sans direction nette', t: t + (b && rare(b.fois) ? '' : plus) + rang };
+  // un prix qui a à peine bougé ne penche que par l'endroit où il est : on dit l'endroit, pas une hausse
+  return { sens, dit: fois < .5 && bord ? brefFait(bord, { duree }) : sens ? `${fort ? 'Nettement' : 'Plutôt'} ${cote[sens > 0 ? 0 : 1]}` : 'Sans direction nette', t: t + (b && rare(b.fois) ? '' : plus) + rang };
 }
 function actualite(r, { duree, simple, exemple }) {
   const T = r.x.t || []; if (!T.length && r.x.lue === false) return { sens: 0, dit: 'Pas encore lue', t: 'Ses nouvelles ne sont pas arrivées.', titres: [] };
@@ -127,30 +128,32 @@ export function direNouvelle(L, id, qui, l, { quand = 'aujourd’hui', suppose =
   const sens = L.contredit ? 0 : L.touche[id]?.[0] || 0, p = l ? mouvement(l, 'jour') : null, fois = p === null ? 0 : Math.abs(p) / l.atr, va = Math.sign(p || 0);
   if (suppose) return { quoi: '', effet: sens ? `Une nouvelle pareille pourrait faire ${sens > 0 ? 'monter' : 'baisser'} ${qui}. Rien ne l’obligerait.` : `De quel côté irait ${qui} ? Je ne sais pas le dire.`, prix: L.parce || '', sens };
   const doute = L.doute || PEUT_ETRE.test(L.t || ''), effet = L.contredit ? 'Je ne la retrouve pas dans les chiffres officiels. Mieux vaut attendre.' : doute ? `Le titre dit « pourrait », ou cite des sources : ce n’est pas encore fait.${sens ? ` Si cela se confirme, ce peut être ${sens > 0 ? 'bon' : 'mauvais'} pour ${qui}.` : ''}`
-    : L.prevu && !L.surprise ? 'Tout le monde s’y attendait : le prix a sans doute bougé avant.' : sens ? `Une nouvelle pareille peut faire ${sens > 0 ? 'monter' : 'baisser'} ${qui}. Rien ne l’oblige.` : `De quel côté ira ${qui} ? Le titre ne le dit pas.`;
+    : L.prevu && !L.surprise ? 'Tout le monde s’y attendait : le prix a sans doute bougé avant.' : sens ? `Une nouvelle pareille peut faire ${sens > 0 ? 'monter' : 'baisser'} ${qui}. Rien ne l’oblige.` : `De quel côté ira ${qui} ? Je ne sais pas le lire dans ce titre.`;
   const prix = p === null ? '' : fois < .43 ? `Le prix, lui, n’a pas bougé plus que d’ordinaire : ${pct(p, 1)} ${quand}. Soit c’était déjà connu, soit cela compte peu.` : sens && va !== sens ? `Pourtant, le prix a ${FAIT(p)} de ${nb(Math.abs(p), 1)}\u202f% ${quand}. D’autres raisons pèsent plus.`
     : `Le prix a déjà ${FAIT(p)} de ${nb(Math.abs(p), 1)}\u202f% ${quand}. ${sens ? 'La nouvelle y est peut-être déjà.' : 'Est-ce à cause d’elle ? Personne n’en est sûr.'}`;
   return { quoi: doute ? '' : L.quoi || '', effet, prix, sens }; // « Apple achète une entreprise » serait faux tant que le titre dit « pourrait »
 }
 
 /* ---------- comment Nord trie, avec les vrais points de la règle ---------- */
-export const RAISONS = [['bouge', 'Le prix a bougé', 'face à son mouvement ordinaire'], ['presse', 'La presse en parle', 'surtout si un titre le nomme et dit un fait'], ['volume', 'On l’échange plus', 'à partir de 1,5 fois une séance ordinaire'], ['score', 'Son score penche', 'plus il penche, plus il compte'], ['bord', 'Un sommet ou un creux', 'à moins de 1,5 % du plus haut ou du plus bas d’un an'], ['rsi', 'RSI sous 30', 'le seul petit penchant que nous ayons mesuré']];
+export const RAISONS = [['bouge', 'Le prix a bougé', 'face à son mouvement ordinaire'], ['presse', 'La presse en parle', 'surtout si un titre le nomme et dit un fait'], ['volume', 'On l’échange davantage', 'à partir de 1,5 fois une séance ordinaire'], ['score', 'Son score penche', 'plus il penche, plus il compte'], ['bord', 'Un sommet ou un creux', 'à moins de 1,5 % du plus haut ou du plus bas d’un an'], ['rsi', 'RSI sous 30', 'le seul petit penchant que nous ayons mesuré']];
 export const pointsDe = (duree) => RAISONS.map(([k, nom, dit]) => [k, nom, dit, POINTS[duree][k]]).filter((x) => x[3]).sort((a, b) => b[3] - a[3]);
 
 /* ---------- une phrase tapée : « un trade sur une journée aux États-Unis », « Tesla a des records de vente » ---------- */
 const net = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘`]/g, "'").replace(/\s+/g, ' ').trim();
 const ANNEES = /\blong terme\b|\bannees?\b|\b(?:un|deux|trois|quatre|cinq|dix|vingt|\d+) ans\b|\bretraite\b/, MOIS = /\bmois\b|\btrimestres?\b|\bmoyen terme\b/, SEMAINE = /\bsemaines?\b|\b(?:quelques|plusieurs|deux|trois|2|3|4|5) (?:ou \w+ )?jours\b|\bswing\b/, JOUR = /\bjournees?\b|\bjour\b|\baujourd'hui\b|\bajd\b|\bauj\b|\bday ?trad\w*|\bscalp\w*|\bintraday\b|\bminutes?\b|\bheures?\b|\bce (?:matin|soir|midi)\b|\bcet? apres-midi\b|\bdemain\b|\bcourt terme\b|\bmaintenant\b|\btout de suite\b/;
 // « entre 8 h et 19 h », « de 9h30 à 17h », « 8h-19h », « jusqu'à 18 h », « ce matin » : deux heures rondes, au plus large
-const UNE = '(\\d{1,2})(?:\\s?(?:h|heures?|:)\\s?(\\d{2})?)', PLAGES = [new RegExp(`\\b(?:entre|de|des)\\s+(\\d{1,2})(?:\\s?(?:h|heures?|:)\\s?(\\d{2})?)?\\s+(?:et|a|jusqu'a)\\s+${UNE}\\b`), new RegExp(`\\b${UNE}\\s?(?:-|a|et|/)\\s?${UNE}\\b`)], JUSQUA = new RegExp(`\\b(?:jusqu'a|avant|d'ici)\\s+${UNE}\\b`), DES = new RegExp(`\\b(?:a partir de|des)\\s+${UNE}\\b`);
+const UNE = '(\\d{1,2})(?:\\s?(?:h|heures?|:)\\s?(\\d{2})?)', PLAGES = [new RegExp(`\\b(?:entre|de|des)\\s+(\\d{1,2})(?:\\s?(?:h|heures?|:)\\s?(\\d{2})?)?\\s+(?:et|a|jusqu'a)\\s+${UNE}\\b`), new RegExp(`\\b${UNE}\\s?(?:-|a|et|/)?\\s?${UNE}\\b`)], JUSQUA = new RegExp(`\\b(?:jusqu'a|avant|d'ici)\\s+${UNE}\\b`), DES = new RegExp(`\\b(?:a partir de|des)\\s+${UNE}\\b`);
 const MOMENTS = [[/\b(?:ce|le|demain) matin\b|\bmatinee\b/, [8, 12]], [/\bapres-midi\b/, [13, 18]], [/\b(?:ce|le|demain) soir\b|\bsoiree\b/, [18, 23]], [/\b(?:cette|la) nuit\b/, [0, 8]]];
 function heuresDites(s) {
   s = s.replace(/\b(a|et) minuit\b/g, '$1 24h').replace(/\bminuit\b/g, '0h').replace(/(?<!apres[- ])\bmidi\b/g, '12h'); const juste = (de, a) => (de >= 0 && de < a && a <= 24 ? [de, a] : null), haut = (h, m) => +h + (+m ? 1 : 0);
   for (const x of PLAGES) { const m = x.exec(s); if (m) return juste(+m[1], haut(m[3], m[4])); } let m = JUSQUA.exec(s); if (m) { const a = haut(m[1], m[2]); return juste(Math.min(8, a - 1), a); }
   m = DES.exec(s); if (m) return juste(+m[1], Math.min(24, Math.max(+m[1] + 3, 19))); return MOMENTS.find(([x]) => x.test(s))?.[1].slice() || null;
 }
-const LIEUX = [['usa', /\betats[- ]unis\b|\busa?\b|\bamericaine?s?\b|\bamerique\b|\bwall ?street\b|\bnew[- ]york\b/], ['europe', /\beurope(?:enne?s?)?\b|\beuropeens?\b|\bfrancaise?s?\b|\bfrance\b|\bparis\b|\ballemagne\b|\ballemande?s?\b/], ['crypto', /\bcryptos?\b|\bcrypto-?monnaies?\b|\baltcoins?\b/], ['asie', /\basie\b|\basiatiques?\b|\bjapon\w*|\btokyo\b|\bhong[- ]kong\b|\bchine\b|\bchinoise?s?\b|\bcoree\w*|\binde\b|\bindienne?s?\b/], ['or', /\bmatieres?(?: premieres?)?\b|\bmetaux\b|\benergies?\b|\bcereales?\b/], ['devises', /\bdevises?\b|\bforex\b|\bmonnaies?\b|\bfx\b/], ['tout', /\bpartout\b|\btous les marches\b|\bn'importe\b|\bpeu importe\b/]];
-const BAISSE = /\bbaisses?\b|\bbaissier\w*|\bbaisser\b|\bshort\w*|\ba decouvert\b|\bchuter?\b|\bdescend\w*/, HAUSSE = /\bhausses?\b|\bhaussier\w*|\bacheter\b|\bachats?\b|\bmonter?\b|\bgrimper?\b|\blong\b(?! terme)/;
+const LIEUX = [['usa', /\betats[- ]unis\b|\busa?\b|\bamericaine?s?\b|\bamerique\b|\bwall ?street\b|\bnew[- ]york\b|\b(?:sur|du|au) (?:le )?(?:nasdaq|dow jones)\b/], ['europe', /\beurope(?:enne?s?)?\b|\beuropeens?\b|\bfrancaise?s?\b|\bfrance\b|\bparis\b|\ballemagne\b|\ballemande?s?\b/], ['crypto', /\bcryptos?\b|\bcrypto-?monnaies?\b|\baltcoins?\b/], ['asie', /\basie\b|\basiatiques?\b|\bjapon\w*|\btokyo\b|\bhong[- ]kong\b|\bchine\b|\bchinoise?s?\b|\bcoree\w*|\binde\b|\bindienne?s?\b/], ['or', /\bmatieres?(?: premieres?)?\b|\bmetaux\b|\benergies?\b|\bcereales?\b/], ['devises', /\bdevises?\b|\bforex\b|\bmonnaies?\b|\bfx\b/], ['tout', /\bpartout\b|\btous les marches\b|\bn'importe\b|\bpeu importe\b/]];
+const BAISSE = /\bbaisses?\b|\bbaissier\w*|\bbaisser\b|\bshort\w*|\ba decouvert\b|\bchuter?\b|\bdescend\w*|\bpositions? courtes?\b/, HAUSSE = /\bhausses?\b|\bhaussier\w*|\bacheter\b|\bachats?\b|\bmonter?\b|\bgrimper?\b|\blong\b(?! terme)|\bpositions? longues?\b/;
 const DEMANDE = /\?$|^(?:que|quoi|quel\w*|comment|est-ce|pourquoi|quand|combien|parle\w*|dis|dites|et si on|si je)\b|\b(?:je (?:veux|cherche|voudrais|souhaite)|j'aimerais|j'ai envie|trouve\w*|cherche\w*|regarde[rz]?|montre\w*|voir|trades?|trader|occasions?|opportunites?|idees?|quoi acheter|que faire|conseill\w+|recommand\w+|position)\b/, CONSEIL = /\bconseill\w+|\brecommand\w+|\bquoi acheter\b|\bqu'est-ce qu(?:e j|'il faut)|\bque dois-je\b|\bfaut-il\b/;
+// « quelle action acheter », « sur quoi miser », « la meilleure crypto », « une crypto qui va monter », « doubler mon argent » : on demande quoi acheter, ou un gain. Se lit après les titres : « Apple publie ses meilleurs résultats » reste une nouvelle
+const ACHETER = '(?:achet(?:er|e|es|ez|ons)|vendre|vends?|prendre|prends?|choisir|choisis?|miser?|investir|investis|placer|trader)', QUOI_ACHETER = new RegExp(`\\b(?:quoi|quel\\w*|qu)\\b.{0,30}\\b${ACHETER}\\b|\\b${ACHETER}\\b.{0,6}\\b(?:quoi|quel\\w*)\\b|^(?:et )?(?:que|ou) ${ACHETER}\\b|\\b(?:dois|faut|devrais) (?:en )?${ACHETER}\\b|\\bmeilleure?s?\\b|\\bbon(?:ne)?s? (?:petite?s? )?(?:trades?|plans?|coups?|affaires?|actions?|cryptos?|placements?|investissements?)\\b|\\b(?:gagner|doubler|tripler|multiplier)\\b|\\b(?:va|vont) (?:monter|exploser|grimper|decoller|s'envoler)\\b|\\brentables?\\b|\\b(?:sans risque|a coup sur)\\b`);
 /** Ce que l'on a compris : { duree, plage, marche, sens, ids, titre, suppose, conseil, annees, rien }. plage : [8, 19]. suppose : « et si Tesla vendait… ? », une nouvelle que l'on imagine. Ce qui n'est pas dit reste à null : la phrase d'en haut garde alors son mot. */
 export function comprendre(texte) {
   const suppose = /^\s*(?:et\s+)?si\s+(?!on\b|je\b)/i.test(texte); if (suppose) texte = texte.replace(/^\s*(?:et\s+)?si\s+/i, '').replace(/[\s?]+$/, '');
@@ -161,5 +164,5 @@ export function comprendre(texte) {
   r.marche = LIEUX.find(([, x]) => x.test(s))?.[0] || null; const b = BAISSE.test(s), h = HAUSSE.test(s); r.sens = b && h ? 0 : b ? -1 : h ? 1 : null;
   const mots = s.split(' ').length, regles = [r.duree, r.marche, r.sens].filter((x) => x !== null).length; // « Tesla à la baisse sur une semaine » est une envie ; « Tesla pourrait ouvrir une usine en Inde » parle de Tesla, pas d'un marché à regarder
   if (!veut && L.actifs.length && (regles ? regles === 1 && mots > 6 : mots > 3)) { r.titre = L; r.duree = r.plage = r.marche = r.sens = null; } // elle nomme un actif, sans dire un fait que l'on sache lire
-  r.rien = !r.duree && !r.marche && r.sens === null && !r.ids.length; return r;
+  if (!r.titre) r.conseil ||= QUOI_ACHETER.test(s); r.rien = !r.duree && !r.marche && r.sens === null && !r.ids.length; return r;
 }

@@ -28,7 +28,7 @@ export function changer(c, { de, a, ...neuf }) {
 }
 
 /* ---------- la phrase ---------- */
-const AIDE = { jour: ['soleil', 'Entre deux heures de votre choix'], semaine: ['calendrier', 'Garder quelques jours'], mois: ['sablier', 'Laisser le temps à une tendance'], 0: ['regles', 'Ce qui monte et ce qui baisse'], 1: ['monte', 'Position longue'], '-1': ['baisse', 'Position short'], tout: ['grille', 'Tout le site, d’un coup'] };
+const AIDE = { jour: ['soleil', 'Entre deux heures de votre choix'], semaine: ['calendrier', 'Garder quelques jours'], mois: ['sablier', 'Laisser le temps à une tendance'], 0: ['regles', 'Ce qui monte et ce qui baisse'], 1: ['monte', 'Longue : on gagne si ça monte'], '-1': ['baisse', 'Short : on gagne si ça baisse'], tout: ['grille', 'Tout le site, d’un coup'] };
 const HEURES = (de, a) => Array.from({ length: a - de + 1 }, (_, i) => [String(i + de), `${i + de}\u202fh`, { court: heure(i + de) }]);
 const lesChoix = (c) => { const x = (T) => (k) => [k, grand(T[k]), { court: T[k], i: AIDE[k]?.[0] || (k === 'asie' ? 'monde' : k), d: AIDE[k]?.[1] || '' }]; return { duree: DUREES.map(x(DUREE)), de: HEURES(0, 23), a: HEURES(1, 24), marche: ['tout', ...MARCHES].filter((k) => c.vrai || k !== 'asie').map(x(OU)), sens: ['0', '1', '-1'].map(x(SENS)) }; };
 const valeur = (cle) => String(cle === 'de' ? o.plage[0] : cle === 'a' ? o.plage[1] : o[cle]);

@@ -22,7 +22,7 @@ const vers = (lien) => `data-vers="${esc(lien.replace(/^#\/?/, ''))}"`;
 /* ---------- les choses à faire : la première d'abord ---------- */
 const poserStop = (id, sens) => `data-n-stop="${id}"${sens === 'SHORT' ? ' data-sens="SHORT"' : ''}`;
 const etapes = (l) => `<ol class="n-pas">${l.map((x) => `<li><button type="button" ${x.stop ? poserStop(x.stop, x.sens) : vers(x.lien)}><span><b>${esc(x.nom)}</b><small>${x.dit}</small></span>${icone('fleche')}</button></li>`).join('')}</ol>`;
-const occasion = (c, mots) => `<div class="n-occasion">${phrase(c, { sens: !epure(c), avec: mots })}${boutonScan()}<p>${brut(c) ? 'Le choix, la taille et le stop restent les vôtres.' : 'Vous regardez, vous choisissez, vous fixez votre stop. Se tromper ne coûte rien.'}</p></div>`;
+const occasion = (c, mots) => `<div class="n-occasion">${phrase(c, { sens: !epure(c) || !!mots?.sens, avec: mots })}${boutonScan()}<p>${brut(c) ? 'Le choix, la taille et le stop restent les vôtres.' : 'Vous regardez, vous choisissez, vous fixez votre stop. Se tromper ne coûte rien.'}</p></div>`;
 
 /* ---------- le pour et le contre ---------- */
 const SANS = { action: 'ce que donneront ses prochains résultats, ce que l’entreprise vaut vraiment', fonds: 'ce que gagneront les entreprises qu’il contient', indice: 'ce que gagneront les entreprises qu’il suit', devise: 'ce que décideront les banques centrales' };
