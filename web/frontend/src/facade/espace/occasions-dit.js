@@ -107,12 +107,14 @@ const RESERVE = {
 /** r : ce que rend juger (occasions-tri.js). Les trois raisons sont déjà à l'écran, qu'elles aillent dans son sens ou contre : ici, rien ne les répète.
     s : son score. cout : entrer puis sortir, en % du montant ; taxe : si une taxe y est comptée. plage : { dit : « De 8 h à 19 h », o : ce qu'il y bouge d'ordinaire, en % }, sur une journée. place : sa Bourse, quand elle n'est pas ouverte tout du long. retard : celui de ses prix, en minutes.
     deja : ce qui a déjà été dit dans la même liste et vaut pour tous, pour ne pas le répéter. deux : la personne l'a demandé elle-même, et choisira son côté. n choses au plus, la plus utile d'abord : [{ t, sens }]. */
+const BOND = 5; // cinq fois son mouvement ordinaire : il s'est passé quelque chose
 export function aSavoir(r, { duree, simple, cout = .2, taxe = false, plage = null, place = '', retard = 0, deja = new Set(), deux = false, n = 2 }) {
   const { l } = r.x, t = [], m = MESURE[duree], F = [...r.pour, ...r.contre].sort((a, b) => b.points - a.points), b = F.find((f) => f.cle === 'bouge' && f.fois >= 1), tete = (deux ? F : r.pour)[0], dire = (x, sens = 0) => t.length < n && t.push({ t: x, sens });
   // ce qui ne vaut que pour lui
   if (place) dire(place);
   const o = plage ? plage.o : dOrdinaire(l, duree), prix = `Entrer puis sortir coûte environ ${nb(cout, 2)}\u202f%${taxe ? ', taxe comprise' : ' de frais'}.`, frais = () => dire(`${prix} ${plage ? plage.dit : { jour: 'D’un jour à l’autre', semaine: 'En une semaine', mois: 'En un mois' }[duree]}, il ne bouge d’ordinaire que de ${nb(o, o < 1 ? 2 : 1)}\u202f%.`);
   if (cout >= o) frais(); // les frais mangent tout le mouvement attendu : c'est la première chose à savoir
+  if (b && b.fois >= BOND && r.x.lue !== false && !r.x.t?.length) dire(`${b.sens > 0 ? 'Un bond pareil' : 'Une chute pareille'} a souvent une cause précise. Je ne l’ai pas trouvée dans la presse : cherchez-la avant.`);
   if (b) dire(`Après ${UNITE[duree]} ${duree === 'semaine' ? 'pareille' : 'pareil'}, la ${b.sens > 0 ? 'hausse' : 'baisse'} n’a continué ${m.apres} que ${m.suite[b.sens > 0 ? 0 : 1]} fois sur 100.`);
   if (cout > o * .5 && cout < o) frais();
   const loin = l.rsi >= 70 ? 1 : l.rsi !== null && l.rsi <= 30 ? -1 : 0; if (loin && !F.some((f) => f.cle === 'rsi') && (deux || loin === r.sens)) dire(`${simple ? 'A déjà' : `RSI à ${nb(l.rsi, 0)} : déjà`} beaucoup ${loin > 0 ? 'monté' : 'baissé'} en deux semaines.`);
