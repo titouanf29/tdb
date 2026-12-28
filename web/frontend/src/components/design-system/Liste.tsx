@@ -81,18 +81,18 @@ function Panneau<T extends string>({ nom, valeur, choix, colonnes, bouton, onFin
   const [tel] = useState(() => window.matchMedia(TELEPHONE).matches);
   const frappe = useRef({ lettres: "", quand: 0 });
 
-  // Sous le bouton ; au-dessus s'il y a plus de place ; jamais hors de l'écran.
+  // Sous le bouton dès qu'il y a de quoi lire ; sinon au-dessus, s'il y a plus de place ; jamais hors de l'écran.
   useLayoutEffect(() => {
     const d = boite.current, b = bouton.current;
     if (!d || !b) return;
     if (!d.open) d.showModal();
     if (!tel) {
       const a = b.getBoundingClientRect(), u = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16, bord = 12;
-      const voulu = (colonnes ? Math.min(colonnes, choix.length) * 72 + 16 : choix.some((c) => c.detail) ? 400 : 250) * u;
+      const voulu = (colonnes ? Math.min(colonnes, choix.length) * 72 + 16 : choix.some((c) => c.detail) ? 440 : 250) * u;
       const large = Math.min(innerWidth - 2 * bord, Math.max(a.width + 16, voulu)), sous = innerHeight - a.bottom - 8 - bord, sur = a.top - 8 - bord;
       d.style.width = `${large}px`;
       d.style.left = `${Math.max(bord, Math.min(a.left - 8, innerWidth - large - bord))}px`;
-      const h = Math.min(d.scrollHeight, 470 * u), dessous = h <= sous || sous >= sur;
+      const h = Math.min(d.scrollHeight, 470 * u), dessous = h <= sous || sous >= Math.min(sur, 300 * u);
       d.style.maxHeight = `${Math.min(h, dessous ? sous : sur)}px`;
       if (dessous) d.style.top = `${a.bottom + 8}px`; else d.style.bottom = `${innerHeight - a.top + 8}px`;
     }
