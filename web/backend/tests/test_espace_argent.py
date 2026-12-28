@@ -3,6 +3,7 @@
 Sans réseau : cours et clôtures sont fixés par l'essai. Les ordres « en même
 temps » partent de plusieurs fils, chacun avec sa connexion à la base."""
 import asyncio
+import secrets
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -38,10 +39,10 @@ def cours(monkeypatch):
 
 
 def compte():
-    n = int(time.time() * 1000) + next(_numero)
+    n, qui = int(time.time() * 1000) + next(_numero), secrets.token_hex(6)  # deux suites lancées ensemble ne prennent pas la même adresse
     ip = {"X-Forwarded-For": f"10.92.{n % 250}.{(n // 250) % 250}"}
     r = client.post("/api/auth/register", headers=ip, json={
-        "email": f"argent.{n}@example.com", "password": "Bonjour2026", "username": f"argent{n % 10**7}"})
+        "email": f"argent.{qui}@example.com", "password": "Bonjour2026", "username": f"argent{qui}"})
     assert r.status_code == 201, r.text
     h = {"Authorization": f"Bearer {r.json()['access_token']}", **ip}
     return h, client.get("/api/auth/me", headers=h).json()["id"]

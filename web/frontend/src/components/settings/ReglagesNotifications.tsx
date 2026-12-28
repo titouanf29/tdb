@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Button, FormError, Panel, Text } from "@/components/design-system";
+import { Button, FormError, Liste, Panel, Text } from "@/components/design-system";
 import { soigner } from "@/lib/cours/liens";
 import { notificationsAPI, pushAPI, type AppareilPush, type PreferencesNotif } from "@/lib/api";
 import { etatPush, type EtatPush } from "@/lib/push";
@@ -118,7 +118,7 @@ export function PreferencesNotifications() {
   );
 }
 
-const HEURES = Array.from({ length: 24 }, (_, h) => h);
+const HEURES = Array.from({ length: 24 }, (_, h) => ({ valeur: String(h), texte: `${h}\u00a0h` }));
 
 /** Les heures calmes : les appareils se taisent, la cloche garde tout. */
 function HeuresCalmes({ calme, onChange }: { calme: PreferencesNotif["calme"]; onChange: (c: PreferencesNotif["calme"]) => void }) {
@@ -129,17 +129,11 @@ function HeuresCalmes({ calme, onChange }: { calme: PreferencesNotif["calme"]; o
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2 text-[1rem]" style={{ color: "var(--cap-ink)" }}>
           <span>De</span>
-          <select aria-label="Début des heures calmes" value={calme.debut} disabled={!calme.actif}
-            onChange={(e) => enregistrer({ ...calme, debut: Number(e.target.value) })}
-            className="cap-champ !w-auto">
-            {HEURES.map((h) => <option key={h} value={h}>{h} h</option>)}
-          </select>
+          <Liste nom="Début des heures calmes" valeur={String(calme.debut)} disabled={!calme.actif} choix={HEURES} colonnes={6}
+            onChange={(v) => enregistrer({ ...calme, debut: Number(v) })} className="!w-auto" />
           <span>à</span>
-          <select aria-label="Fin des heures calmes" value={calme.fin} disabled={!calme.actif}
-            onChange={(e) => enregistrer({ ...calme, fin: Number(e.target.value) })}
-            className="cap-champ !w-auto">
-            {HEURES.map((h) => <option key={h} value={h}>{h} h</option>)}
-          </select>
+          <Liste nom="Fin des heures calmes" valeur={String(calme.fin)} disabled={!calme.actif} choix={HEURES} colonnes={6}
+            onChange={(v) => enregistrer({ ...calme, fin: Number(v) })} className="!w-auto" />
           <span style={{ color: "var(--cap-ink-3)" }}>(heure de Paris)</span>
         </div>
         <Interrupteur legende="Heures calmes actives" label="Activer les heures calmes" checked={calme.actif}

@@ -194,6 +194,10 @@ les heures seulement quand ce ne sont pas 8 h et 19 h.
   chaque achat (`positions.fin`) et referme au dernier prix lu, stop et objectif d'abord ;
   dans la visite, c'est la page (`compte.js`, `refermerALHeure`). Le stop proposé part de ce
   que le prix bouge d'ordinaire d'ici là, pas d'une position de plusieurs semaines.
+- Une position refermée sans la personne (heure, stop, objectif) se dit une fois, à son retour :
+  `annoncerVentes` (`espace/index.js`) retient dans le navigateur la dernière déjà dite. Un prix
+  dans un avis du serveur passe par `prix_fr` (`routes/_fr.py`) : la monnaie et les décimales de
+  l'écran, la livre et non les pence.
 - Les nouvelles d'un actif viennent de `/api/presse/actifs` (`services/depeches.py`), par
   douze au plus. Un actif absent de la réponse n'a pas pu être lu ; une liste vide veut dire
   que personne n'en parle : l'écran ne dit pas la même chose dans les deux cas.
@@ -211,6 +215,9 @@ Jamais de `<select>` nu : la liste du système ne ressemble à rien d'ici. `list
 `espace/choisir.js`, pose un vrai bouton par-dessus le mot, et garde un `<select>` caché qui
 porte la valeur et envoie `change`. Sous 820 px, un panneau monte du bas ; au-delà, la liste
 s'ouvre sous le bouton. Flèches, Entrée, Échap, première lettre : tout marche au clavier.
+
+Dans les pages React, la même liste est `<Liste nom valeur choix onChange>`, de
+`@/components/design-system`. `colonnes={6}` range des nombres comme un petit calendrier.
 
 ## Mon espace
 

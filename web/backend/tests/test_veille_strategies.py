@@ -66,7 +66,7 @@ def test_prevenu_le_jour_ou_les_conditions_se_reunissent(monkeypatch):
     asyncio.run(veille_strategies.verifier_une(st))   # deuxième passage : rien de plus
     n = _notes(h)
     assert len(n) == 1
-    assert "Rebond test" in n[0]["title"] and "stop 108,00, objectif 119,70" in n[0]["message"]
+    assert "Rebond test" in n[0]["title"] and "stop 108,00 $, objectif 119,70 $" in n[0]["message"].replace("\u00a0", " ")
 
 
 def test_rien_si_les_conditions_l_etaient_deja(monkeypatch):

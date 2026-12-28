@@ -54,6 +54,12 @@ const F = '.fe-occasions:not(.part) ', B = '.e-occasions:not(.part) ', AUJ = '20
   /* ---------- 9. le tableau : la ligne que personne n'avait demandée ---------- */
   if (sec) { S.depeches = (s) => (s === 'BA' ? [NEWS('Boeing gagne un contrat géant avec la France', '15:40')] : []); await o.aller('occasions/jour/usa'); await pret(); const nn = await noms(), der = nn.at(-1); await p.click(F + `.oc-table tr[data-ligne="${der}"] th button`); await dormir(900); const d9 = await o.lire(F + '.oc-plus'); voir('une ligne ouverte loin dans le tableau a lu ses nouvelles', !/Pas encore lue/.test(d9), [der, d9]); }
 
+  /* ---------- 10. refermée par la veille du serveur : on l'apprend au retour, une seule fois ---------- */
+  const FERMEE = (id, symbol, nom, plus) => ({ id, symbol, nom, sens: 'LONG', mise: 250, fin: null, neuve: false, ...plus }), T10 = FERMEE(31, 'TSLA', 'Tesla', { raison: 'heure', sens: 'SHORT', gain: 4.2, le: `${AUJ}15:31:02.120000+01:00`, fin: `${AUJ}15:30:00+01:00` }), vente = FERMEE(30, 'NVDA', 'Nvidia', { raison: 'vous', gain: 3, le: `${AUJ}15:50:00+01:00` });
+  const bref = () => o.lire('.mot-bref'); S.argent = { fermees: [vente, T10] }; await o.aller('accueil'); await dormir(900); voir('de retour, on apprend qu’elle s’est refermée', /Tesla : position refermée à 15 h 30, comme prévu\. \+4,20 €\./.test(await bref()), await bref());
+  await o.aller('marches'); await dormir(900); voir('une seule fois', !/Tesla/.test(await bref()), await bref());
+  S.argent = { fermees: [FERMEE(33, 'AAPL', 'Apple', { raison: 'stop', gain: -6.1, le: `${AUJ}16:20:00.5+01:00` }), vente, T10] }; await o.cacher(true); await o.passer(60); await o.cacher(false); await dormir(1200); voir('la page restée ouverte le dit aussi, en revenant', /Votre stop a vendu Apple : −6,10 €\. Il a fait son travail\./.test(await bref()), await bref());
+
   voir('rien n’est parti ailleurs, rien n’a planté', !o.erreurs.filter((e) => !/503/.test(e)).length, o.erreurs);
   if (process.env.V) await o.photo(`${process.env.V}sv-${niv}-${l}.jpg`); await o.fermer(); console.log(faux ? `${faux} ratés` : 'tout est bon'); process.exit(faux ? 1 : 0);
 })().catch((e) => { console.log('ARRÊT', String(e.stack || e).slice(0, 900)); process.exit(1); });

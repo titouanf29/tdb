@@ -125,10 +125,45 @@
 .cap textarea.cap-champ { display: block; padding-block: 14px; line-height: 1.45; resize: vertical; }
 .cap .cap-champ:hover { background: #EDE7D8; }
 .cap .cap-champ:focus { border-color: var(--encre); background: var(--craie); outline: none; }
-/* Un choix : le texte est le nôtre, court sur un téléphone, et la vraie liste, invisible, est posée dessus. */
-.cap .cap-choisir { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.cap .cap-choisir select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 1rem; }
-.cap .cap-choisir:focus-within { border-color: var(--encre); background: var(--craie); }
+/* Choisir dans une liste (design-system/Liste.tsx) : un bouton qui a l'air d'un champ, et une liste à nous, la même que dans l'espace (src/facade/espace-choisir.css). */
+.cap .cap-choisir { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; }
+.cap .cap-choisir > svg { flex: none; width: 18px; height: 18px; transition: transform .25s var(--doux); }
+.cap .cap-choisir[aria-expanded="true"] { border-color: var(--encre); background: var(--craie); }
+.cap .cap-choisir[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.cap .cap-choisir:disabled { background: var(--cap-surface-2); color: var(--cap-ink-4); cursor: not-allowed; }
+.cap .cap-deroule {
+  position: fixed; inset: auto; max-width: none; max-height: none; margin: 0; padding: 8px; border: 0; border-radius: 26px; background: var(--craie); color: var(--encre);
+  box-shadow: 0 28px 64px -18px rgba(6, 34, 38, .46), 0 2px 10px rgba(6, 34, 38, .1); overflow: hidden; animation: cap-deroule .19s cubic-bezier(.2, 1, .3, 1) both;
+}
+.cap .cap-deroule[open] { display: flex; flex-direction: column; }
+.cap .cap-deroule::backdrop { background: none; }
+.cap .cap-options { position: relative; flex: 1; min-height: 0; display: grid; align-content: start; gap: 2px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #CFC6B2 transparent; }
+.cap .cap-options [role="option"] { display: flex; align-items: center; gap: 13px; min-height: 52px; padding: 7px 10px 7px 16px; border-radius: 18px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cap .cap-options [role="option"]:focus { outline: none; background: var(--ivoire); }
+.cap .cap-options [role="option"]:focus-visible { box-shadow: inset 0 0 0 3px var(--encre); }
+.cap .cap-options .mot { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.cap .cap-options .mot b { font: 700 1.0625rem/1.2 var(--texte); overflow-wrap: anywhere; }
+.cap .cap-options .mot small { font-size: .9375rem; line-height: 1.3; color: var(--cap-ink-3); }
+.cap .cap-options .coche { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--encre); color: var(--ivoire); opacity: 0; }
+.cap .cap-options .coche svg { width: 17px; height: 17px; }
+.cap .cap-options [aria-selected="true"] .coche { opacity: 1; }
+/* Des nombres : côte à côte, comme un petit calendrier. */
+.cap .cap-options.cases { gap: 6px; }
+.cap .cap-options.cases [role="option"] { justify-content: center; min-height: 50px; padding: 6px 2px; border-radius: 16px; background: var(--ivoire); text-align: center; }
+.cap .cap-options.cases [role="option"]:focus { background: var(--sable); }
+.cap .cap-options.cases .mot { flex: none; }
+.cap .cap-options.cases .mot b { font: 800 1.125rem/1 var(--titre); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.cap .cap-options.cases .coche { display: none; }
+.cap .cap-options.cases [aria-selected="true"], .cap .cap-options.cases [aria-selected="true"]:focus { background: var(--encre); color: var(--ivoire); }
+.cap .cap-options.cases [aria-selected="true"]:focus-visible { box-shadow: inset 0 0 0 3px var(--encre), inset 0 0 0 5px var(--ivoire); }
+/* Au téléphone, le même choix dans un panneau qui monte du bas. */
+.cap .cap-deroule.tel { inset: auto 0 0; width: 100%; max-height: calc(100dvh - 24px); padding: 26px 12px calc(18px + env(safe-area-inset-bottom, 0px)); border-radius: 30px 30px 0 0; animation: cap-du-bas .34s var(--doux) both; }
+.cap .cap-deroule.tel::backdrop { background: rgba(6, 34, 38, .62); }
+.cap .cap-deroule.tel [role="option"] { min-height: 58px; }
+.cap .cap-deroule-titre { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 8px 16px 12px; }
+.cap .cap-deroule-titre h2 { font: 800 1.5rem/1.15 var(--titre); letter-spacing: -.02em; }
+.cap .cap-deroule-titre button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--cap-surface-2); }
+.cap .cap-deroule-titre button svg { width: 20px; height: 20px; }
 /* Posés dans un creux, un champ, un encart ou une étiquette deviennent blancs : de la même teinte que leur fond, ils ne se voyaient pas. */
 .cap .cap-creux :is(.cap-champ, .cap-encart, .cap-etiquette) { background: var(--craie); }
 .cap .cap-champ[aria-invalid="true"] { border-color: var(--baisse); }
@@ -195,6 +230,8 @@
 @keyframes cap-tick-fade { 0% { opacity: 0; transform: scale(.92) } 14% { opacity: .9; transform: scale(1) } 100% { opacity: 0; transform: scale(1.04) } }
 @keyframes cap-monte { from { opacity: 0; transform: translate3d(0, 10px, 0) } }
 @keyframes cap-barre { from { transform: scaleX(0) } }
+@keyframes cap-deroule { from { opacity: 0; transform: translateY(-8px) scale(.96) } }
+@keyframes cap-du-bas { from { transform: translateY(100%) } }
 @keyframes cap-pop { 0% { opacity: 0; transform: scale(.3) } 60% { opacity: 1; transform: scale(1.18) } }
 .cap-apparait { animation: cap-monte .5s var(--cap-ease) both; animation-delay: var(--d, 0s); }
 .cap-pop { animation: cap-pop .5s var(--ressort) both; animation-delay: var(--d, 0s); }

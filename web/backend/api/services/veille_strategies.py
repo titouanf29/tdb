@@ -25,11 +25,6 @@ logger = logging.getLogger(__name__)
 ACTIFS_MAX = 12          # par stratégie : ses actifs, puis les favoris
 
 
-def _prix(v: float) -> str:
-    from ..routes._trade_review import _fmt
-    return _fmt(v)
-
-
 async def _actifs(st: dict, regles: dict) -> list[str]:
     favoris = await execute_query("SELECT symbol FROM web_favorites WHERE user_id = ? ORDER BY id DESC",
                                   (st["user_id"],)) or []
@@ -57,6 +52,7 @@ def nouveau_declenchement(hist, regles: dict) -> dict | None:
 async def verifier_une(st: dict) -> int:
     from ..routes import _strategie as S
     from ..routes._contrats import saut_au_bout
+    from ..routes._fr import prix_fr
     from ..routes._prices import fetch_ohlcv
     from ..routes.market import SYMBOL_NAMES
     from ..routes.strategies import periode_du_signal, regles_de
@@ -89,9 +85,9 @@ async def verifier_une(st: dict) -> int:
         bougie = str(hist.index[-1])[:10]
         nom = SYMBOL_NAMES.get(sym, sym)
         plan = sig.get("plan")
-        but = f", objectif {_prix(plan['objectif'])}" if plan and plan["objectif"] is not None else ""
-        detail = (f"{'Achat' if plan['direction'] == 'LONG' else 'Vente'} vers {_prix(plan['entree'])}, "
-                  f"stop {_prix(plan['stop'])}{but}. " if plan else "")
+        but = f", objectif {prix_fr(plan['objectif'], sym, plan['entree'])}" if plan and plan["objectif"] is not None else ""
+        detail = (f"{'Achat' if plan['direction'] == 'LONG' else 'Vente'} vers {prix_fr(plan['entree'], sym, plan['stop'])}, "
+                  f"stop {prix_fr(plan['stop'], sym, plan['entree'])}{but}. " if plan else "")
         dit = ("Une de vos conditions est vraie" if regles["lien"] == "une" and len(regles["conditions"]) > 1
                else "Toutes vos conditions sont réunies")
         ok = await notifier(

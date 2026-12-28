@@ -14,6 +14,7 @@ from ..database import USE_POSTGRES, execute_query, execute_write
 from .auth import Refus, get_current_user
 from .premium import get_user_limits
 from .market import SYMBOL_NAMES
+from ._fr import prix_fr
 from ._trade_review import review as review_trade, _fmt as fmt_price, _eur as fmt_eur
 from . import _turbo
 from ._contrats import contrat_cote, facteur, prix_pour
@@ -600,6 +601,7 @@ async def _execute_levels(user_id, positions: list, numeric_id=None) -> list:
                                    frais=float(pos.get("frais_payes") or 0) + sortie)
                 gagnant = realized >= 0
                 nom = SYMBOL_NAMES.get(pos["symbol"], pos["symbol"])
+                a_ce_prix = prix_fr(level, pos["symbol"])
                 titre = f"{nom} : " + ("objectif atteint" if hit == "take_profit"
                                        else f"position refermée à {heure_fr(fin.astimezone(PARIS))}" if hit == "heure"
                                        else "turbo désactivé" if hit == "liquidation" and pos.get("instrument") == "turbo"
@@ -609,21 +611,21 @@ async def _execute_levels(user_id, positions: list, numeric_id=None) -> list:
                 # souvent dès qu'un nombre est mis dans une phrase.
                 await _notify(
                     numeric_id, "position_closed", titre,
-                    (f"Le cours a touché la barrière à {fmt_price(level)}, et le turbo ne vaut plus rien : "
+                    (f"Le cours a touché la barrière à {a_ce_prix}, et le turbo ne vaut plus rien : "
                      f"{fmt_eur(realized)}. C'est le risque propre aux turbos."
                      if hit == "liquidation" and pos.get("instrument") == "turbo" else
                      f"Le prix a doublé depuis votre vente à découvert, et toute la mise y est passée : "
-                     f"{fmt_eur(realized)}, à {fmt_price(level)}. La position a été fermée d'office. "
+                     f"{fmt_eur(realized)}, à {a_ce_prix}. La position a été fermée d'office. "
                      "Dans la vraie vie, la perte peut dépasser la mise."
                      if hit == "liquidation" and sans_levier(pos) else
                      f"Le levier ×{pos.get('leverage')} a consommé toute la marge à "
-                     f"{fmt_price(level)} : {fmt_eur(realized)}. La position a été fermée "
+                     f"{a_ce_prix} : {fmt_eur(realized)}. La position a été fermée "
                      "d'office : c'est ce qu'un courtier appelle un appel de marge."
                      if hit == "liquidation" else
-                     f"C'est l'heure que vous aviez choisie. La position s'est refermée toute seule, au prix de {fmt_price(level)} : "
+                     f"C'est l'heure que vous aviez choisie. La position s'est refermée toute seule, à {a_ce_prix} : "
                      f"{'+' if gagnant else ''}{fmt_eur(realized)}. C'est noté dans votre journal."
                      if hit == "heure" else
-                     f"La position s'est fermée toute seule à {fmt_price(level)} : "
+                     f"La position s'est fermée toute seule à {a_ce_prix} : "
                      f"{'+' if gagnant else ''}{fmt_eur(realized)}. C'est noté dans votre journal."),
                     "/journal", cle=f"position:{pos['id']}",
                 )

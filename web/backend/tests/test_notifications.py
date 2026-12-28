@@ -93,7 +93,7 @@ def test_veille_declenche_les_alertes_une_seule_fois(monkeypatch):
     asyncio.run(veille_notifs.verifier_alertes())
     alertes = [n for n in _fil(h)["notifications"] if n["type"] == "price_alert"]
     assert len(alertes) == 1
-    assert "150,00" in alertes[0]["title"] and "210,50" in alertes[0]["message"]
+    assert alertes[0]["title"] == "Apple est passé au-dessus de 150\u00a0$" and "cote 210,50\u00a0$." in alertes[0]["message"]
 
 
 def test_veille_execute_un_stop_site_ferme(monkeypatch):

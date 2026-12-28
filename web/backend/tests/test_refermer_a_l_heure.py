@@ -142,6 +142,7 @@ def test_la_veille_la_ferme_site_ferme_et_previent_une_fois(cours):
     asyncio.run(veille_notifs.verifier_positions())
     avis = [n for n in client.get("/api/community/notifications", headers=h).json()["notifications"] if n["type"] == "position_closed"]
     assert [n["title"] for n in avis] == ["Bitcoin : position refermée à 19 h"]  # dix-neuf heures à Paris, en hiver
+    assert "$ : +" in avis[0]["message"].replace("\u00a0", " ")  # le prix dit sa monnaie
     assert "que vous aviez choisie" in avis[0]["message"] and "+38,00" in avis[0]["message"] and "stop" not in avis[0]["message"]
     f = pf(h)["fermees"][0]
     assert f["raison"] == "heure" and not f["neuve"]

@@ -355,8 +355,12 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   addEventListener('storage', (e) => { if (e.key !== 'tdb_token' || !ouvert || !c || !c.vrai) return; if (!e.newValue) perdre('Vous vous êtes déconnecté dans un autre onglet.'); else setTimeout(() => { if (compte.la() && !compte.sien()) { compte.oublier(); location.reload(); } }, 400); });
   // un onglet rouvert après une pause : on relit le compte, et l'écran ne change que s'il le faut
   const revoir = (ms) => { if (document.hidden || !ouvert || !c || !c.vrai || !compte.vieux(ms)) return; const avant = etat(); compte.relire().then(() => { if (!ouvert || !c || !c.vrai) return; annoncerVentes(); if (etat() !== avant && !occupe()) ctx.rafraichir(); }, () => {}); }; dehors.contrat = () => revoir(0); document.addEventListener('visibilitychange', () => revoir());
-  // ce que le stop ou l'objectif a vendu pendant l'absence : dit une fois
-  const annoncerVentes = () => { const l = c.fermees.filter((f) => f.neuve && f.raison !== 'vous'); for (const f of l) f.neuve = false; annoncer(l); }; ctx.annoncerVentes = annoncerVentes;
+  // ce que le stop, l'objectif ou l'heure a refermé pendant l'absence : dit une fois. C'est presque toujours la veille du serveur qui ferme, sans que la page le voie : ce navigateur se souvient donc de la dernière dite. La première fois, on ne remonte pas plus loin qu'une journée
+  const dites = {}, annoncerVentes = () => {
+    const cle = 'tdb_fermees_' + c.id, quand = (f) => Date.parse(f.le) || 0; let su = 0; try { su = +localStorage.getItem(cle) || 0; } catch { /* navigation privée */ }
+    const la = Math.max(dites[c.id] || 0, su) || Date.now() - 864e5, l = c.fermees.filter((f) => f.raison !== 'vous' && quand(f) > la); if (!l.length) return;
+    dites[c.id] = Math.max(...l.map(quand)); try { localStorage.setItem(cle, dites[c.id]); } catch { /* tant pis */ } annoncer(l);
+  }; ctx.annoncerVentes = annoncerVentes;
   const annoncer = (l) => { if (l.length) ctx.dire(l.length > 1 ? `${l.length} lignes se sont refermées toutes seules, comme prévu.` : direFermee(l[0]), ['Voir', () => aller(`actif/${l[0].id}`)]); };
   // une position prise « jusqu'à 19 h » : à 19 h, le compte se relit, et le serveur l'a refermée. Dans la visite, c'est la page qui la referme
   setInterval(() => { if (document.hidden || !ouvert || !c || !c.positions.some((p) => p.fin <= Date.now())) return; if (c.vrai) { revoir(55e3); return; } const l = refermerALHeure(c); ctx.garder(); annoncer(l); if (!occupe()) ctx.rafraichir(); }, 1e4);

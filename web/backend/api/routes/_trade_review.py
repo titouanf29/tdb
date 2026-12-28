@@ -20,7 +20,7 @@ reproche à chaque ligne se fait ignorer aussi vite qu'un journal vide.
 
 from datetime import datetime, timezone
 from ..temps import PARIS, instant_lu
-from ._fr import heure_fr
+from ._fr import heure_fr, prix_fr
 from ._frais import taxe_rendue
 from ._turbo import prix_titre_fr
 
@@ -118,34 +118,37 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
     rr = (reward / risk) if risk and reward and risk > 0 else None
     moved = abs(exit_price - entry)
 
+    def px(v, face=None) -> str:
+        return prix_fr(v, pos.get("symbol"), face)
+
     # 0. La sortie automatique se raconte en premier : c'est l'information que
     #    l'utilisateur n'a pas vécue, puisqu'il n'était pas là.
     if closed_by == "stop_loss":
         out.append(
-            f"Le stop à {_fmt(sl)} a été touché et la position s'est fermée toute seule. "
+            f"Le stop à {px(sl)} a été touché et la position s'est fermée toute seule. "
             "C'est exactement son rôle : la perte s'est arrêtée où vous l'aviez décidé, "
             "pas où le marché l'aurait menée."
         )
     elif closed_by == "take_profit":
         out.append(
-            f"L'objectif à {_fmt(tp)} a été atteint et la position s'est fermée toute seule. "
+            f"L'objectif à {px(tp)} a été atteint et la position s'est fermée toute seule. "
             "Le plan est allé au bout sans intervention."
         )
     elif closed_by == "heure":
         out.append(
-            f"Vous aviez choisi de finir à {_heure_choisie(pos)}, et la position s'est refermée toute seule, au prix de "
-            f"{_fmt(exit_price)}. À la journée, c'est l'heure qui décide, pas l'envie d'attendre encore un peu."
+            f"Vous aviez choisi de finir à {_heure_choisie(pos)}, et la position s'est refermée toute seule, à "
+            f"{px(exit_price)}. À la journée, c'est l'heure qui décide, pas l'envie d'attendre encore un peu."
         )
     elif closed_by == "liquidation" and pos.get("instrument") == "turbo":
         out.append(
-            f"Le cours a touché la barrière du turbo à {_fmt(exit_price)} : le produit est "
+            f"Le cours a touché la barrière du turbo à {px(exit_price)} : le produit est "
             "désactivé et ne vaut plus rien. Contrairement à un stop, la barrière ne se "
             "déplace pas et ne se discute pas : c'est le prix du levier inclus dans le titre."
         )
     elif closed_by == "liquidation":
         lev = pos.get("leverage") or 1
         out.append(
-            f"La position a été liquidée à {_fmt(exit_price)} : avec un levier ×{lev}, "
+            f"La position a été liquidée à {px(exit_price)} : avec un levier ×{lev}, "
             f"un mouvement de {100 / float(lev):.0f} % contre vous suffit à consommer toute "
             "la marge, et c'est là qu'un courtier ferme d'office. Le capital engagé est "
             "perdu en entier : c'est le seul risque que le levier ajoute, et il ne prévient "
@@ -187,7 +190,7 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
     #    c'est l'objectif lui-même qui a déclenché la sortie, ni l'heure prévue.
     if pnl > 0 and tp is not None and reward and closed_by not in ("take_profit", "heure") and moved < reward * 0.6:
         out.append(
-            f"Vous avez clôturé à {_fmt(exit_price)} alors que l'objectif était à {_fmt(tp)}, "
+            f"Vous avez clôturé à {px(exit_price, tp)} alors que l'objectif était à {px(tp, exit_price)}, "
             f"environ {round(moved / reward * 100)} % du chemin. Couper tôt sur les gagnants "
             "et tenir les perdants est le schéma qui vide un compte lentement."
         )
@@ -197,7 +200,7 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
         past = exit_price < sl if long else exit_price > sl
         if past:
             out.append(
-                f"La sortie ({_fmt(exit_price)}) est au-delà du stop prévu ({_fmt(sl)}). "
+                f"La sortie ({px(exit_price, sl)}) est au-delà du stop prévu ({px(sl, exit_price)}). "
                 "La perte a dépassé ce que vous aviez accepté au départ."
             )
 
@@ -232,7 +235,7 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
         past = exit_price < sl if long else exit_price > sl
         if not past:
             out.append(
-                f"Vous avez fermé à la main à {_fmt(exit_price)}, avant le stop prévu à {_fmt(sl)}. "
+                f"Vous avez fermé à la main à {px(exit_price, sl)}, avant le stop prévu à {px(sl, exit_price)}. "
                 "La perte est plus petite que celle acceptée, mais ce n'était pas le plan : si une raison "
                 "lue sur le graphique vous a fait sortir, notez-la ; si c'est l'inconfort, c'est le stop "
                 "qui devait décider."

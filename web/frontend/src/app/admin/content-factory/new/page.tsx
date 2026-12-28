@@ -9,7 +9,9 @@ import {
   Download, AlertCircle, Film,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Liste } from "@/components/design-system";
 import { adminAPI, contentFactoryAPI, GeneratedScript } from "@/lib/api";
+import { CATEGORIES, STATUTS } from "../choix";
 
 const TOPICS = [
   { topic: "RSI",                     category: "indicator" },
@@ -185,47 +187,20 @@ function NewContentForm() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] mb-1 block">Sujet</label>
-            <select aria-label="Sujet"
-              value={topic}
-              onChange={e => {
-                const found = TOPICS.find(t => t.topic === e.target.value);
-                setTopic(e.target.value);
+            <Liste nom="Sujet" valeur={topic} choix={TOPICS.map(t => ({ valeur: t.topic, texte: t.topic }))}
+              onChange={v => {
+                const found = TOPICS.find(t => t.topic === v);
+                setTopic(v);
                 if (found) setCategory(found.category);
-              }}
-              className="cap-champ text-[color:var(--cap-ink)] focus:outline-none focus:border-[color:var(--cap-line)]"
-              style={{ colorScheme: "light" }}
-            >
-              {TOPICS.map(t => (
-                <option key={t.topic} value={t.topic}>{t.topic}</option>
-              ))}
-            </select>
+              }} />
           </div>
           <div>
             <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] mb-1 block">Catégorie</label>
-            <select aria-label="Catégorie"
-              value={category}
-              onChange={e => setCategory(e.target.value)}
-              className="cap-champ text-[color:var(--cap-ink)] focus:outline-none focus:border-[color:var(--cap-line)]"
-              style={{ colorScheme: "light" }}
-            >
-              <option value="indicator">Indicateur</option>
-              <option value="concept">Concept</option>
-              <option value="strategy">Stratégie</option>
-              <option value="tip">Conseil</option>
-            </select>
+            <Liste nom="Catégorie" valeur={category} onChange={setCategory} choix={CATEGORIES} />
           </div>
           <div>
             <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] mb-1 block">Statut</label>
-            <select aria-label="Statut"
-              value={status}
-              onChange={e => setStatus(e.target.value as any)}
-              className="cap-champ text-[color:var(--cap-ink)] focus:outline-none focus:border-[color:var(--cap-line)]"
-              style={{ colorScheme: "light" }}
-            >
-              <option value="draft">Brouillon</option>
-              <option value="ready">Prêt</option>
-              <option value="published">Publié</option>
-            </select>
+            <Liste nom="Statut" valeur={status} onChange={setStatus} choix={STATUTS} />
           </div>
         </div>
         <div className="mt-4 flex items-center gap-3">

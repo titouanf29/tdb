@@ -14,8 +14,7 @@ import { TAUX_MOYEN, TAUX_MOYEN_SERRE } from "@/facade/couts.js";
 import { accountAPI, alertsAPI, type PriceAlert } from "@/lib/api";
 import { logout as fermerLaSession, setToken, type TradingLevel } from "@/lib/auth";
 import {
-  Attente, Bande, Lien, Button, EmptyState, Field, FormError, TextInput, Modal, Panel, SegmentedControl, Heading,
-  Num, Text, useAnimationsEnabled,
+  Attente, Bande, Button, EmptyState, Field, FormError, Heading, Lien, Liste, Modal, Num, Panel, SegmentedControl, Text, TextInput, useAnimationsEnabled,
 } from "@/components/design-system";
 import { Choice, Toggle, type Option } from "@/components/settings/Choice";
 import { useLectureConfortable } from "@/lib/lecture";
@@ -593,17 +592,15 @@ function CourtierPanel() {
           <label htmlFor="set-broker" className="mb-1.5 block font-semibold">
             Courtier
           </label>
-          <select
+          <Liste
             id="set-broker"
-            value={settings.broker}
+            nom="Courtier"
+            valeur={settings.broker}
             disabled={busy}
-            onChange={(e) => choisirCourtier(e.target.value as Broker)}
-            className="cap-champ sm:max-w-sm"
-          >
-            {BROKERS.map((b) => (
-              <option key={b} value={b}>{BROKER_PRESETS[b].label}</option>
-            ))}
-          </select>
+            onChange={choisirCourtier}
+            choix={BROKERS.map((b) => ({ valeur: b, texte: BROKER_PRESETS[b].label, detail: BROKER_PRESETS[b].note }))}
+            className="sm:max-w-sm"
+          />
           <Text size="caption" className="mt-1.5">{BROKER_PRESETS[settings.broker].note}</Text>
         </div>
 

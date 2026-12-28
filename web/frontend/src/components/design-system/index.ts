@@ -6,6 +6,7 @@ export { Button } from "./Button";
 export { EmptyState } from "./EmptyState";
 export { Checkbox, Field, FormError, TextInput } from "./Field";
 export { LigneDatee } from "./LigneDatee";
+export { Liste, type ChoixDeListe } from "./Liste";
 export { LiveNum } from "./LiveNum";
 export { CaptenLogo } from "./Logo";
 export { Markdown } from "./Markdown";

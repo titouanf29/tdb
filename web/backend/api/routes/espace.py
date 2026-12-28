@@ -39,6 +39,7 @@ from ..limite import cle_client
 from ..temps import PARIS, aujourdhui_paris, instant_lu, jour_paris
 from . import _contrats, _prices
 from . import wallet as W
+from ._fr import prix_fr
 from ._frais import frais_de, taxe_rendue, taxe_sur
 from ._seances import _jours_de_bourse, horaire_de
 from .auth import Refus, get_current_user, prenom_net
@@ -841,14 +842,15 @@ def _sans_cours(symbole: str) -> Refus:
                       "réessayez dans quelques minutes.", "prix")
 
 
-def _verifier_niveaux(cours: float, stop: float | None, objectif: float | None, sens: str = "LONG", d_office: float | None = None) -> None:
+def _verifier_niveaux(cours: float, stop: float | None, objectif: float | None, sens: str = "LONG", d_office: float | None = None,
+                      symbole: str | None = None) -> None:
     """Le stop du côté de la perte, l'objectif du côté du gain. `d_office` : là où une vente à découvert a tout perdu."""
-    ici = W.fmt_price(cours)
+    ici = prix_fr(cours, symbole)
     if sens == "SHORT":
         if stop is not None and stop <= cours:
             raise Refus(400, f"À la vente à découvert, le stop se place au-dessus du cours du moment ({ici}).", "niveau")
         if stop is not None and d_office and stop >= d_office:
-            raise Refus(400, f"Ce stop est trop loin : à {W.fmt_price(d_office)}, toute la mise serait déjà perdue.", "niveau")
+            raise Refus(400, f"Ce stop est trop loin : à {prix_fr(d_office, symbole)}, toute la mise serait déjà perdue.", "niveau")
         if objectif is not None and objectif >= cours:
             raise Refus(400, f"À la vente à découvert, l'objectif se place sous le cours du moment ({ici}).", "niveau")
         return
@@ -982,7 +984,7 @@ async def _ouvrir(user: dict, data: Achat, sens: str) -> dict:
             await tx.verrouiller(wid)
             await _reserver(tx, uid, cle, geste, symbole, corps)
             stop, objectif = await _sorties_voulues(tx, wid, symbole, data.model_fields_set, stop, objectif, contrat, sens)
-            _verifier_niveaux(cours, stop, objectif, sens, W.prix_de_liquidation(cours, sens, 1))
+            _verifier_niveaux(cours, stop, objectif, sens, W.prix_de_liquidation(cours, sens, 1), symbole)
             await W.inscrire_position(tx, wid, {
                 "symbol": symbole, "direction": sens, "entry_price": cours, "quantity": quantite, "amount": mise,
                 "leverage": 1, "take_profit": objectif, "stop_loss": stop, "created_at": cree_le,
@@ -1105,7 +1107,7 @@ async def changer_sorties(request: Request, data: Sorties, current_user: dict = 
                 if not c:
                     raise _sans_cours(symbole)
                 _verifier_niveaux(float(c["price"]), stop, objectif, sens,
-                                  min((v for p in ouvertes if (v := W.niveau_de_sortie_forcee(p)) is not None), default=None))
+                                  min((v for p in ouvertes if (v := W.niveau_de_sortie_forcee(p)) is not None), default=None), symbole)
             if not await _poser_les_sorties(tx, wid, symbole, stop, objectif, sens):
                 raise absente
     pf = await _portefeuille(user)

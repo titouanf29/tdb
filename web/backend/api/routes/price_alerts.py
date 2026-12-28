@@ -20,6 +20,7 @@ from .. import database
 from ..database import USE_POSTGRES, execute_query, execute_write
 from .auth import get_current_user
 from ._contrats import prix_pour, suivi
+from ._fr import prix_fr
 from ._prices import fetch_prices
 
 router = APIRouter()
@@ -115,12 +116,6 @@ def _row(r) -> dict:
     }
 
 
-def _fr(x: float) -> str:
-    """Un cours écrit à la française : virgule décimale, espace des milliers."""
-    dec = 2 if abs(x) >= 1 else 4
-    return f"{x:,.{dec}f}".replace(",", "\u202f").replace(".", ",")
-
-
 async def declencher_si_franchie(a: dict, price) -> dict | None:
     """Si le cours a franchi le seuil : marque l'alerte et prévient, une seule
     fois. Rend la ligne déclenchée, ou None.
@@ -152,8 +147,8 @@ async def declencher_si_franchie(a: dict, price) -> dict | None:
     sens = "au-dessus de" if a["direction"] == "above" else "sous"
     note = (a.get("note") or "").strip()
     await notifier(
-        a["user_id"], "price_alert", f"{nom} est passé {sens} {_fr(float(a['target']))}",
-        f"Votre alerte s'est déclenchée : {nom} cote {_fr(price)}." + (f" Votre note : {note}" if note else ""),
+        a["user_id"], "price_alert", f"{nom} est passé {sens} {prix_fr(a['target'], a['symbol'], rond=True)}",
+        f"Votre alerte s'est déclenchée : {nom} cote {prix_fr(price, a['symbol'], a['target'])}." + (f" Votre note : {note}" if note else ""),
         f"/analysis?symbol={a['symbol']}", cle=f"alerte:{a['id']}")
     return row
 

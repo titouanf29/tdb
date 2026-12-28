@@ -1,13 +1,13 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
-import { ChevronDown, Loader2, Search } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import type { Favorite } from "@/lib/api";
 import { fr, frSigned, tonSigne } from "@/lib/SettingsContext";
 import { TRADING_STYLES, TRADING_STYLE_IDS, type TradingStyleId, type TradingStyleProfile } from "@/lib/tradingStyle";
 import { NIVEAUX_RISQUE, RISQUE, type NiveauRisque } from "@/lib/risque";
-import { Button, SegmentedControl, Text } from "@/components/design-system";
+import { Button, Liste, SegmentedControl, Text } from "@/components/design-system";
 import { ListeSuggestions, useFermetureExterieure, type useAssetSuggestions } from "@/components/app/assetSearch";
 import { deCombien, uniteFr, type Version } from "./outils";
 
@@ -143,15 +143,10 @@ const HORIZON_COURT: Record<TradingStyleId, string> = { scalp: "Scalping", day: 
 
 /** `court` : ce qui s'écrit sur un téléphone, où trois choix tiennent sur une ligne. */
 function Choix({ nom, valeur, options, onChange, court }: { nom: string; valeur: string; options: [valeur: string, titre: string][]; onChange: (v: string) => void; court?: string }) {
-  const id = useId(), titre = options.find(([v]) => v === valeur)?.[1] ?? "";
   return (
-    <div className="cap-champ cap-choisir min-w-0 !w-auto !px-3 max-sm:flex-auto max-sm:!text-[1rem]">
-      <span aria-hidden className="truncate">{court ? <><span className="sm:hidden">{court}</span><span className="max-sm:hidden">{titre}</span></> : titre}</span>
-      <ChevronDown aria-hidden className="h-4 w-4 shrink-0" />
-      <label htmlFor={id} className="sr-only">{nom}</label>
-      <select id={id} value={valeur} onChange={(e) => onChange(e.target.value)}>
-        {options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
-      </select>
-    </div>
+    <Liste nom={nom} valeur={valeur} choix={options.map(([v, t]) => ({ valeur: v, texte: t }))} onChange={onChange}
+      className="min-w-0 !w-auto !px-3 max-sm:flex-auto max-sm:!text-[1rem]">
+      {court && <><span className="sm:hidden">{court}</span><span className="max-sm:hidden">{options.find(([v]) => v === valeur)?.[1]}</span></>}
+    </Liste>
   );
 }

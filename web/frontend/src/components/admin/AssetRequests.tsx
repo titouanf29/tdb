@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { adminAPI, type ActifAjoute, type AdminAssetRequest } from "@/lib/api";
 import { Lien } from "@/components/app/Lien";
-import { Button, Field, FormError, Panel, Text, TextInput } from "@/components/design-system";
+import { Button, Field, FormError, Liste, Panel, Text, TextInput } from "@/components/design-system";
 import { typo } from "@/lib/typo";
 import { Fait } from "./Fait";
 import { pluriel } from "./outils";
@@ -33,12 +33,12 @@ const ETAT: Record<string, { mot: string; couleur: string }> = {
 const OUVERTS = ["pending", "info_requested", "accepted"];
 
 const MARCHES = [
-  { value: "", label: "Trouvé d’après le code" },
-  { value: "EUROPE", label: "Europe" },
-  { value: "USA", label: "États-Unis" },
-  { value: "ASIA", label: "Asie" },
-  { value: "CRYPTO", label: "Crypto" },
-  { value: "COMMODITIES", label: "Matières premières" },
+  { valeur: "", texte: "Trouvé d’après le code" },
+  { valeur: "EUROPE", texte: "Europe" },
+  { valeur: "USA", texte: "États-Unis" },
+  { valeur: "ASIA", texte: "Asie" },
+  { valeur: "CRYPTO", texte: "Crypto" },
+  { valeur: "COMMODITIES", texte: "Matières premières" },
 ];
 
 type Saisie = { code: string; nom: string; marche: string };
@@ -54,9 +54,7 @@ function TroisCases({ id, v, onChange }: Readonly<{ id: string; v: Saisie; onCha
         <TextInput id={`${id}-nom`} value={v.nom} onChange={(x) => onChange({ ...v, nom: x })} placeholder="Soitec" autoComplete="off" />
       </Field>
       <Field label="Marché" htmlFor={`${id}-marche`}>
-        <select id={`${id}-marche`} value={v.marche} onChange={(e) => onChange({ ...v, marche: e.target.value })} className="cap-champ">
-          {MARCHES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-        </select>
+        <Liste id={`${id}-marche`} nom="Marché" valeur={v.marche} choix={MARCHES} onChange={(x) => onChange({ ...v, marche: x })} />
       </Field>
     </div>
   );
