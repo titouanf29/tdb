@@ -67,16 +67,17 @@
   .tb-code,.tb-virgule{display:none}
   .tb-fin{display:block;text-wrap:balance}
   .tb tbody th button:has(.tb-suite){padding-block:9px}
-  .tb tbody th b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:break-word;line-height:1.12}
+  .tb tbody th b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;white-space:normal;line-height:1.12}
   .tb th,.tb td{padding-left:10px}
   .tb .jeton{width:32px;height:32px;font-size:13px}
-  .tb tbody th button{gap:9px}
+  .tb tbody th button{gap:9px;padding-block:8px}
   .tb [data-c="nom"]{width:42%}
   .tb [data-c].la{width:27%}
   .tb td{font-size:16px}
 }
-/* petite fenêtre, ou grands caractères : un nom passe à la ligne, il n'est pas coupé */
-@container (min-width:761px) and (max-width:62rem){.tb tbody th b{white-space:normal}}
+@container (max-width:330px){.tb tbody th b{font-size:16px}}
+/* un nom long passe à la ligne, il n'est pas coupé */
+@container (min-width:761px){.tb tbody th b{white-space:normal}}
 /* tablette, petite fenêtre : les mêmes chiffres, plus serrés, sans les colonnes que la ligne dépliée redonne */
 @container (min-width:761px) and (max-width:1010px){
   .tb th,.tb td{padding-left:10px}

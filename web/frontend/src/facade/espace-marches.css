@@ -72,6 +72,7 @@
 .tb[data-tb="tous"] td,.tb[data-tb="marche"] td{font-size:16px}
 .tb [data-tb-tout]{margin-top:12px}
 @container (min-width:761px) and (max-width:1060px){:is([data-tb="tous"],[data-tb="marche"]) :is([data-c="p5"],[data-c="an"],[data-c="atr"]){display:none}}
+@container (max-width:460px){.tb:is([data-tb="tous"],[data-tb="marche"]) tbody small{white-space:normal;line-height:1.2}}
 @container (max-width:760px){.t-ou{display:none}.tb:is([data-tb="tous"],[data-tb="marche"]) tbody td{font-size:min(1rem,5.5cqi)}.tb[data-tb="tous"] [data-c="nom"],.tb[data-tb="marche"] [data-c="nom"]{width:44%;max-width:none}}
 
 @media (max-width:820px){
