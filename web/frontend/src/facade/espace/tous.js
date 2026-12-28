@@ -1,5 +1,5 @@
 // Tous les actifs du site. Débutant : quelques noms connus et la recherche. Les bases : des listes par famille. Qui trade déjà : le tableau entier, et ses filtres.
-import { $, $$, esc, poser, typo, calme, centrer, plusTard } from './commun.js';
+import { $, $$, coupable, esc, poser, typo, calme, centrer, plusTard } from './commun.js';
 import { icone } from '../cases.js';
 import { ACTIFS, jeton, prixDe, varDe } from '../mondes.js';
 import { pct, nb, nu, teint, actif, monde, MONDES } from './compte.js';
@@ -72,7 +72,7 @@ const RIEN = '<span class="tb-rien" aria-label="pas de chiffre">·</span>', C = 
 /** Le score, dans tous les tableaux : trié, il va de ce qui penche le plus vers la hausse à ce qui penche le plus vers la baisse. */
 export const SCORE = { id: 'score', nom: 'Score', dit: 'Score de Nord : de quel côté penchent douze signes', tel: true, v: (x) => scoreIci(x.a.id)?.n ?? null, html: (x) => mini(scoreIci(x.a.id)) };
 export const COLONNES = [
-  { id: 'nom', nom: 'Actif', sens: 1, v: (x) => x.a.n, html: (x) => `${jeton(x.a)}<span><b>${esc(x.a.n)}</b><small>${esc(symboleDe(x.a.id))}${ou(x) ? `<span class="t-ou">, ${esc(ou(x))}</span>` : ''}${enRetard(x.a, x.l) ? `, ${enRetard(x.a, x.l)}` : ''}</small></span>` },
+  { id: 'nom', nom: 'Actif', sens: 1, v: (x) => x.a.n, html: (x) => `${jeton(x.a)}<span><b>${coupable(x.a.n)}</b><small>${esc(symboleDe(x.a.id))}${ou(x) ? `<span class="t-ou">, ${esc(ou(x))}</span>` : ''}${enRetard(x.a, x.l) ? `, ${enRetard(x.a, x.l)}` : ''}</small></span>` },
   { id: 'der', nom: 'Dernier', tel: true, html: prix },
   { id: 'jour', nom: 'Jour', dit: 'Variation de la séance', v: (x) => jourIci(x.a, x.l), html: (x) => enCouleur(jourIci(x.a, x.l), 2) },
   SCORE,

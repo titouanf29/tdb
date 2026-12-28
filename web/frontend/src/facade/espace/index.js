@@ -75,7 +75,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   const bulle = () => { const b = $('.mot-nord', zone.lastElementChild || zone); return b && ($(':scope>p', b) || b); }, aBouton = (b) => b.matches('.a-nord .mot-nord>p');
   const ecrireBulle = (b, texte, html) => { b.dataset.dit = texte; const mettre = () => { if (html) poser(b, html); else b.textContent = typo(texte); b.classList.remove('change'); }; if (calme.matches) { mettre(); return; } b.classList.add('change'); setTimeout(() => b.dataset.dit === texte && mettre(), 170); };
   // moins de vingt lettres de large : le texte est très grand pour cet écran, on empile (espace-serre.css)
-  const serrer = () => racine.classList.toggle('serre', innerWidth < 19.95 * parseFloat(getComputedStyle(document.documentElement).fontSize));
+  const serrer = () => { const lettre = parseFloat(getComputedStyle(document.documentElement).fontSize); racine.classList.toggle('serre', innerWidth < 19.95 * lettre); racine.classList.toggle('etroit', innerWidth < 70 * lettre); };
   const ctx = {
     get c() { return c; }, get porte() { return porte; }, scene, garnir, animations, mondeChoisi: mondeVitrine, rythmeChoisi: rythmeVitrine || (() => null), racine,
     ouvrir(neuf) { c = neuf; vierge(false); habiller(); }, garder: () => garder(c),

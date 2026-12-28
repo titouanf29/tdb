@@ -206,7 +206,7 @@ export function TableauxBruts({ a, d, assetPrice }: { a: Analysis; d: Dossier | 
   const part = (n: number) => (v: number) => `${fr(v, n)}\u00a0%`, brut = (n: number) => (v: number) => fr(v, n);
   const comptes: Ligne[] = ([
     ["Capitalisation", compte("vaut", f?.market_cap), (v) => compact(v, typeof E?.devise === "string" ? E.devise : undefined)], ["PER", compte("per", f?.pe_ratio), brut(1)], ["PER prévisionnel", f?.forward_pe, brut(1)],
-    ["Dividende", compte("dividende", f?.dividend_yield, 100), part(2)], ["Marge nette", compte("marge", f?.profit_margin, 100), part(1)], ["Ventes du trimestre, sur un an", compte("croissance_ventes", f?.revenue_growth, 100), (v) => pct(v, 1)],
+    ["Dividende", compte("dividende", f?.dividend_yield, 100), part(2)], ["Marge nette", compte("marge", f?.profit_margin, 100), part(1)], ["Ventes, derniers comptes, sur un an", compte("croissance_ventes", f?.revenue_growth, 100), (v) => pct(v, 1)],
     ["ROE", compte("roe", f?.roe, 100), part(1)], ["Dette sur fonds propres", compte("dette_sur_fonds", f?.debt_to_equity), part(0)], ["Bêta", compte("beta", f?.beta), brut(2)],
   ] as [string, number | null | undefined, (v: number) => string][]).filter((x) => x[1] != null).map(([nom, v, ecrire]) => ({ cle: nom, cases: [nom, ecrire(v!)] }));
 

@@ -88,7 +88,8 @@
 }
 .espace.serre .an-points summary{grid-template-columns:minmax(0,1fr) 20px}
 .espace.serre .an-points .an-chiffre{grid-row:2;grid-column:1/-1;max-width:none;text-align:left}
-.espace.serre .an-points .an-chiffre :is(b,small){display:inline}
+.espace.serre .an-points .an-chiffre :is(b,small){display:inline}.espace.serre .an-points .an-chiffre small{margin-left:8px}
+.espace.serre .an-points .an-dit>span{grid-row:3}
 .espace.serre .an-barres>div{grid-template-columns:minmax(0,1fr);gap:4px}
 .an-bloc:focus{outline:0}
 .xp-bas>.an-bloc.an-bloc{margin-bottom:0}
@@ -117,6 +118,7 @@
 .an-signe:hover{border-radius:12px;background:#FBF8F1}
 .an-signe .sc-marque{width:26px;height:26px}.an-signe .sc-marque svg{width:15px;height:15px;stroke-width:2.8}
 .an-signe b{font:700 17px/1.2 var(--titre);font-variant-numeric:tabular-nums;white-space:nowrap}
+.an-signe b small{font:600 15px/1.2 var(--texte);color:var(--gris)}
 .an-lecture>.sc-avis{margin-top:18px}
 @media (max-width:1100px){.an-lue{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:820px){.an-lecture{scroll-margin-top:76px}.an-verdict{gap:16px}.an-verdict .sc-roue{width:112px}.an-verdict .sc-chiffre b{font-size:40px}.an-verdict .sc-grand{font-size:21px}}

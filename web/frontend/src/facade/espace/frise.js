@@ -9,11 +9,15 @@ import { barres, direLaJournee, heure, placesDuMarche } from './plage.js';
 const HEURE = 36e5, MIDI = 12 * HEURE, pc = (x) => `${(x / 24 * 100).toFixed(3)}%`, AXE = [0, 6, 12, 18, 24];
 const libelle = ([de, a]) => (a - de === 24 ? 'Toute la journée' : `${heure(de).replace(/^m/, 'M')} à ${heure(a)}`);
 // un marché : ses vingt-quatre heures. Tous : une bande par marché, posée sur ses heures d'ouverture
-// le nom se pose au début de la bande, ou juste après l'heure qu'il est quand elle passerait dessus
-const NOM = 4.6, rang = (m, t0, ici) => plagesDes(placesDuMarche(m), t0 + MIDI).map(([x, y], i) => `<i style="left:${pc(x)};width:${pc(y - x)}">${i ? '' : `<span${ici > x - .3 && ici < x + NOM && ici + NOM < y ? ` style="margin-left:${((ici - x) / (y - x) * 100).toFixed(1)}%"` : ''}>${esc(monde(m).court)}</span>`}</i>`).join('');
+// le nom se pose au début de la bande, ou juste après l'heure qu'il est quand elle passerait dessus ; il s'écrit devant la bande quand elle est trop courte pour lui
+const enHeures = (nom) => (nom.length * 6.9 * (.8 + parseFloat(getComputedStyle(document.documentElement).fontSize) / 80) + 12) / (innerWidth < 821 ? innerWidth - 80 : innerWidth * .5) * 24;
+const rang = (m, t0, ici) => {
+  const nom = monde(m).court, n = enHeures(nom), L = plagesDes(placesDuMarche(m), t0 + MIDI); if (!L.length) return ''; const [x, y] = L[0], dessus = ici > x - .3 && ici < x + n, dehors = x > n && (dessus ? ici : x) + n > y;
+  return (dehors ? `<b style="right:${pc(24 - x)}">${esc(nom)}</b>` : '') + L.map(([x, y], i) => `<i style="left:${pc(x)};width:${pc(y - x)}">${i || dehors ? '' : `<span${dessus && ici + n < y ? ` style="margin-left:${((ici - x) / (y - x) * 100).toFixed(1)}%"` : ''}>${esc(nom)}</span>`}</i>`).join('');
+};
 const couche = (c, o, t0, ici) => { if (o.marche === 'tout') return [...MARCHES].filter((m) => c.vrai || m !== 'asie').map((m) => `<div class="of-rang">${rang(m, t0, ici)}</div>`).join(''); const b = barres(o.marche, placesDuMarche(o.marche), t0), max = Math.max(...b) || 1; return b.map((v) => `<i${v ? '' : ' class="ferme"'} style="--h:${(v / max).toFixed(3)}"></i>`).join(''); };
 // ce qui change quand on tire un bord : la fenêtre, et la part du jour déjà passée
-const place = (D, [de, a], t) => `--de:${pc(de)};--a:${pc(a)};--deb:${pc(D.J ? borne(D.J.debut, de, a) : a)};--mil:${pc((de + a) / 2)};${D.t0 === minuit(t) ? `--ici:${pc(heureParis(t))};--vue:1` : '--ici:0%;--vue:0'}`;
+const place = (D, [de, a], t) => `--de:${pc(de)};--a:${pc(a)};--deb:${pc(D.J ? borne(D.J.debut, de, a) : a)};--mil:${pc((de + a) / 2)};--une:${a - de < 2 ? 1 : 0};${D.t0 === minuit(t) ? `--ici:${pc(heureParis(t))};--vue:1` : '--ici:0%;--vue:0'}`;
 const motsDe = (D, simple, sec) => { const l = simple ? D.l.slice(0, 2) : D.l; return `<h2>${D.titre}</h2>${l.length ? `<p>${l.join(sec ? ' ' : '</p><p>')}</p>` : ''}${D.prendre ? `<button type="button" class="${D.J ? 'lien-simple' : 'bouton petit'}" data-of-prendre="${D.prendre.join('-')}">Prendre ${heure(D.prendre[0])} à ${heure(D.prendre[1])}</button>` : ''}`; };
 const annoncer = (l) => (l.length ? `<ul class="of-annonces">${l.map((x) => `<li><b>${esc(x.h)}</b> ${esc(x.t)}</li>`).join('')}</ul>` : '');
 

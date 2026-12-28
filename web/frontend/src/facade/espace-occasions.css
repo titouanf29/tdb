@@ -28,11 +28,11 @@
 .of-annonces li{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:9px}
 .of-annonces li::before{content:"";width:9px;height:9px;margin-top:6px;border-radius:2px;background:var(--corail);transform:rotate(45deg)}
 .of-annonces b{font-variant-numeric:tabular-nums}
-.of-frise{--bat:92px;position:relative;padding-top:38px;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.of-frise{--bat:92px;position:relative;padding-top:calc(1.2rem + 19px);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .of-dit{position:absolute;top:0;left:clamp(56px,var(--mil),calc(100% - 56px));transition:left .25s var(--doux)}
 .of-dit span{position:relative;left:-50%;display:block;padding:5px 12px 6px;border-radius:12px;background:var(--mf);color:var(--ivoire);font:700 16px/1.2 var(--texte);font-variant-numeric:tabular-nums;white-space:nowrap}
 .of-cadre{position:relative;height:var(--bat);border-bottom:2px solid #DDD3BE}
-.of-fenetre{position:absolute;top:-6px;bottom:0;left:var(--de);width:calc(var(--a) - var(--de));border-radius:14px 14px 0 0;background:var(--mc);opacity:.55;transition:left .25s var(--doux),width .25s var(--doux)}
+.of-fenetre{position:absolute;top:-6px;bottom:0;left:var(--de);width:calc(var(--a) - var(--de));border-radius:6px 6px 0 0;background:var(--mc);opacity:.55;transition:left .25s var(--doux),width .25s var(--doux)}
 .of-couche{position:absolute;inset:0;display:grid;grid-template-columns:repeat(24,minmax(0,1fr));align-items:end}
 .of-couche>i{height:max(5px,calc(var(--h)*(100% - 8px)));margin:0 11%;border-radius:6px 6px 0 0;background:#DCD2BC;transition:height .5s var(--doux)}
 .of-couche>i.ferme{height:3px;border-radius:2px 2px 0 0;background:#E9DFCB}
@@ -43,9 +43,11 @@
 .of-cadre u{opacity:var(--vue);position:absolute;top:-6px;bottom:0;left:var(--ici);width:3px;margin-left:-1.5px;border-radius:2px 2px 0 0;background:var(--corail)}
 .of-bord{position:absolute;top:-10px;bottom:-14px;width:44px;margin-left:-22px;cursor:ew-resize;touch-action:pan-y;transition:left .25s var(--doux)}
 .of-bord[data-bord="0"]{left:var(--de)}.of-bord[data-bord="1"]{left:var(--a)}
-.of-bord::before{content:"";position:absolute;top:50%;left:50%;width:16px;height:44px;margin:-22px 0 0 -8px;border-radius:9px;background:var(--encre) linear-gradient(var(--ivoire),var(--ivoire)) center/2px 16px no-repeat;box-shadow:0 0 0 3px #fff;transition:transform .2s var(--ressort)}
+/* la poignée est posée sur l'axe des heures, un trait fin monte le long du bord : aucun nom n'est couvert */
+.of-bord::before{content:"";position:absolute;bottom:-2px;left:50%;width:20px;height:30px;margin-left:-10px;border-radius:10px;background:var(--encre) linear-gradient(var(--ivoire),var(--ivoire)) center/2px 12px no-repeat;box-shadow:0 0 0 3px #fff;transition:transform .2s var(--ressort)}
+.of-bord::after{content:"";position:absolute;top:4px;bottom:30px;left:50%;width:2px;margin-left:-1px;border-radius:2px 2px 0 0;background:var(--encre)}
 .of-bord:hover::before,.tire .of-bord::before{transform:scale(1.1)}
-.of-axe{position:relative;height:20px;margin-top:9px;font-size:14px;line-height:20px;color:var(--gris);font-variant-numeric:tabular-nums}
+.of-axe{position:relative;height:20px;margin-top:20px;font-size:14px;line-height:20px;color:var(--gris);font-variant-numeric:tabular-nums}
 .of-axe span{position:absolute;top:0;white-space:nowrap;transform:translateX(-50%)}
 .of-axe span:last-child{transform:translateX(-78%)}
 .of-frise.tire :is(.of-dit,.of-fenetre,.of-vif,.of-bord){transition:none}
@@ -58,6 +60,8 @@
 .of-rang+.of-rang{margin-top:5px}
 .of-rang i{position:absolute;inset:0 auto 0 0;overflow:hidden;border-radius:9px;background:#E9E0CC;color:var(--encre);font:600 14px/27px var(--texte);font-size:14px/*part .2*/;white-space:nowrap}
 .of-rang i span{display:block;padding-left:11px}
+.of-rang b{position:absolute;top:0;margin-right:7px;font:600 14px/27px var(--texte);font-size:14px/*part .2*/;white-space:nowrap}
+.of-vif .of-rang b{display:none}
 .of-vif .of-rang i{background:var(--mf);color:var(--ivoire)}
 
 /* --- prêt : ceux que l'on va regarder, et le passage de la lumière --- */
@@ -267,7 +271,7 @@
 .brut .oc-champ .envoi{right:3px;top:3px}
 .brut .oc-table{padding:14px 24px 20px;border-radius:24px;container-type:inline-size;--cote:24px}
 .tb tbody th .oc-sens{display:none}
-@container (max-width:760px){.oc-table .tb tbody th small{display:none}.oc-table .tb tbody th .oc-sens{display:flex;margin-top:3px;font-size:15px}.oc-table .tb [data-c="nom"]{width:40%}}
+@container (max-width:47.5rem){.oc-table .tb tbody th small{display:none}.oc-table .tb tbody th .oc-sens{display:flex;margin-top:3px;font-size:15px}.oc-table .tb [data-c="nom"]{width:40%}}
 @container (max-width:460px){.oc-table.oc-table .tb [data-c="nom"]{width:36%!important}}
 .oc-sens{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--hausse)}
 .oc-sens[data-sens="baisse"]{color:var(--baisse)}
@@ -296,6 +300,8 @@
   .oc-jour,.oc-pret{grid-template-columns:minmax(0,1fr);gap:16px;padding:20px 20px 16px;margin-bottom:22px}
   .oc-pret{padding-bottom:20px;margin-bottom:0}
   .of-frise{--bat:84px;margin-inline:4px}.of-rang i span{padding-left:6px}
+  /* une seule heure : les deux poignées s'écartent, chacune de son côté */
+  .of-bord[data-bord="0"]::before{margin-left:calc(-10px - var(--une)*6px)}.of-bord[data-bord="1"]::before{margin-left:calc(-10px + var(--une)*6px)}
   .oc-etapes{grid-template-columns:repeat(3,auto);justify-content:start;gap:8px 20px;font-size:16px;line-height:1.2}
   .oc-mur.peu{gap:12px 0;justify-content:space-between}.oc-un{min-width:0}.oc-mur.peu .jeton{width:50px;height:50px;font-size:16px}
   .oc-inviter{padding:0 4px}
@@ -335,7 +341,7 @@
 .tenue-fin+.bouton{margin-top:14px}
 /* un écran étroit pour la taille du texte (index.js pose .serre) */
 .espace.serre .oc-phrase{font-size:21px/*part .6*/}
-.espace.serre .of-rang i{font-size:13px/*part .2*/}
+.espace.serre .of-rang :is(i,b){font-size:13px/*part .2*/}
 .espace.serre :is(.m-scan,.b-scan) .oc-phrase{font-size:18px/*part .5*/}
 .espace.serre .oc-champ input{font-size:17px/*part .4*/}
 .espace.serre .oc-carte .oc-cote{font-size:16px/*part .3*/}.espace.serre .oc-prix b{font-size:21px/*part .3*/}

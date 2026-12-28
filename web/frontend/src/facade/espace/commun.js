@@ -6,6 +6,8 @@ export const borne = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), attendre 
 /** Faire f dans ms millisecondes, et sous les yeux : une page cachée attend qu'on y revienne. Rend de quoi annuler. */
 export function plusTard(f, ms) { const fil = new AbortController(), h = setTimeout(() => { if (document.hidden) document.addEventListener('visibilitychange', () => f(), { once: true, signal: fil.signal }); else f(); }, ms); return () => { clearTimeout(h); fil.abort(); }; }
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+/** Un nom dans une colonne étroite : « TotalEnergies » peut passer à la ligne entre ses deux mots. */
+export const coupable = (n) => esc(n).replace(/([a-zà-ÿ]{4,})(?=[A-ZÀ-Ý][a-zà-ÿ]{4,})/g, '$1<wbr>');
 export const typoDans = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.data = typo(w.currentNode.data); return el; };
 export const poser = (el, html) => { el.innerHTML = html; return typoDans(el); };
 export { typo };

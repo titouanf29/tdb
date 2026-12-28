@@ -80,8 +80,20 @@
 .espace.serre .an-niv :is(th,td){font-size:16px/*part .3*/}
 
 /* les tables : le nom passe à la ligne, il n'est pas coupé. La presse : l'heure et le journal, puis les actifs dessous */
-.espace.serre .tb tbody th b{font-size:17px/*part .4*/;white-space:normal;overflow-wrap:break-word}
-.espace.serre .fi-court .fi-as{margin:0 0 0 -6px}
+.espace.serre .tb tbody th b{font-size:17px/*part .4*/;white-space:normal;overflow-wrap:break-word;-webkit-line-clamp:5}
+.espace.serre .fi-court .fi-l>.fi-as{margin:-8px 0 -8px -6px}
+
+/* une ligne d'actif : un nom dont un mot est long fait passer le prix dessous */
+.espace.serre .ligne-actif{flex-wrap:wrap}
+.espace.serre .ligne-actif .qui{flex:1 1 0;min-width:min-content}
+.espace.serre .ligne-actif .combien{margin-left:auto}
+
+/* quatre mots à choisir : deux par rangée */
+.espace.serre .mo-l[data-regle="rythme"] .mo-seg,.espace.serre.brut .w-rythmes{grid-template-columns:1fr 1fr}
+
+/* une position : la valeur, puis le gain dessous, quand les deux ne tiennent pas côte à côte */
+.espace.serre .tenue-l{display:flex;flex-wrap:wrap;gap:12px 24px}
+.espace.serre .tenue-l>span{flex:1 0 auto}
 
 /* acheter : quatre montants sur une ligne */
 .espace.serre .t-puces button{padding-inline:2px;font-size:16px/*part .4*/}

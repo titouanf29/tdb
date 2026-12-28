@@ -99,7 +99,8 @@ mène, puis tous, au repos, si la connexion le permet.
 - Les feuilles de style aussi ont besoin d'aide avant 2023 : une case ne connaît pas sa
   largeur (`@container`, `cqi`), deux couleurs ne se mélangent pas (`color-mix`). `app.js`
   charge alors `anciens.js`, qui traduit les mêmes feuilles et mesure chaque case. Rien à
-  écrire deux fois : on emploie `@container` avec `min-width` et `max-width` en pixels.
+  écrire deux fois : on emploie `@container` avec `min-width` et `max-width`, en pixels ou en `rem`.
+  Un tableau, une ligne de texte prennent des `rem` : à 130 %, ils se resserrent plus tôt.
 - Une page qui casse le signale à `POST /api/evenements/panne` : l'adresse sans ses grands
   nombres, l'erreur, le genre de navigateur. Jamais le compte. L'équipe les lit dans
   l'administration, « Erreurs du site ». Une erreur attrapée par le code se transmet avec
@@ -179,7 +180,8 @@ les heures seulement quand ce ne sont pas 8 h et 19 h.
   Nord et sur l'écran du scanner, et garde ses mots de l'un à l'autre.
 - `plage.js` : les heures. Quelles Bourses sont ouvertes, et de combien un prix bouge
   d'ordinaire entre deux heures (les parts viennent de `scripts/mesurer_heures.py`).
-  `frise.js` dessine la journée, et ses deux bords se tirent.
+  `frise.js` dessine la journée, et ses deux bords se tirent. Les poignées sont sur l'axe des heures :
+  elles ne couvrent aucun nom. Un nom plus long que sa barre s'écrit devant elle.
 - `occasions-tri.js` range (un seuil par durée, `MINI`, pour que la liste reste courte ; en visite, où
   il n'y a qu'une trentaine d'actifs d'exemple, le premier seuil suffit),
   `occasions-dit.js` parle, `occasions-carte.js` montre un actif :
@@ -299,7 +301,9 @@ stratégie, sur les prix qui ont vraiment existé.
 ## L'essayer
 
 Les essais ouvrent la page seule (`seule/test.html`) dans un navigateur. Les
-photos vont dans `essais/vues/`, jamais enregistrées.
+photos vont dans `essais/vues/`, jamais enregistrées. La visite n'a ni comptes d'entreprise, ni noms
+longs, ni vraies nouvelles : `scanner-vrai.js` et `coupes.js` ouvrent donc l'espace d'un compte
+connecté, devant un serveur imité (`vrai.js`), sans rien demander à l'extérieur.
 
 ```bash
 npm install --no-save playwright axe-core && npx playwright install chromium
@@ -318,6 +322,9 @@ node essais/decouvert.mjs                        # la vente à découvert : l'ar
 node essais/occasions.mjs                        # le scanner : le tri et les phrases
 node essais/plage.mjs                            # le scanner : les heures, les Bourses ouvertes, le mouvement ordinaire
 node essais/scanner.js 1 390                     # le scanner, par de vrais gestes, et ses portes
+node essais/scanner-vrai.js 1 390                # le scanner d'un compte connecté : serveur lent, en panne, nouvelle en retard
+node essais/coupes.js 2 360                      # rien n'est coupé ni recouvert : noms longs, comptes d'une entreprise, positions
+TAILLE=130 node essais/coupes.js 1 390           # la même chose, en grand texte
 node essais/heure.js 1 390                       # une position qui se referme à l'heure choisie, du scanner au journal
 node essais/listes.js 390                        # les listes à choisir : au doigt, à la souris, au clavier
 node essais/reglages.js 390 1                    # « Mon espace » : chaque réglage se garde et se voit

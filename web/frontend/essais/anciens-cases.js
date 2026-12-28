@@ -20,7 +20,7 @@ async function tour(avant) {
 (async () => {
   const [a, b] = await Promise.all([tour(), tour(VIEUX)]); let mal = 0;
   for (const e of ecrans) {
-    const x = a.vues[e].r, y = b.vues[e].r, manque = Object.keys(x).filter((k) => !y[k]).length, loin = Object.keys(x).filter((k) => y[k] && (x[k].slice(0, 4).some((v, i) => Math.abs(v - y[k][i]) > 2) || x[k][4] !== y[k][4] || x[k][5] !== y[k][5]));
+    const x = a.vues[e].r, y = b.vues[e].r, manque = Object.keys(x).filter((k) => !y[k]).length, cache = (k) => !(x[k][2] || x[k][3] || y[k][2] || y[k][3]), loin = Object.keys(x).filter((k) => y[k] && !cache(k) && (x[k].slice(0, 4).some((v, i) => Math.abs(v - y[k][i]) > 2) || x[k][4] !== y[k][4] || x[k][5] !== y[k][5]));
     // le premier qui bouge pousse les autres : on montre ceux dont la taille change d'abord
     const tailles = loin.filter((k) => [2, 3].some((i) => Math.abs(x[k][i] - y[k][i]) > 2) || x[k][4] !== y[k][4] || x[k][5] !== y[k][5]), n = Object.keys(x).length; const bon = !tailles.length && loin.length < n * .02 && manque < n * .02 && !b.vues[e].regles && b.vues[e].large === a.vues[e].large; if (!bon) mal++;
     console.log(`${bon ? '  oui' : '  NON'}  ${e} : ${n} cases, ${tailles.length} d'une autre taille, ${loin.length} ailleurs, ${manque} introuvables${b.vues[e].regles ? `, ${b.vues[e].regles} règles de case restées` : ''}`);

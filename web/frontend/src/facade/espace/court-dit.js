@@ -56,7 +56,7 @@ export const SUR_LUI = {
     const d = dossierDe(a.id); if (!d) return { dit: attendus(a, 'Les comptes'), liens };
     const x = d.rendez_vous.find((y) => y.genre === 'resultats'), e = d.entreprise, date = x ? `${nom} publie ses prochains résultats ${quand(x)}.` : `Je n’ai pas encore la date des prochains résultats ${chez(a)}.`; if (!e || !connu(e.ventes) || !connu(e.benefice)) return { dit: uni(date, !sec && x && direRendezVous(x).s), liens };
     const perte = e.benefice < 0, V = somme(c, e.ventes, e.devise_comptes), B = somme(c, Math.abs(e.benefice), e.devise_comptes), plus = [['ventes', e.croissance_ventes], ['bénéfice par action', e.croissance_benefice]].filter(([, v]) => connu(v)).map(([t, v]) => `${t} ${pct(v, 1)}`);
-    if (sec) return { dit: uni(date, `Sur douze mois : ventes ${V}, ${perte ? 'perte' : 'bénéfice'} ${B}.`, plus.length && `Dernier trimestre, sur un an : ${plus.join(', ')}.`), liens };
+    if (sec) return { dit: uni(date, `Sur douze mois : ventes ${V}, ${perte ? 'perte' : 'bénéfice'} ${B}.`, plus.length && `Derniers comptes, sur un an : ${plus.join(', ')}.`), liens };
     return { dit: uni(date, x && direRendezVous(x).s, `Sur douze mois, l’entreprise a vendu pour ${V}, et ${perte ? 'perdu' : 'gagné'} ${B}.`), liens };
   },
   dividende(c, { a }) {

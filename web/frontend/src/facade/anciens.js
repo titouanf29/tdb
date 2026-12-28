@@ -10,7 +10,7 @@ const seuils = new Set(), boites = new Set(); // « z760 » : 760 px au plus ; �
 function virgules(s) { const l = []; let p = 0, k = 0; for (let i = 0; i < s.length; i++) { const c = s[i]; if (c === '(' || c === '[') p++; else if (c === ')' || c === ']') p--; else if (c === ',' && !p) { l.push(s.slice(k, i)); k = i + 1; } } return [...l, s.slice(k)]; }
 const chaque = (css, f) => css.replace(/([^{}]+)\{([^{}]*)\}/g, (tout, ou, corps) => (ou.trim()[0] === '@' ? tout : f(ou, corps)));
 // La case la plus proche décide. Elle tient dans les autres : si l'une d'elles est assez étroite, la plus proche l'est aussi ; et elles sont toutes assez larges, ou la plus proche ne l'est pas.
-const condition = (texte) => [...texte.matchAll(/(min|max)-width:([\d.]+)(px|rem)/g)].map(([, m, n, u]) => { const c = (m === 'max' ? 'z' : 'a') + n + (u === 'rem' ? 'r' : ''); seuils.add(c); return `:where([data-tient~=${c}] *)` + (m === 'max' ? '' : `:where(:not([data-tient]:not([data-tient~=${c}]) *))`); }).join('');
+const condition = (texte) => [...texte.matchAll(/(min|max)-width:([\d.]+)(px|rem)/g)].map(([, m, n, u]) => { const c = (m === 'max' ? 'z' : 'a') + n + (u === 'rem' ? 'r' : ''); seuils.add(c); return `:where([data-tient~="${c}"] *)` + (m === 'max' ? '' : `:where(:not([data-tient]:not([data-tient~="${c}"]) *))`); }).join('');
 const poser = (css, si) => chaque(css, (ou, corps) => virgules(ou).map((s) => s.replace(/(::?(?:before|after)|::[\w-]+(?:\([^)]*\))?)?$/, (fin) => si + fin)).join(',') + `{${corps}}`);
 function lesCases(css) {
   chaque(css, (ou, corps) => { if (corps.includes('container-type:')) boites.add(ou.replace(/^[^]*;/, '').trim()); return ''; });

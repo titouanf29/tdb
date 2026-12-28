@@ -1,5 +1,5 @@
 // node essais/tous.mjs [mot] [combien] : lance tous les essais (ou ceux dont le nom contient ce mot), trois à la fois, et ne montre que ce qui rate.
-import { spawn } from 'child_process'; import { mkdirSync, writeFileSync } from 'fs'; import { dirname, join } from 'path'; import { fileURLToPath } from 'url';
+import { execFileSync, spawn } from 'child_process'; import { mkdirSync, writeFileSync } from 'fs'; import { dirname, join } from 'path'; import { fileURLToPath } from 'url';
 const ICI = dirname(fileURLToPath(import.meta.url)), [mot = '', combien = '3'] = process.argv.slice(2), VUES = join(ICI, 'vues'), JOURNAL = join(VUES, 'journal'); mkdirSync(JOURNAL, { recursive: true });
 const P = { L: '390', H: '844' }, O = { L: '1280', H: '800' }, T = [];
 const jeux = (f, noms, ...formats) => { for (const env of formats) for (const j of noms.split(' ')) T.push([f, [j], env]); };
@@ -15,13 +15,17 @@ T.push(['essais-lecteur.mjs', [], {}], ['lecons.mjs', [], {}], ['oral.mjs', [], 
 for (const f of ['deroule,revenir,clavier,toucher', 'une_fois,passer,nord,calme', 'en_route,retour,quitter', 'rejouer,taille']) T.push(['visite-essais.js', ['390', '844', f], {}], ['visite-essais.js', ['1280', '800', f], {}]);
 T.push(['porte.js', ['390', '844'], {}], ['porte.js', ['360', '640'], {}], ['porte.js', ['1280', '800'], {}]);
 T.push(['tard.js', ['390'], {}], ['tard.js', ['1280'], {}]);
+for (const [n, l] of [['2', '360'], ['2', '390'], ['2', '1280'], ['1', '360'], ['1', '1280'], ['0', '360'], ['0', '1280']]) T.push(['coupes.js', [n, l], {}]);
+for (const [n, l] of [['2', '390'], ['2', '820'], ['2', '1280'], ['1', '390'], ['0', '360']]) T.push(['coupes.js', [n, l], { TAILLE: '130' }]);
 for (const [n, q] of [['2', 'ecrans'], ['2', '1-18'], ['2', '19-37'], ['1', 'ecrans'], ['1', '1-37'], ['0', 'ecrans'], ['0', '1-37']]) T.push(['invisibles.js', [n, q], {}]);
 T.push(['anciens-cases.js', ['390', '844', 'simple'], {}], ['anciens-cases.js', ['390', '844', 'brut'], {}], ['anciens-cases.js', ['1024', '768', 'complet'], {}]);
 for (const m of ['simple', 'complet', 'brut']) for (const f of ['acces.js']) T.push([f, ['390', '844', m], {}], [f, ['1280', '800', m], {}]);
 for (const m of ['simple', 'complet', 'brut']) T.push(['textes.js', ['390', '844', '130', m], {}], ['serres.js', ['390', '844', '130', m], {}]);
 const MAL = /ERREUR|ARR[ÊE]T|RAT[ÉE]\b|^\s*(NON|non|✗|KO)\b|\b[1-9]\d* (non|rat|ko|manqu|à côté)/, file = T.filter((t) => t.flat().join(' ').includes(mot)); let bons = 0; const rates = [];
+// la page du vrai site, faite une fois avant que plusieurs essais la lisent en même temps
+if (file.some(([f]) => /scanner-vrai|coupes/.test(f))) execFileSync('node', ['scripts/facade.mjs', '--silence'], { cwd: join(ICI, '..'), stdio: 'inherit' });
 const un = ([f, a, env]) => new Promise((fin) => {
-  const nom = `${f.replace(/\.js$/, '')} ${a.join(' ')}${env.L ? ' ' + env.L : ''}`, t = Date.now(); let s = '';
+  const nom = `${f.replace(/\.js$/, '')} ${a.join(' ')}${env.L ? ' ' + env.L : ''}${env.TAILLE ? ' ' + env.TAILLE : ''}`, t = Date.now(); let s = '';
   const p = spawn('node', [join(ICI, f), ...a], { env: { ...process.env, ...env }, cwd: ICI }), trop = setTimeout(() => { s += '\nARRÊT trop long'; p.kill('SIGKILL'); }, 300000); p.stdout.on('data', (d) => { s += d; }); p.stderr.on('data', (d) => { s += d; });
   p.on('close', (code) => { clearTimeout(trop); writeFileSync(join(JOURNAL, nom.replace(/\W+/g, '-') + '.txt'), s); const l = s.split('\n').filter((x) => MAL.test(x)); if (code || l.length) { rates.push(nom); console.log(`RATÉ  ${nom} (${Math.round((Date.now() - t) / 1000)} s)\n   ${(l.length ? l : s.trim().split('\n').slice(-3)).slice(0, 6).map((x) => x.trim().slice(0, 260)).join('\n   ')}`); } else bons++; fin(); });
 });

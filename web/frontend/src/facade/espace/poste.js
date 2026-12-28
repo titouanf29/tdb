@@ -1,5 +1,5 @@
 // L'accueil de qui trade déjà : un poste de travail. Des chiffres, des tableaux, un graphique sous chaque ligne ; presque pas de phrases.
-import { $, esc, poser, typo } from './commun.js';
+import { $, coupable, esc, poser, typo } from './commun.js';
 import { icone } from '../cases.js';
 import { jeton, prixDe, prixVoulu, teintes, trace } from '../mondes.js';
 import { symboleDe } from '../donnees/symboles.js';
@@ -42,7 +42,7 @@ const colonne = (id, nom, dit, f, g) => ({ id, nom, dit, g, v: (x) => M(x, id), 
 // une variation se lit d'abord à sa teinte : d'autant plus soutenue que le mouvement est grand pour cet actif-là. Un jour ordinaire se mesure à son ATR ; sur n jours, à la racine de n.
 const SEANCES = { jour: 1, p5: 5, p21: 21, p63: 63, an: 252 }, chaud = (x, k, v, d = 1) => chiffre(v, () => { const o = M(x, 'atr'); return `<span class="tb-chaud ${teint(v)}" style="--f:${o ? Math.min(1, Math.abs(v) / (o * Math.sqrt(SEANCES[k]) * 1.3)).toFixed(2) : 0}">${pct(v, d)}</span>`; }), duree = (id, nom, dit) => colonne(id, nom, dit, (v, x) => chaud(x, id, v, Math.abs(v) < 99.95 ? 1 : 0), 'Variations');
 const sousNom = ({ a, p }) => { const quoi = p?.decouvert ? 'À découvert' : esc(symboleDe(a.id)); return p?.fin ? `<small class="tb-suite"><span${p.decouvert ? '' : ' class="tb-code"'}>${quoi}</span><span class="tb-virgule">, </span><span class="tb-fin">${finCourte(p)}</span></small>` : `<small>${quoi}</small>`; };
-export const NOM = { id: 'nom', nom: 'Actif', sens: 1, v: (x) => x.a.n, html: (x) => `${jeton(x.a)}<span><b>${esc(x.a.n)}</b>${sousNom(x)}</span>` };
+export const NOM = { id: 'nom', nom: 'Actif', sens: 1, v: (x) => x.a.n, html: (x) => `${jeton(x.a)}<span><b>${coupable(x.a.n)}</b>${sousNom(x)}</span>` };
 export const DERNIER = { id: 'der', nom: 'Dernier', tel: true, vif: (x) => x.a.prix, html: (x) => prixDe(x.a) }, JOUR = { id: 'jour', nom: 'Jour', dit: 'Variation de la séance', v: (x) => x.a.v, html: (x) => enCouleur(x.a.v, 2) };
 // le même que dans « Tous les actifs » (tous.js importe ce fichier-ci)
 const SCORE = { id: 'score', nom: 'Score', dit: 'Score de Nord : de quel côté penchent douze signes', tel: true, v: (x) => scoreIci(x.a.id)?.n ?? null, html: (x) => mini(scoreIci(x.a.id)) };

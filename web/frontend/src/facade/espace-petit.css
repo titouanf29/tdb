@@ -57,7 +57,7 @@
   .a-mots{display:block}
   .espace .a-bonjour{position:absolute;left:62px;top:calc(env(safe-area-inset-top,0px) + 8px);width:calc(100% - 288px);height:46px;display:grid;align-content:center;font-size:19px}
   .a-bonjour span{font:600 14px/1.2 var(--texte);letter-spacing:0;color:var(--brume)}
-  .a-bonjour b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .a-bonjour b{overflow:hidden;margin-bottom:-.2em;padding-bottom:.2em;text-overflow:ellipsis;white-space:nowrap}
   .e-accueil .pastilles{margin-top:0}
   .pastilles{flex-wrap:nowrap;margin:13px -20px 0;padding:0 20px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-padding:20px}
   .pastilles::-webkit-scrollbar{display:none}

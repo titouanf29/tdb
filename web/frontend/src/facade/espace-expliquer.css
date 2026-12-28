@@ -96,8 +96,8 @@
 /* ---------- la grille des chiffres : chaque case s'explique ---------- */
 .ch-rang{margin-top:18px}
 .ch-rang h3{margin:0 0 8px;font:700 16px/1.2 var(--texte);letter-spacing:0;color:var(--gris)}
-.ch-grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;border-radius:16px;overflow:clip;background:#E3DCCB}
-.ch-case{display:grid;align-content:start;gap:3px;min-height:84px;padding:11px 12px 12px;border:0;background:#F9F6EF;color:inherit;text-align:left;font:500 15px/1.2 var(--texte);transition:background .18s}
+.ch-grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;border-radius:16px;overflow:clip;background:#F9F6EF}/* le filet vient des cases, pas du fond : une case qui manque reste vide, sans pavé plus foncé */
+.ch-case{box-shadow:0 0 0 1px #E3DCCB;display:grid;align-content:start;gap:3px;min-height:84px;padding:11px 12px 12px;border:0;background:#F9F6EF;color:inherit;text-align:left;font:500 15px/1.2 var(--texte);transition:background .18s}
 .ch-case:hover{background:var(--craie)}
 .ch-case:focus-visible{position:relative;z-index:1;outline-offset:-3px}
 .ch-case span,.ch-case small{color:var(--gris);font-size:15px;line-height:1.2;overflow-wrap:anywhere}
