@@ -8,7 +8,7 @@ import { dessin, regleEnImage } from './dessins.js';
 import { motsPour } from './mots.js';
 import { euros, signe, pct, total, histoire, PERIODES, quand, etape, prochaine, estLue, valeur, gain, quantite, queLesFrais, monde, actif, teint, MONDES, enCours, poids } from './compte.js';
 import { phraseRegle, phraseSimple, active, veiller } from './strategie.js';
-import { choisirActif, mesAlertes, nouvelleAlerte, poserAlerte, ligneAlerte } from './marches.js';
+import { choisirActif, mesAlertes, nouvelleAlerte, poserAlerte, retirerAlerte, ligneAlerte } from './marches.js';
 import { vendreActif } from './vendre.js';
 import { ouvrirMondes } from './vos-mondes.js';
 import { sujet, sur } from './reperes.js';
@@ -104,7 +104,7 @@ export const BLOCS = {
   journal: { nom: 'Votre journal', html(c) { const n = c.notes[0]; return `<h3>Votre journal</h3>${n ? uneNote(n) + (c.notes.length === 1 ? '<button type="button" class="lien-simple" data-oter-seule>Retirer cette note</button>' : c.vrai ? '' : `<button type="button" class="lien-simple" data-relire>Relire mes ${c.notes.length} notes</button>`) + toutLeJournal(c) : c.vrai && c.positions.length ? toutLeJournal(c) : brut(c) ? '' : '<p class="doux">Une phrase par jour suffit. Dans un mois, vous relirez vos erreurs avec tendresse.</p>'}<form class="noter"><input type="text" maxlength="140" aria-label="Une phrase sur aujourd’hui" placeholder="Une phrase sur aujourd’hui" autocomplete="off"><button type="submit" class="rond-fort" aria-label="Noter">${icone('envoyer')}</button></form>`; },
     monter(r, ctx) { r.addEventListener('submit', (e) => { e.preventDefault(); const i = $('input', r), t = i.value.trim(); if (!t) return; ctx.c.notes.unshift({ q: '', t, j: Date.now() }); ctx.garder(); poser(r, BLOCS.journal.html(ctx.c)); $('input', r).focus({ preventScroll: true }); ctx.dire('Noté dans votre journal.'); }); r.addEventListener('click', (e) => { if (e.target.closest('[data-relire]')) relire(ctx, r); else if (e.target.closest('[data-oter-seule]')) { const c = ctx.c, [x] = c.notes.splice(0, 1), redire = () => { ctx.garder(); if (r.isConnected) poser(r, BLOCS.journal.html(c)); }; redire(); $('button', r).focus({ preventScroll: true }); ctx.dire('Note retirée.', ['Annuler', () => { c.notes.unshift(x); redire(); }]); } }); } },
   alertes: { nom: 'Vos alertes', html(c) { return `<h3>Vos alertes</h3>${c.alertes.length ? `<ul class="alertes">${c.alertes.map(ligneAlerte).join('')}</ul>` : vide('dort', 'Aucune alerte. Personne ne vous dérangera.', '')}<button type="button" class="lien-simple" data-alerte="neuve">Nouvelle alerte</button>`; },
-    monter(r, ctx) { r.addEventListener('click', (e) => { const b = e.target.closest('[data-oter]'); if (!b) return; ctx.c.alertes.splice(+b.dataset.oter, 1); ctx.garder(); poser(r, BLOCS.alertes.html(ctx.c)); ctx.garnir(r); ($('button', r)).focus({ preventScroll: true }); }); } },
+    monter(r, ctx) { r.addEventListener('click', (e) => { const b = e.target.closest('[data-oter]'); if (!b) return; retirerAlerte(ctx, +b.dataset.oter, () => { if (!r.isConnected) return; poser(r, BLOCS.alertes.html(ctx.c)); ctx.garnir(r); }); $('button', r).focus({ preventScroll: true }); }); } },
 };
 // chez soi, la page Journal a tout : les phrases, les achats et les ventes
 const toutLeJournal = (c) => (c.vrai ? '<a class="lien-simple" href="/journal">Tout mon journal</a>' : '');

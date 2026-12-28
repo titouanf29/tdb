@@ -15,9 +15,9 @@ import { motsDe } from './decouvert.js';
 
 const horloge = (t) => { const x = heureParis(t); return x ? h(x) : 'minuit'; };
 /** Un instant à venir, comme on le dit : « à 19 h », « demain à 17 h 30 », « à minuit ». */
-export function aQuand(t, la = Date.now()) { const j = jourVu(t - 6e4, la); return `${j === 'aujourd’hui' ? '' : `${j} `}à ${horloge(t)}`; }
+export function aQuand(t, la = Date.now()) { const j = jourVu(t - 6e4, la); return `${j === 'aujourd’hui' ? '' : `${j} `}à\u00a0${horloge(t)}`; }
 /** Le même instant, une fois passé : seule l'heure compte encore. */
-export const aLHeure = (t) => `à ${horloge(t)}`;
+export const aLHeure = (t) => `à\u00a0${horloge(t)}`;
 
 /* ---------- dans l'ordre que l'on prépare ---------- */
 /** L'heure de fin d'un ordre. plage : les heures du scanner ([8, 19]) ; sans elles, l'ordre n'en parle pas. */

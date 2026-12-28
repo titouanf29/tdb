@@ -117,6 +117,8 @@ export function mesAlertes(ctx) {
     fermeture: () => { if (change && !suite && chezSoi(ctx)) ctx.rafraichir(); },
   });
 }
+/** Retirer une alerte : on le dit (le message d'avant ne serait plus vrai), et on peut la reprendre. `redire` remet la liste d'accord. */
+export const retirerAlerte = (ctx, i, redire) => { const [x] = ctx.c.alertes.splice(i, 1); if (!x) return; ctx.garder(); redire(); ctx.dire('Alerte retirée.', ['Annuler', () => { ctx.c.alertes.splice(i, 0, x); ctx.garder(); redire(); }]); };
 const dejaPosees = (d, ctx, a) => { const c = ctx.c, z = $('.alerter-deja', d), refaire = () => poser(z, alertesDe(c, a.id).map((x) => `<li><span>Déjà posée : ${sensDit(x)} <b>${prixVoulu(a, x.px)}</b></span><button type="button" class="lien-simple" data-oter="${x.i}">Retirer</button></li>`).join('')); refaire(); z.addEventListener('click', (e) => { const b = e.target.closest('[data-oter]'); if (!b) return; c.alertes.splice(+b.dataset.oter, 1); ctx.garder(); refaire(); ctx.racine.dispatchEvent(new CustomEvent('alertes')); ($('[data-oter]', d) || $('h2', d)).focus({ preventScroll: true }); }); };
 function garderAlerte(ctx, a, px, clore, fin) {
   const c = ctx.c, sens = px < a.prix ? 'sous' : 'sur'; if (alertesDe(c, a.id).some((x) => x.px === px && x.sens === sens)) { ctx.humeur('cherche'); return 'Celle-ci est déjà posée. Choisissez un autre prix.'; }

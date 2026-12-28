@@ -27,7 +27,7 @@ import { poserEssais } from './essais.js';
 import { changerSorties } from './sorties.js';
 import { invitationDe, nomDe } from './epoques.js';
 import { liste } from './choisir.js';
-import { etiquettes, traits, clocheDit, alertee, grand, lieu, enE, etoile, basculerSuivi, ouvrirTicket, ticket, poserAlerte, prixRond, visible } from './marches.js';
+import { etiquettes, traits, clocheDit, alertee, grand, lieu, enE, etoile, basculerSuivi, ouvrirTicket, ticket, poserAlerte, retirerAlerte, prixRond, visible } from './marches.js';
 import { vendreActif } from './vendre.js';
 import { enBaisse, motsDe, versOu, refermer } from './decouvert.js';
 import { enleverFin, ligneFin } from './a-l-heure.js';
@@ -235,7 +235,7 @@ export const fiche = {
       else if ('bougies' in d) { clair = null; const v = etat === 'bougies' ? 'simple' : 'bougies'; garderEtat(v); passer(v); dites(v === 'bougies' ? 'Une bougie, une période. Posez le doigt dessus, je vous la lis.' : description(a, ry.id)); }
       else if (d.indic) allumer(clair === d.indic ? null : d.indic); else if ('visite' in d) fiche.raconter(); else if ('rejouer' in d) fiche.rejouer(); else if ('fin' in d) finir(); else if ('avance' in d) { enHaut(); (histoire.sorte === 'guide' ? arretDe : etapeDe)(histoire.k + 1); } else if ('recule' in d) (histoire.sorte === 'guide' ? arretDe : etapeDe)(histoire.k - 1); else if ('scVoir' in d) allerAuScore(ctx); else if (d.achat !== undefined) { enHaut(); achat(+d.achat); } else if ('ensemble' in d) { enHaut(); apercu(); }
       else if ('rythme' in d) ouvrirRythme(ctx, a.id);
-      else if (d.suivre) basculerSuivi(ctx, b); else if ('alerter' in d) poserAlerte(ctx, a.id); else if (d.oter) { const l = c.alertes, i = +d.oter, [x] = l.splice(i, 1); ctx.garder(); alertes(); $('.cloche', z).focus({ preventScroll: true }); ctx.humeur('calme'); ctx.dire('Alerte retirée.', ['Annuler', () => { l.splice(i, 0, x); ctx.garder(); if (z.isConnected) alertes(); }]); }
+      else if (d.suivre) basculerSuivi(ctx, b); else if ('alerter' in d) poserAlerte(ctx, a.id); else if (d.oter) { ctx.humeur('calme'); retirerAlerte(ctx, +d.oter, () => { if (z.isConnected) alertes(); }); $('.cloche', z).focus({ preventScroll: true }); }
     });
     z.addEventListener('change', (e) => { if (e.target.matches('[data-laquelle]')) strategie(histoire.L2[+e.target.value]); });
     z.addEventListener('keydown', (e) => { if (!conte()) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finir(); } });

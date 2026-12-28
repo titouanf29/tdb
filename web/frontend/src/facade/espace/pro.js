@@ -13,7 +13,7 @@ import { suite, ind, recue, exiger, exigerPrix, ordinaire, vite, SansCours } fro
 import { ordreFerme } from './ferme.js';
 import { rythmeDe } from './rythme.js';
 import { chandelles, quandEst, quandCourt, leJour } from './bougies.js';
-import { etiquettes, traits, clocheDit, alertee, grand, lieu, etoile, basculerSuivi, poserAlerte, alerteA } from './marches.js';
+import { etiquettes, traits, clocheDit, alertee, grand, lieu, etoile, basculerSuivi, poserAlerte, retirerAlerte, alerteA } from './marches.js';
 import { vendreActif } from './vendre.js';
 import { lirePrixEcrit, lireMontantEcrit, changerSorties } from './sorties.js';
 import { mesures } from './poste.js';
@@ -243,7 +243,7 @@ export function monter(z, ctx, a, geste, ou, plage) {
     else if (d.sur) { const l = surDe(c), i = l.indexOf(d.sur); if (i < 0) l.push(d.sur); else l.splice(i, 1); pro(c).sur = l; ctx.garder(); dits(); refaire(); }
     else if (d.sous) { const l = allumes(c), i = l.indexOf(d.sous); if (i < 0) allumer(d.sous); else { l.splice(i, 1); pro(c).sous = l; } ctx.garder(); dits(); refaire(); }
     else if (d.fen) glisserVers(d.fen); else if ('grand' in d) plein.basculer(); else if ('touches' in d) ouvrirTouches(ctx); else if ('scVoir' in d) { if (large) plein.basculer(); allerAuScore(ctx); } else if (d.suivre) basculerSuivi(ctx, x); else if ('alerter' in d) poserAlerte(ctx, a.id);
-    else if (d.oter) { const l = c.alertes, i = +d.oter, [y] = l.splice(i, 1); ctx.garder(); alertes(); $('.cloche', z).focus({ preventScroll: true }); ctx.dire('Alerte retirée.', ['Annuler', () => { l.splice(i, 0, y); ctx.garder(); if (z.isConnected) alertes(); }]); }
+    else if (d.oter) { retirerAlerte(ctx, +d.oter, () => { if (z.isConnected) alertes(); }); $('.cloche', z).focus({ preventScroll: true }); }
   }, S1);
   // le score : dans un coin du graphique, et sous l'ordre. Il arrive avec le dossier, puis le suit
   let cote = geste === 'ordre' && ou === 'baisse' ? 'SHORT' : 'LONG'; const noter = () => { const s = scoreIci(a.id), o = $('#xp-roue', z), t = $('#xp-score', z), h = s ? mini(s) : '', d = h + cote; if (o.dit === d) return; const neuf = !o.dit; o.dit = d; o.hidden = !s; poser(o, h); poser(t, s ? scoreTicket(s, penche(cote)) : ''); if (neuf) remplir(t); }; noter(); const dossier = () => { noter(); dits(); if (surDe(c).includes('niveaux')) g.changer({ lignes: lignes() }, 0); }; ctx.racine.addEventListener('dossier', dossier); ctx.racine.addEventListener('reperer', reperer);
