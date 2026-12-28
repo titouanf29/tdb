@@ -198,6 +198,18 @@ def test_les_memes_couleurs_partout():
     assert sorted(re.findall(r'\[data-teinte="(\w+)"\]\s*\{', (FACADE / "styles/cadre.css").read_text("utf-8"))) == sorted(page)
 
 
+def test_chaque_bloc_de_l_accueil_se_garde():
+    """Un bloc que le serveur ne connaît pas disparaîtrait de l'accueil dès que la personne range le sien."""
+    textes = {n: (FACADE / f"facade/espace/{n}.js").read_text("utf-8") for n in ("accueil", "compte")}
+    blocs = set(re.findall(r"^  (\w+): \{ nom: '", textes["accueil"].split("export const BLOCS = {")[1], re.M))
+    ordres = re.findall(r"^const (?:ORDRES|SIMPLES|BRUTS) = \{(.*?)\};", textes["compte"], re.M)
+    assert len(ordres) == 3 and "scanner" in blocs
+    assert blocs | {b for o in ordres for b in re.findall(r"'(\w+)'", o)} <= set(E._BLOCS)
+    h, _ = compte()
+    r = ecrire(h, reglages={"blocs": ["scanner", "jeu"], "larges": {"scanner": True}})["reglages"]
+    assert r["blocs"] == ["scanner", "jeu"] and r["larges"] == {"scanner": True}
+
+
 def test_ce_qui_deborde_est_taille():
     h, _ = compte()
     r = ecrire(h, reglages={"inconnu": 1, "__proto__": {}, "v": 9, "blocs": ["jeu", "inconnu", "jeu", "mot"],

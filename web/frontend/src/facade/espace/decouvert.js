@@ -27,17 +27,17 @@ export function dejaEnFace(c, a, sens) {
 export const coteDit = (c, sens) => { const plus = `<button type="button" class="lien-simple" data-dec aria-haspopup="dialog">${brut(c) ? 'Ce qui change' : 'Comment ça marche'}</button>`; return !enBaisse(sens) ? (brut(c) ? '' : 'Vous gagnez si le prix monte, vous perdez s’il baisse. Au pire, vous perdez votre mise.') : `${brut(c) ? 'En réel, on peut perdre plus.' : 'Vous gagnez si le prix baisse. S’il monte, on peut perdre, en vrai, plus que sa mise.'} ${plus}`; };
 
 /* ---------- comment ça marche ---------- */
-// Les mesures : scripts/mesurer_indicateurs.py (138 585 journées, 60 actifs, de septembre 2017 à décembre 2026), et l'étude des ventes du scanner (VENTE_ETUDE, dans api/routes/analysis.py). À refaire ensemble.
+// Les mesures : scripts/mesurer_indicateurs.py (138 585 journées, 60 actifs, de septembre 2017 à décembre 2026), et l'étude des ventes du moteur (VENTE_ETUDE, dans api/routes/analysis.py). À refaire ensemble.
 const FAITS = [
   ['La perte n’a pas de plafond', 'Un prix peut doubler, ou tripler. Ici, tout se referme quand il a doublé : vous ne perdez jamais plus que votre mise. Dans la vraie vie, la perte peut la dépasser.'],
   ['Attendre coûte', 'Dans la vraie vie, on passe par un produit à part, souvent un CFD, avec des frais pour chaque nuit. Ici, ils ne sont pas comptés : vos résultats sont donc un peu trop beaux.'],
   ['Le temps joue plutôt contre vous', 'Sur 60 actifs, depuis 2017, le prix était plus haut un mois plus tard un peu plus d’une fois sur deux : 54,5\u202f%.'],
-  ['Nos propres essais ont perdu', 'Nous avons rejoué plus de 4 000 ventes à découvert choisies par notre scanner, sur cinq ans. En moyenne, elles ont perdu de l’argent.'],
+  ['Nos propres essais ont perdu', 'Nous avons rejoué plus de 4 000 ventes à découvert choisies par notre moteur d’analyse, sur cinq ans. En moyenne, elles ont perdu de l’argent.'],
 ], SECS = [
   ['Fermeture d’office', 'Au double du prix d’entrée, toute la mise est perdue. En réel, la perte peut la dépasser.'],
   ['Portage', 'Non compté ici. En réel : le financement du CFD, la commission du SRD ou le coût d’un turbo.'],
   ['Le penchant du marché', 'Un mois plus tard, le prix était plus haut 54,5\u202f% du temps (60 actifs, 138 585 journées, depuis 2017).'],
-  ['Les ventes du scanner', '−0,16 R par trade, frais compris, sur plus de 4 000 ventes (40 actifs, 5 ans).'],
+  ['Les ventes du moteur', '−0,16 R par trade, frais compris, sur plus de 4 000 ventes (40 actifs, 5 ans).'],
 ];
 // vendre haut, racheter plus bas : la différence est le gain. Le même prix, s'il monte, donne la perte
 const cote = (x0, pts, sens, haut, bas1) => { const [de, a] = [pts[0], pts[pts.length - 1]], y0 = Math.min(de, a), fin = x0 + 118; return `<rect class="d-${sens}" x="${fin}" y="${y0}" width="20" height="${Math.abs(a - de)}" rx="4"/><path class="d-niveau" d="M${x0} ${de}H${fin + 20}"/><path class="d-prix" d="${pts.map((y, i) => `${i ? 'L' : 'M'}${(x0 + i * 118 / (pts.length - 1)).toFixed(1)} ${y}`).join('')}"/><circle cx="${x0}" cy="${de}" r="6"/><circle cx="${fin}" cy="${a}" r="6"/><text x="${x0}" y="${haut}">Vous vendez</text><text x="${fin + 20}" y="${bas1}" text-anchor="end">Vous rachetez</text>`; };

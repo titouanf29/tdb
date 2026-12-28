@@ -109,12 +109,12 @@ export function VerdictBases(p: VerdictProps) {
       </div>
       <Verifications a={a} d={d} nom={nom} cours={cours} assetPrice={assetPrice} p={plan} avertissements={avertissements} onPasserEnSwing={onPasserEnSwing} />
       {s ? <Raisons titre="Pourquoi ce score" liste={raisons} combien={4} mot="signe"><CommentLeScore /></Raisons>
-        : !enLecture && <Raisons titre="Ce que dit la note du scanner" liste={raisons} combien={3} />}
+        : !enLecture && <Raisons titre="Ce que dit la note du moteur" liste={raisons} combien={3} />}
     </Panel>
   );
 }
 
-/** Ce qui explique la note du scanner. Un blocage ou une mise en garde se dit ailleurs, et une figure « sans poids dans la note » se regarde sur le graphique. */
+/** Ce qui explique la note du moteur. Un blocage ou une mise en garde se dit ailleurs, et une figure « sans poids dans la note » se regarde sur le graphique. */
 export function raisonsDuScanner(a: Analysis): Reason[] {
   const dits = new Set([...(a.tradeability?.blockers ?? []), ...(a.tradeability?.warnings ?? [])]);
   return buildReasons(a).filter((r) => !dits.has(r.text) && !r.text.includes("sans poids dans la note"));

@@ -184,7 +184,7 @@ const lecon: LeconSerie = {
   ],
   pratique: [
     { texte: "Ouvrez l’analyse d’un actif et regardez son volume comparé à la moyenne.", href: "/analysis", bouton: "Ouvrir l’analyse" },
-    { texte: "Cherchez une cassure récente et regardez si elle s’est faite avec du volume.", href: "/scanner", bouton: "Chercher une idée" },
+    { texte: "Cherchez une cassure récente et regardez si elle s’est faite avec du volume.", href: "/scanner", bouton: "Scanner à critères" },
   ],
 };
 

@@ -22,7 +22,7 @@ import { pageDuSite } from '../adresses.js';
 import { chercher, peser } from './occasions-tri.js';
 import { direLaJournee, direPlage, heure, leJour, lirePlage, ouvertDans, part, placesDuMarche } from './plage.js';
 import { AVERTIR, DUREE, LONGUE_COURTE, MESURE, VAUT, aLui, comprendre, direChoix, direMesure, direNouvelle, pointsDe } from './occasions-dit.js';
-import { accorderPhrase, adresse, changer, demandeDe, lireAdresse, motChange, partir, phrase, vientDePartir } from './scan.js';
+import { accorderPhrase, adresse, changer, demandeDe, lireAdresse, motChange, phrase, vientDePartir } from './scan.js';
 import { accorderJournee, journee, vivreJournee } from './frise.js';
 import { cartes, corps, dessin, gestes, lien, optsOcc, quandDe } from './occasions-carte.js';
 
@@ -39,7 +39,7 @@ function mettre(ctx, neuf, { quoi = 'mots' } = {}) {
 /* ---------- les lignes à trier : les chiffres du tableau, les titres qui en parlent, et les heures où sa Bourse est ouverte ---------- */
 const lot = () => (o.marche === 'tout' ? 'tous' : o.marche);
 // un titre n'est lu que pour les actifs qu'il nomme ou qu'il touche
-function titres(c) { const ids = new Set(); for (const x of duJour(c)) if (!x.l.ecarte) for (const id of [...(x.l.actifs || []), ...Object.keys(x.l.touche)]) ids.add(id); return ids; }
+function titres(c) { if (!c.vrai) return { has: () => true }; const ids = new Set(); for (const x of duJour(c)) if (!x.l.ecarte) for (const id of [...(x.l.actifs || []), ...Object.keys(x.l.touche)]) ids.add(id); return ids; }
 const JOURS = { jour: 1.5, semaine: 6, mois: 6 }, siennes = (id) => depechesDe(symboleDe(id), JOURS[o.duree]); // une nouvelle d'il y a quatre jours compte encore sur une semaine, plus sur une journée
 const surLui = (c, id, cites) => { const l = cites ? surActif(c, id).map((x) => ({ ...x, sens: penche(x, id), force: x.l.touche[id]?.[1] || 1, nomme: (x.l.actifs || []).includes(id) })) : []; const d = c.vrai && siennes(id); return d?.length ? aLui(l, d, id, chez(actif(id)), penche) : l; };
 const completer = (c, { a, l }, ids) => ({ a, l: l && { ...l, prix: prixIci(a, l), jour: jourIci(a, l), signes: l.signes || scoreIci(a.id)?.signes }, t: surLui(c, a.id, ids.has(a.id)), tard: enRetard(a, l), lue: !c.vrai || siennes(a.id) !== null });
@@ -90,6 +90,7 @@ function reponse(c) {
   const autres = tape.ids.length > 1 ? `<div class="oc-eux" role="group" aria-label="Choisir l’actif à regarder">${tape.ids.slice(0, 5).map((z) => `<button type="button" data-oc-vu="${esc(z)}" aria-pressed="${z === id}">${jeton(actif(z))}<b>${esc(actif(z).n)}</b></button>`).join('')}</div>` : '';
   return `${L ? `${autres}<div class="oc-lu"><p>${N.quoi ? `<b>${esc(N.quoi)}</b> ` : ''}${esc(N.effet)}</p>${N.prix ? `<p>${esc(N.prix)}</p>` : ''}<div class="oc-verif">${retrouver(c, L, id)}</div></div>` : autres}${x.l ? corps({ c, o, J }, peser(x, o.duree, sens), true) : `<p class="doux">Ses chiffres ne sont pas arrivés.</p>${gestes(a, sens, true)}`}`;
 }
+const repondu = () => !!tape && tape.ids.length > 0; // une réponse porte une carte entière : elle prend toute la largeur
 const parole = (c) => `<section class="carte oc-parole"><div class="tete-bloc"><h2 tabindex="-1">Vous avez lu une nouvelle ?</h2><button type="button" class="rond-clair" data-oc-oter aria-label="Effacer"${tape ? '' : ' hidden'}>${icone('croix')}</button></div><p class="oc-parole-dit">${brut(c) ? 'Une nouvelle, un nom, ou une demande : je dis ce que j’en vois.' : 'Écrivez-la comme vous l’avez lue. Je dis qui elle touche, et ce que le prix en a déjà fait.'}</p>${champ()}<div class="oc-puces"${tape ? ' hidden' : ''}>${puces(c)}</div><p class="oc-compris" aria-live="polite">${tape && (tape.ids.length || tape.perdu) ? compris(c) : ''}</p><div class="oc-dit">${reponse(c)}</div></section>`;
 
 /* ---------- ce que vaut la liste, et comment elle se fait ---------- */
@@ -124,7 +125,7 @@ export const occasions = {
     const qui = o; phase = lireAdresse(c, reste) ? 'vu' : 'pret'; o = demandeDe(c); if (qui && qui !== o) tape = null; montre ||= combien(c); const nord = !brut(c) && !tel(); // au téléphone, la phrase et les cartes passent avant Nord
     return `<div class="m-mots oc-mots"><button type="button" class="t-retour" data-vers="marches">${icone('retour')}<span>Marchés</span></button><h1 tabindex="-1">Scanner</h1>${phrase(c)}<div class="oc-partir"><button type="button" class="bouton" data-oc-lancer>${icone('radar')}<span>${phase === 'vu' ? 'Relancer le scanner' : 'Lancer le scanner'}</span></button><button type="button" class="lien-simple" data-oc-parole>Vous avez lu une nouvelle ?</button></div></div>${nord ? '<div class="debout"><p class="mot-nord">Je cherche,\nvous décidez.</p><i class="place-nord" data-ry="-.2"></i></div>' : ''}`;
   },
-  feuille: (c) => `<section class="carte oc-jour"${o.duree === 'jour' ? '' : ' hidden'}>${journee(c, o, { simple: epure(c), sec: brut(c), annonces: cejour(c) })}</section><section class="oc-liste"><div class="oc-zone">${phase === 'vu' ? attente : pret(c) + inviter()}</div></section><div class="oc-bas">${parole(c)}<div class="oc-plusbas">${annonces(c)}${valeur()}</div></div>${criteres(c)}<p class="pied-e">${c.vrai ? '' : 'Prix et titres d’exemple. '}${AVERTIR}</p>`,
+  feuille: (c) => `<section class="carte oc-jour"${o.duree === 'jour' ? '' : ' hidden'}>${journee(c, o, { simple: epure(c), sec: brut(c), annonces: cejour(c) })}</section><section class="oc-liste"><div class="oc-zone">${phase === 'vu' ? attente : pret(c) + inviter()}</div></section><div class="oc-bas${repondu() ? ' oc-large' : ''}">${parole(c)}<div class="oc-plusbas">${annonces(c)}${valeur()}</div></div>${criteres(c)}<p class="pied-e">${c.vrai ? '' : 'Prix et titres d’exemple. '}${AVERTIR}</p>`,
   monter(z, ctx) {
     z.addEventListener('change', (e) => { if (e.target.dataset.oc) mettre(ctx, motChange(e.target)); });
     z.addEventListener('click', (e) => { if (e.target.closest('[data-oc-lancer]')) dire(ctx, 'lancer'); else if (e.target.closest('[data-oc-parole]')) { const f = $('.oc-parole', feuilleIci(ctx)), i = $('input', f); f.scrollIntoView({ block: 'center', behavior: calme.matches ? 'auto' : 'smooth' }); i.focus({ preventScroll: true }); } });
@@ -140,7 +141,7 @@ export const occasions = {
       if (o.duree === 'jour' && !V.E.J) poser(H, haut + ferme()); else if (!R.length) poser(H, haut + rien()); else if (sec) { const x = optsOcc(V.E, ctx, R); poser(H, `${haut}<section class="carte oc-table">${table(x)}${piedScore()}</section>`); T = monterTable($('.oc-table', H), x); }
       else poser(H, `${haut}${cartes(V.E, R.slice(0, montre), combien(c))}${R.length > montre ? '<button type="button" class="bouton encre t-suite" data-suite>Voir les suivantes</button>' : ''}`);
       if (!vite && !calme.matches) $$('.oc-carte,.oc-table,.oc-rien', H).slice(0, 4).forEach(entree);
-      tracer(); if (R.length && !c.missions[2]) { c.missions[2] = 1; ctx.garder(); } // un marché passé en revue : c'est la mission du jour
+      tracer(); if (!c.missions[2] && V.L.some((x) => x.l)) { c.missions[2] = 1; ctx.garder(); } // un marché passé en revue, même calme : c'est la mission du jour
       return R;
     };
     // les courbes arrivent après les chiffres, à leur place : un an de jours, pour les seuls actifs montrés
@@ -172,7 +173,7 @@ export const occasions = {
       const R = montrer() || []; ctx.humeur(R.length ? 'montre' : 'calme', -1, 2.4); ctx.mot(R.length ? 'Voilà ce qui\nsort du lot.' : 'Calme plat.'); $('.oc-titre', H)?.focus({ preventScroll: true }); const h = $('.oc-liste', z).getBoundingClientRect().top; if (h < 60 || h > innerHeight * .5) scrollBy({ top: h - sousLeHaut(), behavior: calme.matches ? 'auto' : 'smooth' }); tours = 1; if (c.vrai) reprise = setTimeout(() => la() && !document.hidden && charger(true), 2e5);
     }
     /* --- ce qui est tapé --- */
-    const P = () => $('.oc-parole', z), repondre = () => { poser($('.oc-compris', P()), tape && (tape.ids.length || tape.perdu) ? compris(c) : ''); poser($('.oc-dit', P()), reponse(c)); $('[data-oc-oter]', P()).hidden = !tape; $('.oc-puces', P()).hidden = !!tape; ctx.garnir(P()); };
+    const P = () => $('.oc-parole', z), repondre = () => { poser($('.oc-compris', P()), tape && (tape.ids.length || tape.perdu) ? compris(c) : ''); poser($('.oc-dit', P()), reponse(c)); $('[data-oc-oter]', P()).hidden = !tape; $('.oc-puces', P()).hidden = !!tape; P().parentNode.classList.toggle('oc-large', repondu()); ctx.garnir(P()); };
     async function lire(texte) {
       const t = texte.trim(), i = $('.oc-champ input', z); if (!t) { tape = null; repondre(); i.focus(); return; } i.value = t; const r = comprendre(t), n = tape = { texte: t, r, ids: r.ids.filter((id) => actif(id)), vu: null, perdu: false, ici: c.vrai };
       // « or », « total » : un nom tout seul se cherche comme dans la recherche du site

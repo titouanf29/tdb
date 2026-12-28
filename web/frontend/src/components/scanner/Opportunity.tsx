@@ -141,7 +141,7 @@ export function Opportunity({
 
         <div className="flex shrink-0 items-center gap-4">
           <div className="text-right">
-            {!simple && <><Num className="block text-[1.5rem] font-extrabold leading-none" tone="ink">{item.score}</Num><span className="mb-1 block text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>note du scanner</span></>}
+            {!simple && <><Num className="block text-[1.5rem] font-extrabold leading-none" tone="ink">{item.score}</Num><span className="mb-1 block text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>note du moteur</span></>}
             <span className="block text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>
               {item.setup ?? item.family ?? ""}
             </span>

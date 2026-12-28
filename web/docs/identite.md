@@ -37,6 +37,7 @@ Une page est peinte de la couleur choisie par la personne. Son titre est posé d
 - Feuille : 36 px en haut. Carte : 26 px. Encart : 18 ou 22 px. Bouton, pastille, onglet : ronds.
 - Pas d’ombre sous une carte ni de contour autour : elle se détache par sa couleur. L’ombre est pour ce qui flotte (volet, barre du bas).
 - Une liste est faite de lignes séparées d’un filet, pas de boîtes.
+- Un choix dans une liste s’ouvre dans notre propre panneau, jamais dans celui du système.
 - Cible de 44 px au moins ; un bouton en fait 50.
 
 ## Le logo

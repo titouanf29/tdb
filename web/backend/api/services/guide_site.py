@@ -47,7 +47,10 @@ ou un mot : « Apple », « LVMH », « bitcoin », « stop ». Pas besoin de co
 - Toucher un nom ouvre la page de l'actif. L'étoile l'ajoute à ceux que l'on suit.
 - Les prix arrivent avec le retard de leur place : en direct pour les actions américaines, les devises
   et la crypto, 15 minutes à Paris, 20 à Londres et à Milan, 30 pour l'or et le pétrole.
-- « Passer ce marché en revue » regarde les actifs d'un marché l'un après l'autre.
+- « Scanner », tout en haut : on choisit une journée (entre deux heures), une semaine ou un mois, et un
+  marché. Nord passe chaque actif en revue et montre ceux qui sortent de l'ordinaire, chacun avec trois
+  raisons : la tendance, l'actualité, le score. Il constate, il ne conseille pas. On y écrit aussi une
+  nouvelle lue dans la presse, ou un nom.
 
 # La page d'un actif (toucher un nom dans Marchés, ou la loupe)
 - Le prix, le graphique, et « Montrez-moi » : Nord explique ce que l'on voit.
@@ -103,7 +106,7 @@ de questions par jour est limité ; au-delà, les réponses déjà écrites rest
 - Refaire la visite, et recommencer à zéro avec 10 000 € fictifs.
 
 # Plus d'outils (des pages à part)
-- « Chercher une idée » : passe en revue un univers d'actifs et liste ce que le moteur retient.
+- « Scanner à critères » : ses propres critères, et un plan chiffré pour chaque actif retenu.
 - « Mon compte en détail » : solde, positions en cours, courbe, historique, « Clôturer » en tout ou en
   partie, ajuster le solde, recommencer.
 - « Ordre avancé » : levier, turbo, stop et objectif. Le levier augmente les gains comme les pertes ;
@@ -167,7 +170,8 @@ DESTINATIONS: dict[str, tuple[str, dict]] = {
     "mes_demandes":        ("Mes messages avec l'équipe", {"lien": "/espace/equipe"}),
     "demander_actif":      ("Demander un actif", {"lien": "/espace/equipe/nouveau"}),
     "analyse":             ("Ouvrir l'analyse complète", {"lien": "/analysis"}),
-    "scanner":             ("Chercher une idée", {"lien": "/scanner"}),
+    "scanner":             ("Ouvrir le scanner", {"lien": "/espace/occasions"}),
+    "scanner_criteres":    ("Scanner à critères", {"lien": "/scanner"}),
     "macro":               ("L'agenda des annonces", {"lien": "/macro"}),
     "wallet":              ("Mon compte en détail", {"lien": "/wallet"}),
     "trading":             ("Ordre avancé", {"lien": "/trading?from=menu"}),

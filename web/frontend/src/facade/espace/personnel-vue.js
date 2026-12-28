@@ -13,6 +13,7 @@ import { jours, enJours } from './personnel.js';
 import { epure, brut } from './simple.js';
 import { barres } from './dessins-nord.js';
 import { icone } from '../cases.js';
+import { boutonScan, phrase, vivrePhrase } from './scan.js';
 
 /** Y a-t-il quelque chose à dessiner pour cette réponse ? */
 export const dessine = (r) => !!(r.pas?.length || r.occasion || r.avis || r.compte || r.sorties || r.mouvements || r.calmes?.length > 1 || r.score);
@@ -21,7 +22,7 @@ const vers = (lien) => `data-vers="${esc(lien.replace(/^#\/?/, ''))}"`;
 /* ---------- les choses à faire : la première d'abord ---------- */
 const poserStop = (id, sens) => `data-n-stop="${id}"${sens === 'SHORT' ? ' data-sens="SHORT"' : ''}`;
 const etapes = (l) => `<ol class="n-pas">${l.map((x) => `<li><button type="button" ${x.stop ? poserStop(x.stop, x.sens) : vers(x.lien)}><span><b>${esc(x.nom)}</b><small>${x.dit}</small></span>${icone('fleche')}</button></li>`).join('')}</ol>`;
-const occasion = (c) => `<div class="n-occasion"><button type="button" class="bouton" data-vers="occasions">Chercher une occasion d’entraînement</button><p>${brut(c) ? 'Le choix, la taille et le stop restent les vôtres.' : 'Vous regardez, vous choisissez, vous fixez votre stop. Se tromper ne coûte rien.'}</p></div>`;
+const occasion = (c, mots) => `<div class="n-occasion">${phrase(c, { sens: !epure(c), avec: mots })}${boutonScan()}<p>${brut(c) ? 'Le choix, la taille et le stop restent les vôtres.' : 'Vous regardez, vous choisissez, vous fixez votre stop. Se tromper ne coûte rien.'}</p></div>`;
 
 /* ---------- le pour et le contre ---------- */
 const SANS = { action: 'ce que donneront ses prochains résultats, ce que l’entreprise vaut vraiment', fonds: 'ce que gagneront les entreprises qu’il contient', indice: 'ce que gagneront les entreprises qu’il suit', devise: 'ce que décideront les banques centrales' };
@@ -72,6 +73,7 @@ function agites(l, c) {
 /** Pose le dessin sous la réponse. r : ce que rend repondrePour, avec les mouvements déjà comptés. */
 export function dessiner(d, r, ctx) {
   const c = ctx.c; if (r.avis) { avis(d, r.avis, ctx); return; }
-  poser(d, [r.compte && compte(c), r.sorties && sorties(c, r.a), r.mouvements?.length && mouvements(r.mouvements, c), r.calmes?.length > 1 && agites(r.calmes, c), r.pas?.length && etapes(r.pas), r.occasion && occasion(c), r.score && `<p class="n-cle">${AVERTIR_COURT} <button type="button" class="lien-simple" data-sc-comment aria-haspopup="dialog">Comment il se calcule</button></p>`].filter(Boolean).join(''));
+  poser(d, [r.compte && compte(c), r.sorties && sorties(c, r.a), r.mouvements?.length && mouvements(r.mouvements, c), r.calmes?.length > 1 && agites(r.calmes, c), r.pas?.length && etapes(r.pas), r.occasion && occasion(c, r.mots), r.score && `<p class="n-cle">${AVERTIR_COURT} <button type="button" class="lien-simple" data-sc-comment aria-haspopup="dialog">Comment il se calcule</button></p>`].filter(Boolean).join(''));
+  if (r.occasion) vivrePhrase(d, ctx);
   d.addEventListener('click', (e) => { const b = e.target.closest('[data-n-stop]'); if (b) changerSorties(ctx, b.dataset.nStop, b.dataset.sens || null); });
 }

@@ -62,7 +62,7 @@ export function VerdictBrut(p: VerdictProps) {
 
         <dl className={`${GRILLE} mt-3 border-t pt-3.5`} style={{ borderColor: "var(--cap-line)" }}>
           {(score || p.enLecture) && <Case nom={court("Score de Nord", "Score")} v={score ? `${score.v} / 100` : "…"} t={score ? DU_SENS[score.sens] : "ink"} sous={score?.court} />}
-          <Case nom={court("Note du scanner", "Scanner")} v={`${noteDe(a)} / 100`} sous={jour != null ? `${uniteFr(a.timeframe)}, ${jour} en 1 jour` : uniteFr(a.timeframe)} />
+          <Case nom={court("Note du moteur", "Moteur")} v={`${noteDe(a)} / 100`} sous={jour != null ? `${uniteFr(a.timeframe)}, ${jour} en 1 jour` : uniteFr(a.timeframe)} />
           <Case nom="RSI 14" v={fr(i.rsi.value, 1)} />
           <Case nom="MACD" v={assetPrice2(i.macd.value)} sous={`signal ${assetPrice2(i.macd.signal_line)}`} />
           <Case nom="Histogramme" v={assetPrice2(i.macd.histogram)} t={ton(i.macd.histogram, 5)} />
@@ -145,7 +145,7 @@ export function TableauxBruts({ a, d, assetPrice }: { a: Analysis; d: Dossier | 
   const signes = signesDu(d), score = scoreDu(d);
   const douze: Ligne[] = signes && score ? signesEnLignes(signes).map((x) => ({ cle: x.cle, cases: [x.nom, x.valeur || "n.d.", sensDit(x.sens)], teintes: [undefined, undefined, x.sens ? DU_SENS[x.sens] : undefined] })) : [];
 
-  // La note du scanner : ses parts, puis ce que la tendance de fond et le marché y changent.
+  // La note du moteur : ses parts, puis ce que la tendance de fond et le marché y changent.
   // Le moteur laisse tomber les décimales : la ligne « Arrondi » le dit, et la colonne tombe juste au dixième.
   const dixieme = (v: number) => Math.round(v * 10) / 10, effets = portes(a, true);
   const parts = composantes(a).map((x) => ({ ...x, part: dixieme((x.note * x.poids) / 100) })), somme10 = parts.reduce((t, x) => t + x.part, 0);
@@ -223,7 +223,7 @@ export function TableauxBruts({ a, d, assetPrice }: { a: Analysis; d: Dossier | 
     <div className="grid min-w-0 gap-5 lg:grid-cols-2 lg:items-start">
       <div className="grid min-w-0 gap-5">
       <Table titre={score ? `Score de Nord\u00a0: ${score.v}, ${score.court}` : "Score de Nord"} tetes={["Signe", "Mesure", "Sens"]} lignes={douze} note={AVERTIR_COURT} />
-      <Table titre="La note du scanner" tetes={["Famille", "Sur 100", "Poids", "Part"]} lignes={note} note={douze.length ? DEUX_NOMBRES : undefined} />
+      <Table titre="La note du moteur" tetes={["Famille", "Sur 100", "Poids", "Part"]} lignes={note} note={douze.length ? DEUX_NOMBRES : undefined} />
       <Table titre="Niveaux" tetes={["Niveau", "Prix", "Écart", "Touches", "Dernier"]} larges={[3]}
         lignes={niveaux.map((n) => ({ cle: `${n.nom}${n.prix}`, cases: n.nom === "Prix" ? [<strong key="p">Prix</strong>, <strong key="v">{assetPrice(n.prix)}</strong>, "", "", ""] : [n.nom, assetPrice(n.prix), pct((n.prix / cours - 1) * 100, 1), n.touches, n.quand] }))} />
       {(raisons.length > 0 || pari || (plan && a.evenements_plan)) && (

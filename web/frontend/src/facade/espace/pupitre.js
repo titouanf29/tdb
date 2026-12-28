@@ -23,18 +23,20 @@ const nombre = (a, v) => String(+v.toFixed(a.dec)).replace('.', ','), pres = (a,
 const siens = (c) => { const l = [...c.positions.map((p) => actif(p.id)), ...c.suivis.map(actif), ...monde(c.ici).actifs.map(actif)].filter(Boolean); return [...new Set(l)]; };
 // à comparer : deux actifs du même marché, sinon les chiffres ne se répondent pas
 const deux = (c) => { const [a, ...l] = siens(c), freres = actif(a.id) && monde(a.monde)?.actifs.map(actif) || []; return [a, l.find((x) => x.monde === a.monde) || freres.find((x) => x !== a) || l[0]]; };
+// « scan crypto » : son marché, en un mot que le scanner sait lire
+const sonMarche = (c) => ({ or: 'matières' })[c.ici] || c.ici;
 // à découvert, le stop est au-dessus du prix, l'objectif en dessous
 const cote = (p) => (p?.sens === 'SHORT' ? -1 : 1);
 /** Des commandes toutes prêtes, avec ses actifs et les prix du moment. fait : se lance d'un toucher ; sinon, elle s'écrit dans le champ, à relire. */
 function amorces(c) {
   const [a, b] = deux(c), n = c.positions.find((p) => !p.stop && dIci(p)), s = n && actif(n.id), l = [];
-  if (c.positions.length) l.push(['positions', 1]); if (s && s.prix) l.push([`stop ${court(s)} ${pres(s, -5 * cote(n))}`, 0]); l.push([court(a), 1]); if (b) l.push([`comparer ${court(a)} ${court(b)}`, 1]); if (a.prix) l.push([`alerte ${court(a)} ${pres(a, -3)}`, 0]); if (c.alertes.length) l.push(['alertes', 1]); return l;
+  if (c.positions.length) l.push(['positions', 1]); if (s && s.prix) l.push([`stop ${court(s)} ${pres(s, -5 * cote(n))}`, 0]); l.push([court(a), 1], [`scan ${sonMarche(c)}`, 1]); if (b) l.push([`comparer ${court(a)} ${court(b)}`, 1]); if (a.prix) l.push([`alerte ${court(a)} ${pres(a, -3)}`, 0]); if (c.alertes.length) l.push(['alertes', 1]); return l;
 }
 /** Tout ce qui se tape, par usage, avec ses actifs à soi. Ce qui se lit part d'un toucher ; ce qui engage s'écrit d'abord dans le champ. */
 export const COMMANDES = (c) => {
   const [a, b] = deux(c), p = c.positions.find(dIci), h = p ? actif(p.id) : a, k = cote(p), x = (y, de) => (y.prix ? ' ' + pres(y, de) : '');
   return [
-    ['Regarder', [[court(a), 'Sa fiche, ses chiffres, son graphique'], [`comparer ${court(a)} ${court(b)}`, 'Deux à quatre actifs, au même départ'], ['fais le point', 'Votre compte, et ce que coûteraient vos stops'], ['positions', 'Vos lignes, une par une'], ['pnl', 'Latent, réalisé, frais. « pnl du jour » aussi'], ['suivis', 'Votre liste, triable']]],
+    ['Regarder', [[court(a), 'Sa fiche, ses chiffres, son graphique'], [`comparer ${court(a)} ${court(b)}`, 'Deux à quatre actifs, au même départ'], ['fais le point', 'Votre compte, et ce que coûteraient vos stops'], ['positions', 'Vos lignes, une par une'], ['pnl', 'Latent, réalisé, frais. « pnl du jour » aussi'], ['suivis', 'Votre liste, triable'], [`scan ${sonMarche(c)} 8h-19h`, 'Ce qui sort de l’ordinaire, dans vos heures']]],
     ['Être prévenu', [[`alerte ${court(a)}`, 'Trois seuils lus sur ses prix, ou le vôtre'], [`alerte ${court(a)}${x(a, -3)}`, 'Posée aussitôt. Un écart passe aussi, « -3 % »', 0], ['alertes', 'De la plus proche à la plus lointaine']]],
     ['Agir, à valider', [[`stop ${court(h)}${x(h, -5 * k)}`, 'Déplace le stop. « aucun » le retire', 0], [`objectif ${court(h)}${x(h, 10 * k)}`, 'De même pour l’objectif', 0], [`achat ${court(b)}`, 'Ouvre l’ordre', 0], [`short ${court(b)}`, 'Le même, à découvert', 0], k < 0 ? [`refermer ${court(h)}`, 'Ouvre le rachat', 0] : [`vendre ${court(h)}`, 'Ouvre la vente', 0], [`suivre ${court(b)}`, 'Ajoute à votre liste', 0]]],
     ['Comprendre', [['facteur de profit', 'Un terme, en deux lignes'], [`${bas(a)} vaut le coup ?`, 'Ce qui penche d’un côté, et de l’autre']]],

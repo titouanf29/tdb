@@ -138,7 +138,7 @@ ne dit jamais quoi faire.
   le même nombre partout. Sous huit signes connus, pas de score.
 - Ce qu'il vaut est écrit à côté, et vient de `scripts/mesurer_signes.py`. Changer un
   signe, c'est refaire la mesure.
-- La note du scanner (`_scoring.py`) est autre chose : elle cherche des prix très écartés
+- La note du moteur (`_scoring.py`) est autre chose : elle cherche des prix très écartés
   de leur moyenne. Les deux peuvent se contredire, et la page le dit.
 
 ## « Expliquer »
@@ -169,15 +169,40 @@ avec `sens: "SHORT"`. Une position garde son sens (`sensDe(p)`, dans `compte.js`
 en avoir une de chaque côté sur le même actif. Les risques se disent dans
 `espace/decouvert.js`, une seule fois, avant l'ordre.
 
-## Chercher une occasion de s'entraîner
+## Le scanner
 
-Dans Marchés, à l'adresse `occasions/<jour|semaine|mois>/<marché>[/hausse|baisse]`.
+On dit une durée, deux heures, un marché, un sens ; il passe tout en revue et garde ce qui
+sort de l'ordinaire. Adresse : `occasions/<jour|semaine|mois>/<marché>[/hausse|baisse][/8-12]`,
+les heures seulement quand ce ne sont pas 8 h et 19 h.
 
-- `occasions-tri.js` range, `occasions-dit.js` parle, `occasions.js` montre. Chaque actif
-  arrive avec au moins une chose qui va contre lui.
-- `scripts/mesurer_occasions.py` rejoue la règle telle qu'elle est écrite. Son résultat est
-  affiché tel quel, même quand il n'est pas flatteur. Changer le tri, c'est refaire la mesure.
-- Le serveur marque `mince` un actif trop peu échangé : il ne sort pas dans la recherche.
+- `scan.js` : la phrase à compléter. La même demande sert dans Marchés, sur l'accueil, chez
+  Nord et sur l'écran du scanner, et garde ses mots de l'un à l'autre.
+- `plage.js` : les heures. Quelles Bourses sont ouvertes, et de combien un prix bouge
+  d'ordinaire entre deux heures (les parts viennent de `scripts/mesurer_heures.py`).
+  `frise.js` dessine la journée, et ses deux bords se tirent.
+- `occasions-tri.js` range, `occasions-dit.js` parle, `occasions-carte.js` montre un actif :
+  un côté possible, trois raisons (la tendance, l'actualité, le score), et au moins une chose
+  à savoir avant. `occasions.js` est l'écran.
+- `scripts/mesurer_occasions.py` et `mesurer_heures.py` rejouent la règle telle qu'elle est
+  écrite. Leur résultat est affiché tel quel, même quand il n'est pas flatteur. Changer le
+  tri, c'est refaire les mesures.
+- Il constate. Jamais « achetez », jamais une promesse, et toujours l'argent fictif.
+- Le serveur marque `mince` un actif trop peu échangé : il ne sort pas dans la liste.
+- `/scanner` est une autre page, « Scanner à critères » : ses propres filtres, et la note du
+  moteur.
+
+## Les listes à choisir
+
+Jamais de `<select>` nu : la liste du système ne ressemble à rien d'ici. `liste(...)`, dans
+`espace/choisir.js`, pose un vrai bouton par-dessus le mot, et garde un `<select>` caché qui
+porte la valeur et envoie `change`. Sous 820 px, un panneau monte du bas ; au-delà, la liste
+s'ouvre sous le bouton. Flèches, Entrée, Échap, première lettre : tout marche au clavier.
+
+## Mon espace
+
+Huit sections, à l'adresse `moi/<section>/<ligne>` (`espace/moi.js`). Ce que chacun peut se
+choisir est dans `espace/gouts.js` (`PERMIS`), et le serveur garde la même liste
+(`_gouts`, dans `api/routes/espace.py`) : un choix ajouté d'un côté s'ajoute de l'autre.
 
 ## L'accueil de qui trade déjà
 
@@ -253,7 +278,11 @@ node essais/anciens.mjs                          # les iPhone restés avant iOS 
 node essais/expliquer.mjs                        # chaque phrase d'« Expliquer », sur tous les actifs d'exemple
 node essais/fibo.mjs                             # Fibonacci : le mouvement, les niveaux, les phrases
 node essais/decouvert.mjs                        # la vente à découvert : l'argent, les stops, les phrases
-node essais/occasions.mjs                        # la recherche d'occasions : le tri et les phrases
+node essais/occasions.mjs                        # le scanner : le tri et les phrases
+node essais/plage.mjs                            # le scanner : les heures, les Bourses ouvertes, le mouvement ordinaire
+node essais/scanner.js 1 390                     # le scanner, par de vrais gestes, et ses portes
+node essais/listes.js 390                        # les listes à choisir : au doigt, à la souris, au clavier
+node essais/reglages.js 390 1                    # « Mon espace » : chaque réglage se garde et se voit
 node essais/graphe.js doigts clavier             # le graphique, au doigt et au clavier
 node essais/poste.js 390                         # l'accueil de qui trade déjà
 node essais/figures-lecons.js 390 1-37 130       # les dessins des leçons, en grand texte

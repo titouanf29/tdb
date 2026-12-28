@@ -31,7 +31,7 @@ export const PAGES: Page[] = [
   { href: "/portfolio", nom: "Placements hors du site", onglet: "accueil" },
   { href: "/semaine", nom: "La semaine", onglet: "accueil", discrete: true },
   { href: "/analysis", nom: "Analyse complète", onglet: "marches" },
-  { href: "/scanner", nom: "Chercher une idée", onglet: "marches" },
+  { href: "/scanner", nom: "Scanner à critères", onglet: "marches" },
   { href: "/macro", nom: "Agenda", onglet: "marches" },
   { href: "/nimbo", nom: "Le bilan de Nord", onglet: "marches" },
   { href: "/actifs", nom: "Analyses du jour", onglet: "marches" },

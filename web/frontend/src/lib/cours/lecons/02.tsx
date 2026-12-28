@@ -147,7 +147,7 @@ const lecon: LeconSerie = {
           { q: "La crypto est-elle plus risquée ?", r: "Elle est plus volatile : ses écarts sont plus grands, et le levier y est limité à 2 pour cette raison. Le risque d’une position, lui, dépend surtout de sa taille et du stop que vous choisissez." },
         ],
       },
-      { t: "nimbo", texte: "« Chercher une idée » passe en revue les marchés que vous choisissez : Europe, États-Unis, crypto, devises, matières premières. Comparez-y leurs mouvements du jour.", humeur: "pointe" },
+      { t: "nimbo", texte: "Le scanner passe en revue les marchés que vous choisissez : Europe, États-Unis, crypto, devises, matières premières. Comparez-y leurs mouvements du jour.", humeur: "pointe" },
     ],
   }],
   mots: [
@@ -177,7 +177,7 @@ const lecon: LeconSerie = {
     { question: "Vous n’avez que cinq minutes par jour pour regarder les prix. Combien de temps garder une position ?", options: ["Quelques minutes", "La journée", "Plusieurs jours"], correct: 2, explanation: "Sur plusieurs jours, un coup d’œil quotidien suffit. En quelques minutes ou dans la journée, il faut rester devant l’écran." },
   ],
   pratique: [
-    { texte: "Comparez les mouvements du jour sur plusieurs marchés.", href: "/scanner", bouton: "Chercher une idée" },
+    { texte: "Comparez les mouvements du jour sur plusieurs marchés.", href: "/espace/occasions", bouton: "Ouvrir le scanner" },
     { texte: "Essayez un achat fictif sur l’euro-dollar, puis sur l’or, et comparez la marge demandée.", href: "/trading?from=lecon", bouton: "Passer un ordre fictif" },
   ],
 };

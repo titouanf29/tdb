@@ -261,7 +261,7 @@ function Publication({ m, parent, mine, canDelete, onLike, onReply, onDelete, on
               {d.nom} <span className="text-[0.9375rem] font-normal" style={{ color: "var(--cap-ink-3)" }}>{d.symbol}</span>
             </span>
             {d.verdict && <span className="block text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>{d.verdict}</span>}
-            {d.score != null && <span className="block text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>Note du scanner&nbsp;: {d.score} sur 100</span>}
+            {d.score != null && <span className="block text-[0.9375rem]" style={{ color: "var(--cap-ink-3)" }}>Note du moteur&nbsp;: {d.score} sur 100</span>}
           </span>
           <span className="flex shrink-0 items-center gap-3">
             <ArrowRight className="h-4 w-4" style={{ color: "var(--cap-ink-4)" }} aria-label="Voir l’analyse" />

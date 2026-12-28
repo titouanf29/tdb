@@ -87,7 +87,7 @@ def _maintenant() -> str:
 # ── Les réglages de l'espace ─────────────────────────────────────────────────
 
 REGLAGES_MAX = 48 * 1024  # au-delà, le dernier envoi d'une page qui se ferme ne part plus (64 Ko)
-_BLOCS = ("veille", "jeu", "route", "actifs", "horaires", "semaine", "mot", "missions", "presse", "bouge",
+_BLOCS = ("veille", "jeu", "scanner", "route", "actifs", "horaires", "semaine", "mot", "missions", "presse", "bouge",
           "rythme", "regle", "journal", "alertes")
 _MONDES = ("crypto", "europe", "usa", "or", "devises")
 # ce que chacun peut se choisir dans « Mon espace » (facade/espace/gouts.js, PERMIS) : la page qui s'ouvre, les leçons

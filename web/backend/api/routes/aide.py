@@ -41,7 +41,7 @@ PAGES = {
     "/espace/creer": "la création d'une stratégie", "/espace/atelier": "l'atelier de stratégie",
     "/espace/moi": "Mon espace", "/espace/nord": "l'écran de Nord", "/espace/equipe": "Écrire à l'équipe",
     # Les pages gardées à leur adresse.
-    "/analysis": "l'analyse complète d'un actif", "/scanner": "Chercher une idée",
+    "/analysis": "l'analyse complète d'un actif", "/scanner": "le scanner à critères", "/espace/occasions": "le scanner",
     "/macro": "l'agenda des annonces", "/wallet": "Mon compte en détail, le wallet de simulation",
     "/trading": "Ordre avancé", "/journal": "Tout mon journal", "/portfolio": "Mes placements hors site",
     "/learn/missions": "Mes missions", "/learn/glossaire": "le glossaire", "/lecon": "une leçon",

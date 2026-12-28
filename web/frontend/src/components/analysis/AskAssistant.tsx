@@ -38,7 +38,7 @@ function contextOf(a: Analysis, d: Dossier | null, assetPrice: (v: number) => st
     `Prix\u00a0: ${assetPrice(a.price.current)} (${a.price.change >= 0 ? "+" : ""}${a.price.change.toFixed(2)}\u00a0% sur la séance)`,
     `Fraîcheur du cours\u00a0: ${fraicheur(a.symbol)}`,
     s ? `Score de Nord, celui que la page montre en grand\u00a0: ${s.dit}. ${compteDit(s)} Il décrit des prix passés, ce n’est pas un conseil.` : "",
-    `Note du scanner, un autre calcul\u00a0: ${Math.round(a.score.total)}/100, tendance courte\u00a0: ${a.trend}`,
+    `Note du moteur, un autre calcul\u00a0: ${Math.round(a.score.total)}/100, tendance courte\u00a0: ${a.trend}`,
     `Sur les ${a.levels.window_bars ?? 20} dernières bougies\u00a0: plus bas ${assetPrice(a.levels.support)}, plus haut ${assetPrice(a.levels.resistance)}`,
     a.risk?.suggested_sl != null
       ? `Plan\u00a0: stop ${assetPrice(a.risk.suggested_sl)}, objectif ${assetPrice(a.risk.suggested_tp)}, rapport ${a.risk.risk_reward?.toFixed(2)}`

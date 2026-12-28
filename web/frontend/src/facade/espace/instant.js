@@ -1,4 +1,4 @@
-// « En ce moment », en tête du tableau de qui trade déjà : les marchés, ce qui demande un geste, la prochaine annonce, et la porte des occasions. Quatre cases, chacune mène quelque part.
+// « En ce moment », en tête du tableau de qui trade déjà : les marchés, ce qui demande un geste, la prochaine annonce, et la porte du scanner. Quatre cases, chacune mène quelque part.
 import { $, esc, poser } from './commun.js';
 import { icone } from '../cases.js';
 import { prixDe, prixVoulu } from '../mondes.js';
@@ -40,7 +40,7 @@ function annonce(c) {
 
 /* ---------- la porte ---------- */
 const DUREE = { minutes: 'jour', jour: 'jour', semaines: 'semaine', annees: 'mois' }, SUR = { jour: 'sur la journée', semaine: 'sur la semaine', mois: 'sur le mois' };
-const porte = (c) => { const d = DUREE[rythmeDe(c).id] || 'semaine'; return { id: 'porte', nom: 'Pour s’exercer', gros: 'Chercher une occasion', petit: SUR[d], vers: `occasions/${d}/tout` }; };
+const porte = (c) => { const d = DUREE[rythmeDe(c).id] || 'semaine'; return { id: 'porte', nom: 'Scanner', gros: 'Tous les marchés', petit: SUR[d], vers: `occasions/${d}/tout` }; };
 
 const faits = (c) => [marches(c), risque(c), annonce(c), porte(c)];
 const une = (x) => `<li class="ic-${x.id}"><button type="button" ${x.geste || `data-vers="${x.vers}"`}><small${x.vite ? ' class="ic-vite"' : ''}>${x.ouvert === undefined ? '' : `<i${x.ouvert ? ' class="oui"' : ''}></i>`}${x.nom}</small><b>${x.gros}</b><span>${x.petit}</span>${x.id === 'porte' ? `<em>${icone('fleche')}</em>` : ''}</button></li>`;

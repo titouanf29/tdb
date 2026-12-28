@@ -60,7 +60,7 @@ TYPES = {
     "cassure":      "Cassure d'un plus haut ou d'un plus bas",
     "macd":         "MACD",
     "volume":       "Volume",
-    "score_nimbo":  "Note du scanner",
+    "score_nimbo":  "Note du moteur",
 }
 
 
@@ -223,7 +223,7 @@ def normaliser(brut: dict) -> dict:
     sortie = None
     if s.get("sortie") is not None:
         if isinstance(s["sortie"], dict) and s["sortie"].get("type") == "score_nimbo":
-            L.note("sortie", "la note du scanner ne sert qu'à entrer, non gardée")
+            L.note("sortie", "la note du moteur ne sert qu'à entrer, non gardée")
         else:
             sortie = _condition(s["sortie"], L, "sortie", fin)
     nom = propre(s.get("nom") or "", 1000)
@@ -280,7 +280,7 @@ def decrire_condition(c: dict) -> str:
     if t == "volume":
         return f"le volume dépasse {str(c['multiple']).replace('.', ',')} fois sa moyenne"
     if t == "score_nimbo":
-        return f"la note du scanner atteint au moins {c['min']}"
+        return f"la note du moteur atteint au moins {c['min']}"
     return t
 
 
@@ -724,7 +724,7 @@ def rejouer(hist: pd.DataFrame, s: dict, symbol: str = "") -> dict:
         debut = 60
     ouvertures = op if op is not None else np.full(n, np.nan)
     trades = []
-    refus = []  # tout était réuni, sauf la note du scanner
+    refus = []  # tout était réuni, sauf la note du moteur
     t = debut + 1 if atelier else debut
     while t < (n if atelier else n - 1):
         # La bougie t-1 vient de clôturer : on regarde si tout y est réuni.
@@ -851,7 +851,7 @@ def film(hist: pd.DataFrame, s: dict, symbol: str = "") -> dict:
         m = r["masques"].get(f"{i}:{t}")
         conditions.append({
             "texte": decrire_condition(cd), "type": t, "valeur": cle_valeur,
-            # La note du scanner coûte cher : elle n'est calculée que les jours où
+            # La note du moteur coûte cher : elle n'est calculée que les jours où
             # le reste est réuni (voir `refus`).
             "masque": "".join("1" if x else "0" for x in m.to_numpy()) if m is not None else None,
         })
@@ -1214,11 +1214,11 @@ def vers_regles(origine: dict) -> dict:
 def vers_origine(regles: dict) -> tuple[Optional[dict], list[str]]:
     """L'objet de l'atelier fabriqué depuis des règles, et ce qui y changera.
 
-    None quand une condition n'existe pas dans l'atelier (la note du scanner) :
+    None quand une condition n'existe pas dans l'atelier (la note du moteur) :
     la stratégie se lit alors, elle ne s'y modifie pas."""
     toutes = regles["conditions"] + ([regles["sortie"]] if regles["sortie"] else [])
     if any(c["type"] not in _PIECE_DE for c in toutes):
-        return None, ["Elle s'appuie sur la note du scanner, que l'atelier ne connaît pas."]
+        return None, ["Elle s'appuie sur la note du moteur, que l'atelier ne connaît pas."]
     ecarts = []
     if any("moyenne" in _CHAMPS[c["type"]] and c.get("moyenne") != "simple" for c in toutes):
         ecarts.append("Ses moyennes donnaient plus de poids aux derniers jours ; l'atelier compte chaque jour autant.")

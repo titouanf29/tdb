@@ -11,7 +11,7 @@ import type { ContexteTechnique, FamilleStructure } from "@/lib/api";
  * Données du moteur de structure (backend _structure.py / _confluence.py),
  * qui tourne en SHADOW. À LIRE, PAS À CROIRE : mesuré sur 40 actifs et quatre
  * horizons, les zones de Fibonacci n'ont pas montré d'avantage stable — elles
- * ne pèsent pas dans la note du scanner, et le panneau le dit. Ce qu'il apporte est une
+ * ne pèsent pas dans la note du moteur, et le panneau le dit. Ce qu'il apporte est une
  * DESCRIPTION : « correction de 40 % de la dernière hausse, structure
  * intacte » se lit mieux qu'une liste de niveaux.
  */
@@ -72,7 +72,7 @@ export function StructureMouvement({
     <Panel
       repliable="structure"
       title="La structure du mouvement"
-      hint="Où se situe le prix dans son dernier mouvement, une description, pas un signal&nbsp;: n’entre pas dans la note du scanner."
+      hint="Où se situe le prix dans son dernier mouvement, une description, pas un signal&nbsp;: n’entre pas dans la note du moteur."
       aside={<Move aria-hidden className="h-5 w-5" style={{ color: "var(--cap-ink-3)" }} />}
     >
       <dl className="grid gap-4 sm:grid-cols-[10rem_1fr]">

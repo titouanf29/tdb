@@ -38,7 +38,7 @@ function DetailNote({ a, avecScore }: { a: Analysis; avecScore: boolean }) {
   const l = composantes(a), p = portes(a).filter((x) => Math.round(x.points) !== 0), phrase = tendanceExpliquee(a);
   if (!l.length) return null;
   return (
-    <Panel title="La note du scanner" repliable="an-note">
+    <Panel title="La note du moteur" repliable="an-note">
       {avecScore && <Text size="small" className="mb-3">{DEUX_NOMBRES}</Text>}
       <Text size="small" className="mb-4">Chaque famille est notée sur 100, puis pesée. La note finale, {enBougies(a)}, est {noteDe(a)}.</Text>
       <div className="space-y-4">

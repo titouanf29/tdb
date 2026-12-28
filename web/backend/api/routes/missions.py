@@ -83,7 +83,7 @@ MISSIONS = [
     },
     {
         "id": "first_scanner",
-        "title": "Un marché en revue",
+        "title": "Un marché au scanner",
         "description": "Passez tout un marché en revue, d’un seul geste.",
         "icon": "🔍",
         "xp": 100,
@@ -174,7 +174,7 @@ DAILY_MISSIONS = [
     },
     {
         "id": "daily_scan",
-        "title": "La revue du jour",
+        "title": "Le scanner du jour",
         "description": "Passez un marché en revue, aujourd’hui.",
         "icon": "🔎",
         "xp": 20,

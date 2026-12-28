@@ -53,11 +53,11 @@ def test_une_question_a_nord_coche_sa_mission_une_seule_fois():
 
 
 def test_les_missions_se_lisent_sans_jargon():
-    """Une mission s'adresse à quelqu'un qui débute : ni scan, ni wallet, ni assistant IA."""
+    """Une mission s'adresse à quelqu'un qui débute : ni scan, ni wallet, ni assistant IA. « Scanner » est le nom de l'outil."""
     _, h = _compte()
     for m in client.get("/api/learn/missions", headers=h).json()["missions"]:
         texte = f"{m['title']} {m['description']}".lower()
-        for mot in ("scan", "wallet", "trade", " ia", "assistant", "parcours", "≥", "'", "position"):
+        for mot in ("scan ", "scans", "scan.", "scan,", "wallet", "trade", " ia", "assistant", "parcours", "≥", "'", "position"):
             assert mot not in texte, (m["id"], mot)
 
 

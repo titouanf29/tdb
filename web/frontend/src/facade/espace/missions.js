@@ -10,7 +10,7 @@ export const aLire = (c) => route(c).find((l) => !estLue(c, l.n)) || LECONS[TOUT
 export function missions(c) {
   const l = aLire(c), m = monde(c.ici); return [
     ...(l || c.missions[0] ? [{ t: 'Finir une leçon', vers: l ? 'lecon/' + l.n : 'apprendre', fait: !!c.missions[0] }] : []),
-    { t: 'Lire l’analyse d’un actif', vers: 'actif/' + m.actifs[0], fait: !!c.missions[1] }, { t: 'Passer un marché en revue', vers: 'marches/revue', fait: !!c.missions[2] },
+    { t: 'Lire l’analyse d’un actif', vers: 'actif/' + m.actifs[0], fait: !!c.missions[1] }, { t: 'Scanner un marché', vers: 'occasions', fait: !!c.missions[2] },
   ];
 }
 const jour = () => { try { return ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'].indexOf(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'short' }).format(new Date()).slice(0, 3)); } catch { return new Date().getDay(); } };

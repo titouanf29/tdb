@@ -25,7 +25,7 @@ import { avertissementSeance } from "@/components/scanner/horaires";
 import { enregistrerScan } from "@/lib/scanNote";
 
 /**
- * Chercher une idée (« le scanner »).
+ * Le scanner à critères : la page complète. Le scanner de tous les jours est dans le nouvel espace (/espace/occasions).
  *
  * L'univers se compose sur deux axes, le balayage est diffusé au fil de l'eau et l'écran montre ce qui se passe vraiment.
  * Débutant : un marché, un bouton, trois actifs par famille. Bases : la phrase libre, les réglages, les raisons. « Je trade
@@ -308,7 +308,7 @@ export default function ScannerPage() {
     <>
 
       <Bande
-        titre="Chercher une idée"
+        titre="Scanner à critères"
         sous={debute ? "Choisissez un marché. Je le passe en revue et je vous montre où quelque chose se passe." : "Un marché entier passé en revue\u00a0: où quelque chose se prépare, à quel prix ça se confirme, à quel prix ça s’annule."}
         nord={debute ? "reflechit" : undefined}
       >

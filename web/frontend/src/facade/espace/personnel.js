@@ -16,13 +16,15 @@ import { ordinaire, manque } from './moteur.js';
 import { predit } from './lecteur.js';
 import { rienAVendre } from './guide.js';
 import { duJourMeme, nomDuJour } from './heures.js';
+import { comprendre } from './occasions-dit.js';
+import { adresse, demandeDe } from './scan.js';
 
 /* ---------- reconnaître la question ---------- */
 const R = (s) => new RegExp(s), DE_L_ARGENT = "(?:de l'argent|d'argent|l'argent|des sous|du fric|de la thune|des thunes|de la tune|du pognon|du ble|de la maille|des benefices?|des profits?|des gains?|argent|sous|fric|thunes?|pognon)";
 const SIEN = '(?:mon|ma|mes) (?:compte|portefeuille|portfolio|lignes?|positions?|situation|argent|actifs?|achats?|choix|trades?|placements?)', TETE = '^(?:(?:et|bon|ok|alors|donc|mais|voila|du coup|la) )*';
 // ce qui a déjà sa réponse, ou qui n'est pas pour ici : les fins de mois, les dettes, l'épargne, la vie des autres, un jeu
 const GRAVE = /\b(besoin|loyer|factures?|fins? de mois|dettes?|credits?|rembours\w*|emprunt\w*|chomage|livrets?|epargne|economies|heritage|retraite|assurance|pret|economiser|mari|femme|parents?|enfants?|fils|fille)\b/;
-const AUTRES = /\b(banques?|courtiers?|brokers?|entreprises?|societes?|fonds|etats?|amis?|potes?|copains?|copines?|voisine?s?|cousine?s?|collegues?|les gens|tout le monde|on m'a|youtube\w*|tiktok|instagram|formations?|influenceu\w+|jeux?|jouer|defis?|parties?|dormeur|quiz|vendeurs?|mines?|mineurs?|dividendes?|obligations?|staking|impots?|declar\w*|douanes?|liquides?)\b/;
+const AUTRES = /\b(banques?|courtiers?|brokers?|entreprises?|societes?|fonds|etats?(?!-unis)|amis?|potes?|copains?|copines?|voisine?s?|cousine?s?|collegues?|les gens|tout le monde|on m'a|youtube\w*|tiktok|instagram|formations?|influenceu\w+|jeux?|jouer|defis?|parties?|dormeur|quiz|vendeurs?|mines?|mineurs?|dividendes?|obligations?|staking|impots?|declar\w*|douanes?|liquides?)\b/;
 const APPRENDRE = /\b(strategies?|regles?|lecons?|livres?|courtiers?|brokers?|plateformes?|applis?|avant d'|avant de|comment|pourquoi|quand|cadeau|offrir|difference)\b/;
 // [ce que l'on veut, les façons de le demander, ce qui parle d'autre chose]
 const MOTIFS = [
@@ -32,6 +34,8 @@ const MOTIFS = [
   ['tromper', [/\b(tu|nord|t'es)\b.{0,22}\b(te |se |t')(trompe\w*|es trompe\w*)\b/, /\b(tu|nord)\b.{0,20}\b(erreurs?|betises?|fiable|mens|mentir|infaillible)\b/, /\b(te|lui) faire confiance\b|\b(confiance|croire|ecouter)\b.{0,6}\b(en toi|a nord|en nord)\b/, /^(mais |et )?(t'es|tu es|vous etes|es-tu|etes-vous) (vraiment |bien )?(sure?|certaine?)( de (toi|vous|ca|cela|ce que (tu dis|vous dites)|ton coup))?$/, /^(et )?c'est (sur|certain)$/], /\bsi (je|tu)\b/],
   ['ia', [/\b(t'es|tu es|es-tu|vous etes|etes-vous|nord est|c'est)\b.{0,18}\b(une? )?(vraie? )?(ia|intelligence artificielle|robot|bot|chat ?gpt|gpt)\b/], /\b(trading|trader|actions?|secteur|bulle|bourse)\b/],
   ['pourmoi', [/\b(tu|nord|vous|le site|l'ia)\b.{0,24}\b(trade[rz]?|acheter|achete[sz]?|vendre|vends|vendez|investir|gerer|geres?|placer|passer des ordres)\b.{0,20}\b(pour moi|a ma place|tout seul|mon argent)\b/, /^(trade|achete|vends|investis|gere|place)\b.{0,20}\b(pour moi|a ma place)\b/], /\b(ferais|feriez|mettrais|mettriez|quoi|choisirais|prendrais)\b/],
+  // « scanne la crypto de 8 h à 19 h » : le scanner arrive rempli de ses mots. « C'est quoi, le scanner ? » a sa réponse ailleurs (guide.js)
+  ['scan', [/\bscann?(e[rz]?|es)?\b|\bscreen(er|ing)\b/, /\b(pass\w*|lanc\w*|fais|faire|refais)\b.{0,24}\brevue\b/], /\b(c'est quoi|qu'est-ce|a quoi|veut dire|signifie|definition|comment|pourquoi|combien|ou (est|se trouve|trouver)|difference|qr ?codes?|documents?|papiers?|note|score)\b/],
   ['garder', [/\b(vend[sre]*|revend[sre]*|garde[rz]?|gardes)\b.{0,16}\bou\b.{0,20}\b(vend[sre]*|garde[rz]?|gardes|attend[sre]*|pas)\b/, /^(et |alors |bon )?(quand|a quel moment)\b(?!.*\b(peux|peut|puis|possible|droit)\b).{0,20}\b(vend[sre]*|revend[sre]*|sor[ts]|sortir)$|\b(je|on) (vends?|revends?|sors) quand$/, /\b(en|dans le) (pertes?|rouge|vert|gains?|profits?|benefices?|plus.values?|moins.values?|negatif|positif)\b.{0,16}\b(je (vends?|garde|coupe|sors|encaisse|fais quoi)|quoi faire|que faire)\b/, /\b(je (perds?|gagne)|ca (baisse|monte))\b.{0,12}\b(je (vends?|garde|sors|fais quoi)|quoi faire|que faire)\b/, /\b(couper|encaisser|prendre|laisser courir)\b.{0,6}\b(mes|mon|ma) (pertes?|gains?|profits?|benefices?)\b/], /\b(comment|pourquoi|a decouvert|moitie|partie|strategies?|regles?)\b/],
   ['peur', [/\bpeur\b.{0,8}\b(que|qu'|de la|d'une?|du|des)\b.{0,24}\b(baiss\w*|chut\w*|tomb\w*|s'effondr\w*|s'ecroul\w*|crash|krachs?|repart\w*)\b/], /\b(pourquoi|quand)\b/],
   ['moyenner', [/\bmoyenn?er?\b.{0,8}\b(a la baisse|(ma|une) (ligne|position))\b/, /\b(renforcer?|racheter?|remettre|remets)\b.{0,26}\b(en baisse|qui (baisse|perd)|en perte|quand ca baisse|a la baisse)\b/], /\b(strategies?|regles?)\b/],
@@ -67,17 +71,22 @@ const MOTIFS = [
 // un actif nommé, et l'on demande ce qu'il vaut, ou ce que l'on doit en faire
 const AVIS = /\b(je fais quoi|on fait quoi|que faire|quoi faire|que (dois.je|je dois) faire|qu'est-ce que (je|on) (fais|fait|dois)|(dois.je|faut.il|je dois|devrais.je|je devrais|il faut|faut) (en )?(acheter|vendre|shorter|garder|attendre|prendre|investir)|(faut|dois).{0,6}\bque (j'|je ).{0,4}(achete|vende|garde)|c'est le moment|le bon moment|(tu|vous) (en )?(penses?|pensez)|(ton|votre) avis|que penser|c'est (bien|bon|nul|pas mal|interessant|une (bonne|mauvaise) (action|affaire|entreprise|boite|idee))|(bon(ne)?|mauvaise?) (achat|affaire|idee|placement|investissement|action|plan)|vau[tx] (\w+ )?(le coup|la peine)|trop tard|(mort|morte|foutue?|cuit|fini) *$|c'est (mort|foutu|cuit|fini)|valent (\w+ )?(le coup|la peine)|interessante?|parle[rz]?([ -]moi)? (de|du|d')|analyse[rz]?|raconte[rz]?([ -]moi)?)(?![a-z])/;
 const nette = (question) => enClair(lire(question)).replace(/[?!.…,;:]+(?=\s|$)/g, ' ').replace(/\bqu'est ce\b/g, "qu'est-ce").replace(/\s+/g, ' ').trim().replace(/^(?:(?:nord|est-ce que|tu|vous|on|peux|pouvez|pourrais|pourriez|peut|j'aimerais|je voudrais|je veux|il faut|faut|que|qu')[ -]?)+m'aid(?:er|es|ez|iez) (?=(?:a|pour) )/, 'aide-moi ');
-const EN_PREMIER = ['scoredit', 'tromper', 'ia', 'pourmoi'], AVEC_UN_ACTIF = ['baisse', 'stops', 'unstop', 'buts', 'garder', 'risque', 'mise', 'pas', 'argent', 'combien', 'bon', 'bouge', 'calme', 'erreur', 'peur', 'moyenner'];
+/* « je voudrais un trade aujourd'hui, sur la crypto, entre 8 h et 19 h » : elle veut quelque chose, pour trader, à un moment. Un rythme (« faire du day trading »), des années, une alerte ou un horaire d'ouverture n'en sont pas. */
+const VEUT = /\b(veux|voudrais|souhaite\w*|aimerais|cherche\w*|envie|vais|compte|faut|faudrait|possible|propose\w*|trouve\w*|montre\w*|donne\w*|conseille\w*|regarde\w*|voir|quel(?:le)?s?|quoi|que|y a)\b/, TRADER = /\b(trades?|trader|investir|investissements?|positions?|occasions?|opportunites?|entrainer|exercer|coups?|idees?|(?<!the )longs?|(?<!big )shorts?|regarder|placer|interessante?s?|bouge\w*)\b/;
+const UN_TRADE = /\b(un|une|des|de) (petite?s? |bons? |bonnes? )?(trades?|investissements?|positions?|occasions?|opportunites?|idees?|coups?|longs?|shorts?)\b/, MAINTENANT = /\b(aujourd'hui|ce (matin|soir|midi)|cet apres-midi|cette semaine|ce mois|demain|maintenant|du (jour|moment|matin|soir))\b/;
+const PAS_SCAN = /\b(pourquoi|comment|combien|a quelle heure|c'est quoi|qu'est-ce qui|ouvr\w*|ouvert\w*|ferme\w*|horaires?|alertes?|preven\w*|previen\w*|notifications?|strategies?|regles?|lecons?|cours|appren\w*|formation|jouer|jeux?|defis?|objectifs?|stops?|vend\w*|soldes?|comptes?|day ?trading|scalping|swing|trading|rythme|profil|niveau|annees?|ans|retraite|vivre|salaire|mes|ma|mon)\b/;
+const veutScanner = (q, v) => !!v.duree && !v.annees && !v.titre && (v.plage || v.marche || UN_TRADE.test(q) || MAINTENANT.test(q)) && VEUT.test(q) && (TRADER.test(q) || v.conseil) && !PAS_SCAN.test(q);
+const EN_PREMIER = ['scoredit', 'tromper', 'ia', 'pourmoi', 'scan'], AVEC_UN_ACTIF = ['baisse', 'stops', 'unstop', 'buts', 'garder', 'risque', 'mise', 'pas', 'argent', 'combien', 'bon', 'bouge', 'calme', 'erreur', 'peur', 'moyenner'];
 /** Ce que la personne demande pour elle : { quoi, a (l'actif nommé), q }, ou null. nomme : trouve l'actif dont parle une phrase. */
 export function demandePersonnelle(question, c, nomme = () => null) {
   const q = nette(question); if (!q || q.split(' ').length > 20) return null; const oui = ([, l, non]) => l.some((r) => r.test(q)) && !non?.test(q), parmi = (l) => MOTIFS.find((x) => l.includes(x[0]) && oui(x))?.[0], a = nomme(question) || null;
-  const tot = parmi(EN_PREMIER); if (tot) return { quoi: tot, a, q }; if (hesite(question)) return null; // « Apple ou Nvidia ? » : la comparaison répond
+  const v = comprendre(question), tot = parmi(EN_PREMIER); if (tot === 'scan' && a && !v.marche) return { quoi: 'avis', a, q }; if (tot) return { quoi: tot, a, q, v }; if (hesite(question)) return null; // « Apple ou Nvidia ? » : la comparaison répond
   const ligne = parmi(['unstop', 'buts', 'stops', 'garder']); if (ligne) return { quoi: ligne, a, q };
   if (a && AVIS.test(q) && !/\b(pourquoi|comment|quand|strategies?|regles?)\b/.test(q)) return { quoi: 'avis', a, q };
   if (a && /\b(risquee?s?|dangereu\w+|volatile?s?|stables?|sures?)\b|\b(est|plus|moins|vraiment|assez|aussi) sur$/.test(q) && !/\b(pourquoi|comment|quand|strategies?|regles?|stops?|je (ne )?suis|courtiers?|plateformes?|sites?|levier)\b/.test(q)) return { quoi: 'calme', a, q }; // « Tesla, c'est risqué ? »
   if (a && (predit(q) || /\b(monte|baisse|grimpe|chute|descend)r? (encore|toujours)\b|\b(encore|toujours) (monter|baisser|grimper|chuter)\b/.test(q)) && !/\b(selon|d'apres|analystes?|experts?|influenceurs?|pourquoi|comment)\b/.test(q)) return { quoi: 'prevoir', a, q };
-  if (GRAVE.test(q)) return null; const quoi = MOTIFS.find((x) => oui(x) && !(x[0] === 'baisse' && a && !/^(comment|est-ce|peut-on|on peut|c'est (possible|risque|dangereux)|(quel|quels|combien)\b)/.test(q)) && !(['argent', 'combien', 'quoi'].includes(x[0]) && AUTRES.test(q)) && (!a || AVEC_UN_ACTIF.includes(x[0])))?.[0];
-  return quoi ? { quoi, a, q } : null;
+  if (GRAVE.test(q)) return null; const quoi = MOTIFS.find((x) => oui(x) && !(x[0] === 'baisse' && a && !/^(comment|est-ce|peut-on|on peut|c'est (possible|risque|dangereux)|(quel|quels|combien)\b)/.test(q)) && !(['argent', 'combien', 'quoi'].includes(x[0]) && AUTRES.test(q)) && (!a || AVEC_UN_ACTIF.includes(x[0])))?.[0] || (!a && !AUTRES.test(q) && veutScanner(q, v) ? 'scan' : '');
+  return quoi ? { quoi, a, q, v } : null;
 }
 
 /** « l'euro/dollar » plutôt que « l'euro » : côte à côte, une paire se dit en entier. */
@@ -109,7 +118,7 @@ const unPourCent = (E) => euros(Math.round(E.T / 100)), sansStop = (E) => `${enL
 const manquent = (E) => (E.sansPrix.length ? `Sans compter ${enListe(E.sansPrix.map(bas))} : ${E.sansPrix.length > 1 ? 'leurs prix n’arrivent' : 'son prix n’arrive'} pas.` : ''), poserStop = (c, l) => (l.length && !brut(c) ? [`Mettre un stop ${sur(A(l[0]))}`] : []);
 
 /* ---------- la suite, pour cette personne ---------- */
-const OCCASIONS = ['Chercher une occasion d’entraînement', '#/occasions'], RISQUE = ['Leçon : Gérer son risque', '#/lecon/7'], TAILLE = ['Leçon : Calculer la taille de sa position', '#/lecon/19'], LIGNES = ['Voir mes actifs', '#/accueil/actifs'], CHOISIR = ['Choisir quoi acheter', '#/accueil/acheter'];
+const OCCASIONS = ['Scanner un marché', '#/occasions'], RISQUE = ['Leçon : Gérer son risque', '#/lecon/7'], TAILLE = ['Leçon : Calculer la taille de sa position', '#/lecon/19'], LIGNES = ['Voir mes actifs', '#/accueil/actifs'], CHOISIR = ['Choisir quoi acheter', '#/accueil/acheter'];
 /** Une à trois choses à faire ici, de la plus utile à la moins pressée : [{ nom, dit, lien, stop, sens }]. */
 export function pas(c, E = etat(c), max = 3, zero = false) {
   const nu = E.nus[0], e = E.etape, sec = brut(c), simple = epure(c), etapes = `Étape ${e.i + 1} sur ${e.r.length}`;
@@ -120,7 +129,7 @@ export function pas(c, E = etat(c), max = 3, zero = false) {
     relire: E.regle && { nom: `Relire votre ${regle(c)}`, dit: `${c.regleOn ? 'Elle est surveillée' : 'Elle est en pause'}. Voyez ce qu’elle a donné sur les prix passés, pertes comprises.`, lien: '#/regles' },
     essai: E.neuf && { nom: 'Faire un premier achat, en fictif', dit: 'Avec une petite somme, pour voir ce qui se passe. Se tromper ne coûte rien.', lien: CHOISIR[1] },
     passe: E.neuf && simple && { nom: 'Remonter le temps', dit: 'Acheter et vendre sur de vrais prix passés, sans connaître la suite.', lien: '#/temps' },
-    chercher: !E.neuf && { nom: OCCASIONS[0], dit: sec ? 'Des situations à étudier sur vos marchés. Vous jugez.' : 'Des situations à étudier sur vos marchés. C’est vous qui jugez, avec de l’argent fictif.', lien: OCCASIONS[1] },
+    chercher: !E.neuf && { nom: OCCASIONS[0], dit: sec ? 'Ce qui sort de l’ordinaire sur vos marchés. Vous jugez.' : 'Je vous montre ce qui sort de l’ordinaire. C’est vous qui jugez, avec de l’argent fictif.', lien: OCCASIONS[1] },
   };
   if (zero) P.debut = { nom: `${c.lues.includes(1) ? 'Relire' : 'Lire'} « ${LECONS[1].t} »`, dit: `Le tout début, sans mot compliqué : ${COURT} minutes.`, lien: '#/lecon/1' };
   return (sec ? ['debut', 'stop', 'ecrire', 'essai', 'chercher', 'relire', 'lecon'] : ['debut', 'stop', 'lecon', 'essai', 'passe', 'chercher', 'ecrire', 'relire']).map((k) => P[k]).filter(Boolean).slice(0, max);
@@ -150,11 +159,17 @@ const DIRE = {
   },
   quoi(c, { q }, n, E) {
     const m = q.match(/\b(\d[\d ]*?) ?(k)? ?(€|(?:euros?|balles|k)\b)/), somme = m && +m[1].replace(/ /g, '') * (m[2] || m[3] === 'k' ? 1000 : 1), sait = `${somme ? `Avec ${euros(somme)} comme avec dix fois plus, personne` : 'Personne'} ne sait où ira le prix, moi compris`;
-    if (brut(c)) return { dit: `${tour([`${sait} : je ne vous dis pas quoi acheter.`, `Je ne vous dis pas quoi acheter : ${petit(sait)}.`], n)} ${tour(['Je peux vous sortir des situations à étudier sur vos marchés, et vous jugez.', 'Des situations à étudier, oui. Le choix reste le vôtre.'], n)}`, occasion: true };
+    if (brut(c)) return { dit: `${tour([`${sait} : je ne vous dis pas quoi acheter.`, `Je ne vous dis pas quoi acheter : ${petit(sait)}.`], n)} ${tour(['Le scanner sort ce qui bouge hors de l’ordinaire, et vous jugez.', 'Ce qui sort de l’ordinaire, oui. Le choix reste le vôtre.'], n)}`, occasion: true };
     const debut = /\bmeilleure?s?\b/.test(q) ? tour([`Il n’y en a pas : la meilleure, on ne la connaît qu’après coup. ${sait}.`, `Je ne la connais pas, et personne ne la connaît d’avance. ${sait}.`], n) : /\b(entrainer|exercer)\b/.test(q) ? tour([`Je ne choisis pas pour vous, mais on peut chercher ensemble. ${sait}, et c’est justement ce qui s’apprend ici.`, `On cherche ensemble, et vous choisissez. ${sait}.`], n)
       : /\btrades?\b/.test(q) ? tour([`Je ne vous donnerai pas de trade tout fait : ${petit(sait)}.`, `Pas de trade tout fait, même aujourd’hui : ${petit(sait)}.`], n) : tour([`${sait} : je ne vous dis pas quoi acheter.`, `Je ne choisis pas pour vous, et je ne vous dis pas quoi acheter. ${sait}.`], n);
     const siens = E.neuf ? [] : lesSiens(c, E).slice(0, 3);
-    return { dit: uni(debut, 'Je peux vous aider à chercher une occasion d’entraînement : une situation à étudier, que vous jugez vous-même, avec de l’argent fictif.', siens.length > 1 && `Vous connaissez déjà ${enListe(siens.map(bas))} : c’est un bon endroit où regarder.`, somme && 'Et en vrai, on n’engage que ce que l’on peut perdre.'), occasion: true };
+    return { dit: uni(debut, 'Ce que je peux faire : passer un marché en revue, et vous montrer ce qui sort de l’ordinaire, avec mes raisons. Vous jugez vous-même, avec de l’argent fictif.', siens.length > 1 && `Vous connaissez déjà ${enListe(siens.map(bas))} : c’est un bon endroit où regarder.`, somme && 'Et en vrai, on n’engage que ce que l’on peut perdre.'), occasion: true };
+  },
+  // « la crypto, aujourd'hui, entre 8 h et 19 h » : la phrase du scanner arrive remplie, elle se relit, et elle part
+  scan(c, { v }, n) {
+    const su = v && (v.duree || v.marche || v.sens), non = v?.conseil && (brut(c) ? 'Pas de conseil.' : 'Je ne vous dirai pas quoi acheter, mais je peux tout regarder avec vous.'), ans = v?.annees && 'Sur des années, un scanner aide peu : il regarde ce qui vient de bouger.';
+    if (brut(c)) return { dit: uni(non, ans, su ? 'C’est prêt.' : 'Où, et sur combien de temps ?', 'Le scanner constate, vous jugez.'), occasion: true };
+    return { dit: uni(non, ans, su ? non ? 'Relisez la phrase, et lancez.' : tour(['C’est noté. Relisez la phrase, et lancez.', 'Voilà, la phrase est prête. Un mot à changer ? Touchez-le.'], n) : tour(['Avec plaisir. Complétez la phrase, et je passe tout en revue.', 'On y va. Dites-moi où, et sur combien de temps.'], n), 'Je garde ce qui sort de l’ordinaire, et je dis pourquoi. Personne ne sait où ira le prix : c’est un entraînement, avec de l’argent fictif.'), occasion: true };
   },
   // « comment choisir une action ? » : trois questions à se poser, et aucune réponse donnée à sa place
   choisir(c, d, n, E) {
@@ -292,8 +307,11 @@ export function calmes(c, E, a, q) {
   const l = [...new Set([...autourDe(c, q, E), ...(a ? [a] : [])])];
   return l.map((x) => { try { return manque(x.id, 'a') ? null : { a: x, o: ordinaire(x.id) }; } catch { return null; } }).filter((x) => x && x.o > 0).sort((x, y) => x.o - y.o);
 }
+/** Ce qu'elle a dit d'une recherche : { duree, plage, marche, sens }, sans ce qu'elle n'a pas dit. Qui débute ne lit le sens que sur l'écran du scanner. */
+const sesMots = (c, v) => Object.fromEntries(['duree', 'plage', 'marche', 'sens'].filter((k) => v && v[k] !== null && !(k === 'sens' && epure(c)) && !(v[k] === 'asie' && !c.vrai)).map((k) => [k, v[k]]));
 /** La réponse : { dit, liens, questions }, et ce qui se dessine : pas, occasion, avis, compte, sorties, mouvements, calmes, score. n : combien de fois on l'a déjà demandée, pour ne pas commencer deux fois de la même façon. */
 export function repondrePour(c, d, n = 0) {
   const r = DIRE[d.quoi]?.(c, d, n, etat(c)); if (!r) return null;
-  return { ...r, quoi: d.quoi, a: d.a, liens: (r.pas ? r.pas.map((x) => [x.nom, x.lien]) : r.occasion ? [OCCASIONS, ['Prévoir sa sortie', '#/lecon/7']] : r.liens || []).slice(0, 3), questions: r.questions || [] };
+  const mots = r.occasion && sesMots(c, d.v);
+  return { ...r, quoi: d.quoi, a: d.a, mots, liens: (r.pas ? r.pas.map((x) => [x.nom, x.lien]) : r.occasion ? [[OCCASIONS[0], `#/${Object.keys(mots).length ? adresse({ ...demandeDe(c), ...mots }) : 'occasions'}`], ['Prévoir sa sortie', '#/lecon/7']] : r.liens || []).slice(0, 3), questions: r.questions || [] };
 }

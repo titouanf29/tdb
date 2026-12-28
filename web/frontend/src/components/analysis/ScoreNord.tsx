@@ -9,7 +9,7 @@ import { Text } from "@/components/design-system";
  * Le score de Nord sur les pages React : la même roue, le même nombre et les mêmes mots que sur la fiche d'un actif.
  *
  * La règle et les phrases ne s'écrivent qu'une fois, dans la façade (espace/score-dit.js et score-mots.js) ; ici, on les pose
- * dans la page. La note du scanner (`score.total` de l'analyse) est autre chose, et porte toujours ce nom-là : elle cherche des
+ * dans la page. La note du moteur (`score.total` de l'analyse) est autre chose, et porte toujours ce nom-là : elle cherche des
  * prix très écartés de leur moyenne, le score compte les signes du moment. Les deux peuvent se contredire.
  */
 export type Score = NonNullable<ReturnType<typeof scoreDe>>;
