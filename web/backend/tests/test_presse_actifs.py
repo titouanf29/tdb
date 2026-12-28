@@ -170,3 +170,81 @@ def test_la_bibliotheque_peut_changer(monkeypatch):
     import yfinance.base as base
     monkeypatch.delattr(base, "_NEWS_GRAPHQL_QUERY_", raising=False)
     assert _lire("TSLA") == {}
+
+
+def _vieillir():
+    """Le quart d'heure de cache est passé : la prochaine demande relit la source."""
+    for x in D._gardees.values():
+        x["jusqu_a"] = 0.0
+
+
+def test_une_panne_apres_un_silence_n_est_plus_un_silence(monkeypatch):
+    """On l'avait lu, sans aucun titre ; la source tombe : on ne sait plus rien de lui, et il manque à la réponse."""
+    moi, dit = _compte(), {"TSLA": []}
+    _servir(monkeypatch, dit)
+    assert _lire("TSLA", moi) == {"TSLA": []}
+    dit["TSLA"] = RuntimeError("coupée")
+    _vieillir()
+    assert _lire("TSLA", moi) == {}
+
+
+def test_un_titre_garde_pendant_une_panne_finit_par_vieillir(monkeypatch):
+    moi, dit = _compte(), {"TSLA": [_histoire("Tesla annonce des ventes record", _il_y_a(days=5, hours=23))]}
+    _servir(monkeypatch, dit)
+    assert len(_lire("TSLA", moi)["TSLA"]) == 1
+    dit["TSLA"] = RuntimeError("coupée")
+    _vieillir()
+    assert len(_lire("TSLA", moi)["TSLA"]) == 1
+    for x in D._gardees["TSLA"]["titres"]:
+        x["heure"] = _il_y_a(days=7)
+    _vieillir()
+    assert _lire("TSLA", moi) == {}
+
+
+@pytest.mark.parametrize("tordu", [
+    {"contentAttributes": ["pas", "un", "objet"]},
+    {"contentAttributes": {"provider": "AFP"}},
+    {"contentAttributes": {"publishTime": "0001-01-01T00:00:00+14:00", "canonicalUrl": "https://exemple.fr/b",
+                           "provider": {"displayName": "AFP"}}},
+    {"contentAttributes": {"publishTime": 12, "canonicalUrl": 7, "provider": None}},
+    "une phrase",
+])
+def test_un_article_mal_forme_ne_cache_pas_les_autres(monkeypatch, tordu):
+    if isinstance(tordu, dict):
+        tordu = {"title": "Tesla et la suite de la journée", **tordu}
+    _servir(monkeypatch, {"TSLA": [tordu, _histoire("Tesla annonce des ventes record")]})
+    l = _lire("TSLA")["TSLA"]
+    assert [x["titre"] for x in l] == ["Tesla annonce des ventes record"]
+
+
+def test_un_signe_coupe_en_deux_ne_fait_pas_echouer_les_autres(monkeypatch):
+    """La source coupe parfois un titre au milieu d'un signe : il ne s'écrit pas, et la réponse des douze échouait."""
+    _servir(monkeypatch, {"TSLA": [_histoire("Tesla annonce des ventes record \ud83d")],
+                          "AAPL": [_histoire("Apple présente un nouveau téléphone")]})
+    d = _lire("TSLA,AAPL")
+    assert d["TSLA"][0]["titre"].startswith("Tesla annonce des ventes record") and len(d["AAPL"]) == 1
+
+
+@pytest.mark.parametrize("flux", [
+    {"edges": None}, {}, {"edges": [{"node": {"asset": None}}, {"node": None}]},
+])
+def test_une_erreur_repondue_en_200_est_une_panne(monkeypatch, flux):
+    """La source répond parfois 200 avec une liste absente ou vide de contenu : ce n'est pas « personne n'en parle »."""
+    import yfinance.data as yd
+
+    class Reponse:
+        def json(self):
+            return {"data": {"lightyearList": {"main": flux}}}
+    monkeypatch.setattr(yd.YfData, "post", lambda *a, **k: Reponse())
+    with pytest.raises((KeyError, TypeError, ValueError)):
+        D._demander("TSLA")
+
+
+def test_une_liste_vraiment_vide_reste_un_silence(monkeypatch):
+    import yfinance.data as yd
+
+    class Reponse:
+        def json(self):
+            return {"data": {"lightyearList": {"main": {"edges": []}}}}
+    monkeypatch.setattr(yd.YfData, "post", lambda *a, **k: Reponse())
+    assert D._demander("TSLA") == []

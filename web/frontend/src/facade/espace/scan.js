@@ -9,7 +9,7 @@ import { MARCHES } from '../donnees/tableau.js';
 import { DUREES } from './occasions-tri.js';
 import { DEFAUT, DUREE, OU, SENS, ecrirePlage, heure, lirePlage } from './plage.js';
 
-const COTE = { hausse: 1, baisse: -1 }, grand = (t) => t.charAt(0).toUpperCase() + t.slice(1), marcheOui = (m) => m === 'tout' || MARCHES.includes(m);
+const COTE = { hausse: 1, baisse: -1 }, grand = (t) => t.charAt(0).toUpperCase() + t.slice(1), marcheOui = (c, m) => m === 'tout' || (MARCHES.includes(m) && (c.vrai || m !== 'asie')); // l'Asie n'a pas d'exemples
 let o = null; // { qui, ici, duree, plage, marche, sens }
 const dureeDe = (c) => ({ minutes: 'jour', jour: 'jour', semaines: 'semaine', annees: 'mois' })[rythmeDe(c).id];
 /** Ce qui est demandé en ce moment. Une autre personne, ou la visite : on repart de son marché et de son rythme. Elle change de monde : le marché suit. */
@@ -19,11 +19,11 @@ export const adresse = ({ duree, marche = 'tout', sens = 0, plage = DEFAUT }) =>
 /** Lire une adresse. Rend vrai quand elle porte une demande : on montre alors les résultats tout de suite. */
 export function lireAdresse(c, [duree, marche, ...reste]) {
   demandeDe(c); if (!DUREES.includes(duree)) return false;
-  Object.assign(o, { duree, marche: marcheOui(marche) ? marche : c.ici, sens: reste.map((x) => COTE[x]).find(Boolean) || 0, plage: reste.map(lirePlage).find(Boolean) || [...DEFAUT] }); return true;
+  Object.assign(o, { duree, marche: marcheOui(c, marche) ? marche : c.ici, sens: reste.map((x) => COTE[x]).find(Boolean) || 0, plage: reste.map(lirePlage).find(Boolean) || [...DEFAUT] }); return true;
 }
 /** Changer un ou plusieurs mots : { duree, marche, sens, plage, de, a }. Les deux heures se suivent : la première poussée au-delà de la seconde l'emmène avec elle. */
 export function changer(c, { de, a, ...neuf }) {
-  demandeDe(c); if (neuf.marche && !marcheOui(neuf.marche)) delete neuf.marche; Object.assign(o, neuf); let [d, f] = o.plage; const large = f - d;
+  demandeDe(c); if (neuf.marche && !marcheOui(c, neuf.marche)) delete neuf.marche; Object.assign(o, neuf); let [d, f] = o.plage; const large = f - d;
   if (de !== undefined) { d = de; if (f <= d) f = Math.min(24, d + large); } if (a !== undefined) { f = a; if (d >= f) d = Math.max(0, f - large); } o.plage = [d, f]; return o;
 }
 

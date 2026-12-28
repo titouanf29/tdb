@@ -180,7 +180,9 @@ les heures seulement quand ce ne sont pas 8 h et 19 h.
 - `plage.js` : les heures. Quelles Bourses sont ouvertes, et de combien un prix bouge
   d'ordinaire entre deux heures (les parts viennent de `scripts/mesurer_heures.py`).
   `frise.js` dessine la journée, et ses deux bords se tirent.
-- `occasions-tri.js` range, `occasions-dit.js` parle, `occasions-carte.js` montre un actif :
+- `occasions-tri.js` range (un seuil par durée, `MINI`, pour que la liste reste courte ; en visite, où
+  il n'y a qu'une trentaine d'actifs d'exemple, le premier seuil suffit),
+  `occasions-dit.js` parle, `occasions-carte.js` montre un actif :
   un côté possible, trois raisons (la tendance, l'actualité, le score), et au moins une chose
   à savoir avant. `occasions.js` est l'écran.
 - `scripts/mesurer_occasions.py` et `mesurer_heures.py` rejouent la règle telle qu'elle est
@@ -192,6 +194,12 @@ les heures seulement quand ce ne sont pas 8 h et 19 h.
   chaque achat (`positions.fin`) et referme au dernier prix lu, stop et objectif d'abord ;
   dans la visite, c'est la page (`compte.js`, `refermerALHeure`). Le stop proposé part de ce
   que le prix bouge d'ordinaire d'ici là, pas d'une position de plusieurs semaines.
+- Les nouvelles d'un actif viennent de `/api/presse/actifs` (`services/depeches.py`), par
+  douze au plus. Un actif absent de la réponse n'a pas pu être lu ; une liste vide veut dire
+  que personne n'en parle : l'écran ne dit pas la même chose dans les deux cas.
+- Écrire « hsbc ce matin » ou « la crypto de 22 h à 2 h » marche aussi : `comprendre`
+  (`occasions-dit.js`) lit la durée, les heures, le marché, le sens, puis rend ce qui reste
+  (`reste`), que l'écran cherche dans les noms. Une journée s'arrête à minuit : après, on le dit.
 - Il constate. Jamais « achetez », jamais une promesse, et toujours l'argent fictif.
 - Le serveur marque `mince` un actif trop peu échangé : il ne sort pas dans la liste.
 - `/scanner` est une autre page, « Scanner à critères » : ses propres filtres, et la note du

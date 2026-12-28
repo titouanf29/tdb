@@ -190,7 +190,6 @@
 .rg-mots .rg-piege{margin-top:10px;padding:12px 16px;border-radius:18px;background:var(--ivoire);font-size:16px}
 .rg-mots .doux{font-size:16px}
 .rg-vue{display:grid;justify-items:stretch;align-items:center;min-height:104px}
-.rg-vue>.an-date{justify-self:center}
 .rg-dessin{display:block;width:100%;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .rg-prix{stroke:var(--encre);stroke-width:3}
 .rg-fond{stroke:#9DADAE;stroke-width:2.6}
@@ -216,7 +215,7 @@
 @media (max-width:820px){
   .rg-l>li{grid-template-columns:minmax(0,1fr);gap:12px;padding:20px 0}
   .rg-l>li>.bouton{grid-column:1}
-  .rg-vue{min-height:0;max-width:340px}.rg-vue>.an-date{justify-self:start}
+  .rg-vue{min-height:0;max-width:340px}
   .rg-mots h3{font-size:20px}
 }
 

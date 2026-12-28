@@ -1,5 +1,5 @@
 // Les marchés, et ce que chaque actif y porte : son étoile, ses alertes, et de quoi en choisir un. L'ordre fictif est dans ticket.js.
-import { $, $$, esc, poser, calme, borne, typo, centrer } from './commun.js';
+import { $, $$, esc, poser, calme, borne, typo, centrer, plusTard } from './commun.js';
 import { icone } from '../cases.js';
 import { jeton, prixDe, prixVoulu, cadran24 } from '../mondes.js';
 import { euros, pct, nb, enEuros, monnaie as monnaieDe, monde, actif, MONDES, avecAlertes } from './compte.js';
@@ -68,15 +68,15 @@ const dansIci = () => ({ mondes: [filtre], mes: mesures, h: 'h2' }), bougeIci = 
 const tableIci = (c) => { const o = optsMarche(c); return `<div class="tete-bloc"><h2>${filtre === 'suivis' ? 'Suivis' : 'Les plus connus'}</h2><button type="button" class="lien-simple" data-vers="${versTous(filtre === 'suivis' ? 'tout' : filtre)}">Tous les actifs</button></div>${o.lignes.length ? table(o) + piedScore() : '<p class="doux tb-vide">Aucun actif suivi. L’étoile, sur une fiche, en ajoute un.</p>'}`; };
 const feuilleBrute = (c) => `${porte(c)}<section class="carte m-etat"${lignesIci(c).length ? '' : ' hidden'}>${largeur(c)}</section><section class="carte liste m-table">${tableIci(c)}</section><section class="carte m-bouge"${filtre === 'suivis' ? ' hidden' : ''}>${bougeIci(c)}</section><section class="carte m-presse">${cartePresse(c)}</section><section class="carte m-heures">${seances()}</section>${c.vrai ? `<section class="carte m-raccourcis"><h2>Outils</h2>${outils(true)}</section>` : ''}<p class="pied-e">${pied(c)}</p>`;
 function monterBrut(f, ctx) {
-  const c = ctx.c; let T = null, presse = null, fini = false, reprise = 0; const la = () => !fini && f.isConnected, relire = () => { T?.fermer(); const o = optsMarche(c, ctx); T = o.lignes.length ? monterTable($('.m-table', f), o) : null; if (c.vrai && T) { const T0 = T; lireScores(o.lignes.map(o.cle)).then((neuf) => neuf && T === T0 && f.isConnected && T0.relire(new Set(o.lignes.map(o.cle)))); } presse?.(); presse = vivreCarte($('.m-presse', f), ctx); };
+  const c = ctx.c; let T = null, presse = null, fini = false, reprise = () => {}; const la = () => !fini && f.isConnected, relire = () => { T?.fermer(); const o = optsMarche(c, ctx); T = o.lignes.length ? monterTable($('.m-table', f), o) : null; if (c.vrai && T) { const T0 = T; lireScores(o.lignes.map(o.cle)).then((neuf) => neuf && T === T0 && f.isConnected && T0.relire(new Set(o.lignes.map(o.cle)))); } presse?.(); presse = vivreCarte($('.m-presse', f), ctx); };
   const peindre = () => { const y = scrollY, h = f.contains(document.activeElement) && document.activeElement.dataset.vers; T?.fermer(); poser(f, feuilleBrute(c)); relire(); if (h) $(`[data-vers="${CSS.escape(h)}"]`, f)?.focus({ preventScroll: true }); scrollTo({ top: y, behavior: 'instant' }); };
   async function charger() {
-    clearTimeout(reprise); if (!c.vrai) return; if (encore) V.demander(); encore = true; const ou = filtre, lus = await Promise.allSettled([tousLesActifs(), ...lotsIci(c).map(lireTableau)]); if (!la() || ou !== filtre) return; const rate = lus.some((x) => x.status === 'rejected');
+    reprise(); if (!c.vrai) return; if (encore) V.demander(); encore = true; const ou = filtre, lus = await Promise.allSettled([tousLesActifs(), ...lotsIci(c).map(lireTableau)]); if (!la() || ou !== filtre) return; const rate = lus.some((x) => x.status === 'rejected');
     if (!f.contains(document.activeElement) || document.activeElement.dataset.vers) peindre(); if (rate && !lignesIci(c).some((x) => x.l)) { const z = $('.m-etat', f); z.hidden = false; poser(z, '<div class="t-rate" role="alert"><p>Les chiffres ne sont pas arrivés. Votre compte, lui, n’a pas bougé.</p><button type="button" class="bouton encre petit" data-encore>Réessayer</button></div>'); if (!variationsSues(c, [filtre])) $('.m-bouge', f).hidden = true; }
-    ctx.surveiller(); reprise = setTimeout(() => la() && !document.hidden && charger(), rate ? 6e4 : lus.some((x) => x.value?.partiel) ? 3e4 : 2e5);
+    ctx.surveiller(); reprise = plusTard(() => la() && charger(), rate ? 6e4 : lus.some((x) => x.value?.partiel) ? 3e4 : 2e5);
   }
   f.addEventListener('marche', () => { peindre(); charger(); }); f.addEventListener('click', (e) => { if (e.target.closest('[data-encore]')) { oublierTableau(); peindre(); charger(); } });
-  relire(); if (c.vrai) ctx.auCours((ids) => T?.relire(ids)); const V = monterVariations(f, ctx, dansIci); let encore = false; charger(); vivrePhrase(f, ctx); return () => { fini = true; clearTimeout(reprise); T?.fermer(); presse?.(); };
+  relire(); if (c.vrai) ctx.auCours((ids) => T?.relire(ids)); const V = monterVariations(f, ctx, dansIci); let encore = false; charger(); vivrePhrase(f, ctx); return () => { fini = true; reprise(); T?.fermer(); presse?.(); };
 }
 export const marches = {
   titre: 'Marchés',

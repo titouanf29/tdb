@@ -26,8 +26,8 @@ function compter(marche, l, de, a) {
   for (const [o, f] of dans(l, de, a)) for (let x = o; x < f - 1e-6;) { const i = Math.floor(x - base + 1e-6), y = Math.min(f, base + i + 1), k = Math.min(i, fin); s += P[k] * Math.min(1, (y - x) / (!horloge && k === fin ? MOITIE : 1)); x = y; }
   return s;
 }
-// le café et le blé dorment une partie de la journée : tout leur mouvement tient dans leur séance
-const somme = (marche, l, de, a) => compter(marche, l, de, a) * (marche === 'or' && l.length && dure(l) < LONGUE ? compter('or', [[0, 23]], 0, 23) / compter('or', l, 0, 24) : 1);
+// le café et le blé dorment une partie de la journée : tout leur mouvement tient dans leur séance. L'or qui rouvre le dimanche soir, lui, n'a pas une séance courte
+const somme = (marche, l, de, a) => compter(marche, l, de, a) * (marche === 'or' && l.length && dure(l) < LONGUE && l[0][0] < 20 ? compter('or', [[0, 23]], 0, 23) / compter('or', l, 0, 24) : 1);
 
 /** Combien d'heures font ces morceaux de journée. */
 export const dure = (l) => l.reduce((n, [x, y]) => n + y - x, 0);
@@ -54,11 +54,11 @@ export const placesDuMarche = (id) => (id === 'tout' ? [] : id === 'asie' ? ASIE
 // les heures d'ouverture d'une place, un jour donné : gardées, on les demande pour huit cents actifs
 const lues = new Map(); function heures(p, t0) { const k = `${p.join()} ${t0}`; if (!lues.has(k)) { if (lues.size > 400) lues.clear(); lues.set(k, plagesDes(p, t0 + 12 * HEURE)); } return lues.get(k); }
 /** Le premier jour, à partir d'aujourd'hui, où l'une de ces places est ouverte entre ces deux heures : { t0, k, nom, de, a, debut, encours, ouvert }.
-    p : des places (lib/seances.ts) ; aucune : ouvert jour et nuit. debut : maintenant, si la plage a déjà commencé. null : jamais ouvert à ces heures-là. */
-export function leJour(p, [de, a], t = Date.now()) {
+    p : des places (lib/seances.ts) ; aucune : ouvert jour et nuit. debut : maintenant, si la plage a déjà commencé. null : jamais ouvert à ces heures-là. des : 1 pour ne pas prendre avant demain. */
+export function leJour(p, [de, a], t = Date.now(), des = 0) {
   const ici = heureParis(t);
   for (let k = 0, t0 = minuit(t); k < 16; k++, t0 = minuit(t0 + 36 * HEURE)) { // + 36 h : le lendemain, même la nuit où l'heure change
-    const debut = k ? de : Math.max(de, ici); if (a - debut < MOITIE) continue;
+    const debut = k ? de : Math.max(de, ici); if (k < des || a - debut < MOITIE) continue;
     const ouvert = dans(heures(p, t0), debut, a); if (dure(ouvert) >= MOITIE) return { t0, k, nom: jourVu(t0 + 12 * HEURE, t), de, a, debut, encours: debut > de, ouvert };
   }
   return null;
@@ -102,6 +102,8 @@ export function direSaBourse(marche, p, J) {
   const l = p.length ? ouvertDans(p, J) : []; if (!l.length) return ''; const o = l[0][0], f = l[l.length - 1][1], tard = o > J.debut + .1, tot = f < J.a - .1, qui = marche === 'or' || marche === 'devises' ? 'Son marché' : 'Sa Bourse';
   return tard && tot ? `${qui} ouvre à ${heure(o)} et ferme à ${heure(f)}.` : tard ? `${qui} n’ouvre qu’à ${heure(o)}.` : tot ? `${qui} ferme à ${heure(f)}.` : '';
 }
+/** Ses heures, un jour où il ouvre : « de 9 h à 17 h 30 ». Jour et nuit : ''. */
+export function direSesHeures(p, t = Date.now()) { const K = p.length ? leJour(p, [0, 24], t) : null, l = K && heures(p, K.t0); return l ? `de ${heure(l[0][0])} à ${heure(l[l.length - 1][1])}` : ''; }
 /** Le marché, au début d'une phrase. */
 export const PLACE = { europe: 'L’Europe', usa: 'New York', or: 'L’or', devises: 'Le marché des devises', asie: 'L’Asie' };
 /** La journée du scanner, en mots : { J, t0, titre, l : une à trois phrases, prendre : [15, 22] quand le marché est surtout ouvert à d'autres heures }. J est null quand il est fermé à ces heures-là, tous les jours. */

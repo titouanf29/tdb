@@ -32,10 +32,10 @@ export function accorderJournee(z, c, o, k, t = Date.now()) {
 export function vivreJournee(z, lire, bouger) {
   let quel = -1, avant = '', depart = '';
   const a = (e) => { const r = $('.of-cadre', z).getBoundingClientRect(); return borne((e.clientX - r.left) / r.width * 24, 0, 24); };
-  const suivre = (e) => { const p = [...lire()], x = Math.round(a(e)); p[quel] = quel ? Math.max(p[0] + 1, x) : Math.min(p[1] - 1, x); if (p.join() === avant) return; avant = p.join(); bouger(p, false); };
+  const suivre = (e) => { const p = [...lire()], x = Math.round(a(e)); p[quel] = quel ? Math.max(p[0] + 1, x) : Math.min(p[1] - 1, x); if (p.join() === avant) return; avant = p.join(); bouger(p, false); $('.of-frise', z)?.classList.add('tire'); }; // la frise a pu être redessinée : c'est la carte qui tient le doigt
   const poserDoigt = (e) => {
     const f = e.target.closest?.('.of-frise'); if (!f || e.button > 0) return; const p = lire(), x = a(e), bord = e.target.closest('[data-bord]'); quel = bord ? +bord.dataset.bord : x <= p[0] ? 0 : x >= p[1] ? 1 : x - p[0] < p[1] - x ? 0 : 1;
-    depart = avant = p.join(); f.classList.add('tire'); f.setPointerCapture?.(e.pointerId); if (e.pointerType === 'mouse') { e.preventDefault(); suivre(e); }
+    depart = avant = p.join(); f.classList.add('tire'); z.setPointerCapture?.(e.pointerId); if (e.pointerType === 'mouse') { e.preventDefault(); suivre(e); }
   };
   const lever = (e) => { if (quel < 0) return; if (e.type === 'pointerup' && e.pointerType !== 'mouse' && avant === depart) suivre(e); quel = -1; $('.of-frise', z)?.classList.remove('tire'); if (avant !== depart) bouger(avant.split(',').map(Number), true); };
   const glisse = (e) => { if (quel >= 0) suivre(e); }; const E = [['pointerdown', poserDoigt], ['pointermove', glisse], ['pointerup', lever], ['pointercancel', lever]];

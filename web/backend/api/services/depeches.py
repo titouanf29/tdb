@@ -17,6 +17,7 @@ import logging
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from datetime import datetime, timedelta, timezone
 
 logger = logging.getLogger(__name__)
@@ -81,7 +82,10 @@ def _demander(symbole: str) -> list[dict]:
     }
     r = YfData().post(_NEWS_GRAPHQL_URL_, body=corps, headers={"x-yahoo-cg-client-name": "finance"}, timeout=6)
     flux = r.json()["data"]["lightyearList"]["main"]
-    return [(e.get("node") or {}).get("asset") or {} for e in flux.get("edges") or []]
+    l = [(e.get("node") or {}).get("asset") for e in flux["edges"]]  # pas de liste : c'est une panne, pas un silence
+    if l and not any(l):
+        raise ValueError("articles vides")
+    return [a for a in l if a]
 
 
 def _article(a: dict) -> dict | None:
@@ -99,8 +103,9 @@ def _article(a: dict) -> dict | None:
         return None
     if quand.tzinfo is None:
         quand = quand.replace(tzinfo=timezone.utc)
-    return {"id": str(a.get("id") or lien)[:80], "titre": titre, "source": source, "lien": lien[:600],
-            "heure": quand.astimezone(timezone.utc).isoformat()}
+    x = {"id": str(a.get("id") or lien)[:80], "titre": titre, "source": source, "lien": lien[:600],
+         "heure": quand.astimezone(timezone.utc).isoformat()}
+    return {k: v.encode("utf-8", "ignore").decode() for k, v in x.items()}  # un signe coupé en deux ne s'écrirait pas
 
 
 def _trier(articles: list[dict]) -> list[dict]:
@@ -116,20 +121,25 @@ def _trier(articles: list[dict]) -> list[dict]:
 
 
 def _lire(symbole: str) -> list[dict]:
-    return _trier([x for a in _demander(symbole) if (x := _article(a))])
+    l = []
+    for a in _demander(symbole):
+        with suppress(AttributeError, TypeError, ValueError, OverflowError):  # un article mal formé ne cache pas les autres
+            if x := _article(a):
+                l.append(x)
+    return _trier(l)
 
 
 async def _relire(symbole: str) -> None:
     try:
         titres = await asyncio.get_running_loop().run_in_executor(_POOL, _lire, symbole)
     except Exception as e:
-        # On garde ce qu'on avait : un titre d'hier reste vrai, et l'âge se revérifie au moment de servir.
+        # On garde ce qu'on avait, tant que c'est récent : un titre d'hier reste vrai. Sans titre, on ne sait plus rien de lui.
         titres, maintenant = None, time.monotonic()
         if maintenant - _dit["a"] > 3600:
             _dit["a"] = maintenant
             logger.warning("Nouvelles par actif : la source ne répond pas (%s)", type(e).__name__)
     avant = _gardees.get(symbole) or {}
-    _gardees[symbole] = {"titres": avant.get("titres") if titres is None else titres,
+    _gardees[symbole] = {"titres": _trier(avant.get("titres") or []) or None if titres is None else titres,
                          "jusqu_a": time.monotonic() + (APRES_PANNE if titres is None else DUREE)}
 
 

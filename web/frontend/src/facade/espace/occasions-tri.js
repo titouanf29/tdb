@@ -21,7 +21,8 @@ export const POINTS = {
   semaine: { bouge: 2.5, presse: 1.5, volume: 1.5, bord: .75, score: 2, rsi: 0 },
   mois: { bouge: 2, presse: 1, volume: .5, bord: 1, score: 3, rsi: 1 },
 };
-export const MINI = 1; // en dessous, rien ne sort vraiment de l'ordinaire : mieux vaut une liste courte
+/** En dessous, rien ne sort vraiment de l'ordinaire : mieux vaut une liste courte. Un seuil par durée, parce qu'un score qui penche pèse plus sur un mois que sur un jour. Compté le 28 décembre 2026, un jour calme, sur les 793 actifs du site : un sur sept environ le passe, quelle que soit la durée. Sur six ans et 60 actifs : de un sur cinq à un sur trois. */
+export const MINI = { jour: 1, semaine: 2.25, mois: 3 };
 const la = (v) => v !== null && v !== undefined && Number.isFinite(v);
 
 /** Peut-on montrer cet actif ? Pas s'il s'échange à peine, ni, sur une journée, si ses chiffres ne sont pas du dernier jour. */
@@ -50,10 +51,10 @@ export function peser(x, duree, sens = 0, F = faitsDe(x, duree)) {
   return { x, sens, total: somme(pour) + somme(sans) / 2 - .7 * somme(contre), pour, contre, sans };
 }
 /** A-t-il sa place dans la liste ? null quand rien ne va dans ce sens, ou trop peu. */
-export function juger(x, duree, sens, F) { const r = peser(x, duree, sens, F); return r.pour.length && r.total >= MINI ? r : null; }
-/** Tous les actifs qui sortent de l'ordinaire, dans l'ordre. sens : 1, -1, ou 0 pour les deux. n : combien on en montre d'abord ; parmi eux, jamais plus de parMarche du même marché, et les deux sens quand ils existent. */
-export function chercher(lignes, { duree = 'jour', sens = 0, n = 3, parMarche = 0 } = {}) {
-  const l = lignes.filter((x) => utile(x, duree)).map((x) => { const F = faitsDe(x, duree); return (sens ? [sens] : [1, -1]).map((s) => juger(x, duree, s, F)).filter(Boolean).sort((a, b) => b.total - a.total)[0]; }).filter(Boolean).sort((a, b) => b.total - a.total || (a.x.a.id < b.x.a.id ? -1 : 1));
+export function juger(x, duree, sens, F, mini = MINI[duree]) { const r = peser(x, duree, sens, F); return r.pour.length && r.total >= mini ? r : null; }
+/** Tous les actifs qui sortent de l'ordinaire, dans l'ordre. sens : 1, -1, ou 0 pour les deux. n : combien on en montre d'abord ; parmi eux, jamais plus de parMarche du même marché, et les deux sens quand ils existent. mini : un autre seuil que celui de la durée. */
+export function chercher(lignes, { duree = 'jour', sens = 0, n = 3, parMarche = 0, mini = MINI[duree] } = {}) {
+  const l = lignes.filter((x) => utile(x, duree)).map((x) => { const F = faitsDe(x, duree); return (sens ? [sens] : [1, -1]).map((s) => juger(x, duree, s, F, mini)).filter(Boolean).sort((a, b) => b.total - a.total)[0]; }).filter(Boolean).sort((a, b) => b.total - a.total || (a.x.a.id < b.x.a.id ? -1 : 1));
   const tete = [], compte = {}; for (const r of l) { if (tete.length === n) break; const m = r.x.a.monde; if (parMarche && (compte[m] || 0) >= parMarche) continue; compte[m] = (compte[m] || 0) + 1; tete.push(r); }
   if (!sens && tete.length > 1 && tete.every((r) => r.sens === tete[0].sens)) { const autre = l.find((r) => r.sens !== tete[0].sens); if (autre) tete[tete.length - 1] = autre; }
   return [...tete, ...l.filter((r) => !tete.includes(r))];

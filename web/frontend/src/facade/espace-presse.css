@@ -188,7 +188,7 @@
 @media (hover:hover){.a-voyants button:not([aria-pressed="true"]):hover{background:rgba(6,34,38,.34)}}
 @media (min-width:821px) and (min-height:501px){.e-accueil{grid-template-rows:auto auto minmax(100px,1fr) auto auto}.e-accueil .a-courbe{min-height:clamp(100px,14svh,168px);margin-top:20px}}
 .e-accueil .a-nord{grid-row:1/6}
-.m-presse p{margin:8px 0 16px}
+.m-presse p{margin:8px 0 16px}.m-presse p+.bouton{margin-top:2px}
 .a-quand{display:inline-flex;align-items:center;gap:3px;position:relative;padding:0;border:0;background:none;color:var(--brume);font:500 1em/1.2 var(--texte);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;cursor:pointer}
 .a-gain .a-quand svg{width:19px;height:19px;padding:0;border-radius:0;background:none;color:inherit;stroke-width:2.4}
 .a-quand::after{content:"";position:absolute;inset:-13px -10px}

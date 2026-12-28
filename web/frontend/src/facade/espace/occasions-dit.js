@@ -16,13 +16,13 @@ export const POSITION = { 1: ['Position longue possible', 'Long'], '-1': ['Posit
 export const LONGUE_COURTE = 'Longue : on gagne si le prix monte, on perd s’il baisse. Short : l’inverse.';
 
 /* ---------- ce que vaut la liste ----------
-   La semaine et le mois : backend/scripts/mesurer_occasions.py, 60 actifs, 1 804 jours de janvier 2020 à décembre 2026, les trois premiers de chaque sens.
+   La semaine et le mois : backend/scripts/mesurer_occasions.py, 60 actifs, 1 804 jours de janvier 2020 à décembre 2026, les trois premiers de chaque sens, 15 959 choix. N'importe quel actif, dans le même sens, aurait fait pareil : 51 sur 100 aussi.
    La journée : backend/scripts/mesurer_heures.py, les mêmes actifs, 748 jours de décembre 2023 à décembre 2026, cinq plages d'heures, 18 877 choix. À refaire quand la règle change.
    n : sur 100 choix, combien sont allés ensuite dans le même sens. suite : ce qu'a fait le prix après un grand mouvement, à la hausse puis à la baisse. */
 export const MESURE = {
   jour: { n: 50, apres: 'dans les heures suivantes', quand: 'Entre deux heures de la même journée', depuis: 'sur trois ans', suite: [49, 48] },
-  semaine: { n: 50, apres: 'la semaine suivante', quand: 'La semaine suivante', depuis: 'depuis 2020', suite: [54, 43] },
-  mois: { n: 50, apres: 'le mois suivant', quand: 'Le mois suivant', depuis: 'depuis 2020', suite: [56, 43] },
+  semaine: { n: 51, apres: 'la semaine suivante', quand: 'La semaine suivante', depuis: 'depuis 2020', suite: [54, 43] },
+  mois: { n: 51, apres: 'le mois suivant', quand: 'Le mois suivant', depuis: 'depuis 2020', suite: [56, 43] },
 };
 export const VAUT = 'Cette liste trouve ce qui sort de l’ordinaire. Elle ne sait pas où ça va.';
 export const direMesure = (duree) => { const m = MESURE[duree]; return `Nous l’avons vérifié sur 60 actifs, ${m.depuis}, sans la presse. ${m.quand}, les premiers de la liste sont allés dans le même sens ${m.n} fois sur 100. Une pièce lancée en l’air ferait aussi bien, et il reste les frais à payer.`; };
@@ -83,12 +83,15 @@ export const direRaisons = ({ pour, sur }) => `${EN_LETTRES[pour]} raison${pour 
 
 /* ---------- l'actualité d'un seul actif ---------- */
 const RACONTE = / (?:monte|baisse)\.$/; // « Tesla baisse. » : le titre raconte un prix, que l'on a déjà
+const LUS = new WeakMap(), lireUn = (d) => { let L = LUS.get(d); if (!L) LUS.set(d, L = lireTitre(d.t, d.source)); return L; }; // lire un titre prend du temps : une fois suffit, tant que la page le garde
+/** Le même titre, à la ponctuation et aux majuscules près ; celui que l'on a tapé peut être coupé, ou porter le nom du journal à la fin. */
+export function memeTitre(a, b) { const [x, y] = [a, b].map((t) => net(t).replace(/[^a-z0-9]+/g, ' ').trim()); return x === y || (Math.min(x.length, y.length) > 24 && (x.includes(y) || y.includes(x))); }
 /** Les titres qui parlent de lui : ceux de la page Presse (l), puis les dépêches demandées pour lui (donnees/presse.js), sans dire deux fois la même nouvelle.
     Une dépêche garde son journal, son heure et son lien, mais elle se dit avec nos mots : ce que le lecteur de titres en a compris, ou seulement qu'elle existe. qui : « de Tesla », « de l'or ». penche : de quel côté va un titre (journal.js). */
 export function aLui(l, depeches, id, qui, penche) {
   const vus = new Set(l.map((x) => x.l.quoi).filter(Boolean)), textes = new Set(l.map((x) => net(x.t))), r = [...l]; let muette = false;
   for (const d of depeches) {
-    const L = lireTitre(d.t, d.source), nomme = L.actifs.includes(id), lui = L.touche[id], cle = net(d.t); if (L.ecarte || (L.constat && !L.cause) || !(nomme || lui) || textes.has(cle)) continue; textes.add(cle);
+    const L = lireUn(d), nomme = L.actifs.includes(id), lui = L.touche[id], cle = net(d.t); if (L.ecarte || (L.constat && !L.cause) || !(nomme || lui) || textes.has(cle)) continue; textes.add(cle);
     const sur = !!lui && !!L.quoi && !L.doute && !L.contredit && !RACONTE.test(L.quoi); if (sur ? vus.has(L.quoi) : muette) continue; if (sur) vus.add(L.quoi); else muette = true; // un article que l'on ne sait pas résumer : un seul suffit
     r.push({ ...d, l: L, sens: sur ? penche({ l: L }, id) : 0, force: lui?.[1] || 1, nomme, depeche: true, quoi: sur ? L.quoi : L.doute ? `Un article parle ${qui}, sans rien de confirmé.` : L.constat ? 'Un article raconte ce qu’il vient de faire.' : `Un article parle ${qui}.` });
   }
@@ -139,13 +142,15 @@ export const RAISONS = [['bouge', 'Le prix a bougé', 'face à son mouvement ord
 export const pointsDe = (duree) => RAISONS.map(([k, nom, dit]) => [k, nom, dit, POINTS[duree][k]]).filter((x) => x[3]).sort((a, b) => b[3] - a[3]);
 
 /* ---------- une phrase tapée : « un trade sur une journée aux États-Unis », « Tesla a des records de vente » ---------- */
-const net = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘`]/g, "'").replace(/\s+/g, ' ').trim();
+export const net = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘`]/g, "'").replace(/\s+/g, ' ').trim();
 const ANNEES = /\blong terme\b|\bannees?\b|\b(?:un|deux|trois|quatre|cinq|dix|vingt|\d+) ans\b|\bretraite\b/, MOIS = /\bmois\b|\btrimestres?\b|\bmoyen terme\b/, SEMAINE = /\bsemaines?\b|\b(?:quelques|plusieurs|deux|trois|2|3|4|5) (?:ou \w+ )?jours\b|\bswing\b/, JOUR = /\bjournees?\b|\bjour\b|\baujourd'hui\b|\bajd\b|\bauj\b|\bday ?trad\w*|\bscalp\w*|\bintraday\b|\bminutes?\b|\bheures?\b|\bce (?:matin|soir|midi)\b|\bcet? apres-midi\b|\bdemain\b|\bcourt terme\b|\bmaintenant\b|\btout de suite\b/;
-// « entre 8 h et 19 h », « de 9h30 à 17h », « 8h-19h », « jusqu'à 18 h », « ce matin » : deux heures rondes, au plus large
+// « entre 8 h et 19 h », « de 9h30 à 17h », « 8h-19h », « de 9 h du matin à 7 h du soir », « jusqu'à 18 h », « ce matin » : deux heures rondes, au plus large
 const UNE = '(\\d{1,2})(?:\\s?(?:h|heures?|:)\\s?(\\d{2})?)', PLAGES = [new RegExp(`\\b(?:entre|de|des)\\s+(\\d{1,2})(?:\\s?(?:h|heures?|:)\\s?(\\d{2})?)?\\s+(?:et|a|jusqu'a)\\s+${UNE}\\b`), new RegExp(`\\b${UNE}\\s?(?:-|a|et|/)?\\s?${UNE}\\b`)], JUSQUA = new RegExp(`\\b(?:jusqu'a|avant|d'ici)\\s+${UNE}\\b`), DES = new RegExp(`\\b(?:a partir de|des)\\s+${UNE}\\b`);
 const MOMENTS = [[/\b(?:ce|le|demain) matin\b|\bmatinee\b/, [8, 12]], [/\bapres-midi\b/, [13, 18]], [/\b(?:ce|le|demain) soir\b|\bsoiree\b/, [18, 23]], [/\b(?:cette|la) nuit\b/, [0, 8]]];
-function heuresDites(s) {
-  s = s.replace(/\b(a|et) minuit\b/g, '$1 24h').replace(/\bminuit\b/g, '0h').replace(/(?<!apres[- ])\bmidi\b/g, '12h'); const juste = (de, a) => (de >= 0 && de < a && a <= 24 ? [de, a] : null), haut = (h, m) => +h + (+m ? 1 : 0);
+const MIDI = (s) => s.replace(/\b(\d{1,2})\s?(?:h|heures?)\s?(\d{2})? (du matin|du soir|de l'apres-midi)\b/g, (_, x, m, quand) => `${+x + (quand === 'du matin' || x > 11 ? 0 : 12)}h${m || ''}`).replace(/\b(a|et) minuit\b/g, '$1 24h').replace(/\bminuit\b/g, '0h').replace(/(?<!apres[- ])\bmidi\b/g, '12h');
+// une journée s'arrête à minuit : « de 22 h à 2 h » garde ses deux premières heures, et r.nuit le fait dire
+function heuresDites(s, r) {
+  s = MIDI(s); const juste = (de, a) => { if (de > 11 && de < 24 && a < 12 && a < de) { r.nuit = a > 0; a = 24; } return de >= 0 && de < a && a <= 24 ? [de, a] : null; }, haut = (h, m) => +h + (+m ? 1 : 0);
   for (const x of PLAGES) { const m = x.exec(s); if (m) return juste(+m[1], haut(m[3], m[4])); } let m = JUSQUA.exec(s); if (m) { const a = haut(m[1], m[2]); return juste(Math.min(8, a - 1), a); }
   m = DES.exec(s); if (m) return juste(+m[1], Math.min(24, Math.max(+m[1] + 3, 19))); return MOMENTS.find(([x]) => x.test(s))?.[1].slice() || null;
 }
@@ -154,15 +159,22 @@ const BAISSE = /\bbaisses?\b|\bbaissier\w*|\bbaisser\b|\bshort\w*|\ba decouvert\
 const DEMANDE = /\?$|^(?:que|quoi|quel\w*|comment|est-ce|pourquoi|quand|combien|parle\w*|dis|dites|et si on|si je)\b|\b(?:je (?:veux|cherche|voudrais|souhaite)|j'aimerais|j'ai envie|trouve\w*|cherche\w*|regarde[rz]?|montre\w*|voir|trades?|trader|occasions?|opportunites?|idees?|quoi acheter|que faire|conseill\w+|recommand\w+|position)\b/, CONSEIL = /\bconseill\w+|\brecommand\w+|\bquoi acheter\b|\bqu'est-ce qu(?:e j|'il faut)|\bque dois-je\b|\bfaut-il\b/;
 // « quelle action acheter », « sur quoi miser », « la meilleure crypto », « une crypto qui va monter », « doubler mon argent » : on demande quoi acheter, ou un gain. Se lit après les titres : « Apple publie ses meilleurs résultats » reste une nouvelle
 const ACHETER = '(?:achet(?:er|e|es|ez|ons)|vendre|vends?|prendre|prends?|choisir|choisis?|miser?|investir|investis|placer|trader)', QUOI_ACHETER = new RegExp(`\\b(?:quoi|quel\\w*|qu)\\b.{0,30}\\b${ACHETER}\\b|\\b${ACHETER}\\b.{0,6}\\b(?:quoi|quel\\w*)\\b|^(?:et )?(?:que|ou) ${ACHETER}\\b|\\b(?:dois|faut|devrais) (?:en )?${ACHETER}\\b|\\bmeilleure?s?\\b|\\bbon(?:ne)?s? (?:petite?s? )?(?:trades?|plans?|coups?|affaires?|actions?|cryptos?|placements?|investissements?)\\b|\\b(?:gagner|doubler|tripler|multiplier)\\b|\\b(?:va|vont) (?:monter|exploser|grimper|decoller|s'envoler)\\b|\\brentables?\\b|\\b(?:sans risque|a coup sur)\\b`);
-/** Ce que l'on a compris : { duree, plage, marche, sens, ids, titre, suppose, conseil, annees, rien }. plage : [8, 19]. suppose : « et si Tesla vendait… ? », une nouvelle que l'on imagine. Ce qui n'est pas dit reste à null : la phrase d'en haut garde alors son mot. */
+// ce que ses réglages laissent d'une phrase : « hsbc ce matin » laisse « hsbc »
+const PETITS = new Set("le la les un une des de du au aux en et ou sur dans pour par avec sans vers ce cet cette ces mon ma mes je on me moi tu te vous nous il elle y est es qu que qui quoi ca cela veux voudrais aimerais souhaite cherche chercher trouve trouver montre montrer regarde regarder voir faire fais ferais pense dit donne envie trade trades trader trading position positions idee idees occasion occasions opportunite opportunites investir investissement acheter achat vendre vente prendre miser placer jouer stp svp merci bien bon bonne plait possible truc quelque chose action actions actif actifs titre titres valeur valeurs cours prix marche marches bourse euros euro eur petit petite plutot seulement juste entre jusqu heure heures demi matin soir midi minuit prochain prochaine prochains prochaines venir ici ci la est-ce quel quelle quels quelles comment pourquoi quand combien peux peut dois doit faut suis sont ai jai plus moins avant apres encore propose proposer conseille conseilles conseiller scan scanne scanner lance lancer dis dire parle parler moi-meme trouve-moi montre-moi donne-moi dis-moi ouvre ouvrir ouverture ferme fermer fermeture".split(' '));
+const OTER = [...PLAGES, JUSQUA, DES, ANNEES, MOIS, SEMAINE, JOUR, ...MOMENTS.map(([x]) => x), ...LIEUX.map(([, x]) => x), BAISSE, HAUSSE].map((x) => new RegExp(x.source, `${x.flags.replace('g', '')}g`));
+const reste = (s) => { const l = OTER.reduce((t, x) => t.replace(x, ' '), MIDI(s)).split(/[^a-z0-9&.-]+/).filter((m) => m.length > 1 && !/^[\d.-]+$/.test(m) && !PETITS.has(m)); return l.length < 4 ? l.join(' ') : ''; };
+/** Ce que l'on a compris : { duree, plage, marche, sens, ids, titre, suppose, conseil, annees, nuit, demain, reste, rien }. plage : [8, 19]. suppose : « et si Tesla vendait… ? », une nouvelle que l'on imagine. nuit : elle voulait passer minuit. reste : le mot que l'on n'a pas su placer, un nom peut-être. Ce qui n'est pas dit reste à null : la phrase d'en haut garde alors son mot. */
 export function comprendre(texte) {
   const suppose = /^\s*(?:et\s+)?si\s+(?!on\b|je\b)/i.test(texte); if (suppose) texte = texte.replace(/^\s*(?:et\s+)?si\s+/i, '').replace(/[\s?]+$/, '');
-  const s = net(texte), r = { duree: null, plage: null, marche: null, sens: null, ids: [], titre: null, suppose, conseil: CONSEIL.test(s), annees: false, rien: false }; if (s.length < 2) return { ...r, rien: true };
+  const s = net(texte), r = { duree: null, plage: null, marche: null, sens: null, ids: [], titre: null, suppose, conseil: CONSEIL.test(s), annees: false, nuit: false, demain: false, reste: '', rien: false }; if (s.length < 2) return { ...r, rien: true };
   const veut = DEMANDE.test(s) || r.conseil, L = lireTitre(texte), fait = !veut && !L.ecarte && !L.inconnu && !L.constat; r.ids = [...L.actifs];
   if (fait) { r.titre = L; r.ids = [...new Set([...L.actifs, ...Object.keys(L.touche)])]; return r; } // une nouvelle : ses « hausse des ventes » et ses « mois » ne sont pas des réglages
-  r.annees = ANNEES.test(s); r.duree = r.annees || MOIS.test(s) ? 'mois' : SEMAINE.test(s) ? 'semaine' : JOUR.test(s) ? 'jour' : null; if (!r.duree || r.duree === 'jour') { r.plage = heuresDites(s); if (r.plage) r.duree = 'jour'; }
+  r.annees = ANNEES.test(s); r.duree = r.annees || MOIS.test(s) ? 'mois' : SEMAINE.test(s) ? 'semaine' : JOUR.test(s) ? 'jour' : null; if (!r.duree || r.duree === 'jour') { r.plage = heuresDites(s, r); if (r.plage) r.duree = 'jour'; }
   r.marche = LIEUX.find(([, x]) => x.test(s))?.[0] || null; const b = BAISSE.test(s), h = HAUSSE.test(s); r.sens = b && h ? 0 : b ? -1 : h ? 1 : null;
-  const mots = s.split(' ').length, regles = [r.duree, r.marche, r.sens].filter((x) => x !== null).length; // « Tesla à la baisse sur une semaine » est une envie ; « Tesla pourrait ouvrir une usine en Inde » parle de Tesla, pas d'un marché à regarder
+  const mots = PLAGES.reduce((t, x) => t.replace(x, ' '), s).trim().split(/\s+/).length, regles = [r.duree, r.marche, r.sens].filter((x) => x !== null).length; // « Tesla à la baisse sur une semaine » est une envie ; « Tesla pourrait ouvrir une usine en Inde » parle de Tesla, pas d'un marché à regarder
   if (!veut && L.actifs.length && (regles ? regles === 1 && mots > 6 : mots > 3)) { r.titre = L; r.duree = r.plage = r.marche = r.sens = null; } // elle nomme un actif, sans dire un fait que l'on sache lire
-  if (!r.titre) r.conseil ||= QUOI_ACHETER.test(s); r.rien = !r.duree && !r.marche && r.sens === null && !r.ids.length; return r;
+  if (!r.titre) { r.conseil ||= QUOI_ACHETER.test(s); r.demain = r.duree === 'jour' && /\bdemain\b/.test(s); }
+  // « nvidia de 8h à 12h » : sans majuscule, le lecteur de titres ne voit pas le nom
+  if ((r.duree || r.sens !== null) && !r.ids.length && !r.marche && !r.titre && (r.reste = reste(s))) { r.ids = [...lireTitre(r.reste.replace(/(^|[\s-])\p{Ll}/gu, (x) => x.toUpperCase())).actifs]; if (r.ids.length) r.reste = ''; }
+  r.rien = !r.duree && !r.marche && r.sens === null && !r.ids.length; return r;
 }

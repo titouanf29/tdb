@@ -1,6 +1,6 @@
 /* L’analyse d’un actif, dans ses trois versions. */
 
-/* ---------- la règle de l’année, le feuillet d’une date ---------- */
+/* ---------- la règle de l’année ---------- */
 .an-bloc:not(:last-child){margin-bottom:20px}
 .an-annee{position:relative;padding-top:22px}
 .an-annee::before{content:"";position:absolute;top:5px;right:0;left:0;height:10px;border-radius:5px;background:linear-gradient(90deg,#F3C9CF,#EDE7D8 38%,#EDE7D8 62%,#B9DFCC)}
@@ -9,10 +9,6 @@
 .an-annee dl>div:last-child{text-align:right}
 .an-annee dt{font-size:15px;color:var(--gris)}
 .an-annee dd{margin:2px 0 0;font:700 17px/1.2 var(--titre);font-variant-numeric:tabular-nums}
-.an-date{display:grid;overflow:hidden;width:64px;border-radius:14px;background:var(--ivoire);text-align:center}
-.an-date small{padding:4px 0 5px;background:var(--encre);font-weight:600;font-size:15px;line-height:1.1;color:var(--ivoire)}
-.an-date b{margin:0;padding:6px 0 8px;font:800 25px/1 var(--titre);font-variant-numeric:tabular-nums}
-.an-date.vide{place-items:center;height:52px}.an-date.vide svg{width:26px;height:26px}
 
 /* ---------- 1 : le mot, son chiffre, et ce qu’il veut dire ---------- */
 .an-bloc .tete-bloc{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 16px}

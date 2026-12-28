@@ -57,4 +57,13 @@ const D = {
   vide: () => [[62, 'Le prix'], [186, 'Votre mise']].map(([x, t], i) => `<rect x="${x}" y="34" width="72" height="128" rx="14" stroke="${i ? C : 'currentColor'}" stroke-width="3" ${i ? 'stroke-dasharray="8 8"' : 'opacity=".5"'}/>` + dit(x + 36, 188, t, 'middle')).join('') + `<path class="d-point" d="M62 41H134V148a14 14 0 0 1-14 14H76a14 14 0 0 1-14-14Z" fill="currentColor" stroke="none"/>` + dit(98, 22, '-5\u00a0%', 'middle') + dit(222, 22, '-100\u00a0%', 'middle'),
 };
 const DE = [0, 'graphique', 'mondes', 'bougies', 'rsi', 'lingots', 'moyennes', 'stop', 'macd', 'bandes', 'figure', 'refaire', 'seances', 'annonce', 'ordres', 'sens', 'ecart', 'pip', 'levier', 'parts', 'erreurs', 'frais', 'glisse', 'essai', 'plan', 'fibo', 'rejouer', 'arnaque', 'marches', 'tendance', 'cassure', 'retour', 'pin', 'supports', 'couloir', 'triangle', 'vide', 'volume']; // une par leçon, dans l'ordre
+// Une règle, en image : le prix passe au-dessus de sa moyenne, on achète ; il repasse dessous, on vend. Elle entre après le creux et sort après le sommet, comme en vrai.
+// La moyenne est celle de cette courbe (dix points), et les deux gestes sont là où les deux lignes se croisent. Le dessin s'étire ; les mots, eux, gardent leur taille.
+const PRIX = [55, 44, 55, 43, 60, 63, 77, 81, 102, 96, 116, 109, 128, 111, 124, 110, 127, 104, 106, 91, 97, 74, 80, 63, 65, 41, 49, 31, 41, 23, 36, 32, 60, 57, 86, 85, 107, 101, 116, 113, 126, 104, 112, 105, 114, 95, 104, 98, 99];
+export function regleEnImage() {
+  const x = (i) => i * 15 - 140, moy = PRIX.map((_, i) => { const l = PRIX.slice(Math.max(0, i - 9), i + 1); return l.reduce((a, b) => a + b, 0) / l.length; }), trait = (l) => P(l.map((v, i) => [x(i), f1(v)])), G = [];
+  PRIX.forEach((v, i) => { const a = i && PRIX[i - 1] - moy[i - 1], b = v - moy[i], k = i - 1 + a / (a - b); if (a * b < 0 && x(k) > 0 && x(k) < 460) G.push([k, PRIX[i - 1] + (v - PRIX[i - 1]) * a / (a - b)]); });
+  const [[a, ya], [v, yv]] = G, tenu = P([[f1(x(a)), f1(ya)], ...PRIX.map((y, i) => [x(i), y]).filter((_, i) => i > a && i < v), [f1(x(v)), f1(yv)]]);
+  return `<svg viewBox="0 0 460 170" preserveAspectRatio="none"><path class="bn-tenu" d="${tenu}V170H${f1(x(a))}Z"/>${G.map(([i, y]) => `<path class="bn-fil" d="M${f1(x(i))} ${f1(y)}V170"/>`).join('')}<path class="bn-moy" d="${trait(moy)}"/><path class="bn-prix" d="${trait(PRIX)}"/></svg>${G.map(([i, y], k) => `<i style="left:${f1(x(i) / 4.6)}%;top:${f1(y / 1.7)}%"></i><b style="left:${f1(x(i) / 4.6)}%">${k ? 'Vente' : 'Achat'}</b>`).join('')}`;
+}
 export const dessin = (n, m) => `<svg class="dessin" viewBox="0 0 320 200" aria-hidden="true">${D[DE[n] || 'graphique'](m)}</svg>`;

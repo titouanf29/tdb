@@ -18,6 +18,9 @@ import { rienAVendre } from './guide.js';
 import { duJourMeme, nomDuJour } from './heures.js';
 import { comprendre, LONGUE_COURTE, MESURE as VERIFIE } from './occasions-dit.js';
 import { adresse, demandeDe } from './scan.js';
+import { placesDe } from '../../lib/seances.ts';
+import { symboleDe } from '../donnees/symboles.js';
+import { direJour, direSaBourse, direSesHeures, heure, leJour, part, versOrdre } from './plage.js';
 
 /* ---------- reconnaître la question ---------- */
 const R = (s) => new RegExp(s), DE_L_ARGENT = "(?:de l'argent|d'argent|l'argent|des sous|du fric|de la thune|des thunes|de la tune|du pognon|du ble|de la maille|des benefices?|des profits?|des gains?|argent|sous|fric|thunes?|pognon)";
@@ -84,12 +87,15 @@ const PAS_SCAN = /\b(pourquoi|comment|combien|a quelle heure|c'est quoi|qu'est-c
 const CHERCHER = /\b(trouve\w*|cherche\w*|montre\w*|regarde\w*|donne\w*|propose\w*)\b/, TRISTE = /\b(perd\w*|rat(?:e|er|ee)s?|gagnante?s?|foir\w*|garde\w*)\b/;
 // une durée et un lieu, ou un moment ; ou « trouve une action française qui baisse », sans dire pour quand ; ou l'essentiel, sans verbe : « un bon trade aujourd'hui ? », « trade de 9 h à 11 h Paris »
 const veutScanner = (q, v) => !v.annees && !v.titre && !PAS_SCAN.test(q) && ((!!v.duree && (!!v.plage || !!v.marche || UN_TRADE.test(q) || MAINTENANT.test(q)) && VEUT.test(q) && (TRADER.test(q) || v.conseil)) || (!!v.marche && (!!v.sens || !!v.duree || /\bboug\w*/.test(q)) && CHERCHER.test(q)) || (!!v.duree && TRADER.test(q) && !TRISTE.test(q) && ((!!v.plage && !!v.marche) || (UN_TRADE.test(q) && (!!v.marche || MAINTENANT.test(q))))));
+// « je veux trader le bitcoin de 8 h à 12 h » : un actif, et des heures ; pas une question sur ce qu'il vient de faire
+const DES_HEURES = /\b\d{1,2}\s?(?:h|heures?)(?:\d{2})?\b/, sesHeures = (q, v) => !!v.plage && !v.titre && !v.annees && !PAS_SCAN.test(q) && !TRISTE.test(q) && (DES_HEURES.test(q) || TRADER.test(q));
 const EN_PREMIER = ['scandit', 'cote', 'scoredit', 'tromper', 'ia', 'pourmoi', 'scan'], AVEC_UN_ACTIF = ['baisse', 'stops', 'unstop', 'buts', 'garder', 'risque', 'mise', 'pas', 'argent', 'combien', 'bon', 'bouge', 'calme', 'erreur', 'peur', 'moyenner'];
 /** Ce que la personne demande pour elle : { quoi, a (l'actif nommé), q }, ou null. nomme : trouve l'actif dont parle une phrase. */
 export function demandePersonnelle(question, c, nomme = () => null) {
   const q = nette(question); if (!q || q.split(' ').length > 20) return null; const oui = ([, l, non]) => l.some((r) => r.test(q)) && !non?.test(q), parmi = (l) => MOTIFS.find((x) => l.includes(x[0]) && oui(x))?.[0], a = nomme(question) || null;
-  const v = comprendre(question), tot = parmi(EN_PREMIER); if (tot === 'scan' && a && !v.marche) return { quoi: 'avis', a, q }; if (tot) return { quoi: tot, a, q, v }; if (hesite(question)) return null; // « Apple ou Nvidia ? » : la comparaison répond
+  const v = comprendre(question), tot = parmi(EN_PREMIER); if (tot === 'scan' && a && !v.marche) return { quoi: v.plage && !v.titre ? 'heures' : 'avis', a, q, v }; if (tot) return { quoi: tot, a, q, v }; if (hesite(question)) return null; // « Apple ou Nvidia ? » : la comparaison répond
   const ligne = parmi(['unstop', 'buts', 'stops', 'garder']); if (ligne) return { quoi: ligne, a, q };
+  if (a && sesHeures(q, v)) return { quoi: 'heures', a, q, v };
   if (a && AVIS.test(q) && !/\b(pourquoi|comment|quand|strategies?|regles?)\b/.test(q)) return { quoi: 'avis', a, q };
   if (a && /\b(risquee?s?|dangereu\w+|volatile?s?|stables?|sures?)\b|\b(est|plus|moins|vraiment|assez|aussi) sur$/.test(q) && !/\b(pourquoi|comment|quand|strategies?|regles?|stops?|je (ne )?suis|courtiers?|plateformes?|sites?|levier)\b/.test(q)) return { quoi: 'calme', a, q }; // « Tesla, c'est risqué ? »
   if (a && (predit(q) || /\b(monte|baisse|grimpe|chute|descend)r? (encore|toujours)\b|\b(encore|toujours) (monter|baisser|grimper|chuter)\b/.test(q)) && !/\b(selon|d'apres|analystes?|experts?|influenceurs?|pourquoi|comment)\b/.test(q)) return { quoi: 'prevoir', a, q };
@@ -182,7 +188,7 @@ const DIRE = {
   // « la crypto, aujourd'hui, entre 8 h et 19 h » : la phrase du scanner arrive remplie, elle se relit, et elle part
   scan(c, { v, q }, n) {
     const liste = /\b(mes|ma) (\w+ )?(favoris?|suivis?|liste|actifs?|actions?|cryptos?|positions?|lignes?|valeurs?)\b/.test(q) && 'Le scanner passe un marché entier en revue, pas votre liste à vous.', asie = v?.marche === 'asie' && !c.vrai && 'L’Asie manque aux exemples : sur le site, elle y est.';
-    const su = v && (v.duree || v.marche || v.sens), non = v?.conseil && (brut(c) ? 'Pas de conseil.' : 'Je ne vous dirai pas quoi acheter, mais je peux tout regarder avec vous.'), ans = v?.annees && 'Sur des années, un scanner aide peu : il regarde ce qui vient de bouger.';
+    const su = v && (v.duree || v.marche || v.sens), non = v?.conseil && (brut(c) ? 'Pas de conseil.' : 'Je ne vous dirai pas quoi acheter, mais je peux tout regarder avec vous.'), ans = v?.annees ? 'Sur des années, un scanner aide peu : il regarde ce qui vient de bouger.' : v?.nuit && 'Une journée s’arrête à minuit : pour la suite, relancez-moi demain.';
     if (brut(c)) return { dit: uni(non, liste, asie, ans, su ? 'C’est prêt.' : 'Où, et sur combien de temps ?', 'Le scanner constate, vous jugez.'), occasion: true };
     return { dit: uni(non, liste, asie, ans, su ? non || liste || asie ? 'Relisez la phrase, et lancez.' : tour(['C’est noté. Relisez la phrase, et lancez.', 'Voilà, la phrase est prête. Un mot à changer ? Touchez-le.'], n) : tour(['Avec plaisir. Complétez la phrase, et je passe tout en revue.', 'On y va. Dites-moi où, et sur combien de temps.'], n), 'Je garde ce qui sort de l’ordinaire, et je dis pourquoi. Personne ne sait où ira le prix : c’est un entraînement, avec de l’argent fictif.'), occasion: true };
   },
@@ -210,6 +216,16 @@ const DIRE = {
     return { dit: uni(debut, compte, mien, futur ? 'C’est un constat, pas une consigne.' : choix), liens, avis };
   },
   prevoir: (...x) => DIRE.avis(...x),
+  // un actif, entre deux heures : ce qu'il y bouge d'ordinaire, s'il est ouvert, et ses signes des deux côtés. Les deux boutons sont là : rien n'est choisi
+  heures(c, { a, v }, n, E) {
+    const p = placesDe(symboleDe(a.id)), demain = v.demain ? 1 : 0, J = leJour(p, v.plage, Date.now(), demain), s = scoreIci(a.id), avis = { a, s, p: E.L.find((x) => x.id === a.id && dIci(x)) }, sec = brut(c), qui = a.monde === 'or' || a.monde === 'devises' ? 'Son marché' : 'Sa Bourse', scanner = ['Scanner ce marché', `#/${adresse({ ...demandeDe(c), duree: 'jour', plage: v.plage, marche: a.monde })}`];
+    if (!J) return { dit: uni(`${qui} est fermé${qui === 'Sa Bourse' ? 'e' : ''} à ces heures-là : ${qui === 'Sa Bourse' ? 'elle' : 'il'} ouvre ${direSesHeures(p)}, heure de Paris.`, !sec && 'Voici où en sont ses signes, des deux côtés.'), liens: [voir(a), scanner], avis };
+    let o = null; try { o = manque(a.id, 'a') ? null : ordinaire(a.id) * part(a.monde, p, J); } catch { /* ses prix n'arrivent pas : on ne dit pas de combien il bouge */ }
+    const bouge = o && `${nb(o, o < 1 ? 2 : 1)} %`, nuit = v.nuit && 'Une journée s’arrête à minuit ici, et je compte jusque-là.', apres = J.k > 0, cotes = v.sens < 0 ? [-1, 1] : [1, -1], seul = !apres && `${sec ? 'La position peut' : 'Si vous vous entraînez dessus, la position peut'} se refermer toute seule à ${heure(J.a)}.`;
+    const liens = apres ? [voir(a), scanner] : [...cotes.map((x) => [`M’entraîner à la ${x > 0 ? 'hausse' : 'baisse'}`, `#/${versOrdre(a.id, x, v.plage)}`]), voir(a)], tard = apres && 'Un ordre se prend sur le moment : revenez à cette heure-là.';
+    if (sec) return { dit: uni(`${a.n}, ${petit(direJour(J))}${bouge ? ` : ${bouge} d’ordinaire` : ''}.`, direSaBourse(a.monde, p, J), nuit, s && `${s.dit}.`, seul || tard), liens, avis };
+    return { dit: uni(bouge ? `${direJour(J)}, ${bas(a)} bouge d’ordinaire d’environ ${bouge}.` : `Vous regardez ${bas(a)}, ${petit(direJour(J))}.`, direSaBourse(a.monde, p, J), nuit, tour(['Dans quel sens, personne ne le sait : voici ses signes, des deux côtés.', 'Vers le haut ou vers le bas, personne ne le sait. Voici ses signes, des deux côtés.'], n), seul || tard), liens, avis };
+  },
   point(c, { q }, n, E) {
     const juger = /\b(bien|mal) (fait|choisi|achete|investi|joue)\b/.test(q), note = /\b(trouv|pens|avis|jug)\w*/.test(q) || /\b(bien|bons?|bonnes?|equilibre\w*|diversifi\w*|nuls?|mauvais\w*|correct\w*)\b/.test(q);
     if (!E.L.length) return { dit: uni(E.neuf ? `${tour(['Le tour est vite fait :', 'Rien de nouveau à compter :'], n)} vos ${euros(c.especes)} fictifs sont entiers, vous n’avez encore rien acheté.` : `Tout est vendu : ${euros(c.especes)} fictifs disponibles, ${depuis(E)}.`, c.lues.length && `Côté leçons, vous en avez lu ${c.lues.length} sur 37.`), pas: pas(c, E, 2) };

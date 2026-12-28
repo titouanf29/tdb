@@ -28,13 +28,19 @@ const plageDe = ({ J }, x) => (J && x.o ? { dit: grand(direDans(J)), o: x.o } : 
 
 const pastille = (s, ic) => `<i class="sc-marque" data-sens="${sensDe(s)}" aria-hidden="true">${icone(ic || FLECHE[sensDe(s)])}</i>`;
 const article = (t) => (t.lien ? ` <a href="${esc(t.lien)}" target="_blank" rel="noopener noreferrer">Lire l’article<span class="invisible">, nouvel onglet</span></a>` : ''), dOu = (t) => (t.source ? `${esc(t.source)}, ${t.h}.` : 'Titre d’exemple.');
+/** Où un titre est paru : son journal, son heure, son lien. */
+export const paru = (t) => `<small>${dOu(t)}${article(t)}</small>`;
 /** Un titre de la page Presse se cite. Une dépêche lue pour ce seul actif se dit avec nos mots : le titre reste chez celui qui l'a écrit. */
-export const lien = (t) => `${t.depeche ? `<p>${esc(t.quoi)}</p>` : `<q>${esc(citer(t.t))}</q>`}<small>${dOu(t)}${article(t)}</small>`;
+export const lien = (t) => `${t.depeche ? `<p>${esc(t.quoi)}</p>` : `<q>${esc(citer(t.t))}</q>`}${paru(t)}`;
 
 /* ---------- les raisons, et ce qu'il faut savoir avant ---------- */
 const uneRaison = (f) => `<li>${pastille(f.sens)}<div><p class="oc-r"><span>${f.nom}</span> <b>${esc(f.dit)}</b></p>${f.t ? `<p>${esc(f.t)}</p>` : ''}${(f.titres || []).map(lien).join('')}</div></li>`;
 // sa Bourse et le retard de ses prix ne comptent que sur une journée ; la carte du jour dit déjà les heures du marché que l'on regarde
-const saBourse = ({ c, o, J }, { a }, deux) => { if (!J) return {}; const s = symboleDe(a.id); return { place: deux || o.marche !== a.monde ? direSaBourse(a.monde, placesDe(s), J) : '', retard: c.vrai ? retardAnnonce(s) : 0 }; };
+// un nom que l'on a tapé peut dormir ces jours-ci : la carte dit alors de quel jour elle parle
+const saBourse = ({ c, o, J }, { a }, deux) => {
+  if (o.duree !== 'jour') return {}; const s = symboleDe(a.id), p = placesDe(s), qui = a.monde === 'or' || a.monde === 'devises' ? 'Son marché est fermé' : 'Sa Bourse est fermée'; if (!J) return deux && p.length ? { place: `${qui} à ces heures-là.` } : {};
+  const dit = deux || o.marche !== a.monde ? direSaBourse(a.monde, p, J) : ''; return { place: deux && J.k && p.length ? `${qui} d’ici là : ces chiffres sont pour ${J.nom}. ${dit}`.trim() : dit, retard: c.vrai ? retardAnnonce(s) : 0 };
+};
 const avant = (E, r, x, k, plus) => `<ul>${aSavoir(r, { ...k, ...couts(x.a.id, plus.deux ? 1 : r.sens, E.o.duree), plage: plageDe(E, x), ...saBourse(E, x, plus.deux), ...plus }).map((t) => `<li>${pastille(t.sens, t.sens ? '' : 'attention')}<div><p>${esc(t.t)}</p></div></li>`).join('')}</ul>`;
 
 /* ---------- ce que le prix vient de faire, ce qu'il fait d'ordinaire, et ce que coûte l'aller-retour : trois barres, une seule échelle ---------- */
@@ -47,7 +53,7 @@ function barres(E, r, x, quand) {
 const VUE = { jour: 23, semaine: 46, mois: 92 }, leJour = (t) => new Date(t).toISOString().slice(0, 10);
 export function dessin({ c, o }, x) {
   const id = x.a.id, S = c.vrai ? recue(id, 'j') || recue(id, 'a') : bougies(id), p = mouvement(x.l, o.duree); if (!S || S.n < 30 || p === null) return '';
-  const v = S.c.slice(), t = S.t.slice(), neuf = c.vrai && x.l.seance > leJour(t[S.n - 1]); if (neuf) { v.push(x.l.prix); t.push(Date.parse(x.l.seance)); } else v[S.n - 1] = x.l.prix; const n = v.length, de = Math.max(0, o.duree === 'jour' ? n - 2 : origine({ t, n }, o.duree === 'semaine' ? 's' : 'm'));
+  const v = S.c.slice(), t = S.t.slice(), neuf = c.vrai && x.l.seance && leJour(x.l.seance) > leJour(t[S.n - 1]); if (neuf) { v.push(x.l.prix); t.push(x.l.seance); } else v[S.n - 1] = x.l.prix; const n = v.length, de = Math.max(0, o.duree === 'jour' ? n - 2 : origine({ t, n }, o.duree === 'semaine' ? 's' : 'm'));
   const deb = Math.max(0, n - VUE[o.duree]), vus = v.slice(deb), mi = Math.min(...vus), e = Math.max(...vus) - mi || 1, L = 240, H = 84, X = (i) => (i - deb) * L / (n - 1 - deb), Y = (i) => 7 + (H - 14) * (1 - (v[i] - mi) / e), bout = (a, b) => { let d = ''; for (let i = a; i <= b; i++) d += `${d ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(i).toFixed(1)}`; return d; }, fin = bout(de, n - 1);
   return `<svg viewBox="0 0 ${L} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="oc-aire" d="${fin}L${L} ${H}L${X(de).toFixed(1)} ${H}Z"/><path class="oc-avantlui" d="${bout(deb, de)}"/><path class="oc-lui" d="${fin}"/></svg><i style="top:${(Y(n - 1) / H * 100).toFixed(1)}%"></i>`;
 }
@@ -74,7 +80,11 @@ const colonnes = ({ o, J }) => [{ ...COLONNES[0], html: (x) => COLONNES[0].html(
   { id: 'xatr', nom: '× ATR', dit: 'Ce mouvement, compté en amplitudes d’une journée ordinaire', v: (x) => absolu(x, o), html: (x) => nb(absolu(x, o), 1) },
   ...(J ? [{ id: 'fen', nom: `${ecrirePlage(o.plage)} h`, dit: 'Ce qu’il bouge d’ordinaire entre ces deux heures, dans un sens ou dans l’autre', v: (x) => x.r.x.o, html: (x) => `${nb(x.r.x.o, x.r.x.o < 1 ? 2 : 1)}\u202f%` }] : []),
   COLONNES.find((k) => k.id === 'vol'), COLONNES.find((k) => k.id === 'rsi'), SCORE,
-  { id: 'presse', nom: 'Presse', dit: 'Titres récents qui en parlent, et de quel côté ils penchent', v: (x) => x.t.length, html: (x) => { const s = Math.sign(x.t.reduce((n, t) => n + t.sens * t.force, 0)); return x.t.length ? `<span class="oc-titres" data-sens="${sensDe(s)}">${x.t.length}${icone(FLECHE[sensDe(s)])}</span>` : '<span class="tb-rien" aria-label="aucun titre">·</span>'; } },
+  { id: 'presse', nom: 'Presse', dit: 'Titres récents qui en parlent, et de quel côté ils penchent', v: (x) => x.t.length, html: (x) => { const s = Math.sign(x.t.reduce((n, t) => n + t.sens * t.force, 0)); return x.t.length ? `<span class="oc-titres" data-sens="${sensDe(s)}">${x.t.length}${icone(FLECHE[sensDe(s)])}</span>` : x.r.x.lue === false ? '<span class="tb-rien" aria-label="pas encore lue">…</span>' : '<span class="tb-rien" aria-label="aucun titre">·</span>'; } },
   { id: 'pts', nom: 'Points', dit: 'Ce que la règle de tri lui donne. Elle range, elle ne prédit rien', v: (x) => x.r.total, html: (x) => nb(x.r.total, 1) }];
 export const optsOcc = (E, ctx, R) => optsActifs(ctx, { id: 'occasions', nom: 'Ce qui sort de l’ordinaire', colonnes: colonnes(E), lignes: R.map((r) => ({ a: r.x.a, l: r.x.l, t: r.x.t, r })), tri: ['pts', -1], la: 'xatr', max: 15,
-  plus: (d, x) => { const h = document.createElement('div'), g = document.createElement('div'), k = optsDe(E, x), R1 = raisons(x.r, { ...k, s: scoreIci(x.a.id), exemple: !E.c.vrai }); h.className = 'oc-plus'; poser(h, `<div><h4>${direRaisons(R1)}</h4><ul>${R1.l.map(uneRaison).join('')}</ul></div><div><h4>À savoir avant</h4>${avant(E, x.r, x.r.x, k, {})}</div>`); d.append(h, g); return suiteDe(g, x.a, ctx, x.r.sens, heuresDe(E.o)); } });
+  plus: (d, x) => {
+    const h = document.createElement('div'), g = document.createElement('div'), k = optsDe(E, x), dire = () => { const R1 = raisons(x.r, { ...k, s: scoreIci(x.a.id), exemple: !E.c.vrai }); poser(h, `<div><h4>${direRaisons(R1)}</h4><ul>${R1.l.map(uneRaison).join('')}</ul></div><div><h4>À savoir avant</h4>${avant(E, x.r, x.r.x, k, {})}</div>`); };
+    h.className = 'oc-plus'; dire(); d.append(h, g); if (x.r.x.lue === false) E.lire?.(x).then((neuf) => { if (neuf && h.isConnected) dire(); }); // ses nouvelles n'avaient pas été demandées
+    return suiteDe(g, x.a, ctx, x.r.sens, heuresDe(E.o));
+  } });

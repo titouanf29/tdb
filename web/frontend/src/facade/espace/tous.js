@@ -1,5 +1,5 @@
 // Tous les actifs du site. Débutant : quelques noms connus et la recherche. Les bases : des listes par famille. Qui trade déjà : le tableau entier, et ses filtres.
-import { $, $$, esc, poser, typo, calme, centrer } from './commun.js';
+import { $, $$, esc, poser, typo, calme, centrer, plusTard } from './commun.js';
 import { icone } from '../cases.js';
 import { ACTIFS, jeton, prixDe, varDe } from '../mondes.js';
 import { pct, nb, nu, teint, actif, monde, MONDES } from './compte.js';
@@ -115,7 +115,7 @@ export const tous = {
   feuille: (c) => (epure(c) ? feuilleSimple(c) : brut(c) ? feuilleBrute(c) : `<section class="carte t-listes">${attente}</section><p class="pied-e">${pied(c)}</p>`),
   monter(z, ctx) { z.addEventListener('click', (e) => { const b = e.target.closest('[data-marche]'); if (!b || b.dataset.marche === m) return; m = b.dataset.marche; delete f.place; if (!lignesDe(ctx.c).some((x) => familleDe(x.a) === f.famille)) delete f.famille; montre = PAQUET; for (const x of $$('[data-marche]', z)) x.setAttribute('aria-pressed', x === b); centrer(b.parentNode, b, true); ctx.accorder(tous.mode(ctx.c), b); zoneDe()?.dispatchEvent(new Event('marche')); }); },
   monterFeuille(z, ctx) {
-    const c = ctx.c; if (epure(c)) return undefined; zone = z; let T = null, o = null, fini = false, reprise = 0, frappe = 0, enPanne = false, tours = 0, neuf = false; const plein = brut(c), dedans = () => $(plein ? '.t-zone' : '.t-listes', z), la = () => !fini && z.isConnected;
+    const c = ctx.c; if (epure(c)) return undefined; zone = z; let T = null, o = null, fini = false, reprise = () => {}, frappe = 0, enPanne = false, tours = 0, neuf = false; const plein = brut(c), dedans = () => $(plein ? '.t-zone' : '.t-listes', z), la = () => !fini && z.isConnected;
     const noter = () => ctx.situer(versTous(m, f));
     function peindre() { // tout ce qui dépend des filtres, d'un coup ; la case de recherche, elle, reste sous le doigt
       const h = dedans(), charge = !c.vrai || actifsLus(); if (!charge) { T?.fermer(); T = null; poser(h, enPanne ? rate : attente); return; }
@@ -126,10 +126,10 @@ export const tous = {
     const filtres = () => { if (!plein) return; const s = document.activeElement?.dataset?.ch; const q = $('[data-q]', z); if (document.activeElement === q) { const r = document.createElement('div'); r.innerHTML = filtresHtml(c); for (const x of $$('.t-f', $('.t-filtres', z))) x.remove(); $('.t-filtres', z).append(...$$('.t-f', r)); } else poser($('.t-filtres', z), filtresHtml(c)); if (s) $(`[data-ch="${s}"]`, z)?.focus({ preventScroll: true }); };
     const tout = () => { filtres(); peindre(); };
     async function charger() {
-      clearTimeout(reprise); if (!c.vrai) { tout(); return; } const lot = lotDe(); if (actifsLus()) tout();
+      reprise(); if (!c.vrai) { tout(); return; } const lot = lotDe(); if (actifsLus()) tout();
       const [noms, chiffres] = await Promise.allSettled([tousLesActifs(), lireTableau(lot, tours > 0)]); if (!la() || lot !== lotDe()) return; enPanne = noms.status === 'rejected' || (chiffres.status === 'rejected' && !etatDuTableau(lot)); if (!plein || !z.contains(document.activeElement) || !T) tout(); else { o = optsTous(c, ctx); T.fermer(); peindre(); }
       neuf = true; ctx.surveiller(); const vieux = chiffres.value && Date.now() - chiffres.value.maj > 12e5; // notre visite fait relire ce marché : on revient chercher la suite sans attendre
-      reprise = setTimeout(() => la() && !document.hidden && charger(), chiffres.status === 'rejected' ? 6e4 : chiffres.value.partiel ? 3e4 : vieux && tours < 4 ? 45e3 : 2e5); tours++;
+      reprise = plusTard(() => la() && charger(), chiffres.status === 'rejected' ? 6e4 : chiffres.value.partiel ? 3e4 : vieux && tours < 4 ? 45e3 : 2e5); tours++;
     }
     z.addEventListener('marche', () => { tours = 0; noter(); charger(); });
     z.addEventListener('click', (e) => {
@@ -147,6 +147,6 @@ export const tous = {
     const faux = () => !T && f.tri !== 'az' && $$('.t-lignes [data-l]', z).some((x) => { const a = actif(x.dataset.l), j = jourIci(a, rangDe(a)); return j !== null && (f.tri === 'baisse' ? j >= 0 : j <= 0); });
     const libre = () => !$('.t-zone,.t-lignes', z)?.contains(document.activeElement) && !$('.tb-plus', z);
     if (c.vrai) ctx.auCours((ids) => { if ((neuf || faux()) && libre()) { neuf = false; if (T) { T.refaire(); return; } if (f.tri !== 'az' && $('.t-lignes', z)) { peindre(); return; } } if (T) T.relire(ids); else for (const x of $$('[data-l]', z)) if (ids.has(x.dataset.l)) { const a = actif(x.dataset.l), h = typo(droite({ a, l: rangDe(a) })), d = $('.combien', x); if (d.innerHTML !== h) d.innerHTML = h; } });
-    charger(); return () => { fini = true; clearTimeout(reprise); clearTimeout(frappe); clearTimeout(arret); removeEventListener('scroll', glisse); T?.fermer(); };
+    charger(); return () => { fini = true; reprise(); clearTimeout(frappe); clearTimeout(arret); removeEventListener('scroll', glisse); T?.fermer(); };
   },
 };

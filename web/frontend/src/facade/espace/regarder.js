@@ -1,10 +1,9 @@
 // Nord guide : quoi regarder sur un actif, et dans quel ordre. Cinq arrêts, puis le score. Les mêmes arrêts s'écrivent sous la courbe, avec un dessin, et se montrent sur la courbe, où Nord marche.
 // Les nombres viennent du dossier (backend/api/services/dossier_actif.py) et des bougies d'un jour. On dit ce qui est et ce qui a été ; jamais ce qui va arriver, jamais quoi faire.
 import { esc, borne } from './commun.js';
-import { icone } from '../cases.js';
 import { prixDe } from '../mondes.js';
 import { nb, pct } from './nombres.js';
-import { bougies, ind, origine } from './moteur.js';
+import { bougies, origine } from './moteur.js';
 import { INDICS, reperesDe, ligneDoree, sujet, visite } from './reperes.js';
 import { ouIlEnEst, agite, enArgent, bientot, direRendezVous, voisins, le } from './lecture.js';
 import { scoreDe } from './score-dit.js';
@@ -12,7 +11,7 @@ import { compteDit } from './score.js';
 
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juill.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'], fois = (n) => `${['', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'][n] || n} fois`, maj = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const petit = (s) => (/^(Le |La |L’(?!Oréal))/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s), EXEMPLE = 'Avec un compte, ses vraies dates s’affichent ici : résultats, dividende, décisions de taux.';
-export const feuillet = (iso) => { const [, m, j] = iso.split('-').map(Number); return `<span class="an-date" aria-hidden="true"><small>${MOIS[m - 1]}</small><b>${j}</b></span>`; };
+const jourCourt = (iso) => { const [, m, j] = iso.split('-').map(Number); return `${j === 1 ? '1er' : j} ${MOIS[m - 1]}`; };
 
 /* ---------- les dessins : les vraies bougies de l'actif, en petit ---------- */
 const L = 260, H = 104, f1 = (v) => v.toFixed(1), chemin = (l, x, y) => { let d = '', la = false; for (let i = 0; i < l.length; i++) { if (l[i] === null || l[i] === undefined) { la = false; continue; } d += `${la ? 'L' : 'M'}${f1(x(i))} ${f1(y(l[i]))}`; la = true; } return d; };
@@ -21,6 +20,8 @@ function direction(S, de, M) { const c = S.c.slice(de), m = M.slice(de), y = cad
 // chaque barre : ce que le prix a parcouru ce jour-là, du plus bas au plus haut
 function secousses(S, d) { const n = 24, l = []; for (let i = S.n - n; i < S.n; i++) l.push((S.h[i] - S.l[i]) / S.c[i] * 100); const o = d.agitation.ordinaire, M = Math.max(...l, o * 1.3), y = (v) => H - 4 - v / M * (H - 12), p = L / n; return `<svg class="rg-dessin" viewBox="0 0 ${L} ${H}" aria-hidden="true">${l.map((v, i) => `<rect class="${v > o * 1.25 ? 'rg-fort' : 'rg-barre'}" x="${f1(i * p + 1.5)}" width="${f1(p - 3)}" y="${f1(y(v))}" height="${f1(H - 4 - y(v))}" rx="2.5"/>`).join('')}<path class="rg-seuil" d="M0 ${f1(y(o))}H${L}"/></svg>`; }
 function paliers(S, de, P, a) { const c = S.c.slice(de), l = [P.haut, P.bas].filter(Boolean), y = cadreDe([...c, ...l.map((x) => x.prix)], 14, 20), x = (i) => 4 + i / (c.length - 1) * (L - 14); return `<svg class="rg-dessin" viewBox="0 0 ${L} ${H}" aria-hidden="true"><path class="rg-fond" d="${chemin(c, x, y)}"/>${l.map((v) => `<path class="rg-palier" d="M0 ${f1(y(v.prix))}H${L}"/><text x="2" y="${f1(v === P.haut ? y(v.prix) - 6 : y(v.prix) + 16)}">${esc(prixDe(a, v.prix))}</text>`).join('')}<circle class="rg-ici" cx="${f1(x(c.length - 1))}" cy="${f1(y(c[c.length - 1]))}" r="6"/></svg>`; }
+// avant un rendez-vous, le prix attend ; après, il part d'un côté ou de l'autre, et personne ne sait lequel
+const rendezVous = (mot) => `<svg class="rg-dessin" viewBox="0 0 ${L} ${H}" aria-hidden="true"><path class="rg-seuil" d="M126 24V100"/><path class="rg-fond" d="M126 63L148 44L160 52L186 26L202 35L252 10"/><path class="rg-fond" d="M126 63L148 80L160 71L186 92L202 84L252 101"/><path class="rg-prix" d="M4 61L22 67L38 58L56 65L74 57L92 66L110 59L126 63"/><circle class="rg-ici" cx="126" cy="63" r="6"/><text x="126" y="13" text-anchor="middle">${mot}</text></svg>`;
 const regle = (a, an) => `<div class="an-annee" style="--k:${borne(an.place / 100, .02, .98)}"><i></i><dl><div><dt>Au plus bas${an.entiere ? ' de l’année' : ''}</dt><dd>${esc(prixDe(a, an.bas))}</dd></div><div><dt>Au plus haut</dt><dd>${esc(prixDe(a, an.haut))}</dd></div></dl></div>`;
 
 /* ---------- les arrêts ---------- */
@@ -39,7 +40,7 @@ export function arrets(a, d, simple) {
     l.push({ id: 'paliers', titre: simple ? 'Les paliers' : 'Support et résistance', dit: simple ? dit : metier, dessin: paliers(S, unAn, P, a), surLaCourbe: `${b || h ? 'Des prix où il a déjà fait demi-tour. ' : ''}${simple ? dit : metier}${b || h ? ' Rien ne l’oblige à recommencer.' : ''}`,
       montre: { de: unAn, i0: Math.min(...[b, h].filter(Boolean).map((x) => jourDe(S, x.dernier)), n - 20), i1: n - 1, lignes: [h && { v: h.prix, classe: 'k-palier', nom: simple ? 'La hausse a calé ici' : 'Résistance' }, b && { v: b.prix, classe: 'k-palier', nom: simple ? 'La baisse s’est arrêtée ici' : 'Support' }].filter(Boolean), humeur: 'montre' } }); }
   const r = reperesDe(a), x = bientot(d), rdv = direRendezVous(x), attend = d.attend.includes('rendez_vous') && !x;
-  l.push({ id: 'suite', titre: 'Ce qui peut le secouer', dit: d.exemple ? `D’habitude : ${r.bouge}.` : attend ? 'Je regarde son agenda…' : `${rdv.t} ${rdv.s}`, piege: r.piege, dessin: x ? feuillet(x.quand) : `<span class="an-date vide" aria-hidden="true">${icone('calendrier')}</span>`, note: d.exemple ? EXEMPLE : '',
+  l.push({ id: 'suite', titre: 'Ce qui peut le secouer', dit: d.exemple ? `D’habitude : ${r.bouge}.` : attend ? 'Je regarde son agenda…' : `${rdv.t} ${rdv.s}`, piege: r.piege, dessin: rendezVous(x && !d.exemple ? jourCourt(x.quand) : 'L’annonce'), note: d.exemple ? EXEMPLE : '',
     surLaCourbe: `Ce qui le secoue d’habitude : ${r.bouge}. ${x && !d.exemple ? `Prochaine date : ${x.jours === 0 ? 'aujourd’hui' : x.jours === 1 ? 'demain' : `le ${le(x.quand)}`}.` : 'Ça se lit dans la presse et dans l’agenda.'}`, montre: { de: trois, i0: n - 1, i1: n - 1, humeur: 'cherche' } });
   return l;
 }

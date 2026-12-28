@@ -3,6 +3,8 @@ import { typo } from '../nord.js';
 export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const calme = matchMedia('(prefers-reduced-motion: reduce)'), survol = matchMedia('(hover:hover) and (pointer:fine)');
 export const borne = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Faire f dans ms millisecondes, et sous les yeux : une page cachée attend qu'on y revienne. Rend de quoi annuler. */
+export function plusTard(f, ms) { const fil = new AbortController(), h = setTimeout(() => { if (document.hidden) document.addEventListener('visibilitychange', () => f(), { once: true, signal: fil.signal }); else f(); }, ms); return () => { clearTimeout(h); fil.abort(); }; }
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const typoDans = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.data = typo(w.currentNode.data); return el; };
 export const poser = (el, html) => { el.innerHTML = html; return typoDans(el); };

@@ -17,8 +17,10 @@ export function sens(l, id) {
 const court = (a) => { const s = symboleDe(a.id), p = /^([A-Z]{3})([A-Z]{3})=X$/.exec(s); return p ? `${p[1]}/${p[2]}` : a.classe === 'action' || a.classe === 'fonds' ? s.split('.')[0] : a.classe === 'crypto' ? s.split('-')[0] : a.n; };
 const force = (l, id) => Math.abs(l.touche[id]?.[1] || 0);
 const suit = (c) => new Set([...c.positions.map((p) => p.id), ...c.suivis, ...c.alertes.map((x) => x.id)]), tousDe = (x) => [...new Set([...x.l.actifs || [], ...(x.l.ecarte ? [] : Object.keys(x.l.touche))])].filter(actif);
+// du plus récent au plus ancien ; un titre d'exemple n'a que son heure, écrite : « 8 h 20 »
+const moment = (x) => x.quand || ((m) => (m ? m[1] * 60 + +m[2] : 0))(/(\d+)\sh\s(\d+)/.exec(x.h)), recents = (l) => [...l].sort((a, b) => moment(b) - moment(a));
 /** Les titres et leurs actifs, les siens d'abord. */
-function lignes(c) { const s = suit(c); return duJour(c).map((x) => { const ids = tousDe(x).sort((a, b) => s.has(b) - s.has(a) || force(x.l, b) - force(x.l, a)); return { ...x, ids, mien: ids.some((id) => s.has(id)) }; }); }
+function lignes(c) { const s = suit(c); return recents(duJour(c)).map((x) => { const ids = tousDe(x).sort((a, b) => s.has(b) - s.has(a) || force(x.l, b) - force(x.l, a)); return { ...x, ids, mien: ids.some((id) => s.has(id)) }; }); }
 const actifsDe = (x, n = 3) => `<span class="fi-as">${x.ids.slice(0, n).map((id) => { const a = actif(id), [g, dit, k] = sens(x.l, id); return `<button type="button" class="fi-a ${k}" data-vers="actif/${esc(id)}" title="${esc(a.n)} : ${dit}" aria-label="${esc(a.n)} : ${dit}"><i aria-hidden="true">${g}</i>${esc(court(a))}</button>`; }).join('')}${x.ids.length > n ? `<small>+${x.ids.length - n}</small>` : ''}</span>`;
 export const lienTitre = (x) => (x.lien ? `<a href="${esc(x.lien)}" target="_blank" rel="noopener noreferrer">${esc(x.t)}<span class="invisible"> (${esc(x.source)}, nouvel onglet)</span></a>` : `<b>${esc(x.t)}</b>`);
 // en court : les actifs dont le sens se lit, sinon le premier
@@ -32,8 +34,8 @@ export const manqueDit = (c, n, dit) => (!c.vrai ? '' : presseAttendue() ? atten
 export const brancherRelire = (r, f) => r.addEventListener('click', (e) => { const b = e.target.closest('[data-relire-presse]'); if (!b) return; e.stopPropagation(); b.disabled = true; b.textContent = 'Un instant…'; lirePresse(true).then(() => r.isConnected && f()); });
 
 /* ---------- les versions courtes ---------- */
-export function filCourt(c, n = 8) { const rate = manqueDit(c); if (rate) return rate; const s = lignes(c).filter((x) => x.ids.length), siens = s.filter((x) => x.mien), l = [...siens, ...s.filter((x) => !x.mien && x.ids.some((id) => c.mondes.includes(actif(id).monde)))].slice(0, n).sort((a, b) => (b.quand || 0) - (a.quand || 0)); return l.length ? `<ul class="fi fi-court">${l.map((x) => ligne(x, true)).join('')}</ul>` : '<p class="doux">Aucun titre sur vos marchés.</p>'; }
-export function filDe(c, a) { const l = surActif(c, a.id).map((x) => ({ ...x, ids: [a.id] })); return l.length ? `<section class="carte xp-presse"><div class="tete-bloc"><h2>Presse</h2><button type="button" class="lien-simple" data-vers="presse/${esc(a.id)}">Le fil</button></div><ul class="fi fi-court">${l.map((x) => ligne(x, true)).join('')}</ul></section>` : ''; }
+export function filCourt(c, n = 8) { const rate = manqueDit(c); if (rate) return rate; const s = lignes(c).filter((x) => x.ids.length), siens = s.filter((x) => x.mien), l = recents([...siens, ...s.filter((x) => !x.mien && x.ids.some((id) => c.mondes.includes(actif(id).monde)))].slice(0, n)); return l.length ? `<ul class="fi fi-court">${l.map((x) => ligne(x, true)).join('')}</ul>` : '<p class="doux">Aucun titre sur vos marchés.</p>'; }
+export function filDe(c, a) { const l = recents(surActif(c, a.id)).map((x) => ({ ...x, ids: [a.id] })); return l.length ? `<section class="carte xp-presse"><div class="tete-bloc"><h2>Presse</h2><button type="button" class="lien-simple" data-vers="presse/${esc(a.id)}">Le fil</button></div><ul class="fi fi-court">${l.map((x) => ligne(x, true)).join('')}</ul></section>` : ''; }
 
 /* ---------- l'écran ---------- */
 const F = { quoi: 'actifs', monde: '', q: '' }, net = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ');
