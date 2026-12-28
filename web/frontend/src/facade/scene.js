@@ -5,7 +5,7 @@ import { creerPerso } from './perso.js';
 import { creerDecors } from './decors.js';
 import { studio, lumieres } from './studio.js';
 import { telephone } from './telephone.js';
-import { uni, svg, CADRE } from '../marque/logo.js';
+import { signe, svg } from '../marque/logo.js';
 import { Ressort, recopier } from './ame.js';
 import { TEL, ECRAN } from './mesures.js';
 
@@ -30,8 +30,8 @@ function ombrePortee(w, h, r, marge, force) {
 }
 
 const TITRE = "'Red Hat Display', 'Avenir Next', sans-serif";
-// Nord au dos du téléphone, d'une seule couleur : le métal se charge du reste
-function marqueDos() { const i = new Image(), t = texture(256, (x, n) => { if (i.complete && i.naturalWidth) x.drawImage(i, 0, 0, n, n); }); i.onload = () => t.redessiner(); i.src = 'data:image/svg+xml,' + encodeURIComponent(svg(uni('#fff', 'dos'), ...CADRE, ' width="256" height="289"')); return t; }
+// le signe au dos du téléphone, d'une seule couleur : le métal se charge du reste
+function marqueDos() { const i = new Image(), t = texture(256, (x, n) => { if (i.complete && i.naturalWidth) x.drawImage(i, 0, 0, n, n); }); i.onload = () => t.redessiner(); i.src = 'data:image/svg+xml,' + encodeURIComponent(svg(signe(['#fff']), undefined, ' width="256" height="256"')); return t; }
 
 // Les faces de la pièce : un émail pétrole posé sur un métal guilloché, dont les rayons ondulent.
 function dessinEmail(x, n) {

@@ -1,11 +1,10 @@
-export type Couleurs = { foulard: [string, string]; nord: [string, string]; sud: [string, string]; axe: string };
+/** Les lettres, la queue de l'aiguille, sa pointe ; une seule couleur rend le dessin d'une pièce. */
+export type Couleurs = string[];
 export const TEINTES: Record<string, string>;
-export const VERSIONS: { sombre: Couleurs; clair: Couleurs; corail: Couleurs; souple: Couleurs };
-export const CADRE: [number, number, number, number];
-export const MOT: [string, number, number];
-export function nord(couleurs?: Couleurs, bras?: boolean): string;
-export function petit(couleurs?: Couleurs): string;
-export function uni(couleur?: string, id?: string): string;
-export function complet(o?: { couleurs?: Couleurs; encre?: string; debout?: boolean; dessin?: string }): [string, number, number];
-export function svg(dedans: string, x: number, y: number, l: number, h: number, plus?: string): string;
-export function profil(o?: { champ?: string; couleurs?: Couleurs; menu?: boolean; coins?: number }): string;
+export const VERSIONS: { sombre: Couleurs; clair: Couleurs; souple: Couleurs };
+export const CADRE_NOM: string;
+export const CADRE_SIGNE: string;
+export function nom(couleurs?: Couleurs): string;
+export function signe(couleurs?: Couleurs, petit?: boolean): string;
+export function svg(dedans: string, cadre?: string, plus?: string): string;
+export function icone(o?: { petit?: boolean; rayon?: number; coins?: number; couleurs?: Couleurs; fond?: string }): string;

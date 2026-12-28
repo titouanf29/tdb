@@ -1,7 +1,7 @@
 // La même scène que la 3D, en version légère : un téléphone en HTML, Nord en pantin, un petit socle. Mêmes ordres, mêmes poses. Rien à télécharger de plus.
 import { creerPantin } from './pantin.js';
 import { borne, Ressort, APPUI, recopier } from './ame.js';
-import { uni, svg, CADRE } from '../marque/logo.js';
+import { signe, svg } from '../marque/logo.js';
 
 const TEL = { l: 414, h: 866 }, LOIN = { x: 0, y: -3, z: 0, rx: 0, ry: 0, rz: 0, h: 0.4 }, OBJETS = ['tel', 'nord', 'piece', 'socle'];
 // le haut des deux grands objets, sur la photo de chaque petit monde (480 x 390)
@@ -10,7 +10,7 @@ const boite = (c) => { const e = document.createElement('div'); e.className = c;
 
 export function creerScenePlate({ ecran, dessinSocle }) {
   const toile = boite('theatre-plat'), socle = boite('socle-plat'), tel = document.createElement('div'), dos = boite('dos-plat'); tel.className = 'telephone-plat'; tel.append(dos); toile.append(socle, tel);
-  dos.innerHTML = '<svg viewBox="0 0 414 866"><rect x="62" y="52" width="290" height="84" rx="42" fill="#07343A"/><circle cx="104" cy="94" r="27" fill="#0A0D0E" stroke="#D8A45C" stroke-width="4"/><circle cx="184" cy="94" r="27" fill="#0A0D0E" stroke="#D8A45C" stroke-width="4"/>' + svg(uni('#D8A45C', 'dos-plat'), ...CADRE, ' x="132" y="350" width="150" height="170"') + '</svg>';
+  dos.innerHTML = '<svg viewBox="0 0 414 866"><rect x="62" y="52" width="290" height="84" rx="42" fill="#07343A"/><circle cx="104" cy="94" r="27" fill="#0A0D0E" stroke="#D8A45C" stroke-width="4"/><circle cx="184" cy="94" r="27" fill="#0A0D0E" stroke="#D8A45C" stroke-width="4"/>' + svg(signe(['#D8A45C']), undefined, ' x="132" y="358" width="150" height="150"') + '</svg>';
   const brin = boite('brin-plat'), noeudCorde = boite('noeud-plat'); brin.style.display = noeudCorde.style.display = 'none'; toile.append(brin, noeudCorde); const nord = creerPantin(toile), corps = nord.element;
   const etat = { tel: { x: 0, y: -3, z: 0, rx: 0, ry: -0.9, rz: 0, h: 0.8 }, nord: { x: 0.2, y: 1.6, z: 3, rx: 0, ry: 0, rz: 0, h: 0.2 }, piece: { ...LOIN }, socle: { ...LOIN }, sur: 0 }, pointeur = { x: 0, y: 0, tx: 0, ty: 0 }, sec = { rx: new Ressort(0, 90, 7), ry: new Ressort(0, 90, 7), rz: new Ressort(0, 90, 7), y: new Ressort(0, 110, 8) };
   let L = 1, H = 1, visible = { tel: true, nord: true, socle: false }, presence = null, xa = null, ya = 0, vx = 0, vy = 0, choix = '', fini = false, couleur = '', tourA = 0, tourD = 0, courant = null, foulard = '';

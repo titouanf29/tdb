@@ -27,7 +27,7 @@ export function MaintenanceScreen({ message, endTime }: { message?: string; endT
 
   return (
     <div className="cap cadre">
-      <header className="tete" data-visiteur=""><span className="logo"><CaptenLogo /></span></header>
+      <header className="tete" data-visiteur=""><span className="logo" role="img" aria-label="CaptenTDB"><CaptenLogo /></span></header>
       <main className="porte-page">
         <Nord humeur="dort" taille={178} className="porte-nord" />
         <div className="porte-carte">

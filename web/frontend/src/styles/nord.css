@@ -1,6 +1,6 @@
-/* Nord en relief (components/design-system/Nord.tsx) et le logo (src/marque/logo.js). */
-:root { --l-f: #12777E; --l-f2: #0A4A50; --l-s: #EFE6D2; --l-s2: #C9BB9B; }          /* le logo sur fond clair */
-.tete, .pied, .sur-sombre { --l-f: #FAF5EA; --l-f2: #D3C7AC; --l-s: #FAF5EA; --l-s2: #D3C7AC; }  /* sur une couleur */
+/* Nord en relief (components/design-system/Nord.tsx), et l'aiguille du logo (src/marque/logo.js) selon le fond. */
+:root { --l-queue: #F59E1E; --l-pointe: #DE421F; }                        /* sur un fond clair */
+.tete, .pied, .sur-sombre { --l-queue: #FFB62E; --l-pointe: #FF6B45; }  /* sur une couleur */
 
 /* Une image par humeur, tirée du personnage en 3D (scripts/nord-images.mjs). Quatre vues l'une sous l'autre : son corps,
    la place du foulard, les plis du tissu, ses paupières. Le foulard prend la couleur de la personne. */

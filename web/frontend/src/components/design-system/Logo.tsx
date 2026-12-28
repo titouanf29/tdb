@@ -1,64 +1,23 @@
-import { cn } from "@/lib/utils";
-import { CADRE, VERSIONS, nord, petit } from "@/marque/logo";
+import { CADRE_NOM, CADRE_SIGNE, VERSIONS, nom, signe } from "@/marque/logo";
 
 /**
- * Le logo de CaptenTDB : Nord, son foulard et l'aiguille d'une vraie boussole.
+ * Le logo de CaptenTDB : le C de Capten est une boussole, et l'aiguille de Nord
+ * en sort pour donner le cap.
  *
- * Le dessin vit dans `src/marque/logo.js`, le même que l'en-tête de la page de
- * présentation, les icônes et la photo de profil. Ici, on choisit seulement la
- * taille : sous 32 pixels de haut, la version simplifiée, sans nœud ni sourire.
+ * Le dessin vit dans `src/marque/logo.js`, le même que la façade et les icônes.
+ * Les deux formes sont là, le nom entier et le C seul : la feuille de style
+ * montre celle qui tient (« .logo-nom » et « .logo-signe » dans cadre.css). Les
+ * lettres prennent la couleur du texte ; l'aiguille s'accorde au fond par
+ * `--l-queue` et `--l-pointe` (nord.css).
  *
- * Le foulard prend sa couleur du fond (variables `--l-*` dans capten.css) :
- * sarcelle sur un écran clair, ivoire sur un écran sombre.
+ * Il ne porte pas de nom pour les lecteurs d'écran : c'est au lien qui le
+ * contient de le dire.
  */
-export function CaptenMark({
-  size = 24,
-  className,
-}: {
-  size?: number;
-  className?: string;
-}) {
-  const haut = Math.round(size * 1.6);
-  const dessin = haut < 32 ? petit(VERSIONS.souple) : nord(VERSIONS.souple);
+export function CaptenLogo() {
   return (
-    <svg
-      width={Math.round((haut * CADRE[2]) / CADRE[3])}
-      height={haut}
-      viewBox={CADRE.join(" ")}
-      aria-hidden
-      className={cn("shrink-0", className)}
-      // l'aiguille dépasse vers le haut : c'est le corps de Nord qui s'aligne sur le nom
-      style={{ marginTop: -Math.round(haut * 0.14) }}
-      dangerouslySetInnerHTML={{ __html: dessin }}
-    />
-  );
-}
-
-/** Le logo avec le nom à côté. */
-export function CaptenLogo({
-  size = 22,
-  className,
-  showName = true,
-}: {
-  size?: number;
-  className?: string;
-  showName?: boolean;
-}) {
-  return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
-      <CaptenMark size={size} />
-      {showName && (
-        <span
-          className="font-extrabold tracking-[-0.02em]"
-          style={{
-            fontFamily: "var(--cap-font-display)",
-            fontSize: `${size * 0.9}px`,
-            lineHeight: 1,
-          }}
-        >
-          CaptenTDB
-        </span>
-      )}
-    </span>
+    <>
+      <svg className="logo-nom" viewBox={CADRE_NOM} aria-hidden dangerouslySetInnerHTML={{ __html: nom(VERSIONS.souple) }} />
+      <svg className="logo-signe" viewBox={CADRE_SIGNE} aria-hidden dangerouslySetInnerHTML={{ __html: signe(VERSIONS.souple, true) }} />
+    </>
   );
 }

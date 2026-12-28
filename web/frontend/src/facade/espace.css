@@ -895,7 +895,7 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 
 /* ============ petites largeurs ============ */
 @media (min-width:821px) and (max-width:1240px){
-  :where(.espace) .tete .logo span{display:none}
+  :where(.espace) .tete .logo-nom{display:none}:where(.espace) .tete .logo-signe{display:block}
   .onglets button{padding:0 15px}
   .a-gestes button{padding:0 17px 0 13px;font-size:16px}
 }

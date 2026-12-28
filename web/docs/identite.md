@@ -1,6 +1,6 @@
 # L’identité de CaptenTDB
 
-À lire avant de toucher à un écran. Les valeurs vivent dans `frontend/src/styles/` : `capten.css` (jetons, boutons, champs, cartes), `cadre.css` (en-tête, bandeau, feuille, pied, leçons, pages légales), `nord.css` (Nord en relief, et le logo). La façade (`/`, `/espace`, `/visite`, `/login`, `/register`) a les mêmes dans `frontend/src/facade/style.css` et `espace.css`. Une valeur qui change ici change là-bas.
+À lire avant de toucher à un écran. Les valeurs vivent dans `frontend/src/styles/` : `capten.css` (jetons, boutons, champs, cartes), `cadre.css` (en-tête, bandeau, feuille, pied, leçons, pages légales), `nord.css` (Nord en relief, et l’aiguille du logo selon le fond). La façade (`/`, `/espace`, `/visite`, `/login`, `/register`) a les mêmes dans `frontend/src/facade/style.css` et `espace.css`. Une valeur qui change ici change là-bas.
 
 ## En deux lignes
 
@@ -22,7 +22,7 @@ Une page est peinte de la couleur choisie par la personne. Son titre est posé d
 
 - Un seul thème, clair.
 - Le vert et le rouge disent le sens d’un prix, ou si une réponse est juste. Rien d’autre, et jamais seuls : un signe ou un mot les accompagne.
-- Le fond du bandeau suit la couleur du compte (`data-teinte` sur `<html>`) : crypto, europe, usa, or, devises, prune, ardoise. Un visiteur voit le pétrole. On ne pose jamais une de ces couleurs en dur : `--m0`, `--m1`, `--m2`.
+- Le fond du bandeau suit la couleur du compte (`data-teinte` sur `<html>`) : douze au choix, azur, crypto, nuit, prune, framboise, usa, cacao, or, olive, devises, europe, ardoise. La même liste dans `espace/compte.js`, `lib/teinte.ts`, `cadre.css` et, au serveur, `routes/espace.py` (un essai le vérifie). Un visiteur voit le pétrole. On ne pose jamais une de ces couleurs en dur : `--m0`, `--m1`, `--m2`.
 - Contraste 4,5:1 au moins pour tout texte.
 
 ## Les lettres
@@ -38,6 +38,15 @@ Une page est peinte de la couleur choisie par la personne. Son titre est posé d
 - Pas d’ombre sous une carte ni de contour autour : elle se détache par sa couleur. L’ombre est pour ce qui flotte (volet, barre du bas).
 - Une liste est faite de lignes séparées d’un filet, pas de boîtes.
 - Cible de 44 px au moins ; un bouton en fait 50.
+
+## Le logo
+
+Le C de Capten est l’anneau d’une boussole ; l’aiguille de Nord en sort et donne le cap. Un seul dessin, `src/marque/logo.js` : la façade, les pages, les icônes (`node scripts/logo.mjs`) et le dos du téléphone le prennent là.
+
+- Le nom entier dès qu’il a 100 px de large. Le C seul en dessous, dans l’onglet du navigateur, une icône, une photo de profil : 16 px au moins.
+- Jamais le C à côté du nom : la lettre serait écrite deux fois.
+- Les lettres ont la couleur du texte. L’aiguille : corail `#FF6B45` et ambre `#FFB62E` sur un fond sombre, `#DE421F` et `#F59E1E` sur un fond clair. D’une seule couleur pour une gravure ou un filigrane.
+- On ne l’étire pas, on ne l’incline pas, on ne lui ajoute ni ombre ni dégradé. Nord est le personnage du site, pas son logo.
 
 ## Nord
 

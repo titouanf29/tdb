@@ -14,9 +14,9 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const ICI = join(dirname(fileURLToPath(import.meta.url)), '..'), SRC = join(ICI, 'src/facade'), SORTIE = join(ICI, 'public/facade'), ADRESSE = '/facade/';
-// la page prend le symbole du logo dans src/marque/logo.js : un seul dessin pour tout
+// la page prend dans src/marque/logo.js les deux symboles du logo, le nom et le signe : un seul dessin pour tout
 const LOGO = await import('data:text/javascript;base64,' + readFileSync(join(ICI, 'src/marque/logo.js')).toString('base64'));
-const MARQUE = `<symbol id="marque" viewBox="${LOGO.CADRE.join(' ')}">${LOGO.nord(LOGO.VERSIONS.souple)}</symbol>`;
+const MARQUE = `<symbol id="marque" viewBox="${LOGO.CADRE_NOM}">${LOGO.nom(LOGO.VERSIONS.souple)}</symbol><symbol id="signe" viewBox="${LOGO.CADRE_SIGNE}">${LOGO.signe(LOGO.VERSIONS.souple, true)}</symbol>`;
 const lire = (f) => { const t = readFileSync(join(SRC, f), 'utf8'); return f === 'page.html' ? t.replace('<!--marque-->', MARQUE) : t; };
 
 /* ---------- le style ---------- */

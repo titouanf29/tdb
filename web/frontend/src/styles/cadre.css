@@ -31,7 +31,10 @@ html[data-taille="130"] { font-size: 130%; }
 /* L'en-tête */
 .tete { position: fixed; inset: 0 0 auto; z-index: 40; display: flex; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 14px) var(--goutte-d) 14px var(--goutte); color: var(--ivoire); --anneau: var(--corail); transition: background .3s; }
 .tete[data-posee] { background: var(--m2); }
-.tete .logo { flex: none; display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; }
+/* le logo : le nom entier, ou le C seul quand la place manque. Le p descend sous la ligne : le nom se pose un peu plus bas, ses capitales au milieu */
+.tete .logo { --l: 34px; flex: none; display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; }
+.logo-nom { flex: none; width: calc(var(--l, 34px) * 5.987); height: var(--l, 34px); margin-top: calc(var(--l, 34px) * .2); }
+.logo-signe { display: none; flex: none; width: 40px; height: 40px; }
 .tete .rond, .cap .rond { position: relative; flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: rgba(6, 34, 38, .2); color: inherit; transition: background .25s, transform .35s var(--ressort); }
 .tete .rond:hover { background: rgba(6, 34, 38, .36); }
 .tete .rond svg { width: 22px; height: 22px; }
@@ -98,7 +101,8 @@ html[data-taille="130"] { font-size: 130%; }
 .volet { position: absolute; right: 0; top: calc(100% + 10px); z-index: 50; width: min(24rem, calc(100vw - 32px)); max-height: min(34rem, calc(100vh - 120px)); overflow-y: auto; border-radius: 24px; background: var(--craie); color: var(--encre); box-shadow: var(--cap-shadow-lg); --anneau: var(--encre); }
 
 @media (min-width: 821px) and (max-width: 1240px) {
-  .tete .logo span span { display: none; }
+  .tete:not([data-visiteur]) .logo-nom { display: none; }
+  .tete:not([data-visiteur]) .logo-signe { display: block; }
   .onglets a { padding: 0 15px; }
 }
 @media (min-width: 821px) and (max-width: 1000px) {
@@ -109,7 +113,9 @@ html[data-taille="130"] { font-size: 130%; }
   :root { --goutte: max(20px, env(safe-area-inset-left, 0px)); --goutte-d: max(20px, env(safe-area-inset-right, 0px)); --bord: 30px; }
   .tete { gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 8px) 16px 8px 20px; }
   .tete .logo { min-width: 44px; margin-right: auto; }
-  .tete:not([data-visiteur]) .logo span span { display: none; }
+  .tete[data-visiteur] .logo { --l: clamp(22px, 7.4vw, 29px); }
+  .tete:not([data-visiteur]) .logo-nom { display: none; }
+  .tete:not([data-visiteur]) .logo-signe { display: block; }
   .tete .rond, .tete .avatar { width: 46px; height: 46px; }
   .tete .tete-fin { gap: 8px; }
   .tete .porte { min-height: 46px; padding: 0 16px; }
