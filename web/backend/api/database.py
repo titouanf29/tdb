@@ -318,6 +318,8 @@ async def _init_postgres():
             ("taux_change",   "FLOAT"),
             # Le contrat à terme sur lequel la position a été prise (services/suivi_contrats.py).
             ("contrat",       "TEXT"),
+            # L'heure à laquelle elle se referme toute seule, si la personne en a choisi une : un instant ISO, en UTC.
+            ("fin",           "TEXT"),
         ]:
             try:
                 await conn.execute(f"ALTER TABLE positions ADD COLUMN {col} {col_type}")
@@ -830,6 +832,8 @@ async def _init_sqlite():
             ("taux_change",   "REAL"),
             # Le contrat à terme sur lequel la position a été prise (services/suivi_contrats.py).
             ("contrat",       "TEXT"),
+            # L'heure à laquelle elle se referme toute seule, si la personne en a choisi une : un instant ISO, en UTC.
+            ("fin",           "TEXT"),
         ]:
             try:
                 await db.execute(f"ALTER TABLE positions ADD COLUMN {col} {col_type}")

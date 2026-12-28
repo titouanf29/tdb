@@ -17,10 +17,8 @@ def aujourdhui_paris() -> date:
     return datetime.now(PARIS).date()
 
 
-def jour_paris(instant) -> date | None:
-    """Le jour, à Paris, d'un instant (datetime ou texte ISO). Sans fuseau, il est lu en UTC."""
-    if instant is None:
-        return None
+def instant_lu(instant) -> datetime | None:
+    """Un instant (datetime ou texte ISO), avec son fuseau. Sans fuseau, il est lu en UTC ; illisible, il vaut None."""
     if isinstance(instant, datetime):
         d = instant
     else:
@@ -28,6 +26,10 @@ def jour_paris(instant) -> date | None:
             d = datetime.fromisoformat(str(instant).replace("Z", "+00:00"))
         except ValueError:
             return None
-    if d.tzinfo is None:
-        d = d.replace(tzinfo=timezone.utc)
-    return d.astimezone(PARIS).date()
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def jour_paris(instant) -> date | None:
+    """Le jour, à Paris, d'un instant (datetime ou texte ISO). Sans fuseau, il est lu en UTC."""
+    d = instant_lu(instant)
+    return d.astimezone(PARIS).date() if d else None

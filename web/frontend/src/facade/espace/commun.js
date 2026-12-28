@@ -17,6 +17,8 @@ export function compter(el, de, vers, dire, duree = 900) {
   cancelAnimationFrame(el._compte); if (calme.matches || de === vers) { el.textContent = dire(vers); return; }
   const t0 = performance.now(); (function pas(n) { const u = borne((n - t0) / duree), e = 1 - Math.pow(1 - u, 4); el.textContent = dire(de + (vers - de) * e); if (u < 1) el._compte = requestAnimationFrame(pas); })(t0);
 }
+// sur un écran bas, l'ordre que l'on vient d'ouvrir se voit jusqu'à son bouton
+export const montrerOrdre = (t) => { const b = t && $('[data-valider]', t)?.getBoundingClientRect(); if (b && b.bottom > innerHeight - 14) scrollBy({ top: Math.max(0, Math.min(b.bottom - innerHeight + 22, t.getBoundingClientRect().top - 104)), behavior: calme.matches ? 'auto' : 'smooth' }); };
 // un élément s'envole d'un endroit à un autre, d'un écran au suivant
 export function voler(de, vers, copie) {
   if (calme.matches || !vers) return; const b = vers.getBoundingClientRect(); if (!de.width || !b.width) return;

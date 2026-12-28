@@ -39,10 +39,10 @@ export const sansFrais = (c) => c.vrai && !enMoyenne(c) && !(Number(courtier(c)[
 let ouvert = null; async function ordre(chemin, corps) { const sig = chemin + JSON.stringify(corps), k = ouvert && ouvert.sig === sig && Date.now() - ouvert.t < 6e5 ? ouvert.k : cle(); ouvert = { sig, k, t: Date.now() }; const partir = () => envoyer(chemin, { ...corps, cle: k }); try { const r = await partir().catch((e) => { if (e.statut) throw e; return new Promise((f) => setTimeout(f, 900)).then(partir); }); ouvert = null; return r; } catch (e) { if (e.statut && e.statut < 500) ouvert = null; throw e; } }
 const rater = (e) => ({ ok: false, motif: e.statut ? e.message : 'La connexion a coupé. Réessayez : l’ordre ne passera qu’une fois.', code: e.code || '' });
 
-/** Prendre position : un achat, ou une vente à découvert quand sens vaut SHORT. */
-export async function acheter(c, id, mise, stop, but, sens = 'LONG') {
-  if (!c.vrai) return { ok: exemple.acheter(c, id, mise, stop, but, sens), motif: 'Il ne vous reste pas assez.' };
-  try { const premier = !c.achats, r = await ordre(court(sens) ? '/api/espace/decouvert' : '/api/espace/acheter', { symbol: symboleDe(id), montant: mise, stop: prix(id, stop), objectif: prix(id, but) }); await poserArgent(r.portefeuille); if (premier && !c.blocs.includes('actifs')) c.blocs.unshift('actifs'); if (!c.suivis.includes(id)) c.suivis.unshift(id); exemple.garder(c); return { ok: true, prix: r.prix / ech(id), frais: r.frais, taxe: r.taxe || 0 }; } catch (e) { if (e.code === 'prix') actif(id).muet = actif(id).prix === null; return rater(e); }
+/** Prendre position : un achat, ou une vente à découvert quand sens vaut SHORT. fin : l'instant où elle se referme toute seule, ou null. */
+export async function acheter(c, id, mise, stop, but, sens = 'LONG', fin = null) {
+  if (!c.vrai) return { ok: exemple.acheter(c, id, mise, stop, but, sens, fin), motif: 'Il ne vous reste pas assez.' };
+  try { const premier = !c.achats, r = await ordre(court(sens) ? '/api/espace/decouvert' : '/api/espace/acheter', { symbol: symboleDe(id), montant: mise, stop: prix(id, stop), objectif: prix(id, but), ...(fin ? { fin: new Date(fin).toISOString() } : {}) }); await poserArgent(r.portefeuille); if (premier && !c.blocs.includes('actifs')) c.blocs.unshift('actifs'); if (!c.suivis.includes(id)) c.suivis.unshift(id); exemple.garder(c); return { ok: true, prix: r.prix / ech(id), frais: r.frais, taxe: r.taxe || 0 }; } catch (e) { if (e.code === 'prix') actif(id).muet = actif(id).prix === null; return rater(e); }
 }
 /** Refermer toute la ligne, ou une part : .25 pour un quart. Le reste garde son prix d'entrée, son stop et son objectif. Un achat se vend ; une vente à découvert se rachète. */
 export async function vendre(c, id, part = 1, sens = 'LONG') {
@@ -52,5 +52,10 @@ export async function vendre(c, id, part = 1, sens = 'LONG') {
 export async function sorties(c, id, stop, but, sens = 'LONG') {
   if (!c.vrai) { const p = exemple.laLigne(c, id, sens); if (p) Object.assign(p, { stop, but }); return { ok: !!p }; }
   try { const r = await appeler('/api/espace/sorties', { methode: 'PATCH', corps: { symbol: symboleDe(id), stop: prix(id, stop), objectif: prix(id, but), ...(court(sens) ? { sens } : {}) } }); await poserArgent(r.portefeuille); return { ok: true }; } catch (e) { return rater(e); }
+}
+/** L'heure de fin de toute une ligne : un instant, ou null pour la laisser ouverte. */
+export async function mettreHeure(c, id, sens = 'LONG', fin = null) {
+  if (!c.vrai) { const p = exemple.laLigne(c, id, sens); if (p) exemple.garderHeures(p, fin ? [[fin, p.mise]] : []); return { ok: !!p }; }
+  try { const r = await appeler('/api/espace/sorties', { methode: 'PATCH', corps: { symbol: symboleDe(id), fin: fin ? new Date(fin).toISOString() : null, ...(court(sens) ? { sens } : {}) } }); await poserArgent(r.portefeuille); return { ok: true }; } catch (e) { return rater(e); }
 }
 export async function recommencer(c) { try { const r = await envoyer('/api/espace/recommencer'); await poserArgent(r.portefeuille); return { ok: true }; } catch (e) { return rater(e); } }

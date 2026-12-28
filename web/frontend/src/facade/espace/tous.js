@@ -84,8 +84,8 @@ export const COLONNES = [
   { id: 'haut', nom: 'Du haut', dit: 'Écart au plus haut d’un an', v: (x) => loinDe(x, 'haut'), html: (x) => { const v = loinDe(x, 'haut'); return v === null ? RIEN : pct(Math.min(0, v), 0); } },
 ];
 /** La suite d'une ligne : le graphique d'un an se lit au moment où l'on déplie. */
-export function suiteDe(d, a, ctx, cote) {
-  let s = deplier(d, a, ctx, null, cote); if (ctx.c.vrai) { const refaire = () => { if (d.isConnected && !d.contains(document.activeElement)) { s?.fermer?.(); s = deplier(d, a, ctx, null, cote); } }; if (manque(a.id, 'a') || a.prix === null) Promise.allSettled([lireBougies([[a.id, 'a']]), lirePrix([a.id], 6000)]).then(refaire); }
+export function suiteDe(d, a, ctx, cote, plage) {
+  let s = deplier(d, a, ctx, null, cote, false, plage); if (ctx.c.vrai) { const refaire = () => { if (d.isConnected && !d.contains(document.activeElement)) { s?.fermer?.(); s = deplier(d, a, ctx, null, cote, false, plage); } }; if (manque(a.id, 'a') || a.prix === null) Promise.allSettled([lireBougies([[a.id, 'a']]), lirePrix([a.id], 6000)]).then(refaire); }
   return { fermer: () => s?.fermer?.(), relire: () => s?.relire?.() };
 }
 /** Un tableau d'actifs avec les chiffres du serveur. Marchés s'en sert aussi. */

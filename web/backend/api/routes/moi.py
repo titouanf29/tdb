@@ -40,7 +40,7 @@ from ..database import execute_query
 from .auth import get_current_user
 from ._personnel import DISPONIBILITE_MOT, _fr, lire_profil
 from ._risque import niveau_risque
-from .wallet import capital_de_depart, get_user_id as _wallet_uid
+from .wallet import a_son_heure, capital_de_depart, get_user_id as _wallet_uid
 
 router = APIRouter()
 
@@ -209,7 +209,7 @@ def observer(positions: list[dict], declare: dict, reglages: dict, capital: floa
         elif sl and _proche(p.get("exit_price"), sl):
             issue = "stop"
         else:
-            issue = "manuelle"
+            issue = "heure" if a_son_heure(p) else "manuelle"
         issues[issue] += 1
         if pnl > 0:
             gains.append(pnl)
@@ -228,7 +228,7 @@ def observer(positions: list[dict], declare: dict, reglages: dict, capital: floa
                     if issue == "manuelle" and r < 1 and sortie is not None:
                         coupes += 1
     if fermees:
-        m["sorties"] = {k: issues.get(k, 0) for k in ("objectif", "stop", "manuelle")}
+        m["sorties"] = {k: issues.get(k, 0) for k in ("objectif", "stop", "heure", "manuelle")}
         m["taux_gagnants"] = round(len(gains) / len(fermees), 2)
     if rs:
         m["r_moyen"] = round(sum(rs) / len(rs), 2)
@@ -426,7 +426,7 @@ async def profil_observe(current_user: dict = Depends(get_current_user)):
     uid = _wallet_uid(current_user)
     positions = await execute_query(
         """SELECT symbol, direction, entry_price, exit_price, quantity, amount, stop_loss,
-                  take_profit, realized_pnl, status, created_at, closed_at, instrument
+                  take_profit, realized_pnl, status, created_at, closed_at, instrument, fin
            FROM positions WHERE user_id = ? AND (archived IS NULL OR archived = 0)""",
         (uid,),
     ) or []

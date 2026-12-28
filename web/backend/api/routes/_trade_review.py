@@ -19,6 +19,8 @@ reproche à chaque ligne se fait ignorer aussi vite qu'un journal vide.
 """
 
 from datetime import datetime, timezone
+from ..temps import PARIS, instant_lu
+from ._fr import heure_fr
 from ._frais import taxe_rendue
 from ._turbo import prix_titre_fr
 
@@ -69,6 +71,12 @@ def _held_minutes(created_at, closed_at: datetime) -> float:
     except ValueError:
         return 0.0
     return max(0.0, (closed_at - opened).total_seconds() / 60.0)
+
+
+def _heure_choisie(pos: dict) -> str:
+    """« 19 h », à Paris : l'heure à laquelle la personne avait demandé de refermer."""
+    fin = instant_lu(pos.get("fin"))
+    return heure_fr(fin.astimezone(PARIS)) if fin else "l'heure choisie"
 
 
 def _les_frais_ont_mange(brut: float, frais: float, turbo: bool, taxe: bool = False) -> str:
@@ -123,6 +131,11 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
             f"L'objectif à {_fmt(tp)} a été atteint et la position s'est fermée toute seule. "
             "Le plan est allé au bout sans intervention."
         )
+    elif closed_by == "heure":
+        out.append(
+            f"Vous aviez choisi de finir à {_heure_choisie(pos)}, et la position s'est refermée toute seule, au prix de "
+            f"{_fmt(exit_price)}. À la journée, c'est l'heure qui décide, pas l'envie d'attendre encore un peu."
+        )
     elif closed_by == "liquidation" and pos.get("instrument") == "turbo":
         out.append(
             f"Le cours a touché la barrière du turbo à {_fmt(exit_price)} : le produit est "
@@ -141,6 +154,7 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
 
     # 1. Pas de stop : le seul défaut qui peut coûter le capital entier.
     if sl is None:
+        cause = "l'heure est venue" if closed_by == "heure" else "vous avez clôturé"
         out.append(
             # « elle s'est arrêtée parce que vous avez clôturé » est faux quand
             # c'est l'appel de marge qui a fermé : l'utilisateur n'a rien fait,
@@ -152,7 +166,7 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
             "à perdre. Un stop, même large, aurait fermé avant."
             if closed_by == "liquidation" else
             "Aucun stop n'était posé. Cette perte n'avait pas de plancher : elle s'est "
-            "arrêtée parce que vous avez clôturé, pas parce qu'une limite l'a arrêtée."
+            f"arrêtée parce que {cause}, pas parce qu'une limite l'a arrêtée."
             if brut < 0 else
             "Aucun stop n'était posé. Si le cours était parti contre vous, rien n'aurait "
             "arrêté la perte."
@@ -170,8 +184,8 @@ def build_advice(pos: dict, exit_price: float, pnl: float,
         )
 
     # 3. Sorti avant l'objectif alors que le trade gagnait — mais pas quand
-    #    c'est l'objectif lui-même qui a déclenché la sortie.
-    if pnl > 0 and tp is not None and reward and closed_by != "take_profit" and moved < reward * 0.6:
+    #    c'est l'objectif lui-même qui a déclenché la sortie, ni l'heure prévue.
+    if pnl > 0 and tp is not None and reward and closed_by not in ("take_profit", "heure") and moved < reward * 0.6:
         out.append(
             f"Vous avez clôturé à {_fmt(exit_price)} alors que l'objectif était à {_fmt(tp)}, "
             f"environ {round(moved / reward * 100)} % du chemin. Couper tôt sur les gagnants "
@@ -275,7 +289,9 @@ def review(pos: dict, exit_price: float, pnl: float, *,
         + (f", frais compris ({_eur(pos.get('frais_ordre'))} par ordre)" if float(pos.get("frais_ordre") or 0) > 0 else "")
         + (f", taxe à l'achat comprise ({_eur(pos['taxe'])})" if _taxe_gardee(pos) else "") + ".",
     ]
-    if closed_by:
+    if closed_by == "heure":
+        lignes.append(f"Clôture automatique à l'heure choisie, {_heure_choisie(pos)}.")
+    elif closed_by:
         lignes.append(
             # « sur le objectif » — l'élision manquait.
             "Clôture automatique sur "

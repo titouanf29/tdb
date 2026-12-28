@@ -65,6 +65,13 @@ export function leJour(p, [de, a], t = Date.now()) {
 }
 /** Les heures où cette place est ouverte dans la plage de ce jour. Moins d'une demi-heure : rien. */
 export function ouvertDans(p, J) { const l = dans(heures(p, J.t0), J.debut, J.a); return dure(l) >= MOITIE ? l : []; }
+/** Quand finit une position prise maintenant pour ces heures-là : { t : l'instant, k : 0 pour aujourd'hui, tot : sa Bourse ferme avant la fin de la plage, J : ce jour-là }. null : elle n'ouvre pas à ces heures, ou pas avant une semaine. */
+export function laFin(p, plage, t = Date.now()) {
+  const J = leJour(p, plage, t); if (!J || J.k > 7) return null; const a = J.ouvert[J.ouvert.length - 1][1], brut = J.t0 + a * HEURE, ecart = (a - heureParis(brut) + 36) % 24 - 12; // l'heure de l'horloge, même la nuit où elle change
+  return { t: Math.round((brut + ecart * HEURE) / 6e4) * 6e4, k: J.k, tot: a < J.a - .1, J };
+}
+/** L'adresse d'un ordre. Sur une journée, il part avec les heures choisies : « actif/btc/ordre/baisse/8-19 ». */
+export const versOrdre = (id, sens, plage) => `actif/${id}/ordre${plage ? `/${sens < 0 ? 'baisse' : 'hausse'}/${ecrirePlage(plage)}` : sens < 0 ? '/baisse' : ''}`;
 /** De combien ce prix bouge d'ordinaire dans cette plage, en part de son amplitude d'une journée (ATR) : une fois sur deux, moins que ça. 0 : sa Bourse est fermée. */
 export function part(marche, p, J) { const l = heures(p, J.t0); return ouvertDans(p, J).length ? Math.sqrt(somme(marche, l, J.debut, J.a) / 1000) : 0; }
 /** Une journée en vingt-quatre barres : ce que chaque heure bouge d'ordinaire, dans la même unité. */

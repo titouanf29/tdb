@@ -93,6 +93,7 @@ export function CourbeCapital({ c, money }: { c: CourbeWallet; money: (v: number
           {c.trades >= 10 && c.sur_dix && <div className="mt-2"><Points s={c.sur_dix} label="Vos trades" /></div>}
           <Text size="small" className="mt-2">
             <strong>{c.issues.objectif}</strong> à l’objectif, <strong>{c.issues.stop}</strong> au stop,{" "}
+            {c.issues.heure > 0 && <><strong>{c.issues.heure}</strong> à l’heure choisie,{" "}</>}
             <strong>{manuelles}</strong> fermé{manuelles > 1 ? "s" : ""} à la main
             {c.r_moyen != null && <>, {frSigned(c.r_moyen, 2)} R par trade
               {c.trades_avec_stop < c.trades && <> (sur les {c.trades_avec_stop} avec un stop)</>}</>}.

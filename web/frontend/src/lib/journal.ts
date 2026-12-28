@@ -16,7 +16,7 @@ const OUVERTURE = new RegExp(String.raw`(Achat|Vente) de ${N}€( avec un levier
 const ENTETE = /(^|\s)([\^A-Z0-9.=-]{1,30} · (achat|vente à découvert|turbo (long|short))( · .*)?|(Achat|Vente à découvert)(, levier ×[\d.,]+)?\.|Turbo (long|short), .+ titres à .+, barrière .+\.)$/;
 const FAITS = [
   /^Entrée à .+, sortie à .+ après .+\.$/, /^Plan\s?: stop .+, objectif .+\.$/, /^Aucun niveau n['’]était posé au départ\.$/,
-  /^Résultat\s?: .+ engagés.*\.$/, /^Clôture (automatique sur|à la main)/,
+  /^Résultat\s?: .+ engagés.*\.$/, /^Clôture (automatique (sur|à)|à la main)/,
 ];
 const QUESTION = /^Pourquoi suis-je entré\s?\?\s*/;
 const AMORCE = /^Ce que je (referais pareil|changerais)\s?:$/;

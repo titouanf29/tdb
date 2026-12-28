@@ -543,7 +543,6 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .z-nom.stop{background:var(--baisse)}
 .t-sorties{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
 .t-sortie{container-type:inline-size;padding:11px 8px 8px;border-radius:20px;background:#FBE9EB;text-align:center}
-@container (max-width:158px){.t-sortie output{font-size:15px/*part .3*/;letter-spacing:-.02em}}
 .t-sortie.but{background:#E2F4EB}
 .t-sortie p{font-size:15px;line-height:1.2;color:#3C5154}
 .t-sortie>b{display:block;margin-top:3px;font:900 25px/1.1 var(--titre);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
@@ -551,6 +550,7 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .t-sortie button{width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.8);font:700 22px/1 var(--texte);transition:background .2s}
 .t-sortie button:hover{background:#fff}
 .t-sortie output{font:800 17px/*part .3*//1 var(--titre);font-variant-numeric:tabular-nums;white-space:nowrap}
+@container (max-width:158px){.t-sortie output{font-size:15px/*part .3*/;letter-spacing:-.02em}}
 .t-avis{min-height:23px;margin-top:10px;font-size:16px;line-height:1.38;color:var(--gris)}
 .t-avis.gros,.t-avis.inverse{color:#8E1A2C;font-weight:600}
 .t-boite .bouton{margin-top:8px}

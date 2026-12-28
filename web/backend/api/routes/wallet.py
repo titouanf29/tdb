@@ -17,7 +17,9 @@ from .market import SYMBOL_NAMES
 from ._trade_review import review as review_trade, _fmt as fmt_price, _eur as fmt_eur
 from . import _turbo
 from ._contrats import contrat_cote, facteur, prix_pour
+from ._fr import heure_fr
 from ._frais import Frais, frais_de, taux_moyen, taxe_rendue, taxe_sur
+from ..temps import PARIS, instant_lu
 
 router = APIRouter()
 
@@ -147,12 +149,12 @@ async def inscrire_position(tx: _Transaction, user_id: str, pos: dict, maxi: int
            (user_id, symbol, direction, entry_price, quantity, amount, leverage,
             take_profit, stop_loss, status, created_at,
             instrument, unites, prix_unitaire, parite, barriere, frais_ordre, frais_payes, frais_entree,
-            frais_taux, taxe, taux_change, contrat)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            frais_taux, taxe, taux_change, contrat, fin)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (user_id, pos["symbol"], pos["direction"], pos["entry_price"], pos["quantity"], pos["amount"],
          pos["leverage"], pos["take_profit"], pos["stop_loss"], pos["created_at"], pos["instrument"],
          pos.get("unites"), pos.get("prix_unitaire"), pos.get("parite"), pos.get("barriere"), frais, en_plus, en_plus,
-         pos.get("frais_taux"), taxe, pos.get("taux_change"), pos.get("contrat")))
+         pos.get("frais_taux"), taxe, pos.get("taux_change"), pos.get("contrat"), pos.get("fin")))
     return pid, float((await tx.lire("SELECT balance FROM wallet WHERE user_id = ?", (user_id,)))[0]["balance"] or 0)
 
 
@@ -184,6 +186,12 @@ def frais_entree(pos: dict) -> float:
     """Ce que l'ouverture a coûté en plus de la mise, taxe comprise. Une position d'avant n'a que ses frais d'ordre."""
     v = pos.get("frais_entree")
     return float((pos.get("frais_ordre") if v is None else v) or 0)
+
+
+def a_son_heure(pos: dict) -> bool:
+    """Fermée par l'heure que la personne avait choisie ? Vendue à la main, elle l'a forcément été avant."""
+    fin, le = instant_lu(pos.get("fin")), instant_lu(pos.get("closed_at"))
+    return bool(fin and le and le >= fin)
 
 
 def sens_de(pos: dict) -> str:
@@ -434,7 +442,7 @@ async def _journal_trace(user_id, rev: dict, partielle: bool = False) -> int | N
         now = datetime.now(timezone.utc).isoformat()
         ferme = rev.get("closed_by")
         setup = ("stop" if ferme == "stop_loss" else "objectif" if ferme == "take_profit"
-                 else "liquidation" if ferme == "liquidation" else "manuel")
+                 else ferme if ferme in ("liquidation", "heure") else "manuel")
         # La ligne écrite à l'ouverture de CETTE position, reconnue à son heure d'entrée : on la complète. Deux achats
         # du même actif ont chacun la leur ; en prenant la dernière, vendre les deux échangeait leurs résultats.
         ouverte = await execute_query(
@@ -477,7 +485,7 @@ async def _journal_trace(user_id, rev: dict, partielle: bool = False) -> int | N
 
 
 async def _execute_levels(user_id, positions: list, numeric_id=None) -> list:
-    """Close the positions whose stop or target has been reached.
+    """Close the positions whose stop or target has been reached, or whose chosen hour has come.
 
     Until this existed, stop_loss and take_profit were decoration. They were
     validated on the way in — a stop on the wrong side of the entry was
@@ -497,9 +505,14 @@ async def _execute_levels(user_id, positions: list, numeric_id=None) -> list:
     AU PRIX DU NIVEAU, jamais au cours courant — c'est le comportement d'un
     ordre stop, et cela évite d'inventer une perte plus grande que celle que
     l'utilisateur avait acceptée.
+
+    L'HEURE CHOISIE (« refermer à 19 h ») passe après les niveaux, et ferme au
+    dernier cours lu, comme une vente à la main. La veille du serveur passe
+    toutes les trois minutes : c'est à ces minutes près.
     """
     closed = []
-    now = datetime.now(timezone.utc).isoformat()
+    maintenant = datetime.now(timezone.utc)
+    now = maintenant.isoformat()
     payes: set = set()
 
     for pos in positions:
@@ -533,6 +546,10 @@ async def _execute_levels(user_id, positions: list, numeric_id=None) -> list:
             elif tp is not None and quote <= tp:
                 hit, level = "take_profit", tp
 
+        fin = instant_lu(pos.get("fin"))
+        if not hit and fin and fin <= maintenant:
+            hit, level = "heure", quote
+
         if not hit:
             continue
 
@@ -552,10 +569,11 @@ async def _execute_levels(user_id, positions: list, numeric_id=None) -> list:
             # Le stop a pu être déplacé pendant qu'on lisait les cours : on ne
             # ferme pas sur un niveau que la personne vient de changer, ni sur le
             # prix d'un contrat à terme que la position vient de quitter, ni sur
-            # la mise d'avant une vente partielle.
-            encore = await tx.lire("SELECT stop_loss, take_profit, contrat, amount FROM positions WHERE id = ?", (pos["id"],))
-            if not encore or tuple(encore[0][k] for k in ("stop_loss", "take_profit", "contrat", "amount")) != \
-                    (sl, tp, pos.get("contrat"), pos.get("amount")):
+            # la mise d'avant une vente partielle, ni à une heure que l'on vient
+            # d'enlever.
+            encore = await tx.lire("SELECT stop_loss, take_profit, contrat, amount, fin FROM positions WHERE id = ?", (pos["id"],))
+            if not encore or tuple(encore[0][k] for k in ("stop_loss", "take_profit", "contrat", "amount", "fin")) != \
+                    (sl, tp, pos.get("contrat"), pos.get("amount"), pos.get("fin")):
                 continue
             ferme = await inscrire_cloture(tx, user_id, pos["id"], _px(level), realized, sortie, credit, now)
         if not ferme:
@@ -583,6 +601,7 @@ async def _execute_levels(user_id, positions: list, numeric_id=None) -> list:
                 gagnant = realized >= 0
                 nom = SYMBOL_NAMES.get(pos["symbol"], pos["symbol"])
                 titre = f"{nom} : " + ("objectif atteint" if hit == "take_profit"
+                                       else f"position refermée à {heure_fr(fin.astimezone(PARIS))}" if hit == "heure"
                                        else "turbo désactivé" if hit == "liquidation" and pos.get("instrument") == "turbo"
                                        else "position liquidée" if hit == "liquidation" else "stop touché")
                 # Virgule décimale : un message qui dit « 0.3521 · -42.86 € »
@@ -601,6 +620,9 @@ async def _execute_levels(user_id, positions: list, numeric_id=None) -> list:
                      f"{fmt_price(level)} : {fmt_eur(realized)}. La position a été fermée "
                      "d'office : c'est ce qu'un courtier appelle un appel de marge."
                      if hit == "liquidation" else
+                     f"C'est l'heure que vous aviez choisie. La position s'est refermée toute seule, au prix de {fmt_price(level)} : "
+                     f"{'+' if gagnant else ''}{fmt_eur(realized)}. C'est noté dans votre journal."
+                     if hit == "heure" else
                      f"La position s'est fermée toute seule à {fmt_price(level)} : "
                      f"{'+' if gagnant else ''}{fmt_eur(realized)}. C'est noté dans votre journal."),
                     "/journal", cle=f"position:{pos['id']}",
@@ -1607,16 +1629,16 @@ async def courbe_de_capital(current_user: dict = Depends(get_current_user)):
 
     La sortie n'est pas enregistrée : elle se déduit du cours de sortie —
     égal au stop, c'est le stop ; égal à l'objectif, c'est l'objectif ;
-    ailleurs, une sortie à la main. Les mêmes trois issues que les dix
-    points de Nord (objectif, stop, échéance) — la sortie à la main tient
-    le rôle de l'échéance.
+    après l'heure choisie, c'est l'heure ; ailleurs, une sortie à la main.
+    Les mêmes trois issues que les dix points de Nord (objectif, stop,
+    échéance) : la sortie à la main, ou à l'heure, tient le rôle de l'échéance.
     """
     from ._calibrage import CALIBRAGE, sur_dix
 
     user_id = get_user_id(current_user)
     rows = await execute_query(
         """SELECT symbol, direction, entry_price, exit_price, quantity, stop_loss, take_profit,
-                  realized_pnl, created_at, closed_at, instrument
+                  realized_pnl, created_at, closed_at, instrument, fin
            FROM positions WHERE user_id = ? AND status = 'closed' AND (archived IS NULL OR archived = 0)
            ORDER BY closed_at""",
         (user_id,),
@@ -1631,7 +1653,7 @@ async def courbe_de_capital(current_user: dict = Depends(get_current_user)):
         return abs(a - b) <= max(1e-9, abs(b) * 0.0005)
 
     cumul = 0.0
-    points, issues, rs = [], {"objectif": 0, "stop": 0, "manuelle": 0}, []
+    points, issues, rs = [], {"objectif": 0, "stop": 0, "heure": 0, "manuelle": 0}, []
     for r in rows:
         pnl = float(r.get("realized_pnl") or 0)
         cumul += pnl
@@ -1640,7 +1662,7 @@ async def courbe_de_capital(current_user: dict = Depends(get_current_user)):
         elif r.get("stop_loss") and proche(r.get("exit_price"), r["stop_loss"]):
             issue = "stop"
         else:
-            issue = "manuelle"
+            issue = "heure" if a_son_heure(r) else "manuelle"
         issues[issue] += 1
         # Le résultat en R : gagné ou perdu, rapporté à ce que le stop
         # risquait. Seulement quand un stop était posé — sans stop, il n'y a

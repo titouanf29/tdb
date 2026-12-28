@@ -108,6 +108,7 @@
 .t-sens::before{content:"";position:absolute;z-index:-1;top:4px;bottom:4px;left:4px;right:calc(4px + (100% - 8px) * (1 - var(--k)));border-radius:22px;background:var(--encre);transition:left .36s var(--doux),right .36s var(--doux)}
 .t-sens[data-la="SHORT"]::before{left:calc(4px + (100% - 8px) * var(--k));right:4px}
 .t-sens button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:6px 8px;border:0;border-radius:22px;background:none;color:var(--encre);font:700 16px/1.15 var(--texte);transition:color .2s}
+@media (max-width:374px){.t-sens button{gap:5px;padding-inline:4px;font-size:15px}}
 .t-sens [aria-pressed="true"]{color:var(--ivoire)}
 .t-sens svg{flex:none;width:19px;height:19px;stroke-width:2.8}
 .t-dit{margin:9px 0 0;font-size:16px;line-height:1.38;text-wrap:pretty}

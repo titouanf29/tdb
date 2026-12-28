@@ -40,7 +40,7 @@ export function LignePhrase({ note, onOter }: Readonly<{ note: NoteJournal; onOt
 
 // une date tapée de travers dans l'ancien journal ne se lit pas : on n'en dit rien
 const lisible = (t?: string | null) => (t && Number.isFinite(Date.parse(t)) ? t : null);
-const SORTIES: Record<string, string> = { stop: "sorti par le stop", objectif: "sorti à l’objectif", liquidation: "liquidé" };
+const SORTIES: Record<string, string> = { stop: "sorti par le stop", objectif: "sorti à l’objectif", liquidation: "liquidé", heure: "sorti à l’heure choisie" };
 
 /** Un achat, ou une vente. Au premier profil : l'actif, la somme, les jours, vos mots. Rien d'autre. */
 export function LigneTrade({ e, simple, money, prix, onEdit, onDelete, onOter }: Readonly<{

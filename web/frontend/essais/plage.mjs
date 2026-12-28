@@ -30,6 +30,36 @@ attendre('jusqu’à minuit', jour('crypto', [20, 24], '2026-12-28T12:00:00+01:0
 attendre('un jour entier', jour('crypto', [0, 24], '2027-01-08T23:50:00+01:00'), 'Demain, toute la journée | 0-24');
 attendre('de minuit à 8 h, un matin : demain', jour('devises', [0, 8], '2026-12-29T12:00:00+01:00'), 'Demain, de minuit à 8 h | 0-8');
 
+/* ---------- 1 bis. quand une position prise maintenant se referme ---------- */
+const horloge = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), fin = (places, plage, quand) => { const F = P.laFin(places, plage, t(quand)); return F ? `${horloge.format(F.t)} | ${F.k}${F.tot ? ' | sa Bourse ferme avant' : ''}` : 'jamais'; };
+for (const [quoi, places, plage, quand, veut] of [
+  ['la crypto, un matin', [], [8, 19], '2026-12-28T10:24:00+01:00', 'lundi 28 décembre à 19:00 | 0'],
+  ['avant le début de la plage', [], [8, 19], '2026-12-28T06:00:00+01:00', 'lundi 28 décembre à 19:00 | 0'],
+  ['une action de Paris finit avec sa Bourse', p('europe'), [8, 19], '2026-12-28T10:24:00+01:00', 'lundi 28 décembre à 17:30 | 0 | sa Bourse ferme avant'],
+  ['une plage qui finit avant la Bourse', p('europe'), [9, 12], '2026-12-29T09:30:00+01:00', 'mardi 29 décembre à 12:00 | 0'],
+  ['New York, jusqu’à 19 h', p('usa'), [8, 19], '2026-12-28T10:24:00+01:00', 'lundi 28 décembre à 19:00 | 0'],
+  ['New York, toute la journée', p('usa'), [0, 24], '2026-12-28T10:24:00+01:00', 'lundi 28 décembre à 22:00 | 0 | sa Bourse ferme avant'],
+  ['jusqu’à minuit', [], [8, 24], '2026-12-28T10:24:00+01:00', 'mardi 29 décembre à 00:00 | 0'],
+  ['il ne reste pas une demi-heure : demain', [], [8, 19], '2026-12-28T18:45:00+01:00', 'mardi 29 décembre à 19:00 | 1'],
+  ['Paris est fermé : demain', p('europe'), [8, 19], '2026-12-28T18:00:00+01:00', 'mardi 29 décembre à 17:30 | 1 | sa Bourse ferme avant'],
+  ['vendredi soir : lundi', p('europe'), [8, 19], '2027-01-08T18:00:00+01:00', 'lundi 11 janvier à 17:30 | 3 | sa Bourse ferme avant'],
+  ['le réveillon, Paris ferme à 14 h', p('europe'), [8, 19], '2026-12-31T10:00:00+01:00', 'jeudi 31 décembre à 14:00 | 0 | sa Bourse ferme avant'],
+  ['le jeudi de Pâques au soir : le mardi', p('europe'), [8, 19], '2027-03-25T19:00:00+01:00', 'mardi 30 mars à 17:30 | 5 | sa Bourse ferme avant'],
+  ['la veille du passage à l’été', [], [8, 19], '2027-03-27T20:00:00+01:00', 'dimanche 28 mars à 19:00 | 1'],
+  ['la nuit du passage à l’été, avant deux heures', [], [8, 19], '2027-03-28T01:10:00+01:00', 'dimanche 28 mars à 19:00 | 0'],
+  ['le matin du passage à l’été', [], [8, 19], '2027-03-28T09:00:00+02:00', 'dimanche 28 mars à 19:00 | 0'],
+  ['la veille du passage à l’hiver', [], [8, 19], '2027-10-30T20:00:00+02:00', 'dimanche 31 octobre à 19:00 | 1'],
+  ['la nuit du passage à l’hiver, avant trois heures', [], [8, 19], '2027-10-31T01:10:00+02:00', 'dimanche 31 octobre à 19:00 | 0'],
+  ['jusqu’à minuit, le jour du passage à l’hiver', [], [8, 24], '2027-10-31T10:00:00+01:00', 'lundi 1 novembre à 00:00 | 0'],
+  ['en juillet', [], [8, 19], '2027-07-13T10:24:00+02:00', 'mardi 13 juillet à 19:00 | 0'],
+  ['New York en mars, une heure plus tôt pour nous', p('usa'), [0, 24], '2027-03-16T10:00:00+01:00', 'mardi 16 mars à 21:00 | 0 | sa Bourse ferme avant'],
+  ['Tokyo, l’hiver, ferme avant 8 h : pas avant deux semaines, donc rien', placesDe('7203.T'), [8, 19], '2027-03-14T12:00:00+01:00', 'jamais'],
+  ['New York n’ouvre pas à ces heures', p('usa'), [8, 12], '2026-12-28T07:00:00+01:00', 'jamais'],
+]) attendre(quoi, fin(places, plage, quand), veut);
+// quel que soit le moment : dans l'avenir, à une demi-heure au moins, et à une semaine au plus (le serveur, lui, accepte 14 jours)
+for (const id of ['crypto', 'europe', 'usa', 'or', 'devises', 'asie']) for (let q = t('2026-12-20T00:07:00+01:00'); q < t('2027-04-15T00:00:00+02:00'); q += 7.3 * 36e5) for (const plage of [[8, 19], [0, 8], [20, 24]]) { const F = P.laFin(id === 'asie' ? placesDe('7203.T') : p(id), plage, q); if (!F) continue; if (!(F.t - q >= 29 * 6e4 && F.t - q < 8.1 * 864e5 && F.t % 6e4 === 0)) voir('l’heure de fin est à venir, et proche', false, [id, plage, new Date(q).toISOString(), new Date(F.t).toISOString()]); else bons++; }
+voir('l’adresse d’un ordre', P.versOrdre('btc', 1, [8, 19]) === 'actif/btc/ordre/hausse/8-19' && P.versOrdre('btc', -1, [8, 19]) === 'actif/btc/ordre/baisse/8-19' && P.versOrdre('btc', -1, null) === 'actif/btc/ordre/baisse' && P.versOrdre('btc', 1) === 'actif/btc/ordre');
+
 /* ---------- 2. l'adresse ---------- */
 voir('8-19 se lit', P.lirePlage('8-19').join() === '8,19'); voir('0-24 aussi', P.lirePlage('0-24').join() === '0,24'); for (const x of ['19-8', '8-8', '8-25', '8', '', null, 'usa', '-3-8', '8-19-20']) voir(`« ${x} » ne se lit pas`, P.lirePlage(x) === null, P.lirePlage(x)); voir('aller et retour', P.ecrirePlage(P.lirePlage('9-17')) === '9-17');
 

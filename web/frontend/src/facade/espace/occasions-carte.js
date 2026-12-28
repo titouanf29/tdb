@@ -15,7 +15,7 @@ import { tour } from './score.js';
 import { COLONNES, SCORE, optsActifs, suiteDe } from './tous.js';
 import { enCouleur } from './poste.js';
 import { dOrdinaire, mouvement } from './occasions-tri.js';
-import { direDans, direPlage, direSaBourse, ecrirePlage } from './plage.js';
+import { direDans, direPlage, direSaBourse, ecrirePlage, versOrdre } from './plage.js';
 import { POSITION, aSavoir, direRaisons, raisons } from './occasions-dit.js';
 
 const grand = (t) => t.charAt(0).toUpperCase() + t.slice(1), sensDe = (s) => (s > 0 ? 'hausse' : s < 0 ? 'baisse' : 'plat'), FLECHE = { hausse: 'monte', baisse: 'baisse', plat: 'egal' };
@@ -51,7 +51,9 @@ export function dessin({ c, o }, x) {
   const deb = Math.max(0, n - VUE[o.duree]), vus = v.slice(deb), mi = Math.min(...vus), e = Math.max(...vus) - mi || 1, L = 240, H = 84, X = (i) => (i - deb) * L / (n - 1 - deb), Y = (i) => 7 + (H - 14) * (1 - (v[i] - mi) / e), bout = (a, b) => { let d = ''; for (let i = a; i <= b; i++) d += `${d ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(i).toFixed(1)}`; return d; }, fin = bout(de, n - 1);
   return `<svg viewBox="0 0 ${L} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="oc-aire" d="${fin}L${L} ${H}L${X(de).toFixed(1)} ${H}Z"/><path class="oc-avantlui" d="${bout(deb, de)}"/><path class="oc-lui" d="${fin}"/></svg><i style="top:${(Y(n - 1) / H * 100).toFixed(1)}%"></i>`;
 }
-export const gestes = (a, sens, plus) => `<div class="oc-gestes">${(plus ? [sens || 1, -(sens || 1)] : [sens]).map((s, i) => `<button type="button" class="bouton petit${i ? ' encre' : ''}" data-vers="actif/${esc(a.id)}/ordre${s < 0 ? '/baisse' : ''}">M’entraîner à la ${sensDe(s)}</button>`).join('')}<button type="button" class="lien-simple" data-vers="actif/${esc(a.id)}">Voir l’analyse</button></div>`;
+// sur une journée, l'ordre part avec les heures choisies : la position se referme à la fin (a-l-heure.js)
+const heuresDe = (o) => (o.duree === 'jour' ? o.plage : null);
+export const gestes = (a, sens, o, plus) => `<div class="oc-gestes">${(plus ? [sens || 1, -(sens || 1)] : [sens]).map((s, i) => `<button type="button" class="bouton petit${i ? ' encre' : ''}" data-vers="${esc(versOrdre(a.id, s, heuresDe(o)))}">M’entraîner à la ${sensDe(s)}</button>`).join('')}<button type="button" class="lien-simple" data-vers="actif/${esc(a.id)}">Voir l’analyse</button></div>`;
 
 /** Une carte. plus : la personne a demandé cet actif elle-même ; on ne choisit pas son côté, et les deux boutons sont là. deja : ce qui a été dit plus haut et vaut pour toute la liste. */
 export function corps(E, r, plus, deja) {
@@ -59,7 +61,7 @@ export function corps(E, r, plus, deja) {
   return `<div class="oc-tete"><h3 class="oc-nom"><button type="button" data-vers="actif/${esc(a.id)}">${tour(s, jeton(a))}<b>${esc(a.n)}</b></button></h3>${plus ? '' : `<p class="oc-cote" data-sens="${sensDe(r.sens)}">${icone(r.sens > 0 ? 'monte' : 'baisse')}${POSITION[r.sens][0]}</p>`}<p class="oc-prix"><b>${prixDe(a, x.l.prix)}</b></p></div>
     <div class="oc-zones"><div class="oc-montre"><div class="oc-dessin ${teint(mouvement(x.l, E.o.duree) || 0)}" data-oc-trait="${esc(a.id)}">${dessin(E, x)}</div>${barres(E, r, x, k.quand)}</div>
     <div class="oc-vu"><h4>${plus ? 'Ce que j’ai vu' : direRaisons(R)}</h4><ul>${R.l.map(uneRaison).join('')}</ul></div>
-    <div class="oc-avant"><h4>À savoir avant</h4>${avant(E, r, x, k, { deja, deux: !!plus, n: epure(E.c) ? 1 : 2 })}</div>${gestes(a, r.sens, plus)}</div>`;
+    <div class="oc-avant"><h4>À savoir avant</h4>${avant(E, r, x, k, { deja, deux: !!plus, n: epure(E.c) ? 1 : 2 })}</div>${gestes(a, r.sens, E.o, plus)}</div>`;
 }
 /** Les cartes de la liste. par : combien s'ouvrent à la fois ; ce qui vaut pour tous se redit dans chaque lot. */
 export const cartes = (E, R, par) => { let deja; return R.map((r, i) => { if (i % par === 0) deja = new Set(); return `<article class="carte oc-carte" aria-label="${esc(r.x.a.n)}, ${POSITION[r.sens][0].toLowerCase()}">${corps(E, r, false, deja)}</article>`; }).join(''); };
@@ -75,4 +77,4 @@ const colonnes = ({ o, J }) => [{ ...COLONNES[0], html: (x) => COLONNES[0].html(
   { id: 'presse', nom: 'Presse', dit: 'Titres récents qui en parlent, et de quel côté ils penchent', v: (x) => x.t.length, html: (x) => { const s = Math.sign(x.t.reduce((n, t) => n + t.sens * t.force, 0)); return x.t.length ? `<span class="oc-titres" data-sens="${sensDe(s)}">${x.t.length}${icone(FLECHE[sensDe(s)])}</span>` : '<span class="tb-rien" aria-label="aucun titre">·</span>'; } },
   { id: 'pts', nom: 'Points', dit: 'Ce que la règle de tri lui donne. Elle range, elle ne prédit rien', v: (x) => x.r.total, html: (x) => nb(x.r.total, 1) }];
 export const optsOcc = (E, ctx, R) => optsActifs(ctx, { id: 'occasions', nom: 'Ce qui sort de l’ordinaire', colonnes: colonnes(E), lignes: R.map((r) => ({ a: r.x.a, l: r.x.l, t: r.x.t, r })), tri: ['pts', -1], la: 'xatr', max: 15,
-  plus: (d, x) => { const h = document.createElement('div'), g = document.createElement('div'), k = optsDe(E, x), R1 = raisons(x.r, { ...k, s: scoreIci(x.a.id), exemple: !E.c.vrai }); h.className = 'oc-plus'; poser(h, `<div><h4>${direRaisons(R1)}</h4><ul>${R1.l.map(uneRaison).join('')}</ul></div><div><h4>À savoir avant</h4>${avant(E, x.r, x.r.x, k, {})}</div>`); d.append(h, g); return suiteDe(g, x.a, ctx, x.r.sens); } });
+  plus: (d, x) => { const h = document.createElement('div'), g = document.createElement('div'), k = optsDe(E, x), R1 = raisons(x.r, { ...k, s: scoreIci(x.a.id), exemple: !E.c.vrai }); h.className = 'oc-plus'; poser(h, `<div><h4>${direRaisons(R1)}</h4><ul>${R1.l.map(uneRaison).join('')}</ul></div><div><h4>À savoir avant</h4>${avant(E, x.r, x.r.x, k, {})}</div>`); d.append(h, g); return suiteDe(g, x.a, ctx, x.r.sens, heuresDe(E.o)); } });

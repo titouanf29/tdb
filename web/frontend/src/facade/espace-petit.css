@@ -208,7 +208,8 @@
   .tiroir .fermer{right:12px;top:12px}
   .tiroir-ticket .tiroir-dedans{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
   .tiroir-ticket .t-tete{padding-right:56px}
-  .tiroir-ticket .t-boite>.bouton{position:sticky;bottom:0;box-shadow:0 0 0 8px var(--craie)} /* toujours visible, même quand le panneau défile */
+  .tiroir-ticket .t-boite>.bouton{position:sticky;bottom:0;box-shadow:0 0 0 8px var(--craie),0 26px 0 0 var(--craie)} /* toujours visible, même quand le panneau défile, et rien ne se lit dessous */
+  .tiroir-ticket .t-boite>.bouton~*{position:relative;z-index:1}
   .tiroir-recherche{height:calc(100dvh - 24px)}
   .tiroir-recherche .tiroir-dedans{padding:28px 12px 0}
   .champ-recherche{margin-right:58px}
@@ -216,6 +217,9 @@
   .tiroir-recherche .fermer{top:31px}
   .envies .r-lot{grid-template-columns:1fr}
   .mot-bref{border-radius:26px;padding:10px 18px 10px 10px} /* en haut : en bas, il couvrait les boutons */
+  .mot-bref.bref-haut{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px}
+  .mot-bref.bref-haut[hidden]{display:none}
+  .bref-haut button{grid-column:2;justify-self:start;margin:0}
 }
 @media (max-width:380px){
   .espace{--goutte:16px;--goutte-d:16px}
@@ -269,14 +273,17 @@
   .espace[data-ecran="lecon"]{--lx:60%;--ly:44%}
   .espace:has(.lp-fin:not(.part)){--lx:50%;--ly:24%}
 }
+/* un téléphone bas : l'ordre se resserre, pour que l'on voie ce que l'on risque avant le bouton */
+@media (max-width:599px) and (max-height:719px){
+  .t-mise{margin-top:9px;padding:0 16px}.t-champ{font-size:31px}.t-champ input{height:48px}
+  .t-puces{margin-top:7px}.t-zones{height:84px;margin-top:8px}.t-phrase{margin-top:9px;padding:11px 16px 2px}
+  .t-sorties{margin-top:8px}.t-sortie{padding:7px 7px 6px;border-radius:17px}.t-sortie>b{margin-top:1px;font-size:22px}.t-sortie [role="group"]{margin-top:2px}
+  .t-avis{margin-top:6px;font-size:15px}.t-boite .bouton{margin-top:6px;min-height:52px}.t-boite .t-fin{margin-top:8px}
+}
 /* vraiment peu de place : ce qu'il y a à faire passe avant la courbe */
 @media (max-width:599px) and (max-height:619px){
   .e-apprendre .sous{display:none} /* le titre dit déjà de quel monde il s’agit */
   .tiroir{max-height:calc(100dvh - 10px)}
-  .t-mise{margin-top:9px;padding:0 16px}.t-champ{font-size:31px}.t-champ input{height:48px}
-  .t-puces{margin-top:7px}.t-zones{height:84px;margin-top:8px}
-  .t-sorties{margin-top:8px}.t-sortie{padding:7px 7px 6px;border-radius:17px}.t-sortie>b{margin-top:1px;font-size:22px}.t-sortie [role="group"]{margin-top:2px}
-  .t-avis{margin-top:6px;font-size:15px}.t-boite .bouton{margin-top:6px;min-height:52px}
   .e-accueil .a-nord{order:1}.a-gestes{order:2}.e-accueil .a-courbe{order:3;margin-top:16px}.e-accueil .periodes,.a-debut{order:4}
   .entree{padding-top:calc(env(safe-area-inset-top,0px) + 54px)!important}.entree-tete{height:60px!important}
   .entree-tete .mot-nord{top:2px;padding:7px 12px 8px;border-radius:15px;border-bottom-left-radius:5px;font-size:14px;line-height:1.24}

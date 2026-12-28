@@ -84,14 +84,22 @@ export const prochaine = (c, m) => { const r = route(c, m); return r.find((l) =>
 // où l'on en est : la route, le rang de l'étape en cours (0 pour la première), et celle d'après
 export const etape = (c) => { const r = route(c), i = r.findIndex((l) => !estLue(c, l.n)); return { r, i: i < 0 ? r.length : i, fini: i < 0, ici: r[i], apres: i < 0 ? null : r.slice(i + 1).find((l) => !estLue(c, l.n)) }; };
 
-export function acheter(c, id, mise, stop, but, sens = 'LONG') {
+// Dans la visite, chaque achat garde son heure, comme sur le serveur : fins, des [instant, montant]. La ligne montre la prochaine, et ce qu'elle referme.
+export function garderHeures(p, fins) { const l = fins.filter(([, m]) => m >= .01).sort((a, b) => a[0] - b[0]); if (!l.length) { delete p.fins; delete p.fin; delete p.miseFin; return; } p.fins = l; p.fin = l[0][0]; p.miseFin = cent(l.reduce((s, [t, m]) => s + (t === p.fin ? m : 0), 0)); }
+export function acheter(c, id, mise, stop, but, sens = 'LONG', fin = null) {
   const a = actif(id), p = laLigne(c, id, sens), court = sens === 'SHORT'; if (mise > c.especes + .005 || mise <= 0) return false; c.especes = +(c.especes - mise).toFixed(2);
   if (p && court) { p.px = (p.mise + mise) / (p.mise / p.px + mise / a.prix); p.mise += mise; Object.assign(p, { stop, but, liquidation: 2 * p.px }); }
   else if (p) { const v = valeur(p) + mise; p.px = v ? (p.mise + mise) * a.prix / v : a.prix; p.mise += mise; Object.assign(p, { stop, but }); } else c.positions.unshift({ id, mise, px: a.prix, stop, but, ...(court ? { simple: false, decouvert: true, sens, levier: 1, liquidation: 2 * a.prix } : {}) }); // à découvert, tout est perdu quand le prix a doublé
+  if (fin) { const l = laLigne(c, id, sens); garderHeures(l, [...(l.fins || []), [fin, mise]]); }
   if (!c.achats && !c.blocs.includes('actifs')) c.blocs.unshift('actifs'); c.achats = (c.achats || 0) + 1; // au premier achat, ce que l'on possède prend sa place sur l'accueil
   if (!c.suivis.includes(id)) c.suivis.unshift(id); return true;
 }
-export function vendre(c, id, part = 1, sens = 'LONG') { const p = laLigne(c, id, sens); if (!p) return 0; const { recu, gain: g } = vente(p, part); c.especes = +(c.especes + recu).toFixed(2); if (part < 1) p.mise = cent(p.mise - cent(p.mise * part)); else c.positions = c.positions.filter((x) => x !== p); return g; }
+export function vendre(c, id, part = 1, sens = 'LONG') { const p = laLigne(c, id, sens); if (!p) return 0; const { recu, gain: g } = vente(p, part); c.especes = +(c.especes + recu).toFixed(2); if (part < 1) { p.mise = cent(p.mise - cent(p.mise * part)); garderHeures(p, (p.fins || []).map(([t, m]) => [t, cent(m * (1 - part))])); } else c.positions = c.positions.filter((x) => x !== p); return g; }
+/** Dans la visite, ce dont l'heure est passée se referme au prix du moment : [{ id, sens, gain, fin }]. */
+export function refermerALHeure(c, t = Date.now()) {
+  const l = []; for (const p of [...c.positions]) while (p.fin <= t && c.positions.includes(p)) { const { fin, miseFin, fins } = p, sens = sensDe(p), reste = fins.filter((x) => x[0] !== fin), part = miseFin / p.mise; l.push({ id: p.id, sens, raison: 'heure', fin, gain: vendre(c, p.id, part > .9999 ? 1 : part, sens) }); garderHeures(p, reste); }
+  if (l.length) c.finie = l[l.length - 1]; return l; // Nord s'en souvient, si on lui demande pourquoi
+}
 
 // L'histoire du portefeuille : une suite d'exemple, toujours la même, qui finit sur le total d'aujourd'hui.
 const DEPARTS = { s: 10281.38, m: 10121.73, t: 10000 }, POINTS = { j: 49, s: 57, m: 61, t: 97 }, RELIEF = { j: 8, s: 38, m: 74, t: 118 };

@@ -36,7 +36,7 @@ from slowapi import Limiter
 
 from ..database import USE_POSTGRES, execute_query, execute_write
 from ..limite import cle_client
-from ..temps import PARIS, aujourdhui_paris, jour_paris
+from ..temps import PARIS, aujourdhui_paris, instant_lu, jour_paris
 from . import _contrats, _prices
 from . import wallet as W
 from ._frais import frais_de, taxe_rendue, taxe_sur
@@ -492,6 +492,10 @@ def _ligne(ps: list[dict]) -> dict:
         "produit": p.get("instrument") or "cfd", "simple": simple, "decouvert": W.a_decouvert(p),
         "depuis": ps[0].get("created_at"),
     }
+    fins = sorted(x["fin"] for x in ps if x.get("fin"))
+    if fins:
+        # Chaque achat garde son heure : sur une ligne tenue depuis des mois, seul ce que l'on vient d'ajouter se referme ce soir.
+        ligne["fin"], ligne["mise_fin"] = fins[0], round(sum(float(x.get("amount") or 0) for x in ps if x.get("fin") == fins[0]), 2)
     if p.get("contrat"):
         ligne["echeance"] = _contrats.mois_de(p["contrat"])  # la page ne compare pas `px` au prix d'un autre contrat
     if not simple:
@@ -518,7 +522,7 @@ def _sa_ligne(pf: dict, symbole: str, sens: str) -> dict | None:
 
 
 def _raison(p: dict) -> str:
-    """Qui a fermé : le niveau, ou la personne. La sortie automatique s'écrit AU
+    """Qui a fermé : le niveau, l'heure choisie, ou la personne. La sortie automatique s'écrit AU
     niveau même (wallet._execute_levels), une vente à la main au cours du moment."""
     sortie = p.get("exit_price")
     if sortie is None:
@@ -527,7 +531,7 @@ def _raison(p: dict) -> str:
                            (p.get("take_profit"), "objectif")):
         if niveau is not None and sortie in (niveau, W._px(float(niveau))):
             return raison
-    return "vous"
+    return "heure" if W.a_son_heure(p) else "vous"
 
 
 def _debut_du_jour() -> str:
@@ -580,7 +584,7 @@ async def _portefeuille(user: dict) -> dict:
         "lignes": _lignes(ouvertes),
         "fermees": [{"id": p["id"], "symbol": p["symbol"], "nom": _nom(p["symbol"]), "raison": _raison(p), "sens": W.sens_de(p),
                      "gain": round(float(p.get("realized_pnl") or 0), 2), "mise": round(float(p.get("amount") or 0), 2),
-                     "le": p.get("closed_at"),
+                     "le": p.get("closed_at"), "fin": p.get("fin"),
                      # Fermée par cette lecture même : la page peut le dire tout de suite.
                      "neuve": p["id"] in neuves} for p in fermees],
     }
@@ -764,6 +768,7 @@ class Achat(BaseModel):
     montant: Any = None
     stop: Any = None
     objectif: Any = None
+    fin: Any = None  # l'heure à laquelle CET achat se referme tout seul : un instant ISO, avec son fuseau
     cle: Any = None
 
 
@@ -777,6 +782,7 @@ class Sorties(BaseModel):
     symbol: Any = None
     stop: Any = None
     objectif: Any = None
+    fin: Any = None  # pour toute la ligne
     sens: Any = None  # « SHORT » : la vente à découvert ; rien : l'achat
 
 
@@ -803,6 +809,28 @@ def _niveau(v, nom: str) -> float | None:
     if not _fini(v) or v <= 0 or v > 1e12:
         raise Refus(400, f"{nom} n'est pas un prix.", "niveau")
     return float(v)
+
+
+FIN_MAX = timedelta(days=14)  # une seule journée de Bourse, même après dix jours de fête à Shanghai
+
+
+def _fin(v) -> str | None:
+    """L'heure choisie pour refermer, en UTC. Toujours écrite pareil : deux heures se comparent alors comme deux textes."""
+    if v is None:
+        return None
+    d = instant_lu(v) if isinstance(v, str) and 16 <= len(v) <= 40 else None
+    maintenant = datetime.now(timezone.utc)
+    try:
+        d = d and d.astimezone(timezone.utc)
+    except OverflowError:
+        d = None
+    if d is None:
+        raise Refus(400, "L'heure pour refermer n'est pas reconnue.", "heure")
+    if d <= maintenant:
+        raise Refus(400, "L'heure pour refermer est déjà passée. Choisissez-en une autre.", "heure")
+    if d > maintenant + FIN_MAX:
+        raise Refus(400, "L'heure pour refermer est trop loin.", "heure")
+    return d.isoformat(timespec="seconds")
 
 
 def _sans_cours(symbole: str) -> Refus:
@@ -931,7 +959,7 @@ async def _ouvrir(user: dict, data: Achat, sens: str) -> dict:
     if not _fini(data.montant) or data.montant < MONTANT_MIN:
         raise Refus(400, f"{'Un achat' if sens == 'LONG' else 'Une vente à découvert'} commence à 10 €.", "montant")
     mise = round(float(data.montant), 2)
-    stop, objectif = _niveau(data.stop, "Le stop"), _niveau(data.objectif, "L'objectif")
+    stop, objectif, fin = _niveau(data.stop, "Le stop"), _niveau(data.objectif, "L'objectif"), _fin(data.fin)
 
     # Un stop déjà touché sur cette ligne passe avant l'ordre.
     await _ouvertes(wid, uid, symbole, sens=sens)
@@ -959,8 +987,8 @@ async def _ouvrir(user: dict, data: Achat, sens: str) -> dict:
                 "symbol": symbole, "direction": sens, "entry_price": cours, "quantity": quantite, "amount": mise,
                 "leverage": 1, "take_profit": objectif, "stop_loss": stop, "created_at": cree_le,
                 "instrument": "cfd", "frais": frais, "frais_taux": cout.taux, "taxe": taxe, "taux_change": change,
-                "contrat": contrat}, maxi)
-            # Une seule sortie pour toute la ligne : la dernière choisie.
+                "contrat": contrat, "fin": fin}, maxi)
+            # Un seul stop et un seul objectif pour toute la ligne : les derniers choisis. L'heure, elle, reste à cet achat.
             await _poser_les_sorties(tx, wid, symbole, stop, objectif, sens)
     except _DejaPasse:
         return await _deja_passe(user, cle, geste, symbole)
@@ -1019,7 +1047,7 @@ async def _fermer(user: dict, data: Vente, sens: str) -> dict:
     frais = sum(f["frais_sortie"] for f in par_niveau)
     taxe = sum(f["taxe_rendue"] for f in par_niveau)
     quand, vendues, payes = _maintenant(), [], set()
-    raisons = {"stop_loss": "stop", "take_profit": "objectif", "liquidation": "liquidation"}
+    raisons = {"stop_loss": "stop", "take_profit": "objectif", "liquidation": "liquidation", "heure": "heure"}
     corps = {"ok": True, "recu": 0.0, "gain": 0.0, "frais": 0.0, "taxe_rendue": 0.0, "partielle": part < 1 and bool(ouvertes),
              "raison": raisons.get(par_niveau[0]["reason"], "vous") if par_niveau and not ouvertes else "vous"}
     try:
@@ -1053,13 +1081,13 @@ async def _fermer(user: dict, data: Vente, sens: str) -> dict:
 @limiter.limit("60/minute")
 async def changer_sorties(request: Request, data: Sorties, current_user: dict = Depends(get_current_user)):
     """Le stop et l'objectif de la ligne, comparés au cours DU MOMENT : un stop peut
-    remonter au-dessus du prix d'achat. Un champ absent ne change pas, null enlève."""
+    remonter au-dessus du prix d'achat. Un champ absent ne change pas, null enlève. L'heure pour refermer aussi."""
     user, uid, wid = current_user, current_user["id"], W.get_user_id(current_user)
     symbole = _symbole(data.symbol)
     if data.sens not in (None, *_GESTES):
         raise Refus(400, "Le sens de la ligne n'est pas reconnu.", "sens")
     sens = data.sens or "LONG"
-    stop, objectif = _niveau(data.stop, "Le stop"), _niveau(data.objectif, "L'objectif")
+    stop, objectif, fin = _niveau(data.stop, "Le stop"), _niveau(data.objectif, "L'objectif"), _fin(data.fin)
     ouvertes, _, cours = await _ouvertes(wid, uid, symbole, sens=sens)
     absente = Refus(404, f"Vous n'avez pas de ligne sur {_nom(symbole)}.", "ligne")
     if not ouvertes:
@@ -1067,15 +1095,19 @@ async def changer_sorties(request: Request, data: Sorties, current_user: dict = 
     c = cours.get(symbole)
     async with W.transaction() as tx:
         await tx.verrouiller(wid)
-        stop, objectif = await _sorties_voulues(tx, wid, symbole, data.model_fields_set, stop, objectif,
-                                                _contrats.contrat_cote(symbole, c), sens)
-        if stop is not None or objectif is not None:
-            if not c:
-                raise _sans_cours(symbole)
-            _verifier_niveaux(float(c["price"]), stop, objectif, sens,
-                              min((v for p in ouvertes if (v := W.niveau_de_sortie_forcee(p)) is not None), default=None))
-        if not await _poser_les_sorties(tx, wid, symbole, stop, objectif, sens):
-            raise absente
+        if "fin" in data.model_fields_set:
+            if not await tx.ecrire(f"UPDATE positions SET fin = ? WHERE user_id = ? AND symbol = ? AND {_SA_LIGNE[sens]}", (fin, wid, symbole)):
+                raise absente
+        if "fin" not in data.model_fields_set or data.model_fields_set & {"stop", "objectif"}:
+            stop, objectif = await _sorties_voulues(tx, wid, symbole, data.model_fields_set, stop, objectif,
+                                                    _contrats.contrat_cote(symbole, c), sens)
+            if stop is not None or objectif is not None:
+                if not c:
+                    raise _sans_cours(symbole)
+                _verifier_niveaux(float(c["price"]), stop, objectif, sens,
+                                  min((v for p in ouvertes if (v := W.niveau_de_sortie_forcee(p)) is not None), default=None))
+            if not await _poser_les_sorties(tx, wid, symbole, stop, objectif, sens):
+                raise absente
     pf = await _portefeuille(user)
     return {"ok": True, "ligne": _sa_ligne(pf, symbole, sens), "portefeuille": pf}
 

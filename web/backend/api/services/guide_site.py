@@ -50,7 +50,8 @@ ou un mot : « Apple », « LVMH », « bitcoin », « stop ». Pas besoin de co
 - « Scanner », tout en haut : on choisit une journée (entre deux heures), une semaine ou un mois, et un
   marché. Nord passe chaque actif en revue et montre ceux qui sortent de l'ordinaire, chacun avec trois
   raisons : la tendance, l'actualité, le score. Il constate, il ne conseille pas. On y écrit aussi une
-  nouvelle lue dans la presse, ou un nom.
+  nouvelle lue dans la presse, ou un nom. Un ordre pris de là, pour une journée, propose de se refermer
+  au plus tard à la fin des heures choisies ; on peut l'enlever, dans l'ordre ou plus tard.
 
 # La page d'un actif (toucher un nom dans Marchés, ou la loupe)
 - Le prix, le graphique, et « Montrez-moi » : Nord explique ce que l'on voit.

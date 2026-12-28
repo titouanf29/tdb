@@ -24,7 +24,7 @@ _OUVERTURE = re.compile(rf"(Achat|Vente) de {_N}€( avec un levier ×[\d.,]+)?,
 _ENTETE = re.compile(r"(^|\s)([\^A-Z0-9.=-]{1,30} · (achat|vente à découvert|turbo (long|short))( · .*)?"
                      r"|(Achat|Vente à découvert)(, levier ×[\d.,]+)?\.|Turbo (long|short), .+ titres à .+, barrière .+\.)$")
 _FAITS = re.compile(r"^(Entrée à .+, sortie à .+ après .+\.|Plan\s?: stop .+, objectif .+\.|Aucun niveau n['’]était posé au départ\."
-                    r"|Résultat\s?: .+ engagés.*\.|Clôture (automatique sur|à la main).*)$")
+                    r"|Résultat\s?: .+ engagés.*\.|Clôture (automatique (sur|à)|à la main).*)$")
 _QUESTION = re.compile(r"^Pourquoi suis-je entré\s?\?\s*")
 _AMORCE = re.compile(r"^Ce que je (referais pareil|changerais)\s?:$")
 

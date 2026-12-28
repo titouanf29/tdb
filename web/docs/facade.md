@@ -186,6 +186,12 @@ les heures seulement quand ce ne sont pas 8 h et 19 h.
 - `scripts/mesurer_occasions.py` et `mesurer_heures.py` rejouent la règle telle qu'elle est
   écrite. Leur résultat est affiché tel quel, même quand il n'est pas flatteur. Changer le
   tri, c'est refaire les mesures.
+- `a-l-heure.js` : une position prise pour une journée se referme au plus tard à la fin des
+  heures choisies, ou quand sa Bourse ferme. L'ordre porte les heures dans son adresse,
+  `actif/btc/ordre/hausse/8-19` ; un interrupteur les enlève. Le serveur garde l'instant sur
+  chaque achat (`positions.fin`) et referme au dernier prix lu, stop et objectif d'abord ;
+  dans la visite, c'est la page (`compte.js`, `refermerALHeure`). Le stop proposé part de ce
+  que le prix bouge d'ordinaire d'ici là, pas d'une position de plusieurs semaines.
 - Il constate. Jamais « achetez », jamais une promesse, et toujours l'argent fictif.
 - Le serveur marque `mince` un actif trop peu échangé : il ne sort pas dans la liste.
 - `/scanner` est une autre page, « Scanner à critères » : ses propres filtres, et la note du
@@ -281,6 +287,7 @@ node essais/decouvert.mjs                        # la vente à découvert : l'ar
 node essais/occasions.mjs                        # le scanner : le tri et les phrases
 node essais/plage.mjs                            # le scanner : les heures, les Bourses ouvertes, le mouvement ordinaire
 node essais/scanner.js 1 390                     # le scanner, par de vrais gestes, et ses portes
+node essais/heure.js 1 390                       # une position qui se referme à l'heure choisie, du scanner au journal
 node essais/listes.js 390                        # les listes à choisir : au doigt, à la souris, au clavier
 node essais/reglages.js 390 1                    # « Mon espace » : chaque réglage se garde et se voit
 node essais/graphe.js doigts clavier             # le graphique, au doigt et au clavier

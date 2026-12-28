@@ -1198,7 +1198,7 @@ export interface TradeReview {
   risk_reward: number | null;
   entry_time?: string;
   exit_time: string;
-  closed_by: "stop_loss" | "take_profit" | null;
+  closed_by: "stop_loss" | "take_profit" | "liquidation" | "heure" | null;
   held_minutes: number;
   advice: string[];
   pre_trade_notes: string;
@@ -1271,7 +1271,7 @@ export interface ProfilObserve {
   };
   mesures: {
     detention?: { mediane_min: number; mediane_mot: string; dans_horizon: number };
-    sorties?: { objectif: number; stop: number; manuelle: number };
+    sorties?: { objectif: number; stop: number; heure: number; manuelle: number };
     taux_gagnants?: number;
     r_moyen?: number;
     perte_sur_gain?: number | null;
@@ -1288,9 +1288,9 @@ export interface ProfilObserve {
 /** Le résultat cumulé des trades clôturés (backend wallet.py, /courbe). */
 export interface CourbeWallet {
   capital_depart: number;
-  points: Array<{ t: string; cumul: number; pnl: number; symbol: string; issue: "objectif" | "stop" | "manuelle" }>;
+  points: Array<{ t: string; cumul: number; pnl: number; symbol: string; issue: "objectif" | "stop" | "heure" | "manuelle" }>;
   trades: number;
-  issues: { objectif: number; stop: number; manuelle: number };
+  issues: { objectif: number; stop: number; heure: number; manuelle: number };
   gagnants: number;
   sur_dix: SurDix | null;
   r_moyen: number | null;
