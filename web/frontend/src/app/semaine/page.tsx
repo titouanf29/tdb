@@ -332,11 +332,13 @@ function Contenu({ d, synthese, syntheseEnCours }: {
                 <Text size="small" className="mt-1">{typo(a.resume)}</Text>
                 <Text size="caption" className="mt-2">«&nbsp;<Titre x={a} />&nbsp;»{a.article?.journal ? `, ${a.article.journal}` : ""}</Text>
                 {a.a_surveiller && <Text size="caption" className="mt-1">À surveiller&nbsp;: {typo(a.a_surveiller)}.</Text>}
-                <Link href={`/analysis?symbol=${encodeURIComponent(a.symbole)}`}
-                  className="cap-lien mt-1 inline-flex min-h-[44px] items-center gap-1">
-                  Voir l’analyse <ArrowUpRight size={18} aria-hidden />
-                </Link>
-                <LienArticle article={a.article} className="ml-5" />
+                <div className="mt-1 flex flex-wrap gap-x-5">
+                  <Link href={`/analysis?symbol=${encodeURIComponent(a.symbole)}`}
+                    className="cap-lien inline-flex min-h-[44px] items-center gap-1">
+                    Voir l’analyse <ArrowUpRight size={18} aria-hidden />
+                  </Link>
+                  <LienArticle article={a.article} />
+                </div>
               </li>
             ))}
           </ul>
