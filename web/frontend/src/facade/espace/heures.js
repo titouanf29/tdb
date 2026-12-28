@@ -3,13 +3,15 @@ import { placesDe, fermeture, prochaineOuverture, jourFerme, jourRaccourci } fro
 import { reel, actif, heureParis } from '../mondes.js';
 
 const MIN = 6e4, HEURE = 36e5, JOUR = 864e5, TEMOINS = { europe: 'AI.PA', usa: 'AAPL', or: 'GC=F', devises: 'EURUSD=X', asie: '7203.T' };
-const minuit = (t) => Math.floor((t - heureParis(t) * HEURE) / MIN + 1e-6) * MIN, midi = (t) => minuit(t) + 12 * HEURE; // à midi, la séance du jour est la même pour toutes les places
+export const minuit = (t) => Math.floor((t - heureParis(t) * HEURE) / MIN + 1e-6) * MIN; const midi = (t) => minuit(t) + 12 * HEURE; // à midi, la séance du jour est la même pour toutes les places
 export const places = (m) => (TEMOINS[m.id] ? placesDe(TEMOINS[m.id]) : []);
 const duree = (ms) => { const m = Math.max(1, Math.round(ms / MIN)); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
 const DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }), NOM = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long' }), leJour = ((f) => (t) => f.format(t).replace(/^1 /, '1er '))(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long' }));
 const quantieme = (t) => Date.parse(DATE.format(t)) / JOUR, dans = (t, la) => quantieme(t) - quantieme(la); // en jours, à Paris
 
 const reprise = (o, j) => (j <= 1 ? 'demain' : j < 7 ? NOM.format(o) : 'le ' + leJour(o)); // au-delà d'une semaine, « lundi » ferait revenir trop tôt
+/** « aujourd'hui », « demain », « lundi », « le 4 janvier » : ce jour-là, vu d'aujourd'hui. */
+export const jourVu = (t, la = Date.now()) => ((j) => (j ? reprise(t, j) : 'aujourd’hui'))(dans(t, la));
 
 // Une fermeture que le calendrier ignore (deuil national, panne) : si, une demi-heure après l'ouverture, aucun prix du monde ne porte la date du jour, c'est que la Bourse dort.
 function imprevu(m, t, depuis) {
@@ -29,14 +31,17 @@ export function exception(m, t = Date.now()) {
 }
 // Les heures d'ouverture d'un jour, de 0 à 24, à Paris. Rien si tout est fermé ce jour-là.
 function duJour(p, t0) { const l = [], fin = t0 + JOUR; for (let t = t0, n = 0; t < fin && n < 9; n++) { const f = fermeture(p, t); if (f) { l.push([t, Math.min(f, fin)]); t = f; } else { const o = prochaineOuverture(p, t); if (o >= fin) break; t = o; } } return l.map(([a, b]) => [(a - t0) / HEURE, (b - t0) / HEURE]); }
-export const plagesDe = (m, t = Date.now()) => { const p = places(m); return p.length ? duJour(p, minuit(t)) : [[0, 24]]; };
+/** Les heures d'ouverture d'une ou de plusieurs places, ce jour-là. Aucune place : ouvert jour et nuit. */
+export const plagesDes = (p, t = Date.now()) => (p.length ? duJour(p, minuit(t)) : [[0, 24]]);
+export const plagesDe = (m, t = Date.now()) => plagesDes(places(m), t);
 // un jour comme les autres : aujourd'hui, ou le prochain jour ni férié ni raccourci. C'est lui que montre le cadran.
 export function journeeDe(m, t = Date.now()) { const p = places(m); if (!p.length) return [[0, 24]]; for (let k = 0, t0 = minuit(t); k < 20; k++, t0 = minuit(t0 + 36 * HEURE)) { // + 36 h : le lendemain midi, même la nuit où l'heure change
     const la = t0 + 12 * HEURE, j = new Date(la).getUTCDay(); if (j > 0 && j < 6 && !jourFerme(p[0], la) && !jourRaccourci(p[0], la)) { const l = duJour(p, t0); if (l.length) return l; } } return m.plages; }
 // la dernière séance de cet actif est-elle celle d'aujourd'hui ? Le samedi, « aujourd'hui » serait faux. Et sinon, quel jour c'était.
 export const duJourMeme = (a, t = Date.now()) => !reel.oui || !a.jour || a.jour / JOUR >= quantieme(t);
 export const nomDuJour = (a) => (a.jour ? new Date(a.jour).toLocaleDateString('fr-FR', { timeZone: 'UTC', weekday: 'long' }) : '');
-const h = (x) => { const m = Math.round(x * 60); return `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`; };
+/** 15,5 : « 15 h 30 ». */
+export const h = (x) => { const m = Math.round(x * 60); return `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`; };
 // l'horaire en une ligne. Celui de New York change deux fois par an de ce côté-ci de l'océan : il se calcule.
 export const horaireDuJour = (m, t = Date.now()) => { const p = places(m), court = p.length && jourRaccourci(p[0], midi(t)), l = court ? plagesDe(m, t) : []; return l.length ? `${h(l[0][0])} à ${h(l[l.length - 1][1])}, ${court.nom}` : horaireDe(m); };
 export const horaireDe = (m) => { if (m.id !== 'europe' && m.id !== 'usa') return m.horaire; const l = journeeDe(m); return `${h(l[0][0])} à ${h(l[l.length - 1][1])}`; };

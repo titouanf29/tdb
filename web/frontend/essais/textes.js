@@ -1,6 +1,6 @@
 // textes.js largeur hauteur taille simple|complet|brut [ecrans,...] : textes coupés, qui débordent ou qui se touchent, sur chaque écran
 const { ouvrir } = require('./vif.js'), [l = '390', h = '844', taille = '130', mode = 'simple', liste = ''] = process.argv.slice(2), DIST = process.env.DIST || require('path').join(__dirname, '../seule');
-const TOUT = ['accueil', 'marches', 'occasions/semaine/tout', 'presse', 'actif/or', 'apprendre', 'lecon/1', 'jouer', 'temps/or', 'creer', 'regles', 'moi', 'moi/vous', 'moi/affichage', 'moi/nord', 'moi/marches', 'moi/accueil', 'moi/achats', 'moi/avis', 'moi/compte', 'nord', 'seance/btc', 'actif/or/ordre/baisse'], ecrans = liste ? liste.split(',') : TOUT;
+const TOUT = ['accueil', 'marches', 'occasions/semaine/tout', 'occasions/jour/tout', 'presse', 'actif/or', 'apprendre', 'lecon/1', 'jouer', 'temps/or', 'creer', 'regles', 'moi', 'moi/vous', 'moi/affichage', 'moi/nord', 'moi/marches', 'moi/accueil', 'moi/achats', 'moi/avis', 'moi/compte', 'nord', 'seance/btc', 'actif/or/ordre/baisse'], ecrans = liste ? liste.split(',') : TOUT;
 const chercher = () => {
   const vus = [], pb = [], nom = (e) => (e.closest('[class]')?.getAttribute('class') || e.tagName).toString().slice(0, 40), W = document.documentElement.clientWidth;
   if (document.documentElement.scrollWidth > W + 1) pb.push(`PAGE plus large : ${document.documentElement.scrollWidth}`);
@@ -16,7 +16,7 @@ const chercher = () => {
     const fixe = (() => { for (let p = e; p; p = p.parentElement) if (/fixed|sticky/.test(getComputedStyle(p).position)) return true; return false; })();
     for (const q of R) vus.push({ q, t, e, fixe });
   }
-  for (let i = 0; i < vus.length; i++) for (let j = i + 1; j < vus.length; j++) { const a = vus[i], b = vus[j]; if (a.t === b.t || a.fixe !== b.fixe || a.e.contains(b.e) && a.e.tagName !== 'svg' || b.e.contains(a.e)) continue; const x = Math.min(a.q.right, b.q.right) - Math.max(a.q.left, b.q.left), y = Math.min(a.q.bottom, b.q.bottom) - Math.max(a.q.top, b.q.top); if (x > 3 && y > Math.min(a.q.height, b.q.height) * .34) pb.push(`TOUCHE « ${a.t.data.trim().slice(0, 30)} » (${nom(a.e)}) et « ${b.t.data.trim().slice(0, 30)} » (${nom(b.e)})`); }
+  for (let i = 0; i < vus.length; i++) for (let j = i + 1; j < vus.length; j++) { const a = vus[i], b = vus[j]; if (a.t === b.t || a.fixe !== b.fixe || a.e.contains(b.e) && a.e.tagName !== 'svg' || b.e.contains(a.e)) continue; if (a.t.data === b.t.data && Math.abs(a.q.left - b.q.left) < 1 && Math.abs(a.q.top - b.q.top) < 1) continue; /* deux couches du même dessin, l'une découpée sur l'autre */ const x = Math.min(a.q.right, b.q.right) - Math.max(a.q.left, b.q.left), y = Math.min(a.q.bottom, b.q.bottom) - Math.max(a.q.top, b.q.top); if (x > 3 && y > Math.min(a.q.height, b.q.height) * .34) pb.push(`TOUCHE « ${a.t.data.trim().slice(0, 30)} » (${nom(a.e)}) et « ${b.t.data.trim().slice(0, 30)} » (${nom(b.e)})`); }
   return [...new Set(pb)].slice(0, 24);
 };
 (async () => {
