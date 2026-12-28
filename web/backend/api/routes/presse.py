@@ -15,11 +15,11 @@ import asyncio
 import time
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from slowapi import Limiter
 
 from ..limite import cle_client  # voir limite.py
-from ..services import news_fetcher
+from ..services import depeches, news_fetcher
 from .auth import get_current_user
 
 router = APIRouter()
@@ -67,3 +67,11 @@ async def presse_du_matin(request: Request, current_user: dict = Depends(get_cur
     # L'âge se revérifie au moment de servir : le cache a pu attendre la nuit.
     return {"titres": news_fetcher.trier_titres(_cache["titres"]),
             "lu_a": _cache["lu_a"] or datetime.now(timezone.utc).isoformat()}
+
+
+@router.get("/actifs")
+@limiter.limit("20/minute")
+async def presse_des_actifs(request: Request, s: str = Query(..., min_length=1, max_length=300),
+                            current_user: dict = Depends(get_current_user)):
+    """Les titres français récents de quelques actifs, chacun les siens : le scanner s'en sert pour dire pourquoi."""
+    return {"titres": await depeches.des_actifs([x.strip().upper() for x in s.split(",") if x.strip()])}
