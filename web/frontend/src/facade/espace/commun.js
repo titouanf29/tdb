@@ -11,11 +11,14 @@ export const coupable = (n) => esc(n).replace(/\/(?=\S)/g, '/<wbr>').replace(/([
   // les mots de douze lettres et plus de notre catalogue ont leur trait d'union de réserve, qui ne paraît qu'au bout d'une ligne trop courte
   .replace(/\b(Pharma|Communi|Infra|Semi|Enter|Inter|Constel|Techno|Health|Labora|Life|Thera|Schlum|Consoli|Construc|Decentra)(?=[a-z]{4,})/g, '$1\u00ad');
 // le nom d'une fiche : son plus long mot, mesuré à peu près (en corps de lettre), choisit une taille qui le garde entier à côté des boutons (--n, lu par .x-tete h1)
-const large = (l) => (l === '\u00ad' ? 0 : /[mwMW@&œæ]/.test(l) ? .93 : /[iljtfrI1'’.,-]/.test(l) ? .39 : /[A-ZÀ-Ý0-9]/.test(l) ? .74 : .57);
-export const plusLong = (n) => Math.max(2, ...coupable(n).replace(/&\w+;/g, '&').split(/<wbr>|\s|(?<=-)/).map((m) => [...m].reduce((s, l) => s + large(l), 0)));
+const large = (l) => (/[\u00ad\u2060]/.test(l) ? 0 : /\s/.test(l) ? .26 : /[mwMW@&œæ]/.test(l) ? .93 : /[iljtfrI1'’.,-]/.test(l) ? .39 : /[A-ZÀ-Ý0-9]/.test(l) ? .74 : .57), corps = (m) => [...m].reduce((s, l) => s + large(l), 0), tel = (n) => coupable(n).replace(/&\w+;/g, '&');
+export const plusLong = (n) => Math.max(2, ...tel(n).split(/<wbr>|\s|(?<=-)/).map(corps));
+// et trois lignes au plus : un nom de fonds (« BNP Paribas Easy S&P 500 ETF ») s'écrit à peine plus petit. 4,8 : la place qu'il a sur le téléphone le plus étroit, en grandes lettres
+const lignesA = (n, place) => { let l = 1, x = 0; tel(typo(n)).split(/(<wbr>| |(?<=-))/).forEach((m, i, M) => { if (i % 2) return; const w = corps(m), e = M[i - 1] === ' ' ? .26 : 0; if (x && x + e + w > place) { l++; x = w; } else x += e + w; }); return l; };
+const placeDe = (n) => { const p = plusLong(n); let q = Math.max(p, 4.8); if (lignesA(n, q) <= 3) return p; while (q < 9 && lignesA(n, q) > 3) q += .1; return q * 1.03; };
 /** Le nom dans une ligne d'actif : un mot de quinze lettres s'y écrit un peu plus petit sur un petit téléphone. */
 export const nomDeLigne = (n) => `<b${plusLong(n) > 6.8 ? ' class="b-long"' : ''}>${coupable(n)}</b>`;
-export const nomDeFiche = (a, dessous) => `<div style="--n:${plusLong(a.n).toFixed(2)}"><h1 tabindex="-1">${coupable(a.n)}</h1>${dessous}</div>`;
+export const nomDeFiche = (a, dessous) => `<div style="--n:${placeDe(a.n).toFixed(2)}"><h1 tabindex="-1">${coupable(a.n)}</h1>${dessous}</div>`;
 export const typoDans = (el) => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.data = typo(w.currentNode.data); return el; };
 export const poser = (el, html) => { el.innerHTML = html; return typoDans(el); };
 export { typo };

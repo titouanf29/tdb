@@ -18,7 +18,7 @@
 .tb tbody tr:first-child>*{border-top:0}
 .tb tbody tr[data-ligne]:hover{background:#FBF8F1}
 .tb tbody tr[data-ligne]:has(th button:focus-visible){background:#F3ECDD}
-.tb tbody th button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0;border:0;border-radius:12px;background:none;font:inherit;text-align:left;color:inherit}
+.tb tbody th button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 0;border:0;border-radius:12px;background:none;font:inherit;text-align:left;color:inherit}
 .tb tbody th button>span:last-child{min-width:0;overflow:hidden}
 .tb tbody th b{display:block;overflow:hidden;text-overflow:ellipsis;font:800 17px/1.2 var(--titre);letter-spacing:-.015em}
 .tb tbody small{display:block;margin-top:2px;font-weight:500;font-size:15px;color:var(--gris)}
