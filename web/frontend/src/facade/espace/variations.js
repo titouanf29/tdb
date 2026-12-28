@@ -40,8 +40,8 @@ export function monterVariations(r, ctx, quoi) {
     const b = e.target.closest('[data-sur]'); if (!b || b.dataset.sur === sur) return; sur = b.dataset.sur; vu = null; for (const x of $$('[data-sur]', r)) x.setAttribute('aria-pressed', x === b); redire(); demander();
     if (!calme.matches) zone().animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.9,.25,1)' });
   });
-  // un prix plus frais a retourné l'une de ces lignes : la liste est à refaire
-  const retournee = () => sur === 'jour' && $$('.pv-cote', r).some((d) => $$('.signee', d).some((x) => x.textContent[0] !== (d.classList.contains('haut') ? '+' : '−')));
+  // un prix plus frais a retourné l'une de ces lignes, ou l'a fait passer devant une autre : la liste est à refaire. Sous une souris, l'ordre attend : on ne déplace pas ce que l'on va toucher
+  const taille = (x) => parseFloat(x.textContent.replace(/[^\d,]/g, '').replace(',', '.')), retournee = () => sur === 'jour' && $$('.pv-cote', r).some((d) => { const l = $$('.signee', d); return l.some((x) => x.textContent[0] !== (d.classList.contains('haut') ? '+' : '−')) || (!d.matches(':hover') && l.some((x, i) => i && taille(x) > taille(l[i - 1]))); });
   demander(); if (c.vrai) ctx.auCours((ids) => { if (!zone()) return; const { mondes } = quoi(); if (retournee() || (sur === 'jour' && !variationsSues(c, mondes) && connusDe(mondes).some((id) => ids.has(id)))) redire(); demander(); });
   return { redire, demander };
 }

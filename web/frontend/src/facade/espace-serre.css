@@ -81,8 +81,7 @@
 
 /* les tables : le nom passe à la ligne, il n'est pas coupé. La presse : l'heure et le journal, puis les actifs dessous */
 .espace.serre .tb tbody th b{font-size:17px/*part .4*/;white-space:normal;overflow-wrap:break-word}
-.espace.serre .fi-court .fi-l{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"t t" "h s" "a a"}
-.espace.serre .fi-court .fi-as{justify-self:start;margin:0 0 0 -8px}
+.espace.serre .fi-court .fi-as{margin:0 0 0 -6px}
 
 /* acheter : quatre montants sur une ligne */
 .espace.serre .t-puces button{padding-inline:2px;font-size:16px/*part .4*/}

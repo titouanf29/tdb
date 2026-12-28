@@ -67,6 +67,7 @@
   .tb-code,.tb-virgule{display:none}
   .tb-fin{display:block;text-wrap:balance}
   .tb tbody th button:has(.tb-suite){padding-block:9px}
+  .tb tbody th b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:break-word;line-height:1.12}
   .tb th,.tb td{padding-left:10px}
   .tb .jeton{width:32px;height:32px;font-size:13px}
   .tb tbody th button{gap:9px}

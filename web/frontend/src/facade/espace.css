@@ -916,14 +916,11 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 /* la fiche, en simple : le prix, la courbe, et rien qui dépasse */
 .en-bougies[hidden]{display:none}
 .simple .e-actif:not([data-etat="bougies"])>:is(.x-indics,.x-comment){display:none}
-.x-sobre .x-point p{margin-top:12px;font-size:18px;line-height:1.45;text-wrap:pretty}
 .tenue .tenue-dit{margin-top:16px;line-height:1.45;text-wrap:pretty}
 .tenue-gestes{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:16px}.tenue-gestes .bouton{margin-top:0}
 .tenue-dit b,.t-phrase b{white-space:nowrap}
-.x-raconte p,.x-rythme p{margin-top:10px;line-height:1.45}
-.x-raconte .bouton{margin-top:16px}
+.x-rythme p{margin-top:10px;line-height:1.45}
 .x-rythme .lien-simple{margin-top:8px}
-.fe-actif .repli{margin-top:20px}
 /* la carte du jeu, en petit */
 .x-jeu{padding:26px 28px 24px;border-radius:30px;background:linear-gradient(112deg,var(--j1),var(--j2) 58%,var(--j3));color:var(--ivoire);--anneau:var(--laiton)}
 .carte+.x-jeu,.x-jeu+.carte{margin-top:20px}
@@ -948,10 +945,10 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .simple .fe-presse .repli .pr-regles ul{margin-top:0}
 @media (max-width:820px){
   .x-bas .x-jeu{order:3;margin-top:0}.x-bas .lecons-liees{order:4}
-  .x-bas.x-sobre .x-point{order:1}.x-bas.x-sobre .x-jeu{order:2}
-  .x-bas .x-raconte{order:-4}.x-bas .x-rythme{order:3}
+  .x-bas.x-sobre .x-jeu{order:2}
+  .x-bas .x-rythme{order:3}
   .x-jeu{padding:22px 20px 20px;border-radius:26px}.x-jeu .bouton{width:100%}
-  .fe-actif .repli{margin-top:14px}.espace .fe-marches .deux>aside>.repli{margin-top:14px}
+  .espace .fe-marches .deux>aside>.repli{margin-top:14px}
 }
 @media (max-width:380px){.e-actif .a-gain{white-space:nowrap}}
 /* fenêtre basse : trois lignes de Nord restent sous l'avatar du compte */

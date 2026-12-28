@@ -65,7 +65,7 @@ const ENVIES = { minutes: /\bscalp(ing|er|eur|euse)?\b/, jour: /\bday.?trad(ing|
 const SUIT = { minutes: 'On y guette chaque rebond, et l’heure des annonces.', jour: 'On y surveille les rebonds, l’ouverture et les annonces du jour.', semaines: 'On y suit la tendance, et les grandes nouvelles.', annees: 'On y regarde la tendance longue, et la santé des entreprises.' };
 // « aapl vaut le coup ? » : un sigle d'au moins trois lettres, sauf ceux qui sont aussi un mot de tous les jours (« sol », « air »)
 const parSigle = (q) => { const m = lire(q).split(/[^a-z0-9]+/); return ACTIFS.find((x) => { const s = symboleDe(x.id).replace(/(-USD|=[FX]|\.[A-Z]+)$/, '').toLowerCase(); return s.length > 2 && !/^(sol|air)$/.test(s) && m.includes(s); }); };
-export const nomme = (q) => (reel.oui && actifsNommes(q).actifs[0]) || ACTIFS.find((x) => (x.id !== 'argent' || duMetal(lire(q))) && new RegExp(`\\b${x.id === 'or' ? "(?:l'|d'|mon |notre |votre )or" : lire(x.n).split(/[ /]/)[0]}\\b`).test(lire(q))) || parSigle(q);
+export const nomme = (q) => (reel.oui && actifsNommes(q).actifs[0]) || ACTIFS.find((x) => (x.id !== 'argent' || duMetal(lire(q))) && new RegExp(`\\b${x.id === 'or' ? "(?:l'|d'|mon |notre |votre )or" : lire(x.n).split(/[ /]/)[0]}\\b`).test(lire(q))) || parSigle(q) || (reel.oui ? null : actifsNommes(q).actifs[0]) || null;
 // en visite, les titres d'exemple répondent ; chez soi, la presse a son écran
 const presseDe = (c) => (y, v) => { const l = nouvelles(c, y.id), x = l.find((k) => penche(k, y.id) === Math.sign(v)) || l[0]; return x ? `Côté presse : « ${citer(x.t)} ». ${x.l.quoi}` : 'La presse n’en dit rien ce matin.'; };
 const pourquoiLui = (c, question) => cause(c, question, nomme(question), { fait: bouge, presse: presseDe(c) });

@@ -69,6 +69,7 @@
 .an-brut .an-st>div:last-child:nth-child(odd){grid-column:1/-1}
 .an-brut .an-st dd{font-size:18px}
 .an-brut .an-st dt span{font-size:15px}
+.an-brut .an-large .an-st dd small{display:block;margin-top:5px;line-height:1.25;white-space:normal;text-wrap:balance}
 .an-brut .tb-rien{color:#5E7073}
 
 @media (max-width:820px){

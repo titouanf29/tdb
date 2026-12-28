@@ -151,6 +151,7 @@
 :is(.oc-zones,.oc-plus) .sc-marque svg{width:17px;height:17px}
 :is(.oc-zones,.oc-plus,.oc-verif) q{display:block;margin-top:5px;font-weight:600;font-size:16px;line-height:1.38;quotes:"«\00a0" "\00a0»" "“" "”"}
 :is(.oc-zones,.oc-plus) q+p{margin-top:4px}
+:is(.oc-zones,.oc-plus) small+:is(q,p){margin-top:12px}
 :is(.oc-zones,.oc-plus,.oc-verif) :is(q,p)+small{display:block;margin-top:3px;font-size:15px;line-height:1.35;color:var(--gris)}
 :is(.oc-zones,.oc-plus,.oc-verif) small a{position:relative;display:inline-block;padding:3px 0;color:var(--encre);font-weight:600;text-underline-offset:3px}
 :is(.oc-zones,.oc-plus,.oc-verif) small a::after{content:'';position:absolute;top:-10px;right:-8px;bottom:-10px;left:-8px}
@@ -267,6 +268,7 @@
 .brut .oc-table{padding:14px 24px 20px;border-radius:24px;container-type:inline-size;--cote:24px}
 .tb tbody th .oc-sens{display:none}
 @container (max-width:760px){.oc-table .tb tbody th small{display:none}.oc-table .tb tbody th .oc-sens{display:flex;margin-top:3px;font-size:15px}.oc-table .tb [data-c="nom"]{width:40%}}
+@container (max-width:460px){.oc-table.oc-table .tb [data-c="nom"]{width:36%!important}}
 .oc-sens{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--hausse)}
 .oc-sens[data-sens="baisse"]{color:var(--baisse)}
 .oc-sens svg{width:17px;height:17px;stroke-width:2.8}

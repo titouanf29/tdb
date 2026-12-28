@@ -101,7 +101,7 @@ export function aLui(l, depeches, id, qui, penche) {
 /* ---------- ce qu'il faut savoir avant : toujours au moins une chose ---------- */
 // ce que vaut la raison qui l'a mis dans la liste. Les deux chiffres du score viennent de backend/scripts/mesurer_signes.py
 const RESERVE = {
-  score: (sens) => `Un score ne dit pas la suite. Après un score de 80 ou plus vers la ${sens > 0 ? 'hausse, le prix a monté 55' : 'baisse, le prix a quand même monté 54'} fois sur 100 en un mois.`,
+  score: (sens) => `Un score ne dit pas la suite. Même après un score de 80 ou plus vers la ${sens > 0 ? 'hausse, le prix n’a monté que 55' : 'baisse, le prix a monté 54'} fois sur 100 en un mois.`,
   presse: () => 'Quand vous lisez un titre, tout le monde l’a déjà lu. Le prix en tient peut-être déjà compte.',
 };
 /** r : ce que rend juger (occasions-tri.js). Les trois raisons sont déjà à l'écran, qu'elles aillent dans son sens ou contre : ici, rien ne les répète.
