@@ -1,10 +1,10 @@
 // Nord, en grand : la même conversation que sur la présentation, avec des questions prises dans son monde.
 import { $, $$, esc, poser, typo, calme, citer, attendre } from './commun.js';
-import { creerNord, lire, enClair, motSeul, debanque, saitDeja, loin, RESERVE, lEssentiel, dedans, propre, enDanger } from '../nord.js';
+import { creerNord, lire, enClair, motSeul, debanque, saitDeja, loin, RESERVE, lEssentiel, dedans, propre, enDanger, titreDe } from '../nord.js';
 import { oral } from './oral.js';
 import { icone } from '../cases.js';
 import { monde, actif, euros, total, prochaine, valeur, dIci, ACTIFS } from './compte.js';
-import { prixDe, reel, COURT, LECONS } from '../mondes.js';
+import { prixDe, reel, COURT } from '../mondes.js';
 import { seule } from '../adresses.js';
 import { rythmeDe } from './rythme.js';
 import { RYTHMES } from '../rythmes.js';
@@ -202,7 +202,7 @@ async function chercherReponse(ctx, tapee, tours) {
   const pq = demandeDeCause(question), dont = deQui(c, pq, nomme(question))?.a; if (dont) { await lirePrixDe([dont]); await lireCause(c, dont); const r = await avecCours(() => pourquoiLui(c, question)); if (r) return { dit: r[0], liens: r[1], questions: [] }; }
   // un mot à expliquer passe avant les gestes : « c'est quoi, une alerte ? » n'en pose pas. Seul, « BTC » reste un actif à montrer
   let mot = sens(c, question); if (mot?.actifs.length) { await lirePrixDe(mot.actifs); mot = sens(c, question); } const fait = mot?.quoi ? null : await agir(ctx, question); if (fait) { const nom = epure(c) && nomCourt(question); return nom && fait.dit ? { ...fait, dit: `${nom} ${fait.dit}` } : fait; }
-  const q = enClair(lire(question)), long = q.split(' ').length > 12; if (sec) { if (mot && !mot.doute) return { dit: mot.terme ? mot.dit : serre(mot.dit), liens: mot.liens, terme: mot.terme, termes: mot.termes }; const nue = lire(question).replace(/[?!. ]+$/, '').replace(/^(comment (marche|fonctionne|se calcule|calculer|lire|est calcule)|definition|calcul|formule) (de |du |d')?(le |la |les |l'|un |une )?/, ''), x = precis(lEssentiel(q)) || precis(nue); if (x) return { dit: `${x[1]}. ${x[2]}`, liens: [[`Leçon : ${LECONS[x[3]].t}`, `#/lecon/${x[3]}`]], terme: true }; }
+  const q = enClair(lire(question)), long = q.split(' ').length > 12; if (sec) { if (mot && !mot.doute) return { dit: mot.terme ? mot.dit : serre(mot.dit), liens: mot.liens, terme: mot.terme, termes: mot.termes }; const nue = lire(question).replace(/[?!. ]+$/, '').replace(/^(comment (marche|fonctionne|se calcule|calculer|lire|est calcule)|definition|calcul|formule) (de |du |d')?(le |la |les |l'|un |une )?/, ''), x = precis(lEssentiel(q)) || precis(nue); if (x) return { dit: `${x[1]}. ${x[2]}`, liens: [[`Leçon : ${titreDe(x[3])}`, `#/lecon/${x[3]}`]], terme: true }; }
   const y = nomme(question); if (y) await lirePrixDe([y]);
   const sien = await avecCours(() => chezVousPour(c, question)), r = sien || debanque(question), sure = sien ? !sien.doute : !!motSeul(q) || (saitDeja(question) && !long); let [dit, liens = [], questions = []] = r, reste = '', ia = false;
   if (!sure && c.vrai) { const s = await questionner(tapee, 'nord', tours); if (s && s.source === 'ia') { dit = propre(s.texte); liens = s.liens; questions = []; ia = !s.ecrite; reste = resteDit(s.reste); } else if (s && s.source === 'limite' && !r.juge && !saitDeja(question)) { dit = 'Vous avez posé toutes vos questions libres du jour : je reprends demain. Les mots, les prix et vos lignes, je continue d’y répondre.'; liens = [['Voir les leçons', '#/apprendre']]; questions = sien?.[2] || []; } }

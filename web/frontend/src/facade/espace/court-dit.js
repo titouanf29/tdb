@@ -1,6 +1,7 @@
 // Ce que Nord dit d'un actif quand on le demande en deux mots : ses nouvelles, ses comptes, son dividende, son métier, s'il est cher, s'il est haut. La demande se lit dans court.js ; ce qui se lit sur le graphique est dans chiffre-dit.js.
 // Des dates et des chiffres, jamais un verdict. Ce qui manque se dit : en visite, ni comptes ni vraie presse ; chez soi, ce qui n'arrive pas.
 import { prixDe, reel, LECONS } from '../mondes.js';
+import { titreDe } from '../nord.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { depechesDe } from '../donnees/presse.js';
 import { dossierDe } from '../donnees/analyse.js';
@@ -89,10 +90,10 @@ export const SUR_LUI = {
   },
   // « frais Accor », « taxe sur LVMH » : sur 100 €, au tarif de cette personne. La taxe ne touche que l'achat d'une grande action française, jamais une vente à découvert
   frais(c, { a, q, mise = 100 }) {
-    const taxee = tauxTaxe(symboleDe(a.id)) > 0, liens = [voir(a), ['Leçon : ' + LECONS[21].t, '#/lecon/21']], e = (v) => `${nb(v, 2)} €`, rien = !taxee && (a.classe === 'action' || /\btaxe/.test(q || '')) ? 'Pas de taxe : elle ne touche que les grandes entreprises françaises.' : '', fonds = a.classe === 'fonds' ? 'Un fonds prend aussi ses propres frais, déjà comptés dans son prix.' : '';
+    const taxee = tauxTaxe(symboleDe(a.id)) > 0, liens = [voir(a), ['Leçon : ' + titreDe(21), '#/lecon/21']], e = (v) => `${nb(v, 2)} €`, rien = !taxee && (a.classe === 'action' || /\btaxe/.test(q || '')) ? 'Pas de taxe : elle ne touche que les grandes entreprises françaises.' : '', fonds = a.classe === 'fonds' ? 'Un fonds prend aussi ses propres frais, déjà comptés dans son prix.' : '';
     if (!c.vrai) return { dit: uni('En visite, aucun frais n’est compté.', `Sur le site, ce sera ${/^(?:indice|matiere|devise)$/.test(a.classe) ? '0,02' : '0,1'} % à l’achat, puis à la vente${taxee ? '. Et 0,4 % de taxe à l’achat, parce que c’est une grande entreprise française' : ''}.`, rien, fonds), liens };
     const f = facture(c, a, mise), gratuit = sansFrais(c), pour = `${nb(mise, Number.isInteger(mise) ? 0 : 2)} €`, francaise = 'c’est une grande entreprise française', rendue = taxee && 'Si vous revendez le jour même, la taxe est rendue.';
-    if (brut(c)) return { dit: uni(`${a.n} : ${gratuit ? 'aucuns frais' : `frais ${tarifDit(c, a)}`}${taxee ? ', plus 0,4 % de taxe à l’achat' : ''}.${mise !== 100 ? ` Pour ${pour} : ${e(f.achat + f.taxe)} à l’achat, ${e(f.vente)} à la vente.` : ''}`, taxee && 'La taxe est rendue en cas de revente le jour même. Rien à découvert.', rien && 'Pas de taxe à l’achat.', fonds), liens };
+    if (brut(c)) return { dit: uni(`${a.n} : ${gratuit ? 'aucuns frais' : `frais ${tarifDit(c, a)}`}${taxee ? `, ${gratuit ? 'mais' : 'plus'} 0,4 % de taxe à l’achat` : ''}.${mise !== 100 && f.achat + f.taxe ? ` Pour ${pour} : ${e(f.achat + f.taxe)} à l’achat${f.vente ? `, ${e(f.vente)} à la vente` : ''}.` : ''}`, taxee && 'La taxe est rendue en cas de revente le jour même. Rien à découvert.', rien && 'Pas de taxe à l’achat.', fonds), liens };
     if (gratuit) return { dit: uni(`Un achat ${sur(a)} est sans frais ici : c’est le tarif choisi dans vos réglages.`, taxee && `Il reste la taxe, ${e(f.taxe)} pour ${pour} : ${francaise}.`, rendue, rien, fonds), liens };
     return { dit: uni(`Un achat de ${pour} ${sur(a)} coûte ${e(f.achat)} de frais${taxee ? `, plus ${e(f.taxe)} de taxe : ${francaise}` : ''}. À la vente, comptez ${e(f.vente)} encore.`, rendue, rien, fonds), liens };
   },
@@ -123,7 +124,7 @@ export const SUR_LUI = {
   },
   // « que fait Nvidia ? » : son métier, quand on l'a écrit. Sinon on le dit, et l'IA complète si elle est là (demander, dans parler.js)
   activite(c, { a }) {
-    const metier = cEst(a.id), g = genre(a), nom = a.classe === 'devise' ? a.n : sujet(a), n = a.id === 'or' ? 5 : a.classe === 'devise' ? 17 : 0, liens = [voir(a), LECONS[n] ? [`Leçon : ${LECONS[n].t}`, `#/lecon/${n}`] : MARCHE], [m0, ...reste] = metier, dit = /^Windows/.test(metier) ? metier : m0 && m0.toLowerCase() + reste.join('');
+    const metier = cEst(a.id), g = genre(a), nom = a.classe === 'devise' ? a.n : sujet(a), n = a.id === 'or' ? 5 : a.classe === 'devise' ? 17 : 0, liens = [voir(a), LECONS[n] ? [`Leçon : ${titreDe(n)}`, `#/lecon/${n}`] : MARCHE], [m0, ...reste] = metier, dit = /^Windows/.test(metier) ? metier : m0 && m0.toLowerCase() + reste.join('');
     if (!metier) return { dit: uni(`${brut(c) ? `${a.n} : ${g}` : `${nom}, c’est ${g}`}.`, a.classe === 'action' ? 'Son métier n’est pas encore écrit ici.' : '', sonPrix(a)), liens, demander: true };
     // « une crypto : une crypto pour les virements » se dirait deux fois
     return { dit: uni(a.classe !== 'action' ? `${nom}, c’est ${/^(?:Une|La) crypto /.test(metier) ? '' : `${g} : `}${dit}` : brut(c) ? `${a.n}, ${g} : ${dit}` : `${nom}, c’est ${g}. Son métier : ${dit}`, sonPrix(a)), liens };

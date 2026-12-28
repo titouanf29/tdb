@@ -2,6 +2,7 @@
 // Trois façons de le dire : l'idée pour qui débute, le chiffre et comment le lire pour qui a les bases, les chiffres seuls pour qui trade déjà. Du passé, toujours : aucune phrase ne dit la suite.
 // parler.js charge ce fichier à la première demande, et lit d'abord les bougies d'un jour ; il manque des bougies : SansCours, et l'on recommence quand elles sont là.
 import { LECONS } from '../mondes.js';
+import { titreDe } from '../nord.js';
 import { dossierDe } from '../donnees/analyse.js';
 import { ind, origine, semaines } from './moteur.js';
 import { nb, pct } from './nombres.js';
@@ -160,7 +161,7 @@ const LIBRES = {
 
 /** La réponse à « RSI Apple », « record du bitcoin »… : { dit, liens, chiffre : { a, x, d (le dessin), face, cle (celle d'« Expliquer »), nom } }. d : ce que rend court.js. */
 export function direChiffre(c, d) {
-  const { a, cle } = d, ton = brut(c) ? 2 : epure(c) ? 0 : 1, liens = (n) => [[`Voir ${bas(a)}`, `#/actif/${a.id}`], ...(LECONS[n] ? [[`Leçon : ${LECONS[n].t}`, `#/lecon/${n}`]] : [])];
+  const { a, cle } = d, ton = brut(c) ? 2 : epure(c) ? 0 : 1, liens = (n) => [[`Voir ${bas(a)}`, `#/actif/${a.id}`], ...(LECONS[n] ? [[`Leçon : ${titreDe(n)}`, `#/lecon/${n}`]] : [])];
   if (cle === 'vol' && (a.classe === 'indice' || a.monde === 'devises')) return { dit: a.classe === 'indice' ? `${sujet(a)} n’a pas de volume à lui : ce sont les actions qu’il suit qui s’échangent.` : 'Les monnaies s’échangent entre banques, sans compteur commun : personne ne connaît leur volume exact.', liens: liens(37) };
   const x = lecteur(a, { dossier: dossierDe(a.id), vrai: c.vrai }), peu = { dit: `Je n’ai pas encore assez de jours de prix pour faire ce calcul sur ${bas(a)}.`, liens: liens(0) };
   if (LIBRES[cle]) { const r = LIBRES[cle](x, d); if (!r) return peu; const { dits, lecon, ...dessin } = r; return { dit: dits[ton], liens: liens(lecon), ...(dessin.d ? { chiffre: { a, x, ...dessin } } : {}) }; }

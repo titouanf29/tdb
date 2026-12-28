@@ -1,7 +1,7 @@
 // « C'est quoi, BTC ? », « sa veut dire koi le PER », « momentum ça veut dire quoi » : le mot que l'on demande, quelle que soit la tournure, et ce qu'il veut dire.
 // On lit la phrase telle qu'elle est écrite, avant toute correction : « vwap » corrigé deviendrait « swap ».
-import { lire, saitDeja, debanque } from '../nord.js';
-import { actif, trouverActif, LECONS } from './compte.js';
+import { lire, saitDeja, debanque, titreDe } from '../nord.js';
+import { actif, trouverActif } from './compte.js';
 import { prixDe, reel } from '../mondes.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { MOTS, presque } from './mots.js';
@@ -42,7 +42,7 @@ export function demande(question) {
 }
 
 /* ---------- la réponse ---------- */
-const net = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, ''), lec = (n) => [`Leçon : ${LECONS[n].t}`, `#/lecon/${n}`], voir = (a) => [[`Voir ${bas(a)}`, `#/actif/${a.id}`], ['Me prévenir d’un prix', `#/accueil/alerte/${a.id}`]];
+const net = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, ''), lec = (n) => [`Leçon : ${titreDe(n)}`, `#/lecon/${n}`], voir = (a) => [[`Voir ${bas(a)}`, `#/actif/${a.id}`], ['Me prévenir d’un prix', `#/accueil/alerte/${a.id}`]];
 // son prix, et de quand il date : un jour de fermeture, c'est celui de la dernière séance
 const auPrix = (a) => { if (a.prix === null || a.prix === undefined) return ''; const p = prixDe(a); if (a.ancien) return ` Son dernier prix connu : ${p}.`; const jour = !duJourMeme(a) && nomDuJour(a), faux = reel.oui ? '' : ', un prix d’exemple'; return a.unite === ' pts' ? (jour ? ` ${jour[0].toUpperCase()}${jour.slice(1)}, il était à ${p}.` : ` Il est à ${p}${faux}.`) : ` Son prix est de ${p}${faux}${jour ? `, celui de ${jour}` : ''}.`; };
 // les définitions écrites d'avance (nord.js) en disent plus que le lexique : elles passent devant, si elles parlent bien de ce mot-là
