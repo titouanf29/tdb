@@ -32,7 +32,7 @@ function toucher(r, ctx, x, o, etapes, fin, trait) {
   function essayer(i, pas) {
     if (k >= etapes.length) return; const e = etapes[k], j = e.bon(i, Math.max(1, Math.ceil(17 / pas)));
     if (j < 0) { rates++; ctx.humeur('cherche', 1, 1.3); dire(r, e.non(i)); const c = x.S.c[i], haut = trait ? c : x.S.h[i], dessous = g.ou(i, haut)[1] < 34; g.changer({ epingles: [...pins, { i, v: c, n: '' }], mots: [{ i, v: dessous && !trait ? x.S.l[i] : haut, t: lu(i), cote: dessous ? 'b' : 'h', classe: 'repere' }] }, 0); if (rates < 3) ctx.mot(rates > 1 ? 'Encore un essai.' : 'Pas là.\nOn cherche encore.'); if (rates > 2) { g.changer({ zones: [{ i0: e.ici - 2, i1: e.ici + 2, nom: 'par ici' }] }, 0); ctx.mot('Je vous aide un peu.'); } return; }
-    rates = 0; k++; pins.push(pin(j, etapes.length > 1 ? k : 'ok')); const reste = k < etapes.length, plus = reste ? {} : fin.sur?.(j) || {}; g.changer({ zones: o.zones || [], epingles: [...pins], mots: [], ...plus }, 0); ctx.humeur(reste ? 'clin' : 'joie'); if (reste && etapes[k].h) $('h1', r).textContent = typo(etapes[k].h); dire(r, reste ? etapes[k].dit(j) : fin.dit(j)); ctx.mot(reste ? (k > 1 ? 'Et de deux !' : 'Trouvé !\nLa suite ?') : fin.mot || 'Bien vu !');
+    rates = 0; k++; pins.push(pin(j, etapes.length > 1 ? k : 'ok')); const reste = k < etapes.length, plus = reste ? {} : fin.sur?.(j) || {}; g.changer({ zones: o.zones || [], epingles: [...pins], mots: [], ...plus }, 0); ctx.humeur(reste ? 'clin' : 'joie'); if (reste && etapes[k].h) $('.main-h', r).textContent = typo(etapes[k].h); dire(r, reste ? etapes[k].dit(j) : fin.dit(j)); ctx.mot(reste ? (k > 1 ? 'Et de deux !' : 'Trouvé !\nLa suite ?') : fin.mot || 'Bien vu !');
   }
   return () => g.fermer();
 }

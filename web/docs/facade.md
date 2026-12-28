@@ -54,6 +54,16 @@ python3 -m http.server --directory seule 8000   # puis http://localhost:8000/tes
   charge avec la leçon longue seulement. `espace/figures-lecons.js` tient les dessins
   ajoutés, par numéro de leçon et titre de partie : si un titre change dans la leçon, la
   fabrication s'arrête et le dit.
+- Ces dessins vivent : ils se tracent quand on arrive dessus, se rejouent, et se
+  manipulent. `espace/figures-position.js` lit une position dans un dessin (l'entrée, le
+  stop, l'objectif) et calcule sa fin ; il ne touche pas à la page. `espace/figures-vives.js`
+  porte les gestes : le stop que l'on tire, l'heure d'une journée, « Oui » ou « Non ». Un
+  dessin qui marque un achat et un stop se manipule sans rien écrire de plus ; une échelle
+  demande un `curseur`. Avec les animations coupées, tout est là d'emblée.
+- La leçon entière s'ouvre sur le geste de la leçon courte (`espace/mains.js`).
+- Les couleurs des courbes du trader (`--c-un`, `--vol-monte`…) n'existent que dans ses
+  quatre cadres sombres. Ailleurs, c'est la valeur écrite après la virgule qui sert : sans
+  elle, la courbe est là mais personne ne la voit.
 - Un texte qui contient un dessin se pose avec `poser(el, html)`, jamais avec `typo(html)` :
   `typo` mettrait des espaces fines dans les nombres du dessin.
 
@@ -247,6 +257,9 @@ node essais/occasions.mjs                        # la recherche d'occasions : le
 node essais/graphe.js doigts clavier             # le graphique, au doigt et au clavier
 node essais/poste.js 390                         # l'accueil de qui trade déjà
 node essais/figures-lecons.js 390 1-37 130       # les dessins des leçons, en grand texte
+node essais/dessins-vivants.js 390               # ces mêmes dessins, quand on les touche
+node essais/positions.mjs                        # le stop et l'objectif que l'on déplace : la fin est toujours juste
+node essais/invisibles.js 2 1-37                 # un tracé sans couleur, que personne ne verrait
 node essais/abime.mjs                            # un compte aux lignes abîmées, dont les totaux restent des nombres
 node essais/risque.mjs                           # « risquer 1 % » : la même somme sur la fiche, dans l'analyse et dans l'ordre avancé
 node essais/premier.mjs                          # « 1er janvier » : chaque date en toutes lettres du site

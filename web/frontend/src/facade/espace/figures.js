@@ -3,6 +3,8 @@
 // Ses mots cherchent une place libre : jamais l'un sur l'autre, jamais hors du cadre, et sur les bougies en dernier recours.
 import { $, $$, borne, calme, esc, poser } from './commun.js';
 import { bollinger, ema, macd, rsi, sma } from '../../lib/cours/marche.ts';
+import { bilan, deplacer, positionDe } from './figures-position.js';
+import { arrivees, echelle, heures, panneau, pousser, rejouer, trier } from './figures-vives.js';
 
 /* ---------- les nombres et les mots ---------- */
 const FIN = '\u202f', nb = (v, d = 0) => (Math.abs(v) < .5 / 10 ** d ? 0 : v).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/\s/g, FIN).replace('-', '−');
@@ -84,11 +86,12 @@ const autour = (x, y, r, sens, L) => (w, h) => {
 };
 
 /* ---------- le graphique : des bougies, des courbes ou des colonnes, et ce que l'on pose dessus ---------- */
+let fenetres = 0;
 function graphe(v, { W, H, E, avant, petit }) {
-  const { S, F, B, n } = v, K = v.colonnes, P = v.panneaux || [], fin = Math.min(n - 1, v.jusqua ?? n - 1), u = v.y?.u || '', niv = v.niveaux || [], [lo, hi] = E, sol = [], prixs = [], ciel = [], mots = [], durs = [], fils = [], R = [];
+  const { S, F, B, n } = v, K = v.colonnes, P = v.panneaux || [], fin = Math.min(n - 1, v.jusqua ?? n - 1), u = v.y?.u || '', niv = v.niveaux || [], [lo, hi] = E, sol = [], fond = [], prixs = [], traits = [], ciel = [], mots = [], durs = [], fils = [], R = [];
   // l'échelle des prix, à droite : quelques repères, et chaque niveau dans sa pastille
-  const HE = etage(P, petit), HP = H - P.length * HE, [marches, d0] = v.nu ? [[], 0] : graduer(lo, hi, HP > 250 ? 4 : HP > 170 ? 3 : 2), devise = hi < 10 && (S || v.y?.d > 3) ? 4 : 0, dA = Math.max(d0, devise), pastilles = v.nu ? [] : niv.filter((q) => !q.doux).map((q) => ({ p: q.prix, t: nb(q.prix, Math.max(dA, decDe(q))) + u, c: q.c || 'e' })); // un cours de devise garde ses quatre décimales
-  const A = v.nu ? 0 : Math.ceil(Math.max(0, ...marches.map((m) => large(nb(m, dA) + u, 500)), ...pastilles.map((q) => large(q.t, 700)))) + 17, L = W - A;
+  const HE = etage(P, petit), HP = H - P.length * HE, [marches, d0] = v.nu ? [[], 0] : graduer(lo, hi, HP > 250 ? 4 : HP > 170 ? 3 : 2), devise = hi < 10 && (S || v.y?.d > 3) ? 4 : 0, dA = Math.max(d0, devise), pastilles = v.nu ? [] : niv.filter((q) => !q.doux).map((q) => ({ p: q.prix, t: nb(q.prix, Math.max(dA, decDe(q))) + u, c: q.c || 'e', tire: q.tire })), prise = niv.some((q) => q.tire) ? 13 : 0; // un cours de devise garde ses quatre décimales
+  const A = v.nu ? 0 : Math.ceil(Math.max(0, ...marches.map((m) => large(nb(m, dA) + u, 500)), ...pastilles.map((q) => large(q.t, 700)))) + 17 + prise, L = W - A;
   // l'air, en haut et en bas, est pour les mots ; le pied, pour les noms sous l'axe
   const air = v.marques || v.notes || v.zones || v.cotes || niv.length || v.traits || K ? T * 1.65 : T * .7, noms = v.x || (K ? K.map((c, i) => [i, c.n]).filter((x) => x[1]) : []);
   const bout = F.some((f) => f.bout) ? Math.max(...F.filter((f) => f.bout).map((f) => large(f.bout, 700))) + 12 : 0, nu = !S && !K, slot = nu ? (L - 8 - bout) / Math.max(1, n - 1) : Math.min((L - bout) / n, v.gros || (n < 7 ? 100 : 1e9)), x0 = nu ? 4 : (L - bout - slot * n) / 2, X = (i) => (nu ? x0 + i * slot : x0 + (i + .5) * slot);
@@ -97,19 +100,19 @@ function graphe(v, { W, H, E, avant, petit }) {
   // ce que l'on ne montre pas encore
   const xf = X(fin) + (nu ? 0 : slot / 2); if (fin < n - 1) { sol.push(bloc(xf, 0, L - xf, H - pied, 'fl-suite', 12)); const w = large('la suite', 500); if (L - xf > w + 14) { const x = (xf + L) / 2; ciel.push(mot(x, T * 1.25, 'la suite', 'c-g', 'middle')); durs.push({ x: x - w / 2, y: 0, w, h: T * 1.5 }); } }
   for (const z of v.zones || []) {
-    const c = z.c || 'u', a = Math.max(0, X(z.i0) - slot / 2), b = Math.min(L, X(z.i1) + slot / 2), y0 = Y(Math.max(z.p0, z.p1)), y1 = Y(Math.min(z.p0, z.p1)); sol.push(bloc(a, y0, b - a, y1 - y0, `fl-zone c-${c}`, 5)); if (!z.label) continue;
+    const c = z.c || 'u', a = Math.max(0, X(z.i0) - slot / 2), b = Math.min(L, X(z.i1) + slot / 2), y0 = Y(Math.max(z.p0, z.p1)), y1 = Y(Math.min(z.p0, z.p1)); fond.push(bloc(a, y0, b - a, y1 - y0, `fl-zone c-${c}`, 5)); if (!z.label) continue;
     mots.push({ c, cle: z.label, places: places(z.label, Math.max(b - a, 120), (w, h) => [[a, y0 - 3 - h, 0], [(a + b - w) / 2, y0 - 3 - h, .05], [b - w, y0 - 3 - h, .1], [borne(a, 1, L - w - 1), y0 - 3 - h, .12], [borne(b - w, 1, L - w - 1), y0 - 3 - h, .14], [a, y1 + 3, .2], [borne((a + b - w) / 2, 1, L - w - 1), y1 + 3, .22], [a + 6, y0 + 3, .26], [a + 6, y1 - 3 - h, .3], [(a + b - w) / 2, (y0 + y1 - h) / 2, .3]]) });
   }
-  if (B) { const nappe = []; for (let i = 0; i <= fin; i++) if (B.haut[i] !== null) nappe.push(i); const tour = (s, l) => l.map((i) => `${n1(X(i))} ${n1(Y(s[i]))}`).join('L'); if (nappe.length) { sol.push(`<path class="fl-zone c-u" d="M${tour(B.haut, nappe)}L${tour(B.bas, [...nappe].reverse())}Z"/>`); for (const s of [B.haut, B.bas]) { prixs.push(ligne('M' + tour(s, nappe), 'fl-courbe c-u mince')); fils.push(suivre(s)); } } }
-  if (v.entre) { const [f, g] = v.entre.map((k) => F[k].v), t = (s, r) => (r ? [...s].reverse() : s).map((y, i) => `${n1(X(r ? s.length - 1 - i : i))} ${n1(Y(y))}`).join('L'); sol.push(`<path class="fl-zone c-${v.entreC || 'r'}" d="M${t(f)}L${t(g, 1)}Z"/>`); }
+  if (B) { const nappe = []; for (let i = 0; i <= fin; i++) if (B.haut[i] !== null) nappe.push(i); const tour = (s, l) => l.map((i) => `${n1(X(i))} ${n1(Y(s[i]))}`).join('L'); if (nappe.length) { fond.push(`<path class="fl-zone c-u" d="M${tour(B.haut, nappe)}L${tour(B.bas, [...nappe].reverse())}Z"/>`); for (const s of [B.haut, B.bas]) { prixs.push(ligne('M' + tour(s, nappe), 'fl-courbe c-u mince')); fils.push(suivre(s)); } } }
+  if (v.entre) { const [f, g] = v.entre.map((k) => F[k].v), t = (s, r) => (r ? [...s].reverse() : s).map((y, i) => `${n1(X(r ? s.length - 1 - i : i))} ${n1(Y(y))}`).join('L'); fond.push(`<path class="fl-zone c-${v.entreC || 'r'}" d="M${t(f)}L${t(g, 1)}Z"/>`); }
   function suivre(s, ech = Y) { return (x) => { const i = nu ? (x - x0) / slot : (x - x0) / slot - .5, a = Math.floor(i), y0 = s[a], y1 = s[a + 1]; return i < 0 || a >= fin || y0 == null || y1 == null ? null : ech(y0 + (y1 - y0) * (i - a)); }; }
   // les niveaux, sous le prix
-  for (const q of niv) { const c = q.c || 'e', y = Y(q.prix); if (q.zone) sol.push(bloc(0, Y(q.prix + q.zone / 2), L, Y(q.prix - q.zone / 2) - Y(q.prix + q.zone / 2), `fl-zone c-${c}`)); sol.push(droite(0, y, L, y, `fl-niveau c-${c}${q.pointille === false ? ' plein' : ''}`)); fils.push(() => y); }
+  for (const q of niv) { const c = q.c || 'e', y = Y(q.prix); if (q.zone) fond.push(bloc(0, Y(q.prix + q.zone / 2), L, Y(q.prix - q.zone / 2) - Y(q.prix + q.zone / 2), `fl-zone c-${c}`)); fond.push(droite(0, y, L, y, `fl-niveau c-${c}${q.pointille === false ? ' plein' : ''}`)); fils.push(() => y); }
   // le prix : des bougies, ou une courbe quand elles seraient trop fines
   const trait = S && (v.type === 'ligne' || slot < 1.75), lc = borne(slot * .64, 1.1, v.gros ? v.gros * .56 : 26);
   if (S && trait) { const c = S.map((b) => b.c); prixs.push(ligne(tracer(c), `fl-courbe c-e${n > 150 ? ' prix' : ''}`)); fils.push(suivre(c)); }
   else if (S) {
-    for (const i of (v.surligne || []).filter((i) => i <= fin)) { const w = Math.max(slot, 12); sol.push(bloc(X(i) - w / 2, Y(S[i].h) - 7, w, Y(S[i].l) - Y(S[i].h) + 14, 'fl-marque', 5)); R.push({ x: X(i) - w / 2, w, y: Y(S[i].h) - 8, b: Y(S[i].l) + 8 }); }
+    for (const i of (v.surligne || []).filter((i) => i <= fin)) { const w = Math.max(slot, 12); fond.push(bloc(X(i) - w / 2, Y(S[i].h) - 7, w, Y(S[i].l) - Y(S[i].h) + 14, 'fl-marque', 5)); R.push({ x: X(i) - w / 2, w, y: Y(S[i].h) - 8, b: Y(S[i].l) + 8 }); }
     const d = ['', '']; for (let i = 0; i <= fin; i++) { const b = S[i]; R.push({ x: X(i) - slot / 2, w: slot, y: Y(b.h), b: Y(b.l) }); if (!v.vivant || i < fin) d[b.c >= b.o ? 0 : 1] += uneBougie(b, i); }
     d.forEach((x, k) => prixs.push(ligne(x, `fl-bougie ${'hb'[k]}${slot < 5 ? ' fine' : ''}`))); if (v.vivant) prixs.push(ligne(uneBougie(S[fin], fin), `fl-bougie vive ${S[fin].c >= S[fin].o ? 'h' : 'b'}`));
   }
@@ -117,7 +120,7 @@ function graphe(v, { W, H, E, avant, petit }) {
   function tracer(s) { let d = '', leve = true; for (let i = 0; i <= Math.min(fin, s.length - 1); i++) { if (s[i] === null || s[i] === undefined) { leve = true; continue; } d += `${leve ? 'M' : 'L'}${n1(X(i))} ${n1(Y(s[i]))}`; leve = false; } return d; }
   // des colonnes, posées sur zéro, le bout arrondi du côté de la valeur
   (K || []).forEach((c, i) => {
-    const [a, b] = Array.isArray(c.v) ? c.v : [0, c.v], y0 = Y(a), y1 = Y(b), w = Math.min(slot * .68, 54), x = X(i) - w / 2, s = Math.sign(y1 - y0) || -1, r = Math.min(4, Math.abs(y1 - y0)); prixs.push(ligne(`M${n1(x)} ${n1(y0)}V${n1(y1 - s * r)}Q${n1(x)} ${n1(y1)} ${n1(x + r)} ${n1(y1)}H${n1(x + w - r)}Q${n1(x + w)} ${n1(y1)} ${n1(x + w)} ${n1(y1 - s * r)}V${n1(y0)}Z`, `fl-colonne c-${c.c || 'u'}${c.pale ? ' pale' : ''}`)); R.push({ x, w, y: Math.min(y0, y1), b: Math.max(y0, y1) });
+    const [a, b] = Array.isArray(c.v) ? c.v : [0, c.v], y0 = Y(a), y1 = Y(b), w = Math.min(slot * .68, 54), x = X(i) - w / 2, s = Math.sign(y1 - y0) || -1, r = Math.min(4, Math.abs(y1 - y0)); prixs.push(ligne(`M${n1(x)} ${n1(y0)}V${n1(y1 - s * r)}Q${n1(x)} ${n1(y1)} ${n1(x + r)} ${n1(y1)}H${n1(x + w - r)}Q${n1(x + w)} ${n1(y1)} ${n1(x + w)} ${n1(y1 - s * r)}V${n1(y0)}Z`, `fl-colonne c-${c.c || 'u'}${c.pale ? ' pale' : ''}" data-y="${n1(y0)}`)); R.push({ x, w, y: Math.min(y0, y1), b: Math.max(y0, y1) });
     if (c.d) { const g = large(c.d, 700); const yt = s < 0 ? y1 - 6 : y1 + T + 1; ciel.push(mot(X(i), yt, c.d, 'fort', 'middle')); durs.push({ x: X(i) - g / 2, y: yt - T, w: g, h: T * 1.2 }); }
   });
   if (K) sol.push(droite(0, Y(0), L, Y(0), 'fl-zero'));
@@ -129,7 +132,7 @@ function graphe(v, { W, H, E, avant, petit }) {
   const bouts = F.filter((f) => f.bout).map((f) => { const i = Math.min(fin, f.v.length - 1); return { f, x: X(i), y: Y(f.v[i]) }; }).sort((a, b) => a.y - b.y); bouts.forEach((q, k) => { q.z = Math.max(q.y, k ? bouts[k - 1].z + HL() : T * .6); }); for (let k = bouts.length - 1, m = HP - pied - T * .5; k >= 0; k--) { bouts[k].z = Math.min(bouts[k].z, m); m = bouts[k].z - HL(); }
   for (const q of bouts) { ciel.push(`<circle class="fl-point c-${q.f.c || 'u'}" cx="${n1(q.x)}" cy="${n1(q.y)}" r="4.5"/>`, mot(q.x + 10, q.z + T * .35, q.f.bout, 'fort')); durs.push({ x: q.x, y: q.z - T * .6, w: large(q.f.bout, 700) + 10, h: HL() }); }
   for (const t of v.traits || []) {
-    const [i0, p0] = t.de, [i1, p1] = t.a, m = (p1 - p0) / (i1 - i0 || 1), i2 = Math.min(t.prolonger ? n - 1 : i1, m ? i0 + ((m > 0 ? hi : lo) - p0) / m : n), c = t.c || 'e', f = (x) => (x < X(i0) || x > X(i2) ? null : Y(p0 + m * ((x - X(i0)) / slot))); ciel.unshift(droite(X(i0), Y(p0), X(i2), Y(p0 + m * (i2 - i0)), `fl-trait c-${c}${t.pointille ? ' tirets' : ''}`)); fils.push(f); if (!t.label) continue;
+    const [i0, p0] = t.de, [i1, p1] = t.a, m = (p1 - p0) / (i1 - i0 || 1), i2 = Math.min(t.prolonger ? n - 1 : i1, m ? i0 + ((m > 0 ? hi : lo) - p0) / m : n), c = t.c || 'e', f = (x) => (x < X(i0) || x > X(i2) ? null : Y(p0 + m * ((x - X(i0)) / slot))); traits.push(droite(X(i0), Y(p0), X(i2), Y(p0 + m * (i2 - i0)), `fl-trait c-${c}${t.pointille ? ' tirets' : ''}`)); fils.push(f); if (!t.label) continue;
     mots.push({ c, cle: t.label, places: places(t.label, Math.min(230, L * .6), (w, h) => [1, .85, .7, .55, .4, .25, .1, 0].flatMap((q, k) => { const x = X(i0) + (X(i2) - X(i0)) * q, y = Y(p0 + m * ((x - X(i0)) / slot)); return [0, -.5, .5].flatMap((e) => { const g = borne(x - w / 2 + e * w, 1, L - w - 1), pentes = [f(borne(g, X(i0), X(i2))) ?? y, f(borne(g + w, X(i0), X(i2))) ?? y]; return [[g, Math.min(...pentes) - 6 - h, k * .04 + Math.abs(e) * .1], [g, Math.max(...pentes) + 6, k * .04 + .1 + Math.abs(e) * .1]]; }); })) });
   }
   // un mot ne passe pas derrière la ligne d'un autre niveau : on l'y croirait chez lui
@@ -162,7 +165,7 @@ function graphe(v, { W, H, E, avant, petit }) {
   // l'axe, à la fin : deux pastilles proches s'écartent, un repère s'efface devant elles
   const hp = T + 9, axe = []; pastilles.forEach((q) => { q.y = q.z = Y(q.p); }); pastilles.sort((a, b) => a.y - b.y).forEach((q, k) => { if (k) q.z = Math.max(q.z, pastilles[k - 1].z + hp + 1); }); for (let k = pastilles.length - 1, m = HP - hp / 2; k >= 0; k--) { pastilles[k].z = Math.min(pastilles[k].z, m); m = pastilles[k].z - hp - 1; }
   for (const m of marches) if (!pastilles.some((q) => Math.abs(q.z - Y(m)) < (hp + T) / 2) && Y(m) < HP - pied) axe.push(mot(L + 9, Y(m) + T * .35, nb(m, dA) + u, 'c-g'));
-  for (const q of pastilles) { if (Math.abs(q.z - q.y) > 1) axe.push(droite(L, q.y, L + 5, q.z, `fl-cote c-${q.c}`)); axe.push(bloc(L + 3, q.z - hp / 2, A - 3, hp, `fl-pastille c-${q.c}`, 6), mot(L + 9, q.z + T * .35, q.t, 'fl-pastille-t')); }
+  for (const q of pastilles) { if (Math.abs(q.z - q.y) > 1) axe.push(droite(L, q.y, L + 5, q.z, `fl-cote c-${q.c}`)); axe.push(bloc(L + 3, q.z - hp / 2, A - 3, hp, `fl-pastille c-${q.c}`, 6), mot(L + 9 + (q.tire ? prise : 0), q.z + T * .35, q.t, 'fl-pastille-t')); }
 
   // les étages du dessous partagent l'axe du temps
   P.forEach((q, k) => {
@@ -182,7 +185,7 @@ function graphe(v, { W, H, E, avant, petit }) {
     }
   });
   function d1(s, y) { let d = ''; for (let i = 0; i <= fin; i++) if (s[i] !== null) d += `${d && s[i - 1] !== null ? 'L' : 'M'}${n1(X(i))} ${n1(y(s[i]))}`; return d; }
-  return { svg: `<svg role="img" aria-label="${esc(decrire(v, fin))}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${sol.join('')}${prixs.join('')}${ciel.join('')}${axe.join('')}<g class="fl-ici"></g></svg>`, X, Y, L, fin, slot, x0, nu, bas: H - pied, trait, xf, uneBougie };
+  return { svg: `<svg role="img" aria-label="${esc(decrire(v, fin))}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><clipPath id="fl-w${++fenetres}"><rect x="-12" y="-30" width="${W + 24}" height="${H + 60}"/></clipPath><g>${sol.join('')}</g><g class="fl-corps">${fond.join('')}${prixs.join('')}${traits.join('')}</g><g class="fl-ciel">${ciel.join('')}</g><g>${axe.join('')}</g><g class="fl-ici"></g></svg>`, X, Y, L, fin, slot, x0, nu, bas: H - pied, trait, xf, uneBougie, fenetre: `fl-w${fenetres}`, prixA: (y) => hi - (y - haut) / (bas - haut) * (hi - lo), prises: pastilles.filter((q) => q.tire) };
 }
 const dec1 = (v) => (v >= 10 ? 1 : v >= 1 ? 2 : v >= .01 ? 4 : 5);
 
@@ -238,36 +241,44 @@ export function figure(b, k) {
 }
 
 const HAUT = (W, v) => { const p = (v.panneaux || []).length, m = Math.max(1, 1 + ((v.niveaux || []).length + (v.marques || []).length + (v.notes || []).length - 3) * .03); return Math.round((v.haut ? v.haut * (W < 460 ? .86 : 1) : W < 260 ? 160 : W < 460 ? 236 * m : W < 700 ? 290 : 330) * Math.max(1, T / 14.5) - (p ? 20 : 0) + p * etage(v.panneaux || [], W < 460)); };
-/** Dessine les figures d'une leçon, et les retrace quand leur place change. `signal` les arrête toutes. */
-export function monterFigures(racine, l, signal) {
-  const cours = l.series.map(lire), figs = l.texte.filter((b) => b.t === 'fig'), tous = [];
+/** Dessine les figures d'une leçon, et les retrace quand leur place change. `signal` les arrête toutes. `appel` : { la, lu() }, le premier graphique dit une fois qu'il se touche. */
+export function monterFigures(racine, l, signal, appel) {
+  const cours = l.series.map(lire), figs = l.texte.filter((b) => b.t === 'fig'), tous = [], inscrire = arrivees(signal);
   $$('.fl', racine).forEach((el) => {
-    const b = figs[+el.dataset.f], vues = (b.cas || b.vues).map((v) => (simple(v) ? null : preparer(v, cours))), hotes = $$('.fl-dessin', el); if (!hotes.length) return;
-    if (b.cas) { const memes = b.commun && etendue(vues.filter(Boolean)); vues.filter(Boolean).forEach((v, k) => tous.push(poserUn(hotes[k], [v], signal, memes))); return; }
-    const un = poserUn(hotes[0], vues, signal); tous.push(un); const pas = $$('.fl-etapes li', el); if (!pas.length) return;
+    const b = figs[+el.dataset.f], vues = (b.cas || b.vues).map((v) => (simple(v) ? null : preparer(v, cours))), hotes = $$('.fl-dessin', el);
+    if (!hotes.length) { const v = (b.cas || b.vues)[0]; inscrire(el, el, () => pousser(el)); if (!b.cas && v.lignes) heures(el, v, signal); else if (!b.cas && v.echelle) echelle(el, v, signal); else if (v.tri) trier(el, v, signal); return; }
+    // les graphiques d'une carte se tracent ensemble, et se rejouent d'un même bouton
+    const vivre = (l) => { inscrire(el, l[0].hote, () => l.forEach((u) => u.naitre())); const q = l.filter((u) => u.temps); if (q.length) rejouer($('.fl-titre', el) || $('.fl-noms', el), q, signal); };
+    if (b.cas) { const memes = b.commun && etendue(vues.filter(Boolean)), l = vues.filter(Boolean).map((v, k) => poserUn(hotes[k], [v], signal, { memes })); tous.push(...l); vivre(l); return; }
+    const premier = appel?.la && vues[0].S && !tous.some((u) => u.appelle), un = poserUn(hotes[0], vues, signal, { P: positionDe(vues), appel: premier && appel }); tous.push(un); vivre([un]); const pas = $$('.fl-etapes li', el); if (!pas.length) return;
     const aller = (k, doux) => { pas.forEach((x, j) => { x.classList.toggle('ici', j === k); const t = $('button', x); if (j === k) t.setAttribute('aria-current', 'step'); else t.removeAttribute('aria-current'); }); un.aller(k, doux); };
     const ol = $('.fl-etapes', el); ol.addEventListener('click', (e) => { const x = e.target.closest('li'); if (x && !e.target.closest('.lien-mot') && !String(getSelection())) aller(pas.indexOf(x), true); }, { signal });
     ol.addEventListener('keydown', (e) => { const i = pas.findIndex((x) => x.contains(document.activeElement)), k = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: pas.length - 1 }[e.key]; if (i < 0 || k === undefined || !pas[k]) return; e.preventDefault(); $('button', pas[k]).focus(); aller(k, true); }, { signal });
-    aller(pas.length - 1); // la dernière étape montre tout : on comprend sans rien toucher
+    un.entier = () => aller(pas.length - 1, true); aller(pas.length - 1); // la dernière étape montre tout : on comprend sans rien toucher
   });
   const ro = new ResizeObserver((l) => { for (const e of l) tous.find((u) => u.hote === e.target || u.suite === e.target)?.tracer(); }); tous.forEach((u) => { ro.observe(u.hote); if (u.suite) ro.observe(u.suite); }); signal.addEventListener('abort', () => ro.disconnect());
   document.fonts?.ready.then(() => { if (signal.aborted) return; larges.clear(); tous.forEach((u) => u.tracer(true)); });
 }
 
-function poserUn(hote, vues, signal, memes) {
-  const noms = hote.previousElementSibling, suite = $('.fl-etapes', hote.closest('.fl')), voisin = () => (suite && suite.getBoundingClientRect().left >= hote.getBoundingClientRect().right ? suite.offsetHeight - noms.offsetHeight - 12 : 0), E = memes || etendue(vues), avant = new Map(); let k = 0, W = 0, G = null, lu = -1, taille = 0, etapes = 0;
-  const doigt = document.createElement('div'), v = () => vues[k], lisible = vues[0].S || vues[0].F.length; if (lisible) { doigt.className = 'fl-doigt'; doigt.tabIndex = 0; doigt.setAttribute('role', 'slider'); doigt.setAttribute('aria-label', vues[0].S ? 'Lire les prix du graphique' : 'Lire les valeurs du graphique'); }
-  const dire = () => { const t = legende(v()); poser(noms, t); noms.hidden = !t; };
+// `memes` : l'échelle partagée avec d'autres ; `P` : la position que l'on peut déplacer ; `appel` : ce graphique dit qu'il se touche
+function poserUn(hote, vues, signal, { memes, P, appel } = {}) {
+  const noms = hote.previousElementSibling, suite = $('.fl-etapes', hote.closest('.fl')), voisin = () => (suite && suite.getBoundingClientRect().left >= hote.getBoundingClientRect().right ? suite.offsetHeight - noms.offsetHeight - 12 : 0), der = vues.length - 1, E = memes || etendue(vues), avant = new Map(); let k = 0, W = 0, H = 0, G = null, lu = -1, taille = 0, etapes = 0;
+  const pose = P && { stop: P.stop, but: P.but, bouge: false }; let posee = P && deplacer(vues[der], P, pose); const doigt = document.createElement('div'), v = () => (P && k === der ? posee : vues[k]), lisible = vues[0].S || vues[0].F.length; if (lisible) { doigt.className = 'fl-doigt'; doigt.tabIndex = 0; doigt.setAttribute('role', 'slider'); doigt.setAttribute('aria-label', vues[0].S ? 'Lire les prix du graphique' : 'Lire les valeurs du graphique'); }
+  if (P) { const r = Math.abs(P.e - P.stop), g = P.but === undefined ? 0 : Math.abs(P.but - P.e) * .25, [x, y] = P.sens > 0 ? [P.e - r * 1.8, (P.but ?? P.e) + g] : [(P.but ?? P.e) - g, P.e + r * 1.8]; E[0] = Math.min(E[0], x); E[1] = Math.max(E[1], y); } // de la place pour éloigner le stop
+  const dire = () => { const t = legende(v()) + (appel ? `<span class="fl-appel"><i></i>${matchMedia('(hover:none)').matches ? 'Touchez' : 'Survolez'} une bougie : elle dit ses prix</span>` : ''); poser(noms, t); noms.hidden = !t; };
   function tracer(force) {
     const s = getComputedStyle(hote), w = Math.round(hote.clientWidth), t = parseFloat(s.fontSize), h = suite ? suite.offsetHeight : 0; if (!w || (!force && w === W && t === taille && h === etapes)) return; if (w !== W) avant.clear(); W = w; T = taille = t; etapes = h; if (police !== s.fontFamily) { police = s.fontFamily; larges.clear(); }
     // la légende garde, à chaque étape, la hauteur de la plus longue : ni le dessin ni les étapes ne bougent sous le doigt
     if (vues.length > 1) { noms.hidden = false; noms.style.setProperty('--noms', 0); noms.style.setProperty('--noms', `${Math.max(...vues.map((x) => { poser(noms, legende(x)); return noms.offsetHeight; }))}px`); dire(); }
     // à côté d'une longue suite d'étapes, le graphique prend leur hauteur
-    const H = Math.max(...vues.map((x) => HAUT(W, x)), Math.min(430, voisin())); G = graphe(v(), { W, H, E, avant, petit: W < 460 }); hote.innerHTML = G.svg; suite?.style.setProperty('--colle', `${H + noms.offsetHeight}px`); if (!lisible) return; hote.append(doigt); doigt.style.width = `${n1(Math.min(G.L, G.xf + 8) + 6)}px`; doigt.setAttribute('aria-valuemin', 1); doigt.setAttribute('aria-valuemax', G.fin + 1); lu = Math.min(lu, G.fin); montrer(lu);
+    H = Math.max(...vues.map((x) => HAUT(W, x)), Math.min(430, voisin())); suite?.style.setProperty('--colle', `${H + noms.offsetHeight}px`); dessiner();
+  }
+  function dessiner() {
+    T = taille; G = graphe(v(), { W, H, E, avant, petit: W < 460 }); const neuf = document.createElement('div'), vieux = $('svg', hote); neuf.innerHTML = G.svg; if (vieux) vieux.replaceWith(neuf.firstChild); else hote.append(neuf.firstChild); course?.prendre(); saisir(); pouls(); if (!lisible) return; if (!doigt.isConnected) hote.append(doigt); doigt.style.width = `${n1(Math.min(G.L, G.xf + 8) + 6)}px`; doigt.setAttribute('aria-valuemin', 1); doigt.setAttribute('aria-valuemax', G.fin + 1); lu = Math.min(lu, G.fin); montrer(lu);
   }
   // Lire une bougie : ses quatre prix prennent la place de la légende, comme en haut d'une plateforme. Rien ne se pose sur le dessin.
   function montrer(i) {
-    lu = i; const g = $('.fl-ici', hote), x = v(), S = x.S; doigt.setAttribute('aria-valuenow', Math.max(1, i + 1)); if (i < 0) { g.innerHTML = ''; noms.style.minHeight = ''; noms.classList.remove('serre'); dire(); doigt.setAttribute('aria-valuetext', 'Flèches gauche et droite pour lire'); return; }
+    if (i >= 0) { course?.finir(); if (appel) { appel.lu(); appel = null; pouls(); if (vues.length < 2) noms.style.setProperty('--noms', `${noms.offsetHeight}px`); } } hote.closest('.fl').classList.toggle('lit', i >= 0); lu = i; const g = $('.fl-ici', hote), x = v(), S = x.S; doigt.setAttribute('aria-valuenow', Math.max(1, i + 1)); if (i < 0) { g.innerHTML = ''; noms.style.minHeight = ''; noms.classList.remove('serre'); dire(); doigt.setAttribute('aria-valuetext', 'Flèches gauche et droite pour lire'); return; }
     if (!noms.style.minHeight) noms.style.minHeight = `${noms.offsetHeight}px`; noms.hidden = false; const b = S?.[i], u = x.y?.u || '', X = n1(G.X(i)), court = W < 560, serre = W < 400 && b && !G.trait; let t, dit;
     g.innerHTML = `<path class="fl-viseur" d="M${X} 0V${n1(G.bas - (serre ? 21 : 0))}"/>${(b && !G.trait ? [] : b ? [[b.c, 'e']] : x.F.map((f) => [f.v[i], f.c || 'u'])).filter(([y]) => y !== undefined && y !== null).map(([y, c]) => `<circle class="fl-point c-${c}" cx="${X}" cy="${n1(G.Y(y))}" r="5"/>`).join('')}${serre ? mot(borne(X, 20, G.xf - 26), G.bas - 6, `n°\u00a0${i + 1}`, 'fl-mot', 'middle') : ''}`; noms.classList.toggle('serre', !!serre);
     if (b && x.type === 'ligne') { t = `<span><b>Point ${i + 1}</b></span><span>${prix(b.c)}</span>`; dit = `Point ${i + 1}, ${prix(b.c)}`; }
@@ -287,15 +298,50 @@ function poserUn(hote, vues, signal, memes) {
     doigt.addEventListener('keydown', (e) => { const p = Math.max(1, Math.round(G.fin / 12)), i = lu < 0 ? G.fin : lu, z = { ArrowRight: i + 1, ArrowUp: i + 1, ArrowLeft: i - 1, ArrowDown: i - 1, PageUp: i + p, PageDown: i - p, Home: 0, End: G.fin }[e.key]; if (z === undefined) return; e.preventDefault(); montrer(borne(z, 0, G.fin)); }, { signal });
   }
   function aller(j, doux) {
-    const f0 = G?.fin ?? 0; k = j; lu = -1; if (!G) { tracer(true); return; } tracer(true); if (!doux || calme.matches) return; const svg = $('svg', hote);
-    // le temps avance : un rideau découvre les bougies nouvelles, de gauche à droite ; sinon, le dessin change en fondu
-    if (G.fin > f0) { const x = G.X(f0) + (G.nu ? 0 : G.slot / 2), r = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); for (const [a, z] of [['class', 'fl-rideau'], ['x', x], ['y', 0], ['width', Math.max(0, G.L - x)], ['height', svg.getAttribute('height')]]) r.setAttribute(a, z); svg.append(r); r.animate([{ transform: 'none' }, { transform: 'scaleX(0)' }], { duration: Math.min(1100, 260 + 26 * (G.fin - f0)), easing: 'cubic-bezier(.4,0,.5,1)' }).finished.then(() => r.remove(), () => r.remove()); }
-    else svg.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
+    const f0 = G?.fin ?? 0; course?.finir(); k = j; lu = -1; tracer(true); direPose(); if (!doux || calme.matches) return;
+    // le temps avance : les bougies nouvelles viennent une à une ; sinon, le dessin change en fondu
+    if (G.fin > f0) defiler(f0, Math.min(1100, 260 + 26 * (G.fin - f0))); else $('svg', hote).animate([{ opacity: .3 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
+  }
+  // Le dessin se trace, de la bougie `de` à la dernière : tout ce qui suit le temps se découvre de gauche à droite, la bougie du bord naît, et les mots viennent quand il les atteint. La grille et l'échelle, elles, sont là d'avance.
+  let course = null;
+  function defiler(de, duree, fini) {
+    course?.finir(); if (!G || calme.matches || document.hidden) { fini?.(); return; } let svg, rect, corps, ciel, cols, nee, tour = 0, u = 0, t0 = 0;
+    const N = () => G.fin - de, bougies = () => v().S && !G.trait && !G.nu, bord = () => { const p = u * N(), j = de + 1 + Math.floor(p); return bougies() ? [Math.min(j, G.fin), p % 1, G.X(de) + G.slot / 2 + Math.floor(p) * G.slot] : [0, 0, de < 0 ? -12 + u * (G.L + 24) : G.X(de) + u * (G.X(G.fin) - G.X(de)) + 1]; };
+    const peindre = () => {
+      const [j, q, x] = bord(); rect.setAttribute('width', n1(Math.max(0, x + 12))); if (nee) { const b = v().S[j], e = 1 - (1 - q) ** 2, c = b.o + (b.c - b.o) * e, h = Math.max(b.o, c) + (b.h - Math.max(b.o, b.c)) * e, l = Math.min(b.o, c) - (Math.min(b.o, b.c) - b.l) * e; nee.setAttribute('d', u < 1 ? G.uneBougie({ o: b.o, c, h, l }, j) : ''); nee.setAttribute('class', `fl-bougie ${b.c >= b.o ? 'h' : 'b'}${G.slot < 5 ? ' fine' : ''}`); }
+      cols.forEach((c, i) => { const y = +c.dataset.y, s = 1 - (1 - borne((u * (cols.length + 1.5) - i) / 1.5)) ** 3; c.setAttribute('transform', `translate(0 ${y}) scale(1 ${Math.max(.001, s).toFixed(3)}) translate(0 ${-y})`); }); const la = cols.length ? -12 + u * (G.L + 40) : x; for (const m of ciel) if (m.x !== null && m.x <= la) { m.e.style.opacity = ''; m.x = null; }
+    };
+    const prendre = () => { // le dessin vient d'être refait : on le reprend où il en était
+      svg = $('svg', hote); corps = $('.fl-corps', svg); cols = [...corps.querySelectorAll('.fl-colonne')]; rect = $('clipPath rect', svg); if (!cols.length) corps.setAttribute('clip-path', `url(#${G.fenetre})`); ciel = [...$('.fl-ciel', svg).children].map((e) => { const r = e.getBBox(); e.style.opacity = 0; return { e, x: r.x + r.width / 2 }; }); if (bougies()) { nee = document.createElementNS('http://www.w3.org/2000/svg', 'path'); $('.fl-ciel', svg).before(nee); } peindre();
+    };
+    const pas = (n) => { t0 ||= n; const t = borne((n - t0) / duree); u = de < 0 ? 1 - (1 - t) ** 1.25 : t; if (t >= 1) { finir(); return; } peindre(); tour = requestAnimationFrame(pas); };
+    const finir = () => { if (!course) return; course = null; cancelAnimationFrame(tour); corps.removeAttribute('clip-path'); nee?.remove(); for (const c of cols) c.removeAttribute('transform'); for (const m of ciel) m.e.style.opacity = ''; pouls(); fini?.(); };
+    course = { prendre, finir }; prendre(); tour = requestAnimationFrame(pas);
+  }
+  // un point qui bat, sur une bougie, tant que personne n'a lu le premier graphique
+  const point = document.createElement('i'); point.className = 'fl-pouls'; point.setAttribute('aria-hidden', 'true');
+  function pouls() { if (!appel || !G || !v().S || course) { point.remove(); return; } const i = Math.round(G.fin * .62), b = v().S[i]; point.style.transform = `translate(${n1(G.X(i))}px,${n1(G.Y((b.h + b.l) / 2))}px)`; if (!point.isConnected) hote.append(point); }
+
+  // Le stop et l'objectif se tirent, sur le dessin entier : les zones, les mots et la fin de la position suivent. L'échelle, elle, ne bouge pas.
+  const essai = P && panneau(P), prises = (P ? ['stop', ...(P.but === undefined ? [] : ['but'])] : []).map((q) => {
+    const el = document.createElement('div'), nom = q === 'stop' ? 'Stop' : 'Objectif'; el.className = 'fl-prise'; el.innerHTML = '<i><svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M2.500 6.500L6 3l3.500 3.500M2.500 11.500L6 15l3.500-3.500"/></svg></i>'; for (const [a, x] of [['role', 'slider'], ['tabindex', 0], ['aria-orientation', 'vertical'], ['aria-label', nom]]) el.setAttribute(a, x);
+    // du bon côté de l'entrée, jamais collé à elle, jamais hors du dessin
+    const mini = Math.max(P.pas, (E[1] - E[0]) / 42), air = (E[1] - E[0]) * .015, bas = (q === 'stop') === P.sens > 0, [a, b] = bas ? [E[0] + air, P.e - mini] : [P.e + mini, E[1] - air]; el.setAttribute('aria-valuemin', +a.toPrecision(6)); el.setAttribute('aria-valuemax', +b.toPrecision(6));
+    const mettre = (p) => { const x = +(Math.round(borne(p, a, b) / P.pas) * P.pas).toPrecision(9); if (x === pose[q]) return; course?.finir(); pose[q] = x; pose.bouge = pose.stop !== P.stop || pose.but !== P.but; posee = deplacer(vues[der], P, pose); dessiner(); direPose(); };
+    let y0 = null, p0 = 0; el.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); el.setPointerCapture(e.pointerId); el.focus({ preventScroll: true }); el.classList.add('tenue'); y0 = e.clientY; p0 = pose[q]; }, { signal }); el.addEventListener('pointermove', (e) => { if (y0 !== null) mettre(G.prixA(G.Y(p0) + e.clientY - y0)); }, { signal }); for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, () => { y0 = null; el.classList.remove('tenue'); }, { signal });
+    el.addEventListener('keydown', (e) => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key], n = d ? pose[q] + d * P.pas : e.key === 'Home' ? a : e.key === 'End' ? b : null; if (n === null) return; e.preventDefault(); mettre(n); }, { signal }); return { q, el, nom };
+  });
+  function saisir() { if (!P) return; for (const { q, el, nom } of prises) { const g = k === der && G.prises.find((x) => x.tire === q); if (!g) { el.remove(); continue; } const autre = G.prises.find((x) => x.tire !== q), h = Math.min(44, autre ? Math.abs(autre.z - g.z) : 44); Object.assign(el.style, { left: `${n1(G.L - 9)}px`, top: `${n1(g.z - h / 2)}px`, height: `${n1(h)}px` }); el.setAttribute('aria-valuenow', pose[q]); el.setAttribute('aria-valuetext', `${nom} à ${g.t}. ${bilan(P, vues[der].S, pose.stop, pose.but).dit.replace(/<[^>]*>/g, '')}`); if (!el.isConnected) hote.append(el); } }
+  function direPose() { if (P) essai.dire(bilan(P, vues[der].S, pose.stop, pose.but), pose.bouge, k !== der); }
+  if (P) {
+    const f = hote.closest('.fl'), e = $('.fl-pas', f); if (e) e.classList.contains('longue') ? $('.fl-vue', e).after(essai.el) : e.append(essai.el); else hote.after(essai.el);
+    essai.el.addEventListener('click', (e) => { if (e.target.closest('[data-entier]')) { rendu.entier(); prises[0].el.focus({ preventScroll: true }); } if (e.target.closest('[data-remettre]')) { Object.assign(pose, { stop: P.stop, but: P.but, bouge: false }); posee = deplacer(vues[der], P, pose); course?.finir(); dessiner(); direPose(); prises[0].el.focus({ preventScroll: true }); } }, { signal });
   }
   // « comme en direct » : la dernière bougie respire autour de sa clôture, tant qu'on la voit
   if (vues[0].vivant && vues[0].type !== 'ligne' && !calme.matches) {
     let vue = false; const oeil = new IntersectionObserver(([e]) => { vue = e.isIntersecting; }), bat = setInterval(() => { const x = $('.vive', hote); if (!vue || !x || document.hidden || lu >= 0) return; const b = v().S[G.fin], c = b.c + (Math.random() - .5) * (b.h - b.l) * .5; x.setAttribute('d', G.uneBougie({ o: b.o, c, h: Math.max(b.h, c), l: Math.min(b.l, c) }, G.fin)); x.setAttribute('class', `fl-bougie vive ${c >= b.o ? 'h' : 'b'}`); }, 1100);
     oeil.observe(hote); signal.addEventListener('abort', () => { clearInterval(bat); oeil.disconnect(); });
   }
-  dire(); tracer(); return { hote, suite, tracer, aller };
+  const temps = !!lisible && !v().colonnes, duree = (a, b, c) => borne((G?.fin || 0) * a, b, c);
+  const rendu = { hote, suite, tracer, aller, temps, appelle: !!appel, finir: () => course?.finir(), naitre: () => defiler(-1, duree(17, 620, 1150)), rejouer: (fini) => { montrer(-1); defiler(-1, duree(62, 1700, 4200), fini); } }; dire(); tracer(); direPose(); return rendu;
 }

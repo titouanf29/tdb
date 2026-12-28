@@ -121,13 +121,14 @@
 .brut :is(.pk-g,.xp-cadre){background:var(--k-fond)}
 /* là où le graphique n'a pas de cadre à lui, son fond déborde un peu autour */
 .brut :is(.w-graphe,.bc-courbe)::before{content:"";position:absolute;inset:-16px -14px -10px;border-radius:22px;background:var(--k-fond)}
-.brut .k-volume{opacity:1}
-.brut .k-volume.monte{fill:var(--vol-monte)}.brut .k-volume.baisse{fill:var(--vol-baisse)}
-.brut .k-moy.un{stroke:var(--c-un)}.brut .k-moy.deux{stroke:var(--c-deux)}.brut .k-moy.trois{stroke:var(--c-trois)}.brut .k-moy.quatre{stroke:var(--c-quatre)}.brut .k-moy.monte{stroke:var(--monte)}.brut .k-moy.tombe{stroke:var(--tombe)}
-.brut :is(.k-legende,.xp-pt) i{background:var(--c-un)}
-.brut :is(.k-legende .l-deux i,.xp-pt .l-deux){background:var(--c-deux)}
-.brut :is(.k-legende .l-trois i,.xp-pt .l-trois){background:repeating-linear-gradient(90deg,var(--c-trois) 0 5px,transparent 5px 8px)}
-.brut :is(.k-legende .l-quatre i,.xp-pt .l-quatre){background:var(--c-quatre)}.brut .xp-pt .l-monte{background:var(--monte)}.brut .xp-pt .l-tombe{background:var(--tombe)}
+/* ailleurs (le jeu d'une leçon, par exemple), pas de cadre sombre : les couleurs de tout le monde, celles écrites après la virgule */
+.brut :is(.pk-g,.xp-cadre,.w-graphe,.bc-courbe) .k-volume{opacity:1}
+.brut .k-volume.monte{fill:var(--vol-monte,var(--monte))}.brut .k-volume.baisse{fill:var(--vol-baisse,var(--tombe))}
+.brut .k-moy.un{stroke:var(--c-un,#A9DCFF)}.brut .k-moy.deux{stroke:var(--c-deux,#FFE08A)}.brut .k-moy.trois{stroke:var(--c-trois,#E6B8FF)}.brut .k-moy.quatre{stroke:var(--c-quatre,#9FC8FF)}.brut .k-moy.monte{stroke:var(--monte)}.brut .k-moy.tombe{stroke:var(--tombe)}
+.brut :is(.k-legende,.xp-pt) i{background:var(--c-un,#A9DCFF)}
+.brut :is(.k-legende .l-deux i,.xp-pt .l-deux){background:var(--c-deux,#FFE08A)}
+.brut :is(.k-legende .l-trois i,.xp-pt .l-trois){background:repeating-linear-gradient(90deg,var(--c-trois,#E6B8FF) 0 5px,transparent 5px 8px)}
+.brut :is(.k-legende .l-quatre i,.xp-pt .l-quatre){background:var(--c-quatre,#9FC8FF)}.brut .xp-pt .l-monte{background:var(--monte)}.brut .xp-pt .l-tombe{background:var(--tombe)}
 .brut .k-gain{fill:color-mix(in srgb,var(--monte) 18%,transparent)}.brut .k-perte{fill:color-mix(in srgb,var(--tombe) 22%,transparent)}
 .brut .k-croix rect{fill:#3C5358}
 .brut .kandelle .g-date{background:#3C5358}

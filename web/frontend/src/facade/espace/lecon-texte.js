@@ -8,6 +8,8 @@ import { lecon, versEntiere } from './lecons.js';
 import { TOUTES } from './missions.js';
 import { entiere, entiereLue, garderEntiere, oublierNote, noteDe, surCinq } from '../donnees/lecons.js';
 import { rangerNote } from './quiz.js';
+import { mainDe } from './mains.js';
+import { monde } from '../mondes.js';
 
 const majuscule = (t) => t[0].toUpperCase() + t.slice(1), total = (L) => L.reduce((a, x) => a + x, 0);
 // Dans un tableau, une case de deux ou trois petits mots (« 1 pour 1,5 ») reste d'un seul tenant.
@@ -48,6 +50,15 @@ function parties(texte) {
   return P.map((x) => { if (!x.titre) return x; const m = PROPRE.exec(x.titre), nom = m ? majuscule(x.titre.slice(m[0].length)) : x.titre; return { ...x, nom, n: propres ? m?.[1] || '' : String(++k), sur: m?.[2] || '' }; });
 }
 
+/* ---------- à vous : le geste de la leçon, avant de lire ---------- */
+// Le même que dans la leçon pas à pas (espace/mains.js) : toucher une bougie, tirer une ligne, parier puis voir la suite. Nord, en petit, dit ce qu'il en pense.
+const jeu = (n, m) => { const j = mainDe(n); return j ? `<section class="lt-main" aria-labelledby="lt-m"><div class="lt-main-d"><h2 id="lt-m" class="main-h" tabindex="-1">${j.h}</h2><p class="main-dit" aria-live="polite"></p>${j.html(m)}<div class="lt-main-nord"><i class="photo" data-humeur="calme" aria-hidden="true"></i><p aria-live="polite"></p></div></div></section>` : ''; };
+function jouer(z, ctx, n, m) {
+  if (!z) return () => {}; const photo = $('.photo', z), bulle = $('.lt-main-nord p', z); let retour = 0; const mine = (h) => { if (photo.dataset.humeur === h) return; photo.dataset.humeur = h; photo.innerHTML = ''; ctx.garnir(photo.parentNode); };
+  const ici = Object.assign(Object.create(ctx), { mot: (t) => poser(bulle, t.replace(/\n/g, ' ')), humeur(h, _, duree = 2.2) { clearTimeout(retour); mine(h); if (h !== 'joie') retour = setTimeout(() => mine('calme'), duree * 1000); }, viser() {} });
+  const fin = mainDe(n).monter(z, ici, m); ici.mot(mainDe(n).mot || ($('input', z) ? 'À vous : faites glisser.' : 'À vous : touchez le graphique.')); return () => { clearTimeout(retour); fin?.(); };
+}
+
 const voisine = (n, de) => LECONS[TOUTES[TOUTES.indexOf(n) + de]], etat = (c, n) => { const v = noteDe(c, n); return [`Leçon ${n}`, lecon(n).chapitre, `${LECONS[n].m} minutes`, entiereLue(c, n) ? 'lue' : estLue(c, n) ? 'essentiel lu' : 'pas encore lue', v === null ? '' : `quiz ${surCinq(v)} sur 5`].filter(Boolean).map((x) => `<span>${x}</span>`).join(''); };
 export const texteEcran = {
   bande: (c, n) => `<div class="lt-tete"><button type="button" class="rond-clair" data-vers="apprendre" aria-label="Toutes les leçons">${icone('retour')}</button><div><h1 tabindex="-1">${LECONS[n].t}</h1><p class="lt-etat">${etat(c, n)}</p></div></div>`,
@@ -61,14 +72,15 @@ export const texteEcran = {
     // Un outil se manipule sur la page de la leçon : on le dit à sa place, avec la porte qui y mène. En visite, cette porte sort de la visite ; dans la page seule, elle ouvre le site.
     const ou = SITE ? 'Ouvrir sur captentdb.fr' : c.vrai ? 'Ouvrir la page de la leçon' : 'Ouvrir, hors de la visite', outil = (b) => `<p class="lt-outil"><span>À manipuler\u00a0: ${b.titre}</span><a class="lien-simple" ${versEntiere(n, b.ou)} aria-label="${ou}\u00a0: ${b.titre.replace(/"/g, '&quot;')}">${ou}</a></p>`;
     function montrer(l, D) {
-      let faites = 0, bonnes = 0, k = 0; corps.removeAttribute('aria-live'); corps.removeAttribute('aria-busy');
+      let faites = 0, bonnes = 0, k = 0; const m = monde(c.ici); corps.removeAttribute('aria-live'); corps.removeAttribute('aria-busy');
       const P = parties(l.texte), bloc = (b) => (b.t === 'fig' ? D?.figure(b, k++) || '' : b.t === 'outil' ? outil(b) : BLOC[b.t]?.(b) || '');
-      poser(corps, `<p class="lt-promesse">${l.promesse}</p>${P.map((x, i) => (x.nom ? `<section class="lt-part" aria-labelledby="lt-p${i}"><h2 id="lt-p${i}" tabindex="-1">${x.n ? `<span class="lt-n">${x.n}</span>` : ''}<span>${x.sur ? `<small>${x.sur}</small>` : ''}${x.nom}</span></h2>${x.blocs.map(bloc).join('')}</section>` : x.blocs.map(bloc).join(''))).join('')}`
+      poser(corps, `<p class="lt-promesse">${l.promesse}</p>${jeu(n, m)}${P.map((x, i) => (x.nom ? `<section class="lt-part" aria-labelledby="lt-p${i}"><h2 id="lt-p${i}" tabindex="-1">${x.n ? `<span class="lt-n">${x.n}</span>` : ''}<span>${x.sur ? `<small>${x.sur}</small>` : ''}${x.nom}</span></h2>${x.blocs.map(bloc).join('')}</section>` : x.blocs.map(bloc).join(''))).join('')}`
         + `<section class="lt-retenir" aria-labelledby="lt-r"><h2 id="lt-r" tabindex="-1">À retenir</h2><ul>${l.retenir.map((x) => `<li>${x}</li>`).join('')}</ul><div class="lt-geste">${lue()}</div></section>`
         + `<section class="lt-quiz" aria-labelledby="lt-q"><h2 id="lt-q" tabindex="-1">Cinq questions</h2><ol>${l.quiz.map((q, i) => `<li data-q="${i}"><p>${q.q}</p><div class="lt-reponses">${q.r.map((r, j) => `<button type="button" data-r="${j}"><span>${r}</span><i></i></button>`).join('')}</div><p class="lt-dit" aria-live="polite"></p></li>`).join('')}</ol><p class="lt-note" role="status"></p></section>`
         + `<section class="lt-vocabulaire" aria-labelledby="lt-v"><h2 id="lt-v" tabindex="-1">Vocabulaire</h2><dl class="lt-mots">${l.mots.map((m) => `<div><dt>${m.terme}${m.en ? ` <small lang="en">${m.en}</small>` : ''}</dt><dd>${m.def}</dd></div>`).join('')}</dl></section>`);
       const large = new ResizeObserver((E) => { for (const e of E) former(e.target, e.contentRect.width); }); for (const t of $$('.lt-tableau', corps)) large.observe(t); fil.signal.addEventListener('abort', () => large.disconnect());
-      D?.monterFigures(corps, l, fil.signal); suivre([...P.flatMap((x, i) => (x.nom ? [[`lt-p${i}`, x.n, x.sur ? `${x.sur}\u00a0: ${x.nom[0].toLowerCase()}${x.nom.slice(1)}` : x.nom]] : [])), ['lt-r', '', 'À retenir'], ['lt-q', '', 'Cinq questions'], ['lt-v', '', 'Vocabulaire']]);
+      const z = $('.lt-main', corps), ranger = jouer(z, ctx, n, m); if (z) ctx.garnir(z); fil.signal.addEventListener('abort', ranger);
+      D?.monterFigures(corps, l, fil.signal, { la: !c.vus?.lire, lu() { (c.vus ||= {}).lire = true; ctx.garder(); } }); suivre([...(z ? [['lt-m', '', 'À vous de jouer']] : []), ...P.flatMap((x, i) => (x.nom ? [[`lt-p${i}`, x.n, x.sur ? `${x.sur}\u00a0: ${x.nom[0].toLowerCase()}${x.nom.slice(1)}` : x.nom]] : [])), ['lt-r', '', 'À retenir'], ['lt-q', '', 'Cinq questions'], ['lt-v', '', 'Vocabulaire']]);
       corps.addEventListener('click', (e) => {
         const b = e.target.closest('[data-r]'), li = b?.closest('[data-q]'); if (!b || li.dataset.faite) return; li.dataset.faite = 1; const q = l.quiz[+li.dataset.q], r = +b.dataset.r, bon = r === q.juste; faites++; if (bon) bonnes++;
         for (const x of $$('[data-r]', li)) { const oui = +x.dataset.r === q.juste, sien = x === b; x.classList.add(oui ? 'juste' : sien ? 'faux' : 'autre'); $('i', x).innerHTML = oui ? icone('coche') : sien ? icone('croix') : ''; x.setAttribute('aria-disabled', 'true'); if (oui || sien) x.setAttribute('aria-label', typo(`${x.textContent}, ${oui ? 'bonne réponse' : 'votre réponse, ce n’est pas ça'}`)); }

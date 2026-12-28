@@ -50,7 +50,7 @@ export default {
       colonnes: [12, -6, 9, 14, -4, 8, -5, 11, 13, -3, -8, 7, 10, -2].map((v) => ({ v, c: v > 0 ? 'h' : 'b' })), dit: 'Quatorze variations : huit hausses, qui font 84 $, et six baisses, qui font 28 $.',
       leg: 'De combien chaque bougie a monté, en vert, ou baissé, en rouge (exemple). Les hausses font 84 $ : divisées par 14, 6 $. Les baisses font 28 $ : 2 $.',
     },
-    'Une échelle de 0 à 100': { apres: 2, titre: 'L’exemple, posé sur l’échelle', echelle: 1, zones: [{ de: 0, a: 50, n: 'les baisses dominent', c: 'b' }, { de: 50, a: 100, n: 'les hausses dominent', c: 'h' }], reperes: [{ v: 75, n: '6 $ de hausse contre 2 $ de baisse', c: 'h' }, { v: 50, n: '4 $ contre 4 $ : l’équilibre' }], bornes: [0, 25, 50, 75, 100] },
+    'Une échelle de 0 à 100': { apres: 2, titre: 'L’exemple, posé sur l’échelle', echelle: 1, zones: [{ de: 0, a: 50, n: 'les baisses dominent', c: 'b' }, { de: 50, a: 100, n: 'les hausses dominent', c: 'h' }], reperes: [{ v: 75, n: '6 $ de hausse contre 2 $ de baisse', c: 'h' }, { v: 50, n: '4 $ contre 4 $ : l’équilibre' }], bornes: [0, 25, 50, 75, 100], curseur: { nom: 'RSI', avant: 'RSI ', pas: 1, depart: 30 } },
     'La divergence': {
       apres: 5, titre: 'La divergence de l’exercice, en trois temps', chemin: [[0, 3900], [8, 3895], [18, 4060], [21, 4085, 'haut'], [30, 4020], [38, 4060], [47, 4100], [51, 4112, 'haut'], [58, 4040], [69, 3950]], graine: 53, bruit: 0.005, unite: 'jour', panneaux: ['rsi'],
       vues: [
@@ -246,7 +246,7 @@ export default {
   19: {
     'Étape 1 : votre risque en argent': { titre: 'Un centième du compte', cases: [[1, 'b']], dit: 'Cent cases pour le compte de 2 000 dollars, une seule en rouge : 20 dollars.', leg: 'Le compte de 2 000 $, en cent cases. En rouge, 1 % : 20 $, ce que coûte un stop touché.' },
     'Le calcul, puis la vérification': { apres: 2, titre: 'Le calcul, d’un coup d’œil', calcul: [['20 $', 'votre risque'], '÷', ['200 $', '20 pips × 10 $, pour un lot'], '=', ['0,10 lot', 'votre taille']] },
-    'Entre deux tailles, toujours vers le bas': { apres: 2, titre: 'L’exemple : un risque de 20 $', echelle: 1, de: 0.11, a: 0.135, zones: [{ de: 0.11, a: 0.125, n: 'sous 20 $', c: 'h' }, { de: 0.125, a: 0.135, n: 'au-dessus', c: 'b' }], reperes: [{ v: 0.13, n: '20,80 $ : trop', c: 'b' }, { v: 0.125, n: 'le calcul : 20 $', t: '0,125' }, { v: 0.12, n: '19,20 $', c: 'h', d: false }], bornes: [0.11, 0.135] },
+    'Entre deux tailles, toujours vers le bas': { apres: 2, titre: 'L’exemple : un risque de 20 $', echelle: 1, de: 0.11, a: 0.135, zones: [{ de: 0.11, a: 0.125, n: 'sous 20 $', c: 'h' }, { de: 0.125, a: 0.135, n: 'au-dessus', c: 'b' }], reperes: [{ v: 0.13, n: '20,80 $ : trop', c: 'b' }, { v: 0.125, n: 'le calcul : 20 $', t: '0,125' }, { v: 0.12, n: '19,20 $', c: 'h', d: false }], bornes: [0.11, 0.135], curseur: { nom: 'La taille, en lots', apres: ' lot', pas: 0.001, d: 3, fois: 160, u: '$', depart: 0.116 } },
   },
   20: {
     'Erreur 2 : une position trop grosse': { apres: 2, titre: 'Cinq pertes de suite, stop à 20 pips', y: { de: 0, a: 2000, u: ' $', d: 0 }, haut: 260, lire: 'Pertes :', x: tous(6, (i) => [i, `${i}`]), courbes: [{ v: tous(6, (i) => Math.round(2000 * 0.99 ** i)), c: 'h', points: 1, bout: '0,10 lot' }, { v: tous(6, (i) => Math.round(2000 * 0.9 ** i)), c: 'b', points: 1, bout: '1 lot' }], leg: 'Il reste environ 1 902 $ d’un côté, 1 181 $ de l’autre.' },
