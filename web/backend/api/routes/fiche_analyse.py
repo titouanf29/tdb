@@ -51,7 +51,7 @@ _REPERE_PLACE = {"Paris": "^FCHI", "Francfort": "^GDAXI", "Londres": "^FTSE", "A
                  "Hong Kong": "^HSI", "Séoul": "^KS11", "Mumbai": "^BSESN", "Shanghai": "000001.SS"}
 _DOLLAR = "DX-Y.NYB"
 # Ces fonds sont l'indice : les comparer à lui ne dirait rien.
-_COPIES = {"SPY", "VOO", "IVV"}
+_COPIES = {"SPY", "VOO", "IVV", "CAC.PA"}
 
 
 def repere_de(fiche: dict) -> str | None:
@@ -65,6 +65,8 @@ def repere_de(fiche: dict) -> str | None:
     r = _REPERE_PLACE.get(fiche["place"], "^STOXX50E" if fiche["monde"] == "europe" else None)
     if classe == "indice":
         r = "^GSPC" if fiche["place"] == "New York" else "^STOXX50E" if fiche["monde"] == "europe" else None
+    if classe == "fonds" and fiche["monde"] == "europe":  # un fonds sur le monde entier, coté à Amsterdam, n'a rien à voir avec l'AEX
+        r = "^STOXX50E"
     return None if r == s else r
 
 

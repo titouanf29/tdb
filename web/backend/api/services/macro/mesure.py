@@ -77,7 +77,7 @@ async def _init() -> None:
 def _europe_ou_asie(symbole: str) -> str | None:
     s = symbole.upper()
     if s in ("^FCHI", "^GDAXI", "^STOXX50E", "^SBF120", "^AEX", "^IBEX", "^FTSE", "^FTSEMIB") or \
-            s.endswith((".PA", ".DE", ".AS", ".MI", ".MC", ".BR", ".LS", ".L", ".SW", ".CO", ".ST", ".OL", ".HE")):
+            s.endswith((".PA", ".DE", ".AS", ".MI", ".MC", ".BR", ".LS", ".L", ".SW", ".CO", ".ST", ".OL", ".HE", ".IR")):
         return "europe"
     if s in ("^N225", "^HSI", "^KOSPI", "^AXJO") or s.endswith((".T", ".HK", ".KS", ".AX", ".SS", ".SZ")):
         return "asie"

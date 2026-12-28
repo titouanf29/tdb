@@ -1,7 +1,7 @@
 """Le tableau de tous les actifs : une ligne de chiffres par actif, prête d'avance.
 
-La page « Tous les actifs » trie et filtre près de huit cents noms. Demander
-leurs bougies à chaque visite coûterait huit cents requêtes ; elles sont donc
+La page « Tous les actifs » trie et filtre plus de neuf cents noms. Demander
+leurs bougies à chaque visite coûterait neuf cents requêtes ; elles sont donc
 lues ici, en tâche de fond, par paquets, et seules les lignes restent en
 mémoire. La page est servie aussitôt, avec l'heure de la lecture.
 
@@ -12,7 +12,7 @@ deux sur les mêmes bougies, au dixième près. Changer l'un, c'est changer l'au
 LE COÛT CHEZ YAHOO, mesuré le 24 décembre 2026 : une requête par actif, soit
 793 requêtes et 22 Mo pour tout relire ; un paquet de quarante en une à deux
 secondes. Un tour prend un paquet, puis attend : la première lecture dure neuf
-minutes, sans jamais bousculer la source ni le reste du site. Ensuite, un actif
+minutes (dix, avec plus de 900 actifs), sans jamais bousculer la source ni le reste du site. Ensuite, un actif
 n'est relu que s'il a pu changer (voir `a_relire`).
 """
 from __future__ import annotations
@@ -221,7 +221,7 @@ def _calculer(cadres: dict, t: datetime, cotes: dict, reperes: dict) -> dict[str
 async def lire(symbols: list[str]) -> int:
     """Lit un paquet et range ses lignes. Rend le nombre d'actifs trouvés.
 
-    Les bougies ne vont pas dans le cache des fiches : huit cents séries d'un
+    Les bougies ne vont pas dans le cache des fiches : neuf cents séries d'un
     coup en chasseraient celles que les visiteurs regardent.
     """
     global _version
@@ -247,7 +247,7 @@ async def lire(symbols: list[str]) -> int:
 
 # ── La copie sur le disque ───────────────────────────────────────────────────
 # Une mise en ligne vide la mémoire : sans copie, chaque redémarrage relirait
-# huit cents actifs. Le dossier est celui du jeu (DONNEES_DIR).
+# neuf cents actifs. Le dossier est celui du jeu (DONNEES_DIR).
 
 def _fichier() -> Path:
     return Path(os.getenv("DONNEES_DIR") or Path(tempfile.gettempdir()) / "captentdb") / "tableau.json"

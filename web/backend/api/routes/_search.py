@@ -72,7 +72,8 @@ def mots(t: str) -> list[str]:
 #
 # Elle porte trois familles : les entreprises rebaptisées (Google, Facebook),
 # les marques plus connues que la raison sociale (Louis Vuitton pour LVMH), et
-# les traductions (gold pour Or, oil pour Pétrole).
+# les traductions (gold pour Or, oil pour Pétrole). Rien pour TikTok ni ChatGPT :
+# proposer Alibaba ou Microsoft à qui les cherche serait inventer.
 ALIAS: dict[str, str] = {
     # Renommages et marques
     "google": "GOOGL", "alphabet": "GOOGL",
@@ -80,13 +81,17 @@ ALIAS: dict[str, str] = {
     "louisvuitton": "MC.PA", "vuitton": "MC.PA",
     "socgen": "GLE.PA", "socgene": "GLE.PA",
     "total": "TTE.PA", "totalenergie": "TTE.PA",
-    "tiktok": "BABA",          # approximation assumée : le plus proche coté
     "windows": "MSFT", "xbox": "MSFT", "azure": "MSFT",
     "iphone": "AAPL", "mac": "AAPL",
     "aws": "AMZN",
-    "chatgpt": "MSFT", "openai": "MSFT",
     "youtube": "GOOGL",
-    "playstation": "SONY", "sony": "SONY",
+    "playstation": "6758.T",
+    "dior": "MC.PA", "sephora": "MC.PA", "dacia": "RNO.PA",
+    "peugeot": "STLAM.MI", "citroen": "STLAM.MI", "fiat": "STLAM.MI", "opel": "STLAM.MI", "jeep": "STLAM.MI",
+    "adp": "ADP.PA", "eurotunnel": "GET.PA", "temu": "PDD",
+    "orpea": "EMEIS.PA", "korian": "CLARI.PA", "faurecia": "FRVIA.PA", "plasticomnium": "OPM.PA", "cgg": "VIRI.PA",
+    "microstrategy": "MSTR", "supermicro": "SMCI", "taiwansemiconductor": "TSM", "nubank": "NU",
+    "christiandior": "MC.PA", "paloalto": "PANW", "tradedesk": "TTD", "maureletprom": "MAU.PA", "fdj": "FDJU.PA",
     # Traductions courantes
     "gold": "GC=F", "lingot": "GC=F",
     "silver": "SI=F", "argent": "SI=F",
@@ -126,7 +131,7 @@ def _ressemblance(a: str, b: str) -> float:
 class Entree:
     """Un actif, déjà normalisé.
 
-    Normaliser à la volée refaisait huit cents fois le même travail à chaque
+    Normaliser à la volée refaisait neuf cents fois le même travail à chaque
     frappe : retirer les accents, supprimer la ponctuation, redécouper les
     mots — pour un catalogue qui ne change pas entre deux requêtes. La
     préparation est faite une fois, la recherche ne fait plus que comparer.
@@ -151,7 +156,7 @@ def score_litteral(q_norm: str, e: Entree) -> float:
 
     Séparés de l'approximation parce qu'ils sont mille fois moins chers, et
     que la plupart des requêtes s'y arrêtent : quelqu'un qui tape « appl »
-    n'a pas besoin qu'on calcule une distance contre huit cents noms.
+    n'a pas besoin qu'on calcule une distance contre neuf cents noms.
     """
     s_norm, n_norm = e.s_norm, e.n_norm
     if q_norm == s_norm:
@@ -273,7 +278,7 @@ def chercher(q: str, index: list[Entree], limite: int = 15) -> list[tuple[str, f
 
     # SECONDE PASSE, APPROCHÉE, seulement si la première n'a pas trouvé de
     # correspondance franche. Sans ce garde-fou, chaque frappe déclenchait
-    # huit cents calculs de distance — 27 ms par requête sur ce catalogue,
+    # neuf cents calculs de distance : 27 ms par requête sur ce catalogue,
     # pour une réponse déjà connue.
     if meilleur >= 0.86 and len(litteral) >= 3:
         litteral.sort(key=lambda x: (-x[1], len(x[0]), x[0]))

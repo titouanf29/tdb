@@ -100,7 +100,7 @@ const DIT = {
 // ce qui vaut pour toute une famille, quand nous n'avons rien écrit sur un actif en particulier
 const GENRES = {
   indice: { bouge: 'les résultats des plus grandes entreprises, les banques centrales, et l’humeur de New York', piege: 'Un indice, c’est une moyenne : une seule grande action peut le tirer.' },
-  fonds: { bouge: 'ce qu’il contient, et l’humeur de Wall Street', piege: 'Un fonds, c’est un panier : regardez d’abord ce qu’il y a dedans.' },
+  fonds: { bouge: 'ce qu’il contient, et l’humeur des grandes Bourses', piege: 'Un fonds, c’est un panier : regardez d’abord ce qu’il y a dedans.' },
   matiere: { bouge: 'les stocks, la demande, la météo ou les usines, et le dollar', piege: 'Ce prix est celui d’un contrat, remplacé tous les quelques mois : la courbe peut sauter sans que rien se soit passé.' },
   crypto: { piege: 'Une petite crypto peut perdre la moitié de sa valeur en quelques jours.' },
 };

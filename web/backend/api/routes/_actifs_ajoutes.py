@@ -41,13 +41,59 @@ def marche_de(symbol: str, asset_type: Optional[str] = None) -> Optional[str]:
     return "USA"
 
 
-# Les actifs ajoutés à la demande de clients et livrés avec le code : ils
-# rejoignent l'univers au démarrage, sur tout serveur, sans passer par la
-# base. Le reste des ajouts se fait depuis l'administration (table ci-dessous).
-ACTIFS_LIVRES: list[tuple[str, str, str]] = [
-    ("SOI.PA", "Soitec", "EUROPE"),
-    ("ARG.PA", "Argan", "EUROPE"),
-]
+# Les actifs livrés avec le code : ils rejoignent l'univers au démarrage, sur
+# tout serveur, sans passer par la base. Le reste des ajouts se fait depuis
+# l'administration (table ci-dessous).
+#
+# Le 28 décembre 2026, il manquait Accor, Eiffage ou Valeo : la liste a reçu les
+# sociétés françaises de plus d'un milliard d'euros (la liste officielle de la
+# taxe, voir _frais.py), quelques plus petites que l'on demande souvent, des fonds
+# en euros, et les étrangères les plus suivies. Chaque nom a été lu un par un à la
+# source : un prix, et deux ans de bougies sans trou ni saut impossible. Restent
+# dehors les actions qui s'échangent trop peu, moins de 500 000 € un jour ordinaire
+# (Lagardère, LDC, Verallia, et Fnac Darty depuis l'offre de rachat) : quelques
+# ordres y font le prix, et l'on n'y apprend rien. Christian Dior aussi, qui ne
+# tient que des titres LVMH.
+_LIVRES: dict[str, dict[str, str]] = {
+    "EUROPE": {
+        "SOI.PA": "Soitec", "ARG.PA": "Argan",
+        "ABVX.PA": "Abivax", "AC.PA": "Accor", "ADP.PA": "Aéroports de Paris", "AKE.PA": "Arkema",
+        "ALTA.PA": "Altarea", "ATE.PA": "Alten", "AMUN.PA": "Amundi", "AYV.PA": "Ayvens", "BB.PA": "Bic",
+        "BOL.PA": "Bolloré", "CARM.PA": "Carmila", "CLARI.PA": "Clariane", "COV.PA": "Covivio",
+        "DBG.PA": "Derichebourg", "FGR.PA": "Eiffage", "ELIS.PA": "Elis", "EMEIS.PA": "Emeis", "RF.PA": "Eurazeo",
+        "ETL.PA": "Eutelsat", "EXA.PA": "Exail Technologies", "EXENS.PA": "Exosens", "FRVIA.PA": "Forvia",
+        "GFC.PA": "Gecina", "GET.PA": "Getlink", "ICAD.PA": "Icade", "IDL.PA": "ID Logistics",
+        "ITP.PA": "Interparfums", "IPN.PA": "Ipsen", "IPS.PA": "Ipsos", "LI.PA": "Klépierre", "FII.PA": "Lisi",
+        "MMT.PA": "M6 Métropole Télévision", "MAU.PA": "Maurel & Prom", "MEDCL.PA": "Medincell",
+        "NANO.PA": "Nanobiotix", "OPM.PA": "OPmobility", "OVH.PA": "OVHcloud", "PLNW.PA": "Planisware",
+        "RCO.PA": "Rémy Cointreau", "RXL.PA": "Rexel", "DIM.PA": "Sartorius Stedim Biotech", "SCR.PA": "Scor",
+        "SOP.PA": "Sopra Steria", "SPIE.PA": "Spie", "TEP.PA": "Teleperformance", "TRI.PA": "Trigano",
+        "FR.PA": "Valeo", "VK.PA": "Vallourec", "VCT.PA": "Vicat", "VIRP.PA": "Virbac", "VU.PA": "VusionGroup",
+        "MF.PA": "Wendel",
+        # Plus petites, ou de siège étranger : sans taxe à l'achat.
+        "AL2SI.PA": "2CRSi", "DBV.PA": "DBV Technologies", "ELIOR.PA": "Elior", "ENX.PA": "Euronext",
+        "GNFT.PA": "Genfit", "NXI.PA": "Nexity", "PLX.PA": "Pluxee", "SESG.PA": "SES",
+        "VLA.PA": "Valneva", "VIRI.PA": "Viridien", "WLN.PA": "Worldline",
+        "BOSS.DE": "Hugo Boss", "LHA.DE": "Lufthansa", "TUI1.DE": "TUI", "LOGN.SW": "Logitech", "RYA.IR": "Ryanair",
+        # Des fonds en euros. Leur nom complet dit « UCITS », et la part ; ici, ce qui les distingue.
+        "CW8.PA": "Amundi MSCI World ETF", "WPEA.PA": "iShares MSCI World PEA ETF",
+        "IWDA.AS": "iShares Core MSCI World ETF", "VWCE.DE": "Vanguard FTSE All-World ETF",
+        "ESE.PA": "BNP Paribas Easy S&P 500 ETF", "PE500.PA": "Amundi PEA S&P 500 ETF",
+        "PUST.PA": "Amundi PEA Nasdaq-100 ETF", "CAC.PA": "Amundi CAC 40 ETF",
+    },
+    "USA": {
+        "AMC": "AMC Entertainment", "APP": "AppLovin", "ARM": "Arm", "ASTS": "AST SpaceMobile", "BYND": "Beyond Meat",
+        "CCJ": "Cameco", "CVNA": "Carvana", "CRCL": "Circle", "CRWV": "CoreWeave", "QBTS": "D-Wave Quantum",
+        "DUOL": "Duolingo", "FIG": "Figma", "GME": "GameStop", "HIMS": "Hims & Hers", "IONQ": "IonQ",
+        "JOBY": "Joby Aviation", "KLAR": "Klarna", "MARA": "MARA Holdings", "MELI": "MercadoLibre", "NOK": "Nokia",
+        "NVO": "Novo Nordisk", "NU": "Nu Holdings", "OKLO": "Oklo", "PLTR": "Palantir", "PANW": "Palo Alto Networks",
+        "PDD": "PDD Holdings", "RGTI": "Rigetti Computing", "RIOT": "Riot Platforms", "HOOD": "Robinhood",
+        "RKLB": "Rocket Lab", "SHOP": "Shopify", "SOFI": "SoFi", "SOUN": "SoundHound AI", "SPOT": "Spotify",
+        "MSTR": "Strategy (MicroStrategy)", "SMCI": "Super Micro Computer", "TTD": "The Trade Desk", "TSM": "TSMC",
+    },
+    "ASIA": {"1211.HK": "BYD", "9888.HK": "Baidu"},
+}
+ACTIFS_LIVRES: list[tuple[str, str, str]] = [(s, nom, m) for m, noms in _LIVRES.items() for s, nom in noms.items()]
 
 
 async def _table() -> None:

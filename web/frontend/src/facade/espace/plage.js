@@ -51,7 +51,7 @@ export const direPlage = ([de, a]) => (a - de === 24 ? 'toute la journée' : `de
 const ASIE = ['7203.T', '0700.HK', '005930.KS', '600519.SS', 'RELIANCE.NS'].flatMap(placesDe);
 /** Les places d'un marché du site. Aucune : ouvert jour et nuit (la crypto, ou tous les marchés ensemble). */
 export const placesDuMarche = (id) => (id === 'tout' ? [] : id === 'asie' ? ASIE : places(monde(id)));
-// les heures d'ouverture d'une place, un jour donné : gardées, on les demande pour huit cents actifs
+// les heures d'ouverture d'une place, un jour donné : gardées, on les demande pour neuf cents actifs
 const lues = new Map(); function heures(p, t0) { const k = `${p.join()} ${t0}`; if (!lues.has(k)) { if (lues.size > 400) lues.clear(); lues.set(k, plagesDes(p, t0 + 12 * HEURE)); } return lues.get(k); }
 /** Le premier jour, à partir d'aujourd'hui, où l'une de ces places est ouverte entre ces deux heures : { t0, k, nom, de, a, debut, encours, ouvert }.
     p : des places (lib/seances.ts) ; aucune : ouvert jour et nuit. debut : maintenant, si la plage a déjà commencé. null : jamais ouvert à ces heures-là. des : 1 pour ne pas prendre avant demain. */

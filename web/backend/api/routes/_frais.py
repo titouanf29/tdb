@@ -50,10 +50,14 @@ TAXE = 0.004                # taxe sur les transactions financières, à l'achat
 # Les actions du site dont l'achat est taxé, d'après la liste officielle : sociétés
 # françaises de plus d'un milliard d'euros au 1er décembre 2026 (BOI-ANNX-000467,
 # version du 16 décembre 2026). La liste change chaque année : à relire en décembre.
-# Airbus, Eurofins et STMicroelectronics, cotées à Paris, ont leur siège ailleurs.
+# Airbus, Eurofins, STMicroelectronics, Euronext, Pluxee et SES, cotées à Paris, ont
+# leur siège ailleurs.
 TAXEES = frozenset(f"{s}.PA" for s in (
     "AI ALO CS BNP EN CAP CA SGO ACA BN DSY EDEN ENGI EL RMS KER LR OR MC ML ORA RI PUB RNO SAF SAN SU GLE HO TTE "
-    "URW VIE DG VIV SW AF AM BIM BVI DEC FDJU GTT NK NEX RUI SK TFI TKO COFA").split())
+    "URW VIE DG VIV SW AF AM BIM BVI DEC FDJU GTT NK NEX RUI SK TFI TKO COFA "
+    "SOI ARG ABVX AC ADP AKE ALTA ATE AMUN AYV BB BOL CARM CLARI COV DBG FGR ELIS EMEIS RF ETL EXA EXENS FRVIA GFC "
+    "GET ICAD IDL ITP IPN IPS LI FII MMT MAU MEDCL NANO OPM OVH PLNW RCO RXL DIM SCR SOP SPIE TEP TRI FR VK VCT "
+    "VIRP VU MF").split())
 # Deux indices dont le symbole ressemble à celui d'une action.
 INDICES_NUS = frozenset({"FTSEMIB.MI", "000001.SS"})
 

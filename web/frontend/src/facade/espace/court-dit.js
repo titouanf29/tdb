@@ -16,6 +16,8 @@ import { monnaie, enEuros } from './compte.js';
 import { place } from './regarder.js';
 import { cEst } from './annees.js';
 import { genre } from './guide.js';
+import { facture, sansFrais, tarifDit } from '../donnees/actes.js';
+import { tauxTaxe } from '../couts.js';
 
 const uni = (...l) => l.filter(Boolean).join(' '), voir = (a) => [`Voir ${bas(a)}`, `#/actif/${a.id}`], connu = (v) => v !== null && v !== undefined;
 const PRESSE = ['Voir la presse', '#/presse'], ANNONCES = ['Leçon : Les annonces économiques', '#/lecon/13'], MARCHE = ['Leçon : Quel marché choisir ?', '#/lecon/2'], PALIERS = ['Leçon : Les supports et les résistances, en détail', '#/lecon/33'];
@@ -84,6 +86,15 @@ export const SUR_LUI = {
     const taux = `${nb(v, 2)}\u202f%`, pour = Math.round(v * 10), soit = pour < 1 ? 'moins d’un euro' : `environ ${nb(pour, 0)} €`; // de 1 000 €
     if (sec) return { dit: uni(`${a.n} : rendement ${taux} par an.`, x && direRendezVous(x).t, 'Non versé sur le compte fictif.'), liens };
     return { dit: uni(`${nom} verse chaque année environ ${taux} de son prix : pour 1 000 € d’actions, ${soit}.`, x && uni(direRendezVous(x).t, 'Ce jour-là, le prix baisse souvent d’autant.'), 'Votre compte fictif n’en reçoit pas.'), liens };
+  },
+  // « frais Accor », « taxe sur LVMH » : sur 100 €, au tarif de cette personne. La taxe ne touche que l'achat d'une grande action française, jamais une vente à découvert
+  frais(c, { a, q, mise = 100 }) {
+    const taxee = tauxTaxe(symboleDe(a.id)) > 0, liens = [voir(a), ['Leçon : ' + LECONS[21].t, '#/lecon/21']], e = (v) => `${nb(v, 2)} €`, rien = !taxee && (a.classe === 'action' || /\btaxe/.test(q || '')) ? 'Pas de taxe : elle ne touche que les grandes entreprises françaises.' : '', fonds = a.classe === 'fonds' ? 'Un fonds prend aussi ses propres frais, déjà comptés dans son prix.' : '';
+    if (!c.vrai) return { dit: uni('En visite, aucun frais n’est compté.', `Sur le site, ce sera ${/^(?:indice|matiere|devise)$/.test(a.classe) ? '0,02' : '0,1'} % à l’achat, puis à la vente${taxee ? '. Et 0,4 % de taxe à l’achat, parce que c’est une grande entreprise française' : ''}.`, rien, fonds), liens };
+    const f = facture(c, a, mise), gratuit = sansFrais(c), pour = `${nb(mise, Number.isInteger(mise) ? 0 : 2)} €`, francaise = 'c’est une grande entreprise française', rendue = taxee && 'Si vous revendez le jour même, la taxe est rendue.';
+    if (brut(c)) return { dit: uni(`${a.n} : ${gratuit ? 'aucuns frais' : `frais ${tarifDit(c, a)}`}${taxee ? ', plus 0,4 % de taxe à l’achat' : ''}.${mise !== 100 ? ` Pour ${pour} : ${e(f.achat + f.taxe)} à l’achat, ${e(f.vente)} à la vente.` : ''}`, taxee && 'La taxe est rendue en cas de revente le jour même. Rien à découvert.', rien && 'Pas de taxe à l’achat.', fonds), liens };
+    if (gratuit) return { dit: uni(`Un achat ${sur(a)} est sans frais ici : c’est le tarif choisi dans vos réglages.`, taxee && `Il reste la taxe, ${e(f.taxe)} pour ${pour} : ${francaise}.`, rendue, rien, fonds), liens };
+    return { dit: uni(`Un achat de ${pour} ${sur(a)} coûte ${e(f.achat)} de frais${taxee ? `, plus ${e(f.taxe)} de taxe : ${francaise}` : ''}. À la vente, comptez ${e(f.vente)} encore.`, rendue, rien, fonds), liens };
   },
   // « cher » se compare à ce que l'entreprise gagne ; sans entreprise, il ne reste que la place du prix dans son année
   cher(c, { a }) {

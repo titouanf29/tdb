@@ -21,7 +21,7 @@ dans une conversation ni dans le dépôt.
 
 | Réglage | Ce qu'il fait | Sans lui |
 |---|---|---|
-| `DONNEES_DIR` et un volume | Garde le tableau des actifs (près de 800) et les prix du jeu « Remonter le temps ». Créer un volume sur le service, par exemple monté sur `/donnees`, puis poser `DONNEES_DIR=/donnees`. | Tout marche, mais après chaque redémarrage le tableau met une dizaine de minutes à se remplir. |
+| `DONNEES_DIR` et un volume | Garde le tableau des actifs (plus de 900) et les prix du jeu « Remonter le temps ». Créer un volume sur le service, par exemple monté sur `/donnees`, puis poser `DONNEES_DIR=/donnees`. | Tout marche, mais après chaque redémarrage le tableau met une dizaine de minutes à se remplir. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUJET` | Les notifications sur le téléphone, même site fermé. `python scripts/generer_cles_vapid.py` les fabrique. | Les avis restent dans la cloche du site. Le réglage « Sur cet appareil » n'apparaît pas. |
 | `MISTRAL_API_KEY` ou `GROQ_API_KEY` | Nord répond aux questions libres. | Il répond quand même aux mots, aux prix, aux ordres et aux leçons : tout cela est écrit d'avance. |
 | `BREVO_API_KEY` et `EMAIL_FROM` | Les e-mails de compte : confirmer l'adresse, retrouver un mot de passe oublié. | Aucun e-mail ne part. Les comptes sont confirmés d'office, et un mot de passe oublié ne se retrouve pas. |

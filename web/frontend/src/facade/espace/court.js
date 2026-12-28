@@ -47,6 +47,8 @@ const SORTES = [
   ['prevoir', R('(?:hausse|haussiere?) ou (?:a la )?(?:baisse|baissiere?)|(?:baisse|baissiere?) ou (?:a la )?(?:hausse|haussiere?)|demain|(?:semaine|annee) prochaine|mois prochain|previsions?|pronostics?|avenir')],
   ['resultats', R("(?:prochaine?s? |derniere?s? )?(?:publications? (?:des )?)?(?:resultats?|benefices?|chiffre d' affaires|comptes)(?: (?:trimestriels?|annuels?|financiers?))?"), /^(?:quand|date|dates|publie|publient|annonce|annoncent|prochaine?s?|derniere?s?|donne|donnent|sortent|tombent|combien|fait)$/],
   ['dividende', R('(?:prochaine?s? |derniere?s? )?dividendes?'), /^(?:quand|date|combien|verse|versent|verser|paie|paye|paient|donne|touche|distribue|rapporte|tombe|tombent|rendement|prochaine?s?|derniere?s?|annuel)$/],
+  // ce que coûte un ordre sur lui, en plus de son prix
+  ['frais', R("(?:combien de )?(?:frais|taxes?|commissions?)(?: (?:et|ou) (?:(?:de|la|les) )?(?:frais|taxes?|commissions?))?(?: (?:d' (?:achat|ordre)|de (?:vente|courtage)|a l' achat|a la vente))?"), /^(?:combien|paie|paye|payer|paient|faut|acheter|achete|vendre|vends|achat|vente|donne|coute|coutent|francaise|quand|si|on|j'achete|j'en achete|j'ai|je)$/, { somme: true }],
   ...[['vaut', "(?:capitalisations?|capi)(?: boursieres?)?|market[ -]?cap(?:italisation)?|val(?:eur|orisation) boursiere|combien vaut (?:(?:l'|la) )?(?:entreprise|societe|boite)"], ['beta', 'betas?'], ['marge', 'marges?(?: (?:nettes?|beneficiaires?))?'], ['dette', 'dettes?|endettements?|endettee?s?'], ['roe', 'roe|rentabilite des (?:fonds|capitaux) propres'], ['pbr', 'pbr|price to book|prix sur (?:(?:ses|les) )?(?:fonds|capitaux) propres']].map(([cle, mots]) => ['comptes', R(mots), AUTOUR, { cle }]),
   ['activite', R("(?:que|qu'est-ce que) (?:fait|vend|fabrique|produit)(?: (?:(?:l'|la|le) )?(?:entreprise|societe|boite|groupe))?|(?:fait|fabrique|vend|produit) quoi|secteurs?(?: d' activite)?|activites?|metiers?|qui est|c'est quoi comme (?:entreprise|societe|boite|secteur|activite)"), METIER],
   ...CHIFFRES.map(([cle, mots, plus]) => ['chiffre', R(mots), AUTOUR, { cle, ...plus }]),
@@ -60,25 +62,28 @@ const SORTES = [
 const LA = R("ce (?:matin|midi|soir)|cet apres-midi|cette nuit|en ce moment|en direct|en bourse|tout de suite|du (?:jour|moment)|aujourd'hui|maintenant|actuellement"), RECENT = R('hier|(?:de )?cette semaine|(?:de )?ces derniers jours|ces jours-ci|ce mois-ci');
 const ARTICLES = /^(?:(?:le|la|les|l'|du|de|des|d'|sur|action|actions)\s?)*$/, VIDE = /^(?:un|une|en|au|a|et|pour|chez|par|avec|est|sont|c'est|il|elle|ils|elles|son|sa|ses|ce|cette|ca|quel|quelle|quels|quelles|quoi|que|qu'|qui|y|t-il|a-t-il|dit|disent|dis|dis-moi|donne|donnez|donne-moi|donnez-moi|montre|montre-moi|voir|affiche|je|veux|voudrais|titre|cours|prix|est-ce|est-il|est-elle|svp|stp|merci|nord|alors)$/;
 // l'actif est dit par ses lettres, « WTI », « aapl », et non par son nom
-const parSesLettres = (nom, a) => { const t = lire(nom).replace(/^(?:le |la |les |l')/, ''); return !!sigleDe(t) || (t !== lire(a.n) && t === symboleDe(a.id).replace(/(?:-USD|=[FX]|\.[A-Z]+)$/, '').toLowerCase()); };
+const parSesLettres = (nom, a) => { const t = lire(nom).replace(/^(?:le |la |les |l')/, ''); return !!sigleDe(t) || /^[a-z]{3,4} ?\/ ?[a-z]{3,4}$/.test(t) || (t !== lire(a.n) && t === symboleDe(a.id).replace(/(?:-USD|=[FX]|\.[A-Z]+)$/, '').toLowerCase()); };
 const enMots = (question) => question.replace(/[’ʼ‘`´]/g, "'").replace(/\b(long|achat|acheter|hausse)\s?\/\s?(short|vente|vendre|baisse)\b/gi, '$1 ou $2').replace(/[?!;:«»"(),…]+|\.(?=\s|$)/g, ' ').replace(/(^|\s)([dl])'(?=\S)/gi, "$1$2' ").split(/\s+/).filter(Boolean);
+// « quels frais pour 1 000 € d'Accor » : la somme se compte, elle ne nomme rien
+const SOMME = /(\d{1,3}(?:[\s.]\d{3})+|\d+)(?:,(\d{1,2}))?\s?(?:€|(?:euros?|eur)(?![a-z/]))/i;
 /** { quoi, a (l'actif), score : on demande le chiffre ; cle : lequel, cote : 'haut' | 'bas', duree : sur combien de temps } ou null. */
 export function court(question) {
   const l = enMots(question);
   if (l.length < 2 || l.length > 14) return null; const crie = (m) => /^[A-Z][A-Z0-9.=^-]+$/.test(m) && question !== question.toUpperCase(); // « actu CA » : un sigle, pas « ça »
   for (const [quoi, r, autour, plus = {}] of SORTES) {
-    let m = sansMots(l, r), { cle, duree } = plus; if (!m) continue; const bord = quoi === 'haut' || cle === 'haut' || cle === 'bas';
+    const s = plus.somme && question.match(SOMME), v = s ? +`${s[1].replace(/\D/g, '')}.${s[2] || 0}` : 0, mise = v >= 1 && v <= 1e6 ? v : 0; let m = sansMots(s ? enMots(question.replace(s[0], ' ')) : l, r), { cle, duree } = plus; if (!m) continue; const bord = quoi === 'haut' || cle === 'haut' || cle === 'bas';
     if (cle === 'perf' && !duree) for (const [k, x] of DUREES) { const y = sansMots(m, x); if (y) { m = y; duree = k; break; } }
     // « plus haut d'Apple aujourd'hui » : celui de la séance ; « Apple est au plus haut aujourd'hui » : celui de l'année
     if (bord) { m = sansMots(m, DANS_L_ANNEE) || m; const y = cle && !m.some((x) => auClair(x) === 'au') && sansMots(m, DANS_LE_JOUR); if (y) { m = y; cle = 'seance'; } }
     const n = m.length; for (let i = 0; i < 3; i++) m = sansMots(m, LA) || (quoi === 'nouvelles' && sansMots(m, RECENT)) || m; if (quoi === 'activite' && m.length < n) continue; // « que fait Apple aujourd'hui » : son prix, pas son métier
     const nom = m.filter((x) => crie(x) || !(VIDE.test(auClair(x)) || autour?.test(auClair(x)))).join(' ').replace(/(^| )([dl])' /gi, "$1$2'"), { actifs, reste } = actifsNommes(nom, quoi === 'chiffre' && /^(?:de )?(?:l')?argent$/.test(lire(nom)), true); // à côté d'un indicateur, l'argent est le métal
     if (actifs.length !== 1 || !ARTICLES.test(reste) || (quoi === 'resultats' && lire(nom) === 'total' && nom !== 'Total')) continue; // « résultat total » : une somme, pas TotalEnergies
-    if ((quoi === 'cher' || cle === 'niveaux') && /^(?:binance|coinbase|robinhood|revolut)$/.test(lire(nom))) continue; // ce que coûte un courtier, ou son service d'aide ; pas son action
+    if ((quoi === 'cher' || quoi === 'frais' || cle === 'niveaux') && /^(?:binance|coinbase|robinhood|revolut)$/.test(lire(nom))) continue; // ce que coûte un courtier, ou son service d'aide ; pas son action
+    if (quoi === 'frais' && /^(?:bnp|bnp paribas|la societe generale|societe generale|socgen|le credit agricole|credit agricole|ing|hsbc|amundi)$/.test(lire(nom))) continue; // les tarifs de sa banque
     if (quoi === 'comptes' && cle !== 'vaut' && actifs[0].classe !== 'action') continue; // « marge bitcoin » : celle du levier, pas celle d'une entreprise
     if (quoi === 'euros' && actifs[0].classe === 'devise') continue; // « dollar en euros » : la carte de la paire le dit déjà
     if (quoi === 'quoi' && (!cEst(actifs[0].id) || parSesLettres(nom, actifs[0]) /* ce que veulent dire ces lettres : sens.js */ || (actifs[0].id === 'argent' && !/metal/.test(lire(question))))) continue; // « c'est quoi l'argent » : le vôtre, ou le métal ? guide.js répond aux deux
-    return { quoi: { score: 'avis', quoi: 'activite' }[quoi] || quoi, a: actifs[0], ...(quoi === 'score' ? { score: true } : {}), ...plus, ...(cle ? { cle } : {}), ...(duree ? { duree } : {}) };
+    return { quoi: { score: 'avis', quoi: 'activite' }[quoi] || quoi, a: actifs[0], ...(quoi === 'score' ? { score: true } : {}), ...plus, ...(cle ? { cle } : {}), ...(duree ? { duree } : {}), ...(mise ? { mise } : {}) };
   }
   return null;
 }

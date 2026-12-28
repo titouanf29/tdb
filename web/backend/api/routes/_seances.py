@@ -109,7 +109,7 @@ CONTRATS: dict[str, str] = {
 # Les places que la recherche accepte et que le scanner ne propose pas.
 SUFFIXES: dict[str, str] = {
     ".VI": "VIENNE", ".ST": "STOCKHOLM", ".CO": "COPENHAGUE", ".OL": "OSLO", ".HE": "HELSINKI",
-    ".IR": "DUBLIN", ".TW": "TAIPEI", ".SI": "SINGAPOUR", ".AX": "SYDNEY",
+    ".TW": "TAIPEI", ".SI": "SINGAPOUR", ".AX": "SYDNEY",
 }
 
 # Des indices servis avec plus de retard que les actions de leur place.

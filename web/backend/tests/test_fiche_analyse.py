@@ -245,6 +245,9 @@ def test_a_quoi_on_compare():
     assert f("AI.PA", "action", "Paris", "europe") == "^FCHI" and f("NVDA", "action", "New York") == "^GSPC"
     assert f("ETH-USD", "crypto") == "BTC-USD" and f("BTC-USD", "crypto") == "^GSPC"
     assert f("EURUSD=X", "devise") is None and f("SPY", "fonds", "New York") is None and f("^FCHI", "indice", "Paris", "europe") == "^STOXX50E"
+    # un fonds sur le monde entier, coté à Amsterdam, ne se compare pas à l'AEX ; un fonds sur le CAC 40, pas au CAC 40
+    assert f("IWDA.AS", "fonds", "Amsterdam", "europe") == "^STOXX50E" and f("CAC.PA", "fonds", "Paris", "europe") is None
+    assert f("RYA.IR", "action", "Dublin", "europe") == "^STOXX50E"
 
 
 # ── la route ─────────────────────────────────────────────────────────────────

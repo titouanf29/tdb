@@ -4,7 +4,7 @@ import { icone } from '../cases.js';
 import { ACTIFS, jeton, prixDe, varDe, monde } from '../mondes.js';
 import { LECONS, MONDES, prochaine, nu, teint, actif, trouverActif } from './compte.js';
 import { symboleDe } from '../donnees/symboles.js';
-import { actifsLus, jourIci, lireSurnoms, placeDe, prixIci, rangDe, surnoms, tousLesActifs } from '../donnees/tableau.js';
+import { actifsLus, jourIci, placeDe, prixIci, rangDe, surnoms, tousLesActifs } from '../donnees/tableau.js';
 import { pageDuSite } from '../adresses.js';
 import { filtrer, choisirActif, nouvelleAlerte, poserAlerte } from './marches.js';
 import { vendreActif } from './vendre.js';
@@ -103,6 +103,6 @@ export function chercher(ctx) {
     c.addEventListener('input', montrer); c.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); choisir(ici + (e.key === 'ArrowDown' ? 1 : -1), true); } else if (e.key === 'Enter') { e.preventDefault(); partir(options()[ici]); } });
     l.addEventListener('pointermove', (e) => { const o = e.target.closest('[data-i]'); if (o && +o.dataset.i !== ici) choisir(+o.dataset.i); }); l.addEventListener('click', (e) => partir(e.target.closest('[data-va]'))); montrer();
     // les autres actifs arrivent une fois ; la ligne choisie au clavier le reste
-    if (ctx.c.vrai) Promise.allSettled([tousLesActifs(), lireSurnoms()]).then(() => { if (!d.isConnected) return; const v = options()[ici]?.dataset.va, neuf = nu(c.value) && ici; montrer(); if (neuf) choisir(Math.max(0, options().findIndex((o) => o.dataset.va === v))); });
+    if (ctx.c.vrai) tousLesActifs().catch(() => null).then(() => { if (!d.isConnected) return; const v = options()[ici]?.dataset.va, neuf = nu(c.value) && ici; montrer(); if (neuf) choisir(Math.max(0, options().findIndex((o) => o.dataset.va === v))); });
   } });
 }

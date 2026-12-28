@@ -94,11 +94,28 @@ def test_l_ecran_et_le_serveur_ont_les_memes_taux():
     taux = {nom: float(v) for nom, v in re.findall(r"export const (TA\w+) = ([\d.]+);", couts)}
     assert taux == {"TAUX_MOYEN": F.TAUX_MOYEN, "TAUX_MOYEN_SERRE": F.TAUX_MOYEN_SERRE, "TAXE": F.TAXE}
     taxees = re.search(r"TAXEES = new Set\('([^']+)'", couts).group(1).split()
-    assert {f"{s}.PA" for s in taxees} == F.TAXEES and len(taxees) == len(F.TAXEES) == 49
+    assert {f"{s}.PA" for s in taxees} == F.TAXEES and len(taxees) == len(F.TAXEES) == 103
     nus = re.search(r"INDICES_NUS = new Set\(\[([^\]]+)\]", couts).group(1)
     assert set(re.findall(r"'([^']+)'", nus)) == F.INDICES_NUS
     sans = re.search(r"const SANS_TARIF = \[([^\]]*)\]", texte).group(1)
     assert tuple(re.findall(r'"(\w+)"', sans)) == F.SANS_TARIF
+
+
+# Cotées à Paris, et pourtant sans taxe : leur siège est ailleurs, elles valaient moins d'un milliard au 1er décembre 2026, ou ce sont des fonds.
+SANS_TAXE = {
+    "AIR.PA", "ATO.PA", "ERF.PA", "STMPA.PA", "TE.PA", "UBI.PA",
+    "AL2SI.PA", "DBV.PA", "ELIOR.PA", "ENX.PA", "GNFT.PA", "NXI.PA", "PLX.PA", "SESG.PA", "VLA.PA", "VIRI.PA", "WLN.PA",
+    "CW8.PA", "WPEA.PA", "ESE.PA", "PE500.PA", "PUST.PA", "CAC.PA",
+}
+
+
+def test_chaque_action_de_paris_est_taxee_ou_nommee():
+    """Soitec et Argan ont longtemps été annoncées sans taxe : personne n'avait relu la liste."""
+    from api.routes.market import catalogue_actifs
+    paris = {a["symbol"] for a in catalogue_actifs() if a["symbol"].endswith(".PA")}
+    assert paris - F.TAXEES == SANS_TAXE & paris, "une action de Paris n'est ni taxée, ni nommée ici"
+    assert SANS_TAXE <= paris and not SANS_TAXE & F.TAXEES
+    assert F.TAXEES <= paris, "une action taxée n'est pas sur le site"
 
 
 def test_sans_courtier_un_aller_retour_coute(compte):

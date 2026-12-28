@@ -48,6 +48,7 @@ export const MOTS = [
   ['Crypto', 'Une monnaie numérique, sans banque centrale derrière. Elle s’échange jour et nuit, et bouge souvent très fort.', 2],
   ['Obligation', 'Un prêt fait à un État ou à une entreprise, qui verse des intérêts en retour. Son prix bouge aussi, surtout avec les taux.', 13],
   ['ETF', 'Un panier coté en Bourse, qui suit un indice en une seule ligne. Quand l’indice baisse, il baisse aussi.', 2],
+  ['MSCI World', 'Un indice de plus de mille grandes entreprises, dans une vingtaine de pays riches. On ne l’achète pas lui-même : un fonds le suit.', 2],
   ['Dividende', 'La part du bénéfice qu’une entreprise verse à ses actionnaires. Il n’est jamais garanti.', 2],
   ['Portefeuille', 'Tout ce que vous possédez : vos achats en cours, et l’argent qui reste disponible. Ici, il est fictif.', 19],
   ['Tendance', 'La direction générale du prix. Elle monte quand chaque creux est plus haut que le précédent.', 28],

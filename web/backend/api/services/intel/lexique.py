@@ -1016,7 +1016,7 @@ NOMS: dict[str, str] = {
     "DAL": "delta(?: air(?: ?lines)?)?", "UAL": "united airlines",
     "AAL": "american airlines", "LUV": "southwest(?: airlines)?",
     "AF.PA": "air france(?: klm)?", "LHA.DE": "lufthansa",
-    "IAG.L": "iag|british airways", "RYA.L": "ryanair", "FDX": "fedex",
+    "IAG.L": "iag|british airways", "RYA.IR": "ryanair", "FDX": "fedex",
     "UPS": "united parcel service", "MAERSK-B.CO": "maersk",
     "DPW.DE": "dhl|deutsche post", "ZIM": "zim", "MATX": "matson",
     "JPM": "jp ?morgan(?: chase)?", "BAC": "bank of america|bofa",
@@ -1034,4 +1034,6 @@ NOMS: dict[str, str] = {
     "CAP.PA": "capgemini", "PLD": "prologis", "AMT": "american tower",
     "SPG": "simon property", "O": "realty income", "VNA.DE": "vonovia",
     "URW.PA": "unibail(?: rodamco)?(?: westfield)?", "LI.PA": "klepierre",
+    "GFC.PA": "gecina", "COV.PA": "covivio", "ICAD.PA": "icade", "CARM.PA": "carmila", "ALTA.PA": "altarea",
+    "MAU.PA": r"maurel (?:\S+ )?prom",
 }

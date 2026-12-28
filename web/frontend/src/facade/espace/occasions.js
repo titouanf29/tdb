@@ -51,7 +51,7 @@ function regarder(c) {
   const J = o.duree === 'jour' ? leJour(placesDuMarche(o.marche), o.plage) : null, ids = titres(c), E = { c, o, J }, tous = lignesDe(c, o.marche); if (o.duree === 'jour' && !J) return { E, L: [], tous, fermes: tous.length };
   const L = tous.map((x) => completer(c, x, ids)); if (!J) return { E, L, tous, fermes: 0 }; const la = L.map((x) => ({ ...x, o: fenetre(x, J) })).filter((x) => x.o || (!x.l && ouvertDans(placesDe(symboleDe(x.a.id)), J).length)); return { E, L: la, tous, fermes: tous.length - la.length };
 }
-// en visite, une trentaine d'actifs d'exemple au lieu de huit cents : le premier seuil suffit, et la liste a la taille qu'elle aura chez soi
+// en visite, une trentaine d'actifs d'exemple au lieu de neuf cents : le premier seuil suffit, et la liste a la taille qu'elle aura chez soi
 const trier = ({ E, L }, n, large) => chercher(L, { duree: o.duree, sens: o.sens, n, parMarche: o.marche === 'tout' && !large ? 2 : 0, mini: E.c.vrai ? MINI[o.duree] : MINI.jour });
 
 /* ---------- prêt : ceux que l'on va regarder ---------- */
@@ -79,7 +79,7 @@ const heuresDites = () => (o.duree === 'jour' ? direPlage(o.plage) : '');
 const plusTardDit = (r) => (o.duree !== 'jour' ? '' : r.nuit ? ' Une journée s’arrête à minuit : pour la suite, relancez-moi demain.' : r.demain && direLaJournee(o.marche, o.plage).J?.k === 0 ? ' Je regarde encore aujourd’hui. Demain, relancez-moi : les chiffres seront plus frais.' : '');
 const compris = (c) => {
   const r = tape?.r; if (!r) return ''; const non = r.conseil ? 'Je ne vous dirai pas quoi acheter. ' : '';
-  if (tape.perdu) return `${tape.texte.split(' ').length < 4 ? `Je n’ai pas trouvé « ${esc(tape.texte)} »${tape.ici ? '' : ' parmi les actifs d’exemple. Sur le site, il y en a près de 800'}.` : 'Je n’ai pas compris.'} Dites-moi un nom, un titre de presse, ou ce que vous cherchez. <button type="button" class="lien-simple" data-vers="nord/${encodeURIComponent(tape.texte)}">Demander à Nord</button>`;
+  if (tape.perdu) return `${tape.texte.split(' ').length < 4 ? `Je n’ai pas trouvé « ${esc(tape.texte)} »${tape.ici ? '' : ' parmi les actifs d’exemple. Sur le site, il y en a plus de 900'}.` : 'Je n’ai pas compris.'} Dites-moi un nom, un titre de presse, ou ce que vous cherchez. <button type="button" class="lien-simple" data-vers="nord/${encodeURIComponent(tape.texte)}">Demander à Nord</button>`;
   if (tape.ids.length) return `${non}${r.titre ? 'J’ai lu votre nouvelle.' : `Voici ce que je vois sur ${bas(actif(tape.ids[0]))}.${plusTardDit(r)}`}`;
   return `${non}${tape.inconnu ? `Je n’ai pas reconnu « ${esc(tape.inconnu)} ». ` : ''}J’ai compris : ${direChoix(o, heuresDites()).replace(/^./, (x) => x.toLowerCase())}${plusTardDit(r)}${r.marche === 'asie' && !c.vrai ? ' L’Asie manque aux exemples : sur le site, elle y est.' : ''}${r.annees ? ' Sur des années, ce tri ne sert à rien : il regarde ce qui vient de bouger.' : ''}`;
 };

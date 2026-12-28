@@ -94,6 +94,7 @@ PLACES: dict[str, dict] = {
     "MADRID":     {"label": "Madrid",      "iso": "es", "suffixes": (".MC",)},
     "ZURICH":     {"label": "Zurich",      "iso": "ch", "suffixes": (".SW",)},
     "LISBONNE":   {"label": "Lisbonne",    "iso": "pt", "suffixes": (".LS",)},
+    "DUBLIN":     {"label": "Dublin",      "iso": "ie", "suffixes": (".IR",)},
     "NEWYORK":    {"label": "New York",    "iso": "us", "suffixes": ()},   # sans suffixe
     "TOKYO":      {"label": "Tokyo",       "iso": "jp", "suffixes": (".T",)},
     "HONGKONG":   {"label": "Hong Kong",   "iso": "hk", "suffixes": (".HK",)},
@@ -110,7 +111,7 @@ PLACES: dict[str, dict] = {
 # Les régions, qui ne servent qu'à proposer des raccourcis de sélection.
 REGIONS: dict[str, tuple[str, ...]] = {
     "EUROPE": ("PARIS", "FRANCFORT", "LONDRES", "AMSTERDAM", "BRUXELLES",
-               "MILAN", "MADRID", "ZURICH", "LISBONNE", "EUROPE"),
+               "MILAN", "MADRID", "ZURICH", "LISBONNE", "DUBLIN", "EUROPE"),
     "AMERIQUE": ("NEWYORK",),
     "ASIE": ("TOKYO", "HONGKONG", "SEOUL", "SHANGHAI", "MUMBAI"),
 }
@@ -292,7 +293,7 @@ ZONES: dict[str, dict] = {
     "EUROPE": {
         "label": "Europe",
         "places": ("PARIS", "FRANCFORT", "LONDRES", "AMSTERDAM", "BRUXELLES",
-                   "MILAN", "MADRID", "ZURICH", "LISBONNE", "EUROPE"),
+                   "MILAN", "MADRID", "ZURICH", "LISBONNE", "DUBLIN", "EUROPE"),
         "classes": (),
     },
     "USA": {

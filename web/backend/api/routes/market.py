@@ -29,6 +29,7 @@ from config import MARKETS
 from ..database import execute_query, execute_write
 from ._search import ALIAS, chercher, preparer
 from . import _contrats
+from ._actifs_ajoutes import ACTIFS_LIVRES
 from ._seances import cadran_du_jour, horaire_de, jour_de_seance
 from ._universe import EXTRA_CRYPTO, PLACES, STABLECOINS, classify, extend_market
 from ._figures import (detecter as detecter_figures, verdict as verdict_figure,
@@ -60,7 +61,7 @@ limiter = Limiter(key_func=cle_client)
 # `\Z` et non `$`, qui laisse passer un retour à la ligne final.
 _SYMBOL_RE = re.compile(r'^\^?[A-Z0-9][A-Z0-9.\-=]{0,29}\Z')
 
-# Human-readable names — covers ALL registered MARKETS assets (~800 symbols)
+# Human-readable names: covers ALL registered MARKETS assets (~900 symbols)
 SYMBOL_NAMES: dict = {
     # ---- Indices ----
     "^FCHI": "CAC 40", "^SBF120": "SBF 120", "^GDAXI": "DAX 40", "^FTSE": "FTSE 100",
@@ -492,7 +493,7 @@ async def get_markets():
     """Get all available markets, with the size of each scannable universe.
 
     The counts go through extend_market so they match what a scan actually
-    walks, and the union is reported too: "all assets" is 819 symbols, which
+    walks, and the union is reported too: "all assets" is over 900 symbols, which
     is a minute of scanning — the user should see that before spending their
     one daily scan on it rather than after.
     """
@@ -547,6 +548,10 @@ MASQUES: frozenset[str] = frozenset({
 
 # Rangés dans aucune liste de départ, et pourtant attendus.
 _AJOUTS: dict[str, tuple[str, ...]] = {"EUROPE": ("TE.PA",), "ASIA": ("TMCV.NS",)}
+# Livrés avec le code (_actifs_ajoutes.py) : leur nom vaut partout dès l'import, dans le catalogue comme dans les pages.
+for _s, _nom, _m in ACTIFS_LIVRES:
+    SYMBOL_NAMES.setdefault(_s, _nom)
+    _AJOUTS[_m] = (*_AJOUTS.get(_m, ()), _s)
 
 # Deux indices dont le symbole ressemble à celui d'une action.
 _INDICES_SANS_ACCENT = frozenset({"FTSEMIB.MI", "000001.SS"})
@@ -559,7 +564,7 @@ _DEVISE_DE_PLACE = {"NEWYORK": "USD", "LONDRES": "GBP", "ZURICH": "CHF", "TOKYO"
 # Les places que le scanner ne connaît pas, mais qu'une demande d'actif peut ajouter.
 _AUTRES_PLACES = {
     ".ST": ("Stockholm", "europe", "SEK"), ".CO": ("Copenhague", "europe", "DKK"), ".OL": ("Oslo", "europe", "NOK"),
-    ".HE": ("Helsinki", "europe", "EUR"), ".VI": ("Vienne", "europe", "EUR"), ".IR": ("Dublin", "europe", "EUR"),
+    ".HE": ("Helsinki", "europe", "EUR"), ".VI": ("Vienne", "europe", "EUR"),
     ".TW": ("Taipei", "asie", "TWD"), ".SI": ("Singapour", "asie", "SGD"), ".AX": ("Sydney", "asie", "AUD"),
 }
 # Cotés en centièmes : cents de dollar le boisseau ou la livre, pence à Londres.
@@ -603,7 +608,7 @@ def fiche_catalogue(symbol: str) -> dict:
 
 
 # Construit une fois au premier appel : la liste ne change pas entre deux
-# requêtes, et normaliser huit cents noms à chaque frappe coûtait plus cher que
+# requêtes, et normaliser neuf cents noms à chaque frappe coûtait plus cher que
 # la recherche elle-même. Accepter un actif dans l'administration vide `_INDEX`
 # (_actifs_ajoutes.py), et tout se reconstruit à la demande suivante.
 _INDEX: list = []
@@ -641,9 +646,8 @@ def catalogue_actifs() -> list[dict]:
 async def get_catalogue(request: Request):
     """Tous les actifs, sans leur prix : de quoi remplir les listes et la recherche."""
     # Les noms d'usage (« google », « louis vuitton ») voyagent avec : la façade cherche sans rappeler le serveur.
-    # Sauf ceux qui ne désignent aucune société cotée ici : proposer Microsoft à qui tape « chatgpt » serait inventer.
     cotes = {a["symbol"] for a in catalogue_actifs()}
-    surnoms = {k: v for k, v in ALIAS.items() if v in cotes and k not in {"tiktok", "chatgpt", "openai"}}
+    surnoms = {k: v for k, v in ALIAS.items() if v in cotes}
     return Response(json.dumps({"actifs": catalogue_actifs(), "surnoms": surnoms}, ensure_ascii=False, separators=(",", ":")),
                     media_type="application/json", headers={"Cache-Control": "public, max-age=86400"})
 

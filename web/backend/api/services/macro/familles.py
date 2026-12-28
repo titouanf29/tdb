@@ -207,7 +207,8 @@ GROUPES_SYMBOLES: dict[str, tuple[str, ...]] = {
                       "NFLX", "ADBE", "CRM", "ORCL", "INTC", "TSM", "PLTR", "SHOP", "UBER", "COIN",
                       "^IXIC", "^NDX", "QQQ"),
     "indices_us": ("^GSPC", "^DJI", "^RUT", "SPY", "DIA", "IWM"),
-    "immobilier": ("PLD", "AMT", "SPG", "O", "XLRE", "VNA.DE", "URW.PA", "LI.PA", "COV.PA", "GFC.PA"),
+    "immobilier": ("PLD", "AMT", "SPG", "O", "XLRE", "VNA.DE", "URW.PA", "LI.PA", "COV.PA", "GFC.PA",
+                   "ICAD.PA", "CARM.PA", "ARG.PA", "ALTA.PA"),
     "services_publics": ("XLU", "NEE", "DUK", "SO", "D", "ENGI.PA", "RWE.DE", "EOAN.DE", "IBE.MC",
                          "ENEL.MI", "VIE.PA"),
     "obligations": ("TLT", "IEF", "BND", "AGG"),
@@ -234,7 +235,7 @@ def groupes_de(symbole: str) -> list[str]:
     if s.endswith("=X"):
         out.append("devise")
     if not out:
-        if s.endswith((".PA", ".DE", ".AS", ".MI", ".MC", ".BR", ".LS")):
+        if s.endswith((".PA", ".DE", ".AS", ".MI", ".MC", ".BR", ".LS", ".IR")):
             out.append("actions_eu")
         elif s.endswith(".L"):
             out.append("actions_uk")

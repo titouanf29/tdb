@@ -55,7 +55,16 @@ qu'est-ce que l'or|activite or
 apple en euros|euros aapl
 combien vaut nvidia en euros|euros nvda
 score apple|avis aapl
-actu tesla|nouvelles tsla`;
+actu tesla|nouvelles tsla
+frais apple|frais aapl
+taxe lvmh|frais lvmh
+combien de taxe quand j'achète du lvmh|frais lvmh
+quels frais pour 1 000 € de bitcoin|frais btc
+rsi eur/usd|chiffre eurusd rsi
+RSI EUR / USD|chiffre eurusd rsi
+macd btc/usd|chiffre btc macd
+score usd/jpy|avis usdjpy
+actu eth/usdt|nouvelles eth`;
 for (const l of COMPRIS.split('\n')) { const [q, veut] = l.split('|'), d = N.court(q), vu = d ? [d.quoi, d.a.id, d.cle, d.cote || d.duree].filter(Boolean).join(' ') : 'rien'; voir(`il comprend « ${q} »`, vu === veut, `${vu}, voulu ${veut}`); }
 // ce qui leur ressemble, et qui parle d'autre chose
 const FAUX_AMIS = `Tesla bat son record de ventes|support Binance|marge bitcoin|Apple dans 5 ans|acheter pour 5 ans|un max de bitcoin|c'est quoi un gap|c'est quoi l'argent|c'est quoi le total|c'est quoi BTC|c'est quoi le wti|c'est quoi un support|dollar en euros|le volume de ma perceuse|quel est le niveau de la mer|je veux un prêt à 5 %|la moyenne de ma classe|mon record personnel|pourquoi le RSI d'Apple baisse|comment lire le RSI d'Apple|alerte apple 200|stop apple 180|acheter apple|vendre tesla|apple ou nvidia`;
@@ -116,6 +125,17 @@ for (const [q, n] of [['c’est quoi l’or', 5], ['c’est quoi le dollar', 17]
 // une panne se dit, sans chiffre
 { const s = serveur['/api/market/series']; serveur['/api/market/series'] = () => ({ series: {} }); const r = await dit('rsi amazon', 0); voir('sans bougies : on le dit, sans chiffre', !/\d/.test(r.t.replace(/Amazon/g, '')) && !r.chiffre, r.t); serveur['/api/market/series'] = s; }
 { const muettes = ['/api/market/prices', '/api/market/series'], avant = muettes.map((k) => serveur[k]); for (const k of muettes) serveur[k] = undefined; const r = await dit('microsoft en euros', 0); voir('sans prix : on le dit', r.t === 'Les prix de Microsoft n’arrivent pas en ce moment. Réessayez dans un instant.', r.t); muettes.forEach((k, i) => { serveur[k] = avant[i]; }); }
+
+// ce que coûte un ordre sur lui : le tarif de cette personne, et la taxe des grandes actions françaises, à l'achat seulement
+for (const [q, ...veut] of [
+  ['frais lvmh', /^Un achat de 100 € sur LVMH coûte 0,10 € de frais, plus 0,40 € de taxe : c’est une grande entreprise française\. À la vente, comptez 0,10 € encore\. Si vous revendez le jour même, la taxe est rendue\.$/, /plus 0,40 € de taxe/, /^LVMH : frais 0,1 % par ordre, plus 0,4 % de taxe à l’achat\. La taxe est rendue en cas de revente le jour même\. Rien à découvert\.$/],
+  ['quels frais pour acheter 2 500 € de lvmh ?', /^Un achat de 2 500 € sur LVMH coûte 2,50 € de frais, plus 10,00 € de taxe/, /2,50 € de frais, plus 10,00 € de taxe/, /Pour 2 500 € : 12,50 € à l’achat, 2,50 € à la vente\./],
+  ['taxe apple', /^Un achat de 100 € sur Apple coûte 0,10 € de frais\. À la vente, comptez 0,10 € encore\. Pas de taxe : elle ne touche que les grandes entreprises françaises\.$/, /Pas de taxe/, /^Apple : frais 0,1 % par ordre\. Pas de taxe à l’achat\.$/],
+  ['frais or', /coûte 0,02 € de frais/, /0,02 €/, /^Or : frais 0,02 % par ordre\.$/], ['frais eur/usd', /coûte 0,02 € de frais/, /0,02 €/, /0,02 % par ordre/], ['frais bitcoin', /^Un achat de 100 € sur le bitcoin coûte 0,10 € de frais\. À la vente, comptez 0,10 € encore\.$/, /./, /^Bitcoin : frais 0,1 % par ordre\.$/],
+  ['quels sont les frais ?', /0,1 % de la somme sur une action ou une crypto, 0,02 % sur l’or.*0,4 % de taxe/, /0,4 % de taxe/, /0,1 % de la somme/], ['frais des fonds', /déjà comptés dans son prix/, /déjà comptés/, /déjà comptés/], ['frais pour garder une position la nuit', /c’est le swap\. Ici, il n’est pas compté/, /pas compté/, /pas compté/], ['frais de change', /au taux du moment, sans frais/, /sans frais/, /sans frais/], ['les frais sont élevés ?', /^Des frais, comme en vrai/, /./, /./], ['la taxe ?', /0,4 % de taxe/, /0,4 %/, /0,4 %/], ['la taxe', /0,4 % de taxe/, /0,4 %/, /0,4 %/], ['taxe sur mes gains', /le site des impôts fait foi/, /impôts/, /impôts/]]) for (const niveau of [0, 1, 2]) { const r = await dit(q, niveau); voir(`« ${q} », niveau ${niveau}`, veut[niveau].test(r.t), r.t); }
+{ const sans = { limites: { courtier: 'autre', tarif: '0' } }, un = { limites: { courtier: 'autre', tarif: '1' } }, c0 = await dit('frais lvmh', 0, sans), c1 = await dit('frais lvmh', 0, un); voir('un courtier sans frais : il reste la taxe', /est sans frais ici.*Il reste la taxe, 0,40 € pour 100 €/.test(c0.t), c0.t); voir('un courtier à 1 € par ordre', /coûte 1,00 € de frais, plus 0,40 € de taxe/.test(c1.t), c1.t); }
+// les fonds qui suivent un indice : on les cite, sans en pousser un
+for (const [q, ...liens] of [['etf s&p 500', 'ESE.PA', 'PE500.PA', 'SPY'], ['etf cac40', 'CAC.PA'], ['tracker nasdaq', 'PUST.PA', 'QQQ'], ['etf msci world', 'CW8.PA', 'WPEA.PA', 'IWDA.AS'], ['quels etf ?', 'famille-fonds'], ['c’est quoi le msci world', 'famille-fonds']]) for (const niveau of [0, 1, 2]) { const r = await dit(q, niveau); voir(`« ${q} », niveau ${niveau}`, liens.every((s) => r.liens.some((l) => l.endsWith(s))) && !/meilleur|conseill/.test(r.t), `${r.t} ${r.liens}`); }
 
 /* ---------- 3. son compte, en deux mots ---------- */
 const VIDE = {}, PLEIN = { lignes: [['aapl', 1500, 280, 300, 1.5], ['btc', 800, 47000, 48000, .8]] }, VENDU = { lignes: [['aapl', 1500, 280, 300, 1.5]], ventes: [['nvda', 'Nvidia', 12.4, 900], ['or', 'L’or', -31.2, 1200]], frais: 4.2 };

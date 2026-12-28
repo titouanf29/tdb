@@ -25,7 +25,7 @@ export const CASES = [
     t: 'Vous achetez, vous vendez, vous vous trompez. Les prix sont vrais, l’argent ne l’est pas.',
     p: ['Les vrais prix, avec 15 à 30 minutes de retard', 'Un stop et un objectif posés avec l’ordre', 'Vous repartez de 10 000 € quand vous voulez'],
     l: INSCRIPTION, deja: '#/connexion', q: 'Comment marche le simulateur ?' },
-  { id: 'marches', c: 'h2', fond: 'petrole', nom: 'Près de 800 actifs', guide: 'Cherchez un nom\nque vous connaissez.',
+  { id: 'marches', c: 'h2', fond: 'petrole', nom: 'Plus de 900 actifs', guide: 'Cherchez un nom\nque vous connaissez.',
     img: `<span class="cotes">${COTES}</span>`,
     t: 'Actions d’Europe, des États-Unis et d’Asie, crypto, indices, or, pétrole, devises : tout au même endroit, avec l’essentiel sur chaque actif.',
     p: ['Une analyse expliquée pour chaque actif', 'Vos favoris à portée de main', 'Un scanner : tout un marché passé en revue, entre deux heures que vous choisissez'],

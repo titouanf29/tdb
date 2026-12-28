@@ -2840,7 +2840,7 @@ async def scan_market(
     # ── Diffusion au fil de l'eau ────────────────────────────────────────
     #
     # Un scan de 56 valeurs parisiennes prend 45 secondes ; l'univers entier
-    # en compte 819. Attendre la fin pour tout afficher d'un coup, c'est une
+    # en compte plus de 900. Attendre la fin pour tout afficher d'un coup, c'est une
     # minute de sablier devant lequel on ne sait pas si quelque chose
     # travaille.
     #
@@ -2851,7 +2851,7 @@ async def scan_market(
     #
     # Les actifs écartés sont annoncés aussi (« seen »), sans leur charge
     # utile : c'est ce qui permet de montrer le balayage complet sans envoyer
-    # 819 objets dont on n'affichera qu'une poignée.
+    # 900 objets dont on n'affichera qu'une poignée.
     if stream:
         async def _events():
             # L'univers part en premier, avant la moindre requête réseau.

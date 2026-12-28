@@ -492,7 +492,7 @@ async def _download_ohlcv(symbol: str, period: str, interval: str):
 
 
 # Yahoo serves many tickers in ONE request. A scan of the full universe was
-# issuing 819 separate downloads — the single heaviest thing the backend does.
+# issuing over 900 separate downloads: the single heaviest thing the backend does.
 # Batching them turns that into ~17 requests, and the per-symbol code path
 # below is left untouched: the batch simply pre-warms the same cache it reads.
 _OHLCV_BATCH_SIZE = int(os.getenv("OHLCV_BATCH_SIZE", "50"))

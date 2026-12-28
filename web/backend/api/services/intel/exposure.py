@@ -7,7 +7,7 @@ concernés, sinon le moteur produit de la culture générale.
 
 La table est écrite à la main, là encore, et pour la même raison. Deviner le
 secteur d'un symbole à partir de son nom donnerait « Delta Air Lines » dans
-« transport » et raterait « LUV », « RYA.L » ou « AF.PA ». Pire : une erreur
+« transport » et raterait « LUV », « RYA.IR » ou « AF.PA ». Pire : une erreur
 serait invisible, puisqu'elle se contenterait de ne rien rapprocher.
 
 LA COUVERTURE EST PARTIELLE ET ASSUMÉE. Elle porte les actifs pour lesquels le
@@ -27,7 +27,7 @@ EXPOSITION: dict[str, tuple[str, ...]] = {
     "BARIL": ("CL=F", "BZ=F"),
     "PETROLE": (
         "XOM", "CVX", "COP", "OXY", "SLB", "HAL",
-        "SHEL.L", "BP.L", "TTE.PA", "ENI.MI", "EQNR.OL",
+        "SHEL.L", "BP.L", "TTE.PA", "ENI.MI", "EQNR.OL", "MAU.PA",
     ),
     "ENERGIE": (
         "XOM", "CVX", "COP", "OXY", "SLB", "NG=F",
@@ -36,7 +36,7 @@ EXPOSITION: dict[str, tuple[str, ...]] = {
     "OR": ("GC=F", "SI=F", "NEM", "GOLD", "AEM"),
     "TRANSPORT": (
         # Aérien
-        "DAL", "UAL", "AAL", "LUV", "AF.PA", "LHA.DE", "IAG.L", "RYA.L",
+        "DAL", "UAL", "AAL", "LUV", "AF.PA", "LHA.DE", "IAG.L", "RYA.IR",
         # Maritime et logistique
         "FDX", "UPS", "MAERSK-B.CO", "DPW.DE", "ZIM", "MATX",
     ),
@@ -49,7 +49,8 @@ EXPOSITION: dict[str, tuple[str, ...]] = {
         "AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "AMD", "INTC", "AVGO",
         "TSM", "ASML.AS", "SAP.DE", "IFX.DE", "STMPA.PA", "CAP.PA",
     ),
-    "IMMOBILIER": ("PLD", "AMT", "SPG", "O", "VNA.DE", "URW.PA", "LI.PA"),
+    "IMMOBILIER": ("PLD", "AMT", "SPG", "O", "VNA.DE", "URW.PA", "LI.PA", "GFC.PA", "COV.PA", "ICAD.PA",
+                   "CARM.PA", "ARG.PA", "ALTA.PA"),
 }
 
 # INFLATION et TAUX n'ont volontairement PAS de panier. Ce sont des variables

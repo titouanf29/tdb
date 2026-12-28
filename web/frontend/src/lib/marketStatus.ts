@@ -20,7 +20,7 @@ export const PLACES_DU_MARCHE: Record<string, Place[]> = {
 /** Les places dont chaque marché montre des actifs : leurs cours n'ont pas tous le même retard. */
 const PLACES_COTEES: Record<string, Place[]> = {
   ...PLACES_DU_MARCHE,
-  EUROPE: ["PARIS", "FRANCFORT", "LONDRES", "AMSTERDAM", "BRUXELLES", "MILAN", "MADRID", "ZURICH", "LISBONNE"],
+  EUROPE: ["PARIS", "FRANCFORT", "LONDRES", "AMSTERDAM", "BRUXELLES", "MILAN", "MADRID", "ZURICH", "LISBONNE", "DUBLIN"],
   COMMODITIES: ["METAUX_ENERGIE", "CEREALES", "BETAIL", "CAFE", "CACAO", "SUCRE", "COTON", "JUS_ORANGE"],
 };
 

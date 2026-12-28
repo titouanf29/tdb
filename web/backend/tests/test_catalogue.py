@@ -34,7 +34,7 @@ def _cherche(q):
 
 
 def test_chaque_ligne_est_complete(actifs):
-    assert len(actifs) > 780
+    assert len(actifs) > 900
     for a in actifs.values():
         assert set(a) - {"echelle"} == {"symbol", "nom", "classe", "place", "monde", "devise"}
         assert a["classe"] in {"action", "indice", "crypto", "matiere", "devise", "fonds"}
@@ -57,6 +57,12 @@ def test_chaque_ligne_est_complete(actifs):
     ("KAS-USD", ("Kaspa", "crypto", "Crypto", "crypto", "USD")),
     ("USDJPY=X", ("Dollar/yen", "devise", "Devises", "devises", "JPY")),
     ("NESN.SW", ("Nestlé", "action", "Zurich", "europe", "CHF")),
+    # Livrés avec le code (_actifs_ajoutes.py).
+    ("AC.PA", ("Accor", "action", "Paris", "europe", "EUR")),
+    ("PLTR", ("Palantir", "action", "New York", "usa", "USD")),
+    ("RYA.IR", ("Ryanair", "action", "Dublin", "europe", "EUR")),
+    ("1211.HK", ("BYD", "action", "Hong Kong", "asie", "HKD")),
+    ("IWDA.AS", ("iShares Core MSCI World ETF", "fonds", "Amsterdam", "europe", "EUR")),
 ])
 def test_quelques_actifs(actifs, symbole, attendu):
     a = actifs[symbole]
@@ -98,6 +104,23 @@ def test_un_vrai_nom_pour_tous(actifs):
             assert a["symbol"] in {"IBM", "AMD", "UDR", "IAC"}, a
 
 
+def test_les_actifs_livres_y_sont_tous_une_fois(actifs):
+    livres = [s for s, _, _ in _actifs_ajoutes.ACTIFS_LIVRES]
+    assert len(livres) == len(set(livres)) and set(livres) <= set(actifs)
+    depart = {market.REMPLACES.get(s, s) for m in market.MARKETS.values() for s in m["assets"]} - set(livres)
+    assert not {market.SYMBOL_NAMES[s] for s in livres} & {market.SYMBOL_NAMES.get(s) for s in depart}, "une entreprise écrite deux fois"
+    assert {actifs[s]["devise"] for s, n, m in _actifs_ajoutes.ACTIFS_LIVRES if "ETF" in n} == {"EUR"}
+
+
+def test_les_textes_annoncent_le_bon_nombre(actifs):
+    """« Plus de 900 actifs », dans la façade comme dans ce que Nord sait du site : une phrase vraie, et la même partout."""
+    racine = Path(__file__).resolve().parents[2]
+    fichiers = [f for f in (racine / "frontend/src/facade").rglob("*.js") if f.name != "_page.js" and "prix" not in f.parts]
+    fichiers.append(racine / "backend/api/services/guide_site.py")
+    dits = {n for f in fichiers for n in re.findall(r"(?i)((?:plus de|près de|presque|environ) \d[\d ]*) actifs", f.read_text("utf8"))}
+    assert {x.lower() for x in dits} == {"plus de 900"} and 900 < len(actifs) < 1000
+
+
 def test_les_paires_de_devises_de_l_ecran_y_sont_toutes(actifs):
     texte = "".join(f.read_text("utf8") for f in ECRANS)
     paires = set(re.findall(r"[A-Z]{6}=X", texte))
@@ -123,11 +146,22 @@ def test_chaque_remplacant_a_un_nom():
     # Ce qui marchait déjà marche encore.
     ("google", "GOOGL"), ("oréal", "OR.PA"), ("or", "GC=F"), ("meta", "META"), ("cac40", "^FCHI"),
     ("societe generale", "GLE.PA"), ("aple", "AAPL"),
+    # Les noms livrés avec le code, et leurs noms d'usage.
+    ("accor", "AC.PA"), ("palantir", "PLTR"), ("valeo", "FR.PA"), ("fdj", "FDJU.PA"), ("eurotunnel", "GET.PA"), ("peugeot", "STLAM.MI"),
+    ("sony", "6758.T"), ("temu", "PDD"), ("cac 40", "^FCHI"), ("nasdaq", "^IXIC"), ("cw8", "CW8.PA"),
 ])
 def test_la_recherche(q, symbole):
     r = _cherche(q)
     assert r and r[0]["symbol"] == symbole, r[:3]
     assert set(r[0]) == {"symbol", "name", "exchange", "type", "score"} and r[0]["exchange"]
+
+
+def test_un_nom_qui_n_est_pas_cote_ne_mene_pas_ailleurs():
+    """TikTok et ChatGPT ne sont cotés nulle part : ni Alibaba, ni Microsoft."""
+    for q in ("tiktok", "chatgpt", "openai"):
+        assert not {x["symbol"] for x in _cherche(q)} & {"BABA", "9988.HK", "MSFT"}, q
+    # « msci world » : les fonds qui le suivent, et rien d'autre devant eux
+    assert {x["symbol"] for x in _cherche("msci world")[:3]} == {"CW8.PA", "WPEA.PA", "IWDA.AS"}
 
 
 def test_ce_que_la_recherche_trouve_est_au_catalogue(actifs):
@@ -140,13 +174,13 @@ def test_un_actif_accepte_par_l_administration_arrive_tout_de_suite(monkeypatch)
     noms = dict(market.SYMBOL_NAMES)
     client.get("/api/market/catalogue", headers=_ip())
     try:
-        _actifs_ajoutes._greffer("NOVO-B.CO", "EUROPE", "Novo Nordisk")
+        _actifs_ajoutes._greffer("MAERSK-B.CO", "EUROPE", "Maersk")
         _actifs_ajoutes._greffer("EVO.ST", "EUROPE", None)
         a = {x["symbol"]: x for x in client.get("/api/market/catalogue", headers=_ip()).json()["actifs"]}
-        assert a["NOVO-B.CO"] == {"symbol": "NOVO-B.CO", "nom": "Novo Nordisk", "classe": "action",
-                                  "place": "Copenhague", "monde": "europe", "devise": "DKK"}
+        assert a["MAERSK-B.CO"] == {"symbol": "MAERSK-B.CO", "nom": "Maersk", "classe": "action",
+                                    "place": "Copenhague", "monde": "europe", "devise": "DKK"}
         assert a["EVO.ST"]["nom"] == "EVO" and a["EVO.ST"]["devise"] == "SEK"
-        assert _cherche("novo")[0]["symbol"] == "NOVO-B.CO"
+        assert _cherche("maersk")[0]["symbol"] == "MAERSK-B.CO"
     finally:
         market.SYMBOL_NAMES.clear()
         market.SYMBOL_NAMES.update(noms)

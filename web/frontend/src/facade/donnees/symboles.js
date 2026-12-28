@@ -1,5 +1,5 @@
 // Les noms des actifs. La façade dit « or », le serveur dit « GC=F » : la même table que backend/api/services/actifs_facade.py, qu'un essai compare à celle-ci.
-// Les autres actifs du site (près de huit cents) arrivent avec le catalogue, au premier besoin.
+// Les autres actifs du site (plus de neuf cents) arrivent avec le catalogue, au premier besoin.
 import { ACTIFS, actif, declarer } from '../mondes.js';
 import { appeler } from './reseau.js';
 
@@ -33,8 +33,10 @@ export function ranger(x) {
 // un symbole que rien ne connaît encore (une ligne du portefeuille, un suivi) : de quoi l'afficher, le temps que le catalogue arrive
 const seul = (s, nom) => ranger({ symbol: s, nom: nom || s.replace(/(-USD|=[FX]|\.[A-Z]+)$/, '').replace(/^\^/, ''), ...(/^[A-Z]{6}=X$/.test(s) ? { classe: 'devise', monde: 'devises', place: 'Devises', devise: s.slice(3, 6) } : s.endsWith('=F') ? { classe: 'matiere', monde: 'or', place: 'Matières premières', devise: 'USD' } : /-(USD|EUR)$/.test(s) ? { classe: 'crypto', monde: 'crypto', place: 'Crypto', devise: s.slice(-3) } : { classe: s[0] === '^' ? 'indice' : 'action', monde: 'usa', place: 'New York', devise: 'USD' }) });
 
-let lignes = null, enRoute = null;
-export const catalogue = () => (enRoute ||= appeler('/api/market/catalogue').then((r) => { lignes = r.actifs; return lignes; }).catch((e) => { enRoute = null; throw e; }));
+let lignes = null, enRoute = null, usages = {};
+// « google », « louis vuitton » : les noms d'usage voyagent avec le catalogue
+export const surnoms = () => usages;
+export const catalogue = () => (enRoute ||= appeler('/api/market/catalogue').then((r) => { lignes = r.actifs; usages = r.surnoms || {}; return lignes; }).catch((e) => { enRoute = null; throw e; }));
 export const lignesDuCatalogue = () => lignes;
 // l'actif d'un symbole : tout de suite s'il est connu, sinon après le catalogue. nom : ce que le serveur en a dit.
 export const connu = (s) => actif(idDe(s));

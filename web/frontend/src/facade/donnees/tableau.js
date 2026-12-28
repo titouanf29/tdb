@@ -1,7 +1,8 @@
 // Les chiffres de tous les actifs. Le serveur les calcule en tâche de fond (backend/api/services/tableau.py) ; ici on les demande marché par marché, et on les garde un moment.
 import { MONDES } from '../mondes.js';
 import { appeler } from './reseau.js';
-import { catalogue, connu, decimales, lignesDuCatalogue, ranger, symboleDe, trouverTous } from './symboles.js';
+import { catalogue, connu, decimales, lignesDuCatalogue, ranger, surnoms, symboleDe, trouverTous } from './symboles.js';
+export { surnoms };
 
 const FRAIS = 18e4, ENCORE = 25e3; // trois minutes ; moins longtemps tant que le serveur n'a pas fini de le remplir
 const lots = new Map(), rangs = new Map(), routes = new Map(), dates = new Map();
@@ -27,9 +28,6 @@ let ranges = null; export async function tousLesActifs() { const l = await catal
 // la place où il cote ; les actifs d'exemple, eux, n'en ont pas : celle de leur marché
 export const placeDe = (a) => ranges?.place.get(symboleDe(a.id)) || a.place || (a.monde === 'usa' ? 'New York' : a.monde === 'europe' ? 'Europe' : '');
 export const actifsLus = () => (lignesDuCatalogue() && ranges ? ranges.l : null);
-// « google », « louis vuitton » : les noms d'usage voyagent avec le catalogue, que le navigateur garde une journée
-let usages = {}, demande = null; export const surnoms = () => usages;
-export const lireSurnoms = () => (demande ||= tousLesActifs().then(() => appeler('/api/market/catalogue')).then((r) => { usages = r.surnoms || {}; }).catch(() => { demande = null; }));
 
 /* ---------- ce qui bouge le plus ---------- */
 const bouges = new Map(), cleB = (ms, n, sur) => `${[...ms].sort()} ${n} ${sur}`, rangeB = (l) => l.filter((x) => connu(x.symbol)).map((x) => ({ a: connu(x.symbol), l: rangDe(connu(x.symbol)) || x }));
