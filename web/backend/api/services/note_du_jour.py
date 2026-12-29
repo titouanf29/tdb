@@ -12,11 +12,11 @@ phrases de règles écrites ici. Une seule note par jour.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 
 from ..database import execute_query
 from ..routes._fr import nombre_fr
-from ..routes._seances import derniere_seance_dite, places_ouvertes
+from ..routes._seances import jour_dit, jour_du_cours, places_ouvertes
 from ..temps import PARIS
 
 logger = logging.getLogger(__name__)
@@ -42,15 +42,27 @@ def _liste(morceaux: list[str]) -> str:
     return morceaux[0] if len(morceaux) == 1 else ", ".join(morceaux[:-1]) + " et " + morceaux[-1]
 
 
-def rediger(variations: dict[str, float], agenda: list[dict], maintenant: datetime) -> tuple[str, dict]:
-    """Le texte de la note et ses données, à partir des chiffres seuls."""
-    veille = derniere_seance_dite(maintenant.astimezone(PARIS).date())
-    indices = [(nom, variations[s]) for s, nom in MARCHES if s in INDICES and s in variations]
+def par_seance(marches: list[tuple[str, float, date]], aujourdhui: date, fini: str = "a terminé") -> list[str]:
+    """Une phrase par jour de séance, le plus récent d'abord. Au lendemain d'un férié à New York, le CAC 40 a terminé hier
+    et le S&P 500 avant-hier ; passé 9 h, le CAC 40 cote déjà : il n'a rien terminé."""
+    phrases = []
+    for jour in sorted({j for _, _, j in marches}, reverse=True):
+        ici = [(nom, v) for nom, v, j in marches if j == jour]
+        en_cours = jour >= aujourdhui
+        verbe, quand = ("est", "ce matin") if en_cours else (fini, jour_dit(jour, aujourdhui))
+        phrases.append(f"{quand.capitalize()}, "
+                       + _liste([f"{nom} {verbe} à {_pct(v)}" if i == 0 else f"{nom} à {_pct(v)}" for i, (nom, v) in enumerate(ici)]) + ".")
+    return phrases
+
+
+def rediger(variations: dict[str, float], agenda: list[dict], maintenant: datetime,
+            seances: dict[str, date] | None = None) -> tuple[str, dict]:
+    """Le texte de la note et ses données, à partir des chiffres seuls. `seances` : le jour de chaque variation."""
+    seances = seances or {s: jour_du_cours(s, None, maintenant) for s in variations}
+    indices = [(nom, variations[s], seances[s]) for s, nom in MARCHES if s in INDICES and s in variations]
     autres = [(nom, variations[s]) for s, nom in MARCHES if s not in INDICES and s in variations]
     phrases = ["Bonjour."]
-    if indices:
-        morceaux = [f"{nom} a terminé à {_pct(v)}" if i == 0 else f"{nom} à {_pct(v)}" for i, (nom, v) in enumerate(indices)]
-        phrases.append(f"{veille.capitalize()}, {_liste(morceaux)}.")
+    phrases += par_seance(indices, maintenant.astimezone(PARIS).date())
     if autres:
         phrases.append("Sur la dernière journée, "
                        + _liste([f"{nom} fait {_pct(v)}" if i == 0 else f"{nom} {_pct(v)}" for i, (nom, v) in enumerate(autres)]) + ".")
@@ -123,7 +135,8 @@ async def publier_si_besoin(maintenant: datetime | None = None) -> bool:
     variations = {s: float(c["change"]) for s, c in cours.items() if c and c.get("change") is not None}
     if len(variations) < 3:
         return False
-    texte, donnees = rediger(variations, await _agenda_du_jour(maintenant), maintenant)
+    texte, donnees = rediger(variations, await _agenda_du_jour(maintenant), maintenant,
+                             {s: jour_du_cours(s, cours[s], maintenant) for s in variations})
     # Le lundi, la note annonce aussi le défi de la semaine.
     if paris.weekday() == 0:
         from .defi import defi_de, lundi_de

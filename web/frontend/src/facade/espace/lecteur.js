@@ -197,12 +197,15 @@ function entreprises(s, noms, t) {
   if (!trouve.length) return null; const fort = trouve.find((x) => x[1]) || trouve[0]; if (fort[1] && (contraire(fort[1]) || trouve.some((x) => x[0].id === fort[0].id && x[1] === -fort[1]))) return mele(fort[0]); return rendre(...fort);
 }
 /* Chaque lecteur reçoit { s, sens(objet), a(motif) } et rend ce qu'il a compris, ou rien. */
+const ATTENDU = /\b(?:paris? (?:sur|de|d')|pari(?:e|ent) sur|attentes? (?:de|d'|sur)|craintes? (?:de|d'|sur|autour)|crai(?:nt|gnent)\b|espoirs? (?:de|d'|sur)|espere(?:nt)?\b|speculations?\b|specul(?:e|ent)\b|anticip\w+|(?:mis|tabl)(?:e|ent) sur|perspectives? (?:de|d'|sur)|probabilites?\b|redout\w+)(?:(?!\b(?:la fed|la bce|la banque|pouss\w+|oblig\w+|condui\w+)\b)[\w' -]){0,40}\btaux\b/;
 const LECTEURS = [
   // les banques centrales et leurs taux
   ({ s, sens, a }) => {
     if (/\b(achet\w+|achats?|vend\w*|ventes?|stocks?|reserves?|accumul\w+)\b.*\b(d'or|de l'or|or)\b/.test(s)) return null; const b = BANQUES.find((x) => x.r.test(s)) || (/\btaux\b/.test(s) && /\bjapon\b/.test(s) ? BANQUES[3] : /\btaux\b/.test(s) && /\bsuisse\b/.test(s) ? BANQUES[4] : null); if (!b) return null;
     // « suspendre ses hausses de taux » n'est pas une hausse
     if (/\b(?:suspend\w*|arret\w*|interromp\w*|cess\w+|fin (?:de|des|a)|pause dans|marque\w* une pause)\b.{0,24}\b(?:hausses?|baisses?|relevements?|resserrement|assouplissement)\b/.test(s) && a(/\btaux\b/)) return { quoi: `${b.nom} parle de laisser ses taux où ils sont.`, parce: 'Une pause, pas un nouveau taux. Tout dépend de ce qui était attendu.', touche: Object.fromEntries(Object.entries(b.baisse).slice(0, 2).map(([k, [, f]]) => [k, [0, f]])), temps: 'hjs', nature: 'Taux' };
+    // « paris sur une baisse des taux », « craintes d'une hausse des taux » : ce que l'on attend, pas ce qui est décidé
+    if (ATTENDU.test(s)) return { quoi: `Des paris sur les prochains taux de ${b.nom[0].toLowerCase()}${b.nom.slice(1)}.`, parce: 'Ce que l’on attend, pas une décision. On patiente.', touche: Object.fromEntries(Object.entries(b.baisse).slice(0, 2).map(([k, [, f]]) => [k, [0, f]])), temps: 'hj', nature: 'Taux' };
     const v = a(/\btaux\b/) ? sens(/\btaux\b/) : null, un = b.nom.startsWith('La Banque') || b.nom.endsWith('suisse') ? 'son taux' : 'ses taux', peu = Object.fromEntries(Object.entries(b.baisse).filter(([k]) => /^(spx|cac|eurusd|gbpusd|usdjpy|usdchf)$/.test(k)).slice(0, 2).map(([k, [, f]]) => [k, [0, f]])); if (v === null && !/\b(taux|politique monetaire|reunion|decision)\b/.test(s)) return null; if (v === null) return { quoi: `${b.nom} s’exprime, sans toucher à ses taux.`, parce: 'Des mots, pas encore une décision. On attend.', touche: peu, temps: 'hj', nature: 'Taux' };
     return { quoi: v < 0 ? `${b.nom} baisse ${un}.` : v > 0 ? `${b.nom} relève ${un}.` : `${b.nom} ne touche pas à ${un}.`, parce: v < 0 ? b.moins : v > 0 ? b.plus : 'Rien ne change. Le prix ne bouge que si l’on attendait autre chose.', touche: v ? fois(b.baisse, -v) : peu, temps: 'hjsm', nature: 'Taux', stable: !v, verifie: 'Ce qui compte, c’est l’écart avec ce qui était attendu.' };
   },
@@ -333,9 +336,11 @@ export function lireTitre(titre, source = '') {
   net = net.replace(/\b(?:malgre|en depit de|avant|en attendant|dans l'attente de|(?<=\w[^,;:]{12})apres)\b[^,;:]*/g, (x) => ' '.repeat(x.length)); // « malgré la hausse des stocks », « après la trêve » : le décor, pas la nouvelle
   const vus = [], a = (r) => { const m = net.match(r); if (m && m[0].trim()) vus.push([m.index, m.index + m[0].length]); return !!m; };
   // le verbe le plus proche de ce dont on parle, dans le même bout de phrase ; une négation l'annule
+  // « hausse du pétrole et paris sur les taux » : la hausse est celle du pétrole. « Hausse de l'inflation et des taux » : celle des deux
+  const AUTRE = /\bet (?!(?:(?:de|du|des|la|le|les|ses|son|sa|leurs?) |d'|l')*$)/;
   const COUPE = /[,;:.!?()\u2026]|\b(?:alors que|tandis que|apres|avant|face a|mais|sur fond de|porte par|grace a|avec)\b/;
   const sens = (objet) => {
-    const o = net.match(objet); if (!o) return null; const i = o.index, j = i + o[0].length, l = [...tous(HAUT, net).map((x) => ({ ...x, v: 1 })), ...tous(BAS, net).map((x) => ({ ...x, v: -1 })), ...tous(STABLE, net).map((x) => ({ ...x, v: 0 }))].filter((x) => (x.i >= j || x.j <= i) && !COUPE.test(x.j <= i ? net.slice(x.j, i) : net.slice(j, x.i)) && (x.j <= i ? i - x.j : x.i - j) < 48); if (!l.length) return null;
+    const o = net.match(objet); if (!o) return null; const i = o.index, j = i + o[0].length, l = [...tous(HAUT, net).map((x) => ({ ...x, v: 1 })), ...tous(BAS, net).map((x) => ({ ...x, v: -1 })), ...tous(STABLE, net).map((x) => ({ ...x, v: 0 }))].filter((x) => (x.i >= j || x.j <= i) && !COUPE.test(x.j <= i ? net.slice(x.j, i) : net.slice(j, x.i)) && (x.j <= i ? i - x.j : x.i - j) < 48 && !(x.j <= i && AUTRE.test(net.slice(x.j, i)))); if (!l.length) return null;
     const d = (x) => (x.j <= i ? i - x.j : x.i - j), x = l.sort((p, q) => d(p) - d(q))[0], avant = net.slice(Math.max(0, x.i - 16), x.i), apres = net.slice(x.j, x.j + 14); vus.push([i, j], [x.i, x.j]);
     return (/\bne\b|\bn'/.test(avant) && /\b(pas|plus|guere|rien)\b/.test(apres)) || /\b(sans|aucune?|pas de)\b/.test(avant) ? 0 : x.v;
   };

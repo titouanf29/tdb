@@ -23,7 +23,7 @@ export const CASES = [
   { id: 'simulateur', c: 'corail l2', nom: 'Le simulateur', dit: 'Achetez et vendez aux vrais prix', guide: 'Pour se tromper\nsans rien perdre.',
     img: '<span class="montant"><span data-compte="10000" data-unite=" €">10 000 €</span><small>fictifs, dès l’inscription</small></span><span class="ticket"><b>Air Liquide, 12 titres</b><span>Stop<span class="bais">−1,5 %</span></span><span>Objectif<span class="haus">+4,2 %</span></span></span>',
     t: 'Vous achetez, vous vendez, vous vous trompez. Les prix sont vrais, l’argent ne l’est pas.',
-    p: ['Les vrais prix, avec 15 à 30 minutes de retard', 'Un stop et un objectif posés avec l’ordre', 'Vous repartez de 10 000 € quand vous voulez'],
+    p: ['Les vrais prix, avec 30 minutes de retard au plus', 'Un stop et un objectif posés avec l’ordre', 'Vous repartez de 10 000 € quand vous voulez'],
     l: INSCRIPTION, deja: '#/connexion', q: 'Comment marche le simulateur ?' },
   { id: 'marches', c: 'h2', fond: 'petrole', nom: 'Plus de 900 actifs', guide: 'Cherchez un nom\nque vous connaissez.',
     img: `<span class="cotes">${COTES}</span>`,

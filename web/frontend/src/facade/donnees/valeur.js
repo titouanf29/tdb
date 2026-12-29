@@ -18,7 +18,7 @@ const DE = { s: 's', m: 'm', t: 'tout' }, VIE = { j: 12e4, s: 6e5, m: 6e5, t: 6e
 // rend true si de nouveaux points sont arrivés
 export async function lireCourbe(c, k) {
   const deja = c.courbes[k]; if (deja && Date.now() - deja.lu < VIE[k]) return false; const ou = c.courbes; let r;
-  if (k === 'j') r = await laJournee(c); else { const x = await appeler('/api/espace/valeur?periode=' + DE[k]), p = x.points.slice(0, -1); r = { v: p.map((y) => y.v), t: p.map((y) => Date.parse(y.j + 'T17:00:00Z')), sans: (x.sans_cours || []).map((s) => actif(s)?.n || s) }; }
+  if (k === 'j') r = await laJournee(c); else { const x = await appeler('/api/espace/valeur?periode=' + DE[k]), p = x.points.slice(0, -1); r = { v: p.map((y) => y.v), t: p.map((y) => Date.parse(y.j + 'T17:00:00Z')), sans: (x.sans_cours || []).map((s) => actif(s)?.n || s) }; if (x.depuis && p.length && p[0].j <= x.depuis && Math.abs(p[0].v - x.depart) > .004) { r.v.unshift(x.depart); r.t.unshift(r.t[0] - 36e6); } } // l'histoire entière commence avec l'argent de départ : le premier soir, les premiers frais étaient déjà passés
   if (c.courbes !== ou) return false; r.lu = Date.now(); c.courbes[k] = r; return true; // un achat est passé entre-temps : ces points ne valent plus
 }
 export { jourDe };

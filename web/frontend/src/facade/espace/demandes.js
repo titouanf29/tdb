@@ -107,6 +107,6 @@ export function enPetit(question, c) {
 /** Ce qu'une phrase demande d'aller lire : { lire (des actifs), an, scores, route, dire }, ou null. */
 export function demande(question, c) {
   const q = enClair(lire(question)).replace(/[?!.\s]+$/, ''); if (q.length > 150) return null;
-  const d = rendezVous(q, c) || raisons(q, question, c) || memeChiffre(q, question, c) || lequelMieux(q, question, c) || demandeDePrix(q, question, c); if (!d?.lire || reel.oui) return d;
+  const d = rendezVous(q, c) || raisons(q, question, c) || memeChiffre(q, question, c) || lequelMieux(q, question, c) || demandeDePrix(q, question, c); if (!(d?.lire || d?.prix) || reel.oui) return d;
   return { ...d, dire() { const [t, l] = d.dire(); return [/exemple/.test(t) || !/\d/.test(t) ? t : `${t} Ce sont des prix d’exemple.`, l]; } }; // en visite, on le dit
 }

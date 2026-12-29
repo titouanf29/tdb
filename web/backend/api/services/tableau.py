@@ -52,6 +52,9 @@ MONDES = ("crypto", "europe", "usa", "or", "devises", "asie")
 
 # symbole -> ce que `ligne` a rendu, plus « lu » (secondes, horloge) et « vif » (marché ouvert à la lecture)
 _LIGNES: dict[str, dict] = {}
+# symbole -> sa ligne de la séance d'avant. À l'ouverture, un marché se relit en cinq minutes : tant que la plupart de ses
+# actifs racontent encore la veille, ceux qui sont déjà passés au jour nouveau se classent sur leur veille, eux aussi.
+_VEILLES: dict[str, dict] = {}
 _ECHECS: dict[str, float] = {}
 _VUS: dict[str, float] = {}
 _ECRITS: dict[str, tuple[int, bytes]] = {}
@@ -237,6 +240,8 @@ async def lire(symbols: list[str]) -> int:
     neuves = await asyncio.get_running_loop().run_in_executor(None, _calculer, cadres, t, _contrats.cotes(), reperes)
     for s in symbols:
         if s in neuves:
+            if (x := _LIGNES.get(s)) and x["seance"] < neuves[s]["seance"]:
+                _VEILLES[s] = x
             _LIGNES[s] = neuves[s]
             _ECHECS.pop(s, None)
         else:
@@ -323,6 +328,12 @@ def _du_monde(mondes) -> list[dict]:
     return [a for a in catalogue_actifs() if a["monde"] in mondes]
 
 
+def _seance(l) -> float:
+    """La dernière séance d'un marché : celle que la moitié de ses actifs a déjà. Ceux qui sont restés avant sont fermés, ou figés."""
+    dates = sorted((x["seance"] for x in l), reverse=True)
+    return dates[len(dates) // 2] if dates else 0
+
+
 def _maj(l: list[dict]) -> str | None:
     """L'heure de la plus ancienne lecture : tout ce qui est rendu est au moins aussi frais."""
     return (datetime.fromtimestamp(min(x["lu"] for x in l), timezone.utc).isoformat(timespec="seconds") if l else None)
@@ -381,7 +392,12 @@ def tableau(monde: str) -> bytes:
         return garde[1]
     actifs = _du_monde(mondes)
     l = _bonnes(actifs)
-    corps = {"lignes": [_publier(a, l[a["symbol"]]) for a in actifs if a["symbol"] in l], "maj": _maj(list(l.values())),
+    # L'heure dite est celle des chiffres de la dernière séance : un actif resté à la veille porte son jour, sur sa ligne.
+    frais = []
+    for m in mondes:
+        siennes = [l[a["symbol"]] for a in actifs if a["monde"] == m and a["symbol"] in l]
+        frais += [x for x in siennes if x["seance"] >= _seance(siennes)]
+    corps = {"lignes": [_publier(a, l[a["symbol"]]) for a in actifs if a["symbol"] in l], "maj": _maj(frais),
              "partiel": any(a["symbol"] not in _LIGNES and a["symbol"] not in _ECHECS for a in actifs)}
     octets = json.dumps(corps, separators=(",", ":")).encode()
     _ECRITS[monde] = (_version, octets)
@@ -417,8 +433,8 @@ def trop_mince(a: dict, x: dict) -> bool:
 
 
 def compte_au_classement(a: dict, x: dict, seance: float) -> bool:
-    """Une variation que l'on peut mettre en avant : du dernier jour, sur un actif vraiment échangé."""
-    if x["jour"] is None or x.get("contrat") or x["seance"] < seance or a["symbol"] in HORS_CLASSEMENT:
+    """Une variation que l'on peut mettre en avant : celle de cette séance, sur un actif vraiment échangé."""
+    if x["jour"] is None or x.get("contrat") or x["seance"] != seance or a["symbol"] in HORS_CLASSEMENT:
         return False
     # Un titre divisé dont la source n'a pas encore corrigé l'historique « perd » la moitié de son prix.
     if a["classe"] != "crypto" and abs(x["jour"]) > 45:
@@ -440,11 +456,11 @@ def bouge(mondes: list[str], n: int, sur: str = "jour") -> dict:
         l = _bonnes(actifs)
         if not l:
             continue
-        # La dernière séance de ce marché : celle que la moitié de ses actifs a déjà. Ceux qui sont restés avant sont fermés, ou figés.
-        dates = sorted((x["seance"] for x in l.values()), reverse=True)
-        seance = dates[len(dates) // 2]
-        bons = [(a, l[a["symbol"]]) for a in actifs
-                if a["symbol"] in l and compte_au_classement(a, l[a["symbol"]], seance)]
+        # Une seule séance par marché : les hausses de lundi ne se comparent pas à celles de mardi matin.
+        seance = _seance(l.values())
+        la = {s: _VEILLES.get(s, x) if x["seance"] > seance else x for s, x in l.items()}
+        bons = [(a, la[a["symbol"]]) for a in actifs
+                if a["symbol"] in la and compte_au_classement(a, la[a["symbol"]], seance)]
         # Une division que la source n'a pas encore corrigée se voit aussi sur la semaine.
         if sur == "p5":
             bons = [(a, x) for a, x in bons if a["classe"] == "crypto" or abs(x["p5"] or 0) <= 60]

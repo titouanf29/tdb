@@ -4,7 +4,7 @@ import json
 import math
 import random
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 import pytest
@@ -324,6 +324,39 @@ def test_la_variation_du_jour_part_de_la_cloture_officielle(monkeypatch):
     assert _prices._yf_one("GC=F")[1]["change"] == 0.0
 
 
+def test_un_prix_dit_son_instant_et_sa_seance(monkeypatch):
+    """La source rend, avec le prix, l'heure de sa cotation et le plus haut du jour : la page n'attend pas les bougies."""
+    import pandas as pd
+    import yfinance
+
+    class Faux:
+        last_price, regular_market_previous_close, three_month_average_volume = 142.07, 141.85, 5
+        open, day_high, day_low, last_volume = 141.86, 143.15, 141.07, 39_818_602
+        history_metadata = {"regularMarketPrice": 142.07, "regularMarketTime": pd.Timestamp("2026-12-29 10:28:49", tz="America/New_York")}
+
+        def __init__(self, s):
+            self.fast_info = self
+    monkeypatch.setattr(yfinance, "Ticker", Faux)
+    monkeypatch.setattr(_prices, "_QUOTE_CACHE", {})
+    lu = _prices._yf_one("NVDA")[1]
+    assert lu["cote_le"] == "2026-12-29T15:28:49+00:00" and lu["seance"] == {"o": 141.86, "h": 143.15, "l": 141.07, "v": 39818602}
+    # La page reçoit le jour de cette cotation, pas l'instant lui-même.
+    r = client.get("/api/market/prices?symbols=NVDA", headers=_ip()).json()["prices"]["NVDA"]
+    assert "cote_le" not in r and r["seance"]["h"] == 143.15
+    assert datetime.fromtimestamp(r["jour"] / 1000, timezone.utc).date().isoformat() == "2026-12-29"
+    # Un instant écrit en secondes se lit aussi.
+    monkeypatch.setattr(Faux, "history_metadata", {"regularMarketPrice": 142.07, "regularMarketTime": 1798558129})
+    assert _prices._yf_one("NVDA")[1]["cote_le"] == "2026-12-29T15:28:49+00:00"
+    # Le prix n'est pas celui dont parle la source, ou sort de sa propre séance : on ne dit rien de plus.
+    monkeypatch.setattr(Faux, "history_metadata", {"regularMarketPrice": 150.0, "regularMarketTime": 1798558129})
+    assert set(_prices._yf_one("NVDA")[1]) == {"price", "change", "volume"}
+    monkeypatch.setattr(Faux, "history_metadata", {"regularMarketPrice": 142.07, "regularMarketTime": 1798558129})
+    monkeypatch.setattr(Faux, "day_high", 141.9)
+    assert "seance" not in _prices._yf_one("NVDA")[1]
+    monkeypatch.setattr(Faux, "day_high", NAN)
+    assert "seance" not in _prices._yf_one("NVDA")[1]
+
+
 def test_un_symbole_ne_sort_pas_de_l_adresse(source, compte, monkeypatch):
     """« AAPL?x=1 » rendait le cours d'Apple sous un faux nom, et « ../ » changeait d'adresse."""
     demandes = []
@@ -505,3 +538,31 @@ def test_l_ecriture_est_du_vrai_json():
 def test_la_date_de_la_derniere_seance(symbole, quand, attendu):
     from api.routes._seances import jour_de_seance
     assert jour_de_seance(symbole, datetime.fromisoformat(quand).replace(tzinfo=timezone.utc)).day == attendu
+
+
+@pytest.mark.parametrize("symbole, fuseau, fin, ici, attendu", [
+    ("AAPL", "America/New_York", "2026-12-28", "2026-12-29T14:20", False),   # New York n'a pas encore ouvert
+    ("AAPL", "America/New_York", "2026-12-28", "2026-12-29T14:31", True),    # elle est ouverte, et la série s'arrête à la veille
+    ("AAPL", "America/New_York", "2026-12-29", "2026-12-29T14:31", False),   # la bougie du jour y est
+    ("AAPL", "America/New_York", "2026-12-28", "2026-12-29T16:10", False),   # une heure et demie plus tard : le rythme ordinaire
+    ("AI.PA", "Europe/Paris", "2026-12-28", "2026-12-29T08:10", False),      # ouverte, mais ses cours ont un quart d'heure de retard
+    ("AI.PA", "Europe/Paris", "2026-12-28", "2026-12-29T08:16", True),
+    ("AI.PA", "Europe/Paris", "2026-12-24", "2026-12-25T08:30", False),      # Noël : pas de séance à attendre
+    ("BTC-USD", "UTC", "2026-12-28", "2026-12-29T00:05", True),
+    ("BTC-USD", "UTC", "2026-12-29", "2026-12-29T00:05", False),
+])
+def test_une_seance_qui_vient_d_ouvrir_attend_sa_bougie(symbole, fuseau, fin, ici, attendu):
+    debut = (datetime.fromisoformat(fin) - timedelta(days=2)).date().isoformat()
+    df = cours(jours(3, debut, tz=fuseau))
+    assert _prices._attend_sa_seance(symbole, df, datetime.fromisoformat(ici).replace(tzinfo=timezone.utc)) is attendu
+
+
+def test_les_bougies_d_un_jour_se_relisent_vite_apres_une_ouverture(monkeypatch):
+    """Une demi-heure en mémoire d'ordinaire, deux minutes tant que la bougie du jour manque."""
+    cle = ("AI.PA", "1y", "1d")
+    _prices._cache_put(*cle, cours(jours()))
+    for attend, age, garde in ((False, 1000, True), (True, 100, True), (True, 150, False), (False, 1900, False)):
+        _prices._OHLCV_CACHE[cle] = (time.monotonic() - age, _prices._OHLCV_CACHE[cle][1])
+        monkeypatch.setattr(_prices, "_attend_sa_seance", lambda *_: attend)
+        assert (_prices._en_cache(*cle) is not None) is garde
+        assert _prices._en_cache(*cle, meme_expiree=True) is not None

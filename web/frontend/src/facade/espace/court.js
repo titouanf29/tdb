@@ -68,7 +68,9 @@ const parSesLettres = (nom, a) => { const t = lire(nom).replace(/^(?:le |la |les
 const enMots = (question) => question.replace(/[’ʼ‘`´]/g, "'").replace(/\b(long|achat|acheter|hausse)\s?\/\s?(short|vente|vendre|baisse)\b/gi, '$1 ou $2').replace(/[?!;:«»"(),…]+|\.(?=\s|$)/g, ' ').replace(/(^|\s)([dl])'(?=\S)/gi, "$1$2' ").split(/\s+/).filter(Boolean);
 // « quels frais pour 1 000 € d'Accor » : la somme se compte, elle ne nomme rien
 const SOMME = /(\d{1,3}(?:[\s.]\d{3})+|\d+)(?:,(\d{1,2}))?\s?(?:€|(?:euros?|eur)(?![a-z/]))/i;
-/** { quoi, a (l'actif), score : on demande le chiffre ; cle : lequel, cote : 'haut' | 'bas', duree : sur combien de temps } ou null. */
+// d'une séance, ce que l'on veut d'abord : sa clôture, ses deux bornes, une seule, ou son ouverture
+const VISE = [['cloture', /\bcloture\b/], ['haut', /\b(?:plus )?hauts?\b/], ['bas', /\b(?:plus )?bas\b/], ['haut', /\b(?:extremes?|fourchettes?)\b/]];
+/** { quoi, a (l'actif), score : on demande le chiffre ; cle : lequel, cote : 'haut' | 'bas', duree : sur combien de temps, vise : ce que l'on veut d'une séance } ou null. */
 export function court(question) {
   const l = enMots(question);
   if (l.length < 2 || l.length > 14) return null; const crie = (m) => /^[A-Z][A-Z0-9.=^-]+$/.test(m) && question !== question.toUpperCase(); // « actu CA » : un sigle, pas « ça »
@@ -85,7 +87,7 @@ export function court(question) {
     if (quoi === 'comptes' && cle !== 'vaut' && actifs[0].classe !== 'action') continue; // « marge bitcoin » : celle du levier, pas celle d'une entreprise
     if (quoi === 'euros' && actifs[0].classe === 'devise') continue; // « dollar en euros » : la carte de la paire le dit déjà
     if (quoi === 'quoi' && (!cEst(actifs[0].id) || parSesLettres(nom, actifs[0]) /* ce que veulent dire ces lettres : sens.js */ || (actifs[0].id === 'argent' && !/metal/.test(lire(question))))) continue; // « c'est quoi l'argent » : le vôtre, ou le métal ? guide.js répond aux deux
-    return { quoi: { score: 'avis', quoi: 'activite' }[quoi] || quoi, a: actifs[0], ...(quoi === 'score' ? { score: true } : {}), ...plus, ...(cle ? { cle } : {}), ...(duree ? { duree } : {}), ...(mise ? { mise } : {}) };
+    return { quoi: { score: 'avis', quoi: 'activite' }[quoi] || quoi, a: actifs[0], ...(quoi === 'score' ? { score: true } : {}), ...plus, ...(cle ? { cle } : {}), ...(duree ? { duree } : {}), ...(mise ? { mise } : {}), ...(cle === 'seance' ? { vise: VISE.find(([, r]) => r.test(lire(question)))?.[0] } : {}) };
   }
   return null;
 }

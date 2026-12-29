@@ -20,6 +20,8 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from datetime import datetime, timedelta, timezone
 
+from .news_fetcher import sans_code
+
 logger = logging.getLogger(__name__)
 
 DUREE = 900         # un quart d'heure
@@ -91,7 +93,7 @@ def _demander(symbole: str) -> list[dict]:
 def _article(a: dict) -> dict | None:
     """Un titre daté, français, avec un lien sûr : sinon rien."""
     plus = a.get("contentAttributes") or {}
-    titre = " ".join(html.unescape(str(a.get("title") or "")).split())[:240]
+    titre = " ".join(sans_code(html.unescape(str(a.get("title") or ""))).split())[:240]
     lien = str(plus.get("canonicalUrl") or plus.get("clickthroughUrl") or a.get("url") or "")
     heure = plus.get("publishTime") or plus.get("displayTime") or a.get("displayTime")
     source = " ".join(str((plus.get("provider") or a.get("provider") or {}).get("displayName") or "").split())[:60]

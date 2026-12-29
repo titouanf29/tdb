@@ -9,7 +9,7 @@ import { nb, pct } from './nombres.js';
 import { epure, brut } from './simple.js';
 import { sujet, bas, chez } from './reperes.js';
 import { lecteur, cas, expliquer, fin, depuis } from './expliquer-dit.js';
-import { voisins, avecArticle } from './lecture.js';
+import { voisins, demiTour, avecArticle } from './lecture.js';
 import { mouvement, niveaux as nivFibo, monteDe, MESURE } from './fibo.js';
 
 const uni = (...l) => l.filter(Boolean).join(' '), net = (v, d = 1) => `${nb(Math.abs(v), d)} %`, maj = (t) => t[0].toUpperCase() + t.slice(1);
@@ -78,9 +78,9 @@ const DIRE = {
     return ['', uni(`La volatilité ${chez(a)} est de ${nb(k.v, 0)} % par an.`, t && `En ce moment, son prix parcourt ${p} % par jour.`, e.pourquoi[1]), uni(`Volatilité ${chez(a)}, sur 20 jours : ${nb(k.v, 0)} % par an.`, t && `ATR 14 : ${p} % par jour.`, e.pourquoi[1])];
   },
   vol(x, k, e) {
-    const { a, v = k.v } = x, le = x.le(x.k), combien = v >= 2 ? `${nb(v, 1)} fois le volume habituel` : `${nb(v * 100, 0)} % du volume habituel`;
-    return [`Le volume, c’est ce qui s’échange dans la journée. Le ${le}, pour ${bas(a)}, il était ${v < .5 ? 'bien plus faible que d’habitude' : v < .8 ? 'plus faible que d’habitude' : v <= 1.25 ? 'comme d’habitude' : v <= 2 ? 'plus fort que d’habitude' : 'bien plus fort que d’habitude'}. Il dit combien de monde participe, pas où ira le prix.`,
-      `Le ${le}, il s’est échangé ${combien} ${chez(a)} : c’est ${k.mot}. ${e.lire}`, `Volume ${chez(a)}, le ${le} : ${nb(v, 1)} fois sa moyenne de 20 ${x.crypto ? 'jours' : 'séances'}, ${k.mot}. ${e.pourquoi[1]}`];
+    const { a, v = k.v } = x, le = x.le(x.k), combien = v >= 2 ? `${nb(v, 1)} fois le volume habituel` : `${nb(v * 100, 0)} % du volume habituel`, encore = x.k < x.n ? ' Celui d’aujourd’hui n’est pas encore complet.' : '';
+    return [`Le volume, c’est ce qui s’échange dans la journée. Le ${le}, pour ${bas(a)}, il était ${v < .5 ? 'bien plus faible que d’habitude' : v < .8 ? 'plus faible que d’habitude' : v <= 1.25 ? 'comme d’habitude' : v <= 2 ? 'plus fort que d’habitude' : 'bien plus fort que d’habitude'}.${encore} Il dit combien de monde participe, pas où ira le prix.`,
+      `Le ${le}, il s’est échangé ${combien} ${chez(a)} : c’est ${k.mot}.${encore} ${e.lire}`, `Volume ${chez(a)}, le ${le} : ${nb(v, 1)} fois sa moyenne de 20 ${x.crypto ? 'jours' : 'séances'}, ${k.mot}. ${e.pourquoi[1]}`];
   },
   m20: mm(20), m50: mm(50), m200: mm(200),
   bandes(x, k, e) {
@@ -122,19 +122,23 @@ const LIBRES = {
     return { dits: [dit, dit, uni(`${maj(mot)} ${chez(a)} depuis ${moisDe(S.t[0])} : ${px(v)}, le ${x.le(i)}.`, la ? 'Il y est.' : `Prix du moment : ${pct(e, 1)}.`)], cle: x.an > 0 && i >= x.an ? (haut ? 'haut' : 'bas') : null, lecon: 33, nom: `Son ${mot} depuis ${moisDe(S.t[0])}`, d: longue(x, 0, [{ v, nom: mot }], [{ i, v }]) };
   },
   // la dernière séance, en quatre prix
-  seance(x) {
+  seance(x, { vise } = {}) {
     const { S, n, a, px, p } = x, o = S.o[n], h = Math.max(S.h[n], p), b = Math.min(S.l[n], p), v = S.c[n - 1], finie = x.k === n, le = x.le(n), g = (p / v - 1) * 100; if (!(o > 0) || !(v > 0)) return null;
     // une séance dont on n'a encore que le dernier prix : ni ouverture, ni plus haut, ni plus bas
     if (h === b && !x.crypto) { const un = `Le ${le}, le prix ${chez(a)} ${finie ? 'a fini' : 'est'} à ${px(p)}, contre ${px(v)} à la clôture d’avant : ${pct(g, 2)}.`; return { dits: [un, un, `${a.n}, séance du ${le} : ${finie ? 'clôture' : 'prix'} ${px(p)}, ${pct(g, 2)} sur la clôture d’avant (${px(v)}). Ouverture et extrêmes pas encore arrivés.`], cle: 'jour', lecon: 3, nom: 'Ses dernières séances', d: { ...expliquer(x, 'jour').dessin, niveaux: [{ v, nom: 'clôture d’avant' }] } }; }
-    const dit = uni(`Le ${le}, le prix ${chez(a)} a ouvert à ${px(o)}.`, h > b && `Il est allé de ${px(b)} à ${px(h)}${finie ? '' : ', pour l’instant'}.`, `${finie ? 'Il a fini' : 'Il est'} à ${px(p)}, contre ${px(v)} ${x.crypto ? 'la veille' : 'à la clôture d’avant'}.`);
-    return { dits: [dit, dit, `${a.n}, ${x.crypto ? 'journée' : 'séance'} du ${le} : ouverture ${px(o)}, plus haut ${px(h)}, plus bas ${px(b)}, ${finie ? 'clôture' : 'prix'} ${px(p)}. ${x.crypto ? 'Veille' : 'Clôture d’avant'} : ${px(v)} (${pct(g, 2)}).`], cle: 'jour', lecon: 3, nom: 'Ses dernières séances', d: { ...expliquer(x, 'jour').dessin, niveaux: [{ v, nom: x.crypto ? 'la veille' : 'clôture d’avant' }] } };
+    const u = (o / v - 1) * 100, w = (p / o - 1) * 100, plat = (z) => Math.abs(z) < .05, avant = x.crypto ? 'la veille' : 'à la clôture d’avant';
+    if (vise === 'cloture') { const un = finie ? `Le ${le}, le prix ${chez(a)} a fini à ${px(p)}, contre ${px(v)} ${avant} : ${pct(g, 2)}.` : `Le ${x.le(n - 1)}, le prix ${chez(a)} a fini à ${px(v)}. Le ${le}, il est à ${px(p)} : ${pct(g, 2)}, pour l’instant.`; return { dits: [un, un, finie ? `${a.n}, clôture du ${le} : ${px(p)} (${pct(g, 2)}). Celle d’avant : ${px(v)}.` : `${a.n}, clôture du ${x.le(n - 1)} : ${px(v)}. Prix du ${le} : ${px(p)} (${pct(g, 2)}).`], cle: 'jour', lecon: 3, nom: 'Ses dernières séances', d: { ...expliquer(x, 'jour').dessin, niveaux: [{ v, nom: x.crypto ? 'la veille' : 'clôture d’avant' }] } }; }
+    const monte = `monté jusqu’à ${px(h)}`, tombe = `descendu jusqu’à ${px(b)}`, bornes = vise && h > b && uni(`Le ${le}, le prix ${chez(a)} est ${vise === 'bas' ? `${tombe} et ${monte}` : `${monte} et ${tombe}`}${finie ? '' : ', pour l’instant'}.`, `Il a ${x.crypto ? 'commencé la journée' : 'ouvert'} à ${px(o)}${x.crypto ? '' : `, contre ${px(v)} ${avant}`} ; ${finie ? 'il a fini' : 'il est'} à ${px(p)}.`);
+    const dit = bornes || uni(x.crypto ? `Le ${le}, le prix ${chez(a)} a commencé la journée à ${px(o)}.` : `Le ${le}, le prix ${chez(a)} a ouvert ${plat(u) ? 'presque sans bouger' : u > 0 ? 'en hausse' : 'en baisse'}, à ${px(o)}, contre ${px(v)} ${avant}.`, `Depuis${x.crypto ? '' : ' l’ouverture'}, il ${plat(w) ? `n’a presque pas bougé : ${finie ? 'il a fini' : 'il est'} à ${px(p)}` : `a ${w > 0 ? 'pris' : 'perdu'} ${net(w)} : ${finie ? 'il a fini' : 'il est'} à ${px(p)}`}.`, h > b && `Il est allé de ${px(b)} à ${px(h)}${finie ? '' : ', pour l’instant'}.`);
+    return { dits: [dit, dit, `${a.n}, ${x.crypto ? 'journée' : 'séance'} du ${le} : ouverture ${px(o)} (${pct(u, 2)}), plus haut ${px(h)}, plus bas ${px(b)}, ${finie ? 'clôture' : 'prix'} ${px(p)}, ${pct(w, 2)} depuis l’ouverture. ${x.crypto ? 'Veille' : 'Clôture d’avant'} : ${px(v)} (${pct(g, 2)}).`], cle: 'jour', lecon: 3, nom: 'Ses dernières séances', d: { ...expliquer(x, 'jour').dessin, niveaux: [{ v, nom: x.crypto ? 'la veille' : 'clôture d’avant' }] } };
   },
   // là où le prix a déjà fait demi-tour, d'après son analyse. Le côté demandé d'abord, et seul
   niveaux(x, { cote: ou }) {
     const D = x.dossier, { S, n, a, px } = x; if (!D) return { dits: Array(3).fill(`Les niveaux ${chez(a)} n’arrivent pas en ce moment. Réessayez dans un instant.`), cle: null, lecon: 33 };
     const v = voisins(D), bas0 = ou !== 'haut' && v.bas, haut0 = ou !== 'bas' && v.haut, ecart = (y) => (Math.abs(y.ecart) < .05 ? 'tout près' : `${net(y.ecart)} plus ${y.cote === 'dessus' ? 'haut' : 'bas'}`), A = D.annee, extreme = (haut) => A && `${haut ? 'Au-dessus' : 'En dessous'}, rien de net avant son plus ${haut ? 'haut' : 'bas'} ${A.entiere ? 'de l’année' : 'connu'}, ${px(haut ? A.haut : A.bas)}.`;
     const manque = [ou !== 'haut' && !v.bas && extreme(false), ou !== 'bas' && !v.haut && extreme(true)], un = (y, nom, seul) => `${nom}${seul ? ` ${chez(a)}` : ''} : ${px(y.prix)} (${y.touches} touches, ${Math.abs(y.ecart) < .05 ? 'tout près' : `${net(y.ecart)} ${y.cote === 'dessus' ? 'au-dessus' : 'dessous'}`}).`;
-    const dire = (loin) => uni(bas0 && `En un an, la baisse ${chez(a)} s’est arrêtée ${fois(bas0.touches)} vers ${px(bas0.prix)}${loin ? `, ${ecart(bas0)}` : ''} : ${loin ? 'c’est son support le plus proche' : 'on appelle cela un support'}.`, haut0 && `${bas0 ? 'La hausse, elle, a calé' : `En un an, la hausse ${chez(a)} a calé`} ${fois(haut0.touches)} vers ${px(haut0.prix)}${loin ? `, ${ecart(haut0)}` : ''} : ${loin ? 'c’est sa résistance la plus proche' : 'c’est une résistance'}.`, ...manque, (bas0 || haut0) && 'Rien n’oblige le prix à recommencer.');
+    const k1 = bas0 && demiTour(bas0), k2 = haut0 && demiTour(haut0), premier = (k) => `En un an, ${{ haut: `la hausse ${chez(a)} a calé`, bas: `la baisse ${chez(a)} s’est arrêtée`, deux: `le prix ${chez(a)} a fait demi-tour` }[k]}`, second = (k) => (k === k1 ? { haut: 'Elle a aussi calé', bas: 'Elle s’est aussi arrêtée', deux: 'Il a aussi fait demi-tour' } : { haut: 'La hausse, elle, a calé', bas: 'La baisse, elle, s’est arrêtée', deux: 'Il a aussi fait demi-tour' })[k];
+    const dire = (loin) => uni(bas0 && `${premier(k1)} ${fois(bas0.touches)} vers ${px(bas0.prix)}${loin ? `, ${ecart(bas0)}` : ''} : ${loin ? 'c’est son support le plus proche' : 'on appelle cela un support'}.`, haut0 && `${bas0 ? second(k2) : premier(k2)} ${fois(haut0.touches)} vers ${px(haut0.prix)}${loin ? `, ${ecart(haut0)}` : ''} : ${loin ? 'c’est sa résistance la plus proche' : 'c’est une résistance'}.`, ...manque, (bas0 || haut0) && 'Rien n’oblige le prix à recommencer.');
     return { dits: [dire(false), dire(true), uni(bas0 && un(bas0, 'Support', true), haut0 && un(haut0, 'Résistance', !bas0), ...manque)], cle: null, lecon: 33, nom: 'Son année, et les prix où il a fait demi-tour',
       d: { de: Math.max(0, x.an), courbes: [{ v: S.c, cl: 'prix' }], niveaux: [haut0 && { v: haut0.prix, nom: 'résistance' }, bas0 && { v: bas0.prix, nom: 'support' }].filter(Boolean), points: [{ i: n, v: x.p, vif: true }] } };
   },
@@ -153,8 +157,8 @@ const LIBRES = {
     const { S, n, a, px, p } = x, mesure = (k) => { const c = DUREE[k][2] && cas(x, DUREE[k][2]); if (c) return { v: c.v, i: c.de }; const i = k === 'jour' ? -1 : depart(S, k); return i < 0 ? null : { v: (p / S.c[i] - 1) * 100, i }; }, trace = (k, i) => (DUREE[k][2] ? expliquer(x, DUREE[k][2]).dessin : longue(x, i, [{ v: S.c[i], nom: 'départ' }]));
     if (duree) {
       const m = mesure(duree), [dite, nom, cle = null] = DUREE[duree]; if (!m) { const v = (p / S.c[0] - 1) * 100, dit = `Je ne connais ses prix que depuis ${moisDe(S.t[0])}. Depuis, le prix ${chez(a)} ${aFait(v)}. ${PASSE}`; return { dits: [dit, dit, `${a.n}, depuis ${moisDe(S.t[0])} : ${pct(v, 1)}. Pas de prix avant.`], cle: null, lecon: 3, nom: `Depuis ${moisDe(S.t[0])}`, d: longue(x, 0, [{ v: S.c[0], nom: 'départ' }]) }; }
-      const e = cle && expliquer(x, cle), debut = duree === 'jour' ? `Le ${x.le(n)}` : dite, dit = `${debut}, le prix ${chez(a)} ${aFait(m.v)} : de ${px(S.c[m.i])} à ${px(p)}.`;
-      return { dits: [`${dit} ${PASSE}`, uni(dit, e?.pourquoi[2] || PASSE), uni(`${a.n}, ${nom} : ${pct(m.v, duree === 'jour' ? 2 : 1)}. De ${px(S.c[m.i])} à ${px(p)}.`, e?.pourquoi[2])], cle, lecon: 3, nom: debut, d: cle ? e.dessin : trace(duree, m.i) };
+      const e = cle && expliquer(x, cle), debut = duree === 'jour' ? `Le ${x.le(n)}${x.k < n ? ', pour l’instant' : ''}` : dite, dit = `${debut}, le prix ${chez(a)} ${aFait(m.v)} : de ${px(S.c[m.i])} à ${px(p)}.`;
+      return { dits: [`${dit} ${PASSE}`, uni(dit, e?.pourquoi[2] || PASSE), uni(`${a.n}, ${duree === 'jour' && x.k < n ? `${x.crypto ? 'journée' : 'séance'} en cours` : nom} : ${pct(m.v, duree === 'jour' ? 2 : 1)}. De ${px(S.c[m.i])} à ${px(p)}.`, e?.pourquoi[2])], cle, lecon: 3, nom: duree === 'jour' ? `Le ${x.le(n)}` : debut, d: cle ? e.dessin : trace(duree, m.i) };
     }
     const M = Object.fromEntries(Object.keys(DUREE).filter((k) => k !== 'jour').map((k) => [k, mesure(k)])), base = ['a', 'e', 't', 'm', 's'].find((k) => M[k]); if (!base) return null; const autres = ['m', 's'].filter((k) => k !== base && M[k]).map((k) => `${DUREE[k][0].toLowerCase()}, il ${aFait(M[k].v)}`);
     const suite = (l) => l.length && `${maj(l.join(', et '))}.`, tete = `${DUREE[base][0]}, le prix ${chez(a)} ${aFait(M[base].v)}.`, liste = ['s', 'm', 't', 'e', 'jan', 'a', 'r', 'c', 'd'].filter((k) => M[k]).map((k) => `${DUREE[k][1]} ${pct(M[k].v, 1)}`);

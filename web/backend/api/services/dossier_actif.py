@@ -66,22 +66,26 @@ def _serie(b: dict) -> pd.DataFrame:
     return d
 
 
-def avec_prix(b: dict, prix, jour) -> tuple[dict, bool]:
+def avec_prix(b: dict, prix, jour, seance: dict | None = None) -> tuple[dict, bool]:
     """Les bougies, et le prix du moment par-dessus, comme `jours()` dans facade/espace/moteur.js : le chiffre en haut
-    de la page et le dossier parlent du même instant. Rend aussi : la dernière n'est-elle qu'un point ?"""
+    de la page et le dossier parlent du même instant. `seance` : ce que la source dit de cette séance avec le prix
+    (_prices.py). Rend aussi : la dernière n'est-elle qu'un point ?"""
     if not prix or not jour or prix <= 0:
         return b, False
     x = {k: list(b[k]) if b.get(k) else None for k in ("t", "o", "h", "l", "c", "v")}
     point = jour > x["t"][-1]
     if point:
         for k in ("o", "h", "l", "c"):
-            x[k].append(prix)
+            x[k].append(seance[k] if seance and k != "c" else prix)
         x["t"].append(jour)
         if x["v"]:
-            x["v"].append(0)
+            x["v"].append(seance["v"] if seance else 0)
     elif jour == x["t"][-1]:
-        x["c"][-1], x["h"][-1], x["l"][-1] = prix, max(x["h"][-1], prix), min(x["l"][-1], prix)
-    return x, point
+        haut, bas = (max(prix, seance["h"]), min(prix, seance["l"])) if seance else (prix, prix)
+        x["c"][-1], x["h"][-1], x["l"][-1] = prix, max(x["h"][-1], haut), min(x["l"][-1], bas)
+        if seance and x["v"]:
+            x["v"][-1] = max(x["v"][-1], seance["v"])
+    return x, point and not seance
 
 
 def grouper(d: pd.DataFrame, unite: str) -> pd.DataFrame:
@@ -144,7 +148,8 @@ def niveaux(d: pd.DataFrame, r: dict, ordinaire, finies: int) -> list[dict]:
 
     Un retournement : un sommet ou un creux qui domine ses trois voisines de
     chaque côté. Deux retournements à moins d'un demi-jour ordinaire du même
-    prix comptent pour le même niveau."""
+    prix comptent pour le même niveau. `hauts` : combien étaient des sommets. Au-dessus du prix, un
+    niveau peut n'avoir que des creux : on ne dit pas alors que la hausse y a calé."""
     if not ordinaire or finies < 40:
         return []
     an = d.iloc[max(0, finies - r["an"]):finies]
@@ -162,7 +167,7 @@ def niveaux(d: pd.DataFrame, r: dict, ordinaire, finies: int) -> list[dict]:
         p = [y for y in p if y not in groupe]
         niveau = float(np.median([y[0] for y in groupe]))
         ecart = (niveau / prix - 1) * 100
-        out.append({"prix": _n(niveau, 6), "touches": len(groupe), "ecart": _n(ecart, 4),
+        out.append({"prix": _n(niveau, 6), "touches": len(groupe), "hauts": sum(y[2] == "haut" for y in groupe), "ecart": _n(ecart, 4),
                     "jours": _n(abs(ecart) / ordinaire, 1),
                     "cote": "dessus" if ecart > 0 else "dessous",
                     "dernier": _jour(int(an.t.iloc[max(y[1] for y in groupe)]))})
@@ -179,7 +184,8 @@ def agitation(d: pd.DataFrame, ord_: np.ndarray, r: dict) -> dict | None:
         return None
     rang = percentile_rank(pd.Series(ord_[-r["an"]:]))
     x, veille = d.iloc[-1], d.c.iloc[-2]
-    jour = (max(x.h, veille) - min(x.l, veille)) / veille * 100 if veille > 0 else None
+    # Un seul prix, ni plus haut ni plus bas : la séance vient d'ouvrir, on ne sait pas encore ce qu'elle a parcouru.
+    jour = (max(x.h, veille) - min(x.l, veille)) / veille * 100 if veille > 0 and x.h > x.l else None
     return {"ordinaire": _n(ord_[-1], 4), "rang": rang,
             "etat": None if rang is None else "calme" if rang <= 25 else "agite" if rang >= 75 else "habituel",
             "aujourdhui": _n(jour, 4)}

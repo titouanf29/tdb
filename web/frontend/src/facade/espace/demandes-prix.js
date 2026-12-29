@@ -2,8 +2,10 @@
 // Chaque lecteur rend { lire, an, route, dire } ou null, comme dans demandes.js. Ce qui n'est pas mesuré se dit.
 import { reel, ACTIFS, prixDe, prixVoulu } from '../mondes.js';
 import { titreDe } from '../nord.js';
-import { bougeDe, jourIci, lireBouge, seanceDe } from '../donnees/tableau.js';
-import { symboleDe } from '../donnees/symboles.js';
+import { bougeDe, classe, lireBouge, lireTableau, partage, seanceDe, tousLesActifs } from '../donnees/tableau.js';
+import { connu, symboleDe, trouverTous } from '../donnees/symboles.js';
+import { ouvert } from '../donnees/cours.js';
+import { lirePrixDe } from './agir.js';
 import { lireCourbe } from '../donnees/valeur.js';
 import { nb, pct, euros } from './nombres.js';
 import { epure, brut } from './simple.js';
@@ -33,13 +35,41 @@ function classement(q, c) {
   const monte = /\b(?:hausses?|monte\w*|montent|grimpe\w*|gagnants?|gagne\w*|gains?|gainers?)\b/.test(q), baisse = /\b(?:baisses?|baissent|chute\w*|chutent|perdants?|perd\w*|pertes?|losers?)\b/.test(q), n = garde ? 20 : 6;
   const siens = () => ACTIFS.filter((a) => mondes.includes(a.monde) && (!garde || garde(a)) && Number.isFinite(a.v)).map((a) => ({ a, v: a.v }));
   return { route: () => (c.vrai ? lireBouge(mondes, n, T).catch(() => {}) : null), dire() {
-    const b = c.vrai ? bougeDe(mondes, n, T) : null, v = (x) => (T === 'jour' ? jourIci(x.a, x.l) : x.l[T]), bon = (l) => (l || []).filter((x) => !garde || garde(x.a)).map((x) => ({ a: x.a, l: x.l, v: v(x) })).filter((x) => Number.isFinite(x.v)), M = '#/marches';
+    const b = c.vrai ? bougeDe(mondes, n, T) : null, v = (x) => (T === 'jour' ? classe(x.a, x.l).jour : x.l[T]), bon = (l) => (l || []).filter((x) => !garde || garde(x.a)).map((x) => ({ a: x.a, l: x.l, v: v(x) })).filter((x) => Number.isFinite(x.v)), M = '#/marches';
     if (c.vrai ? !(b?.hausses?.length || b?.baisses?.length) : T !== 'jour') return [c.vrai ? 'Ces chiffres n’arrivent pas en ce moment. Ils sont aussi sur la page des marchés.' : 'Ici, les prix sont des exemples : je n’ai que ceux du jour. Avec un compte, je vous donne les vrais.', [['Voir les marchés', M]]];
     const H = (c.vrai ? bon(b.hausses) : siens()).filter((x) => x.v > 0).sort((x, y) => y.v - x.v), B = (c.vrai ? bon(b.baisses) : siens()).filter((x) => x.v < 0).sort((x, y) => x.v - y.v), deux = monte === baisse, k = brut(c) ? (deux ? 4 : 5) : deux ? 2 : 3, ou = O ? O[2] : 'sur vos marchés', x0 = (baisse && !monte ? B : H)[0] || B[0];
-    const jour = duree || (c.vrai && x0 && x0.l && seanceDe(x0.l) ? seanceDe(x0.l) : x0 && !duJourMeme(x0.a) && c.vrai ? nomDuJour(x0.a) || 'aujourd’hui' : 'aujourd’hui'), dits = (l) => enListe(l.slice(0, k).map((x) => `${bas(x.a)} (${pct(x.v, 1)})`)), faux = reel.oui ? '' : ', en prix d’exemple', vide = (l, nom, rien) => (garde && l?.length ? `Personne ${ou} parmi les plus fortes ${nom} ${O[1].length > 1 ? 'du jour' : 'd’Europe'}, ${jour}.` : rien);
+    // plusieurs marchés, plusieurs jours : New York en est encore à lundi quand la crypto est à mardi. Chacun porte alors le sien
+    const jourDe = (x) => (c.vrai && x.l && seanceDe(x.l)) || 'aujourd’hui', J = new Set([...(monte || deux ? H.slice(0, k) : []), ...(baisse || deux ? B.slice(0, k) : [])].map(jourDe)), melange = !duree && J.size > 1;
+    const jour = duree || (melange ? 'à leur dernière séance' : [...J][0] || (x0 ? jourDe(x0) : 'aujourd’hui')), dits = (l) => enListe(l.slice(0, k).map((x) => `${bas(x.a)} (${pct(x.v, 1)}${melange ? `, ${jourDe(x)}` : ''})`)), faux = reel.oui ? '' : ', en prix d’exemple', vide = (l, nom, rien) => (garde && l?.length ? `Personne ${ou} parmi les plus fortes ${nom} ${O[1].length > 1 ? 'du jour' : 'd’Europe'}, ${jour}.` : rien);
     const L = [(monte || deux) && (H.length ? `Les plus fortes hausses ${ou}, ${jour}${faux} : ${dits(H)}.` : vide(b?.hausses, 'hausses', `Rien ne monte ${ou}, ${jour}${faux}.`)), (baisse || deux) && (B.length ? `Les plus fortes baisses${deux && H.length ? '' : ` ${ou}, ${jour}${faux}`} : ${dits(B)}.` : vide(b?.baisses, 'baisses', `Rien ne baisse${deux ? '' : ` ${ou}, ${jour}${faux}`}.`))].filter(Boolean);
     const cite = ((monte || deux) && H.length) || ((baisse || deux) && B.length), cac = cite && O && garde && /\bcac\b/.test(q) && !brut(c) ? ' C’est tout Paris, pas le CAC 40 seul.' : '', fin = !cite || brut(c) ? '' : epure(c) ? ` Une forte ${baisse && !monte ? 'baisse' : 'hausse'} ne dit pas la suite : le lendemain, tout peut s’inverser.` : ' Cela dit ce qui a bougé, pas ce qui bougera.', un = mondes.length === 1 ? mondes[0] : 'tout';
     return [`${L.join(' ')}${cac}${O || brut(c) || mondes.length < 2 ? '' : ` Vos marchés, ce sont ${enListe(mondes.flatMap((m) => (m === 'or' ? ['l’or', 'les matières premières'] : [NOM_DU[m]])))}.`}${fin}`, [x0 && voir(x0.a), ['Voir toute la liste', T === 'jour' ? `#/tous/${un}/tri-${baisse && !monte ? 'baisse' : 'monte'}` : `#/tous/${un}`]].filter(Boolean)];
+  } };
+}
+
+/* ---------- comment vont les marchés, là, maintenant ---------- */
+const LES = "(?:(?:la |les )?bourses?(?: (?:de paris|de new york|francaise|americaine|europeennes?|mondiales))?|(?:les |le )?marches?(?: (?:financiers|actions?|mondiaux|americains?|europeens?|francais|us|crypto))?|(?:les )?(?:grands |principaux )?indices(?: boursiers)?|wall street|(?:les |la )?cryptos?(?:monnaies)?)", TOUT_DE_SUITE = "(?:aujourd'hui|ce matin|ce midi|cet apres-midi|ce soir|en ce moment|maintenant|actuellement|du jour|la)";
+const ETATS = [
+  `^(?:alors |et |dis )?comment (?:va|vont|ca va|se portent?|evoluent?|se comportent?|sont) ${LES}(?: ${TOUT_DE_SUITE})?$`, `^${LES},? (?:ca |elle |ils |elles )?(?:va|vont|se portent?) (?:bien|mal|comment)(?: ${TOUT_DE_SUITE})?$`, `^${LES} ${TOUT_DE_SUITE}$`,
+  `^(?:(?:un |le |la |faire )?(?:petit )?(?:point|resume|etat|tendances?|ambiance|humeur|meteo|bilan|tour|situation))(?: rapide| general)? (?:sur |de |des |du |d'|dans )?${LES}(?: ${TOUT_DE_SUITE})?$`,
+  `^(?:est-ce que? )?${LES},? (?:elle |ils |ca )?(?:est|sont)(?:-elle|-ils)? (?:plutot )?(?:en |dans le |au )?(?:hausse|baisse|vert|rouge)s?(?: ou (?:plutot )?(?:en |dans le |au )?(?:hausse|baisse|vert|rouge)s?)?(?: ${TOUT_DE_SUITE})?$`,
+  `^(?:est-ce que? )?${LES},? (?:elle |ils |ca )?(?:montent?|baissent?|grimpent?|chutent?|descend(?:ent)?)(?: ou (?:elle |ils |ca )?(?:montent?|baissent?|descend(?:ent)?))?(?: ${TOUT_DE_SUITE})?$`,
+  `^(?:que |qu'est-ce que |qu'est-ce qu')(?:fait|font) ${LES}(?: ${TOUT_DE_SUITE})?$`, `^${LES},? (?:elle |ils |ca )?(?:fait|font|dit|donne) quoi(?: ${TOUT_DE_SUITE})?$`, `^(?:il se passe quoi|que se passe-t-il|qu'est-ce qui se passe|quoi de neuf) (?:sur|a|en|dans|du cote de) (?:la |les |l')?${LES}(?: ${TOUT_DE_SUITE})?$`,
+  `^(?:est-ce que? )?ca (?:monte|baisse|grimpe|descend|chute) ou (?:ca )?(?:monte|baisse|grimpe|descend|chute) ${TOUT_DE_SUITE}$`,
+].map((r) => new RegExp(r));
+// [la ville, son indice, un second pour qui veut plus, comment nommer ses actifs]
+const PLACES = { europe: ['Paris', 'cac', null, 'd’Europe'], usa: ['New York', 'spx', '^IXIC', 'des États-Unis'] };
+function etatDuJour(q, c) {
+  if (!ETATS.some((r) => r.test(q))) return null; const crypto = /\bcrypto/.test(q), us = /\b(?:new york|americain|wall|us)/.test(q), fr = /\b(?:paris|francais|europeen)/.test(q), eux = crypto ? [] : us ? ['usa'] : fr ? ['europe'] : ['europe', 'usa'], aussi = crypto ? ['btc', 'eth'] : /\bmarches\b/.test(q) && !us && !fr ? [c.mondes?.includes('crypto') && 'btc', c.mondes?.includes('or') && 'or'].filter(Boolean) : [];
+  const de = (id) => (id ? ACTIFS.find((a) => a.id === id) || connu(id) : null), voulus = () => [...eux.flatMap((m) => [PLACES[m][1], !epure(c) && PLACES[m][2]]), ...aussi].map(de).filter(Boolean);
+  return { prix: true, route: async () => { if (!c.vrai) return; await Promise.all([!epure(c) && eux.includes('usa') ? trouverTous(['^IXIC']).catch(() => {}) : null, ...(epure(c) ? [] : [tousLesActifs(), ...(crypto ? ['crypto'] : eux).map((m) => lireTableau(m))].map((p) => p.catch(() => {})))]); await lirePrixDe(voulus()); }, dire() {
+    const la = (a) => a && Number.isFinite(a.v), jourDe = (a) => (duJourMeme(a) ? '' : nomDuJour(a)), plat = (v) => Math.abs(v) < .1, vif = (a) => !c.vrai || (!jourDe(a) && ouvert(a)), fait = (a, v = vif(a)) => (plat(a.v) ? `${v ? 'ne bouge presque pas' : 'n’a presque pas bougé'} (${pct(a.v, 2)})` : `${v ? '' : 'a '}${a.v > 0 ? (v ? 'prend' : 'pris') : v ? 'perd' : 'perdu'} ${nb(Math.abs(a.v), Math.abs(a.v) < 1 ? 2 : 1)}\u202f%`);
+    const V = eux.map((m) => ({ m, nom: PLACES[m][0], a: de(PLACES[m][1]), b: epure(c) ? null : de(PLACES[m][2]), dit: PLACES[m][3], s: c.vrai && !epure(c) ? partage(m) : null })).filter((x) => la(x.a)), A = aussi.map(de).filter(la); if (!V.length && !A.length) return ['Les chiffres des marchés n’arrivent pas en ce moment. Réessayez dans un instant.', [['Voir les marchés', '#/marches']]];
+    const liens = [['Voir les marchés', '#/marches'], ...[...V.map((x) => x.a), ...A].slice(0, 2).map(voir)], S = (x) => x.s && x.s.seance === x.a.jour && x.s, K = crypto && c.vrai && !epure(c) && partage('crypto');
+    if (brut(c)) return [[...V.map((x) => `${sujet(x.a).replace(/^Le /, '')} ${pct(x.a.v, 2)}${la(x.b) ? `, Nasdaq ${pct(x.b.v, 2)}` : ''}${jourDe(x.a) ? ` (${jourDe(x.a)})` : ''}${S(x) ? ` : ${S(x).hausses} hausses, ${S(x).baisses} baisses` : ''}.`), ...(A.length ? [`${A.map((a) => `${sujet(a).replace(/^Le |^L’/, '')} ${pct(a.v, 2)}`).join(', ')}.`.replace(/^./, (t) => t.toUpperCase())] : []), ...(K ? [`Cryptos : ${K.hausses} hausses, ${K.baisses} baisses.`] : [])].join(' '), liens];
+    const phrase = (x, i) => { const j = jourDe(x.a), v = vif(x.a), quand = j ? `${j[0].toUpperCase()}${j.slice(1)}, ` : i && V.every((y) => !jourDe(y.a)) ? '' : 'Aujourd’hui, ', bouge = plat(x.a.v) ? (v ? 'ne bouge presque pas' : 'n’a presque pas bougé') : v ? (x.a.v > 0 ? 'monte' : 'baisse') : `a ${x.a.v > 0 ? 'monté' : 'baissé'}`; return `${quand}${x.nom} ${bouge} : ${bas(x.a)} ${plat(x.a.v) ? `est à ${pct(x.a.v, 2)}` : fait(x.a)}${la(x.b) ? `, ${bas(x.b)} ${fait(x.b)}` : ''}.${S(x) ? ` ${nb(S(x).hausses / S(x).n * 100, 0)} % des actifs ${x.dit} ${v ? 'montent' : 'ont monté'}.` : ''}`; };
+    const suite2 = A.length ? `${A.map((a, i) => (i ? bas(a) : sujet(a)) + ' ' + fait(a)).join(', ')}.` : '', fin = K ? ` ${K.hausses} cryptos sur ${K.n} montent.` : '';
+    return [`${[...V.map(phrase), suite2].filter(Boolean).join(' ')}${fin}${epure(c) ? ' Une journée ne dit pas la suite.' : ''}`, liens];
   } };
 }
 
@@ -60,7 +90,7 @@ function trou(q, c) {
     if (a.classe === 'crypto') return [`${sujet(a)} ne ferme jamais : entre deux de ses bougies, il n’y a pas de trou.`, [voir(a), lec(22)]];
     const S = suite(a.id, 'j'), vraie = (i) => i > 0 && S.h[i] > S.l[i]; let k = S.n - 1; while (k > 0 && !vraie(k)) k--; if (k < 1) return [`Il me manque les ouvertures ${chez(a)}.`, [voir(a)]]; const g = (i) => (S.o[i] / S.c[i - 1] - 1) * 100, px = (v) => prixDe(a, v); let m = k; for (let i = Math.max(1, S.n - 63); i < S.n; i++) if (vraie(i) && Math.abs(g(i)) > Math.abs(g(m))) m = i;
     const grand = m === k ? ' C’est son plus grand depuis trois mois.' : ` Le plus grand depuis trois mois : ${pct(g(m), 1)}, le ${le(S.t[m])}.`;
-    return [selon(c, `Un gap, c’est un trou : le prix rouvre plus haut, ou plus bas, qu’il n’avait fini. Le ${le(S.t[k])}, ${bas(a)} a ouvert à ${px(S.o[k])}, contre ${px(S.c[k - 1])} la veille au soir : ${pct(g(k), 1)}.${grand} Un stop peut alors partir plus bas que prévu.`, `Le ${le(S.t[k])}, ${bas(a)} a ouvert à ${px(S.o[k])}, contre ${px(S.c[k - 1])} à la clôture d’avant : un trou de ${pct(g(k), 1)}.${grand} Par-dessus un trou, un stop part au premier prix, pas au vôtre.`,
+    return [selon(c, `Un gap, c’est un trou : le prix rouvre plus haut, ou plus bas, qu’il n’avait fini. Le ${le(S.t[k])}, ${bas(a)} a ouvert à ${px(S.o[k])}, contre ${px(S.c[k - 1])} la veille au soir : ${pct(g(k), 1)}.${grand} En vrai, un stop peut alors partir plus bas que prévu.`, `Le ${le(S.t[k])}, ${bas(a)} a ouvert à ${px(S.o[k])}, contre ${px(S.c[k - 1])} à la clôture d’avant : un trou de ${pct(g(k), 1)}.${grand} En réel, par-dessus un trou, un stop part au premier prix, pas au vôtre.`,
       `Gap ${chez(a)}, séance du ${le(S.t[k])} : ${pct(g(k), 1)} (${px(S.c[k - 1])}, puis ${px(S.o[k])} à l’ouverture).${grand}`), [voir(a), lec(22)]];
   } };
 }
@@ -109,4 +139,4 @@ function recul(q, c) {
 }
 
 /** Le premier qui sait lire cette phrase, ou null. q : la phrase au clair, sans sa ponctuation finale. */
-export const demandeDePrix = (q, question, c) => classement(q, c) || pivot(q, c) || trou(q, c) || deuxPrix(q, c) || monStop(q, c) || recul(q, c);
+export const demandeDePrix = (q, question, c) => classement(q, c) || etatDuJour(q, c) || pivot(q, c) || trou(q, c) || deuxPrix(q, c) || monStop(q, c) || recul(q, c);

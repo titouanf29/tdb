@@ -130,6 +130,8 @@ export function etat(c) {
   return { L, S, T, gardes, auStop, nus: S.filter((p) => !p.stop), risque: T ? auStop / T * 100 : 0, place: cent(T - c.especes), mieux: rangs[0], pire: rangs[rangs.length - 1], gros, part: gros && T ? valeur(gros) / T * 100 : 0, tout: B.tout, base: B.base, sansPrix: B.sansPrix, regle: active(c), etape: etape(c), neuf: !L.length && !c.achats && !(c.fermees || []).length };
 }
 // une vente à découvert n'est pas un achat : dès qu'il y en a une, qui débute lit « position »
+/** Une ligne achetée en plusieurs fois se vend d'un coup : c'est une seule vente, et son résultat est la somme de ses morceaux. */
+const parVente = (F) => F.reduce((l, f) => { const v = l[l.length - 1], x = f.exact ?? f.gain; if (v && v.id === f.id && v.sens === f.sens && v.raison === f.raison && Math.abs(Date.parse(v.le) - Date.parse(f.le)) < 5e3) { v.exact += x; v.gain = Math.round(v.exact * 100) / 100; } else l.push({ ...f, exact: x }); return l; }, []);
 const enBaisse = (p) => p.sens === 'SHORT', achat = (c) => (!epure(c) ? 'ligne' : c.positions.some(enBaisse) ? 'position' : 'achat'), un = (c, m, f) => (achat(c) === 'achat' ? m : f), lignes = (c, n) => `${n}\u00a0${achat(c)}${n > 1 ? 's' : ''}`, regle = (c) => (epure(c) ? 'règle' : 'stratégie');
 /** « , chacune avec un stop », « , dont 2 sans stop » : ce que l'on dit des sorties, juste après le nombre de lignes. */
 function gardees(c, E) {
@@ -231,7 +233,7 @@ const DIRE = {
   },
   // « mon dernier trade », « mes ventes », « mon historique » : ce qui s'est refermé, le plus récent d'abord
   passe(c, { q }, n, E) {
-    const F = c.fermees || [], l = F.slice(0, /\b(?:mon|ma|le|la) dernier/.test(q) ? 1 : brut(c) ? 5 : 3), journal = ['Voir mon journal', c.vrai ? '/journal' : '#/accueil/journal'], cours = E.L.length && `En ce moment, vous avez ${lignes(c, E.L.length)} en cours.`;
+    const F = parVente(c.fermees || []), l = F.slice(0, /\b(?:mon|ma|le|la) dernier/.test(q) ? 1 : brut(c) ? 5 : 3), journal = ['Voir mon journal', c.vrai ? '/journal' : '#/accueil/journal'], cours = E.L.length && `En ce moment, vous avez ${lignes(c, E.L.length)} en cours.`;
     if (!l.length) return { dit: uni(!c.vrai && c.achats > c.positions.length ? 'Pendant la visite, je ne garde pas la liste de vos ventes. Sur le site, elles sont toutes dans votre journal.' : 'Aucune vente pour l’instant.', cours || (E.neuf && `Vos ${euros(c.especes)} fictifs sont entiers.`)), liens: [E.L.length ? LIGNES : CHOISIR] };
     const nom = (f) => actif(f.id)?.n || f.nom, quand = (f) => { const t = Date.parse(f.le); return t ? `le ${new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }).format(t).replace(/^1 /, '1er ')}` : ''; }, achete = l.every((f) => !enBaisse(f));
     if (l.length === 1) { const f = l[0]; return { dit: uni(f.raison && f.raison !== 'vous' ? direFermee(f) : uni(`${achete ? 'Votre dernière vente' : 'Votre dernière position refermée'} : ${nom(f)}, ${signe(f.gain)}`, quand(f)).replace(/ (le \d)/, ', $1') + '.', cours), liens: [journal] }; }

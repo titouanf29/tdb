@@ -28,13 +28,14 @@ function niveaux(S, r, o, finies) {
   const de = Math.max(0, finies - r.an), prix = S.c[S.n - 1]; if (!o || finies < 40 || prix <= 0) return []; const marge = prix * o / 200, out = []; let p = pivots(S.h.slice(de, finies), S.l.slice(de, finies), 3);
   while (p.length) {
     const pres = (x) => p.filter((y) => Math.abs(y.prix - x.prix) <= marge); let bon = null, nb = 0; for (const x of p) { const k = pres(x).length; if (k > nb || (k === nb && x.i > bon.i)) { bon = x; nb = k; } } if (nb < 2) break;
-    const g = pres(bon), v = milieu(g.map((y) => y.prix)), e = (v / prix - 1) * 100; p = p.filter((y) => !g.includes(y)); out.push({ prix: n(v, 6), touches: nb, ecart: n(e), jours: n(Math.abs(e) / o, 1), cote: e > 0 ? 'dessus' : 'dessous', dernier: leJour(S.t[de + Math.max(...g.map((y) => y.i))]) });
+    const g = pres(bon), v = milieu(g.map((y) => y.prix)), e = (v / prix - 1) * 100; p = p.filter((y) => !g.includes(y)); out.push({ prix: n(v, 6), touches: nb, hauts: g.filter((y) => y.haut).length, ecart: n(e), jours: n(Math.abs(e) / o, 1), cote: e > 0 ? 'dessus' : 'dessous', dernier: leJour(S.t[de + Math.max(...g.map((y) => y.i))]) });
   }
   return ['dessus', 'dessous'].flatMap((k) => out.filter((x) => x.cote === k && x.jours <= 15).sort((x, y) => y.touches - x.touches || x.jours - y.jours).slice(0, 3)).sort((x, y) => y.prix - x.prix);
 }
+// une séance d'un seul prix vient d'ouvrir : on ne sait pas encore ce qu'elle a parcouru
 function agitation(S, ord, r) {
   const k = S.n - 1; if (S.n < 15 || !(ord[k] > 0)) return null; const g = rangDe(ord.slice(-r.an)), v = S.c[k - 1];
-  return { ordinaire: n(ord[k]), rang: g, etat: g === null ? null : g <= 25 ? 'calme' : g >= 75 ? 'agite' : 'habituel', aujourdhui: v > 0 ? n((Math.max(S.h[k], v) - Math.min(S.l[k], v)) / v * 100) : null };
+  return { ordinaire: n(ord[k]), rang: g, etat: g === null ? null : g <= 25 ? 'calme' : g >= 75 ? 'agite' : 'habituel', aujourdhui: v > 0 && S.h[k] > S.l[k] ? n((Math.max(S.h[k], v) - Math.min(S.l[k], v)) / v * 100) : null };
 }
 function annee(S) {
   if (S.n < 60) return null; const k = origine(S, 'a'), p = S.c[S.n - 1]; let ih = k + 1, il = k + 1; for (let i = k + 1; i < S.n; i++) { if (S.h[i] > S.h[ih]) ih = i; if (S.l[i] < S.l[il]) il = i; } const h = S.h[ih], b = S.l[il]; if (h <= b || b <= 0) return null;

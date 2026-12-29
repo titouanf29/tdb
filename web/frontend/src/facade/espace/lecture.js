@@ -40,6 +40,8 @@ const volatilite = (d) => { const x = d.agitation; if (!x || !vraiDe(x.rang)) re
   id: 'volatilite', nom: 'Volatilité', chiffre: `${nb(x.ordinaire, x.ordinaire < 1 ? 2 : 1)} %`, sous: 'un jour ordinaire',
   dit: x.etat === 'calme' ? `Basse : plus faible que ${100 - r} % des jours de l’année passée.` : x.etat === 'agite' ? `Haute : plus forte que ${r} % des jours de l’année passée.` : 'Dans sa moyenne de l’année passée.',
   veut: 'C’est ce que le prix parcourt en un jour, du plus bas au plus haut. Son nom technique : l’ATR. Un stop posé plus près que cette distance peut sauter sur le simple va-et-vient de la journée.', rang: x.rang }; };
+/** Ce que le prix a fait à ce palier : n'y a-t-il que des sommets, que des creux, ou les deux ? Au-dessus du prix, « la hausse a calé » n'est vrai que si elle y a calé. */
+export const demiTour = (x) => (x.hauts === undefined ? 'deux' : x.hauts === x.touches ? 'haut' : x.hauts === 0 ? 'bas' : 'deux');
 export const voisins = (d) => { const p = (c) => d.niveaux.filter((x) => x.cote === c).sort((x, y) => x.jours - y.jours)[0] || null; return { haut: p('dessus'), bas: p('dessous') }; };
 // rien de net d'un côté : on dit au moins jusqu'où le prix est allé, sinon la page semble en voir moins que le graphique
 const extreme = (d, px, haut) => { const a = d.annee, v = a && (haut ? a.haut : a.bas), q = a && a.entiere ? 'de l’année' : 'connu'; if (!a) return haut ? 'Au-dessus, rien de net.' : 'En dessous, rien de net.'; return `${haut ? 'Au-dessus' : 'En dessous'}, rien de net avant ${haut ? `le plus haut ${q}` : `le plus bas ${q}`}, ${px(v)}, le ${le(haut ? a.haut_le : a.bas_le)}.`; };

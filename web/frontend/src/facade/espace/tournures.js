@@ -7,9 +7,12 @@ import { nb } from './nombres.js';
 import { epure, brut } from './simple.js';
 import { bas, chez, sur } from './reperes.js';
 import { actifsNommes } from './ordres.js';
+import { nommeActif, direRetard } from './guide.js';
+import { villeDe } from './villes.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { sansFrais } from '../donnees/actes.js';
 import { tauxMoyen } from '../couts.js';
+import { ARGENT } from './argent-dit.js';
 
 const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
 /** Le seul actif que nomment ces mots, ou null. */
@@ -32,7 +35,13 @@ const DATE = (q, la = new Date()) => {
   m = d.match(/\ble (\d{1,2}|1er)\b(?! ?(?:h|heures?|%|€|janv|dec))/); if (!m) return null; const j = parseInt(m[1], 10); if (!(j > 0 && j < 32)) return null; return `${m[1]} ${MOIS[(la.getMonth() + (j < la.getDate() ? 1 : 0)) % 12]}`; // « le 31 » : le prochain
 };
 const AMERIQUE = "(?:la bourse |les marches? |le marche |marche )?(?:us|usa|americaine?s?|des etats-unis|aux etats-unis|d'amerique|a new york|de new york|new york|nyse|wall street)";
+const COMMENT_OUVERT = "a combien|a quel (?:prix|cours)|en (?:hausse|baisse|gap)|dans le (?:vert|rouge)|comment|plus (?:haut|bas)", OUVERTURE = "depuis (?:l'|son |leur )?ouverture(?: (?:de (?:la )?(?:bourse|seance)|du (?:jour|marche)|de ce matin|ce matin|aujourd'hui))?";
 const REDITES = [
+  // l'heure où trader ne dépend pas du nom que l'on ajoute : « à quel moment trader le CAC 40 ? » ne demande pas ce qu'est un indice
+  [/^.*\b(?:quel moment|meilleure?s? (?:heures?|moments?)|bonne? (?:heure|moment))(?: est-ce)?(?: pour| de| ou)? (?:trad|scalp)\w*\b.*$/, 'quelle est la meilleure heure pour trader'],
+  // « gain du jour », « c'est quoi le mieux maintenant »
+  [/^(?:(?:quel(?:le)?s? (?:est|sont) |c'est quoi |voir )?(?:mon |le |mes |les |ma |la )?)?(?:gains?|pertes?|pnl|p ?(?:&|et) ?l|resultats?|perfs?|performances?) (?:du jour|d'aujourd'hui|aujourd'hui|de la journee|de ma journee|jour)$/, "j'ai gagne combien aujourd'hui"],
+  [/^(?:(?:c'est quoi|quel(?:le)? est|c'est lequel|lequel est) )?(?:le |la )?(?:mieux|meilleure?(?: (?:choix|actif|action|investissement|placement|achat))?)(?: (?:maintenant|en ce moment|aujourd'hui|a faire|a acheter|pour moi|tout de suite))+$/, 'je dois acheter quoi'],
   // des mots du métier
   [/^(?:(?:ca|cela) (?:veut|voudrait) dire quoi|c'est quoi),? (?:de )?(?:la |une? |l')?(?:vend\w*|ventes?) a decouvert$/, "c'est quoi la vente a decouvert"],
   [/^(?:(?:ca|cela) veut dire quoi|c'est quoi),? (?:une? |la |les |avoir une )?positions? ouvertes?$/, "une position ouverte c'est quoi"],
@@ -48,7 +57,14 @@ const REDITES = [
   [/^(?:(?:ou (?:est|se trouve|voir|trouver|je vois|je trouve)|voir|montre[rz]?(?:[ -]moi)?|affiche[rz]?) )?(?:l'|mon |les |mes )?(?:historique(?: (?:de |des )?(?:mes |mon |ma )?(?:trades?|positions?|ordres?|operations?|achats?|transactions?|compte|portefeuille))?|anciens (?:trades|ordres|achats)|anciennes (?:positions|operations|transactions))$/, (m) => (/\b(?:achats?|ordres?)\b/.test(m) ? 'mon journal' : 'mon historique')],
   [/^(?:reset|reinitialise[rz]?|remettre|remets?|vider|repartir)\b(?=.*\b(?:compte|zero|portefeuille|capital)\b)(?!.*\b(?:mot de passe|mdp|passe)\b).*$/, 'remise a zero du compte'], [/^(?:(?:voir|montre[rz]?) )?mes (?:stats?|statistiques|perfs?|performances)$/, 'mon bilan'],
   // les heures
+  ...[['ferme', 'ferment'], ['ouvre', 'ouvrent']].map(([un, l]) => [new RegExp(`^(?:quand|a quelle heure|quelle heure|dans combien de temps)(?: est-ce que?| c'est que)? (?:ca )?(?:${un}|${l})(?: de| du| des)? ${AMERIQUE}$|^${AMERIQUE} (?:${un}|${l}) (?:a quelle heure|quand|dans combien de temps)$`), `wall street ${un} quand`]),
   [new RegExp(`^(?:(?:quand|a quelle heure|quelle heure)(?: est-ce que?| c'est que)? (?:ca )?(?:ouvre|ouvrent|ferme|ferment)|(?:l')?ouverture|(?:la )?fermeture|cloture|(?:les )?horaires?)(?: de| du| des)? ${AMERIQUE}$|^${AMERIQUE} (?:ouvre|ferme)(?: a quelle heure| quand)?$`), 'horaires wall street'],
+  // depuis l'ouverture, ou à l'ouverture : la séance du jour, en quatre prix
+  [new RegExp(`^(?:est-ce que? )?(?:la bourse(?: de paris)?|paris|les marches|le marche|les bourses)(?= (?:a|ont) ouvert (?:${COMMENT_OUVERT}))`), 'cac 40'], [new RegExp(`^(?:est-ce que? )?(?:wall street|new york|la bourse (?:de new york|americaine)|les marches americains|les us|les usa)(?= (?:a|ont) ouvert (?:${COMMENT_OUVERT}))`), 's&p 500'],
+  [new RegExp(`^(?:est-ce que? )?(?:le prix (?:de |du |d'))?(.+?),? (?:il |elle |ca )?(?:a|ont) ouvert (?:${COMMENT_OUVERT})(?: (?:ou|et) (?:en |dans le )?(?:hausse|baisse|vert|rouge))?(?: aujourd'hui| ce matin)?$`), "cours d'ouverture de $1"], [/^(?:a combien|a quel (?:prix|cours)) (?:a|ont) ouvert (?:le |la |les |l')?(.+?)(?: aujourd'hui| ce matin)?$/, "cours d'ouverture de $1"],
+  [new RegExp(`^(?:de )?combien (?:a|ont) (?:perdu|gagne|pris|fait|monte|baisse|bouge) (.+?) ${OUVERTURE}$`), "cours d'ouverture de $1"], [new RegExp(`^(?:variations?|perfs?|performances?|evolution|hausse|baisse) (?:de |du |d')?(.+?) ${OUVERTURE}$`), "cours d'ouverture de $1"],
+  [new RegExp(`^(.+?),? (?:(?:il |elle |ca |l'action )?(?:a|ont) (?:fait|donne|pris|perdu|gagne|varie|bouge|monte|baisse) (?:de )?(?:(?:combien|quoi) )?)?${OUVERTURE}$`), "cours d'ouverture de $1"],
+  [/^(?!.*\b(?:bourses?|marches?|crypto(?:s|monnaies?)?|je|tu|nord|on)\b)(.+?),? (?:il |elle |ca )?(?:fait|font|donne|dit) quoi (?:aujourd'hui|ce matin|ce midi|cet apres-midi|ce soir|en ce moment|maintenant|la)$/, "$1 aujourd'hui"],
   // ce que le prix a fait
   [/^((?:pourquoi|pk) )total (?=(?:baisse|monte|chute|grimpe|descend|recule|plonge|perd|gagne)\b)/, '$1totalenergies '],
   [/^(?:de )?combien (?:a|ont) (?:perdu|gagne|pris|fait|monte|baisse|rapporte) (.+?) (?:en|sur|depuis) (.+)$/, 'variation de $1 sur $2'],
@@ -73,12 +89,19 @@ function sansFaute(ecrit) {
   return t.replace(/[a-zà-ÿ]{4,}/gi, (m) => { const q = lire(m), z = enClair(q), nom = (x) => x[0].toUpperCase() + x.slice(1); if (CELEBRES.includes(q) || JUSTES_AUSSI.has(q)) return m; if (z !== q) return CELEBRES.includes(z) ? nom(z) : m; const l = CELEBRES.filter((x) => uneFaute(q, x)); return l.length === 1 ? nom(l[0]) : m; });
 }
 const A_VENIR = /\b(?:en|pour) (20\d\d)\b/, SES_MAJUSCULES = (neuf, t) => { const M = new Map(t.split(/\s+/).map((m) => m.replace(/[?!.,;:]+$/, '')).filter((m) => /[A-Z]/.test(m)).map((m) => [lire(m), m])); return neuf.split(' ').map((m) => M.get(m) || m).join(' '); };
+// de qui l'on parle dans « … ouvert le 31 décembre ? » : une ville, un actif, un marché ; « la bourse » quand rien n'est nommé
+export const quiOuvre = (q) => {
+  const etat = /\bferm/.test(q) && !/\bouv/.test(q) ? 'fermee' : 'ouverte', est = (nom, e = 'e') => `${nom} est ${e ? etat : etat.slice(0, -1)}`;
+  if (/\b(?:us|usa|new york|wall street|americ\w*)\b/.test(q)) return est('la bourse de new york'); if (/\b(?:paris|cac|france|francaise|europe)\b/.test(q)) return est('la bourse de paris');
+  const a = nommeActif(q), v = (!a || /\bbourse\b/.test(q)) && villeDe(q); if (v) return est(v.dite); if (a) return est(a.n, '');
+  return /\bcryptos?\b/.test(q) ? est('la crypto') : /\b(?:forex|devises?|monnaies?)\b/.test(q) ? est('le forex', '') : /\bor\b/.test(q) ? est('l\'or', '') : est('la bourse');
+};
 /** La phrase que Nord connaît, ou la même. c : son compte ; « cloture lvmh » ferme sa ligne s'il en a une, et donne la dernière clôture sinon. */
 export function redire(tel, c) {
   const t = sansFaute(tel), q = enClair(lire(t)).replace(/[?!.\s]+$/, ''), fin = /\?\s*$/.test(t) ? ' ?' : ''; if (!q || q.length > 140) return t;
   for (const [r, neuf] of REDITES) if (r.test(q)) return SES_MAJUSCULES(q.replace(r, neuf), t) + fin;
   // « paris ouvert 31 dec ? », « le 31 c'est ouvert ? »
-  if (/\b(?:ouvert\w*|ferm\w*|ouvre|seance)\b/.test(q) && !/\b(?:position|ligne|compte|alerte|site)\b/.test(q)) { const d = DATE(q); if (d) return `la bourse${/\b(?:us|usa|new york|wall street|americ\w*)\b/.test(q) ? ' de new york' : /\b(?:paris|cac|france|francaise|europe)\b/.test(q) ? ' de paris' : ''} est ouverte le ${d} ?`; }
+  if (/\b(?:ouvert\w*|ferm\w*|ouvre|seance)\b/.test(q) && !/\b(?:position|ligne|compte|alerte|site)\b/.test(q)) { const d = DATE(q); if (d) return `${quiOuvre(q)} le ${d} ?`; }
   // « apple bouge de combien par jour », « c'est normal que l'or bouge autant ? » : ce qu'un prix fait un jour ordinaire
   if (/\bbouge\w*\b/.test(q) && /\b(?:combien|autant|beaucoup|normal|en moyenne|d'habitude|d'ordinaire)\b/.test(q) && !/\d|\b(?:pourquoi|aujourd'hui|hier|demain|semaine|mois|an|annee|le plus|le moins|ne|pas|plus rien|alerte)\b/.test(q)) { const a = seulNom(net(q.replace(/\b(?:bouge\w*|de combien|combien|autant|beaucoup|normal|en moyenne|d'habitude|d'ordinaire|c'est|que|qu'|est-ce|ca|par jour|en (?:une? )?(?:jour|journee|seance)|le prix|le cours|cours|si|il|elle|t-il|t-elle)\b/g, ' ').replace(/-/g, ' ').replace(/\s+/g, ' ').trim())); if (a) return `volatilite ${a.n}`; }
   // « cloture cac », « cac cloture hier »
@@ -98,6 +121,9 @@ const lec = (n) => [`Leçon : ${titreDe(n)}`, `#/lecon/${n}`], EQUIPE = ['Écrir
 const selon = (c, debut, bases, trade = bases) => (brut(c) ? trade : epure(c) ? debut : bases), NON_DIT = /^(?!.*\b(?:c'est quoi|veut dire|definition|difference|signifie|qu'est-ce qu)\b).*/;
 const nomme = (q) => seulNom(net(q.replace(/[^a-z0-9&'^.=\s-]/g, ' ').split(/\s+/).filter((m) => !/^(?:je|j'ai|on|peut|peux|perdre|perds?|perte|max\w*|combien|plus|que|sa|ma|la|le|les|mise|en|un|une|short\w*|decouvert|vente|a|au|avec|sur|si|est|ce|c'est|trop|beaucoup|mettre|mets|mis|compte|capital|portefeuille|de|du|mon|tout|risque\w*|raisonnable|bien|stop|ou|dois|faut|placer|place|quel|quelle|distance|combien|spread|spreads?|c|et|action|tomber|zero|0|peut-elle|elle|fait|faillite|boite|entreprise|coule|jperds?)$/.test(m)).join(' ')));
 export const FAITS = [
+  ...ARGENT,
+  // le prix d'un actif est-il en direct ? combien de retard a-t-il ?
+  [/^(?!.*\b(?:pourquoi|alertes?|stops?|ordres?|graphique|courbe|suivre|voir|montre\w*|affiche\w*|journal|lecon)\b)(?=.*\b(?:prix|cours|cotations?|cote|donnees?)\b).*(?:\b(?:en|du) (?:direct|temps reel|differe)\b|\bdecales?\b|\bretard\b)/, (c, q) => { const a = nomme(q); return a || villeDe(q) ? direRetard(c, q, a) : null; }],
   [/^(?:(?:(?:ca|cela) veut dire quoi|c'est quoi),? (?:la |le )?vol|(?:la |le )?vol,? (?:(?:ca|cela) veut dire quoi|c'est quoi))$/, () => ['Vol, c’est le volume : le nombre de titres échangés. Beaucoup de traders disent aussi « la vol » pour la volatilité, l’ampleur des mouvements.', [lec(37), lec(19)]]],
   [/^(?:(?:ca|cela) veut dire quoi|c'est quoi),? vendre$|^vendre c'est quoi$/, (c) => [selon(c, 'Vendre, c’est se séparer de ce que l’on a acheté, au prix du moment. S’il a monté depuis l’achat, vous gagnez ; s’il a baissé, vous perdez. Ici, l’argent revient tout de suite dans votre compte fictif.', 'Vendre, c’est fermer un achat au prix du moment : le gain ou la perte devient définitif. On peut aussi vendre d’abord et racheter ensuite, pour miser sur la baisse.', 'Fermer un achat au prix du moment. Ou ouvrir une vente à découvert.'), [lec(15)]]],
   // tout perdre, et plus que tout
@@ -130,7 +156,7 @@ export const FAITS = [
   [/\bdivergences?\b/, (c, q) => { if (!NON_DIT.test(q)) return null; const a = nomme(q.replace(/\b(?:divergences?|rsi|macd|prix|haussiere|baissiere)\b/g, ' ')); return a ? [selon(c, 'Je ne repère pas les divergences. Une divergence, c’est un prix qui fait un nouveau sommet alors que le RSI, lui, monte moins haut. Elle se cherche à l’œil, sur le graphique.', `Je ne repère pas les divergences tout seul. Elles se cherchent à l’œil : le prix fait un nouveau sommet, le RSI non. Ouvrez le graphique ${chez(a)}, avec le RSI en dessous.`, 'Pas de détection automatique. RSI sous le graphique, à l’œil.'), [[`Voir ${bas(a)}`, `#/actif/${a.id}`], lec(4)]] : null; }],
   // miser sur la baisse d'un actif précis, et ce qui se passe quand on n'est pas là
   [/\b(?:peux|peut|pouvoir|possible|pourrais?|permis|autorise|comment|moyen de)\b.*\b(?:short\w*|(?:vendre|vente) a decouvert|(?:mise[rz]?|parie[rz]?|joue[rz]?) (?:sur |a )?la baisse)\b/, (c, q) => { const a = nomme(q.replace(/\b(?:possible|pouvoir|pourrais?|permis|autorise|comment|moyen|vendre|mise[rz]?|parie[rz]?|joue[rz]?|baisse|ici|site|vous|nord|t-il|t-on)\b/g, ' ')); return a ? [selon(c, `Oui, ici, avec votre argent fictif. Vous vendez ${bas(a)} d’abord, et vous rachetez plus tard : vous gagnez si le prix baisse, vous perdez s’il monte. La perte s’arrête à votre mise. En vrai, elle peut la dépasser.`, `Oui, avec votre argent fictif. Vous vendez ${bas(a)} d’abord, vous rachetez plus tard : le gain vient de la baisse. Ici, la perte s’arrête à la mise ; en vrai, elle peut la dépasser.`, `Oui : bouton « Vendre à découvert » de l’ordre. Perte limitée à la mise, ici.`), [['Préparer l’ordre', `#/actif/${a.id}/ordre/baisse`], lec(15)]] : null; }],
-  [/\bperd\w*\b.*\b(?:dors|dormir|dormant|sommeil|pas la|absente?|deconnectee?)\b|\b(?:dors|dormir|absente?|deconnectee?)\b.*\bperd\w*\b/, (c) => [selon(c, 'Oui, si le prix bouge pendant ce temps. Une crypto bouge jour et nuit. Une action attend l’ouverture de sa Bourse, et peut rouvrir bien plus bas. C’est à cela que sert le stop : il vend sans vous. Ici, l’argent est fictif.', 'Oui : une crypto bouge jour et nuit, et une action peut rouvrir bien plus bas qu’elle n’a fermé. Le stop vend sans vous, même site fermé, mais au premier prix disponible.', 'Oui. Le stop part sans vous, au premier prix : un trou à l’ouverture passe par-dessus.'), [lec(7), lec(22)]]],
+  [/\bperd\w*\b.*\b(?:dors|dormir|dormant|sommeil|pas la|absente?|deconnectee?)\b|\b(?:dors|dormir|absente?|deconnectee?)\b.*\bperd\w*\b/, (c) => [selon(c, 'Oui, si le prix bouge pendant ce temps. Une crypto bouge jour et nuit. Une action attend l’ouverture de sa Bourse, et peut rouvrir bien plus bas. C’est à cela que sert le stop : il vend sans vous. Ici, l’argent est fictif.', 'Oui : une crypto bouge jour et nuit, et une action peut rouvrir bien plus bas qu’elle n’a fermé. Le stop vend sans vous, même site fermé : ici à son prix, en vrai au premier prix disponible.', 'Oui. Ici, le stop part à son prix. En réel, au premier prix : un trou à l’ouverture passe par-dessus.'), [lec(7), lec(22)]]],
   // ce que le site ne compte pas, ou ne montre pas
   [/^(?:(?:quel est |c'est quoi |combien fait |combien )?(?:le |les )?)?spreads? (?!c'est|en bourse|veut)(.+)$/, (c, q) => { const a = nomme(q); if (!a) return null; const t = tauxMoyen(symboleDe(a.id)) * 100; return [`Ici, aucun spread n’est compté : vous achetez et vous vendez au même prix, celui du moment. ${c.vrai && sansFrais(c) ? '' : `${maj(sur(a))}, un ordre coûte ${nb(t, 2)} % de la somme. `}En vrai, l’écart entre le prix d’achat et le prix de vente s’ajoute, et il change selon l’heure et le courtier.`, [lec(16), [`Voir ${bas(a)}`, `#/actif/${a.id}`]]]; }],
   [/\bvwap\b/, (c, q) => { const a = NON_DIT.test(q) && nomme(q.replace(/\bvwap\b/, ' ')); return a ? [selon(c, 'Le VWAP, c’est le prix moyen payé depuis l’ouverture. C’est un outil de qui trade dans la journée : pour commencer, la moyenne de 50 jours en dit plus.', `Le VWAP se lit dans la journée. ${brut(c) ? '' : 'Il est sur le graphique du profil « Je trade déjà ». '}Ici, regardez plutôt la moyenne de 20 ou de 50 jours ${chez(a)}.`, `VWAP : à allumer sur son graphique, en 5 ou 15 minutes.`), [[`Voir ${bas(a)}`, `#/actif/${a.id}`], lec(37)]] : null; }],

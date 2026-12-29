@@ -16,11 +16,11 @@ export const MINIMUM = ORDRE_MINIMUM;
 const courtier = (c) => [c.limites?.courtier || 'none', c.limites?.tarif || '0'], enMoyenne = (c) => coutMoyenApplique(...courtier(c));
 const tarif = (c, a) => fraisDe(...courtier(c), symboleDe(a.id), false), taxeDe = (a) => tauxTaxe(symboleDe(a.id));
 const court = (sens) => sens === 'SHORT'; // à découvert, on n'achète pas l'action : pas de taxe
-/** Ce que l'ordre coûte en plus du montant, puis ce que coûtera celui qui referme toute la ligne. p : la ligne déjà tenue, dans ce sens. */
+/** Ce que l'ordre coûte en plus du montant, puis ce que coûtera celui qui referme toute la ligne. p : la ligne déjà tenue, dans ce sens. ordre : l'aller et le retour de celui-ci seulement. */
 export function facture(c, a, mise, p = null, sens = 'LONG') {
-  if (!c.vrai || !(mise > 0)) return { achat: 0, taxe: 0, vente: 0 };
+  if (!c.vrai || !(mise > 0)) return { achat: 0, taxe: 0, vente: 0, ordre: 0 };
   const t = tarif(c, a), achat = fraisParOrdre(t, mise), dejaFixe = !t.taux && p?.fraisFixe > 0; // le montant fixe d'un courtier ne se paie qu'une fois par vente
-  return { achat, taxe: court(sens) ? 0 : Math.round(mise * taxeDe(a) * 100) / 100, vente: (p?.fraisVente || 0) + (dejaFixe ? 0 : achat) };
+  return { achat, taxe: court(sens) ? 0 : Math.round(mise * taxeDe(a) * 100) / 100, vente: (p?.fraisVente || 0) + (dejaFixe ? 0 : achat), ordre: achat + (dejaFixe ? 0 : achat) };
 }
 /** Ce que l'on peut mettre au plus, une fois les frais et la taxe payés. */
 export const maximum = (c, a, sens = 'LONG') => (c.vrai ? montantMaxi(c.especes, 1, tarif(c, a), court(sens) ? 0 : taxeDe(a)) : c.especes);

@@ -97,6 +97,11 @@ def test_titres_dates_tries_sans_doublon_et_sans_resume(monkeypatch):
     assert "résumé" not in r.text
 
 
+def test_un_code_de_redaction_ne_reste_pas_dans_un_titre():
+    assert nf._texte_simple("Enquête sur les poignées de {{13994|Tesla}} : 3,7 millions de véhicules") == "Enquête sur les poignées de Tesla : 3,7 millions de véhicules"
+    assert nf.sans_code("{{ 26490 | Apple }} et {{0|Nvidia}}, un {prix} entier") == "Apple et Nvidia, un {prix} entier"
+
+
 def test_pas_plus_de_titres_que_la_limite(monkeypatch):
     _servir(monkeypatch, [_flux(*[_article(f"Titre numéro {i}", f"https://fr.investing.com/{i}", _il_y_a(minutes=i))
                                   for i in range(nf.TITRES_MAX + 20)])])

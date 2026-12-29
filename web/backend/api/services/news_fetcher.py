@@ -385,9 +385,14 @@ def _balise(entree, *noms: str) -> str:
     return ""
 
 
+def sans_code(t: str) -> str:
+    """« les poignées de {{13994|Tesla}} » : le nom seul. C'est le lien interne d'une rédaction, resté dans son titre."""
+    return re.sub(r"\{\{[^{}|]*\|\s*([^{}|]*?)\s*\}\}", r"\1", t)
+
+
 def _texte_simple(brut: str) -> str:
     """Un titre sans balise ni entité, sur une ligne. Deux passes : certains flux échappent deux fois."""
-    t = html.unescape(html.unescape(brut or ""))
+    t = sans_code(html.unescape(html.unescape(brut or "")))
     t = re.sub(r"\s+", " ", re.sub(r"</?[a-zA-Z][^<>]*(?:>|$)", " ", t))
     # Le robot d'une rédaction pose le nom d'une société au milieu d'un mot : « raPPR (ex Pinault Printemps)ocher ».
     t = re.sub(r"(?<=[a-zà-ÿ])([A-Z]{2,6}) \([^()]{2,40}\)(?=[a-zà-ÿ])", lambda m: m[1].lower(), t)

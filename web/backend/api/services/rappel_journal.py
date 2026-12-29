@@ -20,7 +20,7 @@ quelque chose à relire. Chacun peut le couper dans ses réglages.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from ..database import execute_query
 from ..temps import PARIS, jour_paris
@@ -44,19 +44,21 @@ def sans_note(fermees: list[dict], lignes: list[dict], jour: str) -> list[dict]:
             and not mots_du_journal.note_sur(p, lignes)]
 
 
-def rediger(manquantes: list[dict], noms) -> tuple[str, str]:
+def rediger(manquantes: list[dict], noms, jour: str) -> tuple[str, str]:
+    """Le jour est écrit en toutes lettres : la cloche garde ce message, et « aujourd'hui » y serait faux dès le lendemain."""
     n = len(manquantes)
     p = manquantes[0]
     nom = noms.get(p["symbol"], p["symbol"])
     pnl = float(p.get("realized_pnl") or 0)
-    from ..routes._fr import nombre_fr
+    from ..routes._fr import jour_fr, nombre_fr
+    le = jour_fr(date.fromisoformat(jour))
     resultat = f"{nombre_fr(pnl, 2, signe=True)} €"
     if n == 1:
         titre = f"Relisez votre trade sur {nom}"
-        message = (f"Fermé aujourd'hui à {resultat}, sans note au journal. Deux lignes suffisent : "
+        message = (f"Fermé {le} à {resultat}, sans note au journal. Deux lignes suffisent : "
                    "ce qui était prévu, ce qui s'est passé. C'est là que l'on progresse.")
     else:
-        titre = f"{n} trades fermés aujourd'hui, sans note"
+        titre = f"{n} trades fermés {le}, sans note"
         message = (f"{nom} ({resultat}) et {n - 1} autre{'s' if n > 2 else ''}. Deux lignes par trade : "
                    "ce qui était prévu, ce qui s'est passé. C'est là que l'on progresse.")
     return titre, message
@@ -91,7 +93,7 @@ async def envoyer(maintenant: datetime | None = None) -> int:
             manquantes = sans_note(fermees, await mots_du_journal.lignes(uid), jour)
             if not manquantes:
                 continue
-            titre, message = rediger(manquantes, SYMBOL_NAMES)
+            titre, message = rediger(manquantes, SYMBOL_NAMES, jour)
             if await notifier(uid, "journal", titre, message, "/journal", cle=f"journal:{jour}"):
                 n += 1
         except Exception as e:

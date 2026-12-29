@@ -38,7 +38,7 @@ def compte():
 @pytest.fixture(autouse=True)
 def propre(monkeypatch, tmp_path):
     monkeypatch.setenv("DONNEES_DIR", str(tmp_path))
-    for garde in (T._LIGNES, T._ECHECS, T._VUS, T._ECRITS, T._REPERES, _prices._OHLCV_CACHE):
+    for garde in (T._LIGNES, T._VEILLES, T._ECHECS, T._VUS, T._ECRITS, T._REPERES, _prices._OHLCV_CACHE):
         garde.clear()
 
 
@@ -148,6 +148,50 @@ def test_bouge_ecarte_ce_qui_ne_veut_rien_dire(compte):
     assert [x["symbol"] for x in d["baisses"]] == ["NVDA"]
     assert d["hausses"][0]["monde"] == "usa" and datetime.fromisoformat(d["maj"])
     assert client.get("/api/market/bouge?mondes=lune", headers={**compte, **_ip()}).status_code == 404
+
+
+def test_bouge_ne_melange_pas_deux_seances(compte):
+    """À l'ouverture, un marché se relit par paquets : tant que la plupart de ses actifs racontent la veille, tous se classent sur la veille."""
+    hier = poser("AAPL", 1.0)["seance"]
+    poser("MSFT", 3.0); poser("NVDA", -2.0); poser("KO", 4.0); poser("GE", .5)
+    # Microsoft et Coca-Cola sont déjà passés à aujourd'hui
+    for s, j in (("MSFT", -1.5), ("KO", 9.0)):
+        T._VEILLES[s] = T._LIGNES[s]
+        poser(s, j, seance=hier + JOUR)
+    lire = lambda: client.get("/api/market/bouge?mondes=usa&n=9", headers={**compte, **_ip()}).json()  # noqa: E731
+    cotes = lambda d: tuple([(x["symbol"], x["jour"]) for x in d[k]] for k in ("hausses", "baisses"))  # noqa: E731
+    d = lire()
+    assert cotes(d) == ([("KO", 4.0), ("MSFT", 3.0), ("AAPL", 1.0), ("GE", .5)], [("NVDA", -2.0)])
+    assert {x["seance"] for x in d["hausses"] + d["baisses"]} == {hier}
+    # puis la moitié y est : le classement est celui d'aujourd'hui, et de lui seul
+    poser("NVDA", 2.5, seance=hier + JOUR)
+    assert cotes(lire()) == ([("KO", 9.0), ("NVDA", 2.5)], [("MSFT", -1.5)])
+
+
+def test_une_ligne_neuve_garde_celle_de_la_veille(monkeypatch):
+    b = serie(280)
+    def groupe(symbols, period, interval):  # noqa: E306
+        return {s: cadre({k: v if v is None else v[:groupe.n] for k, v in b.items()}) for s in symbols}
+    monkeypatch.setattr(_prices, "_download_ohlcv_batch_sync", groupe)
+    groupe.n = 279
+    asyncio.run(T.lire(["AAPL"]))
+    assert "AAPL" not in T._VEILLES
+    veille = T._LIGNES["AAPL"]
+    groupe.n = 280
+    asyncio.run(T.lire(["AAPL"]))
+    assert T._VEILLES["AAPL"] == veille and T._LIGNES["AAPL"]["seance"] > veille["seance"]
+    asyncio.run(T.lire(["AAPL"]))  # la même séance, relue : la veille ne bouge pas
+    assert T._VEILLES["AAPL"] == veille
+
+
+def test_l_heure_d_un_marche_est_celle_de_sa_derniere_seance(compte):
+    maintenant = time.time()
+    jour = poser("AAPL", 1.0, lu=maintenant - 60)["seance"]
+    poser("MSFT", 1.0, lu=maintenant - 120)
+    poser("KO", 1.0, lu=maintenant - 80000, seance=jour - JOUR)  # resté à la veille : sa lecture ne date pas les autres
+    T._version += 1
+    d = client.get("/api/market/tableau?monde=usa", headers={**compte, **_ip()}).json()
+    assert abs(datetime.fromisoformat(d["maj"]).timestamp() - (maintenant - 120)) < 2
 
 
 def test_bouge_sur_une_autre_duree(compte):

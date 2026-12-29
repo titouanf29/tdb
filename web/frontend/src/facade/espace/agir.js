@@ -7,7 +7,7 @@ import { enBaisse, vers, motsDe, refermer } from './decouvert.js';
 import { lirePrix, lireActif, lireBougies } from '../donnees/cours.js';
 import { catalogue, symboleDe } from '../donnees/symboles.js';
 import { sorties, maximum, MINIMUM } from '../donnees/actes.js';
-import { manque, recue, bougies, ind, SansCours } from './moteur.js';
+import { manque, depassee, recue, bougies, ind, SansCours } from './moteur.js';
 import { lireScores } from '../donnees/signes.js';
 import { duJourMeme, nomDuJour, quantieme } from './heures.js';
 import { prixDort } from './ferme.js';
@@ -36,8 +36,9 @@ export const lirePrixDe = async (l) => {
 };
 /** Leur dernière année de bougies, s'il en manque : sans elle, ni jour ordinaire, ni plus haut. */
 // les dix ans, quand la réponse remonte loin : un an déjà là ne suffit pas, et l'on se croirait au bout de ce que l'on connaît
-export const lireDix = (l) => { const m = l.filter((a) => manque(a.id, 'j')); return m.length ? lireBougies(m.map((a) => [a.id, 'j'])).catch(() => {}) : null; };
-export const lireAn = (l) => { const m = l.filter((a) => manque(a.id, 'a')); return m.length ? lireBougies(m.map((a) => [a.id, 'a'])).catch(() => {}) : null; };
+// celles qui s'arrêtent à la veille, juste après une ouverture, se redemandent aussi (depassee) ; lireBougies sait si c'est trop tôt
+export const lireDix = (l) => { const m = l.filter((a) => manque(a.id, 'j') || depassee(a.id, 'j')); return m.length ? lireBougies(m.map((a) => [a.id, 'j'])).catch(() => {}) : null; };
+export const lireAn = (l) => { const m = l.filter((a) => manque(a.id, 'a') || depassee(a.id, 'j') || depassee(a.id, 'a')); return m.length ? lireBougies(m.map((a) => [a.id, depassee(a.id, 'j') ? 'j' : 'a'])).catch(() => {}) : null; };
 
 /* ---------- des phrases vraies ---------- */
 /** « aujourd'hui », « jeudi » : le jour de sa dernière séance. Sans date reçue, on ne dit pas « aujourd'hui » : la Bourse est peut-être fermée. */
@@ -61,7 +62,7 @@ function seule(p, a, nom = 'Votre ligne') {
 const AVANCEE = (a) => ({ dit: `Cette ligne ${sur(a)} est un ordre avancé : elle se règle sur sa propre page.`, liens: [['Ouvrir les ordres avancés', '/trading']] });
 
 /* ---------- les cartes et les tableaux ---------- */
-const carte = (a) => `<div class="n-carte">${jeton(a)}<span class="n-qui"><b>${esc(a.n)}</b><small>${esc(a.ou || '')}</small></span>${mini(a, 84, 32)}<span class="n-prix"><b data-px="${a.id}">${prixDe(a)}</b><small class="signee ${teint(a.v || 0)}" data-vr="${a.id}">${varDe(a.v)}</small></span></div>`;
+const carte = (a) => `<div class="n-carte">${jeton(a)}<span class="n-qui"><b>${esc(a.n)}</b><small>${esc(a.ou || '')}</small></span>${mini(a, 84, 32)}<span class="n-prix"><b${a.prix === null ? ` data-px="${a.id}"` : ''}>${prixDe(a)}</b><small class="signee ${teint(a.v || 0)}"${a.v === null ? ` data-vr="${a.id}"` : ''}>${varDe(a.v)}</small></span></div>`; // le prix de la réponse, tel que la phrase le dit : il ne bouge plus ensuite
 const RIEN = '<span aria-label="pas de chiffre">·</span>', ou = (v, f) => (v === null || v === undefined || Number.isNaN(v) ? RIEN : f(v)), col = (v, d = 1) => ou(v, (x) => `<span class="${teint(x)}">${pct(x, d)}</span>`);
 const MES = [['rsi', 'RSI 14', (m) => ou(m.rsi, (v) => nb(v, 0))], ['atr', 'ATR 14', (m) => ou(m.atr, (v) => `${nb(v, 1)}\u202f%`)], ['m50', 'Écart MM50', (m) => ou(m.m50, (v) => pct(v, 1))], ['m200', 'Écart MM200', (m) => ou(m.m200, (v) => pct(v, 1))], ['p5', '5 jours', (m) => col(m.p5)], ['p21', '1 mois', (m) => col(m.p21)], ['an', '1 an', (m) => col(m.an)], ['vol', 'Volume relatif', (m) => ou(m.vol !== null && m.vol < .05 ? null : m.vol, (v) => `× ${nb(v, 1)}`)]];
 const mes = (a) => { try { return mesures(a.id); } catch { return null; } };
@@ -210,7 +211,7 @@ const FAIRE = {
     if (!bon(p)) return { dit: `Pas possible : ${court(p) ? 'à découvert, ' : ''}un ${nom} se place ${aBas ? 'sous le' : 'au-dessus du'} prix du moment, ${prixDe(a)}.`, liens: [['Choisir ici', regler]] };
     if (court(p) && quoi === 'stop' && v !== null && v >= p.liquidation) return { dit: `Pas possible : à ${prixDe(a, p.liquidation)}, tout se referme d’office et la mise est perdue. Le stop se place avant.`, liens: [['Choisir ici', regler]] };
     const avant = { stop: p.stop, but: p.but }, r = await sorties(c, a.id, quoi === 'stop' ? v : p.stop, quoi === 'but' ? v : p.but, sens); if (!r.ok) return { dit: r.motif || 'Le changement n’est pas passé. Réessayez.', liens: [['Choisir ici', regler]] }; ctx.garder();
-    const g = v === null ? 0 : vendue(p, v), retour = defaire(async () => { const q = await sorties(c, a.id, avant.stop, avant.but, sens); ctx.garder(); return q.ok; }, `C’est comme avant${avant[quoi] ? ` : ${nom} à ${prixDe(a, avant[quoi])}` : ''}.`);
+    const g = v === null ? 0 : vendue(p, v, c), retour = defaire(async () => { const q = await sorties(c, a.id, avant.stop, avant.but, sens); ctx.garder(); return q.ok; }, `C’est comme avant${avant[quoi] ? ` : ${nom} à ${prixDe(a, avant[quoi])}` : ''}.`);
     const nu = quoi !== 'stop' ? 'd’objectif : la ligne reste ouverte' : court(p) ? `de stop : à ${prixDe(a, p.liquidation)}, tout se referme et la mise est perdue` : 'de stop : rien n’arrête la perte';
     return { dit: v === null ? `${sec ? '' : 'C’est fait. '}${sujet(a)} n’a plus ${nu}.` : sec ? `${nomDe(p)}, ${nom} à ${prixDe(a, v)} (${pct((v / a.prix - 1) * 100, 1)}). Résultat s’il est touché : ${signe(g)}.` : `C’est fait. Si ${bas(a)} ${aBas ? 'descend' : 'monte'} à ${prixDe(a, v)}, je ${court(p) ? 'rachète' : 'vends'} pour vous. Vous ${g < 0 ? 'perdriez' : 'gagneriez'} alors environ ${euros(Math.abs(g))}.`, humeur: 'joie', liens: [retour] };
   },

@@ -20,8 +20,11 @@ export const valeur = (p, x = sien(p)) => { return x === null || !(p.px > 0) ? p
 export const poids = (p, x = sien(p)) => (p.simple !== false ? valeur(p, x) : x === null || !(p.px > 0) ? 0 : (p.sens === 'SHORT' ? -1 : 1) * p.mise * (p.levier || 1) * x / p.px);
 // ce que l'achat a coûté en plus de la mise compte dès le départ, comme sur le serveur
 export const gain = (p) => cent(valeur(p) - p.mise - (p.frais || 0));
+// Qui joue la séance, ou referme ce soir, revend le jour même : la taxe d'un achat du jour lui est rendue. Le bon compte déjà ainsi (pro.js, ticket.js) ; la ligne dit le même nombre.
+const duJour = (p, c) => !!p.taxeRendue && (p.fin ? enDate(new Date(p.fin)) === enDate(new Date()) : c?.rythme === 'minutes' || c?.rythme === 'jour');
+export const taxeDuJour = (p, c) => (duJour(p, c) ? p.taxeRendue : 0);
 // ce que donnera la ligne vendue à ce prix, l'ordre de vente payé : c'est ce que vaut un stop, ou un objectif
-export const vendue = (p, x = sien(p)) => { const v = valeur(p, x); return cent(v - p.mise - (p.frais || 0) - Math.min(p.fraisVente || 0, v)); };
+export const vendue = (p, x = sien(p), c = null) => { const v = valeur(p, x); return cent(v - p.mise - (p.frais || 0) - Math.min(p.fraisVente || 0, v) + (duJour(p, c) ? p.taxeRendue : 0)); };
 /** Vendre maintenant, tout ou une partie, compté comme sur le serveur. recu : ce qui revient sur le compte. frais : à l'achat et à la vente. taxe : celle qui reste due ; rendue : celle d'un achat du jour. */
 export function vente(p, part = 1) {
   const mise = part < 1 ? cent(p.mise * part) : p.mise, g = p.mise ? mise / p.mise : 1, v = valeur({ ...p, mise }), fixe = p.fraisFixe || 0, payes = (p.frais || 0) * g, taxe = (p.taxe || 0) * g, rendue = (p.taxeRendue || 0) * g;

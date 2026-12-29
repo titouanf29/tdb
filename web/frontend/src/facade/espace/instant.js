@@ -23,7 +23,7 @@ function risque(c) {
   const S = c.positions.filter(dIci), nus = c.rythme === 'annees' ? [] : S.filter((p) => !p.stop), a = (p) => actif(p.id); // qui garde des années n'a pas forcément de stop : on ne le lui rappelle pas chaque jour
   if (nus.length) return { id: 'compte', nom: 'Sans stop', gros: `${nus.length} position${nus.length > 1 ? 's' : ''}`, petit: nus.length > 3 ? `dont ${esc(enListe(nus.slice(0, 2).map((p) => a(p).n)))}` : esc(enListe([...new Set(nus.map((p) => a(p).n))])), vite: true, geste: `data-sorties="${esc(nus[0].id)}" data-sens="${sensDe(nus[0])}"` };
   const stop = proche(S.map((p) => ({ p, a: a(p), v: p.stop }))), al = proche(c.alertes.map((x) => ({ x, a: actif(x.id), v: x.px })));
-  if (stop && (!al || stop.d <= al.d)) return { id: 'compte', nom: 'Stop le plus proche', gros: `${esc(stop.a.n)}, à ${nb(stop.d, 1)}\u202f%`, petit: `${prixDe(stop.a, stop.v)}, soit ${euros(Math.round(vendue(stop.p, stop.v)), 0)}`, vers: 'accueil/actifs' };
+  if (stop && (!al || stop.d <= al.d)) return { id: 'compte', nom: 'Stop le plus proche', gros: `${esc(stop.a.n)}, à ${nb(stop.d, 1)}\u202f%`, petit: `${prixDe(stop.a, stop.v)}, soit ${euros(Math.round(vendue(stop.p, stop.v, c)), 0)}`, vers: 'accueil/actifs' };
   if (al) return { id: 'compte', nom: 'Alerte la plus proche', gros: `${esc(al.a.n)}, à ${nb(al.d, 1)}\u202f%`, petit: `${al.x.sens === 'sous' ? 'sous' : 'au-dessus de'} ${prixVoulu(al.a, al.v)}`, vers: 'accueil/alertes' };
   return { id: 'compte', nom: 'Alertes', gros: 'Aucune', petit: 'Poser la première', geste: 'data-alerte="neuve"' };
 }

@@ -109,13 +109,13 @@ export function SymbolReview({
                 <Text size="caption" className="mt-0.5">
                   {r.best != null && (
                     <>
-                      meilleur <Num tone="up">+{money(r.best)}</Num>
+                      meilleur <Num tone={r.best < 0 ? "down" : "up"}>{r.best > 0 ? "+" : ""}{money(r.best)}</Num>
                     </>
                   )}
                   {r.best != null && r.worst != null && ", "}
                   {r.worst != null && (
                     <>
-                      pire <Num tone="down">{money(r.worst)}</Num>
+                      pire <Num tone={r.worst > 0 ? "up" : "down"}>{r.worst > 0 ? "+" : ""}{money(r.worst)}</Num>
                     </>
                   )}
                   {r.short > 0 && `, ${r.long} achat${r.long > 1 ? "s" : ""}, ${r.short} vente${r.short > 1 ? "s" : ""}`}

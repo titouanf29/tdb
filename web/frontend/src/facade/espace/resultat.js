@@ -82,7 +82,7 @@ const surQuoi = (question) => { const q = nette(question); return nommeActif(q) 
 /* ---------- le dire ---------- */
 const COUTS = ['Leçon : Les autres frais', '#/lecon/21'], RISQUE = ['Leçon : Gérer son risque', '#/lecon/7'];
 // la taxe sur l'achat d'une grande action française se nomme : ce n'est pas un frais du courtier
-const taxee = (l) => somme(l, (p) => p.taxe || 0) >= .005, lesFrais = (l) => (taxee(l) ? 'les frais et la taxe' : 'les frais');
+const taxee = (l) => somme(l, (p) => p.taxe || 0) >= .005, lesFrais = (l) => (taxee(l) ? 'les frais et la taxe' : 'les frais'), deFrais = (l) => (taxee(l) ? 'de frais et de taxe' : 'de frais');
 const maj = (t) => t[0].toUpperCase() + t.slice(1), petit = (t) => t[0].toLowerCase() + t.slice(1), liens = (c, B) => (B.n ? [['Voir mes actifs', '#/accueil/actifs']] : [['Voir mon compte', '#/accueil']]);
 // ce qu'il en coûterait de tout vendre maintenant
 const sortie = (c) => somme(c.positions.filter(dIci), (p) => p.fraisVente || 0);
@@ -96,13 +96,13 @@ const quandPris = (c, B) => (c.positions.some(courte) ? (B.n + (B.ventes || 0) <
 // d'où vient le chiffre : ce que les prix ont fait, ce que les ordres ont coûté
 function desFrais(c, B) {
   if (!c.vrai) return ' C’est un compte d’exemple.'; if (B.frais === null) return ' Le détail de vos frais n’arrive pas en ce moment.'; if (!B.frais) return '';
-  const prix = cent(B.tout + B.frais); if (B.tout < -.005 && prix > -.005) return ` Ce sont les frais : ${euros(B.frais)}, pris ${quandPris(c, B)}.${prix > .005 ? ` Sans eux, vous seriez à ${signe(prix)}.` : ''}`;
-  return !epure(c) ? ` Sans les ${euros(B.frais)} de frais, vous seriez à ${nul(prix) ? 'zéro' : signe(prix)}.` : B.tout < -.005 ? ` Dont ${euros(B.frais)} de frais, pris ${quandPris(c, B)}.` : ` Les ${euros(B.frais)} de frais sont déjà comptés.`;
+  const prix = cent(B.tout + B.frais); if (B.tout < -.005 && prix > -.005) return ` Ce sont ${lesFrais(c.positions)} : ${euros(B.frais)}, pris ${quandPris(c, B)}.${prix > .005 ? ` Sans eux, vous seriez à ${signe(prix)}.` : ''}`;
+  return !epure(c) ? ` Sans les ${euros(B.frais)} ${deFrais(c.positions)}, vous seriez à ${nul(prix) ? 'zéro' : signe(prix)}.` : B.tout < -.005 ? ` Dont ${euros(B.frais)} ${deFrais(c.positions)}, pris ${quandPris(c, B)}.` : ` Les ${euros(B.frais)} ${deFrais(c.positions)} sont déjà comptés.`;
 }
 const encore = (B) => (B.n && B.ventes ? ` Vos ventes ont donné ${signe(B.vendu)} ; ce que vous avez encore, ${signe(B.ouvert)}.` : B.n ? ' Ce chiffre bouge encore avec les prix.' : ' Tout est vendu : ce chiffre ne bouge plus.');
 // qui trade déjà lit deux phrases, chiffres d'abord
 const ligne = (B) => `${nul(B.tout) ? euros(0) : signe(B.tout)} depuis le début${part(B) ? `, soit ${part(B)}` : ''}.`, combien = (B) => `${B.ventes} vente${B.ventes > 1 ? 's' : ''}, ${B.gagnantes || 'aucune'} gagnante${B.gagnantes > 1 ? 's' : ''}`;
-const technique = (c, B) => { const f = B.frais ? `, ${euros(B.frais)} de frais compris` : ''; return `${ligne(B)} ${B.n ? `Latent ${signe(B.ouvert)}${B.ventes ? `, réalisé ${signe(B.vendu)} (${combien(B)})` : ''}${f}.` : `Tout est réalisé${B.ventes ? ` : ${combien(B)}` : ''}${f}.`}${!c.vrai ? ' Compte d’exemple.' : B.frais === null ? ' Le détail des frais n’arrive pas.' : ''}`; };
+const technique = (c, B) => { const f = B.frais ? `, ${euros(B.frais)} ${deFrais(c.positions)} compris` : ''; return `${ligne(B)} ${B.n ? `Latent ${signe(B.ouvert)}${B.ventes ? `, réalisé ${signe(B.vendu)} (${combien(B)})` : ''}${f}.` : `Tout est réalisé${B.ventes ? ` : ${combien(B)}` : ''}${f}.`}${!c.vrai ? ' Compte d’exemple.' : B.frais === null ? ' Le détail des frais n’arrive pas.' : ''}`; };
 const VIDE = (c) => [brut(c) ? `Aucun trade : ni position, ni vente. ${euros(total(c))} disponibles.` : `Rien pour l’instant : ni achat en cours, ni vente. Vos ${euros(total(c))} fictifs sont entiers.`, [['Choisir quoi acheter', '#/accueil/acheter']]];
 
 function resultat(c, d, B) {
@@ -128,14 +128,17 @@ function cause(c, l, g, f, a) {
   return `Ce sont ${F}, comptés dès ${m.entree} : le prix, lui, n’a pas ${m.bouge}.${apres >= .01 ? ` ${m.refermer} coûterait encore ${euros(apres)}.` : ''}`;
 }
 const ACHAT = (c) => (sansFrais(c) ? 'Avec le tarif choisi dans vos réglages, vos ordres ne coûtent rien : une ligne dans le rouge, c’est le prix qui a baissé.' : `Un achat commence souvent un peu dans le rouge : les frais partent tout de suite, ${regleFrais(c)}. La vente en prendra à peu près autant.`);
+/** Le dernier achat d'une ligne qui en compte plusieurs, comme une ligne à lui seul. */
+const dernierAchat = (p) => { const D = p?.dernier; return D ? { ...p, mise: D.mise, px: D.px, frais: D.frais || 0, taxe: D.taxe || 0, fraisVente: (p.fraisVente || 0) * D.mise / p.mise, dernier: null } : p; }, achete = (p) => String(p.dernier?.le || p.depuis || '');
 function pourquoi(c, d, B) {
-  const sec = brut(c), l = [...c.positions].sort((x, y) => String(y.depuis || '').localeCompare(String(x.depuis || ''))), p = d.neuf && l[0], a = p && actif(p.id);
+  const sec = brut(c), l = [...c.positions].sort((x, y) => achete(y).localeCompare(achete(x))), toute = d.neuf && l[0], p = toute && dernierAchat(toute), a = p && actif(p.id), avant = p && p !== toute;
   // « je viens d'acheter » : on parle de ce dernier achat, pas du compte entier
+  if (avant && a.prix !== null && gain(p) > -.005 && gain(toute) < -.005) return [sec ? `Dernier achat ${sur(a)} : ${signe(gain(p))}. Toute la ligne : ${signe(gain(toute))}.` : `Ce n’est pas ce dernier achat : il est à ${signe(gain(p))}. C’est ce que vous aviez déjà ${sur(a)} qui pèse : en tout, ${signe(gain(toute))}.`, [[`Voir ${bas(a)}`, `#/actif/${a.id}`], COUTS]];
   if (p && a.prix !== null && gain(p) < -.005) {
-    const g = gain(p), f = p.frais || 0, prix = cent(-(g + f)), apres = dIci(p) ? p.fraisVente || 0 : 0, F = lesFrais([p]), m = cote([p]), aussi = courte(p) ? 'votre vente à découvert' : 'votre achat', cet = courte(p) ? 'cette vente' : 'cet achat', ici = [[`Voir ${bas(a)}`, `#/actif/${a.id}`], COUTS];
-    if (sec) return [`${sujet(a)} : ${signe(g)}, dont ${euros(f)} ${taxee([p]) ? 'de frais et de taxe à l’entrée' : 'de frais d’entrée'}. La sortie coûtera ${euros(apres)}.`, ici];
-    if (!f) return [`Le prix ${chez(a)} a un peu ${m.bouge} depuis ${aussi} : ${euros(prix)} de moins${courte(p) ? ' pour vous' : ''}.${c.vrai ? '' : ' Dans cette visite, un achat ne compte pas de frais. Avec un compte, si.'}`, ici];
-    return [prix < .005 ? `Ce sont ${F} : ${euros(f)} pour ${cet}, comptés tout de suite. Le prix, lui, n’a pas ${m.bouge}. ${m.refermer} coûterait encore ${euros(apres)} : il faut donc que le prix ${courte(p) ? 'baisse' : 'monte'} un peu, rien que pour revenir à zéro.` : `Pour deux raisons. ${maj(F)} d’abord : ${euros(f)} pour ${cet}, comptés tout de suite. Et le prix ${chez(a)} a un peu ${m.bouge} depuis : ${euros(prix)} de moins${courte(p) ? ' pour vous' : ''}.`, ici];
+    const g = gain(p), f = p.frais || 0, prix = cent(-(g + f)), apres = dIci(p) ? p.fraisVente || 0 : 0, F = lesFrais([p]), m = cote([p]), aussi = courte(p) ? 'votre vente à découvert' : 'votre achat', cet = courte(p) ? 'cette vente' : 'cet achat', tout = avant ? ` Avec ce que vous aviez déjà ${sur(a)}, vous êtes à ${signe(gain(toute))}.` : '', ici = [[`Voir ${bas(a)}`, `#/actif/${a.id}`], COUTS];
+    if (sec) return [`${sujet(a)} : ${signe(g)}, dont ${euros(f)} ${taxee([p]) ? 'de frais et de taxe à l’entrée' : 'de frais d’entrée'}. La sortie coûtera ${euros(apres)}.${avant ? ` Toute la ligne : ${signe(gain(toute))}.` : ''}`, ici];
+    if (!f) return [`Le prix ${chez(a)} a un peu ${m.bouge} depuis ${aussi} : ${euros(prix)} de moins${courte(p) ? ' pour vous' : ''}.${c.vrai ? '' : ' Dans cette visite, un achat ne compte pas de frais. Avec un compte, si.'}${tout}`, ici];
+    return [prix < .005 ? `Ce sont ${F} : ${euros(f)} pour ${cet}, comptés tout de suite. Le prix, lui, n’a pas ${m.bouge}. ${m.refermer} coûterait encore ${euros(apres)} : il faut donc que le prix ${courte(p) ? 'baisse' : 'monte'} un peu, rien que pour revenir à zéro.${tout}` : `Pour deux raisons. ${maj(F)} d’abord : ${euros(f)} pour ${cet}, comptés tout de suite. Et le prix ${chez(a)} a un peu ${m.bouge} depuis : ${euros(prix)} de moins${courte(p) ? ' pour vous' : ''}.${tout}`, ici];
   }
   if (B.rien || (d.neuf && B.tout > -.005)) return [`${sec ? `Les frais d’entrée sont comptés tout de suite : ${regleFrais(c)}.` : ACHAT(c)} ${B.rien ? `Ici, rien n’est encore acheté : vos ${euros(total(c))} fictifs sont entiers.` : sec ? ligne(B) : `Au total, vous ne perdez pas : ${petit(depuisLeDebut(c, B))}`}`, [...(B.rien ? [] : liens(c, B)), COUTS]];
   if (B.tout > -.005) return [`${nul(B.tout) ? 'Vous n’avez rien perdu' : 'Au total, vous ne perdez pas'} : ${sec ? technique(c, B) : `${petit(depuisLeDebut(c, B))}${desFrais(c, B)}`}${sansEux(B)}`, liens(c, B)];
@@ -166,7 +169,7 @@ function gagne(c, d, B) {
   if (B.tout > .005) return [`${sue ? 'Oui.' : 'Je ne retrouve pas ce chiffre dans votre compte.'} ${depuisLeDebut(c, B)}${desFrais(c, B)} ${JUGER}`, [...liens(c, B), RISQUE]];
   return [`${v && v.gain > .005 ? `Sur votre dernière vente, ${v.nom}, oui : ${signe(v.gain)}. Mais au total, ${petit(depuisLeDebut(c, B))}` : `Pas encore, au total. ${depuisLeDebut(c, B)}`}${desFrais(c, B)}`, liens(c, B)];
 }
-const payes = (c, B) => (B.rien ? VIDE(c) : !c.vrai ? [`Aucun : dans cette visite, un achat ne compte pas de frais. Avec un compte, si, comme en vrai : ${regleFrais(c)}.`, [COUTS]] : B.frais === null ? null : [`${euros(B.frais)} depuis le début${B.ventes ? ', achats et ventes compris' : ', pour vos achats'}. ${brut(c) ? ligne(B) : `Ils sont déjà comptés dans votre résultat : ${nul(B.tout) ? euros(0) : signe(B.tout)}.`}`, [...liens(c, B), COUTS]]);
+const payes = (c, B) => (B.rien ? VIDE(c) : !c.vrai ? [`Aucun : dans cette visite, un achat ne compte pas de frais. Avec un compte, si, comme en vrai : ${regleFrais(c)}.`, [COUTS]] : B.frais === null ? null : [`${euros(B.frais)}${taxee(c.positions) ? ' de frais et de taxe' : ''} depuis le début${B.ventes ? ', achats et ventes compris' : ', pour vos achats'}. ${brut(c) ? ligne(B) : `Ils sont déjà comptés dans votre résultat : ${nul(B.tout) ? euros(0) : signe(B.tout)}.`}`, [...liens(c, B), COUTS]]);
 
 /** La réponse de Nord sur l'argent du compte : [texte, liens], avec son humeur, ou null si la question parle d'autre chose. Il ne se réjouit que d'un vrai gain. */
 export function surLeCompte(c, question) {

@@ -714,7 +714,7 @@ def test_le_resultat_du_jour_ne_melange_pas_deux_contrats(marche):
          "current_value": 1010.0, "created_at": "2026-12-20T10:00:00+00:00"}
     cours = {"NG=F": {"price": 3.125 * 1.01, "change": 1.0, "echeance": "2027-02"}}
     with pytest.MonkeyPatch.context() as m:
-        m.setattr(E, "_cote_aujourdhui", lambda s: True)
+        m.setattr(E, "_cote_aujourdhui", lambda *a, **k: True)
         assert E._resultat_du_jour(p, cours, date(2026, 12, 24)) == pytest.approx(10.0, abs=.01)
 
 
@@ -786,7 +786,7 @@ def test_vendue_le_matin_avant_le_changement(marche):
     avant = r["portefeuille"]["matin"]
     basculer(marche)
     with pytest.MonkeyPatch.context() as m:
-        m.setattr(E, "_cote_aujourdhui", lambda s: True)
+        m.setattr(E, "_cote_aujourdhui", lambda *a, **k: True)
         assert client.get("/api/espace", headers=h).json()["portefeuille"]["matin"] == pytest.approx(avant, abs=1.5)
 
 

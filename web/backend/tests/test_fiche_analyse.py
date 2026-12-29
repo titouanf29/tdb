@@ -89,7 +89,27 @@ def test_le_prix_du_moment_se_pose_comme_dans_le_navigateur():
     x, point = D.avec_prix(b, 50.0, t + J)
     assert (point, x["c"][-1], x["v"][-1], len(x["t"]), len(x["v"])) == (True, 50.0, 0, 61, 61)
     assert D.avec_prix(b, None, t) == (b, False) and D.avec_prix(b, 50.0, t - J)[0]["c"] == b["c"]
+    # La source dit déjà le plus haut, le plus bas et le volume de la séance : la bougie gardée une demi-heure les prend.
+    vue = {"o": bas, "h": haut * 1.2, "l": bas * .9, "v": 10**9}
+    x, point = D.avec_prix(b, haut, t, vue)
+    assert (point, x["c"][-1], x["h"][-1], x["l"][-1], x["v"][-1]) == (False, haut, haut * 1.2, bas * .9, 10**9)
+    assert D.avec_prix(b, haut, t, {**vue, "h": haut, "l": bas, "v": 1})[0]["v"][-1] == b["v"][-1]   # jamais moins que ce que l'on savait
+    x, point = D.avec_prix(b, haut, t + J, vue)                        # la bougie du jour n'est pas encore là : la voici, entière
+    assert (point, [x[k][-1] for k in "ohlcv"], len(x["t"])) == (False, [bas, haut * 1.2, bas * .9, haut, 10**9], 61)
     assert len(b["t"]) == 60 and b["h"][-1] == haut                    # l'original est au cache : on n'y touche pas
+
+
+def test_une_seance_d_un_seul_prix_ne_dit_pas_encore_ce_qu_elle_a_parcouru():
+    """À 9 h 01, la bougie du jour n'est qu'un point : 0 % d'amplitude se lirait « une journée très calme »."""
+    b = bougies()
+    for prix in (b["c"][-1], b["c"][-1] * 1.004):
+        x, _ = D.avec_prix(b, prix, b["t"][-1] + J)
+        a = D.calculer(x, ACTION, en_cours=True)["agitation"]
+        assert a["aujourdhui"] is None and a["ordinaire"] > 0 and a["rang"] is not None
+    # Dès que la source donne un plus haut et un plus bas, on compte, saut de l'ouverture compris.
+    p = b["c"][-1]
+    x, _ = D.avec_prix(b, p * 1.02, b["t"][-1] + J, {"o": p * 1.01, "h": p * 1.03, "l": p * 1.005, "v": 1e5})
+    assert D.calculer(x, ACTION, en_cours=True)["agitation"]["aujourdhui"] == pytest.approx(3, abs=.01)
 
 
 def test_une_seance_en_cours_ne_compte_pas_dans_le_volume():
@@ -106,7 +126,7 @@ def test_les_niveaux_sont_des_prix_touches_deux_fois():
     d = D.calculer(b, ACTION)
     assert d["niveaux"], "la série d'essai doit en avoir"
     for x in d["niveaux"]:
-        assert x["touches"] >= 2 and x["jours"] <= 15
+        assert x["touches"] >= 2 and x["jours"] <= 15 and 0 <= x["hauts"] <= x["touches"]
         assert (x["prix"] > d["prix"]) == (x["cote"] == "dessus") == (x["ecart"] > 0)
         assert min(b["l"][-252:]) <= x["prix"] <= max(b["h"][-252:])
     assert [x["prix"] for x in d["niveaux"]] == sorted((x["prix"] for x in d["niveaux"]), reverse=True)

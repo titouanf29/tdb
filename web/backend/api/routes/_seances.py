@@ -34,7 +34,7 @@ from functools import lru_cache
 from zoneinfo import ZoneInfo
 
 from ._feries import Jour, calendrier_connu, h, jour_special, veille
-from ._fr import JOURS
+from ._fr import JOURS, jour_fr
 from ._universe import classify
 
 # `h(9, 30)` : une heure du jour de Bourse, en minutes depuis minuit. `veille(18)` :
@@ -176,6 +176,22 @@ def jour_de_seance(symbol: str, t: datetime) -> date:
     return la.date()
 
 
+def jour_du_cours(symbol: str, cours: dict | None, t: datetime) -> date:
+    """La séance à laquelle appartient un prix que l'on vient de lire.
+
+    La source dit à quel instant il a été coté (`cote_le`, _prices.py). Sans cela, on retire
+    le retard annoncé de sa place : à 9 h 05, le prix d'une action de Paris est encore celui
+    de la veille, et sa variation aussi."""
+    cote = (cours or {}).get("cote_le")
+    return jour_de_seance(symbol, datetime.fromisoformat(cote) if cote else t - timedelta(minutes=retard_annonce(symbol)))
+
+
+def jour_dit(j: date, aujourdhui: date) -> str:
+    """« aujourd'hui », « hier », « jeudi », ou « mardi 16 février » au-delà d'une semaine."""
+    ecart = (aujourdhui - j).days
+    return "aujourd'hui" if ecart <= 0 else "hier" if ecart == 1 else JOURS[j.weekday()] if ecart < 7 else jour_fr(j)
+
+
 @lru_cache(maxsize=4000)
 def _seances_du(horaire: Horaire, jour: date) -> tuple[tuple[datetime, datetime], ...]:
     """Les séances d'un jour de Bourse, en instants. Aucune : un jour férié."""
@@ -197,14 +213,6 @@ def _jours_de_bourse(horaire: Horaire, t: datetime, avant: int, apres: int):
 def places_ouvertes(jour: date, places: tuple[str, ...] = ("PARIS", "NEWYORK")) -> list[str]:
     """Lesquelles de ces places cotent ce jour-là. Aucune : un week-end, ou Noël."""
     return [p for p in places if jour.weekday() < 5 and _seances_du(HORAIRES[p], jour)]
-
-
-def derniere_seance_dite(aujourdhui: date) -> str:
-    """Le jour de la dernière clôture de Paris avant aujourd'hui : « hier », ou « jeudi » au lendemain d'un pont."""
-    j = aujourdhui - timedelta(days=1)
-    while not places_ouvertes(j, ("PARIS",)):
-        j -= timedelta(days=1)
-    return "hier" if (aujourdhui - j).days == 1 else JOURS[j.weekday()]
 
 
 # Le plus long arrêt connu : onze jours, au Nouvel An lunaire.

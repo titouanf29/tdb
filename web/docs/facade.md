@@ -270,6 +270,32 @@ stratégie, sur les prix qui ont vraiment existé.
   aussi, sans jamais remplacer une partie à soi.
 - `espace/faits.js` : les nouvelles datées. `evenements.md` donne la source de chacune.
 
+## Quand les marchés sont ouverts
+
+Les défauts de ces moments-là ne se voient pas le week-end. Avant de toucher à un prix, à
+une variation ou à une heure, relire cette liste.
+
+- Un prix arrive avec le jour de sa séance (`a.jour`) et ce que cette séance a déjà fait
+  (`a.bougie` : ouverture, plus haut, plus bas, volume). `moteur.js` pose cette bougie sur
+  l'année déjà reçue : le plus haut du jour a l'âge du prix, pas celui des bougies.
+- Une séance vient d'ouvrir et nos bougies s'arrêtent à la veille : `cours.js` les redemande
+  au bout de deux minutes, puis de quatre, de huit. Pendant la première heure, « 1 j » garde
+  la dernière heure de la veille.
+- Un classement compare une seule séance. Une ligne restée en arrière, ou en avance, porte
+  son jour (`jourAPart`, dans `donnees/tableau.js`). Un nombre à l'écran porte la sienne
+  (`data-le`) : `peindre` n'y pose jamais le prix d'une autre séance.
+- La variation du jour est celle du prix (`a.v`), partout, même dans une phrase de Nord.
+- Le dossier du serveur a quelques minutes. `au-prix.js` ramène au prix du moment ce qui se
+  mesure depuis le prix : les écarts, les niveaux, les pivots. Le score, lui, ne bouge pas.
+- L'heure d'un actif est celle de sa place, pas de son marché : Lisbonne n'ouvre pas comme
+  Oslo. `plagesDe` et `exceptionDe` prennent des places ; `villes.js` reconnaît une ville
+  dans une question. Le retard annoncé est celui de `retardAnnonce`, la même table que le serveur.
+- « Aujourd'hui » se compte à Paris (`quantieme`), même pour qui vit à La Réunion.
+- La taxe d'un achat revendu le jour même est rendue. `taxeDuJour` (`compte.js`) dit quand :
+  la fiche, le bon d'ordre et Nord comptent pareil.
+- Un classement, une cloche, une horloge restés ouverts se relisent tout seuls. Ce que
+  `monter` rend est appelé quand on quitte l'écran : y arrêter chaque minuterie.
+
 ## Ce que Nord répond
 
 - `repondreA`, dans `espace/parler.js`, demande dans l'ordre : le résultat du compte
@@ -300,6 +326,11 @@ stratégie, sur les prix qui ont vraiment existé.
 - `tournures.js` ramène une façon de dire à la phrase que Nord connaît, corrige une seule
   faute dans un nom très connu, et tient les faits du site qui se disent en deux phrases.
   Quand le site change (un ordre, un frais, une limite), c'est là qu'il faut relire.
+- `argent-dit.js` : les questions simples sur l'argent. « Si je vends maintenant, je récupère
+  combien ? », « je perds combien si mon stop saute ? ». Elles comptent sur les lignes de la
+  personne, avec les frais et la taxe. Ici un stop part à son prix ; en vrai, au premier prix
+  disponible, et Nord le dit.
+- « Et vendredi ? » après une question d'horaires refait la question pour ce jour (`unAutreJour`).
 - `demandes.js` et `demandes-prix.js` : ce qui porte sur plusieurs actifs, un marché ou une
   date. La prochaine réunion de la Fed, le RSI le plus bas des trois, les plus fortes hausses
   d'un marché, un point pivot, un trou à l'ouverture, deux prix qui bougent ensemble, la
@@ -365,6 +396,11 @@ node essais/coupes.js 2 360                      # rien n'est coupé ni recouver
 TAILLE=130 node essais/coupes.js 1 390           # la même chose, en grand texte
 node essais/etiquettes.js 390                    # les noms posés sur le graphique du trader : aucun n'en couvre un autre
 node essais/tenues.js 390                        # avec les bases, ce que l'on tient se pose sur les bougies
+node essais/au-prix.mjs                          # le dossier ramené au prix du moment : chaque écart recalculé
+node essais/argent-dit.mjs                       # vendre maintenant, le stop, les ventes en deux fois : chaque somme recomptée
+node essais/jour-meme.mjs                        # la bougie du jour, la première heure, la taxe rendue
+node essais/bon-ordre.js                         # le bon d'ordre et la fiche disent la même perte au stop
+node essais/heures.mjs                           # les horaires de chaque marché, jours de fête compris
 node essais/legers.mjs                           # les règles de style trop lourdes, sans navigateur
 node essais/souple.js 390                        # le graphique reste souple sous le doigt
 node essais/heure.js 1 390                       # une position qui se referme à l'heure choisie, du scanner au journal

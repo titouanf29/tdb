@@ -13,7 +13,7 @@ export const PRECIS = [
   [/^(le )?(ratio de |ratio )?sharpe$/, 'Ratio de Sharpe', 'Rendement moyen divisé par sa volatilité, ramenés à l’année ; ici, sans retirer le taux sans risque. Il punit autant les écarts à la hausse qu’à la baisse.', 26],
   [/^(le |un )?(slippage|glissement)$/, 'Slippage', 'Écart entre le prix demandé et le prix obtenu. Il grandit avec la vitesse, la taille de l’ordre et les heures creuses.', 22],
   [/^(le |un )?spread$/, 'Spread', 'Écart entre l’offre et la demande, payé à chaque aller-retour. À comparer à l’ATR de l’unité de temps, pas au prix.', 16],
-  [/^(le |un )?gap$/, 'Gap', 'Prix d’ouverture hors de l’étendue de la veille. Un stop s’y exécute au premier prix disponible, pas au sien.', 14],
+  [/^(le |un )?gap$/, 'Gap', 'Prix d’ouverture hors de l’étendue de la veille. En réel, un stop s’y exécute au premier prix disponible, pas au sien.', 14],
   [/^(l'|le )?(effet de )?levier$|^leverage$/, 'Levier', 'Exposition divisée par marge engagée. À 10, −10 % sur l’actif efface la mise. Ce compte simple n’en a pas ; les ordres avancés, si.', 18],
   [/^(la |une )?marge$|^(un )?(appel de marge|margin call)$/, 'Marge', 'Part de l’exposition bloquée en garantie. Sous le seuil du courtier, il demande un complément, ou coupe la position.', 18],
   [/^(le |un )?swap$|^rollover$/, 'Swap', 'Différence de taux entre les deux monnaies, portée chaque nuit au compte. Le mercredi compte souvent pour trois.', 21],

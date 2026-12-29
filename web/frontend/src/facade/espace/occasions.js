@@ -11,7 +11,7 @@ import { bas } from './reperes.js';
 import { epure, brut } from './simple.js';
 import { duJour, meilleurs } from './journal.js';
 import { depechesDe, lireDepeches, lirePresse, presseAttendue, suivrePresse } from '../donnees/presse.js';
-import { MARCHES, actifsLus, deQuand, enRetard, etatDuTableau, jourIci, lireTableau, oublierTableau, prixIci, rangDe, tousLesActifs } from '../donnees/tableau.js';
+import { MARCHES, actifsLus, deQuand, enRetard, etatDuTableau, jourIci, lireTableau, oublierTableau, prixIci, rangDe, seanceIci, tousLesActifs } from '../donnees/tableau.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { scoreIci } from '../donnees/signes.js';
 import { piedScore } from './score.js';
@@ -43,7 +43,7 @@ const lot = () => (o.marche === 'tout' ? 'tous' : o.marche);
 function titres(c) { if (!c.vrai) return { has: () => true }; const ids = new Set(); for (const x of duJour(c)) if (!x.l.ecarte) for (const id of [...(x.l.actifs || []), ...Object.keys(x.l.touche)]) ids.add(id); return ids; }
 const JOURS = { jour: 1.5, semaine: 6, mois: 6 }, siennes = (id) => depechesDe(symboleDe(id), JOURS[o.duree]); // une nouvelle d'il y a quatre jours compte encore sur une semaine, plus sur une journée
 const surLui = (c, id, cites) => presseSur(c, id, JOURS[o.duree], cites);
-const completer = (c, { a, l }, ids) => ({ a, l: l && { ...l, prix: prixIci(a, l), jour: jourIci(a, l), signes: l.signes || scoreIci(a.id)?.signes }, t: surLui(c, a.id, ids.has(a.id)), tard: enRetard(a, l), lue: !c.vrai || siennes(a.id) !== null });
+const completer = (c, { a, l }, ids) => ({ a, l: l && { ...l, prix: prixIci(a, l), jour: jourIci(a, l), seance: seanceIci(a, l), signes: l.signes || scoreIci(a.id)?.signes }, t: surLui(c, a.id, ids.has(a.id)), tard: enRetard(a, l), lue: !c.vrai || siennes(a.id) !== null });
 // ce qu'il bouge d'ordinaire entre ces deux heures ; 0 : sa Bourse est fermée
 const fenetre = (x, J) => { const p = placesDe(symboleDe(x.a.id)); return ouvertDans(p, J).length ? (x.l?.atr || 0) * part(x.a.monde, p, J) : 0; };
 /** Tout ce qu'il faut pour trier et pour montrer : le jour, les lignes, et combien d'actifs dorment à ces heures-là. */

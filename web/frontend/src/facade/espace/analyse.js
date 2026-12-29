@@ -6,7 +6,7 @@ import { actif, prixDe } from '../mondes.js';
 import { nb, pct, teint } from './compte.js';
 import { enGros as argent } from './nombres.js';
 import { epure, brut } from './simple.js';
-import { dossierDe, lireDossier } from '../donnees/analyse.js';
+import { dossierDe, lireDossier, socleDe } from '../donnees/analyse.js';
 import { points, titreDe, le, bientot, avecArticle } from './lecture.js';
 import { scoreDe, AVERTIR } from './score-dit.js';
 import { direSignes, FAMILLES } from './score-mots.js';
@@ -51,7 +51,7 @@ const NOMS = { jour: 'Jour', semaine: 'Semaine', mois: 'Mois' }, SUR = { dessus:
 function tableaux(a, d) {
   const px = prix(a), T = d.temps, dec = (v) => nb(v, Math.min(4, Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 1 ? 2 : Math.abs(v) >= .01 ? 3 : 4)).replace('-', '−'), crypto = a.monde === 'crypto', u = crypto ? 'j' : 'séances';
   const lire = (f) => T.map(f), unites = T.length ? tab('Indicateurs par unité de temps', ['', ...lire((t) => NOMS[t.unite])], [rang('RSI 14', ...lire((t) => ou(t.rsi, (v) => nb(v, 0)))), rang('MACD', ...lire((t) => ou(t.macd, dec))), rang('Signal', ...lire((t) => ou(t.signal, dec))), rang('ADX 14', ...lire((t) => ou(t.adx, (v) => nb(v, 0)))), rang('DI+ / DI−', ...lire((t) => (t.adx === null ? RIEN : `${nb(t.plus, 0)} / ${nb(t.moins, 0)}`))), rang('ATR 14', ...lire((t) => ou(t.atr_pct, (v) => `${nb(v, v < 1 ? 2 : 1)}\u202f%`))), ...['20', '50', '200'].map((n) => rang(`Écart MM${n}`, ...lire((t) => col(t.moyennes[n] && t.moyennes[n].ecart))))]) : '';
-  const ici = `<tr class="ici"><th scope="row">${px(d.prix)}</th><td colspan="4">Prix</td></tr>`, h = d.niveaux.filter((x) => x.cote === 'dessus'), b = d.niveaux.filter((x) => x.cote === 'dessous'), niv = (x) => rang(px(x.prix), nb(x.touches, 0), court(x.dernier).slice(0, 5), pct(x.ecart, 1), nb(x.jours, 1)), niveaux = d.niveaux.length ? tab('Niveaux', ['Prix', 'Touches', 'Dernière', 'Écart', 'ATR'], [...h.map(niv), ici, ...b.map(niv)], 'an-niv') : '<p class="doux">Aucun prix touché deux fois à moins de quinze ATR.</p>';
+  const ici = `<tr class="ici"><th scope="row"><span data-px="${esc(a.id)}">${px(d.prix)}</span></th><td colspan="4">Prix</td></tr>`, h = d.niveaux.filter((x) => x.cote === 'dessus'), b = d.niveaux.filter((x) => x.cote === 'dessous'), niv = (x) => rang(px(x.prix), nb(x.touches, 0), court(x.dernier).slice(0, 5), pct(x.ecart, 1), nb(x.jours, 1)), niveaux = d.niveaux.length ? tab('Niveaux', ['Prix', 'Touches', 'Dernière', 'Écart', 'ATR'], [...h.map(niv), ici, ...b.map(niv)], 'an-niv') : '<p class="doux">Aucun prix touché deux fois à moins de quinze ATR.</p>';
   const f = d.force, P = d.performances, L = [['semaine', '1 sem.'], ['mois', '1 mois'], ['trois_mois', '3 mois'], ['an', '1 an']], force = f ? tab('Force relative', ['', esc(f.repere.nom), 'Écart'], L.map(([k, t]) => rang(t, col(f[k] && f[k].autre), ou(f[k] && f[k].ecart, (v) => `<span class="${teint(v)}">${v < 0 ? '−' : '+'}${nb(Math.abs(v), 1)}</span>`)))) : '';
   const perf = `<dl class="p-stats an-st">${stat('6 mois', col(P.six_mois))}${stat('Depuis janvier', col(P.janvier))}${stat('3 ans', col(P.trois_ans))}${stat('5 ans', col(P.cinq_ans))}</dl>`;
   const p = d.passe, passe = p.raison ? '' : `<dl class="p-stats an-st">${stat('Cas', p.cas, `depuis ${p.depuis.slice(0, 4)}`)}${p.assez ? `${stat(`En hausse à ${p.bougies} ${u}`, `${nb(p.hausse, 0)}\u202f%`, `±\u202f${nb(p.marge, 0)}`)}${stat('D’ordinaire', `${nb(p.ordinaire, 0)}\u202f%`)}${stat('Médiane', col(p.milieu), `ord. ${pct(p.ordinaire_milieu, 1)}`)}${stat('Quartile bas', col(p.quart_bas))}${stat('Quartile haut', col(p.quart_haut))}` : `${stat('En hausse', RIEN, 'moins de 30 cas')}${stat('D’ordinaire', `${nb(p.ordinaire, 0)}\u202f%`)}`}</dl>`;
@@ -81,15 +81,17 @@ export const blocAnalyse = (c, id) => (actif(id) ? `<div class="an-bloc" data-an
 // un tableau plus large que l'écran se fait défiler, au doigt et au clavier
 const tourner = (o) => { for (const x of $$('.an-tour', o)) { const large = x.scrollWidth > x.clientWidth + 1; if (large) { x.tabIndex = 0; x.setAttribute('role', 'group'); x.setAttribute('aria-label', $('caption', x).textContent); } else { x.removeAttribute('tabindex'); x.removeAttribute('role'); x.removeAttribute('aria-label'); } } };
 export function monterAnalyse(r, ctx, id) {
-  const c = ctx.c, a = actif(id), z = a && $(`[data-analyse="${CSS.escape(a.id)}"]`, r), y = a && $(`[data-analyse-score="${CSS.escape(a.id)}"]`, r); if (!z) return () => {}; let fin = false, minuterie = 0, reste = 3; const fil = new AbortController();
+  const c = ctx.c, a = actif(id), z = a && $(`[data-analyse="${CSS.escape(a.id)}"]`, r), y = a && $(`[data-analyse-score="${CSS.escape(a.id)}"]`, r); if (!z) return () => {}; let fin = false, minuterie = 0, reste = 3, montre = socleDe(a.id), pose = Date.now(); const fil = new AbortController();
   // ce que la personne avait ouvert le reste ; ce qui n'a pas changé n'est pas réécrit
   const mettre = (o, html) => { if (!o || o.dit === html) return; o.dit = html; const ouverts = $$('details[open]', o).map((x) => x.dataset.pt), ou = o.contains(document.activeElement) ? document.activeElement.closest('[data-pt]')?.dataset.pt : null, vues = !!$('.sc-roue[data-vu]', o); poser(o, html); for (const k of ouverts) { const x = $(`[data-pt="${k}"]`, o); if (x) x.open = true; } if (ou) $(`[data-pt="${ou}"] summary`, o)?.focus({ preventScroll: true }); if (vues) for (const x of $$('.sc-roue', o)) x.dataset.vu = 1; remplir(o); tourner(o); };
   const dire = ([haut, bas]) => { mettre(y, haut); mettre(z, bas); };
+  let dit = dossierDe(a.id);
   const lire = async () => {
     clearTimeout(minuterie); let d; const avant = dossierDe(a.id);
     try { d = await lireDossier(a.id); } catch (e) { if (!fin && !avant) dire(muet(c, esc(enPhrase(e)))); return; }
     if (fin) return; if (!d) { dire(courte(c)); return; }
-    if (d !== avant || $('.an-attend', z)) { dire(versions(c, a, d)); ctx.racine.dispatchEvent(new CustomEvent('dossier', { detail: a.id })); }
+    // un dossier neuf se montre tout de suite ; un prix qui bouge refait les écarts une fois par minute au plus, le prix lui-même suit à part (data-px)
+    const neuf = socleDe(a.id) !== montre || $('.an-attend', z); if (neuf || (d !== dit && Date.now() - pose > 6e4)) { montre = socleDe(a.id); dit = d; pose = Date.now(); dire(versions(c, a, d)); if (neuf) ctx.racine.dispatchEvent(new CustomEvent('dossier', { detail: a.id })); }
     if (d.attend.length && reste-- > 0) minuterie = setTimeout(lire, 4500); // l'agenda ou les comptes arrivent après
   };
   r.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if ('anEncore' in b.dataset) { dire(attente(c)); z.tabIndex = -1; z.focus({ preventScroll: true }); lire(); } }, { signal: fil.signal });

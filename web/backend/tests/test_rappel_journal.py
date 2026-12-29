@@ -43,10 +43,11 @@ def test_un_mot_de_la_personne_compte_une_ligne_du_site_non():
 
 
 def test_les_phrases():
-    titre, message = R.rediger([{"symbol": "MC.PA", "realized_pnl": 12.5}], NOMS)
-    assert titre == "Relisez votre trade sur LVMH" and message.startswith("Fermé aujourd'hui à +12,50 €, sans note")
-    titre, message = R.rediger([{"symbol": "GC=F", "realized_pnl": -4}, {"symbol": "MC.PA", "realized_pnl": 1}], NOMS)
-    assert titre == "2 trades fermés aujourd'hui, sans note" and message.startswith("Or (−4,00 €) et 1 autre.")
+    titre, message = R.rediger([{"symbol": "MC.PA", "realized_pnl": 12.5}], NOMS, "2026-12-28")
+    assert titre == "Relisez votre trade sur LVMH" and message.startswith("Fermé lundi 28 décembre à +12,50 €, sans note")
+    titre, message = R.rediger([{"symbol": "GC=F", "realized_pnl": -4}, {"symbol": "MC.PA", "realized_pnl": 1}], NOMS, "2027-01-01")
+    assert titre == "2 trades fermés vendredi 1er janvier, sans note" and message.startswith("Or (−4,00 €) et 1 autre.")
+    assert "aujourd'hui" not in titre + message                # la cloche le montre encore trois jours plus tard
 
 
 def test_envoye_une_seule_fois():

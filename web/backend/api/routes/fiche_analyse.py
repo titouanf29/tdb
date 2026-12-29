@@ -30,7 +30,7 @@ from ..limite import cle_client
 from ..services import dossier_actif
 from ._evenements import _a_une_publication, _prochaine_publication_sync, pendant_le_plan
 from ._qualite import controle
-from ._seances import cadran_du_jour, horaire_de, jour_de_seance, retard_annonce
+from ._seances import cadran_du_jour, horaire_de, jour_du_cours, retard_annonce
 from .auth import get_current_user
 
 logger = logging.getLogger(__name__)
@@ -177,9 +177,10 @@ def _calculs(df, repere_df, repere, fiche: dict, vif: dict | None) -> dict:
     if not b or len(b["c"]) < 30:
         return {}
     prix = (vif or {}).get("price")
-    # La bougie du jour, telle que la page la date (market.get_prices).
-    jour = jour_de_seance(fiche["symbol"], datetime.now(timezone.utc))
-    b, point = dossier_actif.avec_prix(b, prix, int(datetime(jour.year, jour.month, jour.day, tzinfo=timezone.utc).timestamp() * 1000))
+    # La bougie du jour, telle que la page la date et la remplit (market.get_prices).
+    jour = jour_du_cours(fiche["symbol"], vif, datetime.now(timezone.utc))
+    b, point = dossier_actif.avec_prix(b, prix, int(datetime(jour.year, jour.month, jour.day, tzinfo=timezone.utc).timestamp() * 1000),
+                                       None if (vif or {}).get("contrat") else (vif or {}).get("seance"))
     out = dossier_actif.calculer(b, fiche, bougies(repere_df, repere, "1d") if repere_df is not None else None,
                                  point or en_cours(fiche["symbol"], b["t"][-1]))
     if out["force"]:

@@ -4,12 +4,12 @@ import { calme, borne, typo } from './commun.js';
 
 let numero = 0; const f1 = (v) => (Math.round(v * 10) / 10).toString(), doux = (u) => 1 - Math.pow(1 - u, 3), RIEN = { de: 0, a: 1, mi: 0, ma: 1, u: 0, x: 0, b: 0, s: 0, g: 0, f: 0 };
 const F = (o, tz = 'UTC') => { const f = new Intl.DateTimeFormat('fr-FR', { timeZone: tz, ...o }); return (t) => f.format(t).replace(/^1 (?=\D)/, '1er ').replace(/\b0?(\d{1,2}):(\d{2})\b/, '$1\u00a0h\u00a0$2'); };
-const D = { heure: F({ hour: '2-digit', minute: '2-digit' }, 'Europe/Paris'), jh: F({ weekday: 'short', hour: '2-digit', minute: '2-digit' }, 'Europe/Paris'), sem: F({ weekday: 'short' }, 'Europe/Paris'), jour: F({ day: 'numeric', month: 'long' }), jourAn: F({ day: 'numeric', month: 'long', year: 'numeric' }), jj: F({ day: 'numeric', month: 'short' }), jjAn: F({ day: 'numeric', month: 'short', year: 'numeric' }), jjP: F({ day: 'numeric', month: 'short' }, 'Europe/Paris'), jourP: F({ day: 'numeric', month: 'long' }, 'Europe/Paris'), mois: F({ month: 'short' }), moisAn: F({ month: 'long', year: 'numeric' }), an: F({ year: 'numeric' }) };
+const D = { heure: F({ hour: '2-digit', minute: '2-digit' }, 'Europe/Paris'), jh: F({ weekday: 'short', hour: '2-digit', minute: '2-digit' }, 'Europe/Paris'), sem: F({ weekday: 'short' }, 'Europe/Paris'), semaine: F({ weekday: 'long' }, 'Europe/Paris'), jour: F({ day: 'numeric', month: 'long' }), jourAn: F({ day: 'numeric', month: 'long', year: 'numeric' }), jj: F({ day: 'numeric', month: 'short' }), jjAn: F({ day: 'numeric', month: 'short', year: 'numeric' }), jjP: F({ day: 'numeric', month: 'short' }, 'Europe/Paris'), jourP: F({ day: 'numeric', month: 'long' }, 'Europe/Paris'), mois: F({ month: 'short' }), moisAn: F({ month: 'long', year: 'numeric' }), an: F({ year: 'numeric' }) };
 // la date d'une bougie, en clair. b : h (une journée), H (une semaine), j (jour), s (semaine), M (mois), q (15 minutes), m (5 minutes), u (une heure), U (quatre heures)
 export const lHeure = (t) => D.heure(t);
 export const leJour = (t) => (Date.now() - t > 300 * 864e5 ? D.jourAn : D.jour)(t);
 const HORLOGE = 'mquU'; // ces bougies-là ont une heure, pas seulement un jour
-export const quandEst = (S, i, b) => (b === 'h' ? (i >= S.n - 1 && !S.clos ? 'maintenant' : `à ${D.heure(S.t[i])}`) : b === 'H' ? D.jh(S.t[i]) : b === 's' ? `semaine du ${leJour(S.t[i])}` : b === 'M' ? D.moisAn(S.t[i]) : HORLOGE.includes(b) ? `${D.jourP(S.t[i])} à ${D.heure(S.t[i])}` : leJour(S.t[i]));
+export const quandEst = (S, i, b) => (b === 'h' ? (i >= S.n - 1 && !S.clos ? 'maintenant' : `${i < S.hier ? `${D.semaine(S.t[i])} ` : ''}à ${D.heure(S.t[i])}`) : b === 'H' ? D.jh(S.t[i]) : b === 's' ? `semaine du ${leJour(S.t[i])}` : b === 'M' ? D.moisAn(S.t[i]) : HORLOGE.includes(b) ? `${D.jourP(S.t[i])} à ${D.heure(S.t[i])}` : leJour(S.t[i]));
 /** La même, en court : pour une liste d'essais. */
 export const quandCourt = (S, i, b) => (HORLOGE.includes(b) ? `${D.jjP(S.t[i])}, ${D.heure(S.t[i])}` : (Date.now() - S.t[i] > 300 * 864e5 ? D.jjAn : D.jj)(S.t[i]));
 
@@ -18,7 +18,7 @@ const jalons = new WeakMap();
 function repereTemps(S, b) {
   let r = jalons.get(S); if (r) return r; r = []; let av = null, rang = 0;
   for (let i = 0; i < S.n; i++) {
-    const d = new Date(S.t[i]), p = av; av = d; if (HORLOGE.includes(b)) { const h = D.heure(d); if (p && D.jjP(p) !== D.jjP(d)) r.push([i, d.getUTCDay() === 1 ? 3 : 2, D.jjP(d), rang++]); else if (/00$/.test(h)) r.push([i, parseInt(h, 10) % 3 ? 0 : 1, `${parseInt(h, 10)}\u00a0h`]); continue; } if (b === 'h' || b === 'H') { const h = D.heure(d), e = parseInt(h, 10), pile = /00$/.test(h), jr = D.sem(d); if (b === 'H') { if (!p || D.sem(p) !== jr) r.push([i, 3, jr]); } else if (pile) r.push([i, e % 6 === 0 ? 3 : e % 3 === 0 ? 2 : e % 2 === 0 ? 1 : 0, `${e}\u00a0h`]); continue; }
+    const d = new Date(S.t[i]), p = av; av = d; if (HORLOGE.includes(b)) { const h = D.heure(d); if (p && D.jjP(p) !== D.jjP(d)) r.push([i, d.getUTCDay() === 1 ? 3 : 2, D.jjP(d), rang++]); else if (/00$/.test(h)) r.push([i, parseInt(h, 10) % 3 ? 0 : 1, `${parseInt(h, 10)}\u00a0h`]); continue; } if (b === 'h' || b === 'H') { const h = D.heure(d), e = parseInt(h, 10), pile = /00$/.test(h), jr = D.sem(d); if (b === 'H') { if (!p || D.sem(p) !== jr) r.push([i, 3, jr]); } else if (i && i === S.hier) r.push([i, 4, jr]); else if (pile) r.push([i, e % 6 === 0 ? 3 : e % 3 === 0 ? 2 : e % 2 === 0 ? 1 : 0, `${e}\u00a0h`]); continue; }
     if (!p) continue; const a = d.getUTCFullYear() !== p.getUTCFullYear(), m = d.getUTCMonth() !== p.getUTCMonth(); if (a) r.push([i, 4, D.an(d)]); else if (m && b !== 'M') r.push([i, d.getUTCMonth() % 3 ? 2 : 3, D.mois(d)]); else if (b === 'j' && d.getUTCDay() === 1) r.push([i, 0, D.jj(d)]);
   }
   jalons.set(S, r); return r;

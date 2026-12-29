@@ -23,7 +23,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from ..database import execute_query
 from ..routes._fr import nombre_fr
-from ..routes._seances import derniere_seance_dite, places_ouvertes
+from ..routes._seances import jour_dit, jour_du_cours, places_ouvertes
 from ..temps import PARIS
 
 logger = logging.getLogger(__name__)
@@ -59,22 +59,27 @@ def jour_d_envoi(maintenant: datetime | None = None) -> str | None:
 
 
 def rediger(favoris: list[dict], positions: dict, propositions: list[str], agenda: list[dict],
-            marches: list[tuple[str, float]], serie: int, veille: str = "hier") -> tuple[str, str]:
+            marches: list[tuple[str, float, date]], serie: int, aujourdhui: date) -> tuple[str, str]:
     """Le titre et le message, à partir des chiffres seuls.
 
-    favoris : [{nom, pct}], triés par mouvement ; positions : {n, pnl} ;
-    propositions : les noms des favoris sur lesquels Nord propose un plan
-    aujourd'hui ; agenda : [{nom, heure}] ; marches : [(nom, pct)].
+    favoris : [{nom, pct, jour}], triés par mouvement, `jour` étant la séance de
+    cette variation ; positions : {n, pnl} ; propositions : les noms des favoris
+    sur lesquels Nord propose un plan aujourd'hui ; agenda : [{nom, heure}] ;
+    marches : [(nom, pct, jour)].
     """
+    from .note_du_jour import par_seance
     phrases: list[str] = []
 
+    def quand(j: date) -> str:
+        return "ce matin" if j >= aujourdhui else jour_dit(j, aujourdhui)
+
     if favoris:
+        # Paris a fermé hier, le bitcoin a déjà commencé sa journée : une seule date pour tous serait fausse.
         gros = favoris[:3]
-        phrases.append(f"Vos actifs depuis {veille} : "
-                       + _liste([f"{f['nom']} {_pct(f['pct'])}" for f in gros]) + ".")
+        tous = quand(gros[0]["jour"]) if len({f["jour"] for f in gros}) == 1 else "à leur dernière séance"
+        phrases.append(f"Vos actifs {tous} : " + _liste([f"{f['nom']} {_pct(f['pct'])}" for f in gros]) + ".")
     elif marches:
-        phrases.append(f"{veille.capitalize()}, " + _liste([f"{nom} a fini à {_pct(v)}" if i == 0 else f"{nom} à {_pct(v)}"
-                                           for i, (nom, v) in enumerate(marches[:3])]) + ".")
+        phrases += par_seance(marches[:3], aujourdhui, "a fini")
 
     n = int(positions.get("n") or 0)
     if n:
@@ -94,7 +99,7 @@ def rediger(favoris: list[dict], positions: dict, propositions: list[str], agend
         phrases.append("Séance calme en vue. Dix minutes pour une analyse ou une leçon, et la journée est faite.")
 
     if favoris and abs(favoris[0]["pct"]) >= 2:
-        titre = f"{favoris[0]['nom']} {_pct(favoris[0]['pct'])} depuis {veille}"
+        titre = f"{favoris[0]['nom']} {_pct(favoris[0]['pct'])} {quand(favoris[0]['jour'])}"
     elif propositions:
         titre = f"{propositions[0]} : toutes les vérifications passent"
     else:
@@ -137,14 +142,15 @@ async def _destinataires(jour: str) -> list[int]:
     return sorted(i for i in ids if i in vivants)
 
 
-async def _favoris(uid: int, cours: dict[str, dict], noms) -> list[dict]:
+async def _favoris(uid: int, cours: dict[str, dict], noms, maintenant: datetime) -> list[dict]:
     rows = await execute_query("SELECT symbol FROM web_favorites WHERE user_id = ?", (uid,)) or []
     out = []
     for r in rows:
         c = cours.get(r["symbol"]) or {}
         if c.get("change") is None:
             continue
-        out.append({"symbol": r["symbol"], "nom": noms.get(r["symbol"], r["symbol"]), "pct": float(c["change"])})
+        out.append({"symbol": r["symbol"], "nom": noms.get(r["symbol"], r["symbol"]), "pct": float(c["change"]),
+                    "jour": jour_du_cours(r["symbol"], c, maintenant)})
     out.sort(key=lambda f: -abs(f["pct"]))
     return out
 
@@ -224,19 +230,19 @@ async def envoyer(maintenant: datetime | None = None) -> int:
     except Exception as e:
         logger.info("point du matin : cours indisponibles (%s)", e)
         return 0
-    marches = [(nom, float(cours[s]["change"])) for s, nom in MARCHES
+    la = maintenant or datetime.now(timezone.utc)
+    marches = [(nom, float(cours[s]["change"]), jour_du_cours(s, cours[s], la)) for s, nom in MARCHES
                if cours.get(s) and cours[s].get("change") is not None]
-    agenda = await _agenda_du_jour(maintenant or datetime.now(timezone.utc))
+    agenda = await _agenda_du_jour(la)
 
     n = 0
     for uid in destinataires:
         try:
-            favoris = await _favoris(uid, cours, SYMBOL_NAMES)
+            favoris = await _favoris(uid, cours, SYMBOL_NAMES, la)
             positions = await _positions(uid)
             propositions = await _propositions_du_jour(jour, [f["symbol"] for f in favoris], SYMBOL_NAMES)
             serie = await _serie(uid)
-            titre, message = rediger(favoris, positions, propositions, agenda, marches, serie,
-                                    derniere_seance_dite(date.fromisoformat(jour)))
+            titre, message = rediger(favoris, positions, propositions, agenda, marches, serie, date.fromisoformat(jour))
             if await notifier(uid, "matin", titre, message, "/dashboard", cle=f"matin:{jour}"):
                 n += 1
         except Exception as e:

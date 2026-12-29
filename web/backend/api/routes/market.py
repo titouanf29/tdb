@@ -30,7 +30,7 @@ from ..database import execute_query, execute_write
 from ._search import ALIAS, chercher, preparer
 from . import _contrats
 from ._actifs_ajoutes import ACTIFS_LIVRES
-from ._seances import cadran_du_jour, horaire_de, jour_de_seance
+from ._seances import cadran_du_jour, horaire_de, jour_de_seance, jour_du_cours
 from ._universe import EXTRA_CRYPTO, PLACES, STABLECOINS, classify, extend_market
 from ._figures import (detecter as detecter_figures, verdict as verdict_figure,
                        BASE_HAUSSE_20, ECHANTILLON_MINI, MESURE as MESURE_FIGURES,
@@ -710,17 +710,20 @@ async def get_prices(symbols: str = Query(..., description="Comma-separated symb
     lu = maintenant.isoformat(timespec="seconds")
     # `jour` : la bougie du jour à laquelle ce cours appartient, écrite comme son
     # `t` dans /series. La page ne le pose que sur celle-là, jamais sur la veille.
+    # `seance` : ce que cette séance a déjà fait, quand la source le dit (_prices.py).
     return {"prices": {s: {**_sans_fausse_variation(s, p, maintenant), "heure": p.get("heure") or lu,
-                           "jour": int(datetime.combine(jour_de_seance(s, maintenant), heure_du_jour.min,
+                           "jour": int(datetime.combine(jour_du_cours(s, p, maintenant), heure_du_jour.min,
                                                         timezone.utc).timestamp() * 1000)}
                        for s, p in prices.items()}}
 
 
 def _sans_fausse_variation(s: str, p: dict, maintenant: datetime) -> dict:
     """Un contrat à terme le jour où il change d'échéance : `contrat`, et une variation juste, ou nulle."""
-    out = {k: v for k, v in p.items() if k != "non_verifie"}
+    out = {k: v for k, v in p.items() if k not in ("non_verifie", "cote_le")}
     if p.get("non_verifie") and _contrats.premier_jour(s.upper(), jour_de_seance(s, maintenant)):
         out |= {"change": None, "contrat": True}
+    if out.get("contrat"):
+        out.pop("seance", None)  # la séance d'un autre contrat ne se pose pas sur les bougies de l'ancien
     return out
 
 

@@ -6,6 +6,8 @@ import { lignesDuCatalogue, ranger, symboleDe } from '../donnees/symboles.js';
 import { suite, ordinaire, vite } from './moteur.js';
 import { sujet, bas, face, chez, serree, ligneDoree } from './reperes.js';
 import { rythmeDe } from './rythme.js';
+import { quantieme } from './heures.js';
+import { heureParis } from '../mondes.js';
 
 /* ---------- les titres du matin, dans chaque monde : des exemples, écrits à la main, avec leurs faux amis ---------- */
 const LUI = ['7 h 02', 'Une marque de chaussures ouvre 50 boutiques'];
@@ -43,9 +45,9 @@ export function trier(c, t, tout, source) {
   if (!tout && l.doute && r === 'minutes') return non('Pas encore confirmé. En quelques minutes, une rumeur ne sert à rien.');
   return { t: l.t, l, pour: true, dit: l.contredit ? 'Je vérifie d’abord : ça ne se confirme pas.' : l.doute ? 'Pas encore confirmé. Je garde un œil dessus.' : l.prevu && !l.surprise ? 'Tout le monde s’y attendait. C’est déjà dans le prix.' : fait(l, eux[0]) ? `${l.quoi} C’est déjà dans le prix.` : l.quoi, eux };
 }
-// l'heure d'un titre : « 7 h 05 » aujourd'hui, « hier, 18 h 12 » sinon
-const deux = (n) => String(n).padStart(2, '0'), jourDe = (t) => new Date(t).toDateString(), JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-export const heureDe = (t) => { const d = new Date(t); return `${d.getHours()} h ${deux(d.getMinutes())}`; }, jourDuTitre = (t) => (jourDe(t) === jourDe(Date.now()) ? 'aujourd’hui' : jourDe(t) === jourDe(Date.now() - 864e5) ? 'hier' : JOURS[new Date(t).getDay()]), quandDit = (t) => { const j = jourDuTitre(t); return (j === 'aujourd’hui' ? '' : j + ', ') + heureDe(t); };
+// l'heure d'un titre, à Paris : « 7 h 05 » aujourd'hui, « hier, 18 h 12 » sinon
+const deux = (n) => String(n).padStart(2, '0'), ms = (t) => new Date(t).getTime(), JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+export const heureDe = (t) => { const h = heureParis(ms(t)); return `${Math.floor(h) % 24} h ${deux(Math.floor(h % 1 * 60 + 1e-6))}`; }, jourDuTitre = (t) => { const la = quantieme(ms(t)), n = quantieme(Date.now()) - la; return n < 1 ? 'aujourd’hui' : n === 1 ? 'hier' : JOURS[new Date(la * 864e5).getUTCDay()]; }, quandDit = (t) => { const j = jourDuTitre(t); return (j === 'aujourd’hui' ? '' : j + ', ') + heureDe(t); };
 /** Tous les titres du jour, triés pour lui. Chez une vraie personne : ceux du serveur, du plus récent au plus ancien, avec source, lien et quand ; aucun tant qu'ils ne sont pas là. */
 export const duJour = (c) => (c.vrai ? (presseRecue().l || []).map((x) => ({ ...trier(c, x.t, false, x.source), ...x, h: quandDit(x.quand) })) : (DU_JOUR[c.ici] || DU_JOUR.crypto).map(([h, t]) => ({ h, ...trier(c, t) })));
 export const pourMoi = (c) => duJour(c).filter((x) => x.pour);

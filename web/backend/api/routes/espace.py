@@ -41,7 +41,7 @@ from . import _contrats, _prices
 from . import wallet as W
 from ._fr import prix_fr
 from ._frais import frais_de, taxe_rendue, taxe_sur
-from ._seances import _jours_de_bourse, horaire_de
+from ._seances import horaire_de, jour_du_cours
 from .auth import Refus, get_current_user, prenom_net
 from .premium import get_user_limits, is_user_premium
 
@@ -426,20 +426,16 @@ async def _ouvertes(wid: str, uid: int, symbole: str | None = None, aussi=(), se
     return [p for p in rows if p.get("status") == "open"], fermees, cours
 
 
-def _cote_aujourdhui(symbole: str, maintenant: datetime | None = None) -> bool:
+def _cote_aujourdhui(symbole: str, maintenant: datetime | None = None, cours: dict | None = None) -> bool:
     """La variation du jour de cet actif est-elle celle d'AUJOURD'HUI ?
 
     Le samedi, ou le matin avant l'ouverture, la source rend encore la variation
     de la dernière séance : la compter afficherait vendredi soir comme si le
-    compte avait bougé ce matin."""
-    horaire = horaire_de(symbole)
-    if horaire is None:
-        return True  # crypto
+    compte avait bougé ce matin. À 9 h 05 aussi, le temps que les premiers prix
+    de Paris arrivent ; et à minuit et demi, un bitcoin finit encore sa journée
+    d'hier, puisqu'il change de jour à minuit, heure universelle."""
     t = maintenant or datetime.now(timezone.utc)
-    seances = [s for s in _jours_de_bourse(horaire, t, 5, 1) if s[0][0] <= t]
-    # Le jour de Bourse porte la date de sa fermeture : la séance de lundi de
-    # l'or commence dimanche soir.
-    return bool(seances) and seances[-1][-1][1].date() >= t.astimezone(PARIS).date()
+    return jour_du_cours(symbole, cours, t) >= t.astimezone(PARIS).date()
 
 
 def _resultat_du_jour(p: dict, cours: dict, aujourdhui: date) -> float:
@@ -454,7 +450,7 @@ def _resultat_du_jour(p: dict, cours: dict, aujourdhui: date) -> float:
     c = cours.get(str(p["symbol"]).upper())
     # Vendue ce matin sur l'ancien contrat, elle ne se compare pas au prix du nouveau.
     prix = _contrats.prix_pour(p, c)
-    if not prix or not _fini(c.get("change")) or c["change"] <= -100 or not _cote_aujourdhui(p["symbol"]):
+    if not prix or not _fini(c.get("change")) or c["change"] <= -100 or not _cote_aujourdhui(p["symbol"], cours=c):
         return 0.0
     veille = prix / (1 + c["change"] / 100)
     return vaut - max(0.0, mise + W.resultat_brut(p, veille))
@@ -493,6 +489,10 @@ def _ligne(ps: list[dict]) -> dict:
         "produit": p.get("instrument") or "cfd", "simple": simple, "decouvert": W.a_decouvert(p),
         "depuis": ps[0].get("created_at"),
     }
+    if len(ps) > 1:
+        # « Je viens d'acheter » : c'est de ce dernier achat que l'on parle, pas du premier de la ligne.
+        ligne["dernier"] = {"le": p.get("created_at"), "mise": round(float(p.get("amount") or 0), 2), "frais": round(W.frais_entree(p), 2),
+                            "taxe": round(float(p.get("taxe") or 0), 2), "px": float(f"{entrees[-1][1]:.10g}")}
     fins = sorted(x["fin"] for x in ps if x.get("fin"))
     if fins:
         # Chaque achat garde son heure : sur une ligne tenue depuis des mois, seul ce que l'on vient d'ajouter se referme ce soir.
@@ -585,6 +585,8 @@ async def _portefeuille(user: dict) -> dict:
         "lignes": _lignes(ouvertes),
         "fermees": [{"id": p["id"], "symbol": p["symbol"], "nom": _nom(p["symbol"]), "raison": _raison(p), "sens": W.sens_de(p),
                      "gain": round(float(p.get("realized_pnl") or 0), 2), "mise": round(float(p.get("amount") or 0), 2),
+                     # Une ligne achetée en deux fois se vend d'un coup : la page additionne, sans l'erreur de deux arrondis.
+                     "exact": round(float(p.get("realized_pnl") or 0), 4),
                      "le": p.get("closed_at"), "fin": p.get("fin"),
                      # Fermée par cette lecture même : la page peut le dire tout de suite.
                      "neuve": p["id"] in neuves} for p in fermees],

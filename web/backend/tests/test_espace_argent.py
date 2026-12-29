@@ -116,6 +116,8 @@ def test_les_achats_se_regroupent_et_la_derniere_sortie_vaut_pour_tous(cours):
     ecrire("UPDATE positions SET take_profit = 500 WHERE user_id = ?", f"web_{uid}")
     x = acheter(h, montant=1000, stop=180, objectif=260)["ligne"]
     assert x["mise"] == 2000 and len(x["ids"]) == 2
+    # La ligne garde la date de son premier achat, et dit à part ce qu'était le dernier.
+    assert (x["dernier"]["mise"], x["dernier"]["px"], x["dernier"]["frais"]) == (1000, 200, 1.0) and x["dernier"]["le"] > x["depuis"]
     assert x["px"] == pytest.approx(2000 / (10 + 5))        # Σ mise ÷ Σ (mise ÷ entrée)
     assert {(p["stop_loss"], p["take_profit"]) for p in base("SELECT * FROM positions WHERE user_id = ?", f"web_{uid}")} == {(180, 260)}
     # Sans sortie envoyée, celles de la ligne restent ; null les enlève.
@@ -310,6 +312,18 @@ def test_vendre_toute_la_ligne(cours):
     assert vendre(h, 404)["code"] == "ligne"
 
 
+def test_une_vente_en_plusieurs_morceaux_s_additionne_sans_erreur_d_arrondi(cours):
+    """La page dit « Bitcoin, +0,37 € » pour une ligne achetée en trois fois : elle additionne les résultats exacts."""
+    h, _ = compte()
+    for _i in range(3):
+        acheter(h, montant=33.33)
+    cours["BTC-USD"] = (101.337, 0.0)
+    r = vendre(h)
+    F = r["portefeuille"]["fermees"]
+    assert len(F) == 3 and all(abs(f["exact"] - f["gain"]) <= .005 for f in F)
+    assert round(sum(f["exact"] for f in F), 2) == r["gain"]
+
+
 def test_le_realise_compte_toutes_les_ventes(cours, monkeypatch):
     """Le « Réalisé » de l'accueil est la somme de l'historique, pas celle des dernières lignes montrées."""
     monkeypatch.setattr(E, "FERMEES_MONTREES", 1)
@@ -406,6 +420,27 @@ def test_la_variation_d_une_place_fermee_n_est_pas_celle_d_aujourd_hui():
     assert not E._cote_aujourdhui("AI.PA", samedi) and E._cote_aujourdhui("AI.PA", lundi)
     assert not E._cote_aujourdhui("AI.PA", datetime(2026, 9, 14, 5, tzinfo=timezone.utc))  # avant l'ouverture
     assert E._cote_aujourdhui("BTC-USD", samedi)
+
+
+@pytest.mark.parametrize("symbole, quand, oui", [
+    ("AI.PA", (2026, 9, 14, 7, 5), False),      # 9 h 05 à Paris : le prix reçu est encore celui de vendredi
+    ("AI.PA", (2026, 9, 14, 7, 16), True),      # le retard est passé, les premiers prix du jour sont là
+    ("BTC-USD", (2026, 9, 12, 22, 30), False),  # 0 h 30 le dimanche à Paris : la journée du bitcoin est encore samedi
+    ("BTC-USD", (2026, 9, 13, 0, 5), True),
+    ("EURUSD=X", (2026, 9, 13, 21, 30), False), # 23 h 30 le dimanche : rouvert, mais sa variation est celle de vendredi
+    ("GC=F", (2026, 9, 13, 22, 40), True),      # 0 h 40 le lundi : la séance de lundi de l'or a commencé à minuit
+    ("AAPL", (2026, 9, 14, 21, 0), True),       # 23 h à Paris, après la clôture de New York
+    ("AAPL", (2026, 9, 14, 22, 30), False),     # 0 h 30 : c'était hier
+])
+def test_la_variation_du_jour_heure_par_heure(symbole, quand, oui):
+    assert E._cote_aujourdhui(symbole, datetime(*quand, tzinfo=timezone.utc)) is oui
+
+
+def test_l_instant_du_prix_passe_avant_l_horloge():
+    """Un titre qui n'a rien échangé depuis hier : sa variation est celle d'hier, même si sa place est ouverte."""
+    midi = datetime(2026, 9, 15, 10, tzinfo=timezone.utc)
+    assert E._cote_aujourdhui("AI.PA", midi) and E._cote_aujourdhui("AI.PA", midi, {"cote_le": "2026-09-15T09:40:00+00:00"})
+    assert not E._cote_aujourdhui("AI.PA", midi, {"cote_le": "2026-09-14T15:35:00+00:00"})
 
 
 # ── Jour par jour ────────────────────────────────────────────────────────────

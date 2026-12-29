@@ -31,4 +31,8 @@ voir('l’horaire du jour, dans la liste des séances', [jour('horaireDuJour', '
 const frais = (s, d) => H.fraicheur(s, Date.parse(d));
 voir('devant un prix, le jour de Noël', [frais('AAPL', '2026-12-25T03:00+01:00'), frais('AI.PA', '2026-12-25T11:00+01:00'), frais('GC=F', '2026-12-25T11:00+01:00'), frais('BTC-USD', '2026-12-25T11:00+01:00')], ["marché fermé aujourd'hui : Noël", "marché fermé aujourd'hui : Noël", "marché fermé aujourd'hui : Noël", 'en direct']);
 voir('la veille au soir et le lendemain, plus de fête', [frais('AAPL', '2026-12-24T23:30+01:00'), frais('GC=F', '2026-12-26T01:00+01:00'), frais('AI.PA', '2026-12-24T14:30+01:00')], ['marché fermé', 'marché fermé', 'marché fermé']);
+// l'Asie, ce sont cinq places : elle est ouverte tant que l'une d'elles l'est
+voir('l’Asie, le 31 décembre à 8 h : Bombay échange encore', dit('asie', '2026-12-31T08:00+01:00'), 'Ouvert encore 3 h 00');
+voir('l’Asie, le même jour à midi : Bombay travaille le jour de l’an', dit('asie', '2026-12-31T12:00+01:00'), 'Fermé, reprise demain');
+voir('l’Asie, un mardi à 15 h', dit('asie', '2026-12-29T15:00+01:00'), 'Fermé, reprise demain');
 console.log(ratees ? `${ratees} ratée${ratees > 1 ? 's' : ''}` : 'tout est bon'); process.exit(ratees ? 1 : 0);

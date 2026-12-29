@@ -6,7 +6,7 @@ import { pct, nb, nu, teint, actif, monde, MONDES } from './compte.js';
 import { placesDe, fraicheurDuGroupe } from '../../lib/seances.ts';
 import { lirePrix, lireBougies } from '../donnees/cours.js';
 import { symboleDe } from '../donnees/symboles.js';
-import { MARCHES, actifsLus, etatDuTableau, familleDe, jourIci, deQuand, enRetard, lireTableau, oublierTableau, placeDe, prixIci, rangDe, tousLesActifs } from '../donnees/tableau.js';
+import { MARCHES, actifsLus, etatDuTableau, familleDe, jourIci, deQuand, jourAPart, lireTableau, oublierTableau, placeDe, prixIci, rangDe, tousLesActifs } from '../donnees/tableau.js';
 import { manque } from './moteur.js';
 import { ouverture } from './heures.js';
 import { epure, brut, repli } from './simple.js';
@@ -45,7 +45,7 @@ export const lignesDe = (c, marche = m) => (c.vrai ? actifsLus() || [] : ACTIFS)
 const passe = (x, sauf) => (!f.q || nu(x.a.n).includes(nu(f.q)) || nu(symboleDe(x.a.id)).includes(nu(f.q))) && FILTRES.every((y) => y.id === sauf || !f[y.id] || y.oui(x, f[y.id]));
 /** Combien de ces lignes passent ces filtres-là. */
 export const compter = (l, voulu) => l.filter((x) => FILTRES.every((y) => !voulu[y.id] || y.oui(x, voulu[y.id]))).length;
-const ou = (x) => (/crypto|matiere|devise/.test(x.a.classe) ? '' : placeDe(x.a)), lieu = (x) => [ou(x) || symboleDe(x.a.id), enRetard(x.a, x.l)].filter(Boolean).join(', ');
+const ou = (x) => (/crypto|matiere|devise/.test(x.a.classe) ? '' : placeDe(x.a)), lieu = (x) => [ou(x) || symboleDe(x.a.id), jourAPart(x.a, x.l)].filter(Boolean).join(', ');
 export const prix = (x) => { const v = prixIci(x.a, x.l); return v === null || v === undefined ? '<span class="tb-rien" aria-label="pas de prix">·</span>' : prixDe(x.a, v); };
 // l'heure des chiffres, et ce qu'il manque encore
 const quand = (c, l) => { if (!c.vrai) return 'Prix d’exemple.'; const t = etatDuTableau(lotDe()), la = l.filter((x) => x.l).length; if (!t || !la) return ''; const etat = m === 'tout' || m === 'crypto' ? '' : `${ouverture(monde(m)).dit}. `; return etat + (t.partiel && la < l.length * .97 ? `Le tableau se remplit : ${la} actifs sur ${l.length}.` : `${deQuand(m)}.`); };
@@ -58,7 +58,7 @@ const feuilleSimple = (c) => { const siens = MONDES.filter((w) => (m === 'tout' 
 
 /* ---------- les bases : des listes ---------- */
 const droite = (x) => { const j = jourIci(x.a, x.l); return `<b>${prix(x)}</b><small class="signee ${teint(j)}">${varDe(j)}</small>`; };
-const rang = (c, x) => { const s = scoreIci(x.a.id); return `<div class="ligne-avec" data-l="${esc(x.a.id)}"><button type="button" class="ligne-actif" data-vers="actif/${esc(x.a.id)}">${tour(s, jeton(x.a))}<span class="qui">${nomDeLigne(x.a.n)}<small>${s ? ligneScore(s) + (enRetard(x.a, x.l) ? `, ${enRetard(x.a, x.l)}` : '') : esc(lieu(x))}</small></span><span class="combien">${droite(x)}</span></button>${etoile(c, x.a)}</div>`; };
+const rang = (c, x) => { const s = scoreIci(x.a.id); return `<div class="ligne-avec" data-l="${esc(x.a.id)}"><button type="button" class="ligne-actif" data-vers="actif/${esc(x.a.id)}">${tour(s, jeton(x.a))}<span class="qui">${nomDeLigne(x.a.n)}<small>${s ? ligneScore(s) + (jourAPart(x.a, x.l) ? `, ${jourAPart(x.a, x.l)}` : '') : esc(lieu(x))}</small></span><span class="combien">${droite(x)}</span></button>${etoile(c, x.a)}</div>`; };
 const triees = (l) => { const t = f.tri || 'monte', j = (x) => jourIci(x.a, x.l); return t === 'az' ? [...l].sort((x, y) => x.a.n.localeCompare(y.a.n, 'fr')) : l.filter((x) => (t === 'monte' ? j(x) > 0 : j(x) < 0)).sort((x, y) => (t === 'monte' ? j(y) - j(x) : j(x) - j(y))); };
 function listeHtml(c) {
   const l = lignesDe(c), F = FAMILLES.map(([id, t]) => [id, t, l.filter((x) => familleDe(x.a) === id).length]).filter((x) => x[2]), ici = triees(l.filter((x) => passe(x))), t = f.tri || 'monte';
@@ -72,7 +72,7 @@ const RIEN = '<span class="tb-rien" aria-label="pas de chiffre">·</span>', C = 
 /** Le score, dans tous les tableaux : trié, il va de ce qui penche le plus vers la hausse à ce qui penche le plus vers la baisse. */
 export const SCORE = { id: 'score', nom: 'Score', dit: 'Score de Nord : de quel côté penchent douze signes', tel: true, v: (x) => scoreIci(x.a.id)?.n ?? null, html: (x) => mini(scoreIci(x.a.id)) };
 export const COLONNES = [
-  { id: 'nom', nom: 'Actif', sens: 1, v: (x) => x.a.n, html: (x) => `${jeton(x.a)}<span><b>${coupable(x.a.n)}</b><small>${esc(symboleDe(x.a.id))}${ou(x) ? `<span class="t-ou">, ${esc(ou(x))}</span>` : ''}${enRetard(x.a, x.l) ? `, ${enRetard(x.a, x.l)}` : ''}</small></span>` },
+  { id: 'nom', nom: 'Actif', sens: 1, v: (x) => x.a.n, html: (x) => `${jeton(x.a)}<span><b>${coupable(x.a.n)}</b><small>${esc(symboleDe(x.a.id))}${ou(x) ? `<span class="t-ou">, ${esc(ou(x))}</span>` : ''}${jourAPart(x.a, x.l) ? `, ${jourAPart(x.a, x.l)}` : ''}</small></span>` },
   { id: 'der', nom: 'Dernier', tel: true, html: prix },
   { id: 'jour', nom: 'Jour', dit: 'Variation de la séance', v: (x) => jourIci(x.a, x.l), html: (x) => enCouleur(jourIci(x.a, x.l), 2) },
   SCORE,

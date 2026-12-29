@@ -3,7 +3,7 @@
 import { oublierDossiers } from './analyse.js';
 import { oublierScores } from './signes.js';
 import { actif, reel, enReel, prixDe, varDe, trace } from '../mondes.js';
-import { alimenter, recue, bouger, oublierCours, dehors, vite } from '../espace/moteur.js';
+import { alimenter, recue, bouger, oublierCours, dehors, vite, etirer, depassee } from '../espace/moteur.js';
 import { TAUX } from '../espace/compte.js';
 import { placesDe, estOuvert, jourFerme } from '../../lib/seances.ts';
 import { appeler } from './reseau.js';
@@ -17,7 +17,7 @@ const fini = (v) => typeof v === 'number' && Number.isFinite(v), par = (l, n) =>
 /* ---------- les prix du moment ---------- */
 function poserPrix(id, q) {
   const a = actif(id); if (!a || !q || !fini(q.price) || q.price <= 0) return false; const p = q.price / (a.echelle || 1); if (a.deplus || a.monde === 'crypto') a.dec = decimales(a, p);
-  const change = a.prix !== p; a.prix = p; a.v = fini(q.change) ? q.change : null; a.contrat = q.contrat === true; if (a.lu && (a.echeance || null) !== (q.echeance || null)) { for (const b in SERIES) age.delete(cle(id, b)); setTimeout(() => dehors.contrat()); } /* un autre contrat : ses bougies et nos lignes sont à relire */ a.echeance = q.echeance || null; a.jour = q.jour; a.heure = q.heure; a.muet = a.ancien = false; a.lu = Date.now(); return change;
+  const change = a.prix !== p; a.prix = p; a.v = fini(q.change) ? q.change : null; a.contrat = q.contrat === true; if (a.lu && (a.echeance || null) !== (q.echeance || null)) { for (const b in SERIES) age.delete(cle(id, b)); setTimeout(() => dehors.contrat()); } /* un autre contrat : ses bougies et nos lignes sont à relire */ a.echeance = q.echeance || null; a.jour = q.jour; /* ce que cette séance a déjà fait, dit avec le prix : moteur.js en remplit la bougie du jour */ a.bougie = q.seance ? { jour: q.jour, v: q.seance.v, ...Object.fromEntries(['o', 'h', 'l'].map((k) => [k, q.seance[k] / (a.echelle || 1)])) } : null; a.heure = q.heure; a.muet = a.ancien = false; a.lu = Date.now(); if (!a.contrat) etirer(id, p, a.jour); return change;
 }
 // frais : ce que l'on a depuis moins de ms millisecondes ne se redemande pas
 export async function lirePrix(ids, ms = 0) {
@@ -43,6 +43,10 @@ export async function lireTraits(ids, ms = 12e4) {
 // la lettre du moteur, et ce qu'elle veut dire ici : période, découpage, durée de vie
 const SERIES = { j: ['10y', '1d', 18e5], a: ['13mo', '1d', 18e5], f: ['5d', '5m', 9e4], w: ['1mo', '1h', 3e5], q: ['3mo', '15m', 12e4], m: ['1mo', '5m', 9e4], u: ['3mo', '1h', 3e5] };
 const enVol = new Map(), age = new Map(), cle = (id, b) => b + id;
+// Une séance vient d'ouvrir, et nos bougies s'arrêtent à la veille : on les redemande au bout de deux minutes, puis de quatre, de huit, jusqu'à ce que celle du jour y soit.
+const essais = new Map(), VEILLE = 12e4;
+function vie(id, b) { if (!depassee(id, b)) { essais.delete(cle(id, b)); return SERIES[b][2]; } const e = essais.get(cle(id, b)), jour = actif(id).jour; return Math.min(SERIES[b][2], VEILLE * 2 ** (e?.jour === jour ? e.n : 0)); }
+const compter = (id, b) => { if (!depassee(id, b)) return; const k = cle(id, b), e = essais.get(k), jour = actif(id).jour; essais.set(k, { jour, n: e?.jour === jour ? e.n + 1 : 0 }); };
 function traduire(id, b, s) {
   const e = actif(id)?.echelle || 1, d = (l) => (e === 1 ? l : l.map((v) => v / e)); let { t, seances, jours, v } = s, o = d(s.o), h = d(s.h), l = d(s.l), c = d(s.c), pas = { '5m': 5, '15m': 15, '1h': 60 }[SERIES[b][1]];
   // les deux rythmes rapides se rejouent sur un nombre de séances fixe : on garde les dernières
@@ -51,7 +55,7 @@ function traduire(id, b, s) {
 }
 const sansVolume = (id) => { const a = actif(id); return a.classe === 'indice' || a.classe === 'devise'; };
 export async function lireBougies(liste) {
-  const la = Date.now(), attendre = [], parB = {}; for (const [id, b0] of liste) { const b = SERIES[b0] ? b0 : 'j', k = cle(id, b); if (enVol.has(k)) attendre.push(enVol.get(k)); else if (!(age.get(k) > la - SERIES[b][2]) || recue(id, b) === undefined) (parB[b] ||= new Set()).add(id); }
+  const la = Date.now(), attendre = [], parB = {}; for (const [id, b0] of liste) { const b = SERIES[b0] ? b0 : 'j', k = cle(id, b); if (enVol.has(k)) attendre.push(enVol.get(k)); else if (!(age.get(k) > la - vie(id, b)) || recue(id, b) === undefined) { compter(id, b); (parB[b] ||= new Set()).add(id); } }
   for (const [b, ids] of Object.entries(parB)) for (const part of par([...ids], SERIES[b][1] === '1d' ? 60 : 6)) {
     const [periode, pas] = SERIES[b], p = appeler(`/api/market/series?period=${periode}&interval=${pas}&symbols=${part.map((id) => encodeURIComponent(symboleDe(id))).join(',')}`).then((r) => { if (!reel.oui) return; for (const id of part) { const s = r.series[symboleDe(id)]; age.set(cle(id, b), Date.now()); if (s && s.t.length > 1) alimenter(id, b, traduire(id, b, s)); else if (recue(id, b) === undefined) alimenter(id, b, null); } }).finally(() => { for (const id of part) enVol.delete(cle(id, b)); });
     for (const id of part) enVol.set(cle(id, b), p); attendre.push(p);
@@ -67,11 +71,12 @@ export const serieDe = (b) => (vite(b) ? b : 'j');
 
 /* ---------- la page se met à jour toute seule ---------- */
 // Les prix affichés portent data-px (le prix), data-vr (la variation) ou data-trait (la petite courbe) : on ne touche qu'à eux.
+// data-le : ce chiffre est celui d'une séance précise (un classement) ; un prix d'une autre séance ne l'écrase pas.
 let minuterie = 0, racine = null, cadence = 6e4, encore = () => [], arrete = true; const ecouteurs = new Set();
 const vus = () => { const l = new Set(encore()); if (racine) for (const x of racine.querySelectorAll('[data-px],[data-vr],[data-trait]')) { if (x.closest('.part')) continue; const id = x.dataset.px || x.dataset.vr || x.dataset.trait; if (id[0] !== '~') l.add(id); } return [...l]; };
 function peindre(ids) {
   if (!racine) return; for (const x of racine.querySelectorAll('[data-px],[data-vr],[data-trait]')) {
-    const { px, vr, trait } = x.dataset, id = px || vr || trait; if (!ids.has(id)) continue; const a = actif(id);
+    const { px, vr, trait, le } = x.dataset, id = px || vr || trait; if (!ids.has(id)) continue; const a = actif(id); if (le && a.jour && +le !== a.jour) continue;
     if (px) { const t = prixDe(a); if (x.textContent !== t) x.textContent = t; }
     else if (vr) { const t = varDe(a.v); if (x.textContent !== t) x.textContent = t; for (const [n, oui] of [['plus', a.v > .004], ['moins', a.v < -.004], ['nul', a.v !== null && Math.abs(a.v) <= .004]]) if (x.classList.contains('signee')) x.classList.toggle(n, !!oui); }
     else { x.classList.toggle('haus', a.v >= 0); x.classList.toggle('bais', a.v < 0); const { width: l, height: h } = x.viewBox.baseVal, p = a.trait; if (p && p.length > 1) x.firstElementChild.setAttribute('d', trace(p, l, h)); }
@@ -79,7 +84,9 @@ function peindre(ids) {
 }
 const finir = (ids) => { if (!ids.length) return; const s = new Set(ids); peindre(s); for (const f of ecouteurs) f(s); };
 let panne = 0;
-async function tour(ms) { suivreTaux(); const l = vus(); if (!l.length) return; try { finir(await lirePrix(l, ms)); panne = 0; } catch { panne++; } }
+async function tour(ms) { suivreTaux(); const l = vus(); if (!l.length) return; try { finir(await lirePrix(l, ms)); panne = 0; rattraper(l); } catch { panne++; } }
+// les bougies du jour qui manquent à cet écran, sans le faire attendre : il se redessine quand elles arrivent
+const rattraper = (l) => { const m = l.flatMap((id) => ['j', 'a'].filter((b) => depassee(id, b)).map((b) => [id, b])); if (m.length) lireBougies(m).then(() => finir([...new Set(m.filter(([id, b]) => !depassee(id, b)).map(([id]) => id))])).catch(() => {}); };
 const suivant = () => { clearTimeout(minuterie); if (!arrete) minuterie = setTimeout(async () => { if (!document.hidden) await tour(cadence * .6); suivant(); }, Math.min(cadence * 2 ** panne, 3e5)); };
 // un écran vient d'être dessiné : ses prix d'abord, puis ses petites courbes
 export async function regarder(r, { rythme = 6e4, aussi = () => [] } = {}) {

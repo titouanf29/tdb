@@ -107,6 +107,17 @@ def test_la_note_du_jour_une_fois_les_matins_de_semaine(monkeypatch):
     assert note["username"] == "Nord" and note["content"].startswith("Bonjour. Hier, le CAC 40 a terminé à +0,8 %")
 
 
+def test_la_note_du_jour_date_chaque_place():
+    """Le 27 novembre 2026, New York sort de Thanksgiving : son S&P 500 est de mercredi, le CAC 40 d'hier."""
+    v = {"^FCHI": 0.4, "^GSPC": 1.2, "^IXIC": 1.6, "BTC-USD": 0.2}
+    dire = lambda *quand: note_du_jour.rediger(v, [], datetime(*quand, tzinfo=PARIS))[0]  # noqa: E731
+    assert dire(2026, 11, 27, 8, 30).startswith(
+        "Bonjour. Hier, le CAC 40 a terminé à +0,4 %. Mercredi, le S&P 500 a terminé à +1,2 % et le Nasdaq à +1,6 %. Sur la dernière journée")
+    assert dire(2026, 12, 28, 8, 30).startswith("Bonjour. Jeudi, le CAC 40 a terminé à +0,4 %, le S&P 500 à +1,2 % et le Nasdaq à +1,6 %.")
+    # Publiée après l'ouverture de Paris, parce que le serveur redémarrait : le CAC 40 n'a encore rien terminé.
+    assert dire(2026, 12, 23, 9, 40).startswith("Bonjour. Ce matin, le CAC 40 est à +0,4 %. Hier, le S&P 500 a terminé à +1,2 % et le Nasdaq")
+
+
 def test_les_mots_de_l_equipe_vont_dans_le_fil():
     admin, hadm = _compte("chef")
     asyncio.run(execute_write("UPDATE web_users SET is_admin = 1 WHERE id = ?", (admin,)))

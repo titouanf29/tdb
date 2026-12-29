@@ -167,7 +167,7 @@ const DIRE = {
   coutStop(c, { mise, d, stop, a }) {
     const v = mise * d / 100, la = stop ? ` (${a ? prixDe(a, stop) : Q(stop)})` : ''; return [[
       `Environ ${E(v)}, avant les frais. Vous placez ${E(mise)}, et votre stop est ${pc(d)} plus loin${la}. Si le prix ouvre d’un coup plus bas, la perte peut être plus grande.`,
-      `${E(v)} avant les frais : ${E(mise)} × ${pc(d)}${la}, soit ${pc(v / total(c) * 100)} de votre compte. Par-dessus un trou, un stop part au premier prix : la perte peut être plus grande.`,
+      `${E(v)} avant les frais : ${E(mise)} × ${pc(d)}${la}, soit ${pc(v / total(c) * 100)} de votre compte. En vrai, par-dessus un trou, un stop part au premier prix : la perte peut être plus grande.`,
       `${E(v)} hors frais : ${E(mise)} × ${pc(d)}, ${pc(v / total(c) * 100)} du compte.`], [lec(7), lec(22)]];
   },
   // hors des monnaies, un pip n'a pas de taille fixe : on demande une distance en prix ou en %

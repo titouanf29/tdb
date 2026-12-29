@@ -185,6 +185,30 @@ async def _poly_stocks(symbols: list[str], api_key: str) -> dict[str, dict]:
 
 # ── yfinance fallback ─────────────────────────────────────────────────────────
 
+def _seance_vue(fi, meta: dict, prix: float) -> dict:
+    """Ce que la source rend avec le prix, sans demande de plus.
+
+    `cote_le` : l'instant où ce prix a été coté, retard de la place compris. C'est lui qui dit de
+    quelle séance il est. `seance` : l'ouverture, le plus haut, le plus bas et le volume de cette
+    séance. Les bougies d'un jour sont gardées une demi-heure : sans ces quatre nombres, le plus
+    haut du jour restait celui d'il y a vingt minutes, à côté d'un prix tout neuf.
+    """
+    out: dict = {}
+    quand = meta.get("regularMarketTime")
+    if isinstance(quand, (int, float)) and np.isfinite(quand):
+        quand = datetime.fromtimestamp(quand, timezone.utc)
+    if isinstance(quand, datetime) and quand.tzinfo is not None:
+        out["cote_le"] = quand.astimezone(timezone.utc).isoformat(timespec="seconds")
+    try:
+        o, h, b, v = (float(getattr(fi, k, None) or 0) for k in ("open", "day_high", "day_low", "last_volume"))
+    except (TypeError, ValueError, KeyError):
+        return out
+    # Le plus haut et le plus bas contiennent le prix et l'ouverture, à l'arrondi près : sinon ce n'est pas la même séance.
+    if np.isfinite([o, h, b, v]).all() and 0 < b <= h and b * .999 <= min(o, prix) and max(o, prix) <= h * 1.001:
+        out["seance"] = {"o": round(o, 6), "h": round(max(h, o, prix), 6), "l": round(min(b, o, prix), 6), "v": int(v)}
+    return out
+
+
 def _yf_one(sym: str) -> tuple[str, dict] | None:
     import yfinance as yf
     from ._contrats import change as change_de_contrat, mois_de, pareil, suivi
@@ -210,9 +234,11 @@ def _yf_one(sym: str) -> tuple[str, dict] | None:
             "change": round(change, 2),
             "volume": int(getattr(fi, "three_month_average_volume", None) or 0),
         }
+        meta = getattr(titre, "history_metadata", None) or {}
+        if pareil(price, meta.get("regularMarketPrice")):
+            lu |= _seance_vue(fi, meta, price)
         if sym.upper().endswith("=F"):
             # Le contrat coté a pu changer depuis hier : la source dit, avec le prix, sa vraie variation.
-            meta = getattr(titre, "history_metadata", None) or {}
             juste = meta.get("regularMarketChangePercent")
             if date_:
                 lu["echeance"] = mois_de(date_)
@@ -682,6 +708,28 @@ def _poser(cles: list[tuple], travail, tout_essaye: bool) -> asyncio.Task:
     return tache
 
 
+# Une séance vient d'ouvrir et la série gardée s'arrête à la veille : on la redemande toutes les deux minutes, le temps que
+# la bougie du jour y soit. Passé une heure et demie, l'actif ne s'échange sans doute pas ce jour-là : retour au rythme ordinaire.
+_TTL_OUVERTURE, _APRES_OUVERTURE = 120.0, timedelta(minutes=90)
+
+
+def _attend_sa_seance(symbol: str, df, ici: datetime | None = None) -> bool:
+    """La dernière bougie du jour est-elle d'avant la séance qui vient de s'ouvrir, retard des cours compris ?"""
+    import pandas as pd
+    from ._seances import horaire_de, jour_de_seance, retard_annonce
+    if df is None or df.empty:
+        return False
+    t = (ici or datetime.now(timezone.utc)) - timedelta(minutes=retard_annonce(symbol))
+    jour = jour_de_seance(symbol, t)
+    if jour == jour_de_seance(symbol, t - _APRES_OUVERTURE):
+        return False
+    fin = pd.Timestamp(df.index[-1])
+    if fin.tzinfo is not None:  # le jour que porte une bougie est celui de sa place (bougies, market.py)
+        horaire = horaire_de(symbol)
+        fin = fin.tz_convert(horaire.fuseau if horaire else "UTC") + pd.Timedelta(hours=12)
+    return fin.date() < jour
+
+
 def _en_cache(symbol: str, period: str, interval: str, meme_expiree: bool = False):
     """La série gardée, si elle est encore fraîche (ou même expirée, sur demande)."""
     import time as _time
@@ -690,7 +738,11 @@ def _en_cache(symbol: str, period: str, interval: str, meme_expiree: bool = Fals
         from ._contrats import suivi
         if hit[1].attrs.get("suivi") != suivi(symbol):
             return None  # les bougies d'un contrat que l'on ne suit plus, même en secours
-    if hit is None or not (meme_expiree or _time.monotonic() - hit[0] < _ohlcv_ttl(interval)):
+    if hit is None:
+        return None
+    age = _time.monotonic() - hit[0]
+    if not meme_expiree and (age >= _ohlcv_ttl(interval)
+                             or interval == "1d" and age >= _TTL_OUVERTURE and _attend_sa_seance(symbol.upper(), hit[1])):
         return None
     return hit[1].copy()
 

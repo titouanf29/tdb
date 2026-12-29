@@ -1,5 +1,4 @@
 // Entre deux heures de la même journée : quel jour on regarde, quand c'est ouvert, et de combien un prix y bouge d'ordinaire. Ce fichier compte et parle ; il ne touche pas à la page.
-import { placesDe } from '../../lib/seances.ts';
 import { h, jourVu, minuit, places, plagesDes } from './heures.js';
 import { heureParis, monde } from '../mondes.js';
 
@@ -47,10 +46,8 @@ export const heure = (x) => (x % 24 ? h(x) : 'minuit');
 export const direPlage = ([de, a]) => (a - de === 24 ? 'toute la journée' : `de ${heure(de)} à ${heure(a)}`);
 
 /* ---------- le jour que l'on regarde ---------- */
-// l'Asie cote dès que Tokyo ouvre, et jusqu'à ce que Bombay ferme
-const ASIE = ['7203.T', '0700.HK', '005930.KS', '600519.SS', 'RELIANCE.NS'].flatMap(placesDe);
 /** Les places d'un marché du site. Aucune : ouvert jour et nuit (la crypto, ou tous les marchés ensemble). */
-export const placesDuMarche = (id) => (id === 'tout' ? [] : id === 'asie' ? ASIE : places(monde(id)));
+export const placesDuMarche = (id) => (id === 'tout' ? [] : places(monde(id)));
 // les heures d'ouverture d'une place, un jour donné : gardées, on les demande pour neuf cents actifs
 const lues = new Map(); function heures(p, t0) { const k = `${p.join()} ${t0}`; if (!lues.has(k)) { if (lues.size > 400) lues.clear(); lues.set(k, plagesDes(p, t0 + 12 * HEURE)); } return lues.get(k); }
 /** Le premier jour, à partir d'aujourd'hui, où l'une de ces places est ouverte entre ces deux heures : { t0, k, nom, de, a, debut, encours, ouvert }.

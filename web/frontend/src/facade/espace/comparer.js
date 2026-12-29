@@ -49,7 +49,7 @@ export function enPhrases(actifs, c, lequel) {
 /** Ce qu'une comparaison de prix passés ne dit pas, d'après ce qui sépare vraiment ces actifs-là. */
 function neDitPas(X, c) {
   const U = [...new Set(X.map((x) => (/€/.test(x.a.unite) ? 'euros' : /\$/.test(x.a.unite) ? 'dollars' : '')).filter(Boolean))], jour = X.find((x) => x.a.classe === 'crypto'), autre = X.find((x) => x.a.classe !== 'crypto' && x.a.monde !== 'crypto'), action = X.every((x) => x.a.classe === 'action');
-  return [`${X.length > 2 ? 'Laquelle de ces courbes' : 'Laquelle des deux courbes'} ira le plus loin : tout cela est passé, et l’ordre peut changer demain.`, U.length > 1 ? 'Ils ne se paient pas dans la même monnaie : le cours du dollar compte aussi dans le résultat.' : '', jour && autre ? `${sujet(jour.a)} cote jour et nuit, ${bas(autre.a)} non : un week-end ne les touche pas pareil.` : '', action && !epure(c) ? 'Ni ce que gagnent ces entreprises, ni si leur prix est cher : cela se lit sur leur page.' : ''].filter(Boolean).slice(0, 3).join(' ');
+  return [`${X.length > 2 ? 'Laquelle de ces courbes' : 'Laquelle des deux courbes'} ira le plus loin : tout cela est passé, et l’ordre peut changer demain.`, U.length > 1 ? 'Ils ne se paient pas dans la même monnaie : en vrai, le cours du dollar compte aussi dans le résultat. Ici, seul le prix compte.' : '', jour && autre ? `${sujet(jour.a)} cote jour et nuit, ${bas(autre.a)} non : un week-end ne les touche pas pareil.` : '', action && !epure(c) ? 'Ni ce que gagnent ces entreprises, ni si leur prix est cher : cela se lit sur leur page.' : ''].filter(Boolean).slice(0, 3).join(' ');
 }
 
 /* ---------- les chiffres, sur la même échelle ---------- */
