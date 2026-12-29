@@ -1,383 +1,174 @@
+"""Les images des bilans (administration, /admin/insights), aux couleurs du site : voir `planche.py`.
+
+Quatre images par bilan, en base64 : les hausses et les baisses, la carte des marchés, l'humeur des cryptos et la plus
+forte hausse. Rien n'est inventé : ce que la source n'a pas rendu ne se dessine pas, et l'image manque.
 """
-Chart generator — produces TikTok/Reels-ready charts as base64 PNG images.
-Uses matplotlib with CaptentDB dark branding. No external API needed.
-"""
-import base64
-import io
+import asyncio
 import logging
-import math
-from typing import Any, Dict, List, Optional
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+from typing import Any, Dict
+from zoneinfo import ZoneInfo
+
+import numpy as np
+from matplotlib.patches import FancyBboxPatch, Wedge
+
+from ..routes._fr import _MOIS, heure_fr, prix_fr
+from .market_data import sans_vix
+from .planche import BAISSE, ENCRE, FILET, GRIS, HAUSSE, PETROLE, PRECISION, Planche, jour_court, pourcent
 
 logger = logging.getLogger(__name__)
 
-# CaptentDB brand colors
-BG_DARK = "#0D1117"
-BG_CARD = "#0D1E30"
-GOLD = "#E8A820"
-GOLD_LIGHT = "#FFD700"
-BLUE = "#638CFF"
-GREEN = "#10B981"
-RED = "#EF4444"
-MUTED = "#6B7280"
-WHITE = "#F8FAFC"
-ORANGE = "#F59E0B"
+PARIS = ZoneInfo("Europe/Paris")
+CRAIE = "#FFFFFF"
+DUREE = {"day": "en 24 heures", "week": "en une semaine", "month": "en un mois"}
+BANDE = {"day": "24 heures", "week": "Une semaine", "month": "Un mois"}
+FORT = {"day": 4.0, "week": 8.0, "month": 15.0}        # à partir de là, une case de la carte est à sa pleine couleur
+# Un dessin à la fois : matplotlib partage ses polices entre les images.
+_UN_A_LA_FOIS = ThreadPoolExecutor(max_workers=1, thread_name_prefix="bilan")
 
 
-def _get_matplotlib():
-    """Lazy import so the server still starts if matplotlib is missing."""
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    import matplotlib.patches as mpatches
-    return plt, mpatches
-
-
-def _fig_to_b64(fig) -> str:
-    plt, _ = _get_matplotlib()
-    buf = io.BytesIO()
-    fig.savefig(buf, format="png", bbox_inches="tight", facecolor=BG_DARK, dpi=150)
-    buf.seek(0)
-    b64 = base64.b64encode(buf.read()).decode("utf-8")
-    plt.close(fig)
-    return b64
-
-
-def _add_watermark(ax, text="captentdb.fr"):
-    ax.text(
-        0.99, 0.01, text,
-        transform=ax.transAxes,
-        fontsize=7, color=GOLD, alpha=0.6,
-        ha="right", va="bottom",
-        fontfamily="monospace",
-    )
+def _pied() -> str:
+    d = datetime.now(PARIS)
+    return f"Cours réels, lus le {'1er' if d.day == 1 else d.day} {_MOIS[d.month - 1]} {d.year} à {heure_fr(d)}.\nPour apprendre, pas un conseil."
 
 
 def generate_performance_chart(snapshot: Dict[str, Any], period: str = "week") -> str:
-    """
-    Horizontal bar chart — % performance for all key assets, grouped by region.
-    Format: 16:9 landscape (good as thumbnail / video overlay).
-    """
-    try:
-        plt, _ = _get_matplotlib()
-
-        # Collect data
-        bars = []
-        region_colors = {
-            "europe": BLUE,
-            "usa": GREEN,
-            "crypto": ORANGE,
-            "commodities": GOLD,
-        }
-
-        for region_key, region_data in snapshot.items():
-            color = region_colors.get(region_key, MUTED)
-            assets = region_data.get("assets", [])
-            # Show top 3 and flop 1 per region
-            selected = assets[:2] + (assets[-1:] if len(assets) > 2 else [])
-            for asset in selected:
-                bars.append({
-                    "label": f"{asset['name']} ({region_data['flag']})",
-                    "value": asset["change_pct"],
-                    "color": GREEN if asset["change_pct"] >= 0 else RED,
-                    "region": region_key,
-                })
-
-        # Sort by value
-        bars.sort(key=lambda x: x["value"])
-
-        fig, ax = plt.subplots(figsize=(12, 7))
-        fig.patch.set_facecolor(BG_DARK)
-        ax.set_facecolor(BG_DARK)
-
-        labels = [b["label"] for b in bars]
-        values = [b["value"] for b in bars]
-        colors = [b["color"] for b in bars]
-
-        y_pos = range(len(bars))
-        barh = ax.barh(y_pos, values, color=colors, height=0.6, alpha=0.9)
-
-        # Value labels
-        for i, (bar, val) in enumerate(zip(barh, values)):
-            sign = "+" if val >= 0 else ""
-            ax.text(
-                val + (0.1 if val >= 0 else -0.1), i,
-                f"{sign}{val:.1f}%",
-                va="center", ha="left" if val >= 0 else "right",
-                color=WHITE, fontsize=8, fontweight="bold",
-            )
-
-        ax.set_yticks(y_pos)
-        ax.set_yticklabels(labels, color=WHITE, fontsize=9)
-        ax.axvline(0, color=MUTED, linewidth=0.8, alpha=0.5)
-        ax.set_xlabel("Performance (%)", color=MUTED, fontsize=9)
-        ax.tick_params(colors=MUTED, labelsize=8)
-        for spine in ax.spines.values():
-            spine.set_edgecolor(MUTED)
-            spine.set_alpha(0.3)
-
-        period_label = {"day": "24h", "week": "7 jours", "month": "30 jours"}.get(period, period)
-        ax.set_title(
-            f"Performance des marchés — {period_label}",
-            color=GOLD, fontsize=13, fontweight="bold", pad=12,
-        )
-
-        # Legend
-        legend_items = [
-            plt.Rectangle((0, 0), 1, 1, fc=GREEN, label="Hausse"),
-            plt.Rectangle((0, 0), 1, 1, fc=RED, label="Baisse"),
-        ]
-        ax.legend(handles=legend_items, loc="lower right", facecolor=BG_CARD,
-                  edgecolor=MUTED, labelcolor=WHITE, fontsize=8)
-
-        _add_watermark(ax)
-        fig.tight_layout()
-        return _fig_to_b64(fig)
-
-    except Exception as e:
-        logger.error("generate_performance_chart failed: %s", e)
+    """Dans chaque région, les deux premiers et le dernier. En largeur."""
+    lignes = []
+    for region in snapshot.values():
+        actifs = sans_vix(region.get("assets", []))
+        lignes += [(a["name"], region["label"], a["change_pct"]) for a in actifs[:2] + (actifs[-1:] if len(actifs) > 2 else [])]
+    if not lignes:
         return ""
+    lignes.sort(key=lambda x: -x[2])
+    p = Planche("landscape", f"Les marchés {DUREE.get(period, '')}".strip(), "Notre liste : dans chaque région, les deux premiers et le dernier", _pied())
+    g, y0, d, y1 = p.dedans
+    pas = (y1 - y0) / len(lignes)
+    noms = max(p.large(nom, 32) for nom, _, _ in lignes)
+    regions = max(p.large(r, 28) for _, r, _ in lignes)
+    debut = g + noms + 24 + regions + 40
+    # la place d'un nombre de chaque côté : le zéro se pose là où les plus longues barres tiennent
+    chiffre = p.large("+100,0\u00a0%", 32) + 24
+    bas, haut = min(0, min(v for *_, v in lignes)), max(0, max(v for *_, v in lignes))
+    gauche, droite = debut + (chiffre if bas < 0 else 0), d - (chiffre if haut > 0 else 0)
+    k = (droite - gauche) / ((haut - bas) or 1)
+    zero = gauche - bas * k
+    p.fond.plot([zero, zero], [y0, y1], color=FILET, lw=2, zorder=2)
+    for i, (nom, region, v) in enumerate(lignes):
+        y = y0 + pas * (i + .5)
+        p.texte(g, y + 11, nom, 32, ENCRE)
+        p.texte(g + noms + 24, y + 10, region, 28, PRECISION)
+        long = max(abs(v) * k, 3)
+        p.fond.barh(y, long, min(30, pas * .6), left=zero if v >= 0 else zero - long, color=_sens(v), zorder=3)
+        p.texte(zero + (long + 14 if v >= 0 else -long - 14), y + 11, pourcent(v), 32, ENCRE, ancre="left" if v >= 0 else "right")
+    return p.png()
 
 
-def generate_price_chart(asset: Dict[str, Any], title: str = "") -> str:
-    """
-    Line + area chart for a single asset's OHLCV data.
-    Format: 9:16 portrait (TikTok native).
-    """
-    try:
-        plt, _ = _get_matplotlib()
-        ohlcv = asset.get("ohlcv", [])
-        if not ohlcv:
-            return ""
-
-        dates = list(range(len(ohlcv)))
-        closes = [c["close"] for c in ohlcv]
-        trend_up = closes[-1] >= closes[0]
-        line_color = GREEN if trend_up else RED
-
-        fig, ax = plt.subplots(figsize=(6, 10))
-        fig.patch.set_facecolor(BG_DARK)
-        ax.set_facecolor(BG_DARK)
-
-        # Area fill
-        ax.fill_between(dates, closes, min(closes) * 0.995,
-                        color=line_color, alpha=0.12)
-        ax.plot(dates, closes, color=line_color, linewidth=2.5, zorder=5)
-
-        # Last price annotation
-        last = closes[-1]
-        change = asset.get("change_pct", 0)
-        sign = "+" if change >= 0 else ""
-        ax.annotate(
-            f"{last:,.2f}\n{sign}{change:.1f}%",
-            xy=(dates[-1], last),
-            fontsize=13, color=line_color, fontweight="bold",
-            ha="center", va="bottom",
-        )
-
-        # RSI badge
-        rsi = asset.get("rsi", 50)
-        rsi_color = RED if rsi > 70 else (GREEN if rsi < 30 else WHITE)
-        ax.text(0.05, 0.96, f"RSI {rsi:.0f}", transform=ax.transAxes,
-                color=rsi_color, fontsize=10, fontweight="bold", va="top")
-
-        ax.set_xticks([])
-        ax.tick_params(colors=MUTED, labelsize=8)
-        for spine in ax.spines.values():
-            spine.set_edgecolor(MUTED)
-            spine.set_alpha(0.2)
-
-        chart_title = title or asset.get("name", "")
-        ax.set_title(chart_title, color=GOLD, fontsize=14, fontweight="bold", pad=10)
-
-        _add_watermark(ax)
-        fig.tight_layout()
-        return _fig_to_b64(fig)
-
-    except Exception as e:
-        logger.error("generate_price_chart failed: %s", e)
+def generate_price_chart(asset: Dict[str, Any], period: str = "week") -> str:
+    """L'actif en tête : ses bougies sur la durée du bilan, en blanc, et ce qui venait avant. En portrait."""
+    bougies = asset.get("ohlcv") or []
+    if len(bougies) < 2:
         return ""
+    v = float(asset["change_pct"])
+    p = Planche("portrait", asset["name"], f"En tête de notre liste : {pourcent(v)} {DUREE.get(period, '')}".strip(), _pied())
+    g, y0, d, y1 = p.dedans
+    o, h, l, c = (np.array([b[k] for b in bougies], dtype=float) for k in ("open", "high", "low", "close"))
+    dernier = prix_fr(c[-1], asset.get("ticker"))
+    marge = p.large(dernier, 31) + 44
+    n, large = len(c), d - g - marge
+    ax = p.graphique(g, y0 + 44, large, y1 - y0 - 44 - 72)
+    debut = min(asset.get("depuis", 0), n - 1)
+    ax.axvspan(debut - .5, n - .5, color=CRAIE, lw=0, zorder=-1)
+    p.texte(g + ((debut + n - 1) / 2 + .8) / (n + .6) * large, y0 + 24, BANDE.get(period, ""), 31, ENCRE, ancre="center")
+    p.bougies(ax, o, h, l, c)
+    air = (h.max() - l.min()) * .06 or abs(c[-1]) * .01
+    p.echelle(ax, l.min() - air, h.max() + air, loin_de=(c[-1],))
+    p.dernier(ax, c[-1], dernier)
+    quand = [datetime.strptime(b["date"], "%Y-%m-%d %H:%M") for b in bougies]
+    if period == "day":        # des bougies d'une heure : la première de chaque jour, sans que deux dates se touchent
+        reperes = []
+        for i in range(n):
+            if (i == 0 or quand[i].date() != quand[i - 1].date()) and (not reperes or (i - reperes[-1]) * large / n > 130):
+                reperes.append(i)
+    else:
+        reperes = sorted(set(np.linspace(n * .08, n - 1 - n * .08, min(4, n)).round().astype(int).tolist()))
+    p.dates(ax, [(i, jour_court(quand[i])) for i in reperes if n < 8 or i > 0])
+    return p.png()
 
 
-def generate_fear_greed_gauge(value: int, label: str = "") -> str:
-    """
-    Semi-circular gauge for Fear & Greed index (0-100).
-    Format: square 1:1.
-    """
-    try:
-        plt, mpatches = _get_matplotlib()
+def generate_fear_greed_gauge(value: int, mot: str, period: str = "week") -> str:
+    """L'indice de peur et d'avidité, de 0 à 100 : un arc qui se remplit. Carré."""
+    v = max(0, min(100, int(value)))
+    p = Planche("square", "L’humeur des cryptos", "Indice de peur et d’avidité, de 0 à 100", _pied().replace("Cours réels, lus", "Source : alternative.me, lu"))
+    g, y0, d, y1 = p.dedans
+    x, y, r, large = (g + d) / 2, y0 + 450, 420, 88
+    # vers le haut sur une page où les hauteurs descendent : les angles vont de 180 (à gauche) à 360 (à droite)
+    p.fond.add_patch(Wedge((x, y), r, 180, 360, width=large, fc=FILET, ec="none", zorder=2))
+    if v:
+        p.fond.add_patch(Wedge((x, y), r, 180, 180 + 1.8 * v, width=large, fc=PETROLE, ec="none", zorder=3))
+    p.texte(x, y - 100, str(v), 210, ENCRE, True, ancre="center")
+    p.texte(x, y - 24, mot, 52, ENCRE, ancre="center")
+    p.texte(x - r + large / 2, y + 48, "Peur", 34, PRECISION, ancre="center")
+    p.texte(x + r - large / 2, y + 48, "Avidité", 34, PRECISION, ancre="center")
+    p.texte(x, y1 - 34, "Il dit l’humeur du moment, pas la suite.", 40, ENCRE, ancre="center")
+    return p.png()
 
-        fig, ax = plt.subplots(figsize=(6, 6))
-        fig.patch.set_facecolor(BG_DARK)
-        ax.set_facecolor(BG_DARK)
-        ax.set_aspect("equal")
 
-        # Draw colored arc segments
-        segments = [
-            (0, 20, RED, "Peur extrême"),
-            (20, 40, ORANGE, "Peur"),
-            (40, 60, "#FACC15", "Neutre"),
-            (60, 80, "#86EFAC", "Avidité"),
-            (80, 100, GREEN, "Avidité extrême"),
-        ]
-
-        for start_val, end_val, color, _ in segments:
-            start_angle = 180 - (start_val / 100 * 180)
-            end_angle = 180 - (end_val / 100 * 180)
-            theta1, theta2 = min(start_angle, end_angle), max(start_angle, end_angle)
-            wedge = mpatches.Wedge(
-                (0.5, 0.25), 0.40, theta1, theta2,
-                width=0.12, facecolor=color, edgecolor=BG_DARK, linewidth=2,
-                transform=ax.transAxes,
-            )
-            ax.add_patch(wedge)
-
-        # Needle
-        angle_rad = math.radians(180 - (value / 100 * 180))
-        cx, cy = 0.5, 0.25
-        length = 0.32
-        nx = cx + length * math.cos(angle_rad)
-        ny = cy + length * math.sin(angle_rad)
-        ax.annotate(
-            "", xy=(nx, ny), xytext=(cx, cy),
-            xycoords="axes fraction", textcoords="axes fraction",
-            arrowprops=dict(arrowstyle="-|>", color=WHITE, lw=2.5),
-        )
-        # Center dot
-        circle = mpatches.Circle((cx, cy), 0.018, color=WHITE, transform=ax.transAxes, zorder=10)
-        ax.add_patch(circle)
-
-        # Value text
-        gauge_label = label or _fg_label(value)
-        ax.text(0.5, 0.52, str(value), transform=ax.transAxes,
-                fontsize=36, fontweight="bold", color=WHITE, ha="center", va="center")
-        ax.text(0.5, 0.65, gauge_label, transform=ax.transAxes,
-                fontsize=13, color=_fg_color(value), ha="center", va="center", fontweight="bold")
-        ax.text(0.5, 0.08, "Fear & Greed Index", transform=ax.transAxes,
-                fontsize=10, color=MUTED, ha="center")
-
-        ax.set_xlim(0, 1)
-        ax.set_ylim(0, 1)
-        ax.axis("off")
-        ax.set_title("Sentiment de marché", color=GOLD, fontsize=13, fontweight="bold", pad=8)
-        _add_watermark(ax)
-        return _fig_to_b64(fig)
-
-    except Exception as e:
-        logger.error("generate_fear_greed_gauge failed: %s", e)
+def generate_sector_heatmap(snapshot: Dict[str, Any], period: str = "week") -> str:
+    """Une colonne par région, une case par actif, d'autant plus colorée que le prix a bougé. En largeur."""
+    regions = [(r["label"], sans_vix(r["assets"])) for r in snapshot.values() if r.get("assets")]
+    if not regions:
         return ""
+    p = Planche("landscape", "La carte des marchés", f"Ce que chaque prix a fait {DUREE.get(period, '')} : en vert il monte, en rouge il baisse", _pied())
+    g, y0, d, y1 = p.dedans
+    colonne, rang = (d - g + 20) / len(regions), (y1 - y0 - 56) / 8
+    for i, (nom, actifs) in enumerate(regions):
+        x = g + i * colonne
+        p.texte(x + 4, y0 + 24, nom, 34, ENCRE, True)
+        for j, a in enumerate(_huit(actifs)):
+            y, v = y0 + 56 + j * rang, float(a["change_pct"])
+            p.fond.add_patch(FancyBboxPatch((x, y), colonne - 20, rang - 12, boxstyle="round,pad=0,rounding_size=16", ec="none", zorder=2,
+                                            fc=_teinte(_sens(v), min(1, abs(v) / FORT.get(period, 8)))))
+            t = y + (rang - 12) / 2 + 10
+            chiffre = p.texte(x + colonne - 20 - 18, t, pourcent(v), 30, ENCRE, ancre="right")
+            place = colonne - 20 - 36 - 16 - chiffre.get_window_extent(p.fig.canvas.get_renderer()).width
+            p.texte(x + 18, t, a["name"], 30, ENCRE, largeur=place)
+    return p.png()
 
 
-def generate_sector_heatmap(snapshot: Dict[str, Any]) -> str:
-    """
-    Grid heatmap of all regions × assets, colored by % change.
-    Format: 16:9.
-    """
+def _sens(v: float) -> str:
+    """La couleur d'une variation, telle qu'elle s'écrit : « 0,0 % » n'en a pas."""
+    v = round(v, 1)
+    return HAUSSE if v > 0 else BAISSE if v < 0 else GRIS
+
+
+def _huit(actifs: list) -> list:
+    """Les actifs arrivent du plus fort au plus faible : au-delà de huit, on garde les deux bouts."""
+    return actifs if len(actifs) <= 8 else actifs[:4] + actifs[-4:]
+
+
+def _teinte(couleur: str, force: float) -> tuple:
+    """De la craie à la couleur : l'encre se lit toujours dessus."""
+    part = .10 + .45 * force
+    return tuple(1 - part + part * int(couleur[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+
+def _sans_casse(dessin, *a) -> str:
     try:
-        plt, _ = _get_matplotlib()
-        import matplotlib.colors as mcolors
-
-        # Build grid data
-        region_keys = list(snapshot.keys())
-        max_assets = max(len(snapshot[r]["assets"]) for r in region_keys)
-
-        fig, axes = plt.subplots(1, len(region_keys), figsize=(14, 8))
-        fig.patch.set_facecolor(BG_DARK)
-
-        if len(region_keys) == 1:
-            axes = [axes]
-
-        cmap = mcolors.LinearSegmentedColormap.from_list(
-            "tdb", [RED, "#1F2937", GREEN]
-        )
-
-        for ax, region_key in zip(axes, region_keys):
-            ax.set_facecolor(BG_DARK)
-            region = snapshot[region_key]
-            assets = region["assets"][:8]  # Max 8 per column
-
-            for i, asset in enumerate(assets):
-                val = asset["change_pct"]
-                norm_val = max(0, min(1, (val + 10) / 20))  # -10%=red, +10%=green
-                color = cmap(norm_val)
-
-                rect = plt.Rectangle((0, i), 1, 0.85, facecolor=color, edgecolor=BG_DARK, linewidth=1)
-                ax.add_patch(rect)
-
-                sign = "+" if val >= 0 else ""
-                ax.text(0.5, i + 0.55, asset["name"][:12],
-                        ha="center", va="center", color=WHITE,
-                        fontsize=8, fontweight="bold")
-                ax.text(0.5, i + 0.2, f"{sign}{val:.1f}%",
-                        ha="center", va="center", color=WHITE, fontsize=7)
-
-            ax.set_xlim(0, 1)
-            ax.set_ylim(-0.2, max(len(assets), 1))
-            ax.axis("off")
-            ax.set_title(f"{region['flag']} {region['label']}",
-                         color=GOLD, fontsize=11, fontweight="bold")
-
-        fig.suptitle("Heatmap Marchés — captentdb.fr",
-                     color=GOLD, fontsize=13, fontweight="bold", y=1.01)
-        fig.tight_layout()
-        return _fig_to_b64(fig)
-
+        return dessin(*a)
     except Exception as e:
-        logger.error("generate_sector_heatmap failed: %s", e)
+        logger.error("%s : %s", dessin.__name__, e)
         return ""
-
-
-def _fg_label(v: int) -> str:
-    if v <= 20: return "Peur extrême"
-    if v <= 40: return "Peur"
-    if v <= 60: return "Neutre"
-    if v <= 80: return "Avidité"
-    return "Avidité extrême"
-
-
-def _fg_color(v: int) -> str:
-    if v <= 20: return RED
-    if v <= 40: return ORANGE
-    if v <= 60: return "#FACC15"
-    if v <= 80: return "#86EFAC"
-    return GREEN
 
 
 async def generate_all_charts(snapshot: Dict, fear_greed: Dict, period: str) -> Dict[str, str]:
-    """
-    Generates all 4 charts and returns them as base64 PNG strings.
-    Run in thread executor to avoid blocking the event loop.
-    """
-    import asyncio
-    loop = asyncio.get_event_loop()
-    from concurrent.futures import ThreadPoolExecutor
-
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        perf_fut = loop.run_in_executor(pool, generate_performance_chart, snapshot, period)
-        heatmap_fut = loop.run_in_executor(pool, generate_sector_heatmap, snapshot)
-        gauge_fut = loop.run_in_executor(
-            pool, generate_fear_greed_gauge,
-            fear_greed.get("value", 50), fear_greed.get("label", "")
-        )
-
-        # Top asset chart (best performer across all regions)
-        best_asset = None
-        for region_data in snapshot.values():
-            top = region_data.get("top")
-            if top and (best_asset is None or top["change_pct"] > best_asset["change_pct"]):
-                best_asset = top
-
-        top_chart_fut = loop.run_in_executor(
-            pool, generate_price_chart,
-            best_asset or {}, f"Top — {best_asset['name']}" if best_asset else "Top actif"
-        )
-
-        perf, heatmap, gauge, top_chart = await asyncio.gather(
-            perf_fut, heatmap_fut, gauge_fut, top_chart_fut
-        )
-
-    return {
-        "performance": perf,
-        "heatmap": heatmap,
-        "fear_greed": gauge,
-        "top_asset": top_chart,
-    }
+    """Les quatre images, en base64. Une image vide : la source n'a pas répondu."""
+    tetes = [r["top"] for r in snapshot.values() if r.get("top")]
+    premier = max(tetes, key=lambda a: a["change_pct"]) if tetes else {}
+    faire = [(generate_performance_chart, snapshot, period), (generate_sector_heatmap, snapshot, period),
+             (generate_fear_greed_gauge, fear_greed["value"], fear_greed["label"], period) if fear_greed.get("lu", True) else None,
+             (generate_price_chart, premier, period)]
+    boucle = asyncio.get_running_loop()
+    images = [await boucle.run_in_executor(_UN_A_LA_FOIS, _sans_casse, *f) if f else "" for f in faire]
+    return dict(zip(("performance", "heatmap", "fear_greed", "top_asset"), images))

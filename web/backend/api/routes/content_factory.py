@@ -4,11 +4,11 @@ Content Factory — admin-only routes for generating short-form video content pa
 import base64
 import io
 import json
-import os
 import uuid
 import zipfile
 from datetime import datetime, timezone
 from typing import List, Optional
+from urllib.parse import quote
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -16,6 +16,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from ..database import execute_query, execute_write
+from ..services import textes_video
 from .admin import get_admin_user
 
 router = APIRouter()
@@ -218,116 +219,12 @@ async def get_library(current_user: dict = Depends(get_admin_user)):
 
 # ── Script generation ─────────────────────────────────────────────────────────
 
-_FALLBACK_TEMPLATES: dict[str, dict] = {
-    "RSI": {
-        "hook": "Tu utilises le RSI mais tu sais pas vraiment ce qu'il te dit ?",
-        "script": (
-            "[HOOK]\n"
-            "\"Tu utilises le RSI mais tu sais pas vraiment ce qu'il te dit ?\"\n\n"
-            "[PROBLÈME]\n"
-            "\"La plupart des débutants regardent juste si c'est au-dessus de 70 "
-            "ou en-dessous de 30. C'est une erreur.\"\n\n"
-            "[DÉFINITION]\n"
-            "\"Le RSI, c'est le Relative Strength Index. Il mesure la force d'une "
-            "tendance sur une échelle de 0 à 100.\"\n\n"
-            "[COMMENT]\n"
-            "\"Au-dessus de 70 : le marché est suracheté, attention à une correction. "
-            "En-dessous de 30 : survendu, potentiel rebond. "
-            "Mais le plus important c'est la divergence.\"\n\n"
-            "[EXEMPLE]\n"
-            "\"Sur ce graphique, le prix monte mais le RSI baisse — "
-            "c'est une divergence baissière. Signal d'alerte fort.\"\n\n"
-            "[CTA]\n"
-            "\"Apprends à maîtriser tous les indicateurs sur captentdb.fr — le lien est en bio.\""
-        ),
-        "cta": "Apprends à maîtriser tous les indicateurs sur captentdb.fr — le lien est en bio.",
-        "hashtags_tiktok":    ["#trading", "#rsi", "#indicateurtechnique", "#apprendreàtrader", "#tradingdebutant", "#financeperso", "#bourse", "#crypto", "#forex", "#captentdb"],
-        "hashtags_youtube":   ["rsi", "trading", "indicateur technique", "apprendre trading", "bourse", "finance", "captentdb", "debutant"],
-        "hashtags_instagram": ["#trading", "#rsi", "#bourse", "#crypto", "#finance", "#trader", "#captentdb", "#investissement"],
-        "description_tiktok":    "💡 RSI expliqué en 45 secondes pour les débutants.\nBien plus que juste suracheté/survendu !\n\n📚 Apprends gratuitement sur captentdb.fr\n\n#trading #rsi #captentdb",
-        "description_youtube":   "RSI expliqué en 45 secondes | Indicateur trading débutant. Apprends sur captentdb.fr",
-        "description_instagram": "💡 Le RSI expliqué en 45 secondes ! Tu utilisais cet indicateur correctement ? 📈 Lien en bio 👆\n#trading #rsi #captentdb",
-    },
-    "MACD": {
-        "hook": "Le MACD te donne des faux signaux ? Voici pourquoi.",
-        "script": (
-            "[HOOK]\n\"Le MACD te donne des faux signaux ? Voici pourquoi.\"\n\n"
-            "[PROBLÈME]\n\"Beaucoup de traders réagissent à chaque croisement. Grosse erreur — sans contexte, c'est du bruit.\"\n\n"
-            "[DÉFINITION]\n\"Le MACD mesure la différence entre deux moyennes mobiles. Quand les lignes se croisent, le momentum change.\"\n\n"
-            "[COMMENT]\n\"Attends la confirmation : croisement + histogramme qui s'étend + prix au-dessus ou en-dessous d'un support clé.\"\n\n"
-            "[EXEMPLE]\n\"Ici le MACD croise à la hausse ET le prix rebondit sur son support — c'est le signal d'entrée idéal.\"\n\n"
-            "[CTA]\n\"Maîtrise tous les indicateurs sur captentdb.fr — le lien est en bio.\""
-        ),
-        "cta": "Maîtrise tous les indicateurs sur captentdb.fr — le lien est en bio.",
-        "hashtags_tiktok":    ["#trading", "#macd", "#indicateurtechnique", "#analysetechnique", "#tradingdebutant", "#bourse", "#crypto", "#finance", "#captentdb", "#motdujour"],
-        "hashtags_youtube":   ["macd", "trading", "indicateur technique", "analyse technique", "bourse", "finance", "captentdb", "momentum"],
-        "hashtags_instagram": ["#trading", "#macd", "#bourse", "#analysetechnique", "#finance", "#trader", "#captentdb", "#investissement"],
-        "description_tiktok":    "💡 MACD expliqué en 45 secondes !\nComment éviter les faux signaux 📊\n\n📚 Apprends gratuitement sur captentdb.fr\n\n#trading #macd #captentdb",
-        "description_youtube":   "MACD expliqué en 45 secondes | Eviter les faux signaux. Apprends sur captentdb.fr",
-        "description_instagram": "💡 Le MACD expliqué en 45 secondes ! Finis les faux signaux 📈 Lien en bio 👆\n#trading #macd #captentdb",
-    },
-}
-
-
-def _get_fallback(topic: str) -> dict:
-    if topic in _FALLBACK_TEMPLATES:
-        return _FALLBACK_TEMPLATES[topic]
-    slug = topic.lower().replace(" ", "").replace("&", "et").replace("/", "")
-    return {
-        "hook":  f"Tu connais vraiment {topic} ou tu penses juste le connaître ?",
-        "script": (
-            f"[HOOK]\n\"Tu connais vraiment {topic} ou tu penses juste le connaître ?\"\n\n"
-            f"[PROBLÈME]\n\"La plupart des traders n'utilisent pas {topic} correctement. Ils ratent les meilleurs signaux.\"\n\n"
-            f"[DÉFINITION]\n\"{topic} est l'un des outils fondamentaux de l'analyse technique. Bien compris, il transforme votre trading.\"\n\n"
-            f"[COMMENT]\n\"La clé c'est de l'utiliser en confluence avec d'autres indicateurs. Cherchez toujours la confirmation.\"\n\n"
-            f"[EXEMPLE]\n\"Sur ce graphique, {topic} nous donne un signal clair que beaucoup auraient manqué. Voyez la différence.\"\n\n"
-            f"[CTA]\n\"Apprends à maîtriser {topic} et tous les indicateurs sur captentdb.fr — le lien est en bio.\""
-        ),
-        "cta": f"Apprends à maîtriser {topic} sur captentdb.fr — le lien est en bio.",
-        "hashtags_tiktok":    ["#trading", f"#{slug}", "#indicateurtechnique", "#apprendreàtrader", "#tradingdebutant", "#bourse", "#crypto", "#finance", "#captentdb", "#motdujour"],
-        "hashtags_youtube":   ["trading", slug, "indicateur technique", "apprendre trading", "bourse", "finance", "captentdb", "analyse technique"],
-        "hashtags_instagram": ["#trading", f"#{slug}", "#bourse", "#finance", "#trader", "#captentdb", "#investissement", "#analysetechnique"],
-        "description_tiktok":    f"💡 {topic} expliqué en 45 secondes !\n\n📚 Apprends gratuitement sur captentdb.fr\n\n#trading #{slug} #captentdb",
-        "description_youtube":   f"{topic} expliqué en 45 secondes | Trading débutant. Apprends sur captentdb.fr",
-        "description_instagram": f"💡 {topic} expliqué en 45 secondes ! 📈 Lien en bio 👆\n#trading #{slug} #captentdb",
-    }
-
-
-def _build_generation_prompt(topic: str, category: str) -> tuple[str, str]:
-    system = "Tu es un expert en création de contenu vidéo court. Réponds UNIQUEMENT en JSON valide, aucun texte hors JSON."
-    user = (
-        f"Tu es un expert en création de contenu vidéo court (TikTok / YouTube Shorts) "
-        f"dans le domaine du trading financier.\n\n"
-        f"Génère un script complet de 45 secondes sur : **{topic}** (catégorie: {category}).\n\n"
-        f"STRUCTURE IMPOSÉE :\n"
-        f"[HOOK] 3s — question ou affirmation choc\n"
-        f"[PROBLÈME] 5s — erreur fréquente des débutants\n"
-        f"[DÉFINITION] 10s — définition simple de {topic}\n"
-        f"[COMMENT] 15s — comment l'utiliser concrètement avec des chiffres\n"
-        f"[EXEMPLE] 10s — exemple visuel sur un graphique\n"
-        f"[CTA] 5s — doit mentionner captentdb.fr et 'le lien est en bio'\n\n"
-        f"Génère aussi les métadonnées pour les 3 plateformes.\n\n"
-        f"Réponds UNIQUEMENT en JSON valide avec ces champs :\n"
-        f"hook, script (avec les balises [HOOK] etc.), cta, "
-        f"description_tiktok, description_youtube, description_instagram, "
-        f"hashtags_tiktok (array), hashtags_youtube (array), hashtags_instagram (array)"
-    )
-    return system, user
-
-
-def _patch_cta(result: dict) -> dict:
-    cta: str = result.get("cta", "")
-    if "captentdb.fr" not in cta:
-        result["cta"] = cta.rstrip(".") + " — captentdb.fr"
-    return result
-
-
 @router.post("/generate-script")
 async def generate_script(
     body: GenerateScriptRequest,
     current_user: dict = Depends(get_admin_user),
 ):
-    system_msg, user_msg = _build_generation_prompt(body.topic, body.category)
+    system_msg, user_msg = textes_video.consigne(body.topic)
     messages = [
         {"role": "system", "content": system_msg},
         {"role": "user",   "content": user_msg},
@@ -346,12 +243,12 @@ async def generate_script(
                                  response_format={"type": "json_object"},
                                  timeout=60.0)
             result = json.loads(text)
-            return {"success": True, "generated": _patch_cta(result), "source": provider}
+            return {"success": True, "generated": textes_video.relire(result, body.topic), "source": provider}
         except Exception as exc:
             print(f"[ContentFactory] {provider} indisponible : {exc}")
 
     # ── 2. Le modèle de secours ──────────────────────────────────────────────
-    return {"success": True, "generated": _get_fallback(body.topic), "source": "template"}
+    return {"success": True, "generated": textes_video.modele(body.topic), "source": "template"}
 
 
 # ── ZIP export ────────────────────────────────────────────────────────────────
@@ -365,9 +262,9 @@ def _fmt_srt_time(t: float) -> str:
 
 
 def _generate_srt(script: str) -> str:
-    words = script.replace("\n", " ").split()
+    words = textes_video.mots_a_dire(script)
     if not words:
-        return "1\n00:00:00,000 --> 00:00:45,000\n[Ajouter sous-titres]\n"
+        return "1\n00:00:00,000 --> 00:00:45,000\n(Ajouter les sous-titres)\n"
     wps             = 2.5   # ~150 wpm speaking rate
     chunk_size      = 5     # max words per subtitle line
     segments: list[str] = []
@@ -387,28 +284,6 @@ def _generate_srt(script: str) -> str:
     return "\n".join(segments)
 
 
-def _readme(topic: str) -> str:
-    return (
-        f"📱 INSTRUCTIONS DE PUBLICATION — {topic.upper()}\n\n"
-        f"ÉTAPE 1 — Générer la voix off\n"
-        f"→ Va sur elevenlabs.io\n"
-        f"→ Colle le contenu de script.txt\n"
-        f"→ Choisis une voix (recommandé : \"Rachel\" ou \"Antoni\")\n"
-        f"→ Télécharge l'audio en MP3\n\n"
-        f"ÉTAPE 2 — Assembler dans CapCut\n"
-        f"→ Nouveau projet 9:16\n"
-        f"→ Ajoute l'audio MP3 généré\n"
-        f"→ Ajoute les sous-titres depuis sous-titres.srt\n"
-        f"→ Durée totale cible : 45 secondes\n\n"
-        f"ÉTAPE 3 — Publier\n"
-        f"→ TikTok    : colle description_tiktok.txt\n"
-        f"→ YouTube   : colle description_youtube.txt\n"
-        f"→ Instagram : colle description_instagram.txt\n\n"
-        f"⏱ Temps estimé total : 15 minutes\n\n"
-        f"💡 CONSEIL : Publie entre 18h et 20h pour le meilleur engagement.\n"
-    )
-
-
 @router.get("/export/{piece_id}")
 async def export_piece(
     piece_id: str,
@@ -425,41 +300,29 @@ async def export_piece(
     p = _deserialize_piece(rows[0])
     topic  = p.get("topic", "Trading")
     script = p.get("script") or ""
-    cta    = p.get("call_to_action") or ""
+    tout_pret = textes_video.modele(topic)
 
-    sections_text = (
-        f"=== SCRIPT DÉCOUPÉ PAR SECTION — {topic.upper()} ===\n\n"
-        f"{script}\n\n"
-        f"--- TIMING ESTIMÉ ---\n"
-        f"[HOOK]        0:00 - 0:03  (3 sec)\n"
-        f"[PROBLÈME]    0:03 - 0:08  (5 sec)\n"
-        f"[DÉFINITION]  0:08 - 0:18 (10 sec)\n"
-        f"[COMMENT]     0:18 - 0:33 (15 sec)\n"
-        f"[EXEMPLE]     0:33 - 0:43 (10 sec)\n"
-        f"[CTA]         0:43 - 0:48  (5 sec)\n"
-    ) if script else "Script non encore généré."
+    parties = f"{script}\n\nLES DURÉES\n{textes_video.durees()}\n" if script else "Le texte n'est pas encore écrit.\n"
 
-    tags_tt = " ".join(p["hashtags_tiktok"])  if p["hashtags_tiktok"]  else "#trading #captentdb"
     tags_yt = ", ".join(p["hashtags_youtube"]) if p["hashtags_youtube"] else "trading, captentdb"
-    tags_ig = " ".join(p["hashtags_instagram"])if p["hashtags_instagram"]else "#trading #captentdb"
 
-    desc_tt = p.get("description_tiktok")    or f"💡 {topic} expliqué en 45 secondes !\n\n📚 captentdb.fr\n\n{tags_tt}"
+    desc_tt = textes_video.legende(p.get("description_tiktok") or tout_pret["description_tiktok"], p["hashtags_tiktok"])
     desc_yt = (
-        f"Titre : {p.get('title', topic + ' expliqué en 45 secondes')}\n\n"
-        f"Description :\n{p.get('description_youtube') or f'{topic} expliqué en 45 secondes. Apprends sur captentdb.fr'}\n\n"
-        f"Tags : {tags_yt}\n"
+        f"Titre : {p.get('title') or topic}\n\n"
+        f"Description :\n{p.get('description_youtube') or tout_pret['description_youtube']}\n\n"
+        f"Mots-clés : {tags_yt}\n"
     )
-    desc_ig = p.get("description_instagram") or f"💡 {topic} en 45 secondes ! 📈 Lien en bio 👆\n{tags_ig}"
+    desc_ig = textes_video.legende(p.get("description_instagram") or tout_pret["description_instagram"], p["hashtags_instagram"])
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("script.txt",              script or "Script non généré.")
-        zf.writestr("script_sections.txt",     sections_text)
+        zf.writestr("texte.txt",               script or "Le texte n'est pas encore écrit.\n")
+        zf.writestr("texte-et-durees.txt",     parties)
         zf.writestr("sous-titres.srt",         _generate_srt(script))
-        zf.writestr("description_tiktok.txt",  desc_tt)
-        zf.writestr("description_youtube.txt", desc_yt)
-        zf.writestr("description_instagram.txt", desc_ig)
-        zf.writestr("README.txt",              _readme(topic))
+        zf.writestr("legende-tiktok.txt",      desc_tt)
+        zf.writestr("legende-youtube.txt",     desc_yt)
+        zf.writestr("legende-instagram.txt",   desc_ig)
+        zf.writestr("LISEZ-MOI.txt",           textes_video.lisez_moi(topic))
 
         # ── Optional visual assets ────────────────────────────────────────────
         if include_chart or include_screenshot or include_ai_image or stock_photo_url:
@@ -473,17 +336,17 @@ async def export_piece(
                         data_url, _src = await generate_chart_b64(topic, fmt="portrait")
                         if data_url and data_url.startswith("data:image/png;base64,"):
                             img_bytes = base64.b64decode(data_url.split(",", 1)[1])
-                            zf.writestr("images/chart_portrait.png", img_bytes)
+                            zf.writestr("images/graphique.png", img_bytes)
                     except Exception as exc:
                         print(f"[Export] chart generation failed: {exc}")
 
                 if include_screenshot:
                     try:
-                        page_slug = p.get("site_page_url") or "/"
+                        page_slug = p.get("site_page_url") or textes_video.modele(topic)["site_page_url"]
                         data_url, _src, _err = await take_screenshot_b64(page_slug, fmt="portrait")
                         if data_url and data_url.startswith("data:image/png;base64,"):
                             img_bytes = base64.b64decode(data_url.split(",", 1)[1])
-                            zf.writestr("images/screenshot_portrait.png", img_bytes)
+                            zf.writestr("images/page-du-site.png", img_bytes)
                     except Exception as exc:
                         print(f"[Export] screenshot failed: {exc}")
 
@@ -493,7 +356,7 @@ async def export_piece(
                         data_url, _prompt, _src = await generate_ai_image_b64(topic)
                         if data_url and data_url.startswith("data:image/png;base64,"):
                             img_bytes = base64.b64decode(data_url.split(",", 1)[1])
-                            zf.writestr("images/ai_generated.png", img_bytes)
+                            zf.writestr("images/image-ia.png", img_bytes)
                     except Exception as exc:
                         print(f"[Export] AI image failed: {exc}")
 
@@ -502,7 +365,7 @@ async def export_piece(
                 async with httpx.AsyncClient(timeout=30.0) as client:
                     resp = await client.get(stock_photo_url)
                     if resp.status_code == 200:
-                        zf.writestr("images/stock_photo.jpg", resp.content)
+                        zf.writestr("images/photo.jpg", resp.content)
             except Exception as exc:
                 print(f"[Export] stock photo download failed: {exc}")
 
@@ -513,5 +376,6 @@ async def export_piece(
     return StreamingResponse(
         buf,
         media_type="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        # un en-tête ne porte que des lettres simples : « L’épargne » s'y écrit codé
+        headers={"Content-Disposition": f"attachment; filename=\"captentdb.zip\"; filename*=UTF-8''{quote(filename)}"},
     )

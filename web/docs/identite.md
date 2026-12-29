@@ -42,7 +42,7 @@ Une page est peinte de la couleur choisie par la personne. Son titre est posé d
 
 ## Le logo
 
-Le C de Capten est l’anneau d’une boussole ; l’aiguille de Nord en sort et donne le cap. Un seul dessin, `src/marque/logo.js` : la façade, les pages, les icônes (`node scripts/logo.mjs`) et le dos du téléphone le prennent là.
+Le C de Capten est l’anneau d’une boussole ; l’aiguille de Nord en sort et donne le cap. Un seul dessin, `src/marque/logo.js` : la façade, les pages, les icônes (`node scripts/logo.mjs`) et le dos du téléphone le prennent là. Le même script écrit les copies de ceux qui ne peuvent pas lire ce fichier : la petite marque des notifications, l’en-tête des e-mails et le logo du serveur. Les images que l’administration fabrique pour TikTok sortent de `web/backend/api/services/planche.py`, avec ce logo, ces polices et de vrais prix.
 
 - Le nom entier dès qu’il a 100 px de large. Le C seul en dessous, dans l’onglet du navigateur, une icône, une photo de profil : 16 px au moins.
 - Jamais le C à côté du nom : la lettre serait écrite deux fois.

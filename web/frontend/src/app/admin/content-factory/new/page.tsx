@@ -162,7 +162,7 @@ function NewContentForm() {
             <Film className="w-5 h-5 text-[color:var(--cap-ink)]" />
             Nouveau contenu
           </h1>
-          <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)]">Un pack vidéo complet pour les réseaux sociaux</p>
+          <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)]">Le texte, les images et les légendes d’une vidéo</p>
         </div>
       </div>
 
@@ -229,7 +229,7 @@ function NewContentForm() {
           <div className="space-y-4">
             <div className="glass-card p-5">
               <div className="flex items-center justify-between mb-3">
-                <h2 className="font-semibold text-[0.9375rem]">Script vocal</h2>
+                <h2 className="font-semibold text-[0.9375rem]">Le texte à dire</h2>
                 <CopyButton text={script} />
               </div>
               <textarea
@@ -237,21 +237,21 @@ function NewContentForm() {
                 onChange={e => setScript(e.target.value)}
                 rows={14}
                 className="w-full bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[18px] px-3.5 py-2.5 text-[0.9375rem] resize-none focus:outline-none focus:border-[color:var(--cap-line)] text-[color:var(--cap-ink)] leading-relaxed"
-                placeholder="Le script apparaîtra ici après génération…"
+                placeholder="Le texte apparaîtra ici."
               />
             </div>
             <div className="glass-card p-4 space-y-3">
               <div>
-                <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] block mb-1">Hook (accroche)</label>
+                <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] block mb-1">Accroche</label>
                 <div className="flex gap-2">
                   <input value={hook} onChange={e => setHook(e.target.value)} className="flex-1 bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[14px] px-3 py-2 text-[0.9375rem] focus:outline-none focus:border-[color:var(--cap-line)]" placeholder="Phrase d’accroche…" />
                   <CopyButton text={hook} />
                 </div>
               </div>
               <div>
-                <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] block mb-1">CTA (appel à l’action)</label>
+                <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] block mb-1">Appel à l’action</label>
                 <div className="flex gap-2">
-                  <input value={cta} onChange={e => setCta(e.target.value)} className="flex-1 bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[14px] px-3 py-2 text-[0.9375rem] focus:outline-none focus:border-[color:var(--cap-line)]" placeholder="Texte CTA…" />
+                  <input value={cta} onChange={e => setCta(e.target.value)} className="flex-1 bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[14px] px-3 py-2 text-[0.9375rem] focus:outline-none focus:border-[color:var(--cap-line)]" placeholder="Ce que l’on dit à la fin…" />
                   <CopyButton text={cta} />
                 </div>
               </div>
@@ -262,7 +262,7 @@ function NewContentForm() {
           <div className="space-y-4">
             {[
               { key: "tt", label: "TikTok",          descVal: descTt, setDesc: setDescTt, tagsSep: "espace" },
-              { key: "yt", label: "▶️ YouTube Shorts",   descVal: descYt, setDesc: setDescYt, tagsSep: "virgule" },
+              { key: "yt", label: "YouTube Shorts",   descVal: descYt, setDesc: setDescYt, tagsSep: "virgule" },
               { key: "ig", label: "Instagram Reels",  descVal: descIg, setDesc: setDescIg, tagsSep: "espace" },
             ].map(({ key, label, descVal, setDesc, tagsSep }) => (
               <div key={key} className="glass-card p-4 space-y-3">
@@ -315,11 +315,10 @@ function NewContentForm() {
               whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
               onClick={handleExport}
               disabled={isExporting}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-[18px] font-semibold text-[0.9375rem] text-[color:var(--cap-up)] disabled:opacity-50"
-              style={{ background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.3)" }}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-[18px] font-semibold text-[0.9375rem] bg-white text-[color:var(--cap-ink)] disabled:opacity-50"
             >
               {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-              Télécharger le pack ZIP
+              Télécharger le dossier
             </motion.button>
           )}
         </div>

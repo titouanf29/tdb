@@ -125,70 +125,54 @@ FLUX_MATIN = [
 
 # ─── Impact keywords ──────────────────────────────────────────────────────────
 
-HIGH_IMPACT_KEYWORDS = [
-    # Banques centrales / politique monétaire
-    "fed", "federal reserve", "ecb", "bce", "bank of england", "boj", "banque centrale",
-    "interest rate", "taux directeur", "inflation", "cpi", "pce", "ppi",
-    "fomc", "powell", "lagarde", "hawkish", "dovish", "pivot", "rate hike", "rate cut",
-    "quantitative tightening", "quantitative easing", "qe", "qt",
-    # Données macro
-    "gdp", "pib", "unemployment", "chômage", "nfp", "non-farm payroll", "pmi", "ism",
-    "retail sales", "recession", "récession", "stagflation", "deflation",
-    # Commerce / sanctions
-    "tariff", "tariffs", "droits de douane", "trade war", "guerre commerciale",
-    "sanction", "sanctions", "embargo", "export controls", "blacklist",
-    # ─── GÉOPOLITIQUE : conflits militaires ───
-    "war", "guerre", "warfare", "military", "armed forces", "army",
-    "missile", "missiles", "rocket", "bomb", "bombing", "airstrike", "drone attack",
-    "attack", "attaque", "offensive", "invasion", "occupied",
-    "ceasefire", "cease-fire", "armistice", "truce", "peace talks",
-    "troops", "soldiers", "nato", "otan", "alliance militaire",
-    # Zones de conflit
-    "ukraine", "russia", "russie", "moscow", "moscou", "kremlin", "zelenskyy",
-    "israel", "israel-hamas", "hamas", "hezbollah", "iran", "iranian",
-    "gaza", "west bank", "lebanon", "liban", "beirut",
-    "middle east", "moyen-orient", "red sea", "mer rouge", "houthi",
-    "taiwan", "taiwan strait", "china", "chine", "beijing", "xi jinping",
-    "south china sea", "mer de chine", "north korea", "corée du nord", "kim jong",
-    "india", "pakistan", "kashmir", "myanmar", "sudan", "soudan", "sahel",
-    "syria", "syrie", "iraq", "irak",
-    # Risque politique
-    "election", "élection", "trump", "biden", "vote", "congress", "sénat",
-    "coup", "putsch", "protest", "manifestation", "civil unrest",
-    "debt ceiling", "plafond dette", "government shutdown", "défaut souverain",
-    "sovereign default", "budget", "stimulus", "bailout",
-    # Énergie / matières premières
-    "oil", "pétrole", "crude", "brent", "wti", "opec", "opep",
-    "gas", "gaz", "lng", "natural gas", "energy crisis", "crise énergétique",
-    "gold", "or", "silver", "argent", "commodity", "matières premières",
-    # Marchés / systémique
-    "crash", "selloff", "vente massive", "correction", "bear market", "bull market",
-    "circuit breaker", "volatility", "volatilité", "vix", "fear",
-    "bitcoin", "crypto", "cryptocurrency", "nvidia", "earnings",
-    "bank failure", "faillite bancaire", "credit crunch", "contagion",
+# Ce qui touche les prix directement : la banque centrale, les chiffres de l'économie, le commerce, l'énergie, la bourse.
+MOTS_MARCHES = [
+    "fed", "federal reserve", "ecb", "bce", "bank of england", "boj", "banque centrale", "central bank",
+    "interest rate", "taux directeur", "inflation", "cpi", "pce", "ppi", "fomc", "powell", "lagarde", "hawkish", "dovish",
+    "rate hike", "rate cut", "quantitative tightening", "quantitative easing",
+    "gdp", "pib", "unemployment", "chômage", "nfp", "non-farm payroll", "payroll", "pmi", "retail sales",
+    "recession", "récession", "stagflation", "deflation",
+    "tariff", "droits de douane", "trade war", "guerre commerciale", "sanction", "embargo", "export controls",
+    "oil", "pétrole", "crude", "brent", "wti", "opec", "opep", "lng", "natural gas", "energy crisis", "crise énergétique",
+    "gold", "silver", "commodity", "commodities", "matières premières",
+    "wall street", "nasdaq", "s&p 500", "dow", "stocks", "stock market", "stock index", "selloff", "bear market", "bull market", "circuit breaker",
+    "volatility", "volatilité", "vix", "bond yield", "treasury", "treasuries", "bitcoin", "crypto", "cryptocurrency", "nvidia",
+    "bank failure", "faillite bancaire", "credit crunch", "debt ceiling", "plafond dette", "sovereign default", "défaut souverain",
 ]
 
-MEDIUM_IMPACT_KEYWORDS = [
-    "market", "stock", "equity", "bond", "yield", "dollar", "euro",
-    "tech", "energy", "bank", "merger", "acquisition", "ipo",
-    "earnings", "résultats", "guidance", "profit warning",
-    "marché", "croissance", "fusion", "bourse", "actions", "obligations",
-    "dollar", "forex", "currency", "devise",
-    "real estate", "immobilier", "housing", "supply chain",
+# La politique, les conflits, la vie des entreprises : utile à savoir, mais le titre ne dit pas l'effet sur les prix.
+MOTS_AUTOUR = [
+    "war", "guerre", "military", "missile", "airstrike", "strike", "offensive", "invasion", "ceasefire", "truce", "nato", "otan",
+    "ukraine", "russia", "russie", "kremlin", "israel", "iran", "gaza", "lebanon", "liban", "middle east", "moyen-orient",
+    "red sea", "mer rouge", "houthi", "taiwan", "china", "chine", "beijing", "north korea", "corée du nord", "syria", "iraq",
+    "election", "élection", "congress", "sénat", "government shutdown", "budget", "stimulus", "bailout",
+    "market", "stock", "shares", "equity", "equities", "bond", "yield", "dollar", "euro", "tech", "energy", "bank", "merger", "acquisition", "ipo",
+    "earnings", "résultats", "guidance", "profit warning", "marché", "croissance", "fusion", "bourse", "obligations",
+    "forex", "currency", "devise", "real estate", "immobilier", "housing", "supply chain",
 ]
 
 
 # ─── Scoring ──────────────────────────────────────────────────────────────────
 
+def _motif(mots: List[str]) -> "re.Pattern[str]":
+    return re.compile(r"\b(?:" + "|".join(map(re.escape, mots)) + r")s?\b")
+
+
+_MARCHES, _AUTOUR = _motif(MOTS_MARCHES), _motif(MOTS_AUTOUR)
+
+
 def _score_article(title: str, summary: str) -> str:
-    # Scan BOTH title and summary for maximum detection coverage
-    text = (title + " " + summary).lower()
-    for kw in HIGH_IMPACT_KEYWORDS:
-        if kw in text:
-            return "high"
-    for kw in MEDIUM_IMPACT_KEYWORDS:
-        if kw in text:
-            return "medium"
+    """« high » : le titre parle des marchés ; « medium » : il parle de politique ou d'entreprises, ou seul le résumé
+    parle des marchés ; « low » : le reste.
+
+    Des mots entiers : « or » se trouvait dans « world » et « war » dans « forward ». Tout passait pour important, et
+    un fait divers arrivait en tête du bilan. Seul l'outil des bilans lit cette note.
+    """
+    titre, resume = title.lower(), summary.lower()
+    if _MARCHES.search(titre):
+        return "high"
+    if _AUTOUR.search(titre) or _MARCHES.search(resume):
+        return "medium"
     return "low"
 
 
@@ -327,8 +311,8 @@ async def get_macro_news(max_items: int = 10) -> List[Dict[str, Any]]:
                 seen.add(key)
                 all_articles.append(article)
 
-    # Sort: high → medium → low; within same impact keep geopolitics first
-    cat_order = {"geopolitics": 0, "forex": 1, "markets": 2, "business": 3, "general": 4}
+    # Sort: high → medium → low ; à note égale, les pages de bourse avant les autres
+    cat_order = {"markets": 0, "forex": 1, "business": 2, "geopolitics": 3, "general": 4}
     impact_order = {"high": 0, "medium": 1, "low": 2}
     all_articles.sort(key=lambda x: (impact_order.get(x["impact"], 2), cat_order.get(x.get("category", "general"), 4)))
 

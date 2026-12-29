@@ -2,12 +2,11 @@
 Market data service — uses yfinance (free, no API key).
 Fetches prices, computes RSI, identifies Top/Flop per region.
 
-Fix: "day" period now computes true 24h change (not 3-day artefact).
+Ce que la source n'a pas rendu ne se remplace pas : l'actif manque, le RSI vaut None, l'humeur est dite « non lue ».
 """
 import asyncio
 import logging
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 import numpy as np
@@ -15,6 +14,7 @@ import pandas as pd
 import yfinance as yf
 
 from ..routes._contrats import suivi
+from ..routes._indicators import rsi_wilder
 
 logger = logging.getLogger(__name__)
 
@@ -24,12 +24,11 @@ logger = logging.getLogger(__name__)
 REGION_ASSETS: Dict[str, Dict] = {
     "europe": {
         "label": "Europe",
-        "flag": "🇪🇺",
         "indices": {
             "CAC 40":        "^FCHI",
             "DAX":           "^GDAXI",
             "FTSE 100":      "^FTSE",
-            "EUROSTOXX 50":  "^STOXX50E",
+            "Euro Stoxx 50": "^STOXX50E",
         },
         "stocks": {
             "LVMH":          "MC.PA",
@@ -42,22 +41,21 @@ REGION_ASSETS: Dict[str, Dict] = {
         },
     },
     "usa": {
-        "label": "USA",
-        "flag": "🇺🇸",
+        "label": "États-Unis",
         "indices": {
             "S&P 500": "^GSPC",
-            "NASDAQ":  "^IXIC",
-            "DOW":     "^DJI",
+            "Nasdaq":  "^IXIC",
+            "Dow Jones": "^DJI",
             "VIX":     "^VIX",          # volatility — high VIX = fear
         },
         "sectors": {
-            "Tech (XLK)":       "XLK",
-            "Energy (XLE)":     "XLE",
+            "Technologie (XLK)": "XLK",
+            "Énergie (XLE)":    "XLE",
             "Finance (XLF)":    "XLF",
-            "Health (XLV)":     "XLV",
-            "Consumer (XLY)":   "XLY",
+            "Santé (XLV)":      "XLV",
+            "Consommation (XLY)": "XLY",
             "Industrie (XLI)":  "XLI",
-            "Defense (XAR)":    "XAR",  # aerospace & defense — geo proxy
+            "Défense (XAR)":    "XAR",  # le secteur de la défense américaine
         },
         "stocks": {
             "Nvidia":    "NVDA",
@@ -69,8 +67,7 @@ REGION_ASSETS: Dict[str, Dict] = {
         },
     },
     "crypto": {
-        "label": "Crypto",
-        "flag": "₿",
+        "label": "Cryptos",
         "assets": {
             "Bitcoin":  "BTC-USD",
             "Ethereum": "ETH-USD",
@@ -81,14 +78,13 @@ REGION_ASSETS: Dict[str, Dict] = {
     },
     "commodities": {
         "label": "Matières premières",
-        "flag": "🛢️",
         "assets": {
             "Or":           "GC=F",    # gold — risk-off signal
             "Pétrole WTI":  "CL=F",   # oil — geopolitical proxy
             "Argent":       "SI=F",
             "Gaz naturel":  "NG=F",
             "Cuivre":       "HG=F",
-            "Dollar Index": "DX-Y.NYB",  # USD strength — flight-to-safety
+            "Indice dollar": "DX-Y.NYB",  # la force du dollar
         },
     },
 }
@@ -99,70 +95,47 @@ _executor = ThreadPoolExecutor(max_workers=12)
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
-def _period_params(period: str):
-    """Returns (start, end, interval) for week/month. Day is handled separately."""
-    now = datetime.now()
-    if period == "month":
-        return now - timedelta(days=35), now, "1d"
-    else:  # week (default)
-        return now - timedelta(days=9), now, "1d"
+# Le recul de chaque durée. Une journée se compte en heures ; une semaine et un mois, au calendrier.
+RECUL = {"day": pd.Timedelta(hours=24), "week": pd.DateOffset(days=7), "month": pd.DateOffset(months=1)}
 
 
-def _compute_rsi(prices: pd.Series, window: int = 14) -> float:
-    if len(prices) < window + 1:
-        return 50.0
-    delta = prices.diff().dropna()
-    gain  = delta.clip(lower=0).rolling(window).mean()
-    loss  = (-delta.clip(upper=0)).rolling(window).mean()
-    rs    = gain / loss.replace(0, np.nan)
-    rsi   = 100 - (100 / (1 + rs))
-    val   = rsi.iloc[-1]
-    return round(float(val), 1) if not np.isnan(val) else 50.0
+# Ces mêmes durées dans une phrase. « Ce mois-ci » serait faux : le 2 décembre, on part du 2 novembre.
+SUR = {"day": "sur 24 heures", "week": "sur une semaine", "month": "sur un mois"}
 
 
 def _fetch_ticker(ticker: str, name: str, period: str) -> Optional[Dict]:
     try:
         t = yf.Ticker(suivi(ticker) or ticker)  # un contrat à terme : celui que tout le site suit
 
-        if period == "day":
-            # Get 5 days of 1h history so we have enough candles for RSI (14+)
-            # but compute change_pct from the last 24h only (true intraday change)
-            hist = t.history(period="5d", interval="1h")
-            if hist.empty or len(hist) < 2:
-                return None
+        # assez de passé pour que le RSI soit celui du site ; la variation, elle, ne compte que la durée demandée
+        hist = t.history(period="1mo", interval="1h") if period == "day" else t.history(period="1y", interval="1d")
+        hist = hist.dropna(subset=["Open", "High", "Low", "Close"])
+        if len(hist) < 2:
+            return None
+        # le prix d'alors : le dernier connu à ce moment-là (un lundi, celui du vendredi)
+        avant = hist[hist.index <= hist.index[-1] - RECUL.get(period, RECUL["week"])]
+        if avant.empty:
+            return None
+        first, last = float(avant["Close"].iloc[-1]), float(hist["Close"].iloc[-1])
+        if not first:
+            return None
+        change_pct = round((last - first) / first * 100, 2)
+        rsi        = float(rsi_wilder(hist["Close"]).iloc[-1])
 
-            # True 24h window: from 24h before the last available candle
-            last_ts = hist.index[-1]
-            cutoff  = last_ts - pd.Timedelta(hours=24)
-            hist_24h = hist[hist.index >= cutoff]
-
-            if len(hist_24h) >= 2:
-                first = float(hist_24h["Close"].iloc[0])
-            else:
-                # Fallback: use second-to-last candle
-                first = float(hist["Close"].iloc[-2])
-
-        else:
-            start, end, interval = _period_params(period)
-            hist = t.history(start=start, end=end, interval=interval)
-            if hist.empty or len(hist) < 2:
-                return None
-            first = float(hist["Close"].iloc[0])
-
-        last       = float(hist["Close"].iloc[-1])
-        change_pct = round(((last - first) / first) * 100, 2) if first else 0.0
-        rsi        = _compute_rsi(hist["Close"])
-
-        # OHLCV for charts (last 10 candles)
+        # les bougies de l'image : celles de cette durée, et autant avant, pour voir d'où l'on vient. À l'heure de Paris.
+        depuis = len(hist) - len(avant)
+        montre = hist.iloc[-max(24, 2 * depuis):]
         ohlcv = []
-        for ts, row in hist.tail(10).iterrows():
+        for ts, row in montre.iterrows():
+            if period == "day" and ts.tzinfo:
+                ts = ts.tz_convert("Europe/Paris")
             ohlcv.append({
                 "date":   ts.strftime("%Y-%m-%d %H:%M"),
-                "open":   round(float(row["Open"]),   4),
-                "high":   round(float(row["High"]),   4),
-                "low":    round(float(row["Low"]),    4),
-                "close":  round(float(row["Close"]),  4),
-                "volume": int(row["Volume"]) if row["Volume"] else 0,
+                "open":   round(float(row["Open"]),   6),
+                "high":   round(float(row["High"]),   6),
+                "low":    round(float(row["Low"]),    6),
+                "close":  round(float(row["Close"]),  6),
+                "volume": int(row["Volume"]) if pd.notna(row["Volume"]) else 0,
             })
 
         return {
@@ -170,8 +143,9 @@ def _fetch_ticker(ticker: str, name: str, period: str) -> Optional[Dict]:
             "ticker":     ticker,
             "last_price": round(last, 4),
             "change_pct": change_pct,
-            "rsi":        rsi,
+            "rsi":        round(rsi, 1) if np.isfinite(rsi) else None,
             "ohlcv":      ohlcv,
+            "depuis":     len(montre) - depuis,   # le rang de la première bougie de cette durée
         }
 
     except Exception as e:
@@ -182,6 +156,18 @@ def _fetch_ticker(ticker: str, name: str, period: str) -> Optional[Dict]:
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
+def sans_vix(assets: List[Dict]) -> List[Dict]:
+    """Le VIX mesure la nervosité : quand il monte, la bourse baisse. Il ne se classe pas parmi les hausses."""
+    return [a for a in assets if a["ticker"] != "^VIX"]
+
+
+def sans_bougies(snapshot: Dict[str, Any]) -> Dict[str, Any]:
+    """Pour l'écran, qui ne montre que des nombres : trente actifs avec leurs bougies pèsent lourd."""
+    def nu(a):
+        return a and {k: v for k, v in a.items() if k not in ("ohlcv", "depuis")}
+    return {k: {**r, "assets": [nu(a) for a in r["assets"]], "top": nu(r["top"]), "flop": nu(r["flop"])} for k, r in snapshot.items()}
+
+
 async def get_market_snapshot(period: str = "week") -> Dict[str, Any]:
     """
     Returns a snapshot of all regions with top/flop assets for the given period.
@@ -201,22 +187,26 @@ async def get_market_snapshot(period: str = "week") -> Dict[str, Any]:
         results = await asyncio.gather(*futures)
         assets  = [r for r in results if r is not None]
         assets.sort(key=lambda x: x["change_pct"], reverse=True)
+        rangs = sans_vix(assets)
 
         snapshot[region_key] = {
             "label":  config["label"],
-            "flag":   config["flag"],
             "assets": assets,
-            "top":    assets[0]  if assets else None,
-            "flop":   assets[-1] if assets else None,
+            "top":    rangs[0]  if rangs else None,
+            "flop":   rangs[-1] if rangs else None,
         }
 
     return snapshot
 
 
+# Les cinq mots de la source, en français.
+HUMEURS = {"Extreme Fear": "Peur extrême", "Fear": "Peur", "Neutral": "Neutre", "Greed": "Avidité", "Extreme Greed": "Avidité extrême"}
+
+
 async def get_fear_and_greed() -> Dict[str, Any]:
     """
-    Fetches crypto Fear & Greed index from Alternative.me.
-    Returns value 0-100 with label.
+    L'indice de peur et d'avidité des cryptos (alternative.me), de 0 à 100, et son mot.
+    `lu` est faux quand la source n'a pas répondu : la valeur ne sert alors à rien, et ne s'affiche pas.
     """
     import httpx
     try:
@@ -225,11 +215,12 @@ async def get_fear_and_greed() -> Dict[str, Any]:
             data = r.json()
             return {
                 "value": int(data["data"][0]["value"]),
-                "label": data["data"][0]["value_classification"],
+                "label": HUMEURS.get(data["data"][0]["value_classification"], data["data"][0]["value_classification"]),
+                "lu":    True,
             }
     except Exception as e:
         logger.warning("Fear & Greed fetch failed: %s", e)
-        return {"value": 50, "label": "Neutral"}
+        return {"value": 50, "label": "Non lu", "lu": False}
 
 
 def compute_heat_score(snapshot: Dict, fear_greed: Dict) -> float:
@@ -238,6 +229,7 @@ def compute_heat_score(snapshot: Dict, fear_greed: Dict) -> float:
     10 = extreme stress/volatility, 0 = calm/bullish.
 
     Weighted: Fear & Greed 40% + cross-asset volatility 40% + avg direction 20%.
+    Quand l'indice n'a pas été lu, les deux autres parts se partagent la note.
     """
     all_changes: List[float] = []
     for region_data in snapshot.values():
@@ -247,12 +239,12 @@ def compute_heat_score(snapshot: Dict, fear_greed: Dict) -> float:
     if not all_changes:
         return 5.0
 
-    fg          = fear_greed.get("value", 50)
-    fg_score    = (100 - fg) / 10                     # 0-10 (low fg = high stress)
+    fg_score    = (100 - fear_greed["value"]) / 10 if fear_greed.get("lu", True) else None   # 0-10 (low fg = high stress)
     volatility  = float(np.std(all_changes))
     vol_score   = min(volatility / 3, 10)
     avg_change  = sum(all_changes) / len(all_changes)
     dir_score   = max(0, -avg_change / 2)
 
-    heat = round(fg_score * 0.4 + vol_score * 0.4 + dir_score * 0.2, 1)
+    reste = vol_score * 0.4 + dir_score * 0.2
+    heat = round(reste / 0.6 if fg_score is None else fg_score * 0.4 + reste, 1)
     return min(max(heat, 0.5), 9.9)

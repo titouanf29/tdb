@@ -14,7 +14,7 @@ import { adminAPI, contentFactoryAPI, ContentPiece, LibraryItem } from "@/lib/ap
 
 const CATEGORY_LABELS: Record<string, { label: string; color: string }> = {
   indicator: { label: "Indicateur",  color: "text-[color:var(--cap-ink)]   bg-[color:var(--cap-surface-2)]   border-[color:var(--cap-line)]"   },
-  concept:   { label: "Concept",     color: "text-neon-purple bg-neon-purple/10 border-neon-purple/25" },
+  concept:   { label: "Concept",     color: "text-[color:var(--cap-ink)] bg-[color:var(--cap-surface-2)] border-[color:var(--cap-line)]" },
   strategy:  { label: "Stratégie",   color: "text-[color:var(--cap-amber-ink)]  bg-[color:color-mix(in_srgb,var(--cap-amber)_14%,white)]  border-[color:var(--cap-line)]"  },
   tip:       { label: "Conseil",     color: "text-[color:var(--cap-up)] bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] border-[color:var(--cap-line)]" },
 };
@@ -111,7 +111,7 @@ export default function ContentFactoryPage() {
               <Film className="w-6 h-6 text-[color:var(--cap-ink)]" />
               Fabrique de contenus
             </h1>
-            <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)]">Des packs vidéo pour TikTok, YouTube Shorts et Instagram</p>
+            <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)]">Des vidéos courtes pour TikTok, YouTube et Instagram</p>
           </div>
         </div>
         <Link href="/admin/content-factory/new">
@@ -205,22 +205,24 @@ export default function ContentFactoryPage() {
                       {st.label}
                     </div>
                     <div className="flex gap-2 mt-auto">
-                      <Link href={`/admin/content-factory/${piece.id}`} className="flex-1">
-                        <button className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[14px] bg-[color:var(--cap-surface-2)] hover:bg-[color:var(--cap-surface-2)] text-[0.9375rem] transition-colors">
-                          <Pencil className="w-5 h-5" />
-                          Éditer
-                        </button>
+                      <Link
+                        href={`/admin/content-factory/${piece.id}`}
+                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-[14px] bg-[color:var(--cap-surface-2)] hover:bg-[color:var(--cap-surface-2)] text-[0.9375rem] transition-colors"
+                      >
+                        <Pencil className="w-5 h-5" />
+                        Modifier
                       </Link>
                       <button
                         onClick={() => handleExport(piece)}
                         disabled={exporting === piece.id}
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-[14px] bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] hover:bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] text-[color:var(--cap-up)] text-[0.9375rem] transition-colors disabled:opacity-50"
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-[14px] bg-[color:var(--cap-surface-2)] text-[color:var(--cap-ink)] text-[0.9375rem] transition-colors disabled:opacity-50"
                       >
                         {exporting === piece.id ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
-                        ZIP
+                        Dossier
                       </button>
                       <button
                         onClick={() => handleDelete(piece.id)}
+                        aria-label={`Supprimer ${piece.title}`}
                         disabled={deletingId === piece.id}
                         className="p-3 rounded-[14px] bg-[color:color-mix(in_srgb,var(--cap-down)_8%,white)] hover:bg-[color:color-mix(in_srgb,var(--cap-down)_8%,white)] text-loss text-[0.9375rem] transition-colors disabled:opacity-50"
                       >

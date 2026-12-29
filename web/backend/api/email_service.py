@@ -217,7 +217,7 @@ async def _send(to: str, subject: str, html: str) -> None:
 # ── Gabarit ────────────────────────────────────────────────────────────────
 #
 # L'IDENTITÉ DU SITE, JUSQUE DANS LA BOÎTE DE RÉCEPTION (web/docs/identite.md) :
-# le pétrole en tête avec Nord posé au bord de la feuille, l'ivoire autour, le
+# le pétrole en tête avec le logo et Nord posé au bord de la feuille, l'ivoire autour, le
 # bouton corail.
 #
 # Écrit pour les messageries, pas pour un navigateur : mise en page en
@@ -311,11 +311,11 @@ def _gabarit(nord: str, titre: str, contenu: str, apercu: str = "") -> str:
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="{_IVOIRE}" style="background:{_IVOIRE};">
     <tr><td align="center" style="padding:28px 14px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
-        <!-- Le nom du site, et Nord posé au bord de la feuille. -->
+        <!-- Le logo, et Nord posé au bord de la feuille. Images bloquées : le nom s'écrit à sa place. -->
         <tr><td bgcolor="{_PETROLE}" style="background:{_PETROLE};border-radius:24px 24px 0 0;padding:26px 22px 0 28px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
             <td valign="top" style="padding:0 12px 0 0;">
-              <a href="{site}" target="_blank" style="font-family:{_SANS};font-size:22px;line-height:1.2;font-weight:800;color:{_IVOIRE};text-decoration:none;">CaptenTDB</a>
+              <a href="{site}" target="_blank" style="color:{_IVOIRE};text-decoration:none;"><img src="{site}/marque/logo-courrier.png" width="162" height="27" alt="CaptenTDB" style="display:block;width:162px;height:27px;border:0;font-family:{_SANS};font-size:22px;line-height:1.2;font-weight:800;color:{_IVOIRE};"></a>
             </td>
             <td rowspan="2" width="96" align="right" valign="bottom" style="width:96px;line-height:0;font-size:0;">
               <img src="{site}/marque/nord-courrier.png" width="96" alt="Nord" style="display:block;width:96px;height:auto;border:0;">

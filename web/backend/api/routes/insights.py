@@ -5,7 +5,6 @@ ADMIN ONLY — protected by the existing admin RBAC middleware.
 """
 import asyncio
 import logging
-from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -13,7 +12,7 @@ from pydantic import BaseModel
 from ..routes.auth import get_current_user
 from ..routes.admin import check_if_admin
 
-from ..services.market_data import get_market_snapshot, get_fear_and_greed, compute_heat_score
+from ..services.market_data import compute_heat_score, get_fear_and_greed, get_market_snapshot, sans_bougies
 from ..services.news_fetcher import get_macro_news
 from ..services.script_generator import generate_script, generate_briefing
 from ..services.chart_generator import generate_all_charts
@@ -68,7 +67,7 @@ async def get_snapshot(
 
         return {
             "period": period,
-            "snapshot": snapshot,
+            "snapshot": sans_bougies(snapshot),
             "news": news,
             "fear_greed": fear_greed,
             "heat_score": heat_score,

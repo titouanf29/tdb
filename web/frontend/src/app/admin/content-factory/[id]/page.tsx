@@ -12,7 +12,7 @@ import { Liste } from "@/components/design-system";
 import { adminAPI, contentFactoryAPI, ContentPiece, GeneratedScript } from "@/lib/api";
 import { CATEGORIES, STATUTS } from "../choix";
 
-function CopyButton({ text }: { text: string }) {
+function CopyButton({ text, nom }: { text: string; nom: string }) {
   const [copied, setCopied] = useState(false);
   const copy = () => {
     navigator.clipboard.writeText(text);
@@ -20,7 +20,7 @@ function CopyButton({ text }: { text: string }) {
     setTimeout(() => setCopied(false), 2000);
   };
   return (
-    <button onClick={copy} className="p-3 rounded-[14px] hover:bg-[color:var(--cap-surface-2)] text-[color:var(--cap-ink-3)] hover:text-[color:var(--cap-ink)] transition-colors">
+    <button onClick={copy} aria-label={copied ? "Copié" : `Copier ${nom}`} className="p-3 rounded-[14px] hover:bg-[color:var(--cap-surface-2)] text-[color:var(--cap-ink-3)] hover:text-[color:var(--cap-ink)] transition-colors">
       {copied ? <Check className="w-5 h-5 text-[color:var(--cap-up)]" /> : <Copy className="w-5 h-5" />}
     </button>
   );
@@ -71,7 +71,7 @@ export default function EditContentPage() {
   const [animatedMode,       setAnimatedMode]         = useState(false);
   const [filmingGuide,       setFilmingGuide]         = useState<{
     concept: string; duree_totale: string;
-    plans: { n: number; duree: string; emoji: string; type: string; action: string; conseil: string }[];
+    plans: { n: number; duree: string; type: string; action: string; conseil: string }[];
     apps: string[]; equipement: string[]; ambiance: string; tips: string[];
   } | null>(null);
   const [isGenFilmingGuide,  setIsGenFilmingGuide]    = useState(false);
@@ -270,7 +270,7 @@ export default function EditContentPage() {
               <Film className="w-5 h-5 text-[color:var(--cap-ink)]" />
               {piece?.title || topic || "Éditer le contenu"}
             </h1>
-            <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)]">Modifier et exporter le pack</p>
+            <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)]">Écrire, dessiner, télécharger</p>
           </div>
         </div>
         <button
@@ -332,7 +332,7 @@ export default function EditContentPage() {
       <div className="glass-card p-5">
         <h2 className="font-semibold mb-4 text-[0.9375rem] flex items-center gap-2">
           Visuels
-          <span className="text-[0.9375rem] text-[color:var(--cap-ink-3)] font-normal">générez les assets à inclure dans le ZIP</span>
+          <span className="text-[0.9375rem] text-[color:var(--cap-ink-3)] font-normal tracking-normal leading-snug">à mettre dans le dossier à télécharger</span>
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
 
@@ -342,8 +342,8 @@ export default function EditContentPage() {
               <span className="text-[0.9375rem] font-semibold">Graphique</span>
               {visualChart && (
                 <label className="flex items-center gap-1.5 text-[0.9375rem] text-[color:var(--cap-ink-3)] cursor-pointer">
-                  <input type="checkbox" checked={includeChart} onChange={e => setIncludeChart(e.target.checked)} className="accent-primary" />
-                  ZIP
+                  <input type="checkbox" aria-label="Garder le graphique" checked={includeChart} onChange={e => setIncludeChart(e.target.checked)} className="accent-primary" />
+                  Garder
                 </label>
               )}
             </div>
@@ -351,19 +351,21 @@ export default function EditContentPage() {
             <div className="flex rounded-[14px] overflow-hidden border border-[color:var(--cap-line)] text-[0.9375rem]">
               <button
                 onClick={() => setAnimatedMode(false)}
+                aria-pressed={!animatedMode}
                 className={`flex-1 py-1.5 transition-colors ${!animatedMode ? "bg-[color:var(--encre)] text-white border-transparent font-semibold" : "text-[color:var(--cap-ink-3)] hover:bg-[color:var(--cap-surface-2)]"}`}
               >
-                Statique
+                Fixe
               </button>
               <button
                 onClick={() => setAnimatedMode(true)}
+                aria-pressed={animatedMode}
                 className={`flex-1 py-1.5 transition-colors ${animatedMode ? "bg-[color:var(--encre)] text-white border-transparent font-semibold" : "text-[color:var(--cap-ink-3)] hover:bg-[color:var(--cap-surface-2)]"}`}
               >
-                Animé (GIF)
+                Animé
               </button>
             </div>
             {visualChart
-              ? <img src={visualChart} alt="chart" className="w-full rounded-[14px] object-cover" />
+              ? <img src={visualChart} alt="Le graphique dessiné" className="w-full rounded-[14px] object-cover" />
               : <div className="h-28 bg-[color:var(--cap-surface-2)] rounded-[14px] flex items-center justify-center text-[0.9375rem] text-[color:var(--cap-ink-3)]">Aucun visuel</div>
             }
             {visualErrors.chart && <p className="text-[0.9375rem] text-[color:var(--cap-down)]">{visualErrors.chart}</p>}
@@ -380,23 +382,23 @@ export default function EditContentPage() {
           {/* Screenshot */}
           <div className="bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[18px] p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <span className="text-[0.9375rem] font-semibold">Screenshot</span>
+              <span className="text-[0.9375rem] font-semibold">Page du site</span>
               {visualScreenshot && (
                 <label className="flex items-center gap-1.5 text-[0.9375rem] text-[color:var(--cap-ink-3)] cursor-pointer">
-                  <input type="checkbox" checked={includeScreenshot} onChange={e => setIncludeScreenshot(e.target.checked)} className="accent-primary" />
-                  ZIP
+                  <input type="checkbox" aria-label="Garder la page du site" checked={includeScreenshot} onChange={e => setIncludeScreenshot(e.target.checked)} className="accent-primary" />
+                  Garder
                 </label>
               )}
             </div>
             {visualScreenshot
-              ? <img src={visualScreenshot} alt="screenshot" className="w-full rounded-[14px] object-cover" />
+              ? <img src={visualScreenshot} alt="La page du site" className="w-full rounded-[14px] object-cover" />
               : <div className="h-28 bg-[color:var(--cap-surface-2)] rounded-[14px] flex items-center justify-center text-[0.9375rem] text-[color:var(--cap-ink-3)]">Aucun visuel</div>
             }
             {visualErrors.screenshot && <p className="text-[0.9375rem] text-[color:var(--cap-down)]">{visualErrors.screenshot}</p>}
             <button
               onClick={handleGenScreenshot}
               disabled={isGenScreenshot}
-              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-[14px] bg-neon-purple/15 hover:bg-neon-purple/25 text-neon-purple text-[0.9375rem] font-semibold transition-colors disabled:opacity-50"
+              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-[14px] bg-white text-[color:var(--cap-ink)] text-[0.9375rem] font-semibold transition-colors disabled:opacity-50"
             >
               {isGenScreenshot ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
               {isGenScreenshot ? "Capture…" : visualScreenshot ? "Recapturer" : "Capturer"}
@@ -406,22 +408,22 @@ export default function EditContentPage() {
           {/* Stock Photos */}
           <div className="bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[18px] p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <span className="text-[0.9375rem] font-semibold">Stock Photo</span>
+              <span className="text-[0.9375rem] font-semibold">Photo</span>
               {selectedStockPhoto && (
                 <label className="flex items-center gap-1.5 text-[0.9375rem] text-[color:var(--cap-ink-3)] cursor-pointer">
-                  <input type="checkbox" checked={includeStockPhoto} onChange={e => setIncludeStockPhoto(e.target.checked)} className="accent-primary" />
-                  ZIP
+                  <input type="checkbox" aria-label="Garder la photo" checked={includeStockPhoto} onChange={e => setIncludeStockPhoto(e.target.checked)} className="accent-primary" />
+                  Garder
                 </label>
               )}
             </div>
             {selectedStockPhoto
-              ? <img src={selectedStockPhoto.thumb} alt="stock" className="w-full rounded-[14px] object-cover" />
+              ? <img src={selectedStockPhoto.thumb} alt="La photo choisie" className="w-full rounded-[14px] object-cover" />
               : <div className="h-28 bg-[color:var(--cap-surface-2)] rounded-[14px] flex items-center justify-center text-[0.9375rem] text-[color:var(--cap-ink-3)]">Aucune sélection</div>
             }
             {visualStockPhotos.length > 0 && (
               <div className="grid grid-cols-3 gap-1">
                 {visualStockPhotos.map(p => (
-                  <button key={p.id} onClick={() => { setSelectedStockPhoto(p); setIncludeStockPhoto(true); }}
+                  <button key={p.id} aria-pressed={selectedStockPhoto?.id === p.id} onClick={() => { setSelectedStockPhoto(p); setIncludeStockPhoto(true); }}
                     className={`aspect-square rounded overflow-hidden border-2 transition-colors ${selectedStockPhoto?.id === p.id ? "border-primary" : "border-transparent hover:border-[color:var(--cap-line)]"}`}
                   >
                     <img src={p.thumb} alt={p.credit} className="w-full h-full object-cover" />
@@ -433,7 +435,7 @@ export default function EditContentPage() {
             <button
               onClick={handleGenStockPhotos}
               disabled={isGenStockPhotos}
-              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-[14px] bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] hover:bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] text-[color:var(--cap-up)] text-[0.9375rem] font-semibold transition-colors disabled:opacity-50"
+              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-[14px] bg-white text-[color:var(--cap-ink)] text-[0.9375rem] font-semibold transition-colors disabled:opacity-50"
             >
               {isGenStockPhotos ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
               {isGenStockPhotos ? "Recherche…" : "Chercher"}
@@ -446,23 +448,23 @@ export default function EditContentPage() {
               <span className="text-[0.9375rem] font-semibold">Image IA</span>
               {visualAIImage && (
                 <label className="flex items-center gap-1.5 text-[0.9375rem] text-[color:var(--cap-ink-3)] cursor-pointer">
-                  <input type="checkbox" checked={includeAIImage} onChange={e => setIncludeAIImage(e.target.checked)} className="accent-primary" />
-                  ZIP
+                  <input type="checkbox" aria-label="Garder l’image" checked={includeAIImage} onChange={e => setIncludeAIImage(e.target.checked)} className="accent-primary" />
+                  Garder
                 </label>
               )}
             </div>
             {visualAIImage
-              ? <img src={visualAIImage} alt="ai" className="w-full rounded-[14px] object-cover" />
+              ? <img src={visualAIImage} alt="L’image faite par l’IA" className="w-full rounded-[14px] object-cover" />
               : <div className="h-28 bg-[color:var(--cap-surface-2)] rounded-[14px] flex items-center justify-center text-[0.9375rem] text-[color:var(--cap-ink-3)]">Aucun visuel</div>
             }
             {visualErrors.ai && <p className="text-[0.9375rem] text-[color:var(--cap-down)]">{visualErrors.ai}</p>}
             <button
               onClick={handleGenAIImage}
               disabled={isGenAIImage}
-              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-[14px] bg-orange-500/15 hover:bg-orange-500/25 text-orange-400 text-[0.9375rem] font-semibold transition-colors disabled:opacity-50"
+              className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-[14px] bg-white text-[color:var(--cap-ink)] text-[0.9375rem] font-semibold transition-colors disabled:opacity-50"
             >
               {isGenAIImage ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
-              {isGenAIImage ? "Génération…" : visualAIImage ? "Régénérer" : "Générer (DALL-E)"}
+              {isGenAIImage ? "Génération…" : visualAIImage ? "Régénérer" : "Générer"}
             </button>
           </div>
 
@@ -475,7 +477,7 @@ export default function EditContentPage() {
             <button
               onClick={handleGetFilmingGuide}
               disabled={isGenFilmingGuide}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-[14px] bg-neon-cyan/15 hover:bg-neon-cyan/25 text-neon-cyan text-[0.9375rem] font-semibold transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-[14px] bg-white text-[color:var(--cap-ink)] text-[0.9375rem] font-semibold transition-colors disabled:opacity-50"
             >
               {isGenFilmingGuide ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
               {isGenFilmingGuide ? "Chargement…" : filmingGuide ? "Actualiser" : "Générer le guide"}
@@ -484,7 +486,7 @@ export default function EditContentPage() {
 
           {!filmingGuide ? (
             <div className="h-16 bg-[color:var(--cap-surface-2)] rounded-[14px] flex items-center justify-center text-[0.9375rem] text-[color:var(--cap-ink-3)]">
-              Guide de tournage personnalisé plan-par-plan, cliquez pour générer
+              Ce qu’il faut filmer, plan par plan
             </div>
           ) : (
             <div className="space-y-4">
@@ -492,7 +494,7 @@ export default function EditContentPage() {
               <div className="p-3 bg-[color:var(--cap-surface-2)] rounded-[14px] flex items-start gap-3">
                 <div className="flex-1">
                   <p className="text-[0.9375rem] font-semibold text-[color:var(--cap-ink)]">{filmingGuide.concept}</p>
-                  <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)] mt-1">⏱ {filmingGuide.duree_totale}</p>
+                  <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)] mt-1">Durée&nbsp;: {filmingGuide.duree_totale}</p>
                 </div>
               </div>
 
@@ -501,7 +503,6 @@ export default function EditContentPage() {
                 {filmingGuide.plans?.map(plan => (
                   <div key={plan.n} className="p-3 bg-[color:var(--cap-surface-2)] rounded-[14px] border border-[color:var(--cap-line)]">
                     <div className="flex items-start gap-2">
-                      <span className="text-xl leading-none">{plan.emoji}</span>
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5 mb-1">
                           <span className="text-[0.9375rem] font-semibold text-[color:var(--cap-ink)]">Plan {plan.n}</span>
@@ -509,7 +510,7 @@ export default function EditContentPage() {
                           <span className="text-[0.9375rem] text-[color:var(--cap-ink)] bg-[color:var(--cap-surface-2)] px-1.5 py-px rounded-full">{plan.type}</span>
                         </div>
                         <p className="text-[0.9375rem] text-[color:var(--cap-ink)] leading-snug">{plan.action}</p>
-                        <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)] italic mt-1 leading-snug">{plan.conseil}</p>
+                        <p className="text-[0.9375rem] text-[color:var(--cap-ink-3)] mt-1 leading-snug">{plan.conseil}</p>
                       </div>
                     </div>
                   </div>
@@ -517,9 +518,9 @@ export default function EditContentPage() {
               </div>
 
               {/* Apps + Equipment */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="p-3 bg-[color:var(--cap-surface-2)] rounded-[14px]">
-                  <p className="text-[0.9375rem] font-semibold text-[color:var(--cap-ink-3)] mb-2">Apps</p>
+                  <p className="text-[0.9375rem] font-semibold text-[color:var(--cap-ink-3)] mb-2">Outils</p>
                   <ul className="space-y-0.5">
                     {filmingGuide.apps?.map((app, i) => (
                       <li key={i} className="text-[0.9375rem] text-[color:var(--cap-ink)]">{app}</li>
@@ -527,7 +528,7 @@ export default function EditContentPage() {
                   </ul>
                 </div>
                 <div className="p-3 bg-[color:var(--cap-surface-2)] rounded-[14px]">
-                  <p className="text-[0.9375rem] font-semibold text-[color:var(--cap-ink-3)] mb-2">Équipement</p>
+                  <p className="text-[0.9375rem] font-semibold text-[color:var(--cap-ink-3)] mb-2">Matériel</p>
                   <ul className="space-y-0.5">
                     {filmingGuide.equipement?.map((eq, i) => (
                       <li key={i} className="text-[0.9375rem] text-[color:var(--cap-ink)]">{eq}</li>
@@ -543,12 +544,12 @@ export default function EditContentPage() {
 
               {/* Pro tips */}
               {filmingGuide.tips?.length > 0 && (
-                <div className="p-3 bg-[color:color-mix(in_srgb,var(--cap-up)_9%,white)] rounded-[14px] border border-[color:var(--cap-line)]">
-                  <p className="text-[0.9375rem] font-semibold text-[color:var(--cap-up)] mb-2">Pro Tips</p>
+                <div className="p-3 bg-white rounded-[14px] border border-[color:var(--cap-line)]">
+                  <p className="text-[0.9375rem] font-semibold text-[color:var(--cap-ink)] mb-2">À savoir</p>
                   <ul className="space-y-1">
                     {filmingGuide.tips?.map((tip, i) => (
                       <li key={i} className="text-[0.9375rem] text-[color:var(--cap-ink)] flex items-start gap-1.5">
-                        <span className="text-[color:var(--cap-up)] mt-0.5 flex-shrink-0">•</span>
+                        <span className="text-[color:var(--cap-ink-3)] flex-shrink-0" aria-hidden="true">•</span>
                         <span>{tip}</span>
                       </li>
                     ))}
@@ -566,10 +567,11 @@ export default function EditContentPage() {
         <div className="space-y-4">
           <div className="glass-card p-5">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="font-semibold text-[0.9375rem]">Script vocal</h2>
-              <CopyButton text={script} />
+              <h2 className="font-semibold text-[0.9375rem]">Le texte à dire</h2>
+              <CopyButton text={script} nom="le texte à dire" />
             </div>
             <textarea
+              aria-label="Le texte à dire"
               value={script}
               onChange={e => setScript(e.target.value)}
               rows={14}
@@ -578,19 +580,19 @@ export default function EditContentPage() {
           </div>
           <div className="glass-card p-4 space-y-3">
             <div>
-              <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] block mb-1">Hook</label>
+              <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] block mb-1">Accroche</label>
               <div className="flex gap-2">
-                <input value={hook} onChange={e => setHook(e.target.value)}
+                <input aria-label="Accroche" value={hook} onChange={e => setHook(e.target.value)}
                   className="flex-1 bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[14px] px-3 py-2 text-[0.9375rem] focus:outline-none focus:border-[color:var(--cap-line)]" />
-                <CopyButton text={hook} />
+                <CopyButton text={hook} nom="l’accroche" />
               </div>
             </div>
             <div>
-              <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] block mb-1">CTA</label>
+              <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] block mb-1">Appel à l’action</label>
               <div className="flex gap-2">
-                <input value={cta} onChange={e => setCta(e.target.value)}
+                <input aria-label="Appel à l’action" value={cta} onChange={e => setCta(e.target.value)}
                   className="flex-1 bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[14px] px-3 py-2 text-[0.9375rem] focus:outline-none focus:border-[color:var(--cap-line)]" />
-                <CopyButton text={cta} />
+                <CopyButton text={cta} nom="l’appel à l’action" />
               </div>
             </div>
           </div>
@@ -598,7 +600,7 @@ export default function EditContentPage() {
         <div className="space-y-4">
           {[
             { key: "tt", label: "TikTok",         descVal: descTt, setDesc: setDescTt, tagsSep: "espace" },
-            { key: "yt", label: "▶️ YouTube Shorts",  descVal: descYt, setDesc: setDescYt, tagsSep: "virgule" },
+            { key: "yt", label: "YouTube Shorts",  descVal: descYt, setDesc: setDescYt, tagsSep: "virgule" },
             { key: "ig", label: "Instagram Reels", descVal: descIg, setDesc: setDescIg, tagsSep: "espace" },
           ].map(({ key, label, descVal, setDesc, tagsSep }) => (
             <div key={key} className="glass-card p-4 space-y-3">
@@ -606,19 +608,19 @@ export default function EditContentPage() {
               <div>
                 <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] block mb-1">Description</label>
                 <div className="flex gap-2">
-                  <textarea value={descVal} onChange={e => setDesc(e.target.value)} rows={3}
+                  <textarea aria-label={`Description pour ${label}`} value={descVal} onChange={e => setDesc(e.target.value)} rows={3}
                     className="flex-1 bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[14px] px-3 py-2 text-[0.9375rem] resize-none focus:outline-none focus:border-[color:var(--cap-line)]" />
-                  <CopyButton text={descVal} />
+                  <CopyButton text={descVal} nom={`la description pour ${label}`} />
                 </div>
               </div>
               <div>
                 <label className="text-[0.9375rem] text-[color:var(--cap-ink-3)] block mb-1">Hashtags (séparés par {tagsSep})</label>
                 <div className="flex gap-2">
-                  <input value={tagsInput[key as keyof typeof tagsInput]}
+                  <input aria-label={`Hashtags pour ${label}`} value={tagsInput[key as keyof typeof tagsInput]}
                     onChange={e => setTagsInput(prev => ({ ...prev, [key]: e.target.value }))}
                     className="flex-1 bg-[color:var(--cap-surface-2)] border border-[color:var(--cap-line)] rounded-[14px] px-3 py-2 text-[0.9375rem] focus:outline-none focus:border-[color:var(--cap-line)]"
                     placeholder={key === "yt" ? "tag1, tag2" : "#trading #captentdb"} />
-                  <CopyButton text={tagsInput[key as keyof typeof tagsInput]} />
+                  <CopyButton text={tagsInput[key as keyof typeof tagsInput]} nom={`les hashtags pour ${label}`} />
                 </div>
               </div>
             </div>
@@ -642,11 +644,10 @@ export default function EditContentPage() {
           whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
           onClick={handleExport}
           disabled={isExporting}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-[18px] font-semibold text-[0.9375rem] text-[color:var(--cap-up)] disabled:opacity-50"
-          style={{ background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.3)" }}
+          className="flex items-center gap-2 px-5 py-2.5 rounded-[18px] font-semibold text-[0.9375rem] bg-white text-[color:var(--cap-ink)] disabled:opacity-50"
         >
           {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-          Télécharger le pack ZIP
+          Télécharger le dossier
         </motion.button>
       </div>
     </div>

@@ -2336,7 +2336,7 @@ export const contentFactoryAPI = {
       guide: {
         concept: string;
         duree_totale: string;
-        plans: { n: number; duree: string; emoji: string; type: string; action: string; conseil: string }[];
+        plans: { n: number; duree: string; type: string; action: string; conseil: string }[];
         apps: string[];
         equipement: string[];
         ambiance: string;
@@ -3430,13 +3430,11 @@ export interface InsightsAsset {
   ticker: string;
   last_price: number;
   change_pct: number;
-  rsi: number;
-  ohlcv: { date: string; open: number; high: number; low: number; close: number; volume: number }[];
+  rsi: number | null;
 }
 
 export interface InsightsRegion {
   label: string;
-  flag: string;
   assets: InsightsAsset[];
   top: InsightsAsset | null;
   flop: InsightsAsset | null;
@@ -3446,7 +3444,7 @@ export interface InsightsSnapshot {
   period: string;
   snapshot: Record<string, InsightsRegion>;
   news: { title: string; summary: string; source: string; language: string; pub_date: string; link: string; impact: string }[];
-  fear_greed: { value: number; label: string };
+  fear_greed: { value: number; label: string; lu: boolean };   // `lu` : faux quand la source n’a pas répondu
   heat_score: number;
 }
 
@@ -3465,15 +3463,15 @@ export interface InsightsScript {
   mode: string;
   generated_by: "gemini" | "template";
   geo_context?: string;
-  // Mode B only
-  scripts?: InsightsScript[];
+  label?: string;               // dans une série : « L’Europe »
+  scripts?: InsightsScript[];   // la série : une vidéo par région, chacune avec son accroche
 }
 
 export interface InsightsGenerated {
   period: string;
   mode: string;
   heat_score: number;
-  fear_greed: { value: number; label: string };
+  fear_greed: { value: number; label: string; lu: boolean };   // `lu` : faux quand la source n’a pas répondu
   script: InsightsScript;
   charts: { performance: string; heatmap: string; fear_greed: string; top_asset: string };
   news_used: any[];
@@ -3512,7 +3510,7 @@ export interface InsightsBriefingData {
 export interface InsightsBriefing {
   period: string;
   heat_score: number;
-  fear_greed: { value: number; label: string };
+  fear_greed: { value: number; label: string; lu: boolean };   // `lu` : faux quand la source n’a pas répondu
   briefing: InsightsBriefingData;
   news: { title: string; summary: string; source: string; language: string; pub_date: string; link: string; impact: string }[];
 }
