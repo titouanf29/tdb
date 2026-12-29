@@ -197,7 +197,7 @@ const REDIT = new Set(['nombre', 'prixDe', 'passe', 'frais', 'niveau']), nommerI
 async function calculer(ctx, question) {
   const c = ctx.c, avant = dernieres.get(c)?.calcul, suite = avant && REDIT.has(avant.cle) && avant.a && pareil(question); if (!suite && !CHIFFREE.test(question)) return null;
   const [L, V] = await Promise.all([import('./calcul.js'), import('./calcul-dit.js'), preparer(c)]), clair = enClair(lire(question)), nommes = suite ? [suite] : nommerIci(L.restes(L.preparer(clair))).actifs; if (nommes.length === 1) await lirePrixDe(nommes); // le prix du moment d'abord : le calcul part de lui
-  const d = suite ? { ...avant, a: suite } : L.lireCalcul(clair, { total: total(c), nommer: nommerIci, enDevise: (a, v) => v * a.prix / enEuros(a) }); if (!d) return null; await lirePrixDe(V.aLire(d).filter((a) => !nommes.includes(a))); if (V.AVEC_HISTOIRE.has(d.cle)) await lireDix(V.aLire(d)); const r = await avecCours(() => { const x = V.direCalcul(c, d); return x && [x.dit, x.liens]; }); if (!r) return null;
+  const d = suite ? { ...avant, a: suite } : L.lireCalcul(clair, { total: total(c), nommer: nommerIci, enDevise: (a, v) => v * a.prix / enEuros(a) }); if (!d) return null; await lirePrixDe(V.aLire(d).filter((a) => !nommes.includes(a))); if (V.AVEC_HISTOIRE.has(d.cle)) await (V.UN_AN(d) ? lireAn : lireDix)(V.aLire(d)); const r = await avecCours(() => { const x = V.direCalcul(c, d); return x && [x.dit, x.liens]; }); if (!r) return null;
   dernieres.set(c, { calcul: d }); return { dit: r[0], liens: r[1], questions: [], part: false };
 }
 async function chercherReponse(ctx, tapee, tours) {

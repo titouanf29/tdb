@@ -294,6 +294,9 @@ stratégie, sur les prix qui ont vraiment existé.
   a cinq ans ». `calcul.js` lit la phrase, et rien d'autre : il manque un nombre, un nom, ou
   il reste trop de mots inconnus, et la phrase suit son chemin habituel. `calcul-dit.js`
   compte et répond, dans le ton de chacun. `essais/calculs.mjs` refait chaque nombre.
+  La taille d'une position part du prix d'entrée s'il est dit, du prix du moment sinon ; son
+  stop est un prix, un pourcentage ou des pips. « C'est trop ? » se répond par ce que cela
+  ferait au compte, « c'est beaucoup ? » par le nombre de fois où ce prix en a fait autant.
 - `tournures.js` ramène une façon de dire à la phrase que Nord connaît, corrige une seule
   faute dans un nom très connu, et tient les faits du site qui se disent en deux phrases.
   Quand le site change (un ordre, un frais, une limite), c'est là qu'il faut relire.

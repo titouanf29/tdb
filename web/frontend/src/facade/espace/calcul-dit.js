@@ -1,12 +1,13 @@
 // Les phrases des petits calculs de Nord (calcul.js lit la demande). Trois façons de les dire : l'idée et un exemple pour qui débute, le calcul pour qui a les bases, le résultat seul pour qui trade déjà.
 // Un calcul n'est ni une prévision, ni un conseil : quand il parle de demain, ou d'un gain, on le dit.
-import { actif, euros, signe, total, enEuros, monnaie, TAUX } from './compte.js';
+import { actif, euros, signe, total, enEuros, monnaie, position, valeur, TAUX } from './compte.js';
 import { prixDe } from '../mondes.js';
 import { nb } from './nombres.js';
 import { titreDe } from '../nord.js';
 import { epure, brut } from './simple.js';
 import { sujet, bas, chez } from './reperes.js';
 import { suite } from './moteur.js';
+import { mouvement, quandDit } from './agir.js';
 import { facture, sansFrais, maximum } from '../donnees/actes.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { tauxMoyen, tauxTaxe } from '../couts.js';
@@ -74,15 +75,24 @@ const DIRE = {
       `Vous visez ${R2(r)} fois ce que vous risquez. Il faut alors réussir au moins ${m} de ces essais pour ne pas perdre, avant les frais.`,
       `Un ratio de ${R2(r)} : ${pc(o)} visés pour ${pc(s)} risqués. Il faut au moins ${m} de trades gagnants pour ne pas perdre, avant les frais.`, `Ratio ${R2(r)}. Seuil : ${m} de gagnants, avant frais.`], [lec(7)]];
   },
-  taille(c, { part, budget, d, a, stop }) {
-    const T = total(c), B = budget ?? T * part / 100, de = part ? `, soit ${pc(part)} de votre compte` : '', max = a ? maximum(c, a) : c.especes, un = (v) => { const px = a && enEuros(a), u = px && unites(a, v / px); return u ? `, soit environ ${Q(v / px)} ${unites(a, v / px)}` : ''; };
+  taille(c, { part, budget, d: loin, a: dite, stop, entree, eur, pips, sans, r }) {
+    const a = pips ? dite || actif('eurusd') : dite, T = total(c), B = budget ?? T * part / 100, d = pips ? pips * (a.prix > 20 ? .01 : .0001) / a.prix * 100 : loin, de = part ? `, soit ${pc(part)} de votre compte` : '', max = a ? maximum(c, a) : c.especes, P = (v) => (a ? prixDe(a, v) : eur ? euros(v) : Q(v));
+    // un prix d'entrée dit passe avant celui du moment ; un lot, c'est 100 000 de la première monnaie
+    const un = (v) => {
+      if (pips) { const t = TAUX[symboleDe(a.id).slice(0, 3)], l = t && v * t / 1e5; return !l ? '' : l < .01 ? ', soit moins de 0,01 lot' : `, soit ${nb(l, 2)} lot${l >= 2 ? 's' : ''}`; }
+      if (!a) return entree && eur ? `, soit ${Q(v / entree)} titre${v / entree >= 2 ? 's' : ''} à ${P(entree)}` : ''; const px = enEuros(a) * (entree ? entree / a.prix : 1), u = unites(a, v / px); return u ? `, soit environ ${Q(v / px)} ${u}${entree ? ` à ${P(entree)}` : ''}` : '';
+    };
+    if (sans) { const ex = `« risque ${part ? pc(part) : E(B)}, entrée ${Q(sans > 20 ? Math.round(sans / .95) : sans / .95)}, stop ${Q(sans)} »`; return [[
+      `Il me manque votre prix d’achat. Dites-moi par exemple ${ex} : je vous donne la somme à placer.`, `Il me manque le prix d’entrée. Par exemple : ${ex}. La taille, c’est le risque divisé par la distance entre les deux.`,
+      `Il manque le prix d’entrée. Exemple : ${ex}.`], [lec(19)]]; }
     if (!d) { const l = [5, 10].map((x) => B / x * 100); return [[
       `Cela dépend de votre stop. S’il est 5 % sous le prix d’achat : ${E(l[0])} à placer${un(l[0])}. S’il est 10 % plus bas : ${E(l[1])}${un(l[1])}. Dans les deux cas, vous perdez ${E(B)}${de} s’il est touché.`,
       `Cela dépend du stop : ${E(B)} de risque${de}, divisés par sa distance. À 5 % : ${E(l[0])}${un(l[0])}. À 10 % : ${E(l[1])}${un(l[1])}.`,
       `Stop à 2 % : ${E(B / .02)}. À 5 % : ${E(l[0])}${un(l[0])}. À 10 % : ${E(l[1])}${un(l[1])}.`], [lec(19)]]; }
-    const v = B / d * 100, trop = v > max + .5 ? ` C’est plus que ce que vous avez : sans levier, au plus ${E(max)}, et ${E(max * d / 100)} de risque.` : '', la = stop ? ` (${prixDe(a, stop)})` : ''; return [[
-      `Environ ${E(v)}${un(v)}. Si le prix va jusqu’à votre stop, ${pc(d)} plus loin${la}, vous perdez ${E(B)}${de}. Le calcul : la perte que vous acceptez, divisée par la distance du stop.${trop}`,
-      `${E(v)} à placer${un(v)} : ${E(B)} de risque${de}, divisés par un stop à ${pc(d)}${la}.${trop}`, `${E(v)}${un(v)} : ${E(B)} / ${pc(d)}.${trop}`], [lec(19)]];
+    const v = B / d * 100, trop = v > max + .5 ? ` C’est plus que ce que vous avez : sans levier, au plus ${E(max)}, et ${E(max * d / 100)} de risque.` : '', la = pips ? '' : stop ? ` (${P(stop)})` : '', ou = pips ? `${Q(pips)} pip${pips >= 2 ? 's' : ''} plus loin (${pc(d)})` : `${pc(d)} plus loin${la}`, titres = !a && entree && !eur ? ` Soit ${Q(v / entree)} titre${v / entree >= 2 ? 's' : ''} à ${P(entree)}, si ces prix sont en euros.` : '';
+    const but = !r ? ['', '', ''] : trop ? Array(3).fill(` Ratio : ${R2(r)}.`) : [` Si votre objectif est touché, vous gagnez ${E(B * r)}, avant les frais : ${R2(r)} fois ce que vous risquez.`, ` Objectif touché : +${E(B * r)} avant les frais, un ratio de ${R2(r)}.`, ` Ratio ${R2(r)} : +${E(B * r)} à l’objectif.`]; return [[
+      `Environ ${E(v)}${un(v)}. Si le prix va jusqu’à votre stop, ${ou}, vous perdez ${E(B)}${de}.${but[0] || ' Le calcul : la perte que vous acceptez, divisée par la distance du stop.'}${titres}${trop}`,
+      `${E(v)} à placer${un(v)} : ${E(B)} de risque${de}, divisés par un stop à ${pips ? `${Q(pips)} pip${pips >= 2 ? 's' : ''} (${pc(d)})` : `${pc(d)}${la}`}.${but[1]}${titres}${trop}`, `${E(v)}${un(v)} : ${E(B)} / ${pc(d)}.${but[2]}${titres}${trop}`], [lec(19)]];
   },
   versements(c, { mise, ans }) {
     const v = mise * 12 * ans; return [[
@@ -121,10 +131,61 @@ const DIRE = {
     const M = mise || (titres && a ? titres * enEuros(a) : 1000), v = court ? -p : p, g = M * v / 100, f = couts(c, M, a, court ? 'SHORT' : 'LONG'), F = f.achat + f.vente + f.taxe, sens = `${bas(a || actif('aapl'))}`, si = but ? `De ${prixDe(a)} à ${prixDe(a, but)}, il y a ${sg(p)}. ` : '', ex = !mise && !titres ? 'Pour 1 000 € placés, vous' : 'Vous', net = F >= .01 ? ` Retirez environ ${E(F)} de frais.` : '';
     const dit = `${si}${ex} ${v >= 0 ? 'gagneriez' : 'perdriez'} ${E(Math.abs(g))} : ${E(M)} deviendraient ${E(M + g)}.${net}`; return [[`${dit} C’est un calcul, pas une prévision.`, `${dit} C’est un calcul, pas une prévision.`, `${si ? `${sg(p)} : ` : ''}${signe(g)}, avant ${F >= .01 ? `${E(F)} de frais` : 'frais'}.`], a && sens ? [voir(a)] : []];
   },
-  pip(c, { a, mise }) {
+  // un mouvement : combien de fois ce prix en a fait autant, dans un sens ou dans l'autre. La moitié des jours reste sous la médiane
+  ampleur(c, { a, p, u }) {
+    const compter = (x) => { const K = x.classe === 'crypto', S = suite(x.id, 'j'), pas = { jour: 1, semaine: K ? 7 : 5, mois: K ? 30 : 21 }[u], max = { jour: K ? 365 : 252, semaine: 104, mois: 120 }[u], V = []; for (let i = S.n - 1; i >= pas && V.length < max; i -= pas) V.push(Math.abs(S.c[i] / S.c[i - pas] - 1) * 100); V.sort((y, z) => y - z); return { n: V.length, k: V.filter((v) => v >= p - 1e-9).length, m: V[V.length >> 1] }; };
+    const en = u === 'mois' ? 'en un mois' : u === 'semaine' ? 'en une semaine' : 'en une journée', fois = (k) => (k > 1 ? `${nb(k, 0)} fois` : k ? 'une fois' : 'jamais'), sur = (n) => (u === 'jour' ? 'En un an' : u === 'semaine' ? 'En deux ans' : `En ${['deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'][Math.min(8, Math.max(0, Math.round(n / 12) - 2))]} ans`), unite = { jour: 'jours', semaine: 'semaines', mois: 'mois' }[u];
+    if (!a) {
+      const R = ['cac', 'aapl', 'btc'].map((id) => [actif(id), compter(actif(id))]), l = R.map(([x, r]) => `${fois(r.k)} pour ${bas(x)}`), dit = `${sur(R[0][1].n)}, un prix a bougé de ${pc(p)} ou plus ${en} : ${l.join(', ')}.`; if (R.some(([, r]) => r.n < 20)) return null;
+      return [[`Cela dépend de ce que vous regardez. ${dit}`, `Cela dépend du marché. ${dit}`, `${unite[0].toUpperCase() + unite.slice(1)} à ${pc(p)} ou plus, ${sur(R[0][1].n).toLowerCase()} : ${R.map(([x, r]) => `${x.court || x.n}, ${r.k}`).join(' ; ')}.`], [lec(19), voir(R[1][0])]];
+    }
+    const { n, k, m } = compter(a), f = k / n; if (n < 20) return [Array(3).fill(`Je n’ai pas assez de prix passés ${chez(a)} pour le dire.`), [voir(a)]];
+    const juge = f >= .5 ? { jour: 'C’est un jour ordinaire.', semaine: 'C’est une semaine ordinaire.', mois: 'C’est un mois ordinaire.' }[u] : f >= .2 ? 'Cela arrive souvent.' : f >= .05 ? 'C’est plus que d’habitude.' : k ? 'C’est beaucoup.' : 'C’est très rare.', ailleurs = u === 'jour' && a.v !== null && a.v !== undefined && Math.abs(Math.abs(a.v) - p) > Math.max(.5, p * .3);
+    return [[
+      `${juge} ${sur(n)}, le prix ${chez(a)} ${k ? `a bougé de ${pc(p)} ou plus ${en} ${fois(k)}, sur ${n} ${unite}` : `n’a jamais bougé de ${pc(p)} ${en}`}. D’ordinaire, c’est plutôt ${pc(m)}.${ailleurs ? ` Son prix ${mouvement(a)}.` : ''}`,
+      `${juge} ${sur(n)}, le prix ${chez(a)} ${k ? `a bougé de ${pc(p)} ou plus ${en} ${fois(k)}, sur ${n} ${unite}` : `n’a jamais bougé de ${pc(p)} ${en}`}, dans un sens ou dans l’autre. La moitié des ${unite} restent sous ${pc(m)}.${ailleurs ? ` Son prix ${mouvement(a)}.` : ''}`,
+      `${pc(p)} ou plus ${en}, ${sur(n).toLowerCase()} : ${k} ${unite} sur ${n}. Médiane : ${pc(m)}.${ailleurs ? ` ${sg(a.v)} ${quandDit(a)}.` : ''}`], [voir(a), lec(19)]];
+  },
+  // une perte acceptée, si elle revenait dix fois de suite
+  essai(c, { part, budget, si }) {
+    const T = total(c), p = part ?? budget / T * 100, dix = (x) => (1 - (1 - x / 100) ** 10) * 100, d = dix(p), dit = part ? '' : `${E(budget)}, c’est ${pc(p)} de votre compte. `, net = part ? '' : `${E(budget)} = ${pc(p)} du compte. `; if (p >= 100) return [[`${dit}Une seule perte, et il ne reste rien.`, `${dit}Une seule perte, et il ne reste rien.`, `${net}Une seule perte : zéro.`], [lec(7), lec(19)]];
+    const debut = si ? `Si c’est la part du compte que vous risquez, ${p > 2 ? 'c’est beaucoup pour un seul essai' : 'cela reste mesuré'}.` : p > 2 ? 'C’est beaucoup pour un seul essai.' : 'Cela reste mesuré.', un = p > 1 ? pc(dix(1)) : '', perdu = E(T * d / 100), retour = d < 95 ? pc((100 / (100 - d) - 1) * 100) : '';
+    return [[
+      `${dit}${debut} À ${pc(p)} par essai, dix pertes de suite vous coûteraient ${pc(d)} du compte, soit ${perdu} sur vos ${E(T)} fictifs.${un ? ` À 1 %, ce serait ${un}.` : ''}`,
+      `${dit}${debut} Dix pertes de suite à ${pc(p)} : −${pc(d)} sur le compte, soit −${perdu}${retour ? `, et il faudrait ensuite +${retour} pour revenir` : ''}.${un ? ` À 1 %, ce serait −${un}.` : ''}`,
+      `${net}Dix pertes de suite à ${pc(p)} : −${pc(d)} (−${perdu})${retour ? `, puis +${retour} pour revenir` : ''}.${un ? ` À 1 % : −${un}.` : ''}`], [lec(19), lec(7)]];
+  },
+  // un seul nom dans le compte : ce qu'il ferait au tout s'il perdait 20 %. Ce que l'on en a déjà compte aussi
+  poids(c, { part, mise, a }) {
+    const T = total(c), v = mise ?? T * part / 100; if (mise > c.especes + .005) { const dit = `${E(mise)}, c’est plus que ce que vous avez à placer : ${E(c.especes)}.`; return [[dit, dit, `À placer : ${E(c.especes)}.`], [lec(19), ...(a ? [voir(a)] : [])]]; }
+    const ligne = mise && a ? position(c, a.id) : null, P = part ?? (v + (ligne ? valeur(ligne) : 0)) / T * 100, plusieurs = a?.classe === 'fonds' ? 'Un fonds réunit souvent beaucoup d’entreprises : c’est moins concentré qu’une seule action.' : a?.classe === 'indice' ? 'Un indice réunit beaucoup d’entreprises : c’est moins concentré qu’une seule action.' : '', J = (nom) => plusieurs || (P >= 20 ? `C’est beaucoup sur un seul ${nom}.` : P > 10 ? 'C’est déjà une grosse part.' : 'Cela reste mesuré.');
+    const debut = mise ? `${E(mise)}, c’est ${pc(mise / T * 100)} de votre compte${ligne ? `, et ${pc(P)} avec ce que vous avez déjà` : ''}. ` : '', nom = a ? bas(a) : 'cet actif', tout = pc(P * .2), soit = E(T * P / 500); return [[
+      `${debut}${J('actif')} Si ${nom} perdait 20 %, votre compte entier perdrait ${tout}, soit ${soit}. On fait souvent l’inverse : on choisit d’abord la perte que l’on accepte, puis la somme.`,
+      `${debut}${J('nom')} Si ${nom} perdait 20 %, le compte perdrait ${tout}, soit ${soit}. Le calcul se fait plutôt à l’envers : la perte acceptée d’abord, 1 % du compte par exemple, puis la distance du stop, et la somme en découle.`,
+      `${mise ? `${pc(P)} du compte${ligne ? ' avec la position ouverte' : ''}. ` : ''}−20 % sur ${nom} : −${tout} sur le compte, soit −${soit}. La taille se déduit du risque et du stop, pas l’inverse.`], [lec(19), ...(a ? [voir(a)] : [])]];
+  },
+  coutStop(c, { mise, d, stop, a }) {
+    const v = mise * d / 100, la = stop ? ` (${a ? prixDe(a, stop) : Q(stop)})` : ''; return [[
+      `Environ ${E(v)}, avant les frais. Vous placez ${E(mise)}, et votre stop est ${pc(d)} plus loin${la}. Si le prix ouvre d’un coup plus bas, la perte peut être plus grande.`,
+      `${E(v)} avant les frais : ${E(mise)} × ${pc(d)}${la}, soit ${pc(v / total(c) * 100)} de votre compte. Par-dessus un trou, un stop part au premier prix : la perte peut être plus grande.`,
+      `${E(v)} hors frais : ${E(mise)} × ${pc(d)}, ${pc(v / total(c) * 100)} du compte.`], [lec(7), lec(22)]];
+  },
+  // hors des monnaies, un pip n'a pas de taille fixe : on demande une distance en prix ou en %
+  pipAilleurs(c, { a }) {
+    const or = a.id === 'or' || a.id === 'argent', M = { EUR: 'en euros', USD: 'en dollars' }[monnaie(a)] || 'en prix'; return [[
+      or ? `Sur ${bas(a)}, un pip n’a pas la même taille chez tous les courtiers. Donnez-moi plutôt la distance ${M}, ou en %.` : `Le pip se compte sur les monnaies. Pour ${bas(a)}, donnez-moi la distance ${M}, ou en %.`,
+      or ? `Sur ${bas(a)}, la taille d’un pip change d’un courtier à l’autre. Donnez-moi la distance ${M}, ou en %.` : `Le pip se compte sur les monnaies. Pour ${bas(a)}, donnez-moi la distance ${M}, ou en %.`,
+      `Pas de pip commun sur ${bas(a)} : distance ${M}, ou en %.`], [lec(17), voir(a)]];
+  },
+  pip(c, { a, mise, n = 1 }) {
+    if (n !== 1) {
+      const z = a?.prix ? a : actif('eurusd'), u = z.prix > 20 ? .01 : .0001, M = mise || 1000, k = n * u / z.prix, nom = z.court || z.n, ici = `Avec ${E(M)} placés ici : ${euros(+(M * k).toFixed(2))} gagnés ou perdus.`; return [[
+        `${Q(n)} pips sur ${bas(z)}, c’est ${nb(n * u, u < .01 ? 4 : 2)}, soit ${pc(k * 100)}. ${ici} Un pip, c’est le plus petit mouvement que l’on compte sur une monnaie.`,
+        `${Q(n)} pips sur ${bas(z)} : ${nb(n * u, u < .01 ? 4 : 2)}, soit ${pc(k * 100)}. ${ici}`, `${nom}, ${Q(n)} pips : ${nb(n * u, u < .01 ? 4 : 2)}, ${pc(k * 100)}. ${euros(+(M * k).toFixed(2))} pour ${E(M)}.`], [lec(17)]];
+    }
     const z = a?.prix ? a : actif('eurusd'), yen = z.prix > 20, u = yen ? .01 : .0001, M = mise || 1000, v = M * u / z.prix, nom = (z.court || z.n), lot = z.id === 'eurusd' || z.id === 'gbpusd' ? ' Chez un courtier, sur un lot de 100 000, il vaut 10 $.' : z.id === 'usdjpy' ? ' Chez un courtier, sur un lot de 100 000 $, il vaut 1 000 yens.' : ''; return [[
-      `Un pip, c’est le plus petit mouvement que l’on compte sur une monnaie : ${yen ? '0,01' : '0,0001'} sur ${nom}. Avec ${E(M)} placés ici, il fait gagner ou perdre ${v < .01 ? 'moins d’un centime' : `environ ${nb(v, 2)} €`}.`,
-      `Sur ${nom}, un pip vaut ${yen ? '0,01' : '0,0001'}. Avec ${E(M)} placés ici, il fait gagner ou perdre environ ${nb(v, 2)} €.${lot}`, `${nom} : 1 pip = ${yen ? '0,01' : '0,0001'}, soit ${nb(v, 2)} € pour ${E(M)}.${lot}`], [lec(17)]];
+      `Un pip, c’est le plus petit mouvement que l’on compte sur une monnaie : ${yen ? '0,01' : '0,0001'} sur ${bas(z)}. Avec ${E(M)} placés ici, il fait gagner ou perdre ${v < .01 ? 'moins d’un centime' : `environ ${nb(v, 2)} €`}.`,
+      `Sur ${bas(z)}, un pip vaut ${yen ? '0,01' : '0,0001'}. Avec ${E(M)} placés ici, il fait gagner ou perdre environ ${nb(v, 2)} €.${lot}`, `${nom} : 1 pip = ${yen ? '0,01' : '0,0001'}, soit ${nb(v, 2)} € pour ${E(M)}.${lot}`], [lec(17)]];
   },
   seuil(c) {
     const f = couts(c, 1000), t = (f.achat + f.vente) / 10; if (sansFrais(c)) return [Array(3).fill('Ici, un ordre ne vous coûte rien : c’est le tarif choisi dans vos réglages. Reste la taxe de 0,4 % à l’achat d’une grande action française.'), [lec(21)]]; const fixe = c.vrai && Math.abs(couts(c, 2000).achat - f.achat) < .001; return [[
@@ -169,9 +230,9 @@ const reglages = (c) => (c.vrai && !epure(c) ? [['Courtier et frais', '/settings
 // la dernière bougie finie ce jour-là, ou avant
 function rang(S, t) { let g = 0, h = S.n; while (g < h) { const m = (g + h) >> 1; if (S.t[m] <= t) g = m + 1; else h = m; } return g - 1; }
 /** Les actifs dont ce calcul lit le prix, et ceux dont il lit l'histoire. */
-export const aLire = (d) => [...new Set([d.a, d.cle === 'juger' && actif('cac'), d.cle === 'pip' && !d.a && actif('eurusd'), ...(d.cle === 'change' ? [d.de, d.vers].flatMap((k) => (TAUX[k] ? [] : (PAIRES[k] || []).map(actif))) : [])].filter(Boolean))], AVEC_HISTOIRE = new Set(['passe', 'juger']);
+export const aLire = (d) => [...new Set([d.a, d.cle === 'juger' && actif('cac'), ...(d.cle === 'ampleur' && !d.a ? ['cac', 'aapl', 'btc'].map(actif) : []), (d.cle === 'pip' || d.pips) && !d.a && actif('eurusd'), ...(d.cle === 'change' ? [d.de, d.vers].flatMap((k) => (TAUX[k] ? [] : (PAIRES[k] || []).map(actif))) : [])].filter(Boolean))], AVEC_HISTOIRE = new Set(['passe', 'juger', 'ampleur']), UN_AN = (d) => d.cle === 'ampleur' && d.u === 'jour';
 /** { dit, liens } : la réponse à ce calcul, dans les mots de cette personne ; null s'il manque un prix. */
 export function direCalcul(c, d) {
-  if (d.a && d.a.prix === null) return { dit: `Le prix ${chez(d.a)} n’arrive pas en ce moment : je ne peux pas faire ce calcul. Réessayez dans un instant.`, liens: [voir(d.a)] };
-  const r = DIRE[d.cle]?.(c, d); if (!r) return null; if (r.manque) return { dit: 'Je n’ai pas le cours de cette monnaie en ce moment. Celui de l’euro et du dollar, oui.', liens: [['Voir l’euro', '#/actif/eurusd']] }; const [dits, liens] = r, exemple = !c.vrai && d.a && !/exemple/.test(dits[0]) ? ' Ce sont des prix d’exemple.' : ''; return { dit: (dits[brut(c) ? 2 : epure(c) ? 0 : 1] + exemple).replace(/ {2,}/g, ' '), liens };
+  if (d.a && d.a.prix === null && d.cle !== 'poids') return { dit: `Le prix ${chez(d.a)} n’arrive pas en ce moment : je ne peux pas faire ce calcul. Réessayez dans un instant.`, liens: [voir(d.a)] };
+  const r = DIRE[d.cle]?.(c, d); if (!r) return null; if (r.manque) return { dit: 'Je n’ai pas le cours de cette monnaie en ce moment. Celui de l’euro et du dollar, oui.', liens: [['Voir l’euro', '#/actif/eurusd']] }; const [dits, liens] = r, exemple = !c.vrai && (d.a || d.pips || d.cle === 'ampleur') && !/^(?:poids|pipAilleurs)$/.test(d.cle) && !/exemple/.test(dits[0]) ? ' Ce sont des prix d’exemple.' : ''; return { dit: (dits[brut(c) ? 2 : epure(c) ? 0 : 1] + exemple).replace(/ {2,}/g, ' '), liens };
 }

@@ -16,7 +16,7 @@ const APPLE = { id: 'aapl', n: 'Apple', classe: 'action', prix: 300 }, aide = (a
 const cle = (q, a) => { try { return lireCalcul(q, aide(a))?.cle ?? null; } catch (e) { return `erreur : ${e.message}`; } };
 for (const [q, veut, a] of [['perdu 30 % combien pour remonter', 'remonter'], ['10 pertes de suite a 2 % il me reste combien', 'serie'], ['ratio 1:3 winrate minimum', 'mini'], ['45% de reussite avec un ratio de 2 c\'est rentable', 'esperance'], ['7% par an pendant 20 ans', 'rythme'], ['100 euros par mois pendant 10 ans', 'versements'], ['100 dollars en euros', 'change'], ['de 280 a 343 ca fait combien en %', 'ecart'], ['levier max', 'levierMax'], ['combien d\'actions avec 1000 euros', 'nombre', APPLE], ['5% sous le prix d\'apple', 'niveau', APPLE]]) voir(`« ${q} » : ${veut}`, cle(q, a) === veut, cle(q, a));
 // il manque quelque chose, ou ce n'est pas un calcul : la phrase suit son chemin
-for (const q of ['bonjour', 'comment debuter', 'apple monte', 'j\'ai 30 ans', 'la lecon 7', 'il y a 20 leçons', 'c\'est quoi un pip']) voir(`« ${q} » : pas un calcul`, cle(q) === null, cle(q));
+for (const q of ['apple à 330 € c\'est bien', 'pourquoi apple a pris 5% c\'est beaucoup', 'qu\'est ce que je risque', 'bonjour', 'comment debuter', 'apple monte', 'j\'ai 30 ans', 'la lecon 7', 'il y a 20 leçons', 'c\'est quoi un pip']) voir(`« ${q} » : pas un calcul`, cle(q) === null, cle(q));
 
 /* ---------- 3. les réponses, aux trois niveaux ---------- */
 const TAUX = { EUR: 1, USD: 1.25, GBP: .85, JPY: 170, CHF: .95 }, SERIES = {}; serveur['/api/market/taux'] = { taux: TAUX };
@@ -37,6 +37,19 @@ const JUSTES = [
   ['ratio 1:3 winrate minimum', ['25 %']], ['quel taux de réussite pour un ratio 1:2', ['33,3 %']], ['stop 5% objectif 10% ratio ?', ['2', '33,3 %']], ['ratio si j\'achete a 100 stop 95 objectif 115', ['3', '25 %']],
   // la taille : la perte acceptée, divisée par la distance du stop
   ['je veux risquer 1% de mon compte avec un stop a 4%', ['2 500 €']], ['risque 100 € stop 5 % quelle taille', ['2 000 €']], ['combien je mets si je veux pas perdre plus de 50 euros', ['1 000 €']],
+  // un prix d'entrée dit passe avant celui du moment ; à la baisse aussi ; un objectif donne le ratio
+  ['risque 1 % stop 90 entree 100', ['1 000 €', '10 titres']], ['risk 1% entry 100 sl 90', ['1 000 €']], ['risque 1% entrée 100 stop 90 objectif 120', ['1 000 €', '200 €', '2']], ['short entree 90 stop 100 risque 1%', ['900 €']], ['j\'achète à 50 stop 48 je veux perdre 100 € max', ['2 500 €', '50 titres']],
+  ['entree 330 stop 320 risque 100 € apple combien d\'actions', ['3 300 €', '12,5']], ['entrée 100 € stop 95 € risque 50 €', ['1 000 €', '10 titres']], ['risque 1 % stop 90', ['entrée 95']],
+  // en pips : 20 pips sur 1,25, c'est 0,16 % ; un lot, c'est 100 000
+  ['taille de lot risque 1% stop 20 pips eurusd', ['62 500 €', '0,63 lot']], ['50 pips sur l\'eurusd ça fait combien en euros', ['0,4 %', '4 €']],
+  // ce que coûte un stop sur une somme placée
+  ['acheter 500 € d\'apple stop 240 je risque combien', ['100 €', '20 %']], ['combien je perds si je place 2000 € avec un stop à 4 %', ['80 €']], ['combien placer pour 100 € de perte avec un stop à 5 %', ['2 000 €']],
+  // dix pertes de suite : 1 − (1 − p)^10
+  ['je risque 5 % par trade c\'est trop ?', ['40,1 %', '4 013 €', '9,6 %']], ['je risque 200 euros c\'est trop ?', ['2 %', '18,3 %', '1 829 €']], ['2% par trade c\'est bien ?', ['18,3 %']], ['risquer 1 % c\'est bien', ['9,6 %', '956 €']],
+  // l'ampleur d'un mouvement : ici, des bougies toutes droites, qui ne font jamais 5 % en un jour
+  ['apple a pris 5% c\'est beaucoup ?', ['jamais|0 jours', '5 %']], ['-3% sur le cac c\'est beaucoup ?', ['jamais|0 jours', '3 %']], ['5 % en un jour c\'est beaucoup ?', ['CAC 40', 'jamais|, 0']], ['+10% sur une action c\'est beaucoup ?', ['CAC 40', '10 %']],
+  // un seul nom dans le compte, s'il perdait 20 %
+  ['mettre 3000 € sur une action c\'est trop ?', ['30 %', '6 %', '600 €']], ['c\'est trop 500 € sur apple', ['5 %', '1 %', '100 €']], ['30% sur nvidia c\'est trop ?', ['6 %', '600 €']],
   // combien d'actions, combien cela coûte
   ['combien d\'actions nvidia avec 1200 euros', ['10']], ['combien coute 3 actions apple', ['720 €']], ['combien de bitcoin pour 400 €', ['0,01']], ['3 actions lvmh ca fait combien', ['1 200 €']],
   // un résultat, une hausse, une baisse
@@ -48,7 +61,7 @@ const JUSTES = [
   // le levier
   ['marge 5000 levier 5', ['25 000 €', '20 %']],
 ];
-for (const [q, veut] of JUSTES) for (const niveau of [0, 1, 2]) { const r = await dit(q, niveau); voir(`« ${q} », niveau ${niveau} : ${veut.join(', ')}`, veut.every((x) => new RegExp(`(?<![\\d,])${x.replace(/([$.+()])/g, '\\$1')}(?!\\d|,\\d)`).test(r.t.replace(/(\d),00(?= €)/g, '$1'))), r.t); }
+for (const [q, veut] of JUSTES) for (const niveau of [0, 1, 2]) { const r = await dit(q, niveau); voir(`« ${q} », niveau ${niveau} : ${veut.join(', ')}`, veut.every((x) => new RegExp(`(?<![\\d,])(?:${x.replace(/([$.+()])/g, '\\$1')})(?!\\d|,\\d)`).test(r.t.replace(/(\d),00(?= €)/g, '$1'))), r.t); }
 
 /* ---------- 4. une somme placée autrefois : le bon jour, le bon prix ---------- */
 { const S = serie('AAPL'), n = S.t.length - 1; for (const an of [2018, 2020, 2023]) { let i = 0; while (new Date(S.t[i]).getUTCFullYear() < an) i++; const v = 1000 * S.c[n] / S.c[i]; for (const niveau of [0, 1, 2]) { const r = await dit(`si j'avais mis 1000 € sur apple en ${an}`, niveau); voir(`1 000 € sur Apple en ${an}, niveau ${niveau}`, r.t.includes(nb(v)) || r.t.includes(nb(Math.round(v / 10) * 10)), `${r.t}   voulu ${nb(v)} €`); } } }
