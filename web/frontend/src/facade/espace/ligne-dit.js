@@ -45,8 +45,8 @@ export const LIGNES = [
   }],
   // « mes stops », « où est mon objectif ? »
   [new RegExp(`^(?:(?:montre|donne|affiche|liste|dis|rappelle)[ -]?(?:moi )?|ou (?:sont|est|en sont) |quels? (?:sont|est) |c'est quoi |(?:je veux )?voir |a (?:combien|quels? prix) (?:sont|est) )?(?:tous |toutes )?(?:mes|mon) ${SORTIE}(?: (?:et|ou) (?:mes |mon )?${SORTIE})?(?: (?:est|sont) (?:a combien|ou|a quels? prix))?[ ?!.]*$`), (c, q) => {
-    const L = c.positions.filter(dIci); if (!L.length) return null; const mots = q.match(new RegExp(`\\b${SORTIE}\\b`, 'g')), cles = /^sorties$/.test(mots[0]) || mots.length > 1 ? ['stop', 'but'] : [laquelle(mots[0])], un = actif(L[0].id);
-    return [`${cles.map((k) => leurs(c, k)).join(' ')} ${brut(c) ? `Changer : « ${NOM[cles[0]]} ${un.n.toLowerCase()} », puis un prix.` : `Pour en changer un, écrivez-moi « ${NOM[cles[0]]} ${un.n.toLowerCase()} », puis un prix.`}`, [ACTIFS, ...(epure(c) ? [lec(7)] : [])]];
+    const L = c.positions.filter(dIci); if (!L.length) return null; const mots = q.match(new RegExp(`\\b${SORTIE}\\b`, 'g')), cles = /^sorties$/.test(mots[0]) || mots.length > 1 ? ['stop', 'but'] : [laquelle(mots[0])], deja = L.find((p) => p[cles[0]]), un = actif((deja || L[0]).id);
+    return [`${cles.map((k) => leurs(c, k)).join(' ')} ${brut(c) ? `${deja ? 'Changer' : 'En poser un'} : « ${NOM[cles[0]]} ${un.n.toLowerCase()} », puis un prix.` : `Pour en ${deja ? 'changer' : 'poser'} un, écrivez-moi « ${NOM[cles[0]]} ${un.n.toLowerCase()} », puis un prix.`}`, [ACTIFS, ...(epure(c) ? [lec(7)] : [])]];
   }],
   // « quelle ligne n'a pas de stop ? », « j'ai oublié un stop ? »
   [/\b(?:quel(?:le)?s?|laquelle|lesquell?es?|combien (?:de|d'))\b.{0,40}\b(?:sans|pas|aucun)\b.{0,12}\bstops?\b|\b(?:mes|toutes mes|tous mes) (?:lignes?|positions?|actifs?|achats?|trades?|actions?)\b.{0,16}\b(?:ont|sont)\b.{0,22}\bstops?\b|^(?:est-ce que )?(?:j'ai (?:oublie|mis)|il (?:me )?manque)\b.{0,20}\bstops?\b.{0,12}$/, (c, q) => {

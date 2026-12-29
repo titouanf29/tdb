@@ -39,6 +39,9 @@ N.alimenter('aapl', 'f', cinq(0, 3)); voir('aucune veille reçue : la séance se
     Date.now = () => MARDI + h * 36e5 + m * 6e4; N.alimenter(id, 'j', { ...S, t: [...S.t], v: [...S.v] }); N.bouger(id); voir(`${id}, à ${h} h ${m} UTC : complète, et son volume`, [N.bougies(id).clos, +N.mesures(id).vol.toFixed(2)], veut); }
   // la page laissée ouverte relit ses bougies jusqu'à la fin de la journée, pas seulement jusqu'à la cloche ; le lendemain matin, elle attend
   const l = N.actif('lvmh'); l.jour = MARDI; for (const [h, m, veut] of [[15, 0, true], [16, 40, true], [17, 5, false], [31, 30, false], [32, 5, true]]) { Date.now = () => MARDI + h * 36e5 + m * 6e4; voir(`les bougies de lvmh se relisent encore à ${h} h ${m} UTC`, N.vivant(l), veut); }
+  // le dernier prix de Paris se fixe aux enchères, après la dernière bougie : la ligne du prix le suit, la bougie reste ce qu'elle est
+  { const cinq = { o: [], h: [], l: [], c: [], v: [], t: [], n: 102, pas: 5, debuts: [0], jours: [MARDI] }; for (let i = 0; i < 102; i++) { cinq.o.push(373.2); cinq.h.push(373.5); cinq.l.push(372.8); cinq.c.push(373); cinq.v.push(1e4); cinq.t.push(MARDI + 8 * 36e5 + i * 3e5); }
+    for (const [h, m, veut] of [[17, 5, [372.3, 373, 372.8]], [15, 0, [undefined, 372.3, 372.3]]]) { Date.now = () => MARDI + h * 36e5 + m * 6e4; l.prix = 372.3; l.jour = MARDI; N.alimenter('lvmh', 'f', { ...cinq, c: [...cinq.c], l: [...cinq.l], h: [...cinq.h] }); N.bouger('lvmh'); const S = N.seance('lvmh'), k = S.n - 1; voir(`la ligne du prix et la dernière bougie, à ${h} h ${m} UTC`, [S.prix, S.c[k], S.l[k]], veut); } }
   Date.now = horloge; }
 
 /* ---------- Nord raconte le mouvement affiché en haut de la page, pas celui de ses bougies ---------- */
