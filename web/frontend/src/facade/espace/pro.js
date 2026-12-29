@@ -4,7 +4,7 @@ import { $, $$, esc, poser, typo, calme, borne, attendre, centrer, montrerOrdre,
 import { icone } from '../cases.js';
 import { jeton, prixDe, varDe } from '../mondes.js';
 import { symboleDe } from '../donnees/symboles.js';
-import { lireBougies, ouvert } from '../donnees/cours.js';
+import { lireBougies, vivant } from '../donnees/cours.js';
 import { acheter, maximum, facture, pourRisque, tarifDit, MINIMUM } from '../donnees/actes.js';
 import { fraicheur } from '../../lib/seances.ts';
 import { pageDuSite } from '../adresses.js';
@@ -249,7 +249,7 @@ export function monter(z, ctx, a, geste, ou, plage) {
   let cote = geste === 'ordre' && ou === 'baisse' ? 'SHORT' : 'LONG'; const noter = () => { const s = scoreIci(a.id), o = $('#xp-roue', z), t = $('#xp-score', z), h = s ? mini(s) : '', d = h + cote; if (o.dit === d) return; const neuf = !o.dit; o.dit = d; o.hidden = !s; poser(o, h); poser(t, s ? scoreTicket(s, penche(cote)) : ''); if (neuf) remplir(t); }; noter(); const dossier = () => { noter(); dits(); if (surDe(c).includes('niveaux')) g.changer({ lignes: lignes() }, 0); }; ctx.racine.addEventListener('dossier', dossier); ctx.racine.addEventListener('reperer', reperer);
   const achat = () => { prevu = null; if (z.isConnected) refaire(0); }; ctx.racine.addEventListener('alertes', alertes); ctx.racine.addEventListener('achat', achat); ctx.racine.addEventListener('essais', essais);
   // le prix bouge : la dernière bougie le suit, et la série se relit de temps en temps. Rien ne change sous le doigt
-  const suivre = () => { if (!z.isConnected || tire) return; try { entete(); if (!elan && (doigt < 0 || doigts)) { const lue = doigt; refaire(0); if (lue >= 0) g.montrer(lue); fibo?.dire(); } } catch (e) { if (!(e instanceof SansCours)) throw e; } }, veille = c.vrai ? ctx.auCours((ids) => { if (!ids.has(a.id)) return; suivre(); if (Date.now() - relues > 95e3 && ouvert(a)) { relues = Date.now(); lireBougies([[a.id, brute(b)]]).then(suivre, () => {}); } }) : null;
+  const suivre = () => { if (!z.isConnected || tire) return; try { entete(); if (!elan && (doigt < 0 || doigts)) { const lue = doigt; refaire(0); if (lue >= 0) g.montrer(lue); fibo?.dire(); } } catch (e) { if (!(e instanceof SansCours)) throw e; } }, veille = c.vrai ? ctx.auCours((ids) => { if (!ids.has(a.id)) return; suivre(); if (Date.now() - relues > 95e3 && vivant(a)) { relues = Date.now(); lireBougies([[a.id, brute(b)]]).then(suivre, () => {}); } }) : null;
   let clore = null; if (grand()) { clore = ticketPro($('[data-ticket]', z), ctx, a, { cote, plage, tourne: (x) => { cote = x; noter(); }, prevu: (v) => { prevu = v; if (z.isConnected) g.changer({ lignes: lignes() }, 0); } }); if (geste === 'ordre') setTimeout(() => { $('[data-champ="mise"]', z)?.focus({ preventScroll: true }); montrerOrdre($('[data-ticket]', z)); }, 620); } else if (geste === 'ordre') setTimeout(() => ouvrirOrdre(ctx, a, 0, cote, plage), calme.matches ? 0 : 520);
   if (geste === 'strategie') setTimeout(() => z.isConnected && poserEssais(ctx, a), calme.matches ? 0 : 560);
   return () => { fil.abort(); arreter(); fibo?.fermer(); plein.fermer(); veille?.(); g.fermer(); clore?.(); ctx.racine.removeEventListener('alertes', alertes); ctx.racine.removeEventListener('achat', achat); ctx.racine.removeEventListener('essais', essais); ctx.racine.removeEventListener('dossier', dossier); ctx.racine.removeEventListener('reperer', reperer); };

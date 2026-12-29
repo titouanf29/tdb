@@ -44,9 +44,12 @@ const NOMBRE = /(-)? ?(\d{1,3}(?: \d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?) ?(€|eur
 /** Une somme dite en euros : « 0,17 € », « 17 centimes », « 1 200 balles » ; ou une part, « 2 % ». */
 function montantDit(q) { const m = q.match(NOMBRE); if (!m) return null; const v = +m[2].replace(/ /g, '').replace(',', '.'); if (!(v > 0)) return null; const part = /%|pour/.test(m[3] || ''); return { v: /^c/.test(m[3] || '') ? v / 100 : m[3] === 'k' ? v * 1000 : v, part, moins: !!m[1] }; }
 const PERIODE = [['j', /\b(aujourd'hui|ce matin|ce soir|la journee|ce jour)\b/], ['s', /\b(cette semaine|la semaine|7 jours|sept jours)\b/], ['m', /\b(ce mois(?:-ci| ci)?|le mois|30 jours|trente jours)\b/]], AVANT = /\b(hier|avant-hier|dernier|derniere|passee?|cette annee|en 20\d\d|en (janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre))\b/;
-/** Ce que la phrase demande au compte : { quoi : 'resultat' | 'ouinon' | 'valeur' | 'pourquoi' | 'perte' | 'gain' | 'frais', somme, k }, ou null si elle parle d'autre chose. */
+// « mon taux de réussite », « combien de trades gagnants » : ses ventes, comptées
+const REUSSITE = /^(?:(?:c'est quoi|quel(?:le)?s? (?:est|sont)|donne[- ]moi|dis[- ]moi|montre[- ]moi|calcule(?:[- ]moi)?|et|j'ai|quel) )*(?:mon|mes) (?:(?:taux|pourcentage|stats?|statistiques?) (?:de |d'|des )?(?:reussite|gains?|gagnants?|trades? gagnants?|ventes? gagnantes?)|win ?rate|hit ?rate|trades? gagnants?|ventes? gagnantes?)(?: .{0,24})?$|\bcombien (?:de |d')(?:mes )?(?:trades?|ventes?|achats?|positions?|coups?|fois)(?: (?:j'ai|ai-je|ont ete|sont|est-ce que j'ai))? (?:gagnee?s?|gagnante?s?|perdante?s?|perdue?s?|reussie?s?|en gain|en perte)(?: (?:j'ai|ai-je|en tout|au total|depuis le debut|sur (?:mon compte|le site)))*$/;
+/** Ce que la phrase demande au compte : { quoi : 'resultat' | 'ouinon' | 'valeur' | 'pourquoi' | 'perte' | 'gain' | 'frais' | 'reussite', somme, k }, ou null si elle parle d'autre chose. */
 export function demandeDeResultat(question, sec = false) {
   const q = nette(question); if (VRAI.test(q) || /\bmot de passe\b|\b(?:mon|ma|un|une|mes|des) (?:potes?|amie?s?|copains?|copines?|collegues?|voisine?s?|cousine?s?|freres?|soeurs?|beau-frere|oncle|tante|patron|boss)\b|\bsuis (?:\w+ )?perdue?s?\b|\bperdue?s? (?:mon|ma|mes|le|la|les) (?!argent|sous|thunes?|fric)|\b(?:je|on) (?:fais|fait|vends?|garde) quoi\b|\b(?:quoi|que) faire\b/.test(q)) return null; const k = PERIODE.find(([, r]) => r.test(q))?.[0] || (AVANT.test(q) && !/\bderniere? (achat|vente|trade)\b/.test(q) ? 'avant' : 't');
+  if (REUSSITE.test(q)) return { quoi: 'reussite', k: 't' };
   if (/\bfrais\b/.test(q)) return SES_FRAIS.test(q) && /\b(j'ai|mes|m'ont|m'a|ai-je)\b/.test(q) && !AILLEURS.test(q) ? { quoi: 'frais', k: 't' } : null;
   const m = montantDit(q), demande = POURQUOI.test(q), pert = JE_PERDS.test(q), vient = VIENT_D_ACHETER.test(q);
   if (pert && (demande || vient || /\bje (?:perds?|pert) deja\b/.test(q)) && !/\b(toujours|tout le temps|sans arret|a chaque fois|encore)\b/.test(q) && !(CHAGRIN.test(q) && !vient)) return { quoi: 'pourquoi', k: 't', neuf: vient, somme: m, moins: /\bmoins d'argent\b/.test(q) };
@@ -171,11 +174,18 @@ function gagne(c, d, B) {
 }
 const payes = (c, B) => (B.rien ? VIDE(c) : !c.vrai ? [`Aucun : dans cette visite, un achat ne compte pas de frais. Avec un compte, si, comme en vrai : ${regleFrais(c)}.`, [COUTS]] : B.frais === null ? null : [`${euros(B.frais)}${taxee(c.positions) ? ' de frais et de taxe' : ''} depuis le début${B.ventes ? ', achats et ventes compris' : ', pour vos achats'}. ${brut(c) ? ligne(B) : `Ils sont déjà comptés dans votre résultat : ${nul(B.tout) ? euros(0) : signe(B.tout)}.`}`, [...liens(c, B), COUTS]]);
 
+/** Ses ventes gagnantes. Avec peu de ventes, on le dit : ce compte ne prouve encore rien. */
+function reussite(c, B) {
+  const l = [...(c.vrai && B.ventes ? [['Voir mon journal', '/journal']] : []), ['Leçon : Le backtest', '#/lecon/26']]; if (!c.vrai) return ['Dans cette visite, je ne garde pas le détail des ventes. Avec un compte, je vous le donne.', l];
+  if (B.ventes === null) return ['Le détail de vos ventes n’arrive pas en ce moment. Reposez-moi la question dans un instant.', l]; if (!B.ventes) return [brut(c) ? 'Aucune vente : rien à compter.' : 'Rien à compter pour l’instant : un achat se juge une fois vendu, et vous n’avez encore rien vendu.', l];
+  const n = B.ventes, g = B.gagnantes || 0; return [`${g || 'Aucune'} vente${g > 1 ? 's' : ''} gagnante${g > 1 ? 's' : ''} sur ${n}${g ? `, soit ${Math.round(g / n * 100)} %` : ''}. ${n > 1 ? 'Ensemble, elles ont' : 'Elle a'} donné ${signe(B.vendu)}. ${n < 20 ? 'Avec si peu de ventes, ce chiffre ne prouve encore rien.' : 'À lire avec le gain moyen et la perte moyenne : seul, il ne dit pas si la méthode est bonne.'}`, l];
+}
+
 /** La réponse de Nord sur l'argent du compte : [texte, liens], avec son humeur, ou null si la question parle d'autre chose. Il ne se réjouit que d'un vrai gain. */
 export function surLeCompte(c, question) {
   const q = nette(question); if (RATTRAPER.test(q) || (FOND.test(q) && S_EN_VA.test(q) && !/\bsi\b/.test(q))) return grave();
   const d = demandeDeResultat(question, brut(c)); if (!d) return null; const B = bilan(c), a = surQuoi(question), dire = (r, content) => r && Object.assign(r, { humeur: content && B.tout > .005 ? 'joie' : 'calme' });
-  if (a && ['resultat', 'ouinon', 'pourquoi'].includes(d.quoi)) return dire(surUnActif(c, a, d)); if (d.quoi === 'perte') return dire(perte(c, d, B)); if (d.quoi === 'gain') return dire(gagne(c, d, B), true); if (d.quoi === 'frais') return dire(payes(c, B));
+  if (d.quoi === 'reussite') return dire(reussite(c, B)); if (a && ['resultat', 'ouinon', 'pourquoi'].includes(d.quoi)) return dire(surUnActif(c, a, d)); if (d.quoi === 'perte') return dire(perte(c, d, B)); if (d.quoi === 'gain') return dire(gagne(c, d, B), true); if (d.quoi === 'frais') return dire(payes(c, B));
   if (d.quoi === 'pourquoi' && B.rien && !d.neuf && !d.somme && !d.moins && !AILLEURS_DIT.test(q)) return dire(pasIci(c));
   if (d.quoi === 'pourquoi') return (B.rien && !d.neuf) || (d.moins && B.tout > -.005) || (d.somme && !d.somme.part && d.somme.v > 5 && !connue(c, B, d.somme, -1, true)) ? null : dire(pourquoi(c, d, B));
   return B.rien ? dire(VIDE(c)) : dire(resultat(c, d, B), true);

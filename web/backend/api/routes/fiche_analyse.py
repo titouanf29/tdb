@@ -21,7 +21,6 @@ import json
 import logging
 import time
 from datetime import datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from slowapi import Limiter
@@ -30,7 +29,7 @@ from ..limite import cle_client
 from ..services import dossier_actif
 from ._evenements import _a_une_publication, _prochaine_publication_sync, pendant_le_plan
 from ._qualite import controle
-from ._seances import cadran_du_jour, horaire_de, jour_du_cours, retard_annonce
+from ._seances import en_cours, jour_du_cours, retard_annonce
 from .auth import get_current_user
 
 logger = logging.getLogger(__name__)
@@ -160,16 +159,6 @@ async def rendez_vous(fiche: dict, info: dict | None) -> list[dict]:
 
 
 # ── Le tout ──────────────────────────────────────────────────────────────────
-
-def en_cours(symbol: str, dernier: int, ici: datetime | None = None) -> bool:
-    """La dernière bougie appartient à une séance qui n'est pas finie, retard des cours compris."""
-    ici, jour = ici or datetime.now(timezone.utc), datetime.fromtimestamp(dernier / 1000, tz=timezone.utc)
-    horaire, minutes = horaire_de(symbol), 24 * 60
-    fuseau = ZoneInfo(cadran_du_jour(symbol)[0])
-    if horaire is not None and not symbol.upper().endswith("=X"):
-        minutes = horaire.seances[-1][1] + retard_annonce(symbol)
-    return ici < datetime(jour.year, jour.month, jour.day, tzinfo=fuseau) + timedelta(minutes=minutes)
-
 
 def _calculs(df, repere_df, repere, fiche: dict, vif: dict | None) -> dict:
     from .market import bougies

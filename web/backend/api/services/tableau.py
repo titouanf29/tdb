@@ -88,7 +88,7 @@ def _amplitude(h: list[float], b: list[float], c: list[float], n: int = 14) -> f
 def ligne(b: dict, classe: str, monde: str, close: bool, echeance: tuple = (False, None), autre: dict | None = None) -> dict | None:
     """Les chiffres d'un actif. `b` : ses bougies d'un jour, sur treize mois, comme les rend `bougies` (market.py).
 
-    `close` : sa séance est finie, donc sa dernière bougie aussi. `echeance` : un
+    `close` : sa dernière bougie est complète, volume compris (_seances.en_cours). `echeance` : un
     contrat à terme vient-il d'en changer, et sa variation juste (_contrats.py). `autre` : ce à
     quoi il se compare, pour ses douze signes. Ce qu'on ne peut pas calculer vaut null, jamais zéro.
     """
@@ -155,8 +155,8 @@ def _maintenant() -> datetime:
 
 def _vif(symbol: str, t: datetime) -> bool:
     """Le marché cote, ou vient de fermer : ses cours arrivent encore, avec leur retard."""
-    from ..routes._seances import retard_annonce, seance_ouverte
-    return seance_ouverte(symbol, t) or seance_ouverte(symbol, t - timedelta(minutes=retard_annonce(symbol) + 15))
+    from ..routes._seances import CLOTURE, retard_annonce, seance_ouverte
+    return seance_ouverte(symbol, t) or seance_ouverte(symbol, t - timedelta(minutes=retard_annonce(symbol) + CLOTURE))
 
 
 def a_relire(symbol: str, monde: str, t: datetime) -> bool:
@@ -205,7 +205,7 @@ async def _reperes(symbols: list[str]) -> dict[str, dict]:
 def _calculer(cadres: dict, t: datetime, cotes: dict, reperes: dict) -> dict[str, dict]:
     from ..routes._contrats import du_jour
     from ..routes._prices import _cloture_des_devises
-    from ..routes._seances import seance_ouverte
+    from ..routes._seances import en_cours
     from ..routes.market import bougies, fiche_catalogue
     out = {}
     for s, df in cadres.items():
@@ -213,7 +213,7 @@ def _calculer(cadres: dict, t: datetime, cotes: dict, reperes: dict) -> dict[str
             a = fiche_catalogue(s)
             b = bougies(_cloture_des_devises(df, s, "1d"), s, "1d")
             jour = b and datetime.fromtimestamp(b["t"][-1] / 1000, timezone.utc).date()
-            x = b and ligne(b, a["classe"], a["monde"], not seance_ouverte(s, t),
+            x = b and ligne(b, a["classe"], a["monde"], not en_cours(s, b["t"][-1], t),
                             du_jour(s, jour, cotes, df.attrs.get("raccord")) if a["classe"] == "matiere" else (False, None), reperes.get(s))
             if x:
                 out[s] = {**x, "echange": echanges(b, a["classe"], a.get("echelle", 1)),

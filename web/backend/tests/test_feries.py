@@ -9,7 +9,7 @@ import pytest
 
 from api.routes._feries import CONNU_JUSQU_A, FERMES, h, jour_special, paques
 from api.routes._seances import (
-    HORAIRES, feries_connus, fermeture, horaire_de, jour_de_seance, jour_ferme, jour_raccourci, ouvert,
+    HORAIRES, en_cours, feries_connus, fermeture, horaire_de, jour_de_seance, jour_ferme, jour_raccourci, ouvert,
     prochaine_ouverture, seance_ouverte,
 )
 from api.services.market_hours import build_market_context
@@ -198,3 +198,20 @@ def test_l_ecran_et_le_serveur_ouvrent_et_ferment_aux_memes_instants():
             t = datetime.fromtimestamp(int(quand) / 1000, timezone.utc)
             f, c = jour_ferme(horaire, t), jour_raccourci(horaire, t)
             assert [f and f.nom, c and c.nom, feries_connus(horaire, t)] == [ferme, court, connu], (place, t)
+
+
+@pytest.mark.skipif(not _node_convient(), reason="Node trop ancien ou absent")
+def test_l_ecran_et_le_serveur_attendent_la_meme_cloture():
+    """Une bougie d'un jour est complète au même instant des deux côtés, fêtes et demi-journées comprises."""
+    de, a = datetime(2026, 12, 21, tzinfo=timezone.utc), datetime(2027, 1, 6, tzinfo=timezone.utc)
+    ms = lambda t: int(t.timestamp() * 1000)
+    noms = ["AI.PA", "NVDA", "SAP.DE", "BP.L", "7203.T", "0700.HK", "RELIANCE.NS", "^GSPC", "GC=F", "KC=F", "ZW=F", "EURUSD=X", "BTC-USD"]
+    r = subprocess.run(["node", "--no-warnings", str(Path(__file__).parent / "croisee" / "seances.mjs"), str(LIB),
+                        str(ms(de)), str(ms(a)), *noms], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr[-2000:]
+    ecran, pas = json.loads(r.stdout), [de + timedelta(minutes=5 * i) for i in range(int((a - de) / timedelta(minutes=5)))]
+    for s in noms:
+        for i, t in enumerate(pas):
+            j = ms(t) // 86_400_000 * 86_400_000
+            ici = "".join("0" if en_cours(s, x, t) else "1" for x in (j, j - 86_400_000))
+            assert ici == ecran[s][2 * i:2 * i + 2], (s, t)

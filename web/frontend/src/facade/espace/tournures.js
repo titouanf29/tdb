@@ -13,6 +13,7 @@ import { symboleDe } from '../donnees/symboles.js';
 import { sansFrais } from '../donnees/actes.js';
 import { tauxMoyen } from '../couts.js';
 import { ARGENT } from './argent-dit.js';
+import { LIGNES } from './ligne-dit.js';
 
 const MOIS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
 /** Le seul actif que nomment ces mots, ou null. */
@@ -47,7 +48,18 @@ const REDITES = [
   [/^(?:(?:ca|cela) veut dire quoi|c'est quoi),? (?:une? |la |les |avoir une )?positions? ouvertes?$/, "une position ouverte c'est quoi"],
   [/\b(?:barres?|traits?|batons?) (?=(?:rouges?|vertes?|verts?) (?:et|ou) (?:rouges?|vertes?|verts?)\b)/, 'bougies '],
   [/^(?:(?:t'es|tu es|tes|t'est) qui|qui es-tu|qui etes-vous)(?: toi)?(?: en fait| au juste| exactement)?$/, 'tu es qui toi'],
+  [/^(?:(?:quel est|c'est quoi|combien (?:fait|est)|a combien est) )?mon risque(?: (?:total|global|actuel|en tout|au total|maintenant|en ce moment|cumule))*$/, 'combien je risque'],
+  [/^(?:et )?(?:si|quand) (?:je|on) (?:re)?vends?\b.*\b(?:impots?|declar\w*|taxee?s?|imposable)\b.*$/, 'je paie des impots sur mes gains'],
+  // gagner, perdre : la négation change tout
+  [/^(?:je |j'ai |j')(?:ne |n'ai |n')?(?:gagne (?:jamais|rien)(?: du tout)?|(?:toujours |encore )?(?:rien|jamais|pas) gagne(?: du tout)?)$/, 'je gagne pas'],
+  [/^(?:je |j'ai |j')(?:ne |n'ai |n')?(?:perds? (?:jamais|rien)(?: du tout)?|(?:toujours |encore )?(?:rien|jamais) perdu(?: du tout)?)$/, "j'ai pas perdu"],
+  [/^(?:pourquoi )?je (?:ne )?(?:perds? (?:a chaque fois|a tous les coups|souvent|tous les jours|constamment|chaque fois|sur tous mes trades)|fais que (?:de )?perdre)$/, 'je perds tout le temps'],
+  // « je n'arrive pas à… »
+  [/^(?:je |j')?(?:n'|ne |y )?(?:arrive|parviens|reussis) (?:pas|plus) a (?:comprendre|suivre|m'y retrouver)$/, 'je comprends rien'], [/^(?:je |j')?(?:n'|ne )?(?:arrive|parviens|reussis) (?:pas|plus) a gagner$/, "j'arrive pas a gagner d'argent"],
+  [/^(?:je |j')?(?:n'|ne )?(?:arrive|parviens|reussis) (?:pas|plus) a (?:choisir|me decider)$/, 'je ne sais pas quel marche choisir'], [/^(?:je |j')?(?:n'|ne )?(?:arrive|parviens|reussis) (?:pas|plus) a (?:trouver|voir|ouvrir) (?!une? |des |mon |ma |mes |comment|ou |quoi|le |la |les |l')/, ''],
+  [/^(?:je |j')(?:ne |n')?(?:stagne|avance (?:pas|plus))$/, 'je progresse pas'], [/^(?:je fais n'importe quoi|j'ai (?:rate|loupe|manque) (?:le coche|le train|l'occasion|le depart))$/, "j'ai fait une erreur"], [/^(?:le |ton |votre )?scanner (?:est |c'est )?en panne$/, 'le scanner marche pas'],
   // le site, et son compte
+  [/^(?:je |j')?(?:n'|ne |y )?(?:arrive|parviens|reussis|sais) (?:pas|plus) (?:a |comment )?(?=(?:acheter|vendre|passer un|poser|mettre un|creer|changer|ajouter|supprimer|retirer|fermer ma|modifier)\b)/, 'comment '],
   [/^(?:(?:il )?(?:faut|faudrait)|on doit|je dois|c'est|est-ce qu'il faut)(?: avoir| etre)? (?:a partir de |plus de |au moins |minimum |ses |les )?(?:(?:18|dix-huit) ans|quel age)\b.*$|^(?:a partir de|des) quel age\b.*$|^.{0,12}\b(?:interdit|autorise|ouvert) aux mineurs?$/, 'faut etre majeur'],
   [/^(?:(?:ca|cela) se passe comment|il se passe quoi|que se passe-t-il|qu'est-ce qu'il se passe|qu'est-ce qui se passe)(?: pour moi)?,? si (?:je |on )(?:me |se )?(?:plante|trompe|foire|loupe|fais une erreur|fait une erreur)$/, 'si je me trompe il se passe quoi'],
   [/^(?:passer|faire) un (?:ordre|achat|trade),? (?:ca |cela )?coute combien$|^(?:(?:ca|cela) coute combien|combien (?:ca|cela) coute),? (?:de |pour )?(?:passer|faire) un (?:ordre|achat|trade)$|^(?:(?:il )?(?:y a|ya|y'a)(?:-t-il)?|est-ce qu'il y a|y a-t-il) des frais(?: ici| sur le site| sur les achats)?$/, 'quels sont les frais'],
@@ -121,7 +133,7 @@ const lec = (n) => [`Leçon : ${titreDe(n)}`, `#/lecon/${n}`], EQUIPE = ['Écrir
 const selon = (c, debut, bases, trade = bases) => (brut(c) ? trade : epure(c) ? debut : bases), NON_DIT = /^(?!.*\b(?:c'est quoi|veut dire|definition|difference|signifie|qu'est-ce qu)\b).*/;
 const nomme = (q) => seulNom(net(q.replace(/[^a-z0-9&'^.=\s-]/g, ' ').split(/\s+/).filter((m) => !/^(?:je|j'ai|on|peut|peux|perdre|perds?|perte|max\w*|combien|plus|que|sa|ma|la|le|les|mise|en|un|une|short\w*|decouvert|vente|a|au|avec|sur|si|est|ce|c'est|trop|beaucoup|mettre|mets|mis|compte|capital|portefeuille|de|du|mon|tout|risque\w*|raisonnable|bien|stop|ou|dois|faut|placer|place|quel|quelle|distance|combien|spread|spreads?|c|et|action|tomber|zero|0|peut-elle|elle|fait|faillite|boite|entreprise|coule|jperds?)$/.test(m)).join(' ')));
 export const FAITS = [
-  ...ARGENT,
+  ...LIGNES, ...ARGENT,
   // le prix d'un actif est-il en direct ? combien de retard a-t-il ?
   [/^(?!.*\b(?:pourquoi|alertes?|stops?|ordres?|graphique|courbe|suivre|voir|montre\w*|affiche\w*|journal|lecon)\b)(?=.*\b(?:prix|cours|cotations?|cote|donnees?)\b).*(?:\b(?:en|du) (?:direct|temps reel|differe)\b|\bdecales?\b|\bretard\b)/, (c, q) => { const a = nomme(q); return a || villeDe(q) ? direRetard(c, q, a) : null; }],
   [/^(?:(?:(?:ca|cela) veut dire quoi|c'est quoi),? (?:la |le )?vol|(?:la |le )?vol,? (?:(?:ca|cela) veut dire quoi|c'est quoi))$/, () => ['Vol, c’est le volume : le nombre de titres échangés. Beaucoup de traders disent aussi « la vol » pour la volatilité, l’ampleur des mouvements.', [lec(37), lec(19)]]],

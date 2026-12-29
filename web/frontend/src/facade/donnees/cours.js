@@ -5,13 +5,16 @@ import { oublierScores } from './signes.js';
 import { actif, reel, enReel, prixDe, varDe, trace } from '../mondes.js';
 import { alimenter, recue, bouger, oublierCours, dehors, vite, etirer, depassee } from '../espace/moteur.js';
 import { TAUX } from '../espace/compte.js';
-import { placesDe, estOuvert, jourFerme } from '../../lib/seances.ts';
+import { placesDe, estOuvert, jourFerme, jourComplet } from '../../lib/seances.ts';
 import { appeler } from './reseau.js';
 import { symboleDe, idDe, decimales } from './symboles.js';
 
 dehors.ouvert = (a) => estOuvert(placesDe(symboleDe(a.id)));
+dehors.fini = (a, jour) => jourComplet(symboleDe(a.id), jour);
 dehors.ferie = (a, jour) => { const [p] = placesDe(symboleDe(a.id)); return !!p && !!jourFerme(p, jour + 11 * 36e5); };
 export const ouvert = (a) => dehors.ouvert(a);
+// ouvert, ou fermé depuis si peu que ses derniers échanges arrivent encore : une page laissée ouverte finit sa journée
+export const vivant = (a) => dehors.ouvert(a) || (!!a.jour && !dehors.fini(a, a.jour));
 const fini = (v) => typeof v === 'number' && Number.isFinite(v), par = (l, n) => Array.from({ length: Math.ceil(l.length / n) }, (_, i) => l.slice(i * n, i * n + n));
 
 /* ---------- les prix du moment ---------- */

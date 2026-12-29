@@ -9,12 +9,19 @@ import { bas, chez, sur } from './reperes.js';
 import { ordreFerme } from './ferme.js';
 import { nommeActif, rienAVendre } from './guide.js';
 
-const lec = (n) => [`Leçon : ${titreDe(n)}`, `#/lecon/${n}`], ACTIFS = ['Voir mes actifs', '#/accueil/actifs'], CHOISIR = ['Choisir quoi acheter', '#/accueil/acheter'], voir = (a) => [`Voir ${bas(a)}`, `#/actif/${a.id}`];
+export const lec = (n) => [`Leçon : ${titreDe(n)}`, `#/lecon/${n}`], ACTIFS = ['Voir mes actifs', '#/accueil/actifs'], CHOISIR = ['Choisir quoi acheter', '#/accueil/acheter'], voir = (a) => [`Voir ${bas(a)}`, `#/actif/${a.id}`];
 /** Trois façons de le dire : qui débute, qui a les bases, qui trade déjà. */
-const selon = (c, debut, bases, trade = bases) => (brut(c) ? trade : epure(c) ? debut : bases), cent = (v) => Math.round(v * 100) / 100, somme = (l, f) => cent(l.reduce((s, x) => s + f(x), 0));
-const enListe = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : l[0] || ''), court = (p) => p.sens === 'SHORT';
+export const selon = (c, debut, bases, trade = bases) => (brut(c) ? trade : epure(c) ? debut : bases), cent = (v) => Math.round(v * 100) / 100, somme = (l, f) => cent(l.reduce((s, x) => s + f(x), 0));
+export const enListe = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : l[0] || ''); const court = (p) => p.sens === 'SHORT';
 /** Ce que l'on peut fermer d'ici ; un seul actif s'il est nommé. */
-const lignesDe = (c, a) => c.positions.filter((p) => dIci(p) && (!a || p.id === a.id));
+export const lignesDe = (c, a) => c.positions.filter((p) => dIci(p) && (!a || p.id === a.id));
+/** Ce que rendrait la vente de ces lignes, maintenant, frais payés : tout, ou une part (« la moitié »). */
+export function enVendant(c, L, part = 1, quelle = '') {
+  const seul = L.length === 1 ? actif(L[0].id) : null, dort = seul ? ordreFerme(seul, { vente: true, sec: brut(c) }) : '', V = L.map((p) => ({ p, a: actif(p.id), x: vente(p, part) })); if (V.some((v) => v.a.prix === null)) return ['Il me manque un prix. Reposez-moi la question dans un instant.', [ACTIFS]];
+  const recu = somme(V, (v) => v.x.recu), g = somme(V, (v) => v.x.gain), frais = somme(V, (v) => v.x.frais + v.x.taxe), vend = L.every(court) ? 'refermant' : 'vendant', quoi = part < 1 ? `${quelle} ${seul ? chez(seul) : 'de tout'}` : seul ? bas(seul) : 'tout', bilan = Math.abs(g) < .005 ? 'ni gagné, ni perdu' : `${g < 0 ? 'perdu' : 'gagné'} ${euros(Math.abs(g))}`;
+  const eux = V.length > 1 && V.length < 5 && !epure(c) ? ` ${enListe(V.map((v) => `${euros(v.x.recu)} ${sur(v.a)}`))}.` : '', S = [L.some((p) => p.stop) && 'son stop', L.some((p) => p.but) && 'son objectif'].filter(Boolean), garde = part < 1 && S.length ? ` Le reste garde ${seul ? S.join(' et ') : 'ses stops et ses objectifs'}.` : '';
+  return [brut(c) ? `Net à la sortie${part < 1 ? `, ${quelle}` : ''} : ${euros(recu)}. Résultat : ${signe(g)}${frais >= .005 ? `, dont ${euros(frais)} de frais` : ''}.${eux}${garde}${dort && ` ${dort}`}` : `En ${vend} ${quoi} maintenant, vous récupérez ${euros(recu)}, frais payés. ${part < 1 ? 'Sur cette part' : 'Au total'}, vous aurez ${bilan}.${eux}${garde}${dort && ` ${dort}`}`, [seul ? voir(seul) : ACTIFS]];
+}
 const BAISSE = 'baiss\\w*|chut\\w*|tomb\\w*|descend\\w*|s\'effondr\\w*|plong\\w*|degringol\\w*|krach\\w*|crash\\w*', DIRECTION = 'baisses?|baisser|chutes?|chuter|hausses?|monter|remonter|descendre|descente|crise|krach';
 
 export const ARGENT = [
@@ -47,10 +54,7 @@ export const ARGENT = [
     if (!combien && !permis) return null; const a = nommeActif(q), L = lignesDe(c, a); if (!L.length) return a || c.positions.length ? null : [rienAVendre(c), [CHOISIR]];
     const seul = L.length === 1 ? actif(L[0].id) : null, dort = seul ? ordreFerme(seul, { vente: true, sec: brut(c) }) : '';
     if (!combien) { const jour = /\b(?:meme jour|meme journee|juste apres|achete\w*|achat)\b/.test(q); return [`${jour ? 'Oui, même le jour de l’achat.' : 'Oui, quand vous voulez.'} ${brut(c) ? '« Vendre », sur la ligne.' : 'Touchez « Vendre », sur votre accueil, puis la ligne. L’argent revient tout de suite dans votre compte fictif.'}${jour && L.some((p) => p.taxe >= .005) ? ' La taxe payée à l’achat vous est alors rendue.' : ''}${dort && ` ${dort}`}`, [seul ? voir(seul) : ACTIFS, ...(jour ? [lec(21)] : [])]]; }
-    const V = L.map((p) => ({ p, a: actif(p.id), x: vente(p) })); if (V.some((v) => v.a.prix === null)) return ['Il me manque un prix. Reposez-moi la question dans un instant.', [ACTIFS]];
-    const recu = somme(V, (v) => v.x.recu), g = somme(V, (v) => v.x.gain), frais = somme(V, (v) => v.x.frais + v.x.taxe), vend = L.every(court) ? 'refermant' : 'vendant', quoi = seul ? bas(seul) : 'tout', bilan = Math.abs(g) < .005 ? 'ni gagné, ni perdu' : `${g < 0 ? 'perdu' : 'gagné'} ${euros(Math.abs(g))}`;
-    const eux = V.length > 1 && V.length < 5 && !epure(c) ? ` ${enListe(V.map((v) => `${euros(v.x.recu)} ${sur(v.a)}`))}.` : '';
-    return [brut(c) ? `Net à la sortie : ${euros(recu)}. Résultat : ${signe(g)}${frais >= .005 ? `, dont ${euros(frais)} de frais` : ''}.${eux}${dort && ` ${dort}`}` : `En ${vend} ${quoi} maintenant, vous récupérez ${euros(recu)}, frais payés. Au total, vous aurez ${bilan}.${eux}${dort && ` ${dort}`}`, [seul ? voir(seul) : ACTIFS]];
+    return enVendant(c, L);
   }],
   // « où je vois ce que j'ai vendu ? »
   [/\bou\b.*\b(?:j'ai (?:re)?vendue?s?|mes ventes|mes (?:anciens?|anciennes?|vieux|vieilles) (?:positions?|trades?|achats?|actions?|lignes?|ordres?)|(?:positions?|trades?|achats?|lignes?) (?:fermee?s?|terminee?s?|vendue?s?|passee?s?|cloturee?s?))\b/, (c) => {

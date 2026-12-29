@@ -282,6 +282,24 @@ def seance_ouverte(symbol: str, maintenant: datetime | None = None) -> bool:
     return ouvert(horaire_de(symbol), maintenant or datetime.now(timezone.utc))
 
 
+# Après la fermeture, l'enchère de clôture s'ajoute au volume du jour : elle en fait parfois le quart.
+CLOTURE = 15
+
+
+def en_cours(symbol: str, dernier: int, ici: datetime | None = None) -> bool:
+    """La dernière bougie d'un jour (`dernier`, en ms) se forme-t-elle encore, volume compris ?
+
+    Sa séance n'est pas finie, ou l'enchère de clôture n'est pas encore arrivée, avec le retard
+    de la place : juste après 17 h 30, le tableau disait une journée deux fois plus calme qu'elle
+    ne l'était. Même règle à l'écran : jourComplet, dans seances.ts."""
+    ici, jour = ici or datetime.now(timezone.utc), datetime.fromtimestamp(dernier / 1000, tz=timezone.utc).date()
+    horaire = horaire_de(symbol)
+    if horaire is None or symbol.upper().endswith("=X"):
+        return ici < datetime(jour.year, jour.month, jour.day, tzinfo=ZoneInfo(cadran_du_jour(symbol)[0])) + timedelta(days=1)
+    seances = _seances_du(horaire, jour)
+    return bool(seances) and ici < seances[-1][1] + timedelta(minutes=retard_annonce(symbol) + CLOTURE)
+
+
 def minutes_de_cotation(symbol: str, debut: datetime, fin: datetime) -> float:
     """Combien de temps cet actif a coté entre deux instants : ni la nuit, ni le week-end, ni Noël ne comptent."""
     horaire = horaire_de(symbol)

@@ -281,6 +281,9 @@ une variation ou à une heure, relire cette liste.
 - Une séance vient d'ouvrir et nos bougies s'arrêtent à la veille : `cours.js` les redemande
   au bout de deux minutes, puis de quatre, de huit. Pendant la première heure, « 1 j » garde
   la dernière heure de la veille.
+- Une journée n'est complète qu'après l'enchère de clôture et le retard de sa place.
+  `jourComplet` (`lib/seances.ts`) et `en_cours` (`_seances.py`) suivent la même règle. Avant
+  cela, le volume et le score lisent la séance d'avant.
 - Un classement compare une seule séance. Une ligne restée en arrière, ou en avance, porte
   son jour (`jourAPart`, dans `donnees/tableau.js`). Un nombre à l'écran porte la sienne
   (`data-le`) : `peindre` n'y pose jamais le prix d'une autre séance.
@@ -330,6 +333,9 @@ une variation ou à une heure, relire cette liste.
   combien ? », « je perds combien si mon stop saute ? ». Elles comptent sur les lignes de la
   personne, avec les frais et la taxe. Ici un stop part à son prix ; en vrai, au premier prix
   disponible, et Nord le dit.
+- `ligne-dit.js` : les questions sur ses lignes, une par une. « Si je vends la moitié d'Apple », « à
+  quel prix j'ai acheté ? », « quelle ligne n'a pas de stop ? », « mon objectif est loin ? », « laquelle
+  je vends ? » (il ne choisit pas : il montre ce qui se voit). Lu avant `argent-dit.js`.
 - « Et vendredi ? » après une question d'horaires refait la question pour ce jour (`unAutreJour`).
 - `demandes.js` et `demandes-prix.js` : ce qui porte sur plusieurs actifs, un marché ou une
   date. La prochaine réunion de la Fed, le RSI le plus bas des trois, les plus fortes hausses
@@ -398,6 +404,7 @@ node essais/etiquettes.js 390                    # les noms posés sur le graphi
 node essais/tenues.js 390                        # avec les bases, ce que l'on tient se pose sur les bougies
 node essais/au-prix.mjs                          # le dossier ramené au prix du moment : chaque écart recalculé
 node essais/argent-dit.mjs                       # vendre maintenant, le stop, les ventes en deux fois : chaque somme recomptée
+node essais/ligne-dit.mjs                        # ses lignes une par une, le taux de réussite : chaque somme recomptée
 node essais/jour-meme.mjs                        # la bougie du jour, la première heure, la taxe rendue
 node essais/bon-ordre.js                         # le bon d'ordre et la fiche disent la même perte au stop
 node essais/heures.mjs                           # les horaires de chaque marché, jours de fête compris

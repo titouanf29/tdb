@@ -168,7 +168,7 @@ export function pas(c, E = etat(c), max = 3, zero = false) {
 
 /* ---------- les réponses ---------- */
 // des chiffres redemandés : ils sont relus, et cela se dit en deux mots. Un nom propre garde sa majuscule
-const relu = (n, t) => (n % 3 ? `${n % 3 === 1 ? 'En ce moment' : 'À cet instant'}, ${/^(L[ea]s? |L’|Vos |Votre |Rien )/.test(t) ? petit(t) : t}` : t), PSYCHO = ['Leçon : La psychologie du trader', '#/lecon/11'];
+const relu = (n, t) => (n % 3 ? `${n % 3 === 1 ? 'En ce moment' : 'À cet instant'}, ${/^(L[ea]s? |L’|Vos |Votre |Vous |Rien |Si |Tout |Une? |Aucune? |Sans )/.test(t) ? petit(t) : t}` : t), PSYCHO = ['Leçon : La psychologie du trader', '#/lecon/11'];
 const PERDENT = 'la plupart des particuliers perdent de l’argent en tradant', voir = (a) => [`Voir ${bas(a)}`, `#/actif/${a.id}`];
 /** Une somme demandée par jour ou par mois : ce qu'elle suppose, sur 10 000 €. Sans somme dite, on prend un exemple. */
 function calcul(q) {

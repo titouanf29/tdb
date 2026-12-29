@@ -1,4 +1,4 @@
-// La journée en cours : la bougie que le prix apporte, la première heure d'une séance, le mouvement du jour que Nord raconte, la taxe rendue à qui revend le jour même, et la courbe du compte qui part de l'argent de départ. Le serveur est imité, rien n'est dessiné. node essais/jour-meme.mjs
+// La journée en cours : la bougie que le prix apporte, la première heure d'une séance, le volume qui attend l'enchère de clôture, le mouvement du jour que Nord raconte, la taxe rendue à qui revend le jour même, et la courbe du compte qui part de l'argent de départ. Le serveur est imité, rien n'est dessiné. node essais/jour-meme.mjs
 import { build } from 'esbuild';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { serveur } from './compte-vrai.mjs';
 
 const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'src'), dos = mkdtempSync(join(tmpdir(), 'jour-')), out = join(dos, 'j.mjs');
-await build({ stdin: { contents: "export { alimenter, bougies, fil, seance, bouger, dehors } from './facade/espace/moteur.js'; export { actif, reel } from './facade/mondes.js'; export { vendue, nouveau } from './facade/espace/compte.js'; export { lireCourbe } from './facade/donnees/valeur.js'; export { raconte, description } from './facade/espace/reperes.js'; export { lirePrix, entrerVrai } from './facade/donnees/cours.js';", resolveDir: src }, bundle: true, format: 'esm', platform: 'node', outfile: out, external: ['./prix-*'], logLevel: 'error', define: { SEULE: 'false', IMAGES: '{}', 'process.env.NEXT_PUBLIC_API_URL': '""' } });
+await build({ stdin: { contents: "export { alimenter, bougies, fil, seance, bouger, dehors } from './facade/espace/moteur.js'; export { actif, reel } from './facade/mondes.js'; export { vendue, nouveau } from './facade/espace/compte.js'; export { lireCourbe } from './facade/donnees/valeur.js'; export { raconte, description } from './facade/espace/reperes.js'; export { lirePrix, entrerVrai, vivant } from './facade/donnees/cours.js'; export { mesures } from './facade/espace/poste.js';", resolveDir: src }, bundle: true, format: 'esm', platform: 'node', outfile: out, external: ['./prix-*'], logLevel: 'error', define: { SEULE: 'false', IMAGES: '{}', 'process.env.NEXT_PUBLIC_API_URL': '""' } });
 const N = await import(pathToFileURL(out)); rmSync(dos, { recursive: true, force: true }); let bonnes = 0, ratees = 0;
 const voir = (quoi, vu, veut) => { const ok = JSON.stringify(vu) === JSON.stringify(veut); if (ok) bonnes++; else { ratees++; console.log(`RATÉ  ${quoi}\n      vu    ${JSON.stringify(vu)}\n      voulu ${JSON.stringify(veut)}`); } };
 const JOUR = 864e5, AUJ = Math.floor(Date.now() / JOUR) * JOUR; N.entrerVrai();
@@ -32,6 +32,14 @@ const cinq = (hier, auj) => { const S = { o: [], h: [], l: [], c: [], v: [], t: 
 N.alimenter('aapl', 'f', cinq(78, 3)); { const S = N.seance('aapl'), t0 = AUJ + 14.5 * 36e5; voir('quinze minutes après l’ouverture : la dernière heure d’hier d’abord', [S.t[0], S.hier, S.t[S.hier]], [AUJ - JOUR + 14.5 * 36e5 + 66 * 3e5, 12, t0]); const F = N.fil('aapl', 'h'); voir('la courbe simple garde le même repère', [F.hier, F.t[F.hier]], [13, t0]); }
 N.alimenter('aapl', 'f', cinq(78, 20)); { const S = N.seance('aapl'); voir('une heure et quarante minutes plus tard : la séance seule', [S.t[0], S.hier], [AUJ + 14.5 * 36e5, undefined]); }
 N.alimenter('aapl', 'f', cinq(0, 3)); voir('aucune veille reçue : la séance seule', N.seance('aapl').hier, undefined);
+
+/* ---------- après la fermeture, le volume du jour attend l'enchère de clôture et le retard de la place ---------- */
+{ const horloge = Date.now, MARDI = Date.UTC(2026, 11, 22), S = serie(0); S.t = S.t.map((t) => t - AUJ + MARDI); S.v = S.v.map((v, i) => (i === 59 ? 1e7 : 5e7));
+  for (const [id, avant, apres] of [['lvmh', [16, 55], [17, 0]], ['nvda', [21, 10], [21, 15]]]) for (const [[h, m], veut] of [[avant, [false, 1]], [apres, [true, .2]]]) {
+    Date.now = () => MARDI + h * 36e5 + m * 6e4; N.alimenter(id, 'j', { ...S, t: [...S.t], v: [...S.v] }); N.bouger(id); voir(`${id}, à ${h} h ${m} UTC : complète, et son volume`, [N.bougies(id).clos, +N.mesures(id).vol.toFixed(2)], veut); }
+  // la page laissée ouverte relit ses bougies jusqu'à la fin de la journée, pas seulement jusqu'à la cloche ; le lendemain matin, elle attend
+  const l = N.actif('lvmh'); l.jour = MARDI; for (const [h, m, veut] of [[15, 0, true], [16, 40, true], [17, 5, false], [31, 30, false], [32, 5, true]]) { Date.now = () => MARDI + h * 36e5 + m * 6e4; voir(`les bougies de lvmh se relisent encore à ${h} h ${m} UTC`, N.vivant(l), veut); }
+  Date.now = horloge; }
 
 /* ---------- Nord raconte le mouvement affiché en haut de la page, pas celui de ses bougies ---------- */
 { const net = (t) => t.replace(/[\u202f\u00a0]/g, ' '), a = N.actif('aapl'), dit = (t) => /(gagne|prend|perd) ([\d,]+) %/.exec(net(t))?.slice(1).join(' '); N.alimenter('aapl', 'j', serie(0)); await lire({ price: 305, change: -1.4, jour: AUJ, seance: SEANCE });

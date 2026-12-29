@@ -50,7 +50,7 @@ for (const niveau of [0, 1, 2]) {
 for (const niveau of [0, 1]) {
   for (const [q, veut, jamais] of [
     ['apple est en temps réel ?', /en direct/, /retard/], ['lvmh est en temps réel ?', /15 minutes de retard/, /en direct/], ['les prix sont en temps réel ?', /en direct à New York, et avec 15 minutes de retard au plus à Paris/, /30/],
-    ['le prix est pas pareil que sur boursorama', /Les deux peuvent être justes/, /courtier sert/], ["le prix ne bouge plus c'est normal ?", /Quand une Bourse est fermée|la Bourse est fermée/, /30 minutes/], ["le prix du bitcoin ne bouge plus c'est normal ?", /ne ferme jamais/, /Oui, c’est normal/],
+    ['le prix est pas pareil que sur boursorama', /Les deux peuvent être justes/, /courtier sert/], ["le prix ne bouge plus c'est normal ?", /son prix ne bouge plus|la Bourse est fermée|rechargez la page/, /30 minutes/], ["le prix du bitcoin ne bouge plus c'est normal ?", /ne ferme jamais/, /Oui, c’est normal/],
     ['mon apple est en dollars, le change ça compte ?', /^Ici, (non|le change ne compte pas)/, /désolé/], ["les paliers c'est quoi ?", /demi-tour plusieurs fois/, null], ["c'est quoi un palier", /demi-tour plusieurs fois/, null],
     ['ça va durer combien de temps la baisse ?', /Personne ne le sait/, /leçon se lit/], ["c'est quoi le mieux maintenant ?", /./, /Je n’ai pas la réponse/],
   ]) { const r = await dit(une(niveau), q); voir(`« ${q} », niveau ${niveau}`, veut.test(r.t) && !(jamais && jamais.test(r.t)), r.t); }

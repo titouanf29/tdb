@@ -285,6 +285,15 @@ def test_un_paquet_lu_range_et_garde(monkeypatch):
     assert T._LIGNES == garde
 
 
+def test_le_volume_attend_l_enchere_de_cloture():
+    """À 17 h 35, la bougie du jour est là, sans son enchère de clôture : le volume dit reste celui de la veille."""
+    b = serie(260, fin=datetime(2026, 12, 22, tzinfo=UTC))
+    b["v"][-2], b["v"][-1] = 5_000_000, 1_000_000
+    lu = lambda h, m: T._calculer({"AI.PA": cadre(b)}, datetime(2026, 12, 22, h, m, tzinfo=UTC), {}, {})["AI.PA"]["vol"]  # noqa: E731
+    veille, soir = 5e6 / (sum(b["v"][-22:-2]) / 20), 1e6 / (sum(b["v"][-21:-1]) / 20)
+    assert lu(16, 0) == lu(16, 35) == pytest.approx(veille, abs=.01) and lu(17, 5) == pytest.approx(soir, abs=.01)
+
+
 def test_la_source_muette_n_arrete_rien(monkeypatch):
     monkeypatch.setattr(_prices, "_download_ohlcv_batch_sync", lambda *a: {})
     poser("AAPL", 1.0, lu=time.time() - 5 * 86400)

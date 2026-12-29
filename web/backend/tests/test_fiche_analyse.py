@@ -193,6 +193,12 @@ def test_un_prix_nul_ne_casse_rien():
 @pytest.mark.parametrize("symbole, jour, ici, vrai", [
     ("NVDA", "2026-12-22", "2026-12-22T18:00", True), ("NVDA", "2026-12-22", "2026-12-23T03:00", False),
     ("AI.PA", "2026-12-22", "2026-12-22T14:00", True), ("AI.PA", "2026-12-22", "2026-12-22T18:30", False),
+    # l'enchère de clôture, puis le quart d'heure de retard de Paris : 18 h
+    ("AI.PA", "2026-12-22", "2026-12-22T16:55", True), ("AI.PA", "2026-12-22", "2026-12-22T17:00", False),
+    ("NVDA", "2026-12-22", "2026-12-22T21:10", True), ("NVDA", "2026-12-22", "2026-12-22T21:15", False),
+    # la veille de Noël, Paris ferme à 14 h ; et ce matin-là, la bougie de la veille est complète
+    ("AI.PA", "2026-12-24", "2026-12-24T13:20", True), ("AI.PA", "2026-12-24", "2026-12-24T13:40", False),
+    ("AI.PA", "2026-12-23", "2026-12-24T08:05", False),
     ("BTC-USD", "2026-12-22", "2026-12-22T23:30", True), ("BTC-USD", "2026-12-22", "2026-12-23T00:30", False)])
 def test_en_cours(symbole, jour, ici, vrai):
     t = int(datetime.fromisoformat(jour).replace(tzinfo=timezone.utc).timestamp() * 1000)

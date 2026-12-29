@@ -33,7 +33,7 @@ export const exiger = (id, b = 'j') => { if (VRAI_ICI(id)) lue(id, vite(b) ? b :
 // et le prix du moment : sans lui, la page d'un actif n'a rien à dire
 export const exigerPrix = (id) => { if (VRAI_ICI(id) && actif(id).prix === null) throw new SansCours(id, 'prix', actif(id).muet); };
 // ce marché est-il ouvert en ce moment ? Posé par donnees/cours.js, qui connaît les horaires des places
-export const dehors = { ouvert: () => false, ferie: () => false, contrat() {} };
+export const dehors = { ouvert: () => false, ferie: () => false, fini: () => true, contrat() {} };
 
 /* ---------- les prix ---------- */
 // L'écart type d'une journée, en %. L'ordre de grandeur est celui du vrai marché (relevé sur cinq ans pour les plus suivis), pour que « un jour ordinaire » veuille dire quelque chose.
@@ -81,7 +81,7 @@ function jours(id) {
   if (f) { const de = f.debuts[f.debuts.length - 1], jour = f.jours[f.jours.length - 1]; let k = r.n - 1; if (jour > r.t[k]) { k++; r.o.push(f.o[de]); r.h.push(f.h[de]); r.l.push(f.l[de]); r.c.push(f.c[de]); r.t.push(jour); if (r.v) r.v.push(0); r.n++; for (let i = de; i < f.n && r.v; i++) r.v[k] += f.v ? f.v[i] : 0; } if (jour === r.t[k]) for (let i = de; i < f.n; i++) { r.h[k] = Math.max(r.h[k], f.h[i]); r.l[k] = Math.min(r.l[k], f.l[i]); r.c[k] = f.c[i]; } }
   const vu = a.bougie && a.bougie.jour === a.jour ? a.bougie : null;
   if (a.prix !== null && !a.ancien && a.jour > r.t[r.n - 1]) { for (const x of 'ohlc') r[x].push(vu && x !== 'c' ? vu[x] : a.prix); r.t.push(a.jour); if (r.v) r.v.push(vu ? vu.v : 0); r.n++; } // un prix d'aujourd'hui, et rien d'autre encore : la bougie est un point
-  const k = r.n - 1, p = a.prix; if (p !== null && a.jour === r.t[k]) { r.c[k] = p; r.h[k] = Math.max(r.h[k], p, vu ? vu.h : p); r.l[k] = Math.min(r.l[k], p, vu ? vu.l : p); if (vu && r.v) r.v[k] = Math.max(r.v[k], vu.v); } r.clos = !dehors.ouvert(a); return r;
+  const k = r.n - 1, p = a.prix; if (p !== null && a.jour === r.t[k]) { r.c[k] = p; r.h[k] = Math.max(r.h[k], p, vu ? vu.h : p); r.l[k] = Math.min(r.l[k], p, vu ? vu.l : p); if (vu && r.v) r.v[k] = Math.max(r.v[k], vu.v); } r.clos = dehors.fini(a, r.t[k]); /* complète, volume compris */ return r;
 }
 export const bougies = (id) => garde(id, 'b', () => posees.get(id) || (VRAI_ICI(id) ? jours(id) : inventees(id)));
 // Les mêmes, regroupées par semaine ou par mois : la dernière est encore en train de se former.

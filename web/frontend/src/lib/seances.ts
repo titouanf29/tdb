@@ -233,6 +233,20 @@ export function fermeture(places: Place[], t: number = Date.now(), ordinaire = f
   }
 }
 
+/** Après la fermeture, l'enchère de clôture s'ajoute au volume du jour. Elle arrive avec le retard de la place. */
+const CLOTURE = 15;
+
+/** La bougie de ce jour (minuit UTC de sa date) est-elle complète, volume compris ? Même règle que le serveur : _seances.en_cours. */
+export function jourComplet(symbol: string, jour: number, t: number = Date.now()): boolean {
+  const places = placesDe(symbol);
+  if (!places.length) return t >= jour + JOUR;
+  if (/=X$/i.test(symbol)) return t >= instantDe("Europe/London", jour + JOUR);
+  return places.every((p) => {
+    const s = seancesDu(p, Math.floor(jour / JOUR), false);
+    return !s.length || t >= s[s.length - 1][1] + (retardAnnonce(symbol) + CLOTURE) * MINUTE;
+  });
+}
+
 /** Combien de minutes le marché a coté entre deux instants. Au-delà de deux mois, tout compte. */
 export function minutesDeCotation(places: Place[], de: number, a: number): number {
   if (a <= de) return 0;
