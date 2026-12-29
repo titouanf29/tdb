@@ -9,7 +9,7 @@ import { quantieme } from './heures.js';
 import { symboleDe } from '../donnees/symboles.js';
 import { nommeActif, rienAVendre } from './guide.js';
 import { actifsNommes } from './ordres.js';
-import { selon, enListe, somme, lignesDe, enVendant, voir, lec, ACTIFS, CHOISIR } from './argent-dit.js';
+import { selon, enListe, somme, lignesDe, enVendant, avecFrais, voir, lec, ACTIFS, CHOISIR } from './argent-dit.js';
 
 const maj = (t) => t[0].toUpperCase() + t.slice(1), pc = (v) => `${nb(Math.abs(v), 1)} %`, aPlat = (t) => ` ${String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()} `, court = (p) => p.sens === 'SHORT';
 /** L'actif que la phrase nomme : un nom connu, ou celui d'une de ses lignes (« Toyota », « AAPL »). */
@@ -78,7 +78,7 @@ export const LIGNES = [
   [/^(?:(?:et|dis[ -]moi|je l'ai) )?(?:depuis (?:quand|combien de temps)|quand (?:est-ce que )?|ca fait combien de temps que|quel jour|a quelle date) ?(?:est-ce que )?(?:j'ai|ai-je|je (?:suis (?:sur|dans)|possede|detiens))\b.{0,40}$|^j'ai (?:achete|pris) .{1,24} (?:quand|quel jour|a quelle date)[ ?]*$/, (c, q) => {
     if (/\d|\b(?:un compte|mon compte|inscrit\w*|commence|vendu\w*|perdu\w*|gagne\w*|lu|fini|alerte|baisse|monte|toujours)\b/.test(q)) return null; const a = nomme(c, q), L = siennes(c, a); if (a && !L.length) return pasDe(a, c); if (L.length !== 1 || !L[0].depuis) return null;
     const t = Date.parse(L[0].depuis), n = Math.round(quantieme(Date.now()) - quantieme(t)), le = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', ...(n > 300 ? { year: 'numeric' } : {}) }).format(t).replace(/^1 (?=\D)/, '1er '), x = actif(L[0].id);
-    return [`${n < 1 ? 'Depuis aujourd’hui' : n === 1 ? 'Depuis hier' : `Depuis le ${le}, soit ${n} jours`}${a ? '' : `, ${sur(x)}`}. ${brut(c) ? `${signe(gain(L[0]))}.` : `Vous êtes à ${signe(gain(L[0]))}, frais compris.`}`, [voir(x), ACTIFS]];
+    return [`${n < 1 ? 'Depuis aujourd’hui' : n === 1 ? 'Depuis hier' : `Depuis le ${le}, soit ${n} jours`}${a ? '' : `, ${sur(x)}`}. ${brut(c) ? `${signe(gain(L[0]))}.` : `Vous êtes à ${signe(gain(L[0]))}${avecFrais(L[0]) ? ', frais compris' : ''}.`}`, [voir(x), ACTIFS]];
   }],
   // « Apple pèse combien ? », « ma plus grosse ligne ? »
   [/\b(?:quel(?:le)?|c'est quoi) (?:est )?(?:le |la )?(?:poids|part|pourcentage)\b.{0,40}|\b(?:pese|represente)\b|\bma plus (?:grosse|grande) (?:ligne|position)\b/, (c, q) => {

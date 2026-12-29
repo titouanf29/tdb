@@ -22,6 +22,10 @@ for (const niveau of [0, 1, 2]) {
     { const c = une(niveau); c.positions[0].stop = null; const r = await dit(c, 'je perds combien au stop apple'); voir(`sans stop, niveau ${niveau}`, /pas de stop/.test(r.t), r.t); }
   } void T; }
 
+/* ---------- aucun frais compté (la visite, un courtier à zéro) : Nord n'en parle pas ---------- */
+{ const sans = (niveau) => { const c = compte({ niveau, lignes: [['aapl', 1000, 300, 285, 0]] }); Object.assign(c.positions[0], { stop: 270, frais: 0, fraisVente: 0, taxe: 0 }); return c; };
+  for (const niveau of [0, 1, 2]) for (const [q, v] of [['si je vends apple', -50], ['je perds combien au stop apple', -100]]) { const r = await dit(sans(niveau), q), a = await dit(une(niveau), q); voir(`« ${q} » sans frais, niveau ${niveau}`, (r.t.includes(eur(v)) || r.t.includes(signe(v))) && !/frais/.test(r.t), r.t); voir(`« ${q} » avec ses frais, niveau ${niveau}`, /frais/.test(a.t), a.t); } }
+
 /* ---------- vendre maintenant ---------- */
 for (const niveau of [0, 1, 2]) {
   for (const q of ['est-ce que je peux vendre maintenant ?', 'je peux vendre quand je veux ?', "j'ai le droit de vendre aujourd'hui ce que j'ai acheté aujourd'hui ?"]) { const r = await dit(deux(niveau), q); voir(`« ${q} », niveau ${niveau}`, /^Oui/.test(r.t) && /Vendre/.test(r.t), r.t); }

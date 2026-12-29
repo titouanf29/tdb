@@ -15,12 +15,14 @@ export const selon = (c, debut, bases, trade = bases) => (brut(c) ? trade : epur
 export const enListe = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : l[0] || ''); const court = (p) => p.sens === 'SHORT';
 /** Ce que l'on peut fermer d'ici ; un seul actif s'il est nommé. */
 export const lignesDe = (c, a) => c.positions.filter((p) => dIci(p) && (!a || p.id === a.id));
+/** Des frais comptés sur cette ligne ? La visite n'en compte pas, un courtier à zéro non plus : Nord n'en parle alors pas. */
+export const avecFrais = (p) => (p.frais || 0) + (p.taxe || 0) + (p.fraisVente || 0) >= .005;
 /** Ce que rendrait la vente de ces lignes, maintenant, frais payés : tout, ou une part (« la moitié »). */
 export function enVendant(c, L, part = 1, quelle = '') {
   const seul = L.length === 1 ? actif(L[0].id) : null, dort = seul ? ordreFerme(seul, { vente: true, sec: brut(c) }) : '', V = L.map((p) => ({ p, a: actif(p.id), x: vente(p, part) })); if (V.some((v) => v.a.prix === null)) return ['Il me manque un prix. Reposez-moi la question dans un instant.', [ACTIFS]];
   const recu = somme(V, (v) => v.x.recu), g = somme(V, (v) => v.x.gain), frais = somme(V, (v) => v.x.frais + v.x.taxe), vend = L.every(court) ? 'refermant' : 'vendant', quoi = part < 1 ? `${quelle} ${seul ? chez(seul) : 'de tout'}` : seul ? bas(seul) : 'tout', bilan = Math.abs(g) < .005 ? 'ni gagné, ni perdu' : `${g < 0 ? 'perdu' : 'gagné'} ${euros(Math.abs(g))}`;
   const eux = V.length > 1 && V.length < 5 && !epure(c) ? ` ${enListe(V.map((v) => `${euros(v.x.recu)} ${sur(v.a)}`))}.` : '', S = [L.some((p) => p.stop) && 'son stop', L.some((p) => p.but) && 'son objectif'].filter(Boolean), garde = part < 1 && S.length ? ` Le reste garde ${seul ? S.join(' et ') : 'ses stops et ses objectifs'}.` : '';
-  return [brut(c) ? `Net à la sortie${part < 1 ? `, ${quelle}` : ''} : ${euros(recu)}. Résultat : ${signe(g)}${frais >= .005 ? `, dont ${euros(frais)} de frais` : ''}.${eux}${garde}${dort && ` ${dort}`}` : `En ${vend} ${quoi} maintenant, vous récupérez ${euros(recu)}, frais payés. ${part < 1 ? 'Sur cette part' : 'Au total'}, vous aurez ${bilan}.${eux}${garde}${dort && ` ${dort}`}`, [seul ? voir(seul) : ACTIFS]];
+  return [brut(c) ? `Net à la sortie${part < 1 ? `, ${quelle}` : ''} : ${euros(recu)}. Résultat : ${signe(g)}${frais >= .005 ? `, dont ${euros(frais)} de frais` : ''}.${eux}${garde}${dort && ` ${dort}`}` : `En ${vend} ${quoi} maintenant, vous récupérez ${euros(recu)}${frais >= .005 ? ', frais payés' : ''}. ${part < 1 ? 'Sur cette part' : 'Au total'}, vous aurez ${bilan}.${eux}${garde}${dort && ` ${dort}`}`, [seul ? voir(seul) : ACTIFS]];
 }
 const BAISSE = 'baiss\\w*|chut\\w*|tomb\\w*|descend\\w*|s\'effondr\\w*|plong\\w*|degringol\\w*|krach\\w*|crash\\w*', DIRECTION = 'baisses?|baisser|chutes?|chuter|hausses?|monter|remonter|descendre|descente|crise|krach';
 
@@ -42,8 +44,8 @@ export const ARGENT = [
     const a = nommeActif(q), L = lignesDe(c, a); if (!L.length) return null; const S = L.filter((p) => p.stop).map((p) => ({ p, a: actif(p.id), v: vendue(p, p.stop, c) })), sans = L.length - S.length;
     if (!S.length) return [a ? `Rien ne coupe cette perte : vous n’avez pas de stop ${sur(a)}.` : `Aucun stop n’est posé : rien ne ferme ${L.length > 1 ? 'vos lignes toutes seules' : 'votre ligne toute seule'}.`, [a ? voir(a) : ACTIFS, lec(7)]];
     const T = somme(S, (s) => s.v), part = `${nb(Math.abs(T) / total(c) * 100, 1)} % de votre compte`, vrai = epure(c) ? '' : ' Ici, un stop part à son prix ; en vrai, au premier prix disponible.', nus = sans ? ` ${sans > 1 ? `${sans} lignes n’ont` : 'Une ligne n’a'} pas de stop : rien n’y coupe la perte.` : '';
-    if (S.length === 1) { const { p, a: x, v } = S[0]; return [selon(c, `Si le prix ${chez(x)} ${court(p) ? 'monte' : 'descend'} à ${prixDe(x, p.stop)}, Nord ${court(p) ? 'referme' : 'vend'} pour vous. Au total, vous ${v < 0 ? 'perdez' : 'gagnez'} ${euros(Math.abs(v))}, frais compris : ${part}.${nus}`,
-      `Au stop, à ${prixDe(x, p.stop)}, vous ${v < 0 ? 'perdez' : 'gagnez'} ${euros(Math.abs(v))} ${sur(x)}, frais compris : ${part}.${vrai}${nus}`, `${signe(v)} ${sur(x)}, au stop de ${prixDe(x, p.stop)}, frais compris : ${part}.${vrai}${nus}`), [voir(x), epure(c) ? lec(7) : lec(22)]]; }
+    if (S.length === 1) { const { p, a: x, v } = S[0], tout = avecFrais(p) ? ', frais compris' : ''; return [selon(c, `Si le prix ${chez(x)} ${court(p) ? 'monte' : 'descend'} à ${prixDe(x, p.stop)}, Nord ${court(p) ? 'referme' : 'vend'} pour vous. Au total, vous ${v < 0 ? 'perdez' : 'gagnez'} ${euros(Math.abs(v))}${tout} : ${part}.${nus}`,
+      `Au stop, à ${prixDe(x, p.stop)}, vous ${v < 0 ? 'perdez' : 'gagnez'} ${euros(Math.abs(v))} ${sur(x)}${tout} : ${part}.${vrai}${nus}`, `${signe(v)} ${sur(x)}, au stop de ${prixDe(x, p.stop)}${tout} : ${part}.${vrai}${nus}`), [voir(x), epure(c) ? lec(7) : lec(22)]]; }
     const eux = S.length < 5 ? ` : ${enListe([...S].sort((x, y) => x.v - y.v).map((s) => `${signe(s.v)} ${sur(s.a)}`))}` : '';
     return [`${selon(c, 'Si tous vos stops étaient touchés, vous', 'Tous vos stops touchés, vous', 'Tous stops touchés, vous')} ${T < 0 ? 'perdriez' : 'gagneriez'} ${euros(Math.abs(T))}, soit ${part}${eux}.${nus}${vrai}`, [ACTIFS, epure(c) ? lec(7) : lec(22)]];
   }],
