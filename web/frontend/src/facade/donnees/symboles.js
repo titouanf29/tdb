@@ -13,6 +13,8 @@ export const SYMBOLES = {
 };
 const RETOUR = Object.fromEntries(Object.entries(SYMBOLES).map(([i, s]) => [s, i]));
 export const symboleDe = (id) => SYMBOLES[id] || id, idDe = (s) => RETOUR[s] || s;
+/** Le code tel qu'on l'écrit partout : « EUR/USD », pas « EURUSD=X ». */
+export const codeDit = (id) => symboleDe(id).replace(/^([A-Z]{3})([A-Z]{3})=X$/, '$1/$2');
 
 // ce que la table des exemples ne dit pas : la monnaie d'un prix, et les prix donnés en cents (le site les écrit en dollars)
 const MONNAIES = { crypto: 'USD', europe: 'EUR', usa: 'USD', or: 'USD' }, SIGNES = { EUR: ' €', USD: ' $', GBP: ' £', JPY: ' ¥', CHF: ' CHF', INR: ' ₹', KRW: ' ₩' };

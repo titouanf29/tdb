@@ -1,4 +1,4 @@
-// Les deux cases vivantes de « Tout est à un clic » : tirer le levier du rythme, et trier la presse avec Nord.
+// Les deux cases vivantes de « Tout est à un clic » : tirer le levier du rythme, et toucher un actif pour lire ses actualités.
 import { icone } from './cases.js';
 import { RYTHMES } from './rythmes.js';
 import { poserRail } from './rail.js';
@@ -19,21 +19,23 @@ const htmlRythme = (k) => `<h3>Quelques minutes, ou dix ans ?</h3>
   <div class="vr-piege">${icone('attention')}<div class="vr-tas">${empiler(k, (_, i) => PIEGES[i])}</div></div>
   <a class="lien-fort" href="#/inscription">Garder ce rythme${icone('fleche')}</a>`;
 
-/* ---------- la presse : cinq titres d'exemple, deux piles ---------- */
-const TITRES = [
-  { h: '7 h 10', t: 'L’Opep [réduit sa production] de pétrole', r: 1, d: 'Moins de pétrole, autant d’acheteurs : le prix a plutôt tendance à monter.' },
-  { h: '7 h 42', t: 'Une marque ouvre 50 magasins de [chaussures]', r: 0, d: 'Tant mieux pour elle. Mais aucun prix que vous suivez n’en dépend.' },
-  { h: '8 h 05', t: '<span>Les États-Unis</span> [achètent beaucoup d’or]', r: 0, d: 'J’ai vérifié : leur stock n’a pas bougé depuis 2022.', s: ['Trésor américain', 'https://home.treasury.gov/resource-center/data-chart-center/us-international-reserve-position'] },
-  { h: '8 h 33', t: 'Le bitcoin [va exploser], selon un influenceur', r: 0, d: 'Un avis n’est pas un fait.' },
-  { h: '9 h 00', t: 'L’inflation ralentit [bien plus que prévu]', r: 1, d: 'Une surprise ! C’est elle qui fait bouger les prix.' },
+/* ---------- les actualités : on touche un actif, sa courte liste change ---------- */
+// Des titres d'exemple, écrits comme des suppositions : rien n'est inventé sur une vraie entreprise. Chacun dit, en mots simples, ce qu'il peut faire au prix.
+const ACTUS = [
+  ['Bitcoin', [['Un influenceur le dit : le bitcoin va exploser', 'C’est un avis, pas un fait. Le prix peut bouger une heure, puis oublier.'], ['Un grand pays veut encadrer les cryptos', 'Des règles plus dures font souvent peur : le prix peut baisser.'], ['De grands fonds achètent du bitcoin', 'Plus d’acheteurs, pas plus de bitcoins : le prix a plutôt tendance à monter.']]],
+  ['Apple', [['Apple publie ses résultats du trimestre', 'Meilleurs que prévu, le prix monte souvent. Moins bons, il baisse souvent.'], ['L’inflation ralentit plus que prévu', 'Une bonne surprise : beaucoup d’actions ont plutôt tendance à monter.'], ['Les droits de douane augmentent', 'Fabriquer ou vendre peut coûter plus cher : le prix peut baisser.']]],
+  ['Or', [['Des banques centrales achètent plus d’or', 'Plus d’acheteurs, pas plus d’or : le prix a plutôt tendance à monter.'], ['Le dollar prend de la valeur', 'L’or se paie en dollars. Il coûte plus cher ailleurs, et peut baisser.'], ['Les placements sûrs rapportent moins', 'L’or ne verse rien, mais il attire quand le reste rapporte peu. Il peut monter.']]],
+  ['Pétrole', [['Les pays producteurs vont pomper moins de pétrole', 'Moins de pétrole, autant d’acheteurs : le prix a plutôt tendance à monter.'], ['Un hiver doux s’annonce en Europe', 'On se chauffe moins, on en achète moins : le prix peut baisser.'], ['Les voitures électriques se vendent mieux', 'Moins d’essence à prévoir : le prix peut baisser.']]],
 ];
-const pile = (r, mot) => `<button type="button" class="vp-pile ${r ? 'oui' : 'non'}" data-tri="${r}"><span class="vp-tas" aria-hidden="true"><i></i><i></i><i></i></span><b>${mot}</b></button>`;
-const htmlPresse = () => `<h3>Elle compte, cette nouvelle ?</h3><div class="vp-table"><div class="vp-dos" aria-hidden="true"><i></i><i></i></div><div class="vp-papier" aria-live="polite"></div></div>
-  <p class="vp-dit" aria-live="polite"></p><div class="vp-bas">${pile(0, 'Non')}<span class="vp-siege"><i class="vp-nord" data-humeur="guette" aria-hidden="true"></i></span>${pile(1, 'Oui')}</div>`;
+const lignes = (k) => ACTUS[k][1].map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join('');
+const htmlActus = () => `<h3>Vos actualités</h3><p>Toutes les actualités, choisies selon vos actifs.</p>
+  <div class="va-actifs" role="group" aria-label="Choisissez un actif">${ACTUS.map(([n], i) => `<button type="button" data-actu="${i}" aria-pressed="${!i}">${n}</button>`).join('')}</div>
+  <ul class="va-liste" aria-live="polite">${lignes(0)}</ul>
+  <div class="va-bas"><a class="lien-fort" href="#/presse">Lire les actualités${icone('fleche')}</a><small>Titres d’exemple</small></div>`;
 
-export function creerVives({ z, calme, garnir, typoDans, choisir }) {
-  z.innerHTML = `<article class="vive v-rythme entre" data-guide="Vite, ou lentement ?\nÀ vous de voir.">${htmlRythme(2)}</article><article class="vive v-presse entre" style="--i:1" data-guide="Un indice :\ncherchez la surprise.">${htmlPresse()}</article>`; typoDans(z); relier(z);
-  const [vr, vp] = z.children, poser = (el, html) => { el.innerHTML = html; typoDans(el); relier(el); };
+export function creerVives({ z, calme, typoDans, choisir }) {
+  z.innerHTML = `<article class="vive v-rythme entre">${htmlRythme(2)}</article><article class="vive v-actus entre" style="--i:1">${htmlActus()}</article>`; typoDans(z); relier(z);
+  const [vr, va] = z.children;
 
   /* le levier : la courbe se transforme pendant qu'on tire */
   const trait = $('.vr-trait', vr), aire = $('.vr-aire', vr), point = $('.vr-point', vr), inp = $('input', vr), bouton = $('.vr-bouton', vr);
@@ -43,26 +45,10 @@ export function creerVives({ z, calme, garnir, typoDans, choisir }) {
     if (!calme.matches) for (const x of $$('.vr-tas>.ici', vr)) x.animate([{ opacity: 0, transform: 'translateY(9px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.9,.25,1)' });
   } }); for (const b of $$('[data-cran]', vr)) b.addEventListener('click', () => rail.mettre(+b.dataset.cran));
 
-  /* le tri : on glisse le titre, ou on touche une pile. Nord dit pourquoi, puis le titre part sur la bonne pile */
-  const papier = $('.vp-papier', vp), dit = $('.vp-dit', vp), nord = $('.vp-nord', vp), piles = $$('.vp-pile', vp); let k = 0, juste = 0, fait = false, doigt = null, combien = [0, 0];
-  const humeur = (h) => { nord.dataset.humeur = h; nord.replaceChildren(); garnir(vp); }, ouvrir = (oui) => piles.forEach((b) => { b.disabled = !oui; });
-  const arriver = () => { if (!calme.matches) papier.animate([{ opacity: 0, transform: 'translateY(34px) rotate(3deg) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,1.1,.35,1)' }); };
-  const titre = () => { const x = TITRES[k]; fait = false; vp.classList.remove('su'); poser(papier, `<header><span>Titre d’exemple</span><span>${k + 1} sur 5</span></header><strong tabindex="-1">${x.t.replace('[', '<mark>').replace(']', '</mark>')}</strong>`); poser(dit, k ? 'Et celle-ci ?' : 'Elle compte si elle peut faire bouger un prix que vous suivez.'); ouvrir(true); arriver(); };
-  const repondre = (r) => {
-    if (fait || k >= 5) return; fait = true; const x = TITRES[k], ok = r === x.r; if (ok) juste++; ouvrir(false); vp.classList.add('su'); navigator.vibrate?.(ok ? 14 : [10, 40, 10]);
-    papier.insertAdjacentHTML('beforeend', `<span class="vp-tampon ${x.r ? 'oui' : 'non'}">${x.r ? 'Elle compte' : 'Écartée'}</span><button type="button" class="bouton petit" data-suite aria-label="${k < 4 ? 'Nouvelle suivante' : 'Voir mon score'}"><span>${k < 4 ? 'Suivante' : 'Mon score'}</span>${icone('fleche')}</button>`); if (!calme.matches) $('.vp-tampon', papier).animate([{ transform: 'rotate(-20deg) scale(2)', opacity: 0 }, { transform: 'rotate(-6deg) scale(1)', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.9,.3,1.1)' });
-    poser(dit, `<b>${ok ? 'Bien vu.' : 'Eh non.'}</b> ${x.d}${x.s ? ` <a href="${x.s[1]}" target="_blank" rel="noopener">${x.s[0]}</a>` : ''}`); humeur(ok ? 'joie' : 'doux'); $('[data-suite]', papier).focus({ preventScroll: true });
-  };
-  const fin = () => { vp.classList.remove('su'); vp.classList.add('fini'); poser(papier, `<header><span>Votre tri</span><span>${juste} sur 5</span></header><strong tabindex="-1">${juste >= 4 ? 'Vous avez l’œil.' : 'Pas si simple.'}</strong><p class="vp-fin"><a class="bouton petit" href="#/presse">Voir la presse triée</a><button type="button" class="lien-fort" data-encore>Rejouer</button></p>`); poser(dit, 'Je fais ce tri pour vous, tous les matins.'); humeur('fier'); arriver(); $('strong', papier).focus({ preventScroll: true }); };
-  const suivante = async () => {
-    const x = TITRES[k], b = piles[x.r], p = papier.getBoundingClientRect(), q = b.getBoundingClientRect(); if (!calme.matches) await Promise.race([papier.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${q.left + q.width / 2 - p.left - p.width / 2}px,${q.top + 24 - p.top - p.height / 2}px) rotate(${x.r ? 9 : -9}deg) scale(.14)`, opacity: .5 }], { duration: 340, easing: 'cubic-bezier(.5,0,.75,.4)' }).finished.catch(() => {}), new Promise((f) => setTimeout(f, 600))]);
-    combien[x.r]++; b.style.setProperty('--n', Math.min(3, combien[x.r])); b.dataset.n = Math.min(3, combien[x.r]); if (!calme.matches) b.animate([{ transform: 'none' }, { transform: 'scale(1.1)' }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.3,1.6,.5,1)' }); k++; if (k < 5) { titre(); humeur('guette'); $('strong', papier).focus({ preventScroll: true }); } else fin();
-  };
-  vp.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.tri) repondre(+b.dataset.tri); else if ('suite' in b.dataset) { b.disabled = true; suivante(); } else if ('encore' in b.dataset) { k = juste = 0; combien = [0, 0]; for (const x of piles) delete x.dataset.n; vp.classList.remove('fini'); titre(); humeur('guette'); $('strong', papier).focus({ preventScroll: true }); } });
-  papier.addEventListener('pointerdown', (e) => { if (!fait && k < 5 && !e.button) doigt = { x: e.clientX, y: e.clientY, dx: 0, va: false }; });
-  papier.addEventListener('pointermove', (e) => { if (!doigt) return; const dx = e.clientX - doigt.x; if (!doigt.va) { if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(e.clientY - doigt.y)) return; doigt.va = true; papier.setPointerCapture(e.pointerId); papier.classList.add('tenu'); } doigt.dx = dx; papier.style.transform = `translateX(${dx}px) rotate(${(dx / 24).toFixed(2)}deg)`; vp.dataset.vers = Math.abs(dx) < 56 ? '' : dx > 0 ? '1' : '0'; });
-  const lacher = () => { if (!doigt) return; const { va, dx } = doigt; doigt = null; papier.classList.remove('tenu'); papier.style.transform = ''; vp.dataset.vers = ''; if (va && Math.abs(dx) >= 56) repondre(dx > 0 ? 1 : 0); }; papier.addEventListener('pointerup', lacher); papier.addEventListener('pointercancel', lacher);
-  let la = false, ici = false; new IntersectionObserver(([e]) => { ici = e.isIntersecting; }, { rootMargin: '-24% 0px -44% 0px' }).observe(vp);
-  const oeil = new IntersectionObserver(([e]) => { la = e.isIntersecting; if (la && !nord.firstChild) garnir(vp); nord.classList.toggle('la', la); }, { rootMargin: '-60px 0px -88px 0px', threshold: .55 }); oeil.observe($('.vp-siege', vp));
-  titre(); return { get nordLa() { return la || ici; }, teindre: (style) => { const u = vr.style.getPropertyValue('--u'); vr.style.cssText = style; vr.style.setProperty('--u', u); } };
+  /* les actualités : la liste de l'actif touché, tout de suite */
+  const liste = $('.va-liste', va); va.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-actu]'); if (!b || b.getAttribute('aria-pressed') === 'true') return; for (const x of $$('[data-actu]', va)) x.setAttribute('aria-pressed', x === b);
+    liste.innerHTML = lignes(+b.dataset.actu); typoDans(liste); if (!calme.matches) [...liste.children].forEach((x, i) => x.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 70 * i, fill: 'backwards', easing: 'cubic-bezier(.2,.9,.25,1)' }));
+  });
+  return { teindre: (style) => { const u = vr.style.getPropertyValue('--u'); vr.style.cssText = style; vr.style.setProperty('--u', u); } };
 }

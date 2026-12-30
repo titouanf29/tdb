@@ -20,6 +20,8 @@ const TOURNURES = [
   ['aide-moi à vendre', 'comment vendre'], ['aide moi a placer mon stop', 'comment placer mon stop'], ['tu peux m\'aider à créer une stratégie ?', 'comment créer une stratégie ?'], ['aide-moi à comprendre le levier', 'explique-moi le levier'],
   ["aide-moi à faire de l'argent", "aide-moi à faire de l'argent"], ['aide-moi à faire de l’argent', "aide-moi à faire de l'argent"], ['aide moi a gagner', 'aide moi a gagner'], ['aide-moi à choisir', 'aide-moi à choisir'], ['aide moi a bien commencer', 'aide moi a bien commencer'],
   ['je mennuie', "je m'ennuie"], ['comparer or et bitcoin', "comparer l'or et bitcoin"], ['comparer or argent', "comparer l'or l'argent"],
+  // on est perdu, on cherche un endroit : ces phrases-là se tapent vite
+  ['jsui paumé', 'je suis paumé'], ['je c pas quoi faire', 'je sais pas quoi faire'], ['jy connai rien', "j'y connais rien"], ['tou est compliqué', 'tout est compliqué'], ['ou je voi mes alertes', 'ou je vois mes alertes'], ['comment je suprime mon compte', 'comment je supprime mon compte'], ['sa veu dire koi 67', 'ça veut dire quoi 67'], ['ou est ce quon voit les prix', "ou est-ce qu'on voit les prix"],
   // un sigle reste un sigle, et une phrase criée se lit quand même
   ['action SA', 'action SA'], ['CB ou virement', 'CB ou virement'], ['C KOI UN PIP', "c'est quoi un pip"],
 ];

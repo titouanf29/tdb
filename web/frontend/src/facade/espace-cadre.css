@@ -87,6 +87,7 @@
 @media (min-width:821px) and (max-width:999px){.barre-ordre{height:78px;padding:14px var(--goutte-d) 14px var(--goutte)}}
 @media (max-width:374px){.b-qui .jeton{display:none}.b-gestes .bouton{padding:0 14px}}
 /* les quatre parties */
+.xp-ouvertes{margin-bottom:26px}.brut .x-part{gap:16px}
 .x-tenues{margin-bottom:20px}
 .x-parts,.x-part{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-content:start}
 .x-part :is(.carte,.x-jeu,.an-bloc,.sc-carte){margin-top:0;margin-bottom:0}

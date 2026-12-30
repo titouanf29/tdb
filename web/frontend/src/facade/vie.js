@@ -86,8 +86,8 @@ export function creerVie({ humeur, secouer, tourner, dire, evenement = () => {},
   const lancer = (n) => { derniere = n; jouer(n, SCENES[n]()); };
 
   /* ---------- la descente ---------- */
-  // La page défile : il court jusqu'au coin du téléphone, y noue son foulard, descend en rappel, repousse le téléphone des deux pieds et saute sur son petit monde.
-  // d.c dit où l'on en est, de 0 à 1 : quand la page remonte, il remonte. d.s : de quel côté. d.bord : ce qu'il ne doit pas toucher, à côté du téléphone. d.v1 : d'où il saute. d.fixe(u, v) : un point du téléphone, comme s'il ne tournait pas.
+  // La page défile : il court jusqu'au coin du téléphone, y noue son foulard, descend en rappel, repousse le téléphone des deux pieds et se pose à côté du jeu.
+  // d.c dit où l'on en est, de 0 à 1 : quand la page remonte, il remonte. d.s : de quel côté. d.bord : ce qu'il ne doit pas toucher, à côté du téléphone. d.v1 : d'où il saute. d.fixe(u, v) : un point du téléphone, comme s'il ne tournait pas. d.arrive : où il se pose, [x, sol, R].
   let rejoint = null, voulue = '', cAvant = 0, allant = 0, bougeA = 0;
   function rappel(d, v, t, lieu) { // au bout de la corde, à la hauteur v : son corps, et la main qui tient
     const { s } = d, R = m.R, [cx, cy] = lieu(s * 0.985, 0.905), [px, py] = lieu(s, v), long = Math.max(0, py - cy), q = Math.max(0, long - R * 0.75) / (R * 1.5) * PI, place = s * (d.bord - px) / R - 0.88, ecart = borne(place, -0.3, 0.84), saute = Math.abs(allant) * Math.pow(Math.sin(q), 2) * borne((place - ecart) / 0.55), balance = 0.05 * (1 - Math.abs(allant)) * (1 - Math.cos((t - bougeA) * 1.7)) / 2 * borne(place - ecart);
@@ -96,18 +96,19 @@ export function creerVie({ humeur, secouer, tourner, dire, evenement = () => {},
   }
   function descendre(d, t, dt, ame, humeurVue) {
     const { c, s } = d, R = m.R, T = DESCENTE, demi = Math.max(1, m.pt(s, 0)[1] - m.pt(s, 1)[1]), v0 = 0.95 - 0.95 * R / demi, v1 = Math.min(d.v1, v0 - 0.04), dc = c - cAvant; cAvant = c; if (Math.abs(dc) > 1e-5) bougeA = t;
-    allant += (borne(dc / Math.max(dt, 0.001) / 0.55, -1, 1) - allant) * (1 - Math.exp(-dt * 9)); const attend = t - bougeA; let q, h = 'calme', corde = null, phase = 0;
+    allant += (borne(dc / Math.max(dt, 0.001) / 0.55, -1, 1) - allant) * (1 - Math.exp(-dt * 9)); const attend = t - bougeA; let q, h = 'calme', corde = null, phase = 0, r = R;
     if (c < T.leve) { const [x, y] = pose(crete(), 'assis', m.rz); q = { x, y, rz: m.rz, ry: 0.08, posture: 'assis' }; h = 'dessous'; }
     else if (c < T.coin) { const u = (c - T.leve) / (T.coin - T.leve), [x, y] = pose(crete(entre(ou, s * 0.76, u)), 'debout', m.rz), a = pose(crete(), 'assis', m.rz), k = borne(u * 5); q = { x: entre(a[0], x, k), y: entre(a[1], y, k), rz: m.rz, ry: 0, posture: 'debout' }; if (attend > 0.7) h = 'dessous'; if (u > 0.8) { const a = m.pt(s * 0.985, 0.905); corde = { a, b: a, noeud: (u - 0.8) * 5 }; } }
     else if (c < T.passe) { // il enjambe le coin, dos au vide
       const u = doux((c - T.coin) / (T.passe - T.coin)), a = pose(crete(s * 0.76), 'debout', m.rz), z = rappel(d, v0, t, m.pt), [cx, cy] = m.pt(s * 0.7, 0.86), a1 = Math.atan2(a[1] - cy, (a[0] - cx) * s), a2 = Math.atan2(z.y - cy, (z.x - cx) * s), r = entre(Math.hypot(a[0] - cx, a[1] - cy), Math.hypot(z.x - cx, z.y - cy), u), g = entre(a1, a2, u);
       const x = cx + s * r * Math.cos(g), y = cy + r * Math.sin(g); q = { x, y, rz: entre(m.rz, z.rz, u), ry: entre(0, z.ry, u), posture: 'debout' }; h = 'rappel'; phase = z.q; const tr = q.rz - z.rz, cs = Math.cos(tr), n = Math.sin(tr), mx = z.main[0] - z.x, my = z.main[1] - z.y, tend = borne(u * 3); corde = { a: z.coin, b: [entre(z.coin[0], x + mx * cs + my * n, tend), entre(z.coin[1], y + my * cs - mx * n, tend)] };
     } else if (c < T.lache) { const z = rappel(d, entre(v0, v1, (c - T.passe) / (T.lache - T.passe)), t, m.pt); q = { ...z, posture: 'debout' }; h = 'rappel'; phase = z.q; corde = { a: z.coin, b: z.main }; }
-    else { // il repousse le téléphone, qui part en tournant ; la page le pose sur son petit monde, et la corde revient
-      const u = borne((c - T.lache) / (T.pose - T.lache)), z = rappel(d, v1, t, d.fixe), e = borne(u / 0.42), k = 1 - (1 - e) * (1 - e); q = { x: z.x + s * R * borne(z.place, 0, 0.9) * u, y: z.y - R * 0.9 * Math.sin(PI * Math.min(1, u * 1.15)), rz: u < 1 ? entre(z.rz, -s * TAU, doux(u)) : 0, ry: entre(z.ry, 0, u), posture: 'debout' }; h = u < 1 ? 'glisse' : dc >= 0 && attend < 0.1 ? 'fier' : 'calme'; phase = z.q;
+    else { // il repousse le téléphone, qui part en tournant ; il retombe sur ses pieds, et la corde revient
+      const u = borne((c - T.lache) / (T.pose - T.lache)), z = rappel(d, v1, t, d.fixe), e = borne(u / 0.42), k = 1 - (1 - e) * (1 - e), [xa, sol, Ra] = d.arrive; r = entre(R, Ra, doux(u));
+      q = { x: entre(z.x, xa, doux(u)) + s * R * 0.6 * borne(z.place, 0, 0.9) * Math.sin(PI * u), y: entre(z.y, sol - APPUI.debout * Ra, u * u) - R * 0.9 * Math.sin(PI * u), rz: u < 1 ? entre(z.rz, -s * TAU, doux(u)) : 0, ry: entre(z.ry, 0, u), posture: 'debout' }; h = u < 1 ? 'glisse' : dc >= 0 && attend < 0.1 ? 'fier' : 'calme'; phase = z.q;
       if (e < 1) { const cs = Math.cos(q.rz - z.rz), n = Math.sin(q.rz - z.rz), mx = z.main[0] - z.x, my = z.main[1] - z.y, b = [q.x + mx * cs + my * n, q.y + my * cs - mx * n]; corde = { a: [entre(z.coin[0], b[0], k), entre(z.coin[1], b[1], k)], b, noeud: 1 - k }; }
     }
-    let r = R; if (rejoint) { const k = doux(borne((t - rejoint.t) / 0.34)); if (k >= 1) rejoint = null; else { r = entre(rejoint.R, R, k); q.x = entre(rejoint.x, q.x, k); q.y = entre(rejoint.y, q.y, k) - Math.sin(PI * k) * rejoint.haut; q.rz = entre(rejoint.rz, q.rz, k); q.ry = entre(rejoint.ry, q.ry, k); if (corde) corde = null; } }
+    if (rejoint) { const k = doux(borne((t - rejoint.t) / 0.34)); if (k >= 1) rejoint = null; else { r = entre(rejoint.R, r, k); q.x = entre(rejoint.x, q.x, k); q.y = entre(rejoint.y, q.y, k) - Math.sin(PI * k) * rejoint.haut; q.rz = entre(rejoint.rz, q.rz, k); q.ry = entre(rejoint.ry, q.ry, k); if (corde) corde = null; } }
     Object.assign(p, { x: q.x, y: q.y, rz: q.rz, ry: q.ry, R: r, posture: q.posture, devant: true, vise: null, ombre: c >= T.pose ? 1 : 0, corde, w: 1 }); w = 1;
     if (ame) { ame.phase = phase; ame.elan = Math.abs(allant); ame.attend = attend; ame.remonte = allant < -0.05; } if (h !== voulue || (h !== 'calme' && humeurVue === 'calme')) { voulue = h; humeur(h, -s, h === 'fier' ? 1.6 : 0); } return p;
   }
@@ -122,8 +123,8 @@ export function creerVie({ humeur, secouer, tourner, dire, evenement = () => {},
     const R = entre(R0, R1, doux(borne((f - 0.3) / 0.4))), sol = entre(y0, y1, doux(borne((f - 0.3) / 0.4))), bord = (s) => (s > 0 ? cadre[2] : cadre[0]), attend = t - bougeA, part = (a, b) => borne((f - a) / (b - a)); let x, y = sol, ry = 0, h = 'calme', sens = -s1, devant = true, ombre = 1;
     if (d.genre === 'feuille') { // la page blanche monte : elle le soulève ; il s'amuse, puis saute derrière
       const haut = Math.min(sol, d.feuille + 2), leve = borne((sol - haut) / (R * 0.8)), saute = part(d.saute, d.saute + 0.12); x = x0; y = haut - Math.sin(PI * Math.min(1, saute * 1.25)) * R * 1.1 + R * 3.4 * Math.max(0, saute - 0.5) * 2; h = saute > 0 ? 'glisse' : leve > 0 ? 'fier' : 'calme'; ombre = leve > 0 || saute ? 0 : 1; sens = s0;
-    } else if (d.genre === 'tourne') { // sur un téléphone : il pousse le bord, le téléphone pivote
-      const contre = bord(1) + R * 0.72, va = doux(part(0.06, 0.2)) * (1 - doux(part(d.tour ? 0.36 : 0.62, d.tour ? 0.5 : 0.84))); x = entre(entre(x0, x1, doux(part(0.4, 0.8))), Math.min(contre, Math.max(x0, x1)), va); ry = -0.55 * va; h = f > 0.16 && va > 0.45 ? 'pousse' : d.tour && f > 0.4 && f < 0.8 ? 'surprise' : f >= 0.8 ? 'fier' : 'calme';
+    } else if (d.genre === 'tourne') { // sur place, du même côté : il pousse le bord, le téléphone pivote
+      const contre = bord(s0) + s0 * R * 0.72, va = doux(part(0.06, 0.2)) * (1 - doux(part(d.tour ? 0.36 : 0.62, d.tour ? 0.5 : 0.84))); x = entre(entre(x0, x1, doux(part(0.4, 0.8))), s0 > 0 ? Math.min(contre, Math.max(x0, x1)) : Math.max(contre, Math.min(x0, x1)), va); ry = -0.55 * s0 * va; h = f > 0.16 && va > 0.45 ? 'pousse' : d.tour && f > 0.4 && f < 0.8 ? 'surprise' : f >= 0.8 ? 'fier' : 'calme';
     } else {
       const tient = (v) => borne(v, R * 0.94, m.W - R * 0.94), a = tient(bord(s0) + s0 * R * 1.04), contre = tient(bord(s1) + s1 * R * 0.8), dehors = part(0.03, 0.11), derriere = part(0.12, 0.27), place = doux(part(0.8, 0.94));
       if (f < 0.12) { x = entre(x0, a, d.saut ? 1 : doux(dehors)); } else if (f < 0.27) { x = entre(a, contre, derriere); devant = false; ry = 0; }
@@ -175,7 +176,7 @@ export function creerVie({ humeur, secouer, tourner, dire, evenement = () => {},
     },
     jouer(n) { if (SCENES[n]) lancer(n); }, suite: jouer, scenes: Object.keys(SCENES),
     outils: { assis, bond, courir, debout, seisme, atterrit, dit, crete, pied, pose, flanc, poste },
-    entier() { w = 1; }, // tout de suite à sa place, sans rejoindre celle-ci en douceur
+    entier() { w = 1; }, absent() { w = p.w = 0; }, // tout de suite à sa place, sans rejoindre celle-ci en douceur ; ou tout de suite là où la page le pose
     // on l'interrompt : il revient s'asseoir
     arreter() { file = []; pas = null; vol = null; tenu = null; nom = ''; p.rz %= TAU; prochaine = maintenant + 5; ou = SIEGE; humeur('calme'); },
     attendre(s) { prochaine = Math.max(prochaine, maintenant + s); },

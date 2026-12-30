@@ -120,6 +120,19 @@ donne d'autres, qui ne comptent pas.
   plus). Deux appareils réunissent leurs réponses.
 - La semaine se montre, jamais les jours manqués ni « jours de suite ».
 
+## S'inscrire, visiter, lire une leçon
+
+- L'inscription (`espace/entree.js`) : ce qui attire, où l'on en est, le compte, les conditions.
+  Un écran, une chose à faire, un bouton.
+- La visite (`espace/visite.js`) vient une seule fois, juste après. Cinq cartes, une par onglet,
+  dans l'ordre de la barre. « Suivant » reste sous le même pouce, « Passer » arrête tout. Elle
+  éclaire l'onglet et le haut de l'écran, jamais un bloc précis : les écrans peuvent changer
+  sans elle.
+- Une leçon courte prend tout l'écran et n'a qu'une sortie, la croix (`teteLecon`, dans
+  `espace/quiz.js`) : elle ramène là d'où l'on vient (`dOuVient`). « Passer » reste discret tant
+  que le geste demandé n'est pas fait ; ensuite le bouton dit « Continuer ».
+- Apprendre montre une chose à faire, puis le parcours. Le reste est rangé par thème, replié.
+
 ## Ce qui vient tout de suite, ce qui vient à la demande
 
 En entrant, on ne charge que l'accueil et les marchés. Les autres écrans viennent
@@ -226,7 +239,19 @@ comment le lire, ce qu'il a valu. La touche E fait de même sur une fiche.
   glisse ou qu'on zoome) et le dernier mouvement. Les bouts sont toujours de vrais
   retournements, jamais le bord de l'écran ; un bout tiré à la main reste où on l'a mis.
 - `scripts/mesurer_fibonacci.py` lit ce même fichier et dit ce que valent ces niveaux.
-  Changer la façon de les poser, c'est refaire la mesure.
+  Changer la façon de les poser, c'est refaire la mesure. Sa carte dit deux phrases, le reste
+  s'ouvre avec « Tous les niveaux ». En grand, le volume et les panneaux du dessous lui
+  laissent la place.
+- En main (un téléphone, une tablette debout), les outils sont au-dessus du graphique, sous
+  les durées ; sur un ordinateur, dessous. C'est `enMain`, dans `espace/pro.js`, et la même
+  mesure dans `espace-fibo.css` : les deux changent ensemble.
+- La légende lit la bougie que l'on touche, sinon la dernière que l'on voit à droite. Au
+  téléphone elle tient en deux lignes : `serrer` prend la forme la plus basse. Ce que la
+  bougie a fait s'écrit sous la croix ; la variation du jour, seulement en haut de la page.
+- L'entrée, le stop et l'objectif restent en vue : une ligne qui porte `garde` ouvre
+  l'échelle jusqu'à elle, ou s'écrit au bord, avec son prix et une flèche, quand elle est
+  trop loin.
+- « Chiffres » ne redit pas le tableau « Indicateurs » : `AU_TABLEAU`, dans `espace/pro.js`.
 
 ## Miser sur la baisse
 
@@ -238,8 +263,8 @@ en avoir une de chaque côté sur le même actif. Les risques se disent dans
 
 ## Le scanner
 
-On dit une durée, deux heures, un marché, un sens ; il passe tout en revue et garde ce qui
-sort de l'ordinaire. Adresse : `occasions/<jour|semaine|mois>/<marché>[/hausse|baisse][/8-12]`,
+On dit une durée, deux heures, un marché, un sens ; il passe tout en revue et montre ce
+qui sort de l'ordinaire. Adresse : `occasions/<jour|semaine|mois>/<marché>[/hausse|baisse][/8-12]`,
 les heures seulement quand ce ne sont pas 8 h et 19 h.
 
 - `scan.js` : la phrase à compléter. La même demande sert dans Marchés, sur l'accueil, chez
@@ -250,9 +275,19 @@ les heures seulement quand ce ne sont pas 8 h et 19 h.
   elles ne couvrent aucun nom. Un nom plus long que sa barre s'écrit devant elle.
 - `occasions-tri.js` range (un seuil par durée, `MINI`, pour que la liste reste courte ; en visite, où
   il n'y a qu'une trentaine d'actifs d'exemple, le premier seuil suffit),
-  `occasions-dit.js` parle, `occasions-carte.js` montre un actif :
-  un côté possible, trois raisons (la tendance, l'actualité, le score), et au moins une chose
-  à savoir avant. `occasions.js` est l'écran.
+  `occasions-dit.js` parle, `occasions.js` est l'écran, `occasions-carte.js` montre un actif : une
+  ligne courte (logo, nom, sens, mouvement, « 2 raisons sur 3 ») qui s'ouvre d'une touche sur
+  « Ouvrir la fiche », trois raisons d'une ligne (le prix, l'actualité, le score), puis au moins une
+  chose à savoir avant.
+- On n'appelle « occasion » que ce qui a au moins deux raisons sur trois (`OCCASION`,
+  `occasions-dit.js`). Le reste vient sous « À regarder aussi ». Quand rien n'a deux raisons, le
+  titre dit « Rien de net aujourd'hui », et l'écran propose un autre sens, une autre durée ou
+  tous les marchés. L'ordre du tri ne change pas.
+- Une seule ligne est ouverte à la fois, la première au départ. Au retour d'une fiche, la même
+  ligne est ouverte, à la même hauteur.
+- Qui trade déjà a un tableau : la colonne « Raisons » (« 2 sur 3 ») y remplace le score, dont la
+  roue reste dans le détail, avec une phrase quand il va dans l'autre sens.
+- « Vous avez lu une nouvelle ? » est un lien sous le bouton ; il ouvre un panneau (`ctx.tiroir`).
 - `scripts/mesurer_occasions.py` et `mesurer_heures.py` rejouent la règle telle qu'elle est
   écrite. Leur résultat est affiché tel quel, même quand il n'est pas flatteur. Changer le
   tri, c'est refaire les mesures.
@@ -358,6 +393,32 @@ une variation ou à une heure, relire cette liste.
   jour (`pourquoi.js`), les mots (`mots.js`), les ordres (`ordres.js`), le site et les
   lignes de la personne (`guide.js`), les réponses écrites (`nord.js`). Le premier qui
   comprend répond.
+- Avant tout cela, et après la prudence : ce que l'on cherche dans le site. « Je suis perdu »,
+  « où est le scanner ? », « comment je reviens ? », « j'y comprends rien » : `orienter`, dans
+  `guide.js`, dit l'endroit exact et donne trois boutons au plus. Un endroit de plus, ou un
+  titre de plus sur l'accueil (« Ça bouge », « Le mot du jour »), c'est une ligne dans
+  `ENDROITS`, et son nom dans `LIEUX` (`essais/mots.mjs`). Ces règles prennent la phrase
+  entière ou se taisent : « j'ai tout perdu » et « je comprends rien au RSI » ne sont pas pour
+  elles. Redemandé dans la même conversation, Nord dit autre chose. Sur la page de
+  présentation, `REPERES` (`nord.js`) fait pareil pour qui n'est pas encore entré ; la
+  présentation lit aussi les fautes et les raccourcis (`oral.js`, chargé à la première
+  question). `REPERES` ne sert jamais dans l'espace : on n'y dit pas « entrez » à quelqu'un qui
+  est déjà là.
+- Chaque endroit n'a qu'un nom, celui de l'écran : Actualités, Scanner, Remonter le temps, La
+  question du jour, Une séance, Ma stratégie, Alerte, Mon espace. Les phrases qui servent aux
+  deux côtés sont dans `DIT` (`nord.js`). Un écran change de nom ou de place : relire `DIT`,
+  `ENDROITS`, `recherche.js`, `mots.js`, le texte envoyé à l'IA (`CONSIGNE` et `faits`) et
+  `guide_site.py`. On ne parle jamais d'actualités triées ou écartées.
+- « Ça veut dire quoi, 67 vers la hausse ? » : la réponse redit le nombre (`direNote`, dans
+  `nord.js`). Le site n'affiche pas de score sous 50 : à « pourquoi 32 ? », Nord le dit, et
+  propose le RSI, l'autre nombre sur 100 de la page d'un actif.
+- « J'ai lu une nouvelle » : sans titre, Nord demande de le coller (`sansTitre`, dans
+  `parler.js`), et lit la phrase d'après comme un titre, sauf si l'on demande autre chose
+  (`estUnTitre`). Avec un titre, il dit ce qu'il touche, dans quel sens et pourquoi
+  (`nouvelleLue`, qui interroge `lecteur.js`). Quand il ne sait pas, il le dit.
+- « Je veux arrêter », « j'arrive pas à décrocher » : la phrase est reconnue par `ARRETER`
+  (`nord.js`), sur la présentation comme dans l'espace, et les deux réponses donnent le
+  numéro de Joueurs Info Service. Le garder si l'on change ces textes.
 - Les réponses de `personnel.js` parlent du compte et ne partent pas au serveur
   (`part: false`). Elles calculent, elles ne choisissent jamais à la place de la
   personne. Leur dessin est dans `personnel-vue.js` ; sans lui, le texte se suffit.
@@ -394,7 +455,8 @@ une variation ou à une heure, relire cette liste.
   d'un marché, un point pivot, un trou à l'ouverture, deux prix qui bougent ensemble, la
   place d'un stop, le recul du compte. Chacun dit ce qu'il lui faut lire (`lire`, `an`,
   `scores`, `route`), `parler.js` va le chercher, puis `dire()` répond.
-  `essais/tournures.mjs` les tient, devant un serveur imité.
+  `essais/tournures.mjs` les tient, devant un serveur imité. Le même essai pose, aux trois
+  niveaux, plus de cent phrases de gens perdus, tapées comme ils les tapent.
 - Pour remonter plus loin qu'un an, demander `lireDix` d'abord : `suite` rend ce qui est déjà
   là, et une fiche ouverte n'a lu qu'une année.
 - « Ma position Apple », « combien j'ai sur l'or ? » : le geste `ligne` (`ordres.js`, puis
@@ -422,7 +484,8 @@ une variation ou à une heure, relire cette liste.
   réserve. La page et le serveur (`api/routes/nord.py`) disent la même phrase.
 - Une plainte n'est pas un ordre : « mon stop a sauté » n'ouvre aucun réglage.
 - Après une nouvelle règle : `essais/questions.js`, `essais/libres.mjs`, `essais/urgences.js`,
-  `essais/courtes.mjs`, `essais/calculs.mjs`, `essais/tournures.mjs`.
+  `essais/accord.mjs`, `essais/courtes.mjs`, `essais/calculs.mjs`, `essais/tournures.mjs`. Et dans
+  un navigateur, `essais/repondre.js` : vingt questions, et chaque bouton de chaque réponse.
 
 ## L'essayer
 
@@ -433,6 +496,9 @@ connecté, devant un serveur imité (`vrai.js`), sans rien demander à l'extéri
 
 ```bash
 npm install --no-save playwright axe-core && npx playwright install chromium
+node essais/essais.js barre court                # la présentation au téléphone : un seul bouton orange, toujours là, et sept écrans
+node essais/essais-vives.js                      # la présentation : le levier et la carte des actualités
+node essais/reperage.js 1 390 700                # on n'est jamais perdu : les onglets, la flèche, le titre, le retour à la même hauteur
 node essais/essais-temps.js                      # le jeu, au clavier et au doigt
 node essais/tard.js 390                          # les écrans qui viennent à la demande, sur une ligne lente
 node essais/partie.js an bilan                   # une partie jusqu'au bilan

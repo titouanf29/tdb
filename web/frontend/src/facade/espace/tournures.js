@@ -54,6 +54,23 @@ const REDITES = [
   [/^(?:je |j'ai |j')(?:ne |n'ai |n')?(?:gagne (?:jamais|rien)(?: du tout)?|(?:toujours |encore )?(?:rien|jamais|pas) gagne(?: du tout)?)$/, 'je gagne pas'],
   [/^(?:je |j'ai |j')(?:ne |n'ai |n')?(?:perds? (?:jamais|rien)(?: du tout)?|(?:toujours |encore )?(?:rien|jamais) perdu(?: du tout)?)$/, "j'ai pas perdu"],
   [/^(?:pourquoi )?je (?:ne )?(?:perds? (?:a chaque fois|a tous les coups|souvent|tous les jours|constamment|chaque fois|sur tous mes trades)|fais que (?:de )?perdre)$/, 'je perds tout le temps'],
+  // un endroit du site : « ça sert à quoi, la question du jour ? », « on fait quoi dans S'entraîner »
+  [/^(?:(?:ca|cela) sert a quoi|a quoi (?:(?:ca|cela) )?sert|(?:on|je) (?:fait|fais|trouve|voit|vois) quoi (?:dans|sur|avec)|(?:il )?y a quoi (?:dans|sur)),? (?:(?:l'|la |le )?(?:onglet|page|rubrique|partie|bouton) )?((?:la |le |les |l'|une |ma |mon )?(?:question du jour|actualites?|actus?|s'entrainer|a savoir|espace|scanner|seance|agenda(?: des annonces)?|cloche)|remonter le temps)$/, "c'est quoi $1"], [/^(?:(?:ca|cela) sert a quoi|a quoi (?:(?:ca|cela) )?sert|(?:on|je) (?:fait|fais|trouve|voit|vois) quoi (?:dans|sur|avec)|(?:il )?y a quoi (?:dans|sur)),? l'onglet (accueil|marches?|nord|apprendre)$/, "c'est quoi l'onglet $1"],
+  // « j'ai une question » : il écoute
+  [/^(?:(?:j'ai|encore|juste) )*(?:une? |des |d')?(?:(?:petite|autre|derniere)s? )*questions?$/, 'je peux te poser une question'], [/^(?:c'est quoi |ou est )?la question$/, 'la question du jour'],
+  [/^(?:comment |je (?:veux|voudrais) )?(?:on |je )?(?:quitte[rz]?|sor(?:tir|s) de) (?:la maquette|l'exemple|la demo(?:nstration)?|le site d'exemple|la visite d'exemple)$/, 'quitter le site'],
+  // « ajoute le bitcoin à mes actifs », « mets Nvidia en favori » : il le suit
+  [/^(?:r?ajoute[rz]?|mets?|mettre) (?!\d|.*(?:[€%]|\b(?:stops?|alertes?|objectifs?|ordres?|argent|euros?|tout|tous|toutes)\b))(?!(?:une?|des) )(?:(?:le|la|les) )?(.{2,24}) (?:a|dans|en) (?:mes (?:actifs|actions|suivis|favoris)|ma liste|favoris?)$/, 'ajoute $1 a mes suivis'],
+  [/^c'est quoi (?:le tableau )?face a garder$/, "c'est quoi acheter et garder"],
+  // arrêter une alerte, ce n'est pas en poser une
+  [/^(?:comment |je (?:veux|voudrais) )?(?:on |je )?(?:arrete[rz]?|stoppe[rz]?|coupe[rz]?|desactive[rz]?|eteindre|eteins) (?:une |les |mes |mon |l'|cette )?alertes?$|^je (?:veux|voudrais) plus (?:d'|de |les |mes )alertes?$/, 'comment supprimer une alerte'],
+  // une leçon déjà lue ; plus d'argent fictif, c'est repartir
+  [/^(?:ou |comment )?(?:est-ce que )?(?:je |on )?(?:peux |peut )?(?:retrouve[rz]?|trouve[rz]?|reprend(?:s|re)?|relire|revoir) (?:la |les |ma |mes )?lecons? (?:d'hier|d'avant|precedentes?|(?:que j'ai |deja )?(?:lue|faite|finie|commencee)s?)$/, 'revoir mes lecons'],
+  [/^(?:comment |je (?:veux|voudrais|peux) |on peut )?(?:avoir|recuperer|rajouter|ajouter|remettre|recharger|recevoir|obtenir|gagner)(?: encore)? (?:plus d'|de l'|d')argent (?:fictif|virtuel)$/, 'comment repartir de zero'],
+  // un réglage, ou un mot, dit autrement
+  [/^(?:c'est quoi )?(?:une |la |les |des )?zones?$/, "c'est quoi une zone de prix"], [/^j'ai pas (?:tout|bien|trop|tout bien) (?:compris|pige|capte|suivi)$/, 'je comprends pas'],
+  [/^(?:je (?:suis|me sens) plus (?:un |une |si )?(?:debutante?|novice)|(?:je (?:veux|voudrais|peux) |comment )?(?:passer|mettre|activer|basculer|changer)(?: le site)? (?:en|au|sur|vers)(?: le)? (?:mode |niveau |profil )?(?:expert|trader|pro|avance|confirme|debutant|simple|complet))$/, 'comment changer de niveau'], [/^(?:(?:comment |ou |je (?:veux|voudrais) )?(?:changer|modifier|choisir|trouver)(?: de| le| du| les)? (?:themes?|skins?|couleurs?)|(?:changer|mettre)(?: le site)? en (?:bleu|vert|rouge|violet|rose|orange|gris))$/, 'comment changer de couleur'],
+  [/^je (?:ne )?(?:veux|voudrais) plus (?:de|d'|du|avoir de|mon|garder mon) ?compte$/, 'comment supprimer mon compte'], [/^(?:comment |ou |ou est-ce que )?(?:je |on )?(?:choisi(?:r|s|t)|change[rz]?|regle[rz]?|modifi(?:er|e)|ajoute[rz]?) (?:mes|les|de|un) marches?$/, 'comment changer de marche'], [/^(?:comment |je (?:veux|voudrais|peux) )?(?:tout )?(?:reprendre|recommencer|repartir)(?: tout)? (?:du debut|depuis le debut|a zero|de zero)$/, 'comment repartir de zero'],
   // « je n'arrive pas à… »
   [/^(?:je |j')?(?:n'|ne |y )?(?:arrive|parviens|reussis) (?:pas|plus) a (?:comprendre|suivre|m'y retrouver)$/, 'je comprends rien'], [/^(?:je |j')?(?:n'|ne )?(?:arrive|parviens|reussis) (?:pas|plus) a gagner$/, "j'arrive pas a gagner d'argent"],
   [/^(?:je |j')?(?:n'|ne )?(?:arrive|parviens|reussis) (?:pas|plus) a (?:choisir|me decider)$/, 'je ne sais pas quel marche choisir'], [/^(?:je |j')?(?:n'|ne )?(?:arrive|parviens|reussis) (?:pas|plus) a (?:trouver|voir|ouvrir) (?!une? |des |mon |ma |mes |comment|ou |quoi|le |la |les |l')/, ''],
@@ -128,7 +145,7 @@ export function redire(tel, c) {
 }
 
 /* ---------- ce qui tient en quelques phrases ---------- */
-const lec = (n) => [`Leçon : ${titreDe(n)}`, `#/lecon/${n}`], EQUIPE = ['Écrire à l’équipe', '#/equipe'], CHOISIR = ['Choisir quoi acheter', '#/accueil/acheter'], ACTIFS_A_MOI = ['Voir mes actifs', '#/accueil/actifs'], ALERTE = ['Poser une alerte', '#/accueil/alerte'], JOUER = ['Remonter le temps', '#/jouer'];
+const lec = (n) => [`Leçon : ${titreDe(n)}`, `#/lecon/${n}`], EQUIPE = ['Écrire à l’équipe', '#/equipe'], CHOISIR = ['Choisir quoi acheter', '#/accueil/acheter'], ACTIFS_A_MOI = ['Voir mes actifs', '#/accueil/actifs'], ALERTE = ['Poser une alerte', '#/accueil/alerte'], JOUER = ['Remonter le temps', '#/temps'];
 /** Trois façons de le dire : qui débute, qui a les bases, qui trade déjà. */
 const selon = (c, debut, bases, trade = bases) => (brut(c) ? trade : epure(c) ? debut : bases), NON_DIT = /^(?!.*\b(?:c'est quoi|veut dire|definition|difference|signifie|qu'est-ce qu)\b).*/;
 const nomme = (q) => seulNom(net(q.replace(/[^a-z0-9&'^.=\s-]/g, ' ').split(/\s+/).filter((m) => !/^(?:je|j'ai|on|peut|peux|perdre|perds?|perte|max\w*|combien|plus|que|sa|ma|la|le|les|mise|en|un|une|short\w*|decouvert|vente|a|au|avec|sur|si|est|ce|c'est|trop|beaucoup|mettre|mets|mis|compte|capital|portefeuille|de|du|mon|tout|risque\w*|raisonnable|bien|stop|ou|dois|faut|placer|place|quel|quelle|distance|combien|spread|spreads?|c|et|action|tomber|zero|0|peut-elle|elle|fait|faillite|boite|entreprise|coule|jperds?)$/.test(m)).join(' ')));

@@ -51,9 +51,9 @@
 <header class="haut-page" id="barre">
   <a class="logo" href="#haut" aria-label="CaptenTDB, haut de page"><svg class="logo-nom" aria-hidden="true"><use href="#marque"/></svg></a>
   <nav class="menu" aria-label="Menu">
-    <a href="#monde">Votre monde</a><a href="#apprendre">Leçons</a><a href="#jouer">S'entraîner</a><a href="#strategie">Règles</a><a href="#questions">Questions</a>
+    <a href="#jouer">S'entraîner</a><a href="#monde">Votre monde</a><a href="#apprendre">Leçons</a><a href="#strategie">Stratégie</a><a href="#questions">Questions</a>
   </nav>
-  <div class="acces"><a class="lien-connexion" href="#/connexion">Se connecter</a><a class="bouton petit" href="#/inscription" data-chez="Mon espace">Commencer</a></div>
+  <div class="acces"><a class="lien-connexion" href="#/connexion">Se connecter</a><a class="bouton petit ivoire" href="#/inscription" data-chez="Mon espace">Commencer</a></div>
 </header>
 
 <main id="contenu">
@@ -64,36 +64,17 @@
       <section class="acte ouverture" id="haut" data-barre="10,67,74">
         <div class="pince"><div class="texte">
           <h1><span class="ligne">Avant</span> <span class="ligne">d'investir,</span> <span class="ligne">entraînez-vous.</span></h1>
-          <p class="chapo"><span class="long">Choisissez votre monde, apprenez en jouant, testez vos idées avec 10 000 € fictifs. Sans risquer un euro.</span><span class="court">Crypto, actions, or : sans risquer un euro.</span></p>
+          <p class="chapo"><span class="long">Choisissez votre monde, apprenez en jouant, testez vos idées avec 10 000 € fictifs. Sans risquer un euro.</span><span class="court">Achetez, vendez, apprenez, avec 10 000 € fictifs.</span></p>
           <p class="gestes"><a class="bouton" href="#/inscription">Commencer gratuitement</a><a class="bouton clair entrer" href="#/accueil">Visiter le site</a></p>
-        </div></div>
-      </section>
-
-      <section class="acte" id="monde" data-barre="43,63,184">
-        <div class="nappe" id="nappe" aria-hidden="true"></div>
-        <div class="pince"><div class="texte">
-          <h2>Quel est votre monde ?</h2>
-          <p>Choisissez ce qui vous attire. Vos marchés, vos leçons et vos alertes s'adaptent à vous.<span class="plus-long"> Et vous en changez quand vous voulez.</span></p>
-          <div class="mondes" id="mondes" role="group" aria-label="Choisissez votre monde"></div>
-          <p class="monde-dit" id="monde-dit" aria-live="polite"></p>
-          <p class="gestes"><a class="bouton ivoire" href="#/inscription">Créer mon monde</a></p>
-        </div></div>
-      </section>
-
-      <section class="acte clair a-droite" id="apprendre" data-barre="205,229,229" data-clair>
-        <div class="pince"><div class="texte">
-          <h2>Une leçon tient dans une pause café.</h2>
-          <p>Des graphiques à manipuler, les mots difficiles expliqués, une question pour vérifier. Trois minutes pour l'essentiel, douze pour la leçon entière.</p>
-          <p class="fait"><b>37 leçons</b>, du premier graphique au plan de trading complet. Avec un compte, vous reprenez là où vous vous étiez arrêté.</p>
-          <p class="gestes"><a class="lien-fort" href="#/lecon/1">Lire la première, sans compte<svg width="20" height="20" aria-hidden="true"><use href="#i-fleche"/></svg></a></p>
         </div></div>
       </section>
 
       <section class="acte" id="jouer" data-barre="6,40,44">
         <div class="pince"><div class="texte">
-          <h2>À vous : ça monte,<br>ou ça baisse ?</h2>
+          <h2>Ça monte,<br> ou ça baisse ?</h2>
           <div class="jeu" id="jeu">
             <div class="tete-jeu"><ol class="manches" id="manches" aria-label="Vos réponses"></ol><button type="button" class="rejouer" id="rejouer" hidden><svg width="20" height="20" aria-hidden="true"><use href="#i-rejouer"/></svg><span>Rejouer</span></button></div>
+            <div class="courbe" id="courbe" aria-hidden="true"></div>
             <div class="propos" id="propos" role="status" aria-live="polite"></div>
             <div class="actions-jeu" id="actions-jeu">
               <div class="choix" id="choix">
@@ -106,7 +87,27 @@
         </div></div>
       </section>
 
-      <section class="acte clair a-droite" id="strategie" data-barre="233,223,203" data-clair>
+      <section class="acte" id="monde" data-barre="43,63,184">
+        <div class="nappe" id="nappe" aria-hidden="true"></div>
+        <div class="pince"><div class="texte">
+          <h2>Qu'est-ce qui vous attire ?</h2>
+          <p><span class="long">Choisissez votre monde. Vos marchés, vos leçons et vos alertes s'adaptent à vous. Et vous en changez quand vous voulez.</span><span class="court">La page prend sa couleur. Vos marchés et vos leçons aussi.</span></p>
+          <div class="mondes" id="mondes" role="group" aria-label="Choisissez votre monde"></div>
+          <p class="monde-dit" id="monde-dit" aria-live="polite"></p>
+          <p class="gestes"><a class="bouton ivoire" href="#/inscription">Créer mon compte</a></p>
+        </div></div>
+      </section>
+
+      <section class="acte clair a-droite" id="apprendre" data-barre="205,229,229" data-clair>
+        <div class="pince"><div class="texte">
+          <h2>Une leçon tient dans une pause café.</h2>
+          <p><span class="long">Des graphiques à manipuler, les mots difficiles expliqués, une question pour vérifier. Trois minutes pour l'essentiel, douze pour la leçon entière.</span><span class="court">Trois minutes, un graphique à toucher, les mots difficiles expliqués.</span></p>
+          <p class="fait"><b>37 leçons</b>, du premier graphique au plan de trading complet. Avec un compte, vous reprenez là où vous vous étiez arrêté.</p>
+          <p class="gestes"><a class="lien-fort" href="#/lecon/1">Lire la première, sans compte<svg width="20" height="20" aria-hidden="true"><use href="#i-fleche"/></svg></a></p>
+        </div></div>
+      </section>
+
+      <section class="acte clair" id="strategie" data-barre="233,223,203" data-clair data-sinon="tout">
         <div class="pince"><div class="texte">
           <h2>Créez votre stratégie. Testez-la.</h2>
           <p>Nord vous guide en quelques questions, ou vous réglez tout à la main. Elle est ensuite rejouée sur cinq ans de prix, frais compris. Un bon résultat passé ne promet rien pour la suite.</p>
@@ -121,8 +122,8 @@
     <div class="large">
       <div class="tout-tete">
         <div>
-          <h2>Tout est à un clic.</h2>
-          <p class="intro">Un compte gratuit ouvre tout ce qui suit. Touchez, tirez, glissez : tout répond.</p>
+          <h2><span class="long">Tout est à un clic.</span><span class="court">Ce qui vous attend.</span></h2>
+          <p class="intro">Un compte gratuit ouvre tout ce qui suit. Touchez, tirez : tout répond.</p>
         </div>
       </div>
       <div class="vives" id="vives"></div>
@@ -158,6 +159,7 @@
       <div class="hote-3d" id="hote-zero" aria-hidden="true"></div>
       <div class="large zero">
         <h2>Votre argent reste chez vous.</h2>
+        <p class="zero-mot">Ce que vous risquez ici :</p>
         <p class="zero-geant entre"><b id="piece">0 €</b><span>C'est ce que vous risquez ici.</span></p>
         <dl class="promesses">
           <div><dt>Rien à déposer.</dt><dd>Aucun argent réel n'entre sur le site. Vous n'en versez pas, vous n'en perdez pas.</dd></div>
@@ -170,13 +172,13 @@
       <div class="faq">
         <div class="faq-tete"><h3>Avant de commencer.</h3><a class="lien-nord" href="#nord"><span class="mini" data-mini aria-hidden="true"></span>Poser votre question à Nord</a></div>
         <div class="faq-liste">
-        <details open><summary>C'est vraiment gratuit ?</summary><p>Oui. Le compte gratuit ouvre tout le site : les leçons, le simulateur, vos règles, Nord et la communauté. Aucune carte bancaire ne vous est demandée. Un abonnement Premium est prévu plus tard ; il n'est pas encore ouvert.</p></details>
+        <details><summary>C'est vraiment gratuit ?</summary><p>Oui. Le compte gratuit ouvre tout le site : les leçons, le simulateur, votre stratégie, Nord et la communauté. Aucune carte bancaire ne vous est demandée. Un abonnement Premium est prévu plus tard ; il n'est pas encore ouvert.</p></details>
         <details><summary>Je n'y connais rien. Par où commencer ?</summary><p>Par la <a href="#/lecon/1">leçon 1, « Comment lire un graphique »</a>. Trois minutes suffisent pour l'essentiel, et elle se lit sans compte. Avec un compte, le site vous propose la suivante, et vous reprenez là où vous vous étiez arrêté, sur téléphone comme sur ordinateur.</p></details>
         <details><summary>Est-ce que je peux perdre de l'argent ?</summary><p>Pas ici : vous vous entraînez avec 10 000 € fictifs, aux vrais prix du marché (avec 15 à 30 minutes de retard selon la Bourse). En vrai, trader comporte un risque de perte en capital, et vous l'apprendrez dès les premières leçons.</p></details>
-        <details><summary>Ma stratégie achète-t-elle à ma place ?</summary><p>Non. Vous fixez vos règles, le site les teste sur les prix des années passées, puis il vous prévient quand vos conditions sont réunies. C'est toujours vous qui décidez. Un bon résultat passé ne promet rien pour la suite.</p></details>
-        <details><summary>J'ai déjà une application pour investir. À quoi ça me sert ?</summary><p>À essayer avant. Vous testez une idée sur les prix des années passées, puis avec 10 000 € fictifs. Aucun ordre réel ne part d'ici : si l'idée était mauvaise, elle ne vous a rien coûté.</p></details>
-        <details><summary>Est-ce un conseil en investissement ?</summary><p>Non. CaptenTDB est une plateforme éducative : ses analyses sont des exemples à étudier, pas des recommandations personnelles. Elle n'est pas agréée par l'AMF.</p></details>
-        <details><summary>Qui est derrière, et comment le site gagne-t-il de l'argent ?</summary><p>L'éditeur est présenté dans les <a target="_blank" rel="noopener" href="https://captentdb.fr/mentions-legales">mentions légales</a>. Aujourd'hui, le site ne gagne rien sur vous : pas de publicité, pas de commission, aucun lien vers un courtier. Un abonnement Premium est prévu plus tard.</p></details>
+        <details class="plus"><summary>Ma stratégie achète-t-elle à ma place ?</summary><p>Non. Vous la réglez, le site la teste sur les prix des années passées, puis il vous prévient quand vos conditions sont réunies. C'est toujours vous qui décidez. Un bon résultat passé ne promet rien pour la suite.</p></details>
+        <details class="plus"><summary>J'ai déjà une application pour investir. À quoi ça me sert ?</summary><p>À essayer avant. Vous testez une idée sur les prix des années passées, puis avec 10 000 € fictifs. Aucun ordre réel ne part d'ici : si l'idée était mauvaise, elle ne vous a rien coûté.</p></details>
+        <details class="plus"><summary>Est-ce un conseil en investissement ?</summary><p>Non. CaptenTDB est une plateforme éducative : ses analyses sont des exemples à étudier, pas des recommandations personnelles. Elle n'est pas agréée par l'AMF.</p></details>
+        <details class="plus"><summary>Qui est derrière, et comment le site gagne-t-il de l'argent ?</summary><p>L'éditeur est présenté dans les <a target="_blank" rel="noopener" href="https://captentdb.fr/mentions-legales">mentions légales</a>. Aujourd'hui, le site ne gagne rien sur vous : pas de publicité, pas de commission, aucun lien vers un courtier. Un abonnement Premium est prévu plus tard.</p></details>
         <details><summary>Que faut-il pour s'inscrire ?</summary><p>Un pseudo, une adresse e-mail, un mot de passe, et avoir 18 ans. Votre compte marche tout de suite. Sur téléphone, vous pouvez ajouter CaptenTDB à votre écran d'accueil et l'ouvrir comme une application.</p></details>
         </div>
       </div>
@@ -187,8 +189,8 @@
     <div class="hote-3d" id="hote-fin" aria-hidden="true"></div>
     <div class="large">
       <h2>Prenez le bon cap.</h2>
-      <p>Un pseudo, un e-mail, un mot de passe. Votre compte marche tout de suite.</p>
-      <p class="gestes"><a class="bouton encre" href="#/inscription" id="cible-fin">Créer mon compte gratuit</a></p>
+      <p>Un pseudo, un e-&#8288;mail, un mot de passe. Votre compte marche tout de suite.</p>
+      <p class="gestes"><a class="bouton encre" href="#/inscription" id="cible-fin">Commencer gratuitement</a></p>
     </div>
   </section>
 </main>
@@ -203,15 +205,13 @@
 
 <nav class="dock" id="dock" aria-label="Accès direct">
   <span class="dock-marque" id="dock-marque" aria-hidden="true"></span>
-  <a href="#apprendre" data-cible="apprendre"><svg width="24" height="24" aria-hidden="true"><use href="#i-livre"/></svg><span>Apprendre</span></a>
-  <a href="#jouer" data-cible="jouer"><svg width="24" height="24" aria-hidden="true"><use href="#i-courbe"/></svg><span>S'entraîner</span></a>
-  <a href="#nord" data-cible="nord" class="dock-nord"><span class="mini" data-mini aria-hidden="true"></span><span>Nord</span></a>
-  <a href="#strategie" data-cible="strategie"><svg width="24" height="24" aria-hidden="true"><use href="#i-regles"/></svg><span>Règles</span></a>
-  <a href="#tout" data-cible="tout"><svg width="24" height="24" aria-hidden="true"><use href="#i-grille"/></svg><span>Tout</span></a>
-  <a class="bouton petit dock-compte" href="#/inscription" data-chez="Mon espace">Commencer</a>
+  <a href="#jouer" data-cible="jouer">S'entraîner</a>
+  <a href="#apprendre" data-cible="apprendre">Apprendre</a>
+  <a href="#nord" data-cible="nord" class="dock-nord" aria-label="Demander à Nord"><span class="mini" data-mini aria-hidden="true"></span><span>Nord</span></a>
+  <a href="#strategie" data-cible="strategie">Stratégie</a>
+  <a href="#tout" data-cible="tout">Tout</a>
+  <a class="bouton petit dock-compte" href="#/inscription" data-chez="Mon espace">Commencer gratuitement</a>
 </nav>
-
-<div class="hote-3d hote-tout" id="hote-tout" aria-hidden="true"></div>
 
 <dialog class="fiche" id="fiche" aria-labelledby="fiche-titre">
   <div class="fiche-dedans" id="fiche-dedans">
@@ -232,6 +232,13 @@
 
     <div class="vue vue-accueil" id="vue-accueil"></div>
 
+    <div class="vue vue-jeu">
+      <div class="j-tete"><span><small>Courbe d’exemple</small><b id="j-titre">Et maintenant&nbsp;?</b></span><span class="j-prix"><b id="j-prix">104,20</b><small id="j-var">&nbsp;</small></span></div>
+      <svg class="j-graphe" id="j-graphe" viewBox="0 0 342 560" aria-hidden="true"></svg>
+      <div class="j-indice" id="j-indice"></div>
+      <div class="j-boutons"><button type="button" tabindex="-1" class="pari hausse" data-pari="hausse"><svg width="24" height="24"><use href="#i-monte"/></svg>Ça monte</button><button type="button" tabindex="-1" class="pari baisse" data-pari="baisse"><svg width="24" height="24"><use href="#i-baisse"/></svg>Ça baisse</button></div>
+    </div>
+
     <div class="vue vue-monde" id="vue-monde"></div>
 
     <div class="vue vue-lecon">
@@ -244,13 +251,6 @@
       <p class="l-question">Le prix touche votre stop. Que&nbsp;se&nbsp;passe&#8209;t&#8209;il ?</p>
       <div class="l-choix"><span>J'attends que ça remonte</span><span class="juste">Je sors, à la perte prévue<svg width="22" height="22"><use href="#i-coche"/></svg></span><span>Le site achète plus bas</span></div>
       <span class="l-suite">Continuer</span>
-    </div>
-
-    <div class="vue vue-jeu">
-      <div class="j-tete"><span><small>Courbe d’exemple</small><b id="j-titre">Et maintenant&nbsp;?</b></span><span class="j-prix"><b id="j-prix">104,20</b><small id="j-var">&nbsp;</small></span></div>
-      <svg class="j-graphe" id="j-graphe" viewBox="0 0 342 560" aria-hidden="true"></svg>
-      <div class="j-indice" id="j-indice"></div>
-      <div class="j-boutons"><button type="button" tabindex="-1" class="pari hausse" data-pari="hausse"><svg width="24" height="24"><use href="#i-monte"/></svg>Ça monte</button><button type="button" tabindex="-1" class="pari baisse" data-pari="baisse"><svg width="24" height="24"><use href="#i-baisse"/></svg>Ça baisse</button></div>
     </div>
 
     <div class="vue vue-strategie">

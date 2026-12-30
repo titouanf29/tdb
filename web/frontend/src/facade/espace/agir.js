@@ -5,7 +5,7 @@ import { actif, prixDe, prixVoulu, varDe, jeton, mini, reel } from '../mondes.js
 import { euros, signe, pct, nb, teint, valeur, gain, vendue, total, position, laLigne, sensDe, dIci, enEuros, TAUX, avecAlertes } from './compte.js';
 import { enBaisse, vers, motsDe, refermer } from './decouvert.js';
 import { lirePrix, lireActif, lireBougies } from '../donnees/cours.js';
-import { catalogue, symboleDe } from '../donnees/symboles.js';
+import { catalogue, symboleDe, codeDit } from '../donnees/symboles.js';
 import { sorties, maximum, MINIMUM } from '../donnees/actes.js';
 import { manque, depassee, recue, bougies, ind, SansCours } from './moteur.js';
 import { lireScores } from '../donnees/signes.js';
@@ -18,7 +18,7 @@ import { changerSorties } from './sorties.js';
 import { sujet, bas, sur, chez, face } from './reperes.js';
 import { epure, brut } from './simple.js';
 import { aLEnvers, direEnvers, entendre, enPrix } from './ordres.js';
-import { rienAVendre } from './guide.js';
+import { rienAVendre, ouAlerte } from './guide.js';
 import { aQuand, finCourte } from './a-l-heure.js';
 import { enListe } from './strategie.js';
 import { lire, enClair } from '../nord.js';
@@ -75,7 +75,7 @@ function depuisLa(a, d) {
 /** La fiche de chiffres de qui trade déjà : tout sur une vue, puis le graphique et les gestes. */
 function fiche(d, a, ctx) {
   const m = mes(a), L = lignesDe(ctx.c, a.id).filter(dIci), p = tenue(ctx.c, a); d.classList.add('pu-fiche');
-  poser(d, `<div class="pu-tete">${jeton(a)}<p><b>${esc(a.n)}</b><small>${esc(symboleDe(a.id))}${a.place || a.ou ? `, ${esc(a.place || a.ou)}` : ''}</small></p><p class="pu-cours"><b data-px="${a.id}">${prixDe(a)}</b><small class="signee ${teint(a.v || 0)}" data-vr="${a.id}">${varDe(a.v)}</small>${a.v === null || duJourMeme(a) ? '' : ` <small class="pu-jour">${nomDuJour(a)}</small>`}</p></div>${m ? `<dl class="pu-mes">${MES.map(([, t, f]) => `<div><dt>${t}</dt><dd>${f(m)}</dd></div>`).join('')}</dl>` : ''}${L.map((x) => `<p class="pu-ligne">${court(x) ? 'À découvert' : 'En position'} : ${euros(valeur(x))}, <span class="${teint(gain(x))}">${signe(gain(x))}</span>, ${court(x) ? 'vendu à' : 'revient'} ${prixDe(a, x.px)}, ${x.stop ? `stop ${prixDe(a, x.stop)}` : '<b>sans stop</b>'}${x.but ? `, objectif ${prixDe(a, x.but)}` : ''}.</p>`).join('')}<div class="pu-pk"></div>`);
+  poser(d, `<div class="pu-tete">${jeton(a)}<p><b>${esc(a.n)}</b><small>${esc(codeDit(a.id))}${a.place || a.ou ? `, ${esc(a.place || a.ou)}` : ''}</small></p><p class="pu-cours"><b data-px="${a.id}">${prixDe(a)}</b><small class="signee ${teint(a.v || 0)}" data-vr="${a.id}">${varDe(a.v)}</small>${a.v === null || duJourMeme(a) ? '' : ` <small class="pu-jour">${nomDuJour(a)}</small>`}</p></div>${m ? `<dl class="pu-mes">${MES.map(([, t, f]) => `<div><dt>${t}</dt><dd>${f(m)}</dd></div>`).join('')}</dl>` : ''}${L.map((x) => `<p class="pu-ligne">${court(x) ? 'À découvert' : 'En position'} : ${euros(valeur(x))}, <span class="${teint(gain(x))}">${signe(gain(x))}</span>, ${court(x) ? 'vendu à' : 'revient'} ${prixDe(a, x.px)}, ${x.stop ? `stop ${prixDe(a, x.stop)}` : '<b>sans stop</b>'}${x.but ? `, objectif ${prixDe(a, x.but)}` : ''}.</p>`).join('')}<div class="pu-pk"></div>`);
   try { deplier($('.pu-pk', d), a, ctx, p); } catch { $('.pu-pk', d).remove(); }
 }
 const rangs = (c, l) => `<ul class="n-rangs">${l.join('')}</ul>`, rangLigne = (c) => (p) => { const a = actif(p.id); return `<li><button type="button" data-vers="actif/${a.id}">${jeton(a)}<span><b>${esc(a.n)}</b><small>${court(p) ? 'à la baisse, ' : ''}${p.fin ? finCourte(p) : p.stop ? `stop à ${prixDe(a, p.stop)}` : p.but ? `objectif à ${prixDe(a, p.but)}` : epure(c) && !court(p) ? 'rien ne le vend tout seul' : 'sans stop'}</small></span><span class="n-prix"><b>${euros(valeur(p))}</b><small class="signee ${teint(gain(p))}">${a.prix === null ? 'prix attendu' : signe(gain(p))}</small></span></button></li>`; };
@@ -249,8 +249,10 @@ function deLaBaisse(c, question) {
   const sortie = q.match(SORTIR); if (sortie && /\btoute?s?\b/.test(q)) return entendre('vends tout', sec); if (sortie) { const reste = t.trim().split(/\s+/).slice(sortie[0].split(' ').length).join(' ').replace(mots('(?:ma |la |une )?(?:vente|position|ligne)(?: [àa] d[ée]couvert)?|short'), ' '), o = entendre(`vends ${reste}`, sec), a = o?.actifs?.[0]; return o?.geste === 'vendre' && (/\b(?:decouvert|short)\b/.test(q) || (a ? laLigne(c, a.id, 'SHORT') : c.positions.some(court))) ? { ...o, sens: 'SHORT' } : entendre(`${/^rach/.test(sortie[1]) ? 'achète' : 'vends'} ${reste}`, sec); }
   if (!BAISSE.test(q)) return null; const reste = t.replace(EN_TROP, ' ').replace(J, ' ').replace(/\s+/g, ' ').trim(), o = reste && entendre(`achète ${reste}`, sec); return o?.geste === 'acheter' ? { ...o, sens: 'SHORT' } : o?.geste === 'attendre' ? { ...o, cote: 'SHORT' } : null;
 }
+// « où sont mes achats ? » : l'endroit d'abord, puis ce qu'il y a dedans
+const OU = /^(?:je (?:sais|trouve|vois) (?:pas|plus) )?(?:c'est )?ou\b(?!.{0,8}\ben\b)|\bc'est ou[ ?!.]*$/, C_EST_LA = { positions: () => 'Sur votre accueil, dans « Vos actifs ».', alertes: (c) => (c.alertes.length && epure(c) && c.positions.length ? 'Les voici.' : `${ouAlerte(c)}.`) };
 /** Ce que la phrase demande de faire, fait et montré ; null si ce n'est pas un ordre. */
 export async function agir(ctx, question) {
   const o = deLaBaisse(ctx.c, question) || entendre(question, brut(ctx.c)); if (!o || !FAIRE[o.geste]) return o && (o.geste === 'aide' || o.geste === 'effacer') ? o : null;
-  const envers = (o.actifs || []).map((a) => aLEnvers(a, question)).find(Boolean), r = await FAIRE[o.geste](ctx, { ...o, envers }); return r && { ...r, geste: o.geste, part: false };
+  const envers = (o.actifs || []).map((a) => aLEnvers(a, question)).find(Boolean), r = await FAIRE[o.geste](ctx, { ...o, envers }); return r && { ...r, dit: C_EST_LA[o.geste] && OU.test(enClair(lire(question))) ? `${C_EST_LA[o.geste](ctx.c)} ${r.dit}` : r.dit, geste: o.geste, part: false };
 }

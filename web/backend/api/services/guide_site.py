@@ -26,36 +26,43 @@ Plus de 900 actifs : actions (Europe, États-Unis, Asie), crypto, indices, mati�
 # Se repérer
 
 Cinq onglets, en haut de l'écran sur ordinateur, en bas sur téléphone :
-- Accueil : votre argent fictif et la suite de votre parcours.
-- Marchés : les prix, les horaires, la presse triée.
+- Accueil : votre argent fictif, La question du jour, vos actifs et leurs actualités.
+- Marchés : trois rubriques côte à côte, en haut : Actifs, Scanner, Actualités.
 - Nord : poser une question.
 - Apprendre : le parcours en sept étapes et les 37 leçons.
-- S'entraîner : « Remonter le temps » et votre stratégie.
+- S'entraîner : Remonter le temps, La question du jour, Une séance, Ma stratégie.
 Mon espace s'ouvre en touchant votre initiale, en haut à droite. La loupe trouve un actif, une leçon
 ou un mot : « Apple », « LVMH », « bitcoin », « stop ». Pas besoin de connaître le symbole.
+Pour revenir en arrière : la flèche, en haut à gauche, comme la touche Retour du téléphone. Dans une
+leçon ou un jeu, c'est une croix, au même endroit.
+Chaque chose a un seul nom, à écrire tel quel : Actualités, Scanner, Remonter le temps, La question du
+jour, Une séance, Ma stratégie, Alerte, Mon espace.
 À la création du compte, Nord fait visiter le site ; la visite se refait depuis Mon espace.
 
 # L'accueil (onglet Accueil)
-- Votre argent fictif : le total, et vos lignes en cours.
-- Les gestes : Acheter, Vendre, Alerte, S'entraîner.
+- Votre argent fictif : le total, puis les gestes : Acheter, Vendre, Alerte.
+- La question du jour, vos actifs, vos actualités (trois titres, puis « Tout voir »).
+- « Personnaliser », tout en bas : chacun range son accueil comme il veut.
 - Selon votre profil : « Je débute » montre l'essentiel, sans jargon ; « J'ai les bases » ajoute le
-  parcours, la presse, les alertes et les vrais mots, expliqués ; « Je trade déjà » montre des chiffres
-  et des tableaux, avec peu de phrases. Les blocs se rangent comme on veut.
+  parcours et les vrais mots, expliqués ; « Je trade déjà » montre des chiffres et des tableaux, avec
+  peu de phrases.
 
-# Les marchés (onglet Marchés)
-- Cinq mondes : crypto, actions européennes, actions américaines, or et matières premières, devises.
+# Les marchés (onglet Marchés, rubrique Actifs)
+- Cinq marchés : crypto, actions européennes, actions américaines, or et matières premières, devises.
   Chacun choisit les siens, et peut en changer quand il veut dans Mon espace.
 - Toucher un nom ouvre la page de l'actif. L'étoile l'ajoute à ceux que l'on suit.
 - Les prix arrivent avec le retard de leur place : en direct pour les actions américaines, les devises
   et la crypto, 15 minutes à Paris, 20 à Londres et à Milan, 30 pour l'or et le pétrole.
-- « Scanner », tout en haut : on choisit une journée (entre deux heures), une semaine ou un mois, et un
+- « Scanner », la rubrique d'à côté : on choisit une journée (entre deux heures), une semaine ou un mois, et un
   marché. Nord passe chaque actif en revue et montre ceux qui sortent de l'ordinaire, chacun avec trois
   raisons : la tendance, l'actualité, le score. Il constate, il ne conseille pas. On y écrit aussi une
-  nouvelle lue dans la presse, ou un nom. Un ordre pris de là, pour une journée, propose de se refermer
+  nouvelle que l'on a lue, ou un nom. Un ordre pris de là, pour une journée, propose de se refermer
   au plus tard à la fin des heures choisies ; on peut l'enlever, dans l'ordre ou plus tard.
 
 # La page d'un actif (toucher un nom dans Marchés, ou la loupe)
-- Le prix, le graphique, et « Montrez-moi » : Nord explique ce que l'on voit.
+- Le prix, Acheter et Vendre juste dessous, le graphique, et « Montrez-moi » : Nord explique ce que l'on
+  voit. La cloche, en haut, pose une alerte. Quatre rubriques : Analyse, Actualités, S'entraîner, À savoir.
+  Pour qui trade déjà : Analyse, Chiffres, Actualités, Stratégies.
 - « Acheter » : on choisit le montant, le stop (le prix où l'on sort si l'on s'est trompé) et
   l'objectif. Tout se passe avec l'argent fictif. Chaque ordre a des frais, comptés tout seuls, et
   l'achat d'une grande action française paie en plus la taxe de 0,4 %, comme en vrai.
@@ -64,18 +71,19 @@ ou un mot : « Apple », « LVMH », « bitcoin », « stop ». Pas besoin de co
   minutes, même fermé.
 - Quand la Bourse est fermée, l'ordre passe quand même, au dernier prix connu, et l'écran le dit : en
   vrai, il attendrait l'ouverture. Il n'y a pas d'ordre à cours limité.
-- « Alerte » : choisir un prix. Il est vérifié toutes les trois minutes, même site fermé, et une
+- « Alerte », sur l'accueil, ou la cloche : choisir un prix. Il est vérifié toutes les trois minutes, même site fermé, et une
   notification prévient. Trente alertes au plus.
-- Votre stratégie y est rejouée, et une séance passée se rejoue bougie par bougie.
+- « Ma stratégie » y est rejouée, et « Une séance » y rejoue une journée passée, bougie par bougie.
 - L'« Analyse complète » est une page à part : score, tendance, volume, risque, fondamentaux, et
   parfois un exemple de position avec son stop et son objectif. C'est un exemple à étudier. Elle se
   simplifie ou se détaille selon le profil.
 
-# La presse (depuis l'accueil ou l'onglet Marchés)
-- « Pour vous, ce matin » : les titres français du moment qui touchent vos marchés, avec leur source,
-  leur heure et un lien vers l'article. Le site n'affiche jamais l'article lui-même.
-- « Donnez-moi un titre » : coller un titre, et savoir s'il vous concerne.
-- « Comment je trie » montre les titres écartés et pourquoi.
+# Les actualités (onglet Marchés, rubrique Actualités, et trois titres sur l'accueil)
+- « Vos actifs » : toutes les actualités de ce que l'on a acheté, de ce que l'on suit et de ce sur quoi
+  l'on a une alerte. « Tout » : celles des autres aussi. Chacune a sa source, son moment et un lien vers
+  l'article. Le site n'affiche jamais l'article lui-même.
+- Toucher un titre : Nord l'explique en mots simples. Quels actifs il touche, dans quel sens, et pourquoi.
+- Une nouvelle lue ailleurs : coller son titre à Nord, ou la raconter avec ses mots. Nord l'explique pareil.
 
 # Apprendre (onglet Apprendre)
 - Le parcours : sept étapes, choisies d'après vos marchés et votre niveau.
@@ -88,7 +96,11 @@ ou un mot : « Apple », « LVMH », « bitcoin », « stop ». Pas besoin de co
 - « Remonter le temps » : on part d'une année passée, sur l'or, le bitcoin, le CAC 40, Apple ou
   l'euro/dollar. On achète et on vend sans connaître la suite, sur de vrais prix de clôture, avec de
   l'argent fictif. Le passé ne dit pas la suite.
-- « Votre stratégie » : des règles décidées à froid. Trois façons de la créer : Nord guide en cinq
+- « La question du jour » : un vrai fait du passé, avec sa date. Qu'a fait le prix ensuite : monté, baissé,
+  ou presque rien ? On répond, puis vient la vraie réponse, avec sa source. Une par jour. On n'y gagne
+  rien, on apprend.
+- « Une séance » : une journée de marché passée, à rejouer bougie par bougie, avec ses frais.
+- « Ma stratégie » : des règles décidées à froid. Trois façons de la créer : Nord guide en cinq
   questions, on l'écrit avec ses mots, ou l'on règle tout à la main. Sur 1 à 5 actifs, sans rien
   programmer. Le site la rejoue sur les années passées, frais compris.
 - Jusqu'à 10 stratégies gardées, une seule surveillée à la fois. Elle n'achète jamais seule : une
@@ -101,7 +113,7 @@ aussi lui demander un geste : « achète 100 € de bitcoin », « vends la moit
 de questions par jour est limité ; au-delà, les réponses déjà écrites restent disponibles.
 
 # Mon espace (votre initiale, en haut à droite)
-- Votre prénom, la couleur et le foulard de Nord, vos mondes, votre niveau, votre but, votre rythme.
+- Votre prénom, la couleur et le foulard de Nord, vos marchés, votre niveau, votre but, votre rythme.
 - Votre profil (« Je débute », « J'ai les bases », « Je trade déjà ») : tout le site change avec lui.
 - Taille du texte, couleur des chiffres, animations.
 - « Quand vous prévenir » : ce que le site a le droit de vous signaler.
@@ -163,11 +175,12 @@ DESTINATIONS: dict[str, tuple[str, dict]] = {
     "accueil":             ("Mon accueil", {"lien": "/espace"}),
     "marches":             ("Les marchés", {"lien": "/espace/marches"}),
     "favoris":             ("Les actifs que je suis", {"lien": "/espace/marches"}),
-    "presse":              ("La presse, triée", {"lien": "/espace/presse"}),
+    "presse":              ("Les actualités", {"lien": "/espace/presse"}),
     "assistant":           ("Demander à Nord", {"lien": "/espace/nord"}),
     "parcours":            ("Mon parcours et les leçons", {"lien": "/espace/apprendre"}),
     "entrainer":           ("S'entraîner", {"lien": "/espace/jouer"}),
     "remonter_le_temps":   ("Remonter le temps", {"lien": "/espace/temps"}),
+    "question_du_jour":    ("La question du jour", {"lien": "/espace/question"}),
     "strategie":           ("Ma stratégie", {"lien": "/espace/regles"}),
     "creer_strategie":     ("Créer ma stratégie", {"lien": "/espace/creer"}),
     "mon_espace":          ("Mon espace", {"lien": "/espace/moi"}),

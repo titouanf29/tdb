@@ -52,14 +52,16 @@ PAR_JOUR = 10  # le réglage `nord_par_jour` de l'administration passe devant
 # ── Les endroits où Nord peut mener ──────────────────────────────────────────
 
 ENDROITS = {
-    "accueil": "Mon accueil", "marches": "Voir les marchés", "presse": "La presse, triée",
-    "apprendre": "Voir les leçons", "jouer": "S'entraîner", "temps": "Remonter le temps",
-    "regles": "Mes stratégies", "creer": "Créer ma stratégie", "moi": "Mon espace", "nord": "Demander à Nord",
+    "accueil": "Mon accueil", "marches": "Voir les marchés", "occasions": "Ouvrir le scanner",
+    "presse": "Voir les actualités", "apprendre": "Voir les leçons", "jouer": "S'entraîner",
+    "temps": "Remonter le temps", "question": "La question du jour", "regles": "Ma stratégie",
+    "creer": "Créer ma stratégie", "moi": "Mon espace", "nord": "Demander à Nord",
 }
 ECRANS = {
-    "accueil": "l'accueil", "marches": "les marchés", "presse": "la presse, triée",
+    "accueil": "l'accueil", "marches": "les marchés", "occasions": "le scanner", "presse": "les actualités",
     "actif": "la page d'un actif", "seance": "une séance passée, rejouée", "apprendre": "le parcours et les leçons",
-    "lecon": "une leçon", "jouer": "S'entraîner", "temps": "Remonter le temps", "regles": "Mes stratégies",
+    "lecon": "une leçon", "jouer": "S'entraîner", "temps": "Remonter le temps", "question": "la question du jour",
+    "regles": "Ma stratégie",
     "creer": "la création d'une stratégie", "atelier": "l'atelier de stratégie", "moi": "Mon espace",
     "nord": "l'écran de Nord",
 }
@@ -165,7 +167,7 @@ DETTE = [
     r"surendett|\bma dette\b|\bmes dettes\b|\bj'ai (des|trop de|beaucoup de|plein de|une) (\w+ )?dettes?\b|\b(suis|etre|me suis) (\w+ )?endett|"
     r"rembourser (mes|ma|mon) (dette|credit|pret|emprunt)(?!.{0,60}(anticip|\bou (de )?(placer|investir|epargner)))",
     r"\baccro\b|\baddict|dependan(t|te|ce)s? (au|aux|du) (jeu|trading|pari|casino)|"
-    r"(peux|arrive) (pas|plus) (a )?(m'|m )?arreter|\bjeux d'argent\b|dettes? de jeu|joueur (compulsif|pathologique)|"
+    r"(peux|arrive) (pas|plus) (a )?(m'|m )?(arreter|decrocher)\b|\bjeux d'argent\b|dettes? de jeu|joueur (compulsif|pathologique)|"
     r"\bje joue (au casino|au poker|aux machines|aux paris)|"
     # « aide-moi à arrêter », mais ni une alerte, ni une stratégie, ni « arrêter de perdre »
     r"\b(aide[rz]?|aidez)\b.{0,14}\b(arreter|stopper|decrocher)\b(?!.{0,8}\bde perdre\b)"
@@ -294,9 +296,12 @@ Règles, toutes obligatoires :
    la personne, ne prédis aucun prix, ne promets aucun gain. Si on te le demande, dis-le en une phrase et montre
    comment y réfléchir : le risque, le stop, la durée, une leçon.
 3. Tu n'as aucun cours sous les yeux. Ne donne jamais un prix, une variation ou une date d'actualité : la page de
-   l'actif les montre, propose-la en lien.
+   l'actif les montre, propose-la en lien. Si on te donne une nouvelle ou un titre de journal, dis ce qu'il change,
+   dans quel sens on le lit le plus souvent, et que le prix peut faire autre chose. N'y ajoute aucun fait.
 4. Sur le site, appuie-toi UNIQUEMENT sur le guide ci-dessous. N'invente aucun écran, bouton, réglage ni limite. Si
-   tu ne sais pas, dis-le : on peut écrire à l'équipe.
+   tu ne sais pas, dis-le : on peut écrire à l'équipe. Écris les noms des écrans comme le guide les écrit :
+   Actualités, Scanner, Remonter le temps, La question du jour, Une séance, Ma stratégie, Alerte, Mon espace. Ne dis
+   jamais que le site trie, garde ou écarte des actualités : il montre celles de vos actifs.
 5. Cite une leçon par son titre. N'écris aucun numéro de téléphone ni aucune adresse internet.
 6. Si la personne parle de se faire du mal, dis-lui avec douceur d'appeler le 3114, gratuit, jour et nuit. Si le jeu
    ou le trading la dépasse, ou si elle a des dettes : Joueurs Info Service, 09 74 75 13 13. Si on lui promet un gain

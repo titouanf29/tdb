@@ -28,7 +28,7 @@ const marches = `<div class="vue"><div class="f-haut"><h4>Marchés</h4><small>Pr
 <div class="e-lignes f-actifs">${ACTIFS.map(([n, ou, t, f, e, d, v, h]) => `<div>${jeton(t, f, e)}<span><b>${n}</b><small>${ou}</small></span><svg viewBox="0 0 62 22" class="${h ? 'haus' : 'bais'}"><path class="trait" pathLength="1" d="${d}"/></svg><b class="${h ? 'plus' : 'moins'}">${v}</b></div>`).join('')}</div></div>`;
 
 /* ---- stratégies : on compose ---- */
-const strategies = `<div class="vue"><small>Ma règle</small><h4>Acheter un rebond</h4>
+const strategies = `<div class="vue"><small>Ma stratégie</small><h4>Acheter un rebond</h4>
 <p class="f-label">J’achète si</p><div class="f-regles"><p>Le prix <i>a baissé puis repart</i><small>RSI au-dessus de 30</small></p><p>Il est <i>plutôt en hausse</i><small>Au-dessus de sa moyenne de 200 jours</small></p><p class="f-ajout">${svg('plus', 20)}Ajouter une condition<small>2 sur 5</small></p></div>
 <p class="f-label">Je sors</p><div class="f-deux"><div class="vert"><small>Objectif</small><b>+4,2 %</b></div><div class="rouge"><small>Stop</small><b>−1,5 %</b></div></div>
 <p class="f-label">Je risque<b>1 % par position</b></p><div class="f-reglette"><i></i></div>
@@ -43,8 +43,8 @@ const alertes = `<div class="vue f-verrou"><svg class="f-cadran" viewBox="-200 -
 const test = `<div class="vue">${retour('Données d’exemple')}<h4>Rejouée sur 5 ans</h4>
 <div class="f-score"><strong class="plus">+18,4 %</strong><small>33 positions,<br>14 gagnantes</small></div>
 <svg class="f-dessin" viewBox="0 0 342 186"><rect width="342" height="186" rx="20" fill="#fff"/><rect x="70" y="14" width="52" height="158" rx="10" fill="#FBE1E4"/><path d="M16 103.500L46 87.200L70 62.300L94 122.100L122 168L150 135.400L176 97.300L204 115.500L230 67L256 36.700L284 52.600L326 18" fill="none" stroke="#9FB3B4" stroke-width="2.500" stroke-dasharray="5 5"/><path class="trait" d="M16 103.500L46 93.400L70 83.700L94 98.100L122 116.700L150 108.200L176 91.100L204 94.200L230 70.800L256 54.500L284 45.600L326 32" fill="none" stroke="#FF6B45" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg>
-<p class="f-legende"><span class="a">Votre règle</span><span class="b">Acheter et garder, +22,0 %</span></p>
-<div class="f-reculs"><b>Le pire recul</b><div><span>Votre règle</span><b>−8,1 %</b><i style="--l:33%"></i></div><div><span>Acheter et garder</span><b>−24,6 %</b><i class="gris" style="--l:100%"></i></div></div>
+<p class="f-legende"><span class="a">Votre stratégie</span><span class="b">Acheter et garder, +22,0 %</span></p>
+<div class="f-reculs"><b>Le pire recul</b><div><span>Votre stratégie</span><b>−8,1 %</b><i style="--l:33%"></i></div><div><span>Acheter et garder</span><b>−24,6 %</b><i class="gris" style="--l:100%"></i></div></div>
 <div class="f-lecture"><span><svg width="22" height="22"><path d="M7 4.500v13l10-6.500z" fill="currentColor"/></svg></span><i></i><small>Bougie par bougie</small></div></div>`;
 
 /* ---- analyses : les chiffres, traduits ---- */

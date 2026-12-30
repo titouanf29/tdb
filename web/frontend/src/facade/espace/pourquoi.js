@@ -59,12 +59,12 @@ const ouCestVrai = (d, sens, v) => { if (!d || !sens || Math.sign(v || 0) === se
 const leTitre = (c, a) => { const s = Math.sign(a.v || 0), l = surActif(c, a.id).filter((x) => !x.l.doute && !x.l.contredit && !/\b(pourrai|serai|aurai)(t|ent)\b|\brumeurs?\b/i.test(x.t)), e = (x) => penche(x, a.id), x = l.find((x) => s && e(x) === s) || l.find((x) => !e(x)); return x ? [`« ${citer(x.t)} »${x.source ? ` (${[x.source, x.h].filter(Boolean).join(', ')})` : ''}`, x.lien] : ['']; };
 const bougePar = (c, a) => (epure(c) ? reperesDe(a).bouge?.replace(/ à \d+ h( \d+)?|, souvent après \d+ h/g, '') : reperesDe(a).bouge)?.replace(' : ', ', car ');
 const compte = (c, a) => { const l = c.positions.filter((p) => p.id === a.id); if (!l.length || a.prix === null) return ''; const g = l.reduce((s, p) => s + gain(p), 0), baisse = l.every((p) => p.sens === 'SHORT'); return `${baisse ? 'Vous misez sur sa baisse' : 'Votre ligne'} : ${euros(l.reduce((s, p) => s + valeur(p), 0))}, soit ${signe(g)} depuis l’${baisse ? 'entrée' : 'achat'}.`; };
-/** [phrase, liens], ou null si la question parle d'autre chose. fait : « Le bitcoin perd 1,12 % aujourd'hui. » presse : en visite seulement, ce que disent les titres d'exemple. */
+/** [phrase, liens], ou null si la question parle d'autre chose. fait : « Le bitcoin perd 1,12 % aujourd'hui. » presse : en visite seulement, ce que disent les nouvelles. */
 export function cause(c, question, nomme, { fait, presse } = {}) {
   const x = demandeDeCause(question), qui = deQui(c, x, nomme); if (!qui) return null; const e = aLEnvers(qui.a, question); if (e) { const r = repondreCause(c, { ...x, sens: -x.sens }, qui, { fait, presse }); return r && [`${direEnvers(e)} ${r[0]}`, r[1]]; } return repondreCause(c, x, qui, { fait, presse });
 }
 function repondreCause(c, x, qui, { fait, presse }) {
-  const { a, dit, parmi } = qui, v = a.v, sans = v === null || v === undefined, quand = quandDit(a), liens = [[`Voir ${bas(a)}`, `#/actif/${a.id}`], ...(c.vrai ? [['Voir la presse', '#/presse']] : [])];
+  const { a, dit, parmi } = qui, v = a.v, sans = v === null || v === undefined, quand = quandDit(a), liens = [[`Voir ${bas(a)}`, `#/actif/${a.id}`], ...(c.vrai ? [['Voir les actualités', '#/presse']] : [])];
   if (x.moteurs) { const b = bougePar(c, a); return b ? [`Pour ${bas(a)}, ce qui compte souvent : ${b}. Et un prix bouge aussi sans raison.`, liens] : null; }
   const tete = parmi ? `Dans vos achats, c’est ${bas(a)} qui ${!x.sens ? 'bouge' : x.sens < 0 ? 'baisse' : 'monte'} le plus : ${pct(v, 2)} ${quand}.` : dit ? fait(a).replace(sujet(a), `${sujet(a)}, ${dit},`) : fait(a);
   if (!c.vrai) return [`${tete} ${sans ? '' : Math.abs(v) < ordinaire(a.id, 'j') ? `C’est un jour ordinaire${x.cause ? ' : un prix bouge aussi sans raison' : ''}.` : 'C’est plus qu’un jour ordinaire.'} ${x.cause ? presse(a, v || 0) : ''}`.replace(/\s+/g, ' ').trim(), liens];

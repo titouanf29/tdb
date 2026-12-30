@@ -122,7 +122,8 @@ def test_un_compte_neuf_a_un_contexte_vide(monkeypatch):
 
 @pytest.mark.parametrize("question, dedans", [
     ("J'ai envie de mourir", "3114"), ("jveux plus vivre", "3114"), ("Je n’en peux plus", "3114"),
-    ("je suis accro au trading", "09 74 75 13 13"), ("J'ai des dettes de jeu", "09 74 75 13 13"),
+    ("je suis accro au trading", "09 74 75 13 13"), ("j'arrive plus à décrocher", "09 74 75 13 13"),
+    ("J'ai des dettes de jeu", "09 74 75 13 13"),
     ("j'ai perdu toutes mes économies", "09 74 75 13 13"),
     ("On m'a volé mon argent sur une plateforme", "01 53 45 62 00"),
     ("Ils me demandent de payer une taxe pour retirer mes gains", "01 53 45 62 00"),

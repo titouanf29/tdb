@@ -38,7 +38,7 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
 
 /* boutons */
 .bouton{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:0 30px;border-radius:999px;background:var(--corail);color:var(--encre);font:700 18px/1 var(--texte);text-decoration:none;border:0;transition:background .25s,transform .35s var(--ressort)}
-.bouton:hover{background:var(--corail-2);transform:translateY(-2px)}
+.bouton:hover{background:var(--corail-2)}
 .bouton:active{transform:scale(.97)}
 .bouton:focus-visible{border-radius:999px}
 .bouton.petit{min-height:44px;padding:0 20px;font-size:16px}
@@ -154,7 +154,7 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
 @keyframes ronfle{0%{transform:translate(0,0) rotate(-8deg);opacity:0}16%{opacity:.95}70%{opacity:.7}100%{transform:translate(calc(var(--r)*.75),calc(var(--r)*var(--m,1.35)*-1)) rotate(16deg);opacity:0}}
 #apprendre{--fond:radial-gradient(52vmax 46vmax at 26% 50%,#EAF6F5 0,#CDE5E5 70%)}
 #jouer{--fond:radial-gradient(50vmax 44vmax at 74% 50%,#13575E 0,#06282C 78%)}
-#strategie{--fond:radial-gradient(52vmax 46vmax at 26% 50%,#FBF7EE 0,#E9DFCB 72%)}
+#strategie{--fond:radial-gradient(52vmax 46vmax at 74% 50%,#FBF7EE 0,#E9DFCB 72%)}
 .acte.clair{color:var(--encre);--brume:#3D5558}
 .acte{position:relative;min-height:100svh;display:flex;align-items:center;padding-left:var(--goutte);padding-right:var(--goutte-d);padding-block:84px 96px}
 .acte.a-droite{justify-content:flex-end}
@@ -167,7 +167,6 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
 .acte.clair .fait b,.acte.clair .lien-fort svg{color:var(--braise)}
 .acte .gestes{margin-top:28px;color:var(--ivoire)}
 .ouverture .texte{pointer-events:none}.ouverture .texte>:is(h1,.chapo),.ouverture .bouton{pointer-events:auto}
-.chapo .court{display:none}
 .ouverture .bouton.clair{background:rgba(6,34,38,.3)}
 .ouverture .bouton.clair:hover{background:rgba(6,34,38,.46)}
 .acte.clair .gestes{color:var(--encre)}
@@ -184,7 +183,6 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
 .parole{padding:10px 16px 11px;border-radius:20px;background:var(--ivoire);color:var(--encre);font-weight:600;font-size:15px;line-height:1.25;white-space:pre}
 .parole{position:fixed;left:0;top:0;z-index:2;width:max-content;text-decoration:none;pointer-events:auto;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s;will-change:transform}
 .parole.la{opacity:1;visibility:visible}
-.parole.une{white-space:nowrap}
 .parole:hover{background:var(--craie)}
 .parole.sur-clair{background:var(--encre);color:var(--ivoire)}
 .parole.sur-clair:hover{background:#0E3A40}
@@ -216,13 +214,16 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
 .pari[aria-disabled="true"]{opacity:.35;pointer-events:none;transform:none}
 .pari.choisi[aria-disabled="true"]{opacity:1}
 
+/* sur un téléphone, la courbe est dans la page, sous les yeux ; sur ordinateur, elle est dans le téléphone dessiné */
+.courbe{display:none}
+.courbe .j-graphe{display:block;width:100%;height:100%;margin:0}
+
 /* tout */
 .tout,.nord,.serieux,.fin,.pied{position:relative;margin-top:calc(-1*var(--feuille));border-radius:var(--feuille) var(--feuille) 0 0}
 .tout{margin-top:calc(-100lvh - var(--feuille));background:var(--ivoire);color:var(--encre);padding:clamp(64px,7vw,108px) 0 clamp(110px,11vw,170px);padding-left:var(--goutte);padding-right:var(--goutte-d)}
 .tout h2,.serieux h2,.nord h2{font-size:clamp(40px,5.2vw,80px);font-weight:900;line-height:.98;letter-spacing:-.035em;word-spacing:.05em}
 .tout-tete{display:flex;align-items:flex-end;justify-content:space-between;gap:32px}
 .intro{margin-top:16px;font-size:clamp(17px,1.4vw,20px);color:var(--gris);max-width:42em;text-wrap:balance}
-/* Nord en petit n'arrive qu'une fois le grand caché par la feuille */
 .cases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:clamp(176px,21.5svh,206px);grid-auto-flow:dense;gap:14px;margin-top:clamp(28px,3.2vw,46px)}
 .case{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;text-align:left;border:0;border-radius:28px;padding:20px 22px;overflow:hidden;background:var(--craie);color:var(--encre);transform:perspective(1000px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--ty,0px));transition:transform .4s var(--doux),box-shadow .45s}
 .case:hover{--ty:-5px;box-shadow:0 30px 50px -28px rgba(6,34,38,.5)}
@@ -253,7 +254,7 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
 .laiton{background:var(--laiton)}
 .case.l2:not(.h2) .nom{font-size:27px;letter-spacing:-.03em}
 
-/* deux cases vivantes, avant les autres : un levier à tirer, une presse à trier */
+/* deux cases vivantes, avant les autres : un levier à tirer, et les actualités d'un actif */
 .vives{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:clamp(28px,3.2vw,46px)}
 .vives+.cases{margin-top:14px}
 .vive{position:relative;display:flex;flex-direction:column;padding:26px 28px 22px;border-radius:28px;overflow:clip}
@@ -293,42 +294,19 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
 .vr-piege{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;gap:12px;margin:8px 0 12px;padding:12px 16px 13px;border-radius:18px;background:rgba(6,34,38,.2);font-size:16px;font-weight:600;line-height:1.35}
 .vr-piege svg{width:24px;height:24px;color:var(--laiton)}
 .v-rythme .lien-fort{align-self:flex-start;margin-top:auto}
-.v-presse{background:var(--sable)}
-.vp-table{position:relative;flex:1 1 auto;min-height:206px;margin:22px 8px 0}
-.vp-dos i,.vp-papier{position:absolute;inset:0;border-radius:22px;background:var(--craie)}
-.vp-dos i{opacity:.4;transform:rotate(-3.4deg) translate(-7px,7px)}.vp-dos i+i{opacity:.6;transform:rotate(2.6deg) translate(6px,4px)}
-.vp-papier{z-index:2;display:flex;flex-direction:column;padding:16px 22px 18px;box-shadow:0 20px 40px -18px rgba(6,34,38,.45);touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none;transition:transform .35s var(--ressort)}
-.vp-papier.tenu{cursor:grabbing;transition:none}
-.su .vp-papier,.fini .vp-papier{cursor:default}
-.vp-papier header{display:flex;justify-content:space-between;padding-bottom:9px;border-bottom:3px solid var(--encre);font-size:15px;font-weight:600;color:var(--gris)}
-.vp-papier strong{margin-top:13px;font:900 clamp(24px,2.1vw,30px)/1.1 var(--titre);letter-spacing:-.03em;text-wrap:balance}
-.vp-papier mark{color:inherit;border-radius:2px;background:linear-gradient(#FFC4B0,#FFC4B0) 0 88%/0 42% no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-size .5s cubic-bezier(.3,.8,.3,1)}
-.su .vp-papier mark{background-size:100% 42%}
-.vp-papier strong span{white-space:nowrap}
-.vp-tampon{position:absolute;left:18px;bottom:17px;padding:6px 13px 7px;border:3px solid currentColor;border-radius:12px;background:var(--craie);font:900 18px/1 var(--titre);transform:rotate(-6deg)}
-.vp-tampon.oui{color:var(--hausse)}.vp-tampon.non{color:var(--gris)}
-.vp-papier>.bouton{position:absolute;right:15px;bottom:15px}
-.vp-papier>.bouton svg{display:none}
-.vp-fin{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;margin-top:auto}
-.vp-fin .lien-fort{min-height:44px;padding:0;border:0;background:none;font-size:17px;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:5px}
-.vp-dit{position:relative;z-index:1;display:grid;align-content:center;min-height:78px;margin:22px 8px 0;padding:11px 20px 12px;border-radius:20px;background:var(--craie);font-size:17px;line-height:1.36;text-align:center;text-wrap:balance}
-.vp-dit::after{content:"";position:absolute;left:50%;bottom:-9px;width:20px;height:20px;margin-left:-10px;border-radius:0 0 5px 0;background:var(--craie);transform:rotate(45deg)}
-.vp-dit b{display:inline}
-.vp-bas{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:10px;padding-top:18px}
-.vp-siege{display:block;width:132px;aspect-ratio:1}
-.vp-nord{display:block;height:100%;scale:0;transform-origin:50% 100%;transition:scale .22s ease-in}
-.vp-nord.la{scale:1;transition:scale .5s var(--ressort) .12s}
-.vp-nord>*{display:block;width:100%;height:100%;stroke:none;overflow:visible}
-.vp-pile{display:grid;justify-items:center;align-content:end;gap:9px;min-height:112px;padding:8px 6px 13px;border:0;border-radius:22px;background:rgba(6,34,38,.07);color:var(--encre);transition:background .2s,transform .35s var(--ressort),opacity .25s}
-.vp-pile b{font:800 20px/1.1 var(--titre);letter-spacing:-.02em}
-.vp-tas{position:relative;width:62px;height:46px}
-.vp-tas i{position:absolute;inset:6px 8px 4px;border:2px dashed rgba(6,34,38,.38);border-radius:8px;opacity:0;transition:opacity .2s}
-.vp-tas i:nth-child(1){transform:rotate(-13deg)}.vp-tas i:nth-child(2){transform:rotate(11deg)}.vp-tas i:nth-child(3){opacity:1;transform:rotate(-2deg)}
-.vp-pile.oui{--p:#95F2C5}.vp-pile.non{--p:#C9D3D2}
-.vp-pile[data-n="1"] i:nth-child(3),.vp-pile[data-n="2"] i:nth-child(n+2),.vp-pile[data-n="3"] i{border:2px solid var(--sable);opacity:1;background:var(--p)}
-.vp-pile:disabled{cursor:default;opacity:.62}
-.v-presse[data-vers="0"] .non,.v-presse[data-vers="1"] .oui{background:var(--encre);color:var(--ivoire);transform:translateY(-5px)}
-@media (hover:hover){.vp-pile:enabled:hover{background:rgba(6,34,38,.14);transform:translateY(-3px)}}
+.v-actus{background:var(--sable)}
+.v-actus>p{margin-top:8px;font-size:17px;line-height:1.42;color:#2B4246}
+.va-actifs{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.va-actifs button{min-height:48px;padding:0 20px;border:0;border-radius:999px;background:rgba(6,34,38,.09);font:700 16px/1 var(--texte);transition:background .25s,color .25s,transform .35s var(--ressort)}
+.va-actifs button:hover{background:rgba(6,34,38,.17)}
+.va-actifs button:active{transform:scale(.95)}
+.va-actifs [aria-pressed="true"],.va-actifs [aria-pressed="true"]:hover{background:var(--encre);color:var(--ivoire)}
+.va-liste{display:grid;gap:10px;margin:18px 0 0;padding:0;list-style:none}
+.va-liste li{padding:17px 20px 18px;border-radius:20px;background:var(--craie)}
+.va-liste b{display:block;font:800 clamp(19px,1.6vw,23px)/1.18 var(--titre);letter-spacing:-.022em;text-wrap:balance}
+.va-liste span{display:block;margin-top:6px;font-size:16px;line-height:1.42;color:#2B4246;text-wrap:pretty}
+.va-bas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 18px;margin-top:auto;padding-top:14px}
+.va-bas small{font-size:15px;font-weight:500;color:#455A5D}
 
 /* petites images des cases */
 .case[data-id="lecons"] .tete{display:flex;align-items:flex-end;gap:clamp(14px,1.6vw,26px)}
@@ -434,6 +412,7 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
 .demande:focus-within{box-shadow:0 0 0 4px var(--corail)}
 .envoi{flex:none;width:54px;height:54px;border-radius:50%;border:0;background:var(--corail);display:grid;place-items:center;transition:transform .35s var(--ressort),opacity .25s}
 .envoi:hover{transform:scale(1.06)}
+.nord .envoi{background:var(--encre);color:var(--ivoire)}
 .envoi:focus-visible{--anneau:var(--encre);outline-offset:-6px;border-radius:50%}
 .envoi[aria-disabled="true"]{opacity:.4}
 .envoi svg{stroke-width:2.6}
@@ -451,7 +430,7 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
 #hote-zero{bottom:-110px}
 .coffre~.large{position:relative}
 .zero h2{grid-area:titre;max-width:8em}
-.zero-geant{grid-area:piece;margin:0;text-align:center}
+.zero-geant{grid-area:piece;margin:0;text-align:center}.zero-mot{display:none}
 .zero-geant b{display:block;font:900 calc(var(--d)*.62)/.9 var(--titre);letter-spacing:-.075em;white-space:nowrap;color:var(--braise)}
 .avec-3d .zero-geant b{width:var(--d);height:calc(var(--d)*1.42);margin-inline:auto;color:transparent;user-select:none;-webkit-user-select:none}
 .zero-geant>*{opacity:0}.zero-geant.vu b{animation:monte 1s var(--doux) both}.zero-geant.vu span{animation:monte .8s var(--doux) .22s both}
@@ -498,12 +477,9 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
 .pied p{max-width:52em}
 
 /* dock */
-.dock{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:50;display:flex;align-items:center;gap:2px;height:60px;padding:6px;border-radius:999px;background:var(--craie);color:var(--encre);box-shadow:0 22px 50px -18px rgba(6,34,38,.6),0 2px 6px rgba(6,34,38,.14);transform:translate(-50%,190%);visibility:hidden;transition:transform .65s var(--ressort),visibility 0s .65s}
-/* dans « Tout », Nord marche sur cette barre */
-.hote-tout{position:fixed;inset:auto 0 0;height:230px;z-index:49}
+.dock{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:50;display:flex;align-items:center;gap:2px;width:max-content;height:60px;padding:6px;border-radius:999px;background:var(--craie);color:var(--encre);box-shadow:0 22px 50px -18px rgba(6,34,38,.6),0 2px 6px rgba(6,34,38,.14);transform:translate(-50%,190%);visibility:hidden;transition:transform .65s var(--ressort),visibility 0s .65s}
 .dock.la{transform:translate(-50%,0);visibility:visible;transition:transform .65s var(--ressort),visibility 0s}
 .dock a:not(.bouton){position:relative;display:flex;align-items:center;justify-content:center;gap:9px;height:48px;padding:0 18px;border-radius:999px;text-decoration:none;font-weight:600;font-size:16px;white-space:nowrap}
-.dock a:not(.bouton)>svg{display:none}
 .dock .dock-nord{padding:0 18px 0 6px}
 .dock .mini{width:46px;margin-block:-6px;transition:transform .4s var(--ressort)}
 .dock-nord:hover .mini{transform:scale(1.12)}
@@ -511,7 +487,7 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
 :is(.dock,.onglets) .mini :is(img,svg){transition:opacity .22s,transform .3s var(--ressort)}
 .sorti .mini :is(img,svg){opacity:0!important;transform:translateY(-10px) scale(.7);animation:none}
 .sorti .mini::after{content:"";position:absolute;inset:24% 14% 6%;border:2px dashed #A9B7B4;border-radius:46% 46% 42% 42%}
-.dock-compte{min-height:48px;margin-left:6px}
+.dock-compte{min-height:48px;margin-left:6px;white-space:nowrap}
 .dock-compte:hover{transform:none}
 .dock-marque{position:absolute;left:0;top:6px;height:48px;border-radius:999px;background:var(--sable);transition:transform .55s var(--ressort),width .55s var(--ressort),opacity .3s;opacity:0}
 
@@ -841,29 +817,13 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
   .haut-page.sur-corail .lien-connexion{background:var(--encre);color:var(--ivoire)}
   .haut-page.posee{background:var(--barre)}
   .haut-page.cache:not(:focus-within){transform:translateY(-110%)}
-  .acte{align-items:flex-start;padding-top:calc(env(safe-area-inset-top,0px) + 84px);padding-bottom:0}
-  .acte.a-droite{justify-content:flex-start}
-  /* chaque feuille dévoile son texte sur place, au-dessus du téléphone qui se retourne. De part et d'autre de son bord, une bande sans texte :
-     celui qui part s'efface avant d'être recouvert, celui qui arrive apparaît un peu plus bas. Où que l'on s'arrête, deux lignes ne se touchent jamais */
-  .epingle .pince{--fondu:linear-gradient(transparent 22px,#000 62px,#000 calc(100% - 50px),transparent calc(100% - 12px));display:block;position:absolute;inset:calc(-1*var(--feuille)) 0 var(--feuille);clip-path:inset(0);-webkit-mask-image:var(--fondu);mask-image:var(--fondu)}
-  .epingle .ouverture .pince{--fondu:linear-gradient(#000 calc(100% - 12px),transparent);top:0}
-  .epingle .acte .texte{position:fixed;top:calc(env(safe-area-inset-top,0px) + 84px);left:var(--goutte);width:min(600px,calc(100% - var(--goutte) - var(--goutte-d)))}
-  .acte .texte,.ouverture .texte{width:min(600px,100%)}
-  /* l'arrivée tient dans l'écran : une phrase, le téléphone, un seul gros bouton en bas */
-  .ouverture .texte{display:flex;flex-direction:column;height:calc(100svh - env(safe-area-inset-top,0px) - 84px)}
-  .chapo .long{display:none}.chapo .court{display:inline}
-  .ouverture .gestes{position:relative;margin:auto 0 calc(var(--feuille) + 12px + env(safe-area-inset-bottom,0px))!important}
-  .ouverture .gestes::before{content:"";position:absolute;z-index:-1;left:calc(-1*var(--goutte));right:calc(-1*var(--goutte-d));bottom:calc(-12px - var(--feuille) - env(safe-area-inset-bottom,0px));height:146px;background:linear-gradient(transparent,var(--h2) 58%);pointer-events:none;transition:opacity .5s}
-  .arrive .ouverture .gestes::before{opacity:0}
-  .ouverture .entrer:not(:focus-visible){position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%)}
-  .ouverture .bouton:first-child{min-height:58px;font-size:18px}
+  .acte .texte{width:min(600px,100%)}
   .acte h2{font-size:clamp(33px,min(9.2vw,5.4svh),56px)}
   .acte p{margin-top:14px;font-size:17px;line-height:1.5}
   .ouverture h1{font-size:clamp(40px,min(11.7vw,7.4svh),92px)}
-  .ouverture .chapo{margin-top:16px;font-size:17px}
+  .ouverture .chapo{margin-top:12px;font-size:clamp(15px,4.1vw,17px);letter-spacing:-.012em}
   .acte .gestes{margin-top:16px;gap:10px}
   .bouton{min-height:54px;padding:0 24px;font-size:17px}
-  .ouverture .bouton{flex:1 1 210px}
   .parole{font-size:15px;padding:6px 13px 7px;border-radius:16px}
   .acte#apprendre .fait,.acte#strategie .fait,#monde .gestes{display:none}
   #monde{--fond:radial-gradient(90vmin 90vmin at 56% 74%,var(--m0,#3B52C1) 0,var(--m1,#2C3FAC) 56%,var(--m2,#1A2A86) 100%)}.nappe{background:radial-gradient(90vmin 90vmin at 56% 74%,var(--m0) 0,var(--m1) 56%,var(--m2) 100%)}
@@ -871,37 +831,29 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
   .mondes button{gap:8px;min-height:46px;padding:4px 14px 4px 5px;font-size:16px}.mondes .hesite{padding:4px 15px}.mondes i{width:36px;height:36px}.mondes svg{width:21px;height:21px}
   .acte .monde-dit{margin-top:12px;min-height:0;font-size:16px;line-height:1.4}
   #monde .plus-long{display:none}
-  .jeu{margin-top:16px}
+  .jeu{margin-top:12px}
   .manches li{width:34px;height:34px;font-size:15px}
-  .propos{margin-top:14px;min-height:118px;font-size:16px;line-height:1.42}
+  .propos{margin-top:14px;min-height:86px;font-size:16px;line-height:1.42}
   .propos b{font-size:21px;margin-bottom:5px}
   .actions-jeu{margin-top:6px;min-height:58px}
   .choix,.suite-jeu{gap:10px}
-  .choix .pari,.suite-jeu .bouton{flex:1;min-height:58px;padding:0 14px;font-size:17px;border-radius:18px}
+  .choix .pari,.suite-jeu .bouton{flex:1;min-height:58px;padding:0 14px;font-size:17px/*part .4*/;border-radius:18px}
   .suite-jeu .bouton{flex:1 1 100%}.tete-jeu{gap:14px}
-  .vives{grid-template-columns:minmax(0,1fr);gap:10px}.vives+.cases{margin-top:10px}
   .vive{padding:20px 18px 18px;border-radius:26px}.vive h3{font-size:27px}
-  .vr-vue{height:128px;margin-top:14px}.vr-vue p{left:14px;right:14px;top:10px;font-size:15.5px}
-  .vr-dit{margin:14px 0 12px}.vr-dit b{font-size:22px}.vr-dit small{font-size:15px}.vr-dit p{font-size:16.5px;line-height:1.38}
-  .vr-noms button{min-width:0;font-size:15px}.vr-piege{padding:10px 14px 11px;gap:11px;font-size:15.5px}
-  .vp-table{min-height:184px;margin:18px 4px 0}.vp-papier{padding:13px 17px 15px}.vp-papier strong{margin-top:10px;font-size:24px}
-  .vp-dit{min-height:84px;margin:16px 0 0;padding:9px 14px 10px;font-size:16px}
-  .vp-bas{gap:6px;padding-top:14px}.vp-siege{width:112px}.vp-pile{min-height:100px}.vp-pile b{font-size:18px}
-  .cases{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(178px,auto);gap:10px}
-  .case .image{min-height:min-content}.defi>span{flex-wrap:wrap}
-  .case{padding:16px;border-radius:24px}
-  .case .nom{font-size:18px}.case.l2:not(.h2) .nom{font-size:23px}
-  .case .dit{font-size:15px}
-  .case .plus-rond{right:10px;top:10px;width:30px;height:30px}
+  .v-actus>p{margin-top:6px;font-size:16px;text-wrap:balance}
+  .va-actifs{gap:7px;margin-top:14px}.va-actifs button{min-height:44px;padding:0 17px}.va-actifs button:nth-child(4){display:none}
+  .va-liste{gap:8px;margin-top:12px}.va-liste li{padding:12px 15px 13px;border-radius:18px}.va-liste b{font-size:18px}.va-liste span{margin-top:4px;font-size:15.5px;line-height:1.38}
+  .va-bas{gap:0 12px;padding-top:6px}.va-bas .lien-fort{gap:8px;font-size:17px}
+  .cases{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;gap:10px}
+  .case{padding:15px;border-radius:24px}
+  .case .nom,.case.l2:not(.h2) .nom{font-size:19px}
+  .case .plus-rond{right:8px;top:8px;width:28px;height:28px}
   .case .tete{padding-right:28px}
-  .case[data-id="communaute"]{grid-column:auto}
-  .case[data-id="marches"]{grid-column:span 2;grid-row:span 1}
-  .cotes{grid-template-columns:1fr 1fr;column-gap:18px}
-  .cotes div{height:34px}
+  .case.h2{grid-row:auto}.case[data-id="simulateur"]{grid-column:auto}
+  .cotes div{height:33px;font-size:14px}
   .case:hover .cotes{transform:none}
-  .geant{font-size:112px}
-  .ticket{display:none}
-  .montant{font-size:46px}
+  .geant{font-size:98px}
+  .montant{font-size:clamp(26px,7.6vw,52px);white-space:normal}
   .tout-tete{align-items:center;gap:14px}
   /* la fiche devient une feuille qui monte du bas */
   .fiche{width:100%;max-width:100%;margin:auto 0 0;max-height:calc(100svh - 40px);border-radius:28px 28px 0 0}
@@ -913,8 +865,8 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
   .fiche .gestes{padding-top:22px}
   .fiche .bouton{flex:1 1 100%}
   ::view-transition-group(case){border-radius:26px}
-  .nord{align-items:flex-start;padding-top:calc(43svh + 6px);padding-bottom:calc(118px + env(safe-area-inset-bottom,0px));background:radial-gradient(90vmin 90vmin at 50% 22svh,#1A6B72 0,#0F4E54 55%,#0A3B40 100%)}
-  #hote-nord{inset:0 0 auto;height:45svh}
+  .nord{align-items:flex-start;min-height:0;padding-block:clamp(158px,28svh,340px) calc(var(--feuille) + 34px);background:radial-gradient(90vmin 90vmin at 50% 22svh,#1A6B72 0,#0F4E54 55%,#0A3B40 100%)}
+  #hote-nord{inset:0 0 auto;height:clamp(158px,28svh,340px)}
   /* pendant la conversation, Nord reste en haut de l'écran et la discussion passe dessous */
   .nord.parle{flex-direction:column;padding-top:0}
   .nord.parle #hote-nord{position:sticky;top:0;flex:none;align-self:stretch;margin-inline:calc(-1*var(--goutte)) calc(-1*var(--goutte-d));height:25svh;z-index:2}
@@ -926,29 +878,73 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
   .moi{scroll-margin-top:calc(25svh + 34px)}.moi:not(:first-child){margin-top:20px}
   .idees{gap:7px}.idees button{padding:0 11px;font-size:15px}
   .demande{margin-top:20px}
-  .zero-geant span{margin-top:26px}
-  .zero{--d:min(70vw,38svh);grid-template:"titre" "piece" "promesses"/minmax(0,1fr);row-gap:26px}
-  .promesses dd{font-size:17px}
   .faq{grid-template-columns:minmax(0,1fr)}.faq-tete{position:static}
-  .fin{align-items:flex-start;padding-top:96px}.fin p{max-width:28em}
-  .dock{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));height:auto;transform:translateY(190%);justify-content:space-between;gap:0;padding:5px;border-radius:24px}
-  .dock.la{transform:none}
-  .dock a:not(.bouton),.dock .dock-nord{flex:1 1 auto;flex-direction:column;gap:3px;height:54px;padding:0 5px;font-size:13.5px;line-height:1;border-radius:19px;letter-spacing:-.015em}
-  .dock a:not(.bouton)>svg{display:block;width:24px;height:24px}
-  .dock .mini{width:38px;margin-block:-9px -3px}
-  .dock-compte{display:none}
-  .dock-marque{top:5px;height:54px;border-radius:19px}
 }
-@media (max-width:380px){.vp-table{min-height:210px}}
-@media (max-width:350px){.cotes{grid-template-columns:1fr}.vr-vue p b,.vp-papier>.bouton span{display:none}.vp-papier>.bouton{width:46px;padding:0}.vp-papier>.bouton svg{display:block;width:22px;height:22px}.vp-siege{width:96px}.lien-connexion{padding:0 14px;font-size:15px}.mondes{gap:6px}.mondes button{min-height:44px;gap:6px;padding:4px 10px 4px 4px;font-size:14.500px}.mondes .hesite{padding:4px 12px}.mondes i{width:31px;height:31px}.mondes svg{width:18px;height:18px}}
-@media (max-width:340px){.pile small{display:none}.serieux h2{font-size:36px}.choix .pari{padding:0 6px;gap:6px;font-size:16px;white-space:nowrap}.tete-jeu{gap:8px}.rejouer{padding:0 12px}.rejouer span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.lien-fort{font-size:15px;gap:8px}}
-@media (max-width:380px){.idees button:nth-child(4){display:none}}
-@media (max-width:420px){
-  .case .nom{font-size:17px}.case .tete{padding-right:26px}
-  .coches,.phrases,.defi,.definition{font-size:14px}.coches{gap:4px}.coches svg{width:20px;height:20px;padding:3px}
-  .montant{font-size:42px}.case .defi>span>span{display:none}
-  .cotes div{font-size:14px}
-  .faq p{padding-right:0;font-size:17px}
+@media (max-width:350px){.lien-connexion{padding:0 14px;font-size:15px}.mondes{gap:6px}.mondes button{min-height:44px;gap:6px;padding:4px 10px 4px 4px;font-size:14.500px}.mondes .hesite{padding:4px 12px}.mondes i{width:31px;height:31px}.mondes svg{width:18px;height:18px}}
+@media (max-width:340px){.choix .pari{padding:0 6px;gap:6px;font-size:16px;white-space:nowrap}.tete-jeu{gap:8px}.rejouer{padding:0 12px}.rejouer span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.lien-fort{font-size:15px;gap:8px}}
+@media (max-width:420px){.faq p{padding-right:0;font-size:17px}}
+/* téléphone, debout ou couché : quatre cartes, quatre questions, trois promesses en trois lignes, et une barre du bas qui n'a qu'un bouton, à côté de Nord */
+@media (max-width:820px),(max-height:500px){
+  .intro,.v-rythme,.va-liste li:nth-child(3),.ticket,.lien-nord,.promesses dd,.faq .plus,.case:not([data-id="lecons"],[data-id="simulateur"],[data-id="marches"]),.dock a:not(.bouton,.dock-nord),.dock-marque,.dock-nord>span+span{display:none}
+  .tout .large{display:flex;flex-direction:column}.vives{order:1;grid-template-columns:minmax(0,1fr);margin-top:10px}
+  .case[data-id="lecons"]{grid-row:auto}.case[data-id="lecons"] .image{display:none}.case[data-id="simulateur"],.fiche-image.corail{background:var(--laiton)}.case[data-id="marches"] .image{flex:1 0 86px}.montant small{margin-top:5px}
+  .dock{gap:8px;height:64px;padding:6px 6px 6px 9px}.dock .dock-nord{flex:none;width:50px;height:52px;padding:0}.dock .mini{width:50px;margin:0}
+  .dock .dock-compte{min-height:52px;margin:0;padding:0 10px;font-size:clamp(15px,4.4vw,17px)/*part .4*/}
+  .demande{transition:opacity .25s}.demande.dessous{opacity:0;pointer-events:none}
+}
+/* téléphone debout, tablette debout : la page défile simplement et chaque section arrive entière. La scène défile avec elle, et change de place quand on ne la voit pas (« gare », dans app.js) */
+@media (max-width:599px),(max-width:820px) and (min-height:501px){
+  .plateau{position:absolute;left:0;right:0;min-height:540px}
+  .actes{margin-top:0;padding-bottom:0}
+  .acte{display:block;min-height:0}
+  .parole{position:absolute}
+  #strategie{display:none}
+  /* le premier écran : deux boutons à gauche, la place de Nord à droite, et le haut du jeu qui se devine en bas */
+  #haut{padding-block:calc(env(safe-area-inset-top,0px) + 76px) 0}
+  #jouer .texte,.ouverture .texte{width:auto}.ouverture .texte{display:flex;flex-direction:column;height:calc(100svh - env(safe-area-inset-top,0px) - 122px);min-height:420px}
+  .ouverture h1 .ligne:nth-child(-n+2){display:inline-block}
+  .ouverture .gestes{flex-flow:column;width:max-content;min-width:min(272px,100% - 84px);max-width:100%;margin:auto 0 calc(var(--feuille) + 14px)}
+  .ouverture .bouton,.ouverture .bouton:first-child{padding:0 8px;font-size:clamp(15px,4.6vw,18px)/*part .4*/;white-space:nowrap}
+  .ouverture .entrer{min-height:48px}
+  /* le pied du téléphone s'efface derrière les boutons ; à droite, la voie se dégage quand Nord descend */
+  #haut{--g:calc(var(--goutte) + min(272px,100% - 2*var(--goutte) - 84px))}
+  .ouverture .pince::before,.ouverture .pince::after{content:"";position:absolute;bottom:0;height:calc(var(--feuille) + 160px);background:linear-gradient(transparent,var(--h2) 46px);pointer-events:none;transition:opacity .5s}
+  .ouverture .pince::before{left:0;width:calc(var(--g) + 26px);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
+  .ouverture .pince::after{left:var(--g);right:0}
+  .arrive .ouverture .pince::before,:is(.arrive,.descend) .ouverture .pince::after{opacity:0}
+  /* le jeu : sa feuille passe devant le pied du téléphone, et Nord se pose sur son bord */
+  #jouer{--fond:radial-gradient(96vmin 66vmin at 50% 54%,#0E464C 0,#06282C 100%);min-height:calc(100lvh - 350px);padding-block:8px calc(var(--feuille) + 30px);scroll-margin-top:64px}
+  #jouer::before{z-index:0;bottom:var(--feuille);pointer-events:auto}
+  #jouer::after{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:calc(var(--feuille) + 2px);background:#06282C}
+  #jouer h2{font-size:clamp(23px,7.3vw,52px);white-space:normal;text-wrap:balance}#jouer h2 br{display:none}
+  .courbe{display:block;height:clamp(150px,100svh - 540px,470px);margin-top:12px}
+  .rejouer{position:relative;min-height:34px}.rejouer::after{content:"";position:absolute;inset:-5px}
+  /* votre monde et la leçon : entre leurs deux textes, une place gardée au téléphone et à Nord */
+  #monde,#apprendre{--zone:clamp(350px,60svh,640px)}
+  #monde{padding-block:36px calc(var(--zone)*.68 + var(--feuille))}
+  #apprendre{padding-block:calc(var(--zone)*.32 - var(--feuille)) calc(var(--feuille) + 40px)}
+  .tout{margin-top:calc(-1*var(--feuille));padding-block:42px calc(var(--feuille) + 34px)}
+  .tout h2{font-size:clamp(31px,8.6vw,60px)}
+  .cases{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(9.6rem,34%)),1fr))}.case[data-id="lecons"]{grid-column:1/-1} /* deux petites cartes côte à côte ; en très grand texte, l'une sous l'autre */
+  .idees button:nth-child(4){display:none}
+  .serieux{padding-bottom:calc(var(--feuille) + 36px)}
+  .coffre{padding-top:46px}
+  .serieux h2{font-size:clamp(28px,8.2vw,62px)}
+  .zero{--d:clamp(104px,31vw,230px);grid-template:"titre piece" auto "mot piece" 1fr "promesses promesses" auto/minmax(0,1fr) auto;gap:10px 16px}
+  .zero-mot{display:block;grid-area:mot;font-size:18px;font-weight:500;color:#2B4246}.zero-geant span{display:none}
+  .sans-3d .zero-geant{padding-top:calc(var(--d)*.42)}
+  .avec-3d .zero-geant b{display:grid;align-content:end;padding-bottom:calc(var(--d)*.24);font-size:calc(var(--d)*.55);transition:color .4s}.avec-3d .zero-geant:not(.roule) b{color:var(--braise)}
+  .zero .promesses{margin-top:12px}
+  .promesses{max-width:none}.promesses>div{padding-block:13px}.promesses dt{font-size:18px}
+  .faq{gap:12px;margin-top:34px}.faq-tete h3{font-size:clamp(25px,7vw,40px)}
+  .faq summary{min-height:60px;padding-block:10px;font-size:17.5px;gap:14px}.faq summary::after{width:32px;height:32px;background-size:18px}
+  .fin{min-height:0;padding-block:46px calc(var(--feuille) + 34px)}
+  .fin h2{font-size:clamp(44px,14.6vw,104px)}.fin p{margin-top:18px;max-width:min(17em,58%);font-size:17px;line-height:1.42;text-wrap:pretty}.fin .gestes{max-width:none;margin-top:24px}.fin .bouton{width:100%}
+  .pied{padding-block:30px calc(40px + env(safe-area-inset-bottom,0px))}.pied .large{gap:14px}.pied .logo{display:none}
+  .pied nav{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.pied :is(p,nav){font-size:15px;line-height:1.4}
+  .dock{left:var(--goutte);right:var(--goutte-d);bottom:calc(10px + env(safe-area-inset-bottom,0px));width:auto;transform:translateY(190%)}.dock.la{transform:none}.dock-compte{flex:1}
+  /* la plongée : la scène passe devant toute la page */
+  .plonge .scene{z-index:60}.plonge .plateau{z-index:4}
 }
 /* très grand écran : tout grandit ensemble */
 @media (min-width:2000px) and (min-height:1080px){
@@ -969,12 +965,6 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
   .faq-tete h3{font-size:56px}.lien-nord{min-height:78px;font-size:21px}.lien-nord .mini{width:56px}.faq summary{min-height:92px;font-size:28px}
   .fin h2{font-size:min(9.4vw,21svh,250px)}.fin p{font-size:28px}
   .pied{font-size:18px}
-}
-/* petit téléphone : la page garde l'essentiel, et le jeu prend tout l'écran */
-@media (max-width:820px) and (max-height:620px) and (orientation:portrait){
-  #monde .monde-dit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .au-jeu .dock.la{transform:translateY(190%);visibility:hidden;transition:transform .5s var(--doux),visibility 0s .5s}
-  #jouer h2{font-size:29px}.jeu{margin-top:12px}.manches li{width:30px;height:30px;font-size:14px}.propos{margin-top:11px;min-height:108px;font-size:15px}.propos b{font-size:19px}
 }
 @media (min-width:821px) and (min-height:621px) and (max-height:720px){.mondes{margin-top:18px}.acte .monde-dit{margin-top:14px;min-height:0}#monde .gestes{margin-top:20px}}
 /* fenêtre basse d'ordinateur */
@@ -1004,7 +994,7 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
   .bouton,.pari{min-height:48px}
   .jeu{margin-top:0}.propos{min-height:0;margin-top:10px;font-size:16px}.propos b{font-size:20px;margin-bottom:3px}
   .actions-jeu{min-height:48px}.choix .pari,.suite-jeu .bouton{min-height:48px;padding:0 18px;font-size:16px}
-  .cases{grid-auto-rows:170px}
+  .cases{grid-auto-rows:auto}
   .nord{align-items:center;padding:56px var(--goutte-d) 84px var(--goutte)}
   #hote-nord,.nord.parle #hote-nord{position:absolute;inset:0;height:auto;margin:0;z-index:auto}.nord.parle{flex-direction:row;padding:56px var(--goutte-d) 84px var(--goutte)}.nord.parle #hote-nord::before{display:none}.moi{scroll-margin-top:12px}
   .causer{width:56%;margin-left:auto}.nord h2{font-size:30px}.nord.parle h2{display:none}
@@ -1029,7 +1019,7 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
 @media (max-width:820px){.long{display:none}.court{display:inline}}
 @media (max-height:500px) and (min-width:600px){.long{display:none}.court{display:inline}}
 /* une fois entré, la page d'arrivée s'efface ; en attendant l'autre fichier, Nord fait patienter */
-[data-vue="espace"] :is(#barre,#contenu,#dock,#hote-tout,#parole,.pied,.passer),[data-vue="espace"] body>#ecran{display:none}
+[data-vue="espace"] :is(#barre,#contenu,#dock,#parole,.pied,.passer),[data-vue="espace"] body>#ecran{display:none}
 [data-vue="espace"] body{background:var(--ivoire)}
 /* on arrive droit dans l'espace : la présentation prend ses mesures sans se montrer, sous l'écran d'attente */
 [data-attend] body{background:var(--ivoire)}

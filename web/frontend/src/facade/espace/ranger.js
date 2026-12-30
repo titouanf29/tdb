@@ -7,7 +7,7 @@ export function rangerAuDoigt(ctx, noms, tous) {
   const c = ctx.c, avant = c.blocs.join(); let ordre = [...c.blocs.filter((id) => tous.includes(id)), ...tous.filter((id) => !c.blocs.includes(id))];
   const allume = (id) => c.blocs.includes(id), ligne = (id) => { const n = esc(noms(id)); return `<li data-rang="${id}"><b>${n}</b><button type="button" class="rond-clair" data-haut aria-label="Monter ${n}">${icone('fleche')}</button><button type="button" class="rond-clair" data-bas aria-label="Descendre ${n}">${icone('fleche')}</button><label class="bascule"><input type="checkbox" role="switch" aria-label="Afficher ${n}"${allume(id) ? ' checked' : ''}><i></i></label></li>`; };
   const garder = () => { c.blocs = ordre.filter((id) => choisis.has(id)); ctx.garder(); }, choisis = new Set(c.blocs), rayon = (z) => $$('li', z).forEach((li, i, l) => { li.classList.toggle('eteint', !choisis.has(li.dataset.rang)); $('[data-haut]', li).disabled = !i; $('[data-bas]', li).disabled = i === l.length - 1; });
-  ctx.tiroir(`<h2 tabindex="-1">Ranger mon accueil</h2><p>Montez ce qui compte pour vous, éteignez le reste.</p><ul class="rg-blocs"></ul><button type="button" class="bouton plein-large" data-fini>Terminé</button>`, {
+  ctx.tiroir(`<h2 tabindex="-1">Personnaliser mon accueil</h2><p>Montez ce qui compte pour vous, éteignez le reste.</p><ul class="rg-blocs"></ul><button type="button" class="bouton plein-large" data-fini>Terminé</button>`, {
     monter(d, clore) {
       const z = $('.rg-blocs', d); poser(z, ordre.map(ligne).join('')); rayon(z);
       z.addEventListener('change', (e) => { const id = e.target.closest('[data-rang]').dataset.rang; if (e.target.checked) choisis.add(id); else choisis.delete(id); garder(); rayon(z); });

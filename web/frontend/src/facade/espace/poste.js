@@ -2,7 +2,7 @@
 import { $, coupable, esc, poser, typo } from './commun.js';
 import { icone } from '../cases.js';
 import { jeton, prixDe, prixVoulu, teintes, trace } from '../mondes.js';
-import { symboleDe } from '../donnees/symboles.js';
+import { codeDit } from '../donnees/symboles.js';
 import { lireBougies, redemander } from '../donnees/cours.js';
 import { euros, signe, pct, nb, total, valeur, gain, vendue, quantite, teint, actif, monde, sensDe, dIci } from './compte.js';
 import { suite, ind, manque, recue, rejouer, origine, VRAI_ICI } from './moteur.js';
@@ -42,7 +42,7 @@ export const enCouleur = (v, d = 1) => chiffre(v, (x) => `<span class="${teint(x
 const colonne = (id, nom, dit, f, g) => ({ id, nom, dit, g, v: (x) => M(x, id), html: (x) => (manque(x.a.id, 'a') ? '<span class="tb-rien">…</span>' : f(M(x, id), x)) });
 // une variation se lit d'abord à sa teinte : d'autant plus soutenue que le mouvement est grand pour cet actif-là. Un jour ordinaire se mesure à son ATR ; sur n jours, à la racine de n.
 const SEANCES = { jour: 1, p5: 5, p21: 21, p63: 63, an: 252 }, chaud = (x, k, v, d = 1) => chiffre(v, () => { const o = M(x, 'atr'); return `<span class="tb-chaud ${teint(v)}" style="--f:${o ? Math.min(1, Math.abs(v) / (o * Math.sqrt(SEANCES[k]) * 1.3)).toFixed(2) : 0}">${pct(v, d)}</span>`; }), duree = (id, nom, dit) => colonne(id, nom, dit, (v, x) => chaud(x, id, v, Math.abs(v) < 99.95 ? 1 : 0), 'Variations');
-const sousNom = ({ a, p }) => { const quoi = p?.decouvert ? 'À découvert' : esc(symboleDe(a.id)); return p?.fin ? `<small class="tb-suite"><span${p.decouvert ? '' : ' class="tb-code"'}>${quoi}</span><span class="tb-virgule">, </span><span class="tb-fin">${finCourte(p)}</span></small>` : `<small>${quoi}</small>`; };
+const sousNom = ({ a, p }) => { const quoi = p?.decouvert ? 'À découvert' : esc(codeDit(a.id)); return p?.fin ? `<small class="tb-suite"><span${p.decouvert ? '' : ' class="tb-code"'}>${quoi}</span><span class="tb-virgule">, </span><span class="tb-fin">${finCourte(p)}</span></small>` : `<small>${quoi}</small>`; };
 export const NOM = { id: 'nom', nom: 'Actif', sens: 1, v: (x) => x.a.n, html: (x) => `${jeton(x.a)}<span><b>${coupable(x.a.n)}</b>${sousNom(x)}</span>` };
 export const DERNIER = { id: 'der', nom: 'Dernier', tel: true, vif: (x) => x.a.prix, html: (x) => prixDe(x.a) }, JOUR = { id: 'jour', nom: 'Jour', dit: 'Variation de la séance', v: (x) => x.a.v, html: (x) => enCouleur(x.a.v, 2) };
 // le même que dans « Tous les actifs » (tous.js importe ce fichier-ci)
@@ -144,7 +144,7 @@ export function chiffresPoste(c) {
 /** Un prix bouge : seules les cases qui changent se redessinent. Le lien vers l'historique reste sous le doigt, et sous le clavier. */
 export function poserChiffres(dl, c) { const t = document.createElement('dl'); t.innerHTML = typo(chiffresPoste(c)); [...t.children].forEach((n, i) => { const x = dl.children[i]; if (!x) dl.append(n); else if (x.innerHTML !== n.innerHTML) x.replaceWith(n); }); }
 // tant que rien n'est ouvert, ni courbe ni zéros : le montant, les gestes, et la suite tout de suite
-export const bandePoste = (c, { pastilles, periodes, gestes, plate, chiffres }) => `<div class="a-mots"><h1 class="a-bonjour" tabindex="-1">Portefeuille fictif</h1><div class="pastilles" role="group" aria-label="Vos mondes">${pastilles}</div>
+export const bandePoste = (c, { pastilles, periodes, gestes, plate, chiffres }) => `<div class="a-mots"><h1 class="a-bonjour" tabindex="-1">Portefeuille fictif</h1><div class="pastilles" role="group" aria-label="Vos marchés">${pastilles}</div>
       <p class="a-solde"><b class="chiffres" id="a-total">${euros(total(c))}</b><span class="a-gain" id="a-gain"></span></p></div>
     ${plate ? '' : `<div class="a-courbe" id="a-courbe"></div>${periodes}`}${chiffres ? `<dl class="p-chiffres p-ici">${typo(chiffresPoste(c))}</dl>` : ''}
     <div class="p-bas"><div class="a-gestes g${gestes.length}">${gestes.join('')}</div><i class="place-nord" data-pose="derriere" data-ry="-.14"></i></div>`;

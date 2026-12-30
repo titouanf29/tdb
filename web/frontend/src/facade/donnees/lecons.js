@@ -1,10 +1,10 @@
-// Les leçons chez la vraie personne : le texte entier et ses cinq questions, les deux notes gardées, et la journée (points, niveau, missions).
+// Les leçons chez la vraie personne : le texte entier et ses cinq questions, les deux notes gardées.
 // Le texte vient de src/lib/cours, comme la page /lecon/N (voir scripts/facade.mjs) : un petit fichier par leçon, lu quand on l'ouvre.
 //
 // Une leçon se lit en deux fois : l'essentiel, ici (trois questions), puis la leçon entière (cinq questions, sur /lecon/N ou dans la leçon en texte).
 // Chacune a sa note. « lue » veut dire que l'essentiel l'est ; « entière », que tout le texte l'a été.
 import { ENTIERES } from './_cours.js';
-import { appeler, envoyer } from './reseau.js';
+import { envoyer } from './reseau.js';
 
 export const entiere = (n) => ENTIERES[n]().then((m) => m.default);
 
@@ -35,11 +35,3 @@ export function garderNote(ctx, n, v, toute = false) {
 export function garderEntiere(ctx, n) { return cocher(ctx.c, n) ? Promise.resolve() : garder(ctx, n, { entiere: true }); }
 /** L'envoi n'est pas parti : on oublie ce qui n'a pas été gardé, pour pouvoir recommencer. */
 export function oublierNote(c, n, toute) { const sac = toute ? 'notees' : 'courtes'; if (c[sac]) delete c[sac][n]; if (toute && c.entieres) c.entieres = c.entieres.filter((x) => x !== n); }
-
-// La journée, telle que le serveur la compte. Ce que l'on vient de faire ici est peut-être encore en route : une mission cochée le reste.
-const RANG = { daily_lesson: 0, daily_analysis: 1, daily_scan: 2 }; let vue = null;
-export const journeeVue = () => vue;
-export async function lireJournee(c) {
-  const j = await appeler('/api/learn/aujourdhui'); for (const m of j.missions || []) if (m.fait && m.id in RANG) c.missions[RANG[m.id]] = 1;
-  if (j.serie) c.serie = j.serie; if (Array.isArray(j.semaine)) c.semaine = j.semaine.map((x) => !!x.venu); return vue = { niveau: j.niveau, points: j.xp_niveau, sur: j.xp_par_niveau };
-}

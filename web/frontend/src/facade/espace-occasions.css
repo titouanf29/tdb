@@ -67,7 +67,6 @@
 /* --- prêt : ceux que l'on va regarder, et le passage de la lumière --- */
 .oc-zone{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .oc-zone>.carte+.carte{margin-top:0}
-.oc-zone>.t-suite{margin:6px auto 0}
 .oc-pret{display:grid;grid-template-columns:minmax(250px,.6fr) minmax(0,1.3fr);gap:20px 46px;align-items:center}
 .oc-pret h2{font-size:clamp(22px,1.8vw,27px);text-wrap:balance}
 .oc-etapes{display:grid;gap:9px;margin:15px 0 0;padding:0;list-style:none;font-weight:600;font-size:17px;line-height:1.3}
@@ -77,11 +76,11 @@
 .oc-etapes .fait i{background:var(--encre);color:var(--ivoire)}
 .va .oc-etapes li:not(.fait) i{animation:oc-attend 1s ease-in-out infinite alternate}
 .va .oc-etapes .fait i{animation:oc-coche .4s var(--ressort)}
-.oc-mur{position:relative;display:flex;flex-wrap:wrap;gap:9px;max-height:113px;margin:-8px;padding:8px;overflow:hidden}
+.oc-mur{position:relative;display:flex;flex-wrap:wrap;gap:9px;max-height:119px;margin:-14px -8px -8px;padding:14px 8px 8px;overflow:hidden} /* deux rangées, et la place du petit saut au-dessus */
 .oc-mur .jeton{flex:none;width:44px;height:44px;font-size:14px}
 .oc-mur .vide{background:#F1EBDD}
 .oc-mur.peu{gap:14px 20px;max-height:none}
-.oc-un{display:grid;justify-items:center;gap:8px;min-width:76px;font-size:15px;line-height:1.2}
+.oc-un{display:grid;justify-items:center;align-content:start;text-align:center;gap:8px;min-width:76px;font-size:15px;line-height:1.2}
 .oc-un b{font-weight:600}
 .oc-mur.peu .jeton{width:60px;height:60px;font-size:19px}
 .oc-mur .jeton{transition:opacity .35s,box-shadow .35s}
@@ -91,6 +90,7 @@
 .oc-un .oc-passe{opacity:1}
 .oc-mur .oc-garde{box-shadow:0 0 0 3px #fff,0 0 0 6.5px var(--sc-hausse,#1C8A5E)}
 .oc-mur .oc-garde[data-sens="baisse"]{box-shadow:0 0 0 3px #fff,0 0 0 6.5px var(--sc-baisse,#D1435A)}
+.oc-liste:has(.oc-pret.va)+.oc-bas{visibility:hidden} /* pendant le passage, il n'y a pas encore de liste : on ne dit pas ce qu'elle vaut */
 .oc-inviter{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;padding:0 6px;font-size:17px;line-height:1.35}
 .oc-inviter span{display:inline-flex;align-items:center;gap:10px}
 .oc-inviter svg{flex:none;width:21px;height:21px}
@@ -102,29 +102,82 @@
 @keyframes oc-saute{0%{transform:none}45%{transform:translateY(-9px) scale(1.07)}100%{transform:none}}
 @keyframes oc-lumiere{from{transform:translateX(-110%)}to{transform:translateX(330%)}}
 
-/* --- les résultats : une carte par actif --- */
+/* --- les résultats : une ligne par actif, une seule ouverte à la fois --- */
+.fe-occasions{overflow-anchor:none} /* une ligne se referme au-dessus de celle que l'on touche : c'est occasions.js qui retient la page */
 .oc-liste{scroll-margin-top:84px}
-.oc-liste .liste-tete{margin-bottom:0}
+.oc-liste .liste-tete{margin-bottom:0;gap:4px 18px}
 .oc-liste .liste-tete h2:focus{outline:0}
-.oc-regle{margin-top:-8px;font-size:17px;line-height:1.4;color:var(--gris);text-wrap:pretty}
+.oc-aussi{margin-top:18px;font:800 clamp(21px,1.6vw,25px)/1.15 var(--titre);letter-spacing:-.022em}
+.oc-regle{padding:0 6px;font-size:17px;line-height:1.4;color:var(--gris);text-wrap:pretty}
 .oc-compris{max-width:40em;font-weight:600;font-size:17px;line-height:1.4;text-wrap:pretty}
 .oc-compris:empty,.oc-dit:empty{display:none}
+.oc-parole .oc-compris .lien-simple{display:block}
 .oc-rien p{max-width:34em;font-size:18px;line-height:1.45;text-wrap:pretty}
 .oc-rien div{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
-.oc-carte{padding:24px 26px 24px 28px}
-.oc-tete{display:flex;align-items:center;gap:8px 18px}
-.oc-nom{min-width:0;font:inherit;letter-spacing:0}
-.oc-nom button{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 14px;min-height:56px;padding:0;border:0;background:none;color:inherit;text-align:left}
-.oc-nom b{display:block;font:800 25px/1.12 var(--titre);letter-spacing:-.028em;overflow-wrap:anywhere}
-.oc-nom .jeton{flex:none;width:42px;height:42px}
-.oc-nom button:hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
-.oc-cote{display:inline-flex;align-items:center;gap:7px;min-height:38px;margin-left:4px;padding:0 16px 0 13px;border-radius:999px;background:color-mix(in srgb,var(--sc-hausse,#1C8A5E) 14%,#fff);color:var(--hausse);font-weight:700;font-size:17px;white-space:nowrap}
-.oc-cote[data-sens="baisse"]{background:color-mix(in srgb,var(--sc-baisse,#D1435A) 13%,#fff);color:var(--baisse)}
-.oc-cote svg{flex:none;width:19px;height:19px;stroke-width:2.6}
-.oc-prix{flex:none;margin-left:auto;text-align:right;white-space:nowrap}
-.oc-prix b{display:block;font:800 26px/1 var(--titre);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.oc-zones{display:grid;grid-template:"barres vu avant" auto "barres vu gestes" 1fr/minmax(220px,.74fr) minmax(0,1.3fr) minmax(0,1fr);gap:18px 40px;margin-top:20px}
-.oc-montre{grid-area:barres;min-width:0}
+.oc-groupe{padding:5px 30px}
+.oc-groupe ul{margin:0;padding:0;list-style:none}
+.oc-ligne+.oc-ligne,.oc-groupe>.lien-simple{border-top:1px solid #ECE7DB}
+.espace .oc-groupe>.lien-simple{display:block;width:100%;min-height:58px}
+.oc-ligne h3{font:inherit;letter-spacing:0}
+:is(.oc-ligne h3 button,.oc-table tr,.plie summary){-webkit-tap-highlight-color:transparent} /* elle s'ouvre tout de suite : pas besoin d'un éclair bleu */
+.oc-ligne h3 button{display:flex;align-items:center;gap:16px;width:100%;min-height:76px;padding:11px 0;border:0;background:none;color:inherit;text-align:left}
+.oc-ligne h3 .jeton{flex:none;width:44px;height:44px}
+.oc-h>svg{flex:none;grid-column:6;width:22px;height:22px;color:var(--gris);transition:transform .25s var(--doux)}
+.oc-ligne.ici .oc-h>svg{transform:rotate(180deg)}
+.oc-ligne h3 button:hover .oc-h b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.oc-qui{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.3fr) minmax(6.5em,auto) 5em 8.4em 22px;gap:0 20px;align-items:center}
+.oc-h,.oc-b{display:contents}
+.oc-qui>span>*{grid-row:1}
+.oc-h b{grid-column:1;font:800 20px/1.2 var(--titre);letter-spacing:-.022em;overflow-wrap:anywhere}
+.oc-h small{grid-column:5;text-align:right;font-size:16px;font-weight:600;line-height:1.3;color:#2B4246;white-space:nowrap}
+.oc-cote{grid-column:2;font-size:17px;font-weight:600;line-height:1.3;color:var(--hausse)}
+.oc-cote[data-sens="baisse"]{color:var(--baisse)}
+.oc-cote svg{width:18px;height:18px;margin:0 7px -3px 0;stroke-width:2.6}
+.oc-px{grid-column:3;text-align:right;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.oc-mv{grid-column:4;text-align:right;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.oc-mv.plus{color:var(--hausse)}.oc-mv.moins{color:var(--baisse)}
+
+/* --- ce qui s'ouvre sous une ligne : la porte de la fiche, trois raisons, ce qu'il faut savoir avant. Le même dans la liste, dans le tableau et dans le panneau --- */
+.oc-detail{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(250px,1fr);gap:18px 46px;align-items:start;padding:4px 0 26px}
+.oc-detail>*{grid-column:1;min-width:0}
+.oc-detail>.oc-montre{grid-column:2;grid-row:1/span 4}
+.oc-detail.sec>.oc-avant{grid-column:2;grid-row:1/span 3}
+.oc-detail.plie{grid-template-columns:minmax(0,1fr);gap:14px;padding:2px 0 20px}
+.oc-detail.plie>*,.oc-detail.plie.sec>.oc-avant{grid-column:1;grid-row:auto}
+.espace .oc-ouvrir{justify-self:start;min-width:310px;min-height:60px;font-size:19px}
+.oc-ouvrir svg{width:23px;height:23px;stroke-width:2.4;transition:transform .25s var(--doux)}
+.oc-ouvrir:hover svg{transform:translateX(4px)}
+.espace .oc-ouvrir:hover{transform:none} /* la page vient de l'amener sous la souris : s'il se soulevait, son bord clignoterait */
+.oc-raisons,.oc-avant ul{display:grid;margin:0;padding:0;list-style:none}
+.oc-raisons>li+li{border-top:1px solid #ECE7DB}
+.oc-raisons>li{display:grid;grid-template-columns:44px minmax(170px,.62fr) minmax(0,1fr);gap:4px 16px;align-items:center;padding:12px 0}
+.oc-raisons .sc-marque{justify-self:center;width:32px;height:32px}
+.oc-raisons .sc-marque svg{width:18px;height:18px}
+.oc-raisons .sc-mini{padding:0}
+.oc-raisons .sc-mini>svg{display:none} /* le mot d'à côté dit déjà de quel côté il penche */
+.oc-r span{display:block;font-size:15px;font-weight:500;line-height:1.25;color:var(--gris)}
+.oc-r b{font-size:18px;font-weight:700;line-height:1.25}
+.oc-ecart{grid-column:2/-1;font-size:16px;line-height:1.4;text-wrap:pretty}
+.plie .oc-raisons>li{display:block;padding:0}
+.plie summary{display:flex;align-items:center;gap:12px;min-height:58px;padding:7px 0;cursor:pointer;list-style:none}
+.plie summary::-webkit-details-marker{display:none}
+.plie summary>svg{flex:none;width:20px;height:20px;color:var(--gris);transition:transform .25s var(--doux)}
+.plie [open]>summary>svg{transform:rotate(180deg)}
+.plie summary .sc-marque{flex:none;margin-inline:5px}
+.plie summary .sc-mini{flex:none;display:grid;place-items:center;width:42px} /* la petite roue rétrécit dans un tableau étroit : les trois noms restent alignés */
+.plie .oc-r{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+.plie .oc-r span{min-width:4.8em;font-size:16px}
+.plie .oc-r b{font-size:17px}
+.plie .oc-preuve{padding:2px 0 18px}
+.plie .oc-ecart{margin-top:-2px;padding:0 0 14px 54px}
+.oc-preuve p{font-size:16px;line-height:1.42;text-wrap:pretty}
+.oc-preuve p+p{margin-top:6px}
+.oc-preuve .oc-prix b{font-variant-numeric:tabular-nums}
+:is(.oc-preuve,.oc-verif) q{display:block;margin-top:5px;font-weight:600;font-size:16px;line-height:1.38;quotes:"«\00a0" "\00a0»" "“" "”"}
+:is(.oc-preuve,.oc-verif) :is(q,p)+small{display:block;margin-top:3px;font-size:15px;line-height:1.35;color:var(--gris)}
+:is(.oc-preuve,.oc-verif) small+:is(q,p){margin-top:12px}
+:is(.oc-preuve,.oc-verif) small a{position:relative;display:inline-block;padding:3px 0;color:var(--encre);font-weight:600;text-underline-offset:3px}
+:is(.oc-preuve,.oc-verif) small a::after{content:'';position:absolute;top:-10px;right:-8px;bottom:-10px;left:-8px}
 .oc-dessin{position:relative;height:136px;margin:0 9px 18px 0}
 .oc-dessin svg{display:block;width:100%;height:100%;overflow:visible}
 .oc-dessin path{fill:none;stroke:#9BABAB;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
@@ -132,6 +185,8 @@
 .oc-dessin .oc-aire{stroke:none;fill:var(--oc);opacity:.13}
 .oc-dessin i{position:absolute;left:100%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border:3px solid #fff;border-radius:50%;background:var(--oc)}
 .oc-dessin{--oc:#5D7274}.oc-dessin.plus{--oc:var(--sc-hausse,#1C8A5E)}.oc-dessin.moins{--oc:var(--sc-baisse,#D1435A)}
+.plie .oc-dessin{height:92px;margin:14px 9px 14px 0}
+.plie .oc-barres{margin-bottom:14px}
 .oc-barres{display:grid;gap:11px;margin:0}
 .oc-barres dt{font-size:15px;line-height:1.25;color:var(--gris)}
 .oc-barres dd{display:flex;align-items:center;gap:10px;margin:4px 0 0}
@@ -140,70 +195,56 @@
 .oc-barres dd i::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--v);border-radius:6px;background:#9BABAB}
 .oc-barres .plus i::before{background:var(--sc-hausse,#1C8A5E)}.oc-barres .plus span{color:var(--hausse)}
 .oc-barres .moins i::before{background:var(--sc-baisse,#D1435A)}.oc-barres .moins span{color:var(--baisse)}
-.oc-barres .prix i::before{background:var(--corail)}
-.oc-vu{grid-area:vu;min-width:0}
-:is(.oc-zones,.oc-plus) h4{font:800 19px/1.25 var(--titre);letter-spacing:-.018em;color:var(--encre);text-wrap:balance}
-.oc-zones ul,.oc-plus ul{display:grid;margin:8px 0 0;padding:0;list-style:none}
-.oc-zones li,.oc-plus li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:13px;align-items:start;padding:12px 0 13px}
-:is(.oc-vu,.oc-plus) li+li{border-top:1px solid #ECE7DB}
-:is(.oc-zones,.oc-plus) li p{font-size:16px;line-height:1.42;text-wrap:pretty}
-:is(.oc-zones,.oc-plus) .oc-r{font-size:18px;line-height:1.3}
-.oc-r span{display:block;font-weight:500;font-size:15px;line-height:1.25;color:var(--gris)}
-.oc-r b{font-weight:700}
-.oc-r+p{margin-top:2px}
-:is(.oc-zones,.oc-plus) .sc-marque{width:30px;height:30px;margin-top:4px}
-:is(.oc-zones,.oc-plus) .sc-marque svg{width:17px;height:17px}
-:is(.oc-zones,.oc-plus,.oc-verif) q{display:block;margin-top:5px;font-weight:600;font-size:16px;line-height:1.38;quotes:"«\00a0" "\00a0»" "“" "”"}
-:is(.oc-zones,.oc-plus) q+p{margin-top:4px}
-:is(.oc-zones,.oc-plus) small+:is(q,p){margin-top:12px}
-:is(.oc-zones,.oc-plus,.oc-verif) :is(q,p)+small{display:block;margin-top:3px;font-size:15px;line-height:1.35;color:var(--gris)}
-:is(.oc-zones,.oc-plus,.oc-verif) small a{position:relative;display:inline-block;padding:3px 0;color:var(--encre);font-weight:600;text-underline-offset:3px}
-:is(.oc-zones,.oc-plus,.oc-verif) small a::after{content:'';position:absolute;top:-10px;right:-8px;bottom:-10px;left:-8px}
-.oc-avant{grid-area:avant;align-self:start;padding:17px 20px 14px;border-radius:22px;background:var(--ivoire)}
-.oc-avant ul{margin-top:4px}
-.oc-avant li{padding:8px 0}
-.oc-avant li p{padding-top:5px;font-size:17px}
-.oc-avant .sc-marque{margin-top:2px;background:#fff}
-.oc-gestes{grid-area:gestes;align-self:start;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
-.oc-gestes .lien-simple{margin:0}
+.oc-barres .prix i::before{background:var(--encre)}
+.oc-avant{padding:15px 20px 12px;border-radius:22px;background:var(--ivoire)}
+.oc-avant :is(h3,h4){font:800 18px/1.25 var(--titre);letter-spacing:-.018em}
+.oc-avant li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start;padding:8px 0}
+.oc-avant li p{padding-top:4px;font-size:16px;line-height:1.42;text-wrap:pretty}
+.oc-avant .sc-marque{width:30px;height:30px;background:#fff}
+.oc-avant .sc-marque svg{width:17px;height:17px}
+.oc-gestes{display:flex;flex-wrap:wrap;gap:8px 12px}
 
-/* --- une nouvelle, un nom, une envie : ce que la personne tape --- */
-.oc-bas{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start;margin-top:34px}
-.oc-bas .carte+.carte{margin-top:16px}
-.oc-large{grid-template-columns:minmax(0,1fr)}
-.oc-large .oc-plusbas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;align-items:start}
-.oc-large .oc-plusbas .carte{margin:0}
-.oc-parole{scroll-margin-top:90px}
-.oc-parole .tete-bloc{align-items:center}
+/* --- « Vous avez lu une nouvelle ? » : un panneau --- */
 .oc-parole h2:focus{outline:0}
-.oc-parole-dit{margin-top:6px;font-size:17px;line-height:1.42;text-wrap:pretty}
-.oc-champ{position:relative;max-width:620px;margin-top:16px}
-.oc-champ input{width:100%;height:60px;padding:0 70px 0 24px;border:2px solid transparent;border-radius:999px;background:var(--ivoire);color:var(--encre);font:500 18px/1 var(--texte);text-overflow:ellipsis}
+.oc-champ{position:relative;margin-top:16px}
+.oc-champ input{width:100%;height:58px;padding:0 104px 0 22px;border:2px solid transparent;border-radius:999px;background:var(--ivoire);color:var(--encre);font:500 18px/1 var(--texte);text-overflow:ellipsis}
 .oc-champ input::placeholder{color:var(--gris);opacity:1}
 .oc-champ input:focus{outline:3px solid var(--encre);outline-offset:2px}
-.oc-champ .envoi{position:absolute;right:6px;top:6px}
+.oc-champ .envoi{position:absolute;right:5px;top:5px;width:48px;height:48px}
+.oui .oc-champ .envoi{background:var(--encre);color:var(--ivoire)} /* la réponse est là : la porte de la fiche est la seule de sa couleur */
+.oc-oter{position:absolute;right:56px;top:7px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--encre)}
+.oc-oter:hover{background:var(--sable)}
+.oc-oter[hidden]{display:none}
+.oc-oter svg{width:20px;height:20px}
 .oc-puces{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .oc-puces[hidden]{display:none}
-.oc-puces button{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%;min-height:44px;padding:0 17px 0 13px;border:0;border-radius:999px;background:#F3EFE4;color:var(--encre);font:600 15px/1.25 var(--texte);text-align:left;transition:background .2s}
+.oc-puces button{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%;min-height:44px;padding:6px 17px 6px 13px;border:0;border-radius:22px;background:#F3EFE4;color:var(--encre);font:600 16px/1.3 var(--texte);text-align:left;transition:background .2s}
 .oc-puces button:hover{background:#E9DFCB}
 .oc-puces svg{flex:none;width:18px;height:18px}
-.oc-puces span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .oc-puces small{flex:none;font:500 15px/1.25 var(--texte);color:var(--gris)}
-.oc-parole .oc-compris{margin-top:18px}
-.oc-dit{margin-top:14px;padding-top:18px;border-top:1px solid #ECE7DB}
-.oc-lu{max-width:44em;margin-bottom:20px}
-.oc-lu p{font-size:18px;line-height:1.45;text-wrap:pretty}
-.oc-lu p+p{margin-top:8px}
-.oc-lu .oc-verif{margin-top:8px;font-size:16px;line-height:1.42;color:var(--gris)}
-.oc-eux{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
-.oc-eux button{display:flex;align-items:center;gap:9px;min-height:50px;padding:0 17px 0 8px;border:0;border-radius:999px;background:var(--ivoire);color:var(--encre);font:600 16px/1.1 var(--texte);transition:background .2s}
+.oc-parole .oc-compris{margin-top:16px}
+.oc-dit{margin-top:14px}
+.oc-lui{display:flex;align-items:center;gap:10px;font:800 20px/1.2 var(--titre);letter-spacing:-.022em}
+.oc-lui .jeton{flex:none;width:38px;height:38px;font-size:14px}
+.oc-vers{display:grid;color:var(--hausse)}.oc-vers[data-sens="baisse"]{color:var(--baisse)}
+.oc-vers svg{width:19px;height:19px;stroke-width:2.8}
+.oc-eux{display:flex;flex-wrap:wrap;gap:8px}
+.oc-eux button{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px 0 7px;border:0;border-radius:999px;background:var(--ivoire);color:var(--encre);font:600 16px/1.1 var(--texte);transition:background .2s}
 .oc-eux button:hover{background:var(--sable)}
 .oc-eux .jeton{width:34px;height:34px;font-size:13px}
 .oc-eux [aria-pressed="true"]{box-shadow:inset 0 0 0 2.5px var(--encre)}
+.oc-lu{margin:12px 0 16px}
+.oc-lu p{font-size:17px;line-height:1.45;text-wrap:pretty}
+.oc-lu p+p{margin-top:8px}
+.oc-lu .oc-verif{margin-top:8px;font-size:16px;line-height:1.42;color:var(--gris)}
+.oc-dit .oc-detail{margin-top:14px;padding-bottom:0}
+.oc-lui+.oc-detail,.oc-eux+.oc-detail{margin-top:16px}
 
 /* --- ce que vaut la liste --- */
-.oc-vaut-dit{margin-top:8px;font-size:17px;line-height:1.45;text-wrap:pretty}
-.oc-mesure{margin-top:16px}
+.oc-bas{display:grid;gap:16px;margin-top:34px}
+.oc-bas .carte+.carte{margin-top:0}
+.oc-vaut{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px 46px;align-items:center}
+.oc-vaut-dit{margin-top:8px;font-size:17px;line-height:1.45;text-wrap:balance}
 .oc-mesure>p{font-size:17px;line-height:1.4;text-wrap:pretty}
 .oc-mesure b{font:900 40px/1 var(--titre);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .oc-mesure .doux{margin-top:36px;font-size:16px}
@@ -256,8 +297,7 @@
 .brut .e-occasions{display:block;padding-bottom:calc(var(--bord,34px) + 14px)}
 .brut .e-occasions h1{font-size:clamp(28px,3vw,40px)}
 .brut .oc-mots{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 28px;align-items:center}
-.brut .oc-mots>:is(.t-retour,h1){grid-column:1/-1}
-.brut .t-retour{justify-self:start}
+.brut .oc-mots>h1{grid-column:1/-1}
 .brut .oc-phrase{margin-top:0;font:600 18px/1.2 var(--texte);letter-spacing:0}
 .brut .oc-trou{min-height:44px;border-radius:14px;padding:0 9px 0 13px}
 .brut .oc-trou b{font-weight:700}
@@ -268,28 +308,41 @@
 .brut .of-mots h2{font-size:20px}
 .brut .of-mots p{margin-top:4px;font-size:16px}
 .brut .oc-pret{border-radius:24px}
-.brut .oc-champ input{height:54px;font-size:17px}
-.brut .oc-champ .envoi{right:3px;top:3px}
 .brut .oc-table{padding:14px 24px 20px;border-radius:24px;container-type:inline-size;--cote:24px}
 .tb tbody th .oc-sens{display:none}
 @container (max-width:47.5rem){.oc-table .tb tbody th small{display:none}.oc-table .tb tbody th .oc-sens{display:flex;margin-top:3px;font-size:15px}.oc-table .tb [data-c="nom"]{width:40%}}
-@container (max-width:460px){.oc-table.oc-table .tb [data-c="nom"]{width:36%!important}}
+/* au téléphone, quatre colonnes : les logos s'effacent, comme dans la liste suivie, et chaque nom, chaque chiffre tient dans la sienne */
+@container (max-width:460px){
+  .oc-table .tb th .jeton{display:none!important}
+  .oc-table .tb [data-c]{padding-left:6px;font-size:15px/*part .2*/}
+  .oc-table .tb [data-c="nom"]{width:34%;padding-left:0}
+  .oc-table .tb [data-c="mv"]{width:20%}
+  .oc-table .tb [data-c="raisons"]{width:19.5%}
+  .oc-table .tb [data-c].la{width:26.5%}
+  .oc-table .tb thead button{margin-right:-4px;padding:0 4px 0 0;letter-spacing:-.02em}
+  .oc-table .tb thead [data-c="nom"] button{margin:0}
+  .oc-table .oc-titres svg{display:none}
+}
 .oc-sens{display:inline-flex;align-items:baseline;gap:5px;font-weight:700;color:var(--hausse)}
 .oc-sens[data-sens="baisse"]{color:var(--baisse)}
 .oc-sens svg{align-self:center;width:17px;height:17px;stroke-width:2.8}
-.oc-titres{display:inline-flex;align-items:center;justify-content:flex-end;gap:4px;font-weight:700}
-.oc-titres svg{width:16px;height:16px;stroke-width:2.6}
+.oc-titres{display:inline-flex;align-items:baseline;justify-content:flex-end;gap:4px;font-weight:700}
+.oc-titres svg{align-self:center;width:16px;height:16px;stroke-width:2.6}
 .oc-titres[data-sens="hausse"] svg{color:var(--hausse)}.oc-titres[data-sens="baisse"] svg{color:var(--baisse)}
-.oc-plus{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px 40px;padding:6px 0 18px;font-weight:500}
-.oc-plus ul{align-content:start}
-.brut :is(.oc-vaut,.oc-parole,.oc-agenda){padding:20px 24px;border-radius:24px}
+.oc-sur{font-weight:700;white-space:nowrap}
+.oc-table .oc-detail{padding:14px 0 18px;font-weight:500}
+.oc-table .oc-avant{background:#fff}
+.oc-table .oc-avant .sc-marque{background:#EEE8DB}
+.oc-table .oc-raisons>li+li{border-top-color:#E3DCCB}
+.oc-table .pk-tete,.oc-table .pk>.pk-ouvrir{display:none} /* le détail vient d'ouvrir par la même porte, et la roue y est */
+.brut :is(.oc-vaut,.oc-agenda){padding:20px 24px;border-radius:24px}
 .brut .m-scan{gap:8px 32px;padding:14px 24px 16px;border-radius:24px}
 .brut .m-scan>div:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px}
 .brut .m-scan .oc-phrase{margin-top:-7px}
 .brut .m-scan-va .bouton{min-height:50px;padding-inline:20px 24px}
 .brut .b-scan .oc-phrase{margin-top:4px}
 
-@media (max-width:1180px){.oc-dessin{height:92px}.oc-zones{grid-template:"barres vu" auto "avant avant" auto "gestes gestes" auto/minmax(210px,.8fr) minmax(0,1.3fr)}.oc-jour,.oc-pret{gap:18px 34px;grid-template-columns:minmax(220px,.7fr) minmax(0,1.2fr)}}
+@media (max-width:1180px){.oc-raisons>li{grid-template-columns:44px minmax(0,1fr)}.oc-raisons>li>:nth-child(n+3){grid-column:2}.oc-qui{gap:0 14px;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) auto 4.6em 7.6em 22px}.oc-jour,.oc-pret{gap:18px 34px;grid-template-columns:minmax(220px,.7fr) minmax(0,1.2fr)}}
 @media (max-width:820px){
   .e-occasions{display:block}
   .oc-phrase{margin-top:8px;font-size:21px}
@@ -304,30 +357,37 @@
   /* une seule heure : les deux poignées s'écartent, chacune de son côté */
   .of-bord[data-bord="0"]::before{margin-left:calc(-10px - var(--une)*6px)}.of-bord[data-bord="1"]::before{margin-left:calc(-10px + var(--une)*6px)}
   .oc-etapes{grid-template-columns:repeat(3,auto);justify-content:start;gap:8px 20px;font-size:16px;line-height:1.2}
-  .oc-mur.peu{gap:12px 0;justify-content:space-between}.oc-un{min-width:0}.oc-mur.peu .jeton{width:50px;height:50px;font-size:16px}
+  .oc-mur.peu{display:grid;grid-template-columns:repeat(var(--par),minmax(0,1fr));gap:12px 0}.oc-un{min-width:0}.oc-mur.peu .jeton{width:50px;height:50px;font-size:16px}
   .oc-inviter{padding:0 4px}
   .oc-etapes li{gap:7px}.oc-etapes i{width:22px;height:22px}.oc-etapes svg{width:13px;height:13px}
-  .oc-carte{padding:18px 18px 20px}
-  .oc-tete{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px}
-  .oc-nom b{font-size:21px}.oc-prix b{font-size:21px}
-  .oc-prix{grid-row:1;grid-column:2}
-  .oc-cote{grid-column:1/-1;justify-self:start;margin:0;font-size:16px}
-  .oc-dessin{height:78px;margin-bottom:12px}
-  .oc-zones{grid-template:"barres" auto "vu" auto "avant" auto "gestes" auto/minmax(0,1fr);gap:18px;margin-top:16px}
+  .oc-groupe{padding:3px 18px}
+  .oc-ligne h3 button{gap:12px;min-height:78px;padding:12px 0}
+  .oc-ligne h3 .jeton{width:40px;height:40px;font-size:14px}
+  .oc-qui{display:block}
+  .oc-h,.oc-b{display:flex;align-items:baseline;gap:0 6px}
+  .oc-b{margin-top:4px}
+  .oc-h b{font-size:19px}
+  .oc-h small{margin-left:auto;font-size:15px}
+  .oc-h>svg{align-self:center;width:20px;height:20px}
+  .oc-cote{flex:1;min-width:0;letter-spacing:-.015em} /* « Position longue possible +10,9 % » tient sur une ligne, à 360 px aussi */
+  .oc-cote,.oc-mv{font-size:16px}
+  .oc-cote svg{width:16px;height:16px;margin-right:5px}
+  .oc-px{display:none}
+  .espace .oc-ouvrir{justify-self:stretch;min-width:0;min-height:58px}
+  .oc-avant{padding:14px 16px 10px}
   .oc-gestes .bouton{flex:1 1 auto}
-  .oc-avant{margin:0 -4px;padding:16px 16px 12px}
-  .oc-bas{grid-template-columns:minmax(0,1fr);margin-top:28px}
-  .oc-champ input{height:56px;padding:0 62px 0 20px;font-size:17px}.oc-champ .envoi{right:4px;top:4px}
-  .oc-puces button{padding-block:6px}.oc-puces span{white-space:normal}
+  .oc-aussi{margin-top:12px}
+  .oc-bas{margin-top:28px}
+  .oc-vaut{grid-template-columns:minmax(0,1fr)}
   .m-scan{grid-template-columns:minmax(0,1fr);gap:18px;margin-bottom:14px;padding:20px 20px 22px}
   .m-scan-va .bouton{width:100%}
   :is(.m-scan,.b-scan) .oc-phrase{margin-top:10px;font-size:clamp(17px,4.7vw,20px)}:is(.m-scan,.b-scan) .oc-trou{padding:0 8px 1px 13px;gap:4px}
   .brut .oc-mots{display:block}.brut .oc-phrase>span{display:inline-block;margin:6px 4px 0 0}.brut .oc-partir{margin-top:14px}
   .brut .oc-jour{padding:14px 18px 12px}
   .brut .oc-table{padding:10px 16px 16px;--cote:16px}
-  .oc-plus{grid-template-columns:minmax(0,1fr)}
   .brut .m-scan{padding:14px 16px 16px}.brut .m-scan>div:first-child{display:block}.brut .m-scan .oc-phrase{margin-top:2px}
 }
+@media (max-width:379px){.oc-ligne h3 button{gap:10px}.oc-b{gap:0 4px}.oc-cote,.oc-mv{font-size:15px}.oc-cote svg{margin-right:3px}.plie summary{gap:9px}.plie .oc-r b{font-size:16px}.plie .oc-ecart{padding-left:51px}}
 /* --- « au plus tard à 19 h » : dans l'ordre, puis sous la ligne tenue --- */
 .t-fin{display:flex;gap:13px;margin-top:10px;padding:8px 16px 8px 11px;border-radius:20px;background:var(--ivoire);font-size:16px;line-height:1.3;text-align:left}
 .t-fin b{display:block;font-weight:600}
@@ -345,5 +405,9 @@
 .espace.serre .of-rang :is(i,b){font-size:13px/*part .2*/}
 .espace.serre :is(.m-scan,.b-scan) .oc-phrase{font-size:18px/*part .5*/}
 .espace.serre .oc-champ input{font-size:17px/*part .4*/}
-.espace.serre .oc-carte .oc-cote{font-size:16px/*part .3*/}.espace.serre .oc-prix b{font-size:21px/*part .3*/}
+.espace.serre :is(.oc-h,.oc-b){flex-wrap:wrap}
+.espace.serre .oc-h{position:relative;padding-right:26px}
+.espace.serre .oc-h>svg{position:absolute;right:0;top:.2em} /* le chevron ne tombe jamais tout seul sous le nom */
 .espace.serre .oc-etapes{grid-template-columns:minmax(0,1fr);justify-content:start}
+.espace.serre .oc-table .tb tbody th b{font-size:17px/*part .3*/}
+.espace.serre .oc-table .tb tbody th .oc-sens{font-size:15px/*part .3*/}

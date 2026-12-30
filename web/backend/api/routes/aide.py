@@ -34,10 +34,11 @@ _compteur: dict[tuple[int, str], int] = {}
 
 PAGES = {
     # Le nouvel espace.
-    "/espace": "l'accueil", "/espace/marches": "les marchés", "/espace/presse": "la presse, triée",
+    "/espace": "l'accueil", "/espace/marches": "les marchés", "/espace/presse": "les actualités",
     "/espace/actif": "la page d'un actif", "/espace/seance": "une séance rejouée",
     "/espace/apprendre": "le parcours et les leçons", "/espace/lecon": "une leçon",
-    "/espace/jouer": "S'entraîner", "/espace/temps": "Remonter le temps", "/espace/regles": "Ma stratégie",
+    "/espace/jouer": "S'entraîner", "/espace/temps": "Remonter le temps", "/espace/question": "la question du jour",
+    "/espace/regles": "Ma stratégie",
     "/espace/creer": "la création d'une stratégie", "/espace/atelier": "l'atelier de stratégie",
     "/espace/moi": "Mon espace", "/espace/nord": "l'écran de Nord", "/espace/equipe": "Écrire à l'équipe",
     # Les pages gardées à leur adresse.

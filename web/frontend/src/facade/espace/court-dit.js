@@ -21,7 +21,7 @@ import { facture, sansFrais, tarifDit } from '../donnees/actes.js';
 import { tauxTaxe } from '../couts.js';
 
 const uni = (...l) => l.filter(Boolean).join(' '), voir = (a) => [`Voir ${bas(a)}`, `#/actif/${a.id}`], connu = (v) => v !== null && v !== undefined;
-const PRESSE = ['Voir la presse', '#/presse'], ANNONCES = ['Leçon : Les annonces économiques', '#/lecon/13'], MARCHE = ['Leçon : Quel marché choisir ?', '#/lecon/2'], PALIERS = ['Leçon : Les supports et les résistances, en détail', '#/lecon/33'];
+const PRESSE = ['Voir les actualités', '#/presse'], ANNONCES = ['Leçon : Les annonces économiques', '#/lecon/13'], MARCHE = ['Leçon : Quel marché choisir ?', '#/lecon/2'], PALIERS = ['Leçon : Les supports et les résistances, en détail', '#/lecon/33'];
 const LETTRES = ['', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'], maj = (t) => t[0].toUpperCase() + t.slice(1);
 const sonPrix = (a) => { const m = a.prix === null ? '' : mouvement(a); return m && `Son prix ${m}${reel.oui ? '' : ', en prix d’exemple'}.`; };
 const PLUS_TARD = 'Réessayez dans un instant.', attendus = (a, quoi) => `${quoi} ${chez(a)} n’arrivent pas en ce moment. ${PLUS_TARD}`;
@@ -61,9 +61,9 @@ export const SUR_LUI = {
   // de la plus récente à la plus ancienne ; aucune n'est donnée pour la cause de ce que fait le prix
   nouvelles(c, { a }) {
     const sec = brut(c), l0 = presseSur(c, a.id, 6), l = l0.sort((x, y) => PESE(y) - PESE(x) || recents(x, y)).slice(0, sec ? 5 : epure(c) ? 2 : 3).sort(recents), n = l0.length, liens = [voir(a), PRESSE];
-    if (!n) return { dit: uni(!c.vrai ? `Aucun titre d’exemple ne parle ${chez(a)}. Sur le site, je lis sa vraie presse.` : depechesDe(symboleDe(a.id)) === null ? attendus(a, 'Les nouvelles') : `Je n’ai rien lu ${sur(a)} dans la presse de ces derniers jours.`, sonPrix(a)), liens };
+    if (!n) return { dit: uni(!c.vrai ? `Je n’ai rien lu ${sur(a)} dans les nouvelles de cette visite. Avec un compte, la liste se renouvelle toute la journée.` : depechesDe(symboleDe(a.id)) === null ? attendus(a, 'Les nouvelles') : `Je n’ai rien lu ${sur(a)} dans la presse de ces derniers jours.`, sonPrix(a)), liens };
     const deja = !c.vrai || sec ? '' : n > 1 ? 'Tout le monde les a déjà lues : le prix en tient sans doute compte.' : 'Tout le monde l’a déjà lue : le prix en tient sans doute compte.';
-    const combien = !c.vrai ? (n > 1 ? `Deux titres d’exemple parlent ${chez(a)}.` : `Un titre d’exemple parle ${chez(a)}.`) : `${maj(LETTRES[n] || String(n))} nouvelle${n > 1 ? 's' : ''} autour ${chez(a)}, ces derniers jours.${n > l.length ? ` En voici ${LETTRES[l.length]}.` : ''}`;
+    const combien = !c.vrai ? `${maj(LETTRES[n] || String(n))} nouvelle${n > 1 ? 's parlent' : ' parle'} ${chez(a)}.` : `${maj(LETTRES[n] || String(n))} nouvelle${n > 1 ? 's' : ''} autour ${chez(a)}, ces derniers jours.${n > l.length ? ` En voici ${LETTRES[l.length]}.` : ''}`;
     return { dit: uni(combien, sonPrix(a), deja), nouvelles: l, liens };
   },
   resultats(c, { a }) {

@@ -1,10 +1,12 @@
-// visite.js <prefixe> <l> <h> <pas ms> <durée ms> [monde] : crée un vrai compte, puis filme la visite, une image toutes les <pas> ms.
+// inscrire.js <prefixe> <l> <h> <pas ms> <durée ms> [monde] : crée un vrai compte, puis filme la visite, une image toutes les <pas> ms.
+// Quatre étapes : ses marchés, son niveau (une touche suffit), son compte (déjà rempli sur la page seule), les deux accords.
 // env : LEGERE=1, CALME=1, HEURE, FAIRE="ms:touche|passer|suite|fleche|retour|echap" (plusieurs, séparés par des virgules), DEPUIS=ms (début des images), DITS=1 (relevé des arrêts)
 const ouvrir = require('./base.js'), [, , nom, l, h, pas = 250, duree = 9000, monde = 'europe'] = process.argv;
-module.exports = async function compte(o, m = 'europe') {
-  const { p } = o; await o.avancer(1500);
+module.exports = async function compte(o, m = 'europe', niveau = 0) {
+  const { p } = o, envoyer = () => p.evaluate(() => document.querySelector('.carte-entree form, form.carte-entree').requestSubmit()); await o.avancer(1500);
   await p.evaluate((x) => { for (const c of document.querySelectorAll('.etape:not(.part) [name="monde"]')) if (c.checked !== (c.value === x)) c.click(); }, m);
-  for (let k = 0; k < 7; k++) { await o.avancer(700); if (k === 6) await p.evaluate(() => document.querySelectorAll('.etape:not(.part) .case-accord input').forEach((c) => c.click())); await p.evaluate(() => document.querySelector('.carte-entree form, form.carte-entree').requestSubmit()); }
+  await o.avancer(700); await envoyer(); await o.avancer(700); await p.evaluate((n) => document.querySelector(`.etape:not(.part) [data-niveau="${n}"]`).click(), niveau);
+  await o.avancer(1000); await envoyer(); await o.avancer(700); await p.evaluate(() => document.querySelectorAll('.etape:not(.part) .case-accord input').forEach((c) => c.click())); await envoyer();
 };
 if (require.main === module) (async () => {
   const o = await ouvrir({ l: +l, h: +h, dist: process.env.DIST || require('path').join(__dirname, '../seule'), hash: '#/inscription' }), { p } = o; await module.exports(o, monde);

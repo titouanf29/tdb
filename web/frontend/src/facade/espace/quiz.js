@@ -2,19 +2,31 @@
 // Les cinq questions de la leçon entière sont au bout de la leçon entière : sur /lecon/N, et dans la leçon en texte (lecon-texte.js).
 import { $, $$, poser, calme, typo, relayer } from './commun.js';
 import { icone } from '../cases.js';
+import { seule } from '../adresses.js';
 import { LECONS } from './compte.js';
 import { aLire } from './missions.js';
 import { garderNote, oublierNote, noteCourte, surTrois } from '../donnees/lecons.js';
 import { nomCourt, versEntiere } from './lecons.js';
+
+/* ---------- une leçon, ses questions : le même en-tête, la même sortie ---------- */
+/** Une seule sortie, la croix, et où l'on en est. D'une page à l'autre, c'est la touche Retour. */
+export const teteLecon = (n, pas, de, dit) => `<div class="lecon-tete"><button type="button" class="rond-clair" data-quitter-lecon aria-label="${dit}">${icone('croix')}</button><div class="lecon-ou"><div class="jauge" role="progressbar" aria-label="Avancement" aria-valuemin="${de}" aria-valuemax="${pas}" aria-valuenow="${de}">${'<i></i>'.repeat(pas)}</div><small>${nomCourt(LECONS[n])}</small></div></div>`;
+/** D'où l'on vient : l'écran de l'espace qui attend juste avant, ou rien. Tant qu'un écran se monte, l'historique porte encore celui d'avant ; une leçon sait elle-même d'où elle vient, et le transmet à la suivante. */
+export const dOuVient = (ctx) => { const e = history.state || {}; return (ctx.revient || /^lecon\//.test(e.espace) ? e.venu : e.espace) || ''; };
+/** Lit-on sans compte ? En visite, toujours ; dans la page seule, quand on arrive de la présentation. Le compte d'exemple n'est celui de personne. */
+export const sansCompte = (c, venu) => !c.vrai && !c.neuf && (!seule || !venu);
 
 /** La note part ; si elle ne part pas, on le dit au même endroit, et l'on peut recommencer. */
 export function rangerNote(ctx, n, bonnes, total, ou, toute = false) {
   const v = Math.round(bonnes / total * 100), partir = () => garderNote(ctx, n, v, toute).then(() => ou.isConnected && poser(ou, ''), () => { if (!ou.isConnected) return; poser(ou, 'Votre note n’est pas partie. <button type="button" class="lien-simple">Réessayer</button>'); $('button', ou).addEventListener('click', () => { poser(ou, 'Un instant…'); oublierNote(ctx.c, n, toute); partir(); }); }); return partir();
 }
 export const quizEcran = {
-  bande(c, n) { const l = LECONS[n]; return `<div class="lecon-tete"><button type="button" class="rond-clair" data-vers="lecon/${n}" aria-label="Revenir à la leçon">${icone('retour')}</button><div class="lecon-ou"><div class="jauge" role="progressbar" aria-label="Avancement" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0">${'<i></i>'.repeat(3)}</div><small>${nomCourt(l)}</small></div><button type="button" class="rond-clair" data-vers="apprendre" aria-label="Quitter les questions">${icone('croix')}</button></div><div class="lecon-zone"></div><div class="lecon-bas"><div class="debout"><i class="place-nord" data-ry=".22"></i><p class="mot-nord" aria-live="polite">${typo('Trois questions,\nsans piège.')}</p></div><button type="button" class="lien-simple qz-refaire" data-refaire hidden>Refaire les trois</button><button type="button" class="bouton pale" data-suite><span>Continuer</span></button></div>`; },
+  bande(c, n) { return `${teteLecon(n, 3, 0, 'Quitter les questions')}<div class="lecon-zone"></div><div class="lecon-bas"><div class="debout"><i class="place-nord" data-ry=".22"></i><p class="mot-nord" aria-live="polite">${typo('Trois questions,\nsans piège.')}</p></div><button type="button" class="lien-simple qz-refaire" data-refaire hidden>Refaire les trois</button><button type="button" class="bouton pale" data-suite><span>Continuer</span></button></div>`; },
   monter(z, ctx, n) {
-    const zone = $('.lecon-zone', z), suite = $('[data-suite]', z), jauge = $('.jauge', z), refaire = $('[data-refaire]', z), debout = $('.debout', z); let Q = null, k = 0, reponses = [], fini = false;
+    const zone = $('.lecon-zone', z), suite = $('[data-suite]', z), jauge = $('.jauge', z), refaire = $('[data-refaire]', z), debout = $('.debout', z), venu = dOuVient(ctx); let Q = null, k = 0, reponses = [], fini = false;
+    // la croix ramène là d'où l'on vient ; l'adresse s'écrit juste après ce montage : on attend qu'elle y soit pour le noter
+    queueMicrotask(() => { if (z.isConnected) try { history.replaceState({ ...history.state, venu }, ''); } catch { /* tant pis */ } });
+    $('[data-quitter-lecon]', z).addEventListener('click', (e) => { if (venu) history.back(); else if (sansCompte(ctx.c, venu)) ctx.sortir({ el: e.currentTarget }); else ctx.aller('apprendre', { sens: -1, remplace: true }); });
     const mettre = (classe, html, sens = 1) => { const vieux = zone.lastElementChild, neuf = document.createElement('div'); neuf.className = 'lecon-page l-deux ' + classe; poser(neuf, html); if (vieux && !vieux.matches('.qz-attend') && !calme.matches) { vieux.classList.add('part'); vieux.inert = true; zone.append(neuf); relayer([vieux], [neuf], sens, () => vieux.remove()); } else zone.replaceChildren(neuf); if (vieux) $('h1', neuf)?.focus({ preventScroll: true }); if (scrollY > 30) scrollTo({ top: 0, behavior: 'instant' }); return neuf; };
     const avancer = (i) => { jauge.setAttribute('aria-valuenow', i); [...jauge.children].forEach((x, j) => x.classList.toggle('on', j < i)); };
     function question(i, sens) {

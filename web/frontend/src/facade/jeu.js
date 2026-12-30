@@ -17,32 +17,32 @@ const N = 58, S = 26;
 export const MANCHES = [
   { avant: serie([[0, 96], [0.14, 101], [0.26, 98.6], [0.44, 105], [0.58, 102.2], [0.78, 109], [0.92, 106.4], [1, 107]], N, 7, 1.5),
     suite: serie([[0, 107], [0.3, 109.5], [0.5, 108.4], [1, 114.2]], S, 21, 0.9), juste: 'hausse',
-    indice: 'Regardez les creux, un par un.',
-    lecon: 'Chaque creux est plus haut que le précédent : les acheteurs acceptent de payer de plus en plus cher.', cours: [28, 'La structure du marché'] },
+    indice: 'Quand il baisse, regardez où il s’arrête.',
+    lecon: 'À chaque baisse, il s’arrêtait un peu plus haut que la fois d’avant. Et il est reparti.' },
   { avant: serie([[0, 104], [0.12, 100.2], [0.24, 104.6], [0.4, 100.1], [0.55, 103.4], [0.7, 100.3], [0.84, 102], [0.94, 100], [1, 98.9]], N, 31, 1.2),
     suite: serie([[0, 98.9], [0.2, 99.8], [0.45, 96.6], [0.65, 97.2], [1, 92.8]], S, 44, 0.9), juste: 'baisse',
-    indice: 'Trois fois arrêté au même endroit. Et là ?',
-    lecon: 'Le plancher vient de céder. Quand un niveau qui tenait lâche, le prix part souvent plus bas.', cours: [33, 'Les supports et les résistances'] },
+    indice: 'Trois fois, il est remonté du même endroit. Et là ?',
+    lecon: 'Trois fois, il était remonté de là. Cette fois, il est passé dessous, et il a continué.' },
   { avant: serie([[0, 100], [0.15, 103.8], [0.3, 100.2], [0.45, 103.9], [0.62, 100.4], [0.8, 103.8], [0.9, 105.8], [1, 103.5]], N, 57, 1.2),
     suite: serie([[0, 103.5], [0.25, 103.9], [0.55, 100.6], [1, 98.2]], S, 63, 0.9), juste: 'baisse',
-    indice: 'Il sort par le haut… puis il rentre.',
-    lecon: 'Une fausse cassure : le prix dépasse la zone, puis rentre aussitôt. Ceux qui ont acheté trop vite revendent.', cours: [30, 'La cassure et la fausse cassure'] },
+    indice: 'Il est monté plus haut que d’habitude… et il n’y est pas resté.',
+    lecon: 'Il est monté plus haut que d’habitude, mais il n’y est pas resté. Il est vite redescendu.' },
   { avant: serie([[0, 99], [0.16, 102.8], [0.34, 99.4], [0.5, 102.9], [0.62, 100.4], [0.76, 106.4], [0.92, 103.1], [1, 103.6]], N, 91, 1.2),
     suite: serie([[0, 103.6], [0.3, 106.2], [0.5, 105.3], [1, 111.6]], S, 18, 0.9), juste: 'hausse',
-    indice: 'Il est revenu toucher la zone qu’il vient de quitter.',
-    lecon: 'Un pullback : après la cassure, le prix revient tester la zone, puis repart dans le même sens.', cours: [31, 'Le pullback'] },
+    indice: 'Il vient de monter d’un coup, puis de souffler un peu.',
+    lecon: 'Le prix était monté, il a soufflé, puis il est reparti. C’est fréquent, jamais garanti.' },
   { avant: serie([[0, 95], [0.2, 100.6], [0.34, 98.8], [0.55, 105.2], [0.7, 103], [0.9, 108.6], [1, 108.2]], N, 12, 1.4),
     suite: serie([[0, 108.2], [0.18, 109], [0.4, 104.2], [0.6, 105], [1, 99.8]], S, 77, 1.1), juste: 'baisse',
     indice: 'Tout a l’air de monter. Vraiment tout ?',
-    lecon: 'Tout disait la hausse, et le marché n’a pas suivi. Ça arrive, même aux meilleurs : c’est à cela que sert un stop.', cours: [7, 'Gérer son risque'] },
+    lecon: 'Tout avait l’air de monter. D’où la règle : décider avant combien on accepte de perdre.' },
 ];
 
 const NS = 'http://www.w3.org/2000/svg';
 const el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
 
 export function creerGraphe(svg) {
-  const W = 342, cadre = { x0: 0, x1: 300, y0: 16, y1: 544 };
-  let m = null, bas = 0, haut = 1, chemin, futur, bille, halo, ligne, zone, uA = 0, uB = 0;
+  const cadre = { x0: 0, x1: 300, y0: 16, y1: 544 };
+  let W = 342, H = 560, m = null, bas = 0, haut = 1, chemin, futur, bille, halo, ligne, zone, uA = 0, uB = 0;
   const X = (i) => cadre.x0 + (cadre.x1 - cadre.x0) * i / (N + S - 2) * 1.0;
   const Y = (v) => cadre.y1 - (v - bas) / (haut - bas) * (cadre.y1 - cadre.y0);
   const trace = (t, d) => t.map((v, i) => `${i ? 'L' : 'M'}${X(i + d).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ');
@@ -72,13 +72,10 @@ export function creerGraphe(svg) {
     const x = X(N - 2 + n), y = Y(v); for (const c of [bille, halo]) { c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('fill', monte ? '#95F2C5' : '#FF9AA4'); }
     return v;
   }
-  // sur un petit écran, la courbe se serre dans la partie visible du téléphone
-  let vise = cadre.y1;
-  function cadrer(y1, glisse) {
-    y1 = Math.round(Math.min(544, Math.max(130, y1))); if (Math.abs(y1 - vise) < 3) return; vise = y1; const de = cadre.y1, t0 = performance.now();
-    const poser = (y) => { cadre.y1 = y; if (m) { const a = uA, b = uB; preparer(m); if (a) dessiner(a); if (b) reveler(b); } };
-    if (!glisse || !m) { poser(y1); return; }
-    (function pas(n) { if (vise !== y1) return; const u = Math.min(1, Math.max(0, (n - t0) / 460)); poser(de + (y1 - de) * (1 - Math.pow(1 - u, 3))); if (u < 1) requestAnimationFrame(pas); })(t0);
+  // la place qu'on lui donne : l'écran du téléphone sur ordinateur, la largeur de la page sur un téléphone
+  function tailler(l, h) {
+    if (!l || !h || (l === W && h === H)) return; W = l; H = h; svg.setAttribute('viewBox', `0 0 ${l} ${h}`); Object.assign(cadre, { x1: l - 42, y1: h - 16 });
+    if (m) { const a = uA, b = uB; preparer(m); if (a) dessiner(a); if (b) reveler(b); }
   }
-  return { preparer, dessiner, reveler, cadrer, battre(t) { if (halo) halo.setAttribute('r', 15 + Math.sin(t * 4) * 5); }, depart: () => m.avant[N - 1] };
+  return { preparer, dessiner, reveler, tailler, battre(t) { if (halo) halo.setAttribute('r', 15 + Math.sin(t * 4) * 5); }, depart: () => m.avant[N - 1] };
 }

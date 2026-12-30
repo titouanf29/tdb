@@ -44,7 +44,7 @@ export function arrets(a, d, simple) {
       montre: { de: unAn, i0: Math.min(...[b, h].filter(Boolean).map((x) => jourDe(S, x.dernier)), n - 20), i1: n - 1, lignes: [h && { v: h.prix, classe: 'k-palier', nom: simple ? FAIT[demiTour(h)][1] : 'Résistance' }, b && { v: b.prix, classe: 'k-palier', nom: simple ? FAIT[demiTour(b)][1] : 'Support' }].filter(Boolean), humeur: 'montre' } }); }
   const r = reperesDe(a), x = bientot(d), rdv = direRendezVous(x), attend = d.attend.includes('rendez_vous') && !x;
   l.push({ id: 'suite', titre: 'Ce qui peut le secouer', dit: d.exemple ? `D’habitude : ${r.bouge}.` : attend ? 'Je regarde son agenda…' : `${rdv.t} ${rdv.s}`, piege: r.piege, dessin: rendezVous(x && !d.exemple ? jourCourt(x.quand) : 'L’annonce'), note: d.exemple ? EXEMPLE : '',
-    surLaCourbe: `Ce qui le secoue d’habitude : ${r.bouge}. ${x && !d.exemple ? `Prochaine date : ${x.jours === 0 ? 'aujourd’hui' : x.jours === 1 ? 'demain' : `le ${le(x.quand)}`}.` : 'Ça se lit dans la presse et dans l’agenda.'}`, montre: { de: trois, i0: n - 1, i1: n - 1, humeur: 'cherche' } });
+    surLaCourbe: `Ce qui le secoue d’habitude : ${r.bouge}. ${x && !d.exemple ? `Prochaine date : ${x.jours === 0 ? 'aujourd’hui' : x.jours === 1 ? 'demain' : `le ${le(x.quand)}`}.` : 'Ça se lit dans les actualités et dans l’agenda.'}`, montre: { de: trois, i0: n - 1, i1: n - 1, humeur: 'cherche' } });
   return l;
 }
 /** Le dernier arrêt, sur la courbe seulement : le tout ensemble. */

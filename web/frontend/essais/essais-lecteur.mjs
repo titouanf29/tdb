@@ -53,6 +53,7 @@ const T = [
   ['Apple présente son nouvel iPhone', 'aapl 0'],
   ['Microsoft embauche mille ingénieurs en France', 'msft 0'],
   ['Nvidia déçoit, ses ventes reculent', 'nvda -1'],
+  ['LVMH annonce des résultats décevants', 'lvmh -1'], ['Apple : des ventes décevantes en Chine', 'aapl -1'], ['Airbus publie des résultats trimestriels jugés décevants', 'airbus -1'], ['Apple : des ventes moins décevantes que prévu', 'aapl 0'],
   ['LVMH : les ventes baissent au troisième trimestre', 'lvmh -1'],
   ['LVMH : les ventes progressent au troisième trimestre', 'lvmh 1'],
   ['LVMH : les ventes reculent moins que prévu', 'lvmh 1'],

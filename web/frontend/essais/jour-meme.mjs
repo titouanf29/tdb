@@ -47,7 +47,8 @@ N.alimenter('aapl', 'f', cinq(0, 3)); voir('aucune veille reçue : la séance se
 /* ---------- Nord raconte le mouvement affiché en haut de la page, pas celui de ses bougies ---------- */
 { const net = (t) => t.replace(/[\u202f\u00a0]/g, ' '), a = N.actif('aapl'), dit = (t) => /(gagne|prend|perd) ([\d,]+) %/.exec(net(t))?.slice(1).join(' '); N.alimenter('aapl', 'j', serie(0)); await lire({ price: 305, change: -1.4, jour: AUJ, seance: SEANCE });
   voir('« 1 j » : la variation du prix', dit(N.raconte(a, 'j', 297.4)), 'perd 1,4'); voir('« 1 semaine » : la courbe, depuis son premier point', dit(N.raconte(a, 's', 290)), `prend ${((305 / 290 - 1) * 100).toFixed(1).replace('.', ',')}`);
-  voir('un mois qui monte, un jour qui baisse', /Ça baisse aujourd’hui\. Sur un mois, ça monte/.test(N.description(a)), true); await lire({ price: 305, change: null, jour: AUJ, seance: SEANCE }); voir('le prix vient sans sa variation : les bougies parlent', dit(N.raconte(a, 'j', 297.4)), 'prend 2,6'); }
+  voir('un mois qui monte, un jour qui baisse', /^(Ça baisse aujourd’hui|\p{L}+, ça a baissé)\. Sur un mois, ça monte/u.test(N.description(a)), true); await lire({ price: 305, change: null, jour: AUJ, seance: SEANCE }); voir('le prix vient sans sa variation : les bougies parlent', dit(N.raconte(a, 'j', 297.4)), 'prend 2,6');
+  { const L = serie(0, 420); for (const k of ['o', 'h', 'l', 'c']) L[k] = L[k].map((x) => x - 108); N.alimenter('aapl', 'j', L); } voir('avec un an de bougies : son année, puis son mois ; sa journée se lit à côté du prix', net(N.description(a)).replace(/[\d,]+ %/g, 'n %'), 'Sur un an, Apple a pris n %. Depuis un mois, ça monte de n %.'); }
 
 /* ---------- la taxe rendue ---------- */
 { const p = { id: 'lvmh', mise: 500, px: 500, frais: 2.5, taxe: 2, fraisVente: .5, fraisFixe: 0, taxeRendue: 2 }, brutes = (x) => Math.round((500 * x / 500 - 500 - 2.5 - .5) * 100) / 100;

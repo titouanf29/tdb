@@ -5,6 +5,7 @@ import { jeton } from '../mondes.js';
 import { liste, remettre } from './choisir.js';
 import { actif, monde } from './compte.js';
 import { rythmeDe } from './rythme.js';
+import { epure } from './simple.js';
 import { MARCHES } from '../donnees/tableau.js';
 import { DUREES } from './occasions-tri.js';
 import { DEFAUT, DUREE, OU, SENS, ecrirePlage, heure, lirePlage } from './plage.js';
@@ -28,15 +29,16 @@ export function changer(c, { de, a, ...neuf }) {
 }
 
 /* ---------- la phrase ---------- */
-const AIDE = { jour: ['soleil', 'Entre deux heures de votre choix'], semaine: ['calendrier', 'Garder quelques jours'], mois: ['sablier', 'Laisser le temps à une tendance'], 0: ['regles', 'Ce qui monte et ce qui baisse'], 1: ['monte', 'Longue : on gagne si ça monte'], '-1': ['baisse', 'Short : on gagne si ça baisse'], tout: ['grille', 'Tout le site, d’un coup'] };
+const AIDE = { jour: ['soleil', 'Entre deux heures de votre choix'], semaine: ['calendrier', 'Garder quelques jours'], mois: ['sablier', 'Laisser le temps à une tendance'], 0: ['regles', 'Ce qui monte et ce qui baisse'], 1: ['monte', 'On gagne si ça monte'], '-1': ['baisse', 'On gagne si ça baisse'], tout: ['grille', 'Tout le site, d’un coup'] };
+const LONGUE = { 1: 'Longue : on gagne si ça monte', '-1': 'Short : on gagne si ça baisse' }; // ces deux mots viennent plus tard, quand on a les bases
 const HEURES = (de, a) => Array.from({ length: a - de + 1 }, (_, i) => [String(i + de), `${i + de}\u202fh`, { court: heure(i + de) }]);
-const lesChoix = (c) => { const x = (T) => (k) => [k, grand(T[k]), { court: T[k], i: AIDE[k]?.[0] || (k === 'asie' ? 'monde' : k), d: AIDE[k]?.[1] || '' }]; return { duree: DUREES.map(x(DUREE)), de: HEURES(0, 23), a: HEURES(1, 24), marche: ['tout', ...MARCHES].filter((k) => c.vrai || k !== 'asie').map(x(OU)), sens: ['0', '1', '-1'].map(x(SENS)) }; };
+const lesChoix = (c) => { const x = (T) => (k) => [k, grand(T[k]), { court: T[k], i: AIDE[k]?.[0] || (k === 'asie' ? 'monde' : k), d: (!epure(c) && LONGUE[k]) || AIDE[k]?.[1] || '' }]; return { duree: DUREES.map(x(DUREE)), de: HEURES(0, 23), a: HEURES(1, 24), marche: ['tout', ...MARCHES].filter((k) => c.vrai || k !== 'asie').map(x(OU)), sens: ['0', '1', '-1'].map(x(SENS)) }; };
 const valeur = (cle) => String(cle === 'de' ? o.plage[0] : cle === 'a' ? o.plage[1] : o[cle]);
 const trou = (c, cle, nom, fin = '') => { const l = lesChoix(c)[cle], v = valeur(cle), heures = cle === 'de' || cle === 'a'; return `<span class="oc-bout"><span class="oc-trou${heures ? ' oc-heure' : ''}"><b aria-hidden="true">${l.find(([k]) => k === v)?.[2].court || ''}</b>${icone('bas')}${liste(`data-oc="${cle}"`, `oc-${cle}`, nom, l, v, { vivant: cle === 'marche' ? 'ouvert' : '', en: heures ? 6 : 0 })}</span>${fin}</span>`; };
-/** « Je m'entraîne sur [une journée], de [8 h] à [19 h]. Je regarde [les cryptos], [dans les deux sens]. » Un mot que l'endroit dit déjà, ou que l'on garde pour plus tard, se laisse de côté. */
+/** « Je m'entraîne sur [une journée], de [8 h] à [19 h]. Je regarde [les cryptos], [dans les deux sens]. » Un mot que l'endroit dit déjà, ou que l'on garde pour plus tard, se laisse de côté ; un sens que l'on a choisi se dit toujours, même en petit : c'est la même demande. */
 export function phrase(c, { marche = true, sens = true, avec = null } = {}) {
   demandeDe(c); if (avec) { const garde = o; o = { ...o, ...avec }; try { return phrase(c, { marche, sens }); } finally { o = garde; } } // avec : ses mots à elle, sans toucher à ce qui est demandé
-  const j = o.duree === 'jour', suite = sens && !marche; // sans marché, le sens suit les heures dans la même phrase
+  sens ||= !!o.sens; const j = o.duree === 'jour', suite = sens && !marche; // sans marché, le sens suit les heures dans la même phrase
   return `<p class="oc-phrase"${suite ? ' data-suite' : ''}><span>Je m’entraîne sur ${trou(c, 'duree', 'Durée', `<i class="oc-fin">${j || suite ? ',' : '.'}</i>`)}</span> <span class="oc-heures"${j ? '' : ' hidden'}>de ${trou(c, 'de', 'À partir de')} à ${trou(c, 'a', 'Jusqu’à', suite ? ',' : '.')}</span>${marche ? ` <span>Je regarde ${trou(c, 'marche', 'Marché', sens ? ',' : '.')}</span>` : ''}${sens ? ` <span>${trou(c, 'sens', 'Sens', '.')}</span>` : ''}</p>`;
 }
 /** Remettre la phrase d'accord avec ce qui est demandé. z : ce qui la contient. */

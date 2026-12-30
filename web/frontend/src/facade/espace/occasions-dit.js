@@ -11,8 +11,9 @@ export { DUREE, OU, SENS };
 const grand = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 /** « Une journée, de 8 h à 19 h, les États-Unis, à la hausse. » heures : ce que dit plage.js, sur une journée. */
 export const direChoix = (o, heures = '') => grand(`${DUREE[o.duree]}, ${o.duree === 'jour' && heures ? `${heures}, ` : ''}${OU[o.marche]}, ${SENS[o.sens]}.`);
-/** Les deux positions, au début d'une phrase et dans un tableau. */
-export const POSITION = { 1: ['Position longue possible', 'Long'], '-1': ['Position short possible', 'Short'] };
+/** Les deux côtés : au début d'une phrase, dans un tableau, et pour qui débute. « Longue » et « short » s'apprennent plus tard. */
+export const POSITION = { 1: ['Position longue possible', 'Long', 'Plutôt vers la hausse'], '-1': ['Position short possible', 'Short', 'Plutôt vers la baisse'] };
+export const direCote = (sens, simple) => POSITION[sens][simple ? 2 : 0];
 export const LONGUE_COURTE = 'Longue : on gagne si le prix monte, on perd s’il baisse. Short : l’inverse.';
 
 /* ---------- ce que vaut la liste ----------
@@ -25,7 +26,7 @@ export const MESURE = {
   mois: { n: 51, apres: 'le mois suivant', quand: 'Le mois suivant', depuis: 'depuis 2020', suite: [56, 43] },
 };
 export const VAUT = 'Cette liste trouve ce qui sort de l’ordinaire. Elle ne sait pas où ça va.';
-export const direMesure = (duree) => { const m = MESURE[duree]; return `Nous l’avons vérifié sur 60 actifs, ${m.depuis}, sans la presse. ${m.quand}, les premiers de la liste sont allés dans le même sens ${m.n} fois sur 100. Une pièce lancée en l’air ferait aussi bien, et il reste les frais à payer.`; };
+export const direMesure = (duree) => { const m = MESURE[duree]; return `Nous l’avons vérifié sur 60 actifs, ${m.depuis}, sans l’actualité. ${m.quand}, les premiers de la liste sont allés dans le même sens ${m.n} fois sur 100. Une pièce lancée en l’air ferait aussi bien, et il reste les frais à payer.`; };
 export const AVERTIR = 'Rien ici n’est un conseil d’investissement. Vous vous entraînez avec de l’argent fictif.';
 
 /* ---------- un fait, en une phrase ---------- */
@@ -41,43 +42,46 @@ export function direFait(f, { duree, simple, quand = 'aujourd’hui' }) {
   if (f.cle === 'bas') return f.v < .05 ? 'Au plus bas depuis un an.' : `À ${un(f.v)}\u202f% de son plus bas depuis un an.`;
   if (f.cle === 'score') return simple ? `Ses signes penchent ${f.s.net ? 'nettement ' : ''}${vers(f.sens)} : ${f.v} sur 100.` : `Score ${f.v} sur 100 : ${((n) => `${n} signe${n > 1 ? 's' : ''} sur ${f.s.total} ${n > 1 ? 'vont' : 'va'}`)(f.sens > 0 ? f.s.haut : f.s.bas)} ${vers(f.sens)}.`;
   if (f.cle === 'rsi') return simple ? 'A beaucoup baissé en deux semaines. Le mois d’après a été un peu plus souvent en hausse que d’ordinaire : 59 fois sur 100, au lieu de 55.' : `RSI à ${nb(f.v, 0)}. Sous 30, le mois d’après a fini en hausse 59 fois sur 100, au lieu de 55.`;
-  return f.n > 1 ? `${f.n} titres dans la presse.` : 'La presse en parle.';
+  return 'L’actualité en parle.';
 }
-/** Le même fait, en trois mots, pour la ligne fermée. */
-export const brefFait = (f, { quand = 'aujourd’hui', duree }) => ({ bouge: `${pct(f.v || 0, 1)} ${{ jour: quand, semaine: 'en une semaine', mois: 'en un mois' }[duree]}`, volume: `${nb(f.v || 0, 1)} fois plus d’échanges`, haut: 'Près de son plus haut', bas: 'Près de son plus bas', score: `Score ${f.v}, ${vers(f.sens)}`, rsi: `RSI à ${nb(f.v || 0, 0)}`, presse: 'La presse en parle' }[f.cle]);
+const BORD = { haut: 'Près du plus haut', bas: 'Près du plus bas' };
 
 /* ---------- les raisons : toujours les trois mêmes, pour que deux actifs se comparent d'un coup d'œil ----------
-   La tendance, l'actualité, le score : chacune dit de quel côté elle penche, et rien n'est caché quand l'une d'elles va contre. Les échanges et le RSI s'ajoutent quand ils sortent de l'ordinaire. */
+   Le prix, l'actualité, le score : chacune dit en deux ou trois mots de quel côté elle penche (dit), et rien n'est caché quand l'une d'elles va contre. Ce qui la prouve vient à part (t, puis aussi) : l'écran le déplie.
+   Les échanges et le RSI se lisent sur le prix : ils se disent avec lui, et ne font pas une raison de plus. */
 const SUR = { jour: ['p5', 'Sur une semaine'], semaine: ['p21', 'Sur un mois'], mois: ['an', 'Sur un an'] }, LA = { jour: (q) => q, semaine: () => 'en une semaine', mois: () => 'en un mois' };
-function tendance(r, { duree, simple, quand }, F) {
-  const { l } = r.x, p = mouvement(l, duree), bord = F.find((f) => f.cle === 'haut' || f.cle === 'bas'), b = F.find((f) => f.cle === 'bouge'), la = LA[duree](quand), rang = bord ? ` ${direFait(bord, { duree })}` : '';
-  if (p === null) return { sens: bord?.sens || 0, dit: bord ? 'À un bout de son année' : 'Je ne la vois pas', t: bord ? rang.trim() : `Son mouvement ${la} n’est pas encore arrivé.` };
-  const fois = Math.abs(p) / dOrdinaire(l, duree), sens = fois >= .5 ? Math.sign(p) : bord?.sens || 0, fort = b && b.fois >= 1, cote = simple ? ['en hausse', 'en baisse'] : ['acheteuse', 'vendeuse'], loin = l[SUR[duree][0]], plus = !simple && Number.isFinite(loin) && loin !== null ? ` ${SUR[duree][1]} : ${pct(loin, 1)}.` : '';
+function lePrix(r, { duree, simple, quand }) {
+  const { l } = r.x, F = [...r.pour, ...r.contre, ...r.sans], p = mouvement(l, duree), bord = F.find((f) => f.cle === 'haut' || f.cle === 'bas'), b = F.find((f) => f.cle === 'bouge'), la = LA[duree](quand), rang = bord ? ` ${direFait(bord, { duree })}` : '', aussi = F.filter((f) => f.cle === 'volume' || f.cle === 'rsi').map((f) => direFait(f, { duree, simple, quand }));
+  if (p === null) return { sens: bord?.sens || 0, dit: bord ? BORD[bord.cle] : 'Pas encore arrivé', t: bord ? rang.trim() : `Son mouvement ${la} n’est pas encore arrivé.`, aussi };
+  const fois = Math.abs(p) / dOrdinaire(l, duree), sens = fois >= .5 ? Math.sign(p) : bord?.sens || 0, fort = b && b.fois >= 1, loin = l[SUR[duree][0]], plus = !simple && Number.isFinite(loin) && loin !== null ? ` ${SUR[duree][1]} : ${pct(loin, 1)}.` : '';
   const t = b ? direFait(b, { duree, simple, quand }) : simple ? (fois < .5 ? `Le prix n’a presque pas bougé ${la} : ${pct(p, 1)}.` : `A ${p > 0 ? 'monté' : 'baissé'} de ${nb(Math.abs(p), 1)}\u202f% ${la}, comme d’ordinaire.`) : `${pct(p, 1)} ${la}, ${nb(foisOrdinaire({ fois: Math.abs(p) / (l.atr * GRAND[duree]) }, duree), 1)} fois son mouvement ordinaire.`;
   // un prix qui a à peine bougé ne penche que par l'endroit où il est : on dit l'endroit, pas une hausse
-  return { sens, dit: fois < .5 && bord ? brefFait(bord, { duree }) : sens ? `${fort ? 'Nettement' : 'Plutôt'} ${cote[sens > 0 ? 0 : 1]}` : 'Sans direction nette', t: t + (b && rare(b.fois) ? '' : plus) + rang };
+  return { sens, dit: fois < .5 && bord ? BORD[bord.cle] : sens ? `${fort ? 'En nette' : 'Plutôt en'} ${sens > 0 ? 'hausse' : 'baisse'}` : 'Sans direction', t: t + (b && rare(b.fois) ? '' : plus) + rang, aussi };
 }
 function actualite(r, { duree, simple, exemple }) {
   const T = r.x.t || []; if (!T.length && r.x.lue === false) return { sens: 0, dit: 'Pas encore lue', t: 'Ses nouvelles ne sont pas arrivées.', titres: [] };
-  if (!T.length) return { sens: 0, dit: 'Rien de neuf', t: exemple ? 'Aucun titre d’exemple ne parle de lui.' : `Rien trouvé sur lui dans la presse ${duree === 'jour' ? 'du jour' : 'de la semaine'}.`, titres: [] };
+  if (!T.length) return { sens: 0, dit: 'Rien de neuf', t: exemple ? 'Aucun titre d’exemple ne parle de lui.' : `Rien trouvé sur lui dans les actualités ${duree === 'jour' ? 'du jour' : 'de la semaine'}.`, titres: [] };
   const h = T.some((t) => t.sens > 0), b = T.some((t) => t.sens < 0), sens = h === b ? 0 : h ? 1 : -1, forts = [...T].sort((p, q) => q.force * (q.nomme ? 2 : 1) * Math.abs(q.sens) - p.force * (p.nomme ? 2 : 1) * Math.abs(p.sens));
   const titres = h && b ? [forts.find((t) => t.sens > 0), forts.find((t) => t.sens < 0)] : forts.slice(0, simple ? 1 : 2);
-  return { sens, dit: h && b ? 'Partagée' : h ? 'Plutôt bonne pour lui' : b ? 'Plutôt mauvaise pour lui' : 'On parle de lui', t: h || b ? '' : 'Rien ne dit de quel côté cela peut le pousser.', titres };
+  return { sens, dit: h && b ? 'Partagée' : h ? 'Plutôt bonne' : b ? 'Plutôt mauvaise' : 'On parle de lui', t: h || b ? '' : 'Rien ne dit de quel côté cela peut le pousser.', titres };
 }
-function score(s, simple) {
-  if (!s) return { sens: 0, dit: 'Pas encore de score', t: 'Il me manque des prix pour le calculer.' }; const n = s.sens === 'baisse' ? s.bas : s.haut;
-  return { sens: s.sens === 'plat' ? 0 : s.sens === 'hausse' ? 1 : -1, dit: `${s.v} sur 100, ${s.net ? 'nettement ' : ''}${s.court}`, t: s.sens === 'plat' ? 'Ses signes se contredisent.' : simple ? `${n} de ses ${s.total} signes vont vers la ${s.sens}.` : compteDit(s) };
+// il compte des semaines et des mois, quand le scanner regarde une journée : ils peuvent aller chacun de son côté, et cela se dit tout de suite
+const REGARDE = { jour: 'la journée', semaine: 'la semaine', mois: 'le dernier mois' };
+function score(s, cote, { duree, simple }) {
+  if (!s) return { sens: 0, dit: 'Pas encore calculé', t: 'Il me manque des prix pour le calculer.', ecart: '' }; const n = s.sens === 'baisse' ? s.bas : s.haut, sens = s.sens === 'plat' ? 0 : s.sens === 'hausse' ? 1 : -1;
+  return { sens, dit: grand(s.court), t: `${s.v} sur 100 : ${s.sens === 'plat' ? 'ses signes se contredisent.' : simple ? `${n} de ses ${s.total} signes vont vers la ${s.sens}.` : compteDit(s)}`, ecart: sens && sens === -cote ? `Le score juge la tendance de fond, sur des semaines et des mois. Le Scanner regarde ${REGARDE[duree]} : les deux peuvent se contredire.` : '' };
 }
 /** r : ce que rend juger ou peser (occasions-tri.js). s : son score. exemple : en visite, les titres sont écrits à la main.
-    Rend { l: [{ cle, nom, sens, dit, t, titres? }], pour, sur } : pour, combien vont dans le sens de r, parmi celles qui ont un côté à prendre. */
+    Rend { l: [{ cle, nom, sens, dit, t, aussi?, titres?, ecart? }], pour, sur } : pour, combien vont dans le sens de r. ecart : ce qu'il faut dire quand le score va à l'inverse. */
 export function raisons(r, { duree, simple, quand = 'aujourd’hui', s = null, exemple = false }) {
-  const F = [...r.pour, ...r.contre, ...r.sans], k = { duree, simple, quand, exemple }, vol = F.find((f) => f.cle === 'volume'), rsi = F.find((f) => f.cle === 'rsi');
-  const l = [{ cle: 'tendance', nom: 'La tendance', ...tendance(r, k, F) }, { cle: 'presse', nom: 'L’actualité', ...actualite(r, k) }, { cle: 'score', nom: 'Le score', ...score(s, simple) }];
-  if (rsi) l.push({ cle: 'rsi', nom: 'Le RSI', sens: rsi.sens, dit: `${nb(rsi.v, 0)}, très bas`, t: direFait(rsi, k) }); const sur = l.length;
-  if (vol) l.push({ cle: 'volume', nom: 'Les échanges', sens: 0, dit: `${nb(vol.v, 1)} fois une séance ordinaire`, t: simple ? 'Il y a du monde dessus.' : '' });
-  return { l, pour: l.filter((x) => x.sens === r.sens).length, sur };
+  const k = { duree, simple, quand, exemple }, l = [{ cle: 'prix', nom: 'Le prix', ...lePrix(r, k) }, { cle: 'presse', nom: 'L’actualité', ...actualite(r, k) }, { cle: 'score', nom: 'Le score', ...score(s, r.sens, k) }];
+  return { l, pour: l.filter((x) => x.sens === r.sens).length, sur: l.length };
 }
-const EN_LETTRES = ['Aucune', 'Une', 'Deux', 'Trois', 'Quatre'];
+/** On n'appelle « occasion » que ce qui a au moins deux raisons sur trois. Le reste se montre à part, sous un titre plus simple. */
+export const OCCASION = 2;
+const EN_LETTRES = ['Aucune', 'Une', 'Deux', 'Trois'];
+/** « 2 raisons sur 3 », au bout d'une ligne. */
+export const brefRaisons = ({ pour, sur }) => `${pour} raison${pour > 1 ? 's' : ''} sur ${sur}`;
 /** « Deux raisons sur trois vont dans ce sens. » */
 export const direRaisons = ({ pour, sur }) => `${EN_LETTRES[pour]} raison${pour > 1 ? 's' : ''} sur ${EN_LETTRES[sur].toLowerCase()} ${pour > 1 ? 'vont' : pour ? 'va' : 'ne va'} dans ce sens`;
 
@@ -86,7 +90,7 @@ const RACONTE = / (?:monte|baisse)\.$/; // « Tesla baisse. » : le titre racont
 const LUS = new WeakMap(), lireUn = (d) => { let L = LUS.get(d); if (!L) LUS.set(d, L = lireTitre(d.t, d.source)); return L; }; // lire un titre prend du temps : une fois suffit, tant que la page le garde
 /** Le même titre, à la ponctuation et aux majuscules près ; celui que l'on a tapé peut être coupé, ou porter le nom du journal à la fin. */
 export function memeTitre(a, b) { const [x, y] = [a, b].map((t) => net(t).replace(/[^a-z0-9]+/g, ' ').trim()); return x === y || (Math.min(x.length, y.length) > 24 && (x.includes(y) || y.includes(x))); }
-/** Les titres qui parlent de lui : ceux de la page Presse (l), puis les dépêches demandées pour lui (donnees/presse.js), sans dire deux fois la même nouvelle.
+/** Les titres qui parlent de lui : ceux de la page Actualités (l), puis les dépêches demandées pour lui (donnees/presse.js), sans dire deux fois la même nouvelle.
     Une dépêche garde son journal, son heure et son lien, mais elle se dit avec nos mots : ce que le lecteur de titres en a compris, ou seulement qu'elle existe. qui : « de Tesla », « de l'or ». penche : de quel côté va un titre (journal.js). */
 export function aLui(l, depeches, id, qui, penche) {
   const vus = new Set(l.map((x) => x.l.quoi).filter(Boolean)), textes = new Set(l.map((x) => net(x.t))), r = [...l]; let muette = false;
@@ -106,25 +110,25 @@ const RESERVE = {
 };
 /** r : ce que rend juger (occasions-tri.js). Les trois raisons sont déjà à l'écran, qu'elles aillent dans son sens ou contre : ici, rien ne les répète.
     s : son score. cout : entrer puis sortir, en % du montant ; taxe : si une taxe y est comptée. plage : { dit : « De 8 h à 19 h », o : ce qu'il y bouge d'ordinaire, en % }, sur une journée. place : sa Bourse, quand elle n'est pas ouverte tout du long. retard : celui de ses prix, en minutes.
-    deja : ce qui a déjà été dit dans la même liste et vaut pour tous, pour ne pas le répéter. deux : la personne l'a demandé elle-même, et choisira son côté. n choses au plus, la plus utile d'abord : [{ t, sens }]. */
+    deux : la personne l'a demandé elle-même, et choisira son côté. n choses au plus, la plus utile d'abord : [{ t, sens }]. Un seul actif s'ouvre à la fois : chacun dit donc tout ce qu'il a à dire, même ce qui vaut pour les autres. */
 const BOND = 5; // cinq fois son mouvement ordinaire : il s'est passé quelque chose
-export function aSavoir(r, { duree, simple, cout = .2, taxe = false, plage = null, place = '', retard = 0, deja = new Set(), deux = false, n = 2 }) {
+export function aSavoir(r, { duree, simple, cout = .2, taxe = false, plage = null, place = '', retard = 0, deux = false, n = 2 }) {
   const { l } = r.x, t = [], m = MESURE[duree], F = [...r.pour, ...r.contre].sort((a, b) => b.points - a.points), b = F.find((f) => f.cle === 'bouge' && f.fois >= 1), tete = (deux ? F : r.pour)[0], dire = (x, sens = 0) => t.length < n && t.push({ t: x, sens });
   // ce qui ne vaut que pour lui
   if (place) dire(place);
   const o = plage ? plage.o : dOrdinaire(l, duree), prix = `Entrer puis sortir coûte environ ${nb(cout, 2)}\u202f%${taxe ? ', taxe comprise' : ' de frais'}.`, frais = () => dire(`${prix} ${plage ? plage.dit : { jour: 'D’un jour à l’autre', semaine: 'En une semaine', mois: 'En un mois' }[duree]}, il ne bouge d’ordinaire que de ${nb(o, o < 1 ? 2 : 1)}\u202f%.`);
   if (cout >= o) frais(); // les frais mangent tout le mouvement attendu : c'est la première chose à savoir
-  if (b && b.fois >= BOND && r.x.lue !== false && !r.x.t?.length) dire(`${b.sens > 0 ? 'Un bond pareil' : 'Une chute pareille'} a souvent une cause précise. Je ne l’ai pas trouvée dans la presse : cherchez-la avant.`);
+  if (b && b.fois >= BOND && r.x.lue !== false && !r.x.t?.length) dire(`${b.sens > 0 ? 'Un bond pareil' : 'Une chute pareille'} a souvent une cause précise. Je ne l’ai pas trouvée dans l’actualité : cherchez-la avant.`);
   if (b) dire(`Après ${UNITE[duree]} ${duree === 'semaine' ? 'pareille' : 'pareil'}, la ${b.sens > 0 ? 'hausse' : 'baisse'} n’a continué ${m.apres} que ${m.suite[b.sens > 0 ? 0 : 1]} fois sur 100.`);
   if (cout > o * .5 && cout < o) frais();
   const loin = l.rsi >= 70 ? 1 : l.rsi !== null && l.rsi <= 30 ? -1 : 0; if (loin && !F.some((f) => f.cle === 'rsi') && (deux || loin === r.sens)) dire(`${simple ? 'A déjà' : `RSI à ${nb(l.rsi, 0)} : déjà`} beaucoup ${loin > 0 ? 'monté' : 'baissé'} en deux semaines.`);
   if (l.atr >= 5) dire(`Très nerveux : ${nb(l.atr, 0)}\u202f% entre le plus bas et le plus haut d’une journée. Une petite mise suffit pour s’exercer.`);
   if (cout > o * .2 && cout <= o * .5) frais();
-  if (!deux && l.an * r.sens < -5 && (duree !== 'mois' || simple || b)) dire(`Sur un an, il va dans l’autre sens : ${pct(l.an, 0)}.`, -r.sens); // sur un mois, la tendance vient de le dire
+  if (!deux && l.an * r.sens < -5 && (duree !== 'mois' || simple || b)) dire(`Sur un an, il va dans l’autre sens : ${pct(l.an, 0)}.`, -r.sens); // sur un mois, le prix vient de le dire
   if (l.vol > 0 && l.vol < .6) dire(`Peu de monde dessus : ${nb(l.vol, 1)} fois une séance ordinaire.`);
-  // ce qui vaut pour tous : une fois par liste
-  if (retard && t.length < n && !deja.has('retard')) { deja.add('retard'); dire(`Ses prix arrivent ici avec ${retard} minutes de retard.`); }
-  if (tete && RESERVE[tete.cle] && t.length < n && !deja.has(tete.cle)) { deja.add(tete.cle); dire(RESERVE[tete.cle](tete.sens)); }
+  // ce qui vaut pour tous, s'il reste de la place
+  if (retard) dire(`Ses prix arrivent ici avec ${retard} minutes de retard.`);
+  if (tete && RESERVE[tete.cle]) dire(RESERVE[tete.cle](tete.sens));
   if (!t.length) dire(`${prix} Le prix doit d’abord rattraper cela.`);
   return t;
 }
@@ -142,8 +146,8 @@ export function direNouvelle(L, id, qui, l, { quand = 'aujourd’hui', suppose =
   return { quoi: doute ? '' : L.quoi || '', effet, prix, sens }; // « Apple achète une entreprise » serait faux tant que le titre dit « pourrait »
 }
 
-/* ---------- comment Nord trie, avec les vrais points de la règle ---------- */
-export const RAISONS = [['bouge', 'Le prix a bougé', 'face à son mouvement ordinaire'], ['presse', 'La presse en parle', 'surtout si un titre le nomme et dit un fait'], ['volume', 'On l’échange davantage', 'à partir de 1,5 fois une séance ordinaire'], ['score', 'Son score penche', 'plus il penche, plus il compte'], ['bord', 'Un sommet ou un creux', 'à moins de 1,5 % du plus haut ou du plus bas d’un an'], ['rsi', 'RSI sous 30', 'le seul petit penchant que nous ayons mesuré']];
+/* ---------- comment Nord compare, avec les vrais points de la règle ---------- */
+export const RAISONS = [['bouge', 'Le prix a bougé', 'face à son mouvement ordinaire'], ['presse', 'L’actualité en parle', 'surtout si un article le nomme et dit un fait'], ['volume', 'On l’échange davantage', 'à partir de 1,5 fois une séance ordinaire'], ['score', 'Son score penche', 'plus il penche, plus il compte'], ['bord', 'Un sommet ou un creux', 'à moins de 1,5 % du plus haut ou du plus bas d’un an'], ['rsi', 'RSI sous 30', 'le seul petit penchant que nous ayons mesuré']];
 export const pointsDe = (duree) => RAISONS.map(([k, nom, dit]) => [k, nom, dit, POINTS[duree][k]]).filter((x) => x[3]).sort((a, b) => b[3] - a[3]);
 
 /* ---------- une phrase tapée : « un trade sur une journée aux États-Unis », « Tesla a des records de vente » ---------- */

@@ -61,7 +61,12 @@ function jouer(z, ctx, n, m) {
 
 const voisine = (n, de) => LECONS[TOUTES[TOUTES.indexOf(n) + de]], etat = (c, n) => { const v = noteDe(c, n); return [`Leçon ${n}`, lecon(n).chapitre, `${LECONS[n].m} minutes`, entiereLue(c, n) ? 'lue' : estLue(c, n) ? 'essentiel lu' : 'pas encore lue', v === null ? '' : `quiz ${surCinq(v)} sur 5`].filter(Boolean).map((x) => `<span>${x}</span>`).join(''); };
 export const texteEcran = {
-  bande: (c, n) => `<div class="lt-tete"><button type="button" class="rond-clair" data-vers="apprendre" aria-label="Toutes les leçons">${icone('retour')}</button><div><h1 tabindex="-1">${LECONS[n].t}</h1><p class="lt-etat">${etat(c, n)}</p></div></div>`,
+  bande: (c, n) => `<div class="lt-tete"><button type="button" class="rond-clair" data-dou aria-label="Retour">${icone('retour')}</button><div><h1 tabindex="-1">${LECONS[n].t}</h1><p class="lt-etat">${etat(c, n)}</p></div></div>`,
+  // la flèche fait ce que fait la touche Retour : l'écran d'avant. Venu d'ailleurs, il n'y en a pas : la liste des leçons. L'adresse s'écrit juste après ce montage, on attend qu'elle y soit pour le noter
+  monter(z, ctx) {
+    const e = history.state || {}, venu = (ctx.revient ? e.venu : e.espace) || ''; queueMicrotask(() => { if (z.isConnected) try { history.replaceState({ ...history.state, venu }, ''); } catch { /* tant pis */ } });
+    $('[data-dou]', z).addEventListener('click', () => { if (venu) history.back(); else ctx.aller('apprendre', { sens: -1 }); });
+  },
   feuille(c, n) {
     const a = voisine(n, -1), b = voisine(n, 1), lien = (x, t) => (x ? `<button type="button" data-vers="lecon/${x.n}"><small>${t}</small><b>${x.t}</b></button>` : '<span></span>');
     return `<div class="lt"><p class="lt-idee">${lecon(n).idee}</p><div class="lt-cote"></div><div class="lt-texte" aria-live="polite" aria-busy="true"><p class="doux">Un instant…</p></div><nav class="lt-voisines" aria-label="Leçons voisines">${lien(a, 'Précédente')}${lien(b, 'Suivante')}</nav></div><i class="lt-fil" aria-hidden="true"></i>`;
