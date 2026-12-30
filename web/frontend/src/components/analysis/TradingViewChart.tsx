@@ -42,8 +42,8 @@ export function TradingViewChart({
   const frame = useRef<HTMLIFrameElement | null>(null);
 
   // ON DEMANDE AVANT DE CHARGER. Le cadre vient des serveurs de TradingView,
-  // qui reçoivent alors l'adresse IP du visiteur et le symbole consulté :
-  // un tiers hors de l'Union européenne. Rien ne part tant que la personne
+  // qui reçoivent alors l'adresse IP du visiteur, le symbole consulté,
+  // l'unité de temps et l'adresse du site : un tiers hors de l'Union européenne. Rien ne part tant que la personne
   // n'a pas dit oui, en sachant quoi ; son accord est retenu dans ce
   // navigateur pour ne pas le lui redemander à chaque actif.
   const [accord, setAccord] = useState<boolean | null>(null);
@@ -72,8 +72,8 @@ export function TradingViewChart({
       <div className="flex w-full flex-col items-start justify-center gap-3 rounded-[18px] px-5 py-6"
         style={{ minHeight: Math.min(height, 240), backgroundColor: "var(--cap-surface-2)" }}>
         <Text size="small" tone="ink" className="max-w-[40rem]">
-          Ce graphique est fourni par TradingView, une société américaine. En le chargeant, votre adresse IP et
-          le symbole consulté lui sont transmis. Notre graphique, lui, ne sort pas du site.
+          Ce graphique est fourni par TradingView, une société américaine. En le chargeant, vous lui transmettez
+          votre adresse IP, l’actif consulté, l’unité de temps et l’adresse du site. Notre graphique, lui, ne sort pas du site.
         </Text>
         {accord === false && (
           <button type="button" onClick={accepter}

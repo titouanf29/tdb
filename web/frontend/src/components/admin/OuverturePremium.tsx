@@ -38,7 +38,7 @@ export function OuverturePremium() {
         !etat ? "Lecture de l’état…"
           : etat.ouverte ? "Ouvert\u00a0: la vente est active, au public."
             : etat.mode_test ? "Mode test Stripe\u00a0: seuls les administrateurs peuvent essayer le paiement (page Premium)."
-              : "Fermé\u00a0: tous les comptes ont l’accès complet gratuitement. La vente s’ouvre quand toute la liste est verte."
+              : "Fermé\u00a0: tous les comptes ont gratuitement les limites du Premium. La vente s’ouvre quand toute la liste est verte."
       }
       aside={
         <button type="button" onClick={lire} disabled={charge}

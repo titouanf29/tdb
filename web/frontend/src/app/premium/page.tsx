@@ -38,7 +38,7 @@ const LIGNES: {
   lire: (l: PremiumLimits) => number | boolean;
   unite?: (v: number) => string;
 }[] = [
-  { nom: "Scans du marché", lire: (l) => l.scanner_scans_per_day, unite: (v) => `${v} par jour` },
+  { nom: "Recherches dans le Scanner à critères", lire: (l) => l.scanner_scans_per_day, unite: (v) => `${v} par jour` },
   { nom: "Questions à Nord sur une analyse", lire: (l) => l.ai_messages_per_day, unite: (v) => `${v} par jour` },
   { nom: "Positions ouvertes en même temps", lire: (l) => l.max_positions },
   { nom: "Actifs suivis", lire: (l) => l.max_favorites },
@@ -185,7 +185,7 @@ function PremiumContenu() {
                     ? "Votre compte est administrateur\u00a0: tous les accès Premium sont ouverts."
                     : "Votre compte dispose de l’accès Premium."}
                 </Text>
-                <Text size="caption" className="mt-1">Les limites ci-dessous ne s’appliquent donc pas à vous.</Text>
+                <Text size="caption" className="mt-1">Les limites du Premium, ci-dessous, sont donc les vôtres.</Text>
               </div>
             </div>
           </Panel>
@@ -198,13 +198,15 @@ function PremiumContenu() {
         )}
       </Reveal>
 
+      {abo?.portail && !abo.en_cours && <Reveal delay={0.06}><Factures /></Reveal>}
+
       <Reveal delay={0.08}>
         <Panel
           title={comparer ? "Ce qui change, ligne par ligne" : "Ce que l’accès Premium ouvrira"}
           hint={
             comparer
               ? "Les chiffres sont lus sur le serveur qui les fait respecter, pas recopiés ici."
-              : "Tant que l’abonnement n’est pas ouvert, ces limites ne s’appliquent à personne\u00a0: tous les comptes ont l’accès complet."
+              : "Tant que l’abonnement n’est pas ouvert, tous les comptes ont ces limites, gratuitement."
           }
         >
           {charge ? (
@@ -285,7 +287,7 @@ function Offre({ prixCentimes, essai }: { prixCentimes: number; essai: boolean }
             {prix}<span className="text-[1rem] font-normal" style={{ color: "var(--cap-ink-3)" }}> TTC par mois</span>
           </p>
           <Text size="small" className="mt-2 max-w-[32rem]">
-            Abonnement mensuel, renouvelé automatiquement chaque mois au même prix, sans engagement :
+            Abonnement mensuel, renouvelé automatiquement chaque mois, sans engagement :
             résiliable en trois clics depuis cette page, l’accès reste ouvert jusqu’à la fin du mois
             payé. Rétractation possible pendant 14 jours, remboursée en entier.
           </Text>
@@ -305,6 +307,24 @@ function Offre({ prixCentimes, essai }: { prixCentimes: number; essai: boolean }
         </Button>
         <Text size="caption" as="span">Paiement sécurisé par Stripe. Votre carte n’est jamais vue par CaptenTDB.</Text>
       </div>
+      {erreur && <Text size="caption" tone="down" className="mt-3">{erreur}</Text>}
+    </Panel>
+  );
+}
+
+/** L'abonnement est fini, ses factures restent. */
+function Factures() {
+  const [occupe, setOccupe] = useState(false);
+  const [erreur, setErreur] = useState("");
+  const ouvrir = async () => {
+    setOccupe(true); setErreur("");
+    try { const { url } = await premiumAPI.portail(); window.location.href = url; }
+    catch (e) { setErreur(e instanceof Error ? e.message : "Le portail n’a pas pu s’ouvrir."); setOccupe(false); }
+  };
+  return (
+    <Panel title="Vos factures">
+      <Text size="small">Votre abonnement est terminé. Ses factures restent à votre disposition.</Text>
+      <Button variant="secondary" size="md" className="mt-4" onClick={ouvrir} disabled={occupe}>Gérer le paiement et les factures</Button>
       {erreur && <Text size="caption" tone="down" className="mt-3">{erreur}</Text>}
     </Panel>
   );

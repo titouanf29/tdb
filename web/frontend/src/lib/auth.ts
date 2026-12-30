@@ -45,6 +45,22 @@ export const setToken = (token: string): void => {
 };
 
 /**
+ * Est-ce le moment de renouveler la session ? D'après l'âge du jeton, pas d'après l'ouverture de la page : quelqu'un qui
+ * passe d'une page à l'autre n'en garde aucune ouverte bien longtemps, et sa session s'arrêtait en pleine visite. Une
+ * session ordinaire vaut une heure : on la renouvelle au bout d'un quart d'heure. « Rester connecté » vaut trente jours :
+ * une fois par jour suffit. Un jeton périmé ne se renouvelle plus : le serveur le dira.
+ */
+export const sessionARenouveler = (): boolean => {
+  try {
+    const jeton = JSON.parse(atob((getToken() || "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    const reste = jeton.exp * 1000 - Date.now();
+    return reste > 0 && reste < (jeton.rm ? 29 * 86_400_000 : 45 * 60_000);
+  } catch {
+    return false; // pas de session, ou un jeton illisible
+  }
+};
+
+/**
  * Clears the session AND every per-user local key, so the next user on a shared
  * browser does not inherit the previous user's preferences / history.
  * `tdb_lang` is deliberately KEPT — the login page should stay in the user's language.
@@ -184,6 +200,15 @@ export async function login(
   return data;
 }
 
+/** Ce que ce navigateur retient sous le numéro d'un compte : la visite du jour, un mot déjà lu, un bravo déjà dit… Une
+ *  session qui expire les garde (la personne revient) ; se déconnecter les efface, avec tout ce qui parle du compte. */
+const REPERES_DU_COMPTE = /^tdb_(visite_du_jour|bravos|fermees|questions|annonces_masquees)_\d+$/;
+function oublierLesReperes(): void {
+  try {
+    Object.keys(localStorage).filter((k) => REPERES_DU_COMPTE.test(k)).forEach((k) => localStorage.removeItem(k));
+  } catch { /* navigation privée */ }
+}
+
 export async function logout(): Promise<void> {
   const token = getToken();
   if (token) {
@@ -197,6 +222,7 @@ export async function logout(): Promise<void> {
     }
   }
   removeToken();
+  oublierLesReperes();
 }
 
 export async function getMe(): Promise<User | null> {
@@ -241,14 +267,18 @@ export async function refreshToken(): Promise<boolean> {
       },
     });
 
+    // Pendant ce temps, on a pu se déconnecter, ou changer de compte : la réponse ne nous concerne plus.
+    const encore = () => getToken() === token;
+
     if (!response.ok) {
-      if (response.status === 401) {
+      if (response.status === 401 && encore()) {
         removeToken();
       }
       return false;
     }
 
     const data = await response.json();
+    if (!encore()) return false;
     setToken(data.access_token);
     return true;
   } catch {

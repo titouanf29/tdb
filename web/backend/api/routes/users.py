@@ -334,6 +334,10 @@ async def change_password(
     # get_current_user will now reject.
     token = ouvrir_session(response, {**current_user, "password_changed_at": changed_at},
                            reste_connecte(credentials.credentials))
+    # Les autres appareils viennent d'être déconnectés : ils ne reçoivent plus
+    # les notifications. Celui-ci se réabonne aussitôt (app/settings/page.tsx).
+    from ..services import push
+    await push.oublier_les_appareils(uid)
     return {"success": True, "access_token": token, "token_type": "bearer"}
 
 

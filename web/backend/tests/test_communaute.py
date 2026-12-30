@@ -70,6 +70,33 @@ def test_trois_signalements_masquent_et_l_equipe_tranche():
     assert any(x["id"] == m["id"] for x in fil)
 
 
+def test_un_message_supprime_ne_revient_pas():
+    """Son auteur l'a supprimé, puis l'équipe tranche les signalements : « garder » classe, et rien ne réapparaît."""
+    _, ha = _compte()
+    m = _ecrire(ha, "Un message que je vais retirer").json()["message"]
+    for _ in range(3):
+        client.post(f"/api/community/messages/{m['id']}/signaler", headers=_compte()[1], json={"motif": "hors sujet"})
+    assert client.delete(f"/api/community/messages/{m['id']}", headers=ha).status_code == 200
+    admin, hadm = _compte("chef")
+    asyncio.run(execute_write("UPDATE web_users SET is_admin = 1 WHERE id = ?", (admin,)))
+    s = next(x for x in client.get("/api/community/admin/signalements", headers=hadm).json()["signalements"] if x["message_id"] == m["id"])
+    assert s["supprime"] and not s["masque"]
+    for action in ("masquer", "garder"):
+        assert client.post(f"/api/community/admin/signalements/{m['id']}", headers=hadm, json={"action": action}).status_code == 200
+        assert asyncio.run(execute_query("SELECT is_deleted FROM community_messages WHERE id = ?", (m["id"],)))[0]["is_deleted"] == 1
+    assert all(x["id"] != m["id"] for x in client.get("/api/community/messages", headers=ha).json()["messages"])
+
+
+def test_une_reponse_supprimee_quitte_la_cloche():
+    _, ha = _compte()
+    _, hb = _compte()
+    m = _ecrire(ha, "Qui regarde l'or ce matin ?").json()["message"]
+    rep = _ecrire(hb, "Moi, et je change d'avis.", reply_to=m["id"]).json()["message"]
+    assert any("je change d'avis" in n["message"] for n in _notifs(ha))
+    assert client.delete(f"/api/community/messages/{rep['id']}", headers=hb).status_code == 200
+    assert not any("je change d'avis" in n["message"] for n in _notifs(ha))
+
+
 def test_partager_une_analyse_et_garde_fous():
     _, h = _compte()
     r = client.post("/api/community/partages", headers=h, json={

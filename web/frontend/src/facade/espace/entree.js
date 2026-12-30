@@ -12,6 +12,7 @@ import { VERSION_CGU } from '../../lib/legal.ts';
 import { appeler, envoyer } from '../donnees/reseau.js';
 import { compte } from '../donnees/compte.js';
 import { lireBougies } from '../donnees/cours.js';
+import { oublierAppareil } from './avis.js';
 
 // Les réponses déjà données, gardées jusqu'à la création du compte. Jamais l'e-mail, le mot de passe ni les deux cases.
 const CLE = 'captentdb-inscription'; let brouillon = null, courante = 0;
@@ -70,7 +71,7 @@ function monterDeja(r, ctx, vers) {
   const f = $('form', r), err = $('.erreur', r); let ecrire1 = null; const fermer = (x) => { ecrire1 = suspendu(f, ctx, x.message, null); }; setTimeout(() => ecrire1 || ctx.humeur('salue'), calme.matches ? 0 : 520);
   if (!compte.la()) { if (ctx.ferme) { const x = ctx.ferme; ctx.ferme = null; fermer(x); } else appeler('/api/auth/me').catch((x) => { if (x.code === 'suspendu' && f.isConnected && !ecrire1) fermer(x); else if (!connecte() && f.isConnected) ctx.rafraichir(); }); } // la session tient encore, mais le compte est peut-être fermé
   f.addEventListener('submit', async (e) => { e.preventDefault(); if (f.classList.contains('occupe')) return; if (ecrire1) { ecrire1(); return; } err.hidden = true; occuper(f, true); try { await entrerChezSoi(ctx, vers); } catch (x) { occuper(f, false); if (!connecte()) { ctx.rafraichir(); ctx.mot('Reconnectez-vous,\nça faisait longtemps.'); return; } if (x.code === 'suspendu') { occuper(f, false); fermer(x); return; } err.textContent = typo(phraseDe(x)); err.hidden = false; refuser(f, ctx); } });
-  $('[data-changer-compte]', r)?.addEventListener('click', async () => { await compte.vider().catch(() => {}); await logout(); compte.oublier(); ctx.rafraichir(); });
+  $('[data-changer-compte]', r)?.addEventListener('click', async () => { await compte.vider().catch(() => {}); await oublierAppareil(); await logout(); compte.oublier(); ctx.rafraichir(); });
 }
 // Un compte suspendu n'ouvre plus rien, sauf une chose : écrire à l'équipe, et lire ce qu'elle répond.
 // `clefs` : l'adresse et le mot de passe que l'on vient de taper ; sans eux, la session encore ouverte dans ce navigateur.
@@ -84,7 +85,7 @@ function suspendu(f, ctx, phrase, clefs) {
   const champ1 = $('textarea', f), err = $('.erreur', f), ok = $('.entree-ok', f), montrer = () => { if (!f.isConnected) return; const l = $('.entree-fil', f), m = fil ? fil.messages.slice(-8) : [], d = m[m.length - 1], cle = d ? fil.id + '/' + d.id : ''; if (cle === dernier) return; dernier = cle; l.hidden = !m.length; poser(l, m.map((x) => `<li class="${x.de === 'moi' ? 'moi' : 'equipe'}"><b>${x.de === 'moi' ? 'Vous' : 'L’équipe'}</b><small>${quand(x.le)}</small><p>${esc(x.texte)}</p></li>`).join('')); l.scrollTop = l.scrollHeight; if (d?.de === 'equipe') { ok.hidden = true; if (fil.non_lus) avec1((o) => envoyer(`/api/community/messages-equipe/${fil.id}/lu`, { jusqu_a: d.id }, o)).catch(() => {}); } };
   ctx.humeur('peine', 1, 2); ctx.mot('On peut en parler.'); $('h1', f).focus({ preventScroll: true }); lire().then(montrer, () => { /* on réessaiera au moment d'écrire */ });
   const guet = setInterval(() => { if (!f.isConnected) clearInterval(guet); else if (!document.hidden && !f.classList.contains('occupe')) lire().then(montrer, () => {}); }, 15e3); // la réponse arrive pendant qu'on est là
-  $('[data-retour-connexion]', f).addEventListener('click', async () => { clearInterval(guet); if (!clefs) await logout(); ctx.rafraichir(); });
+  $('[data-retour-connexion]', f).addEventListener('click', async () => { clearInterval(guet); if (!clefs) { await oublierAppareil(); await logout(); } ctx.rafraichir(); });
   return async () => { const texte = champ1.value.trim(); ok.hidden = err.hidden = true; if (!texte) { err.textContent = 'Écrivez d’abord votre message.'; err.hidden = false; champ1.focus(); return; } occuper(f, true); try { if (!dernier) await lire(); await avec1((o) => envoyer('/api/community/messages-equipe', { texte, ...(fil ? { id: fil.id } : { sujet: 'Compte suspendu' }) }, o)); champ1.value = ''; poser(ok, 'C’est envoyé. La réponse s’affichera ici. Pour la lire plus tard, revenez vous connecter.'); ok.hidden = false; ctx.humeur('joie'); await lire().then(montrer, () => {}); } catch (x) { err.textContent = typo(phraseDe(x)); err.hidden = false; refuser(f, ctx); } occuper(f, false); };
 }
 

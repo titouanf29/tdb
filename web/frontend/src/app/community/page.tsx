@@ -382,7 +382,7 @@ function DefiPanel({ d, onChange }: { d: DefiSemaine; onChange: (d: DefiSemaine)
           </Button>
         </div>
         <p className="mt-2 text-[0.9375rem] leading-snug" style={{ color: "var(--cap-ink-3)" }}>
-          Le classement porte sur la discipline, jamais sur les gains. Seul votre pseudo apparaît.
+          Le classement porte sur la discipline, jamais sur les gains. Seul votre nom public apparaît.
         </p>
       </div>}
     </section>

@@ -156,7 +156,7 @@ export function TableauxBruts({ a, d, assetPrice }: { a: Analysis; d: Dossier | 
     ...effets.map((x, k) => ({ cle: `porte${k}`, cases: [x.nom, "", "", frSigned(x.points, 1)], teintes: [undefined, undefined, undefined, ton(x.points)] })),
     ...(a.portes && arrondi ? [{ cle: "arrondi", cases: ["Arrondi", "", "", frSigned(arrondi, 1)] }] : []),
     { cle: "note", cases: [<strong key="n">Note</strong>, "", "", <strong key="v">{noteDe(a)}</strong>] },
-    ...(a.profile_score?.fundamentals_applied ? [{ cle: "fond", cases: ["Fondamentaux", "", `${fr((a.profile_score.fund_weight ?? 0) * 100, 0)}\u00a0%`, Math.round(a.profile_score.total)] }] : []),
+    ...(a.profile_score?.fundamentals_applied ? [{ cle: "fond", cases: ["Avec les comptes", "", `${fr((a.profile_score.fund_weight ?? 0) * 100, 0)}\u00a0%`, Math.round(a.profile_score.total)] }] : []),
   ];
 
   // Les niveaux, du plus haut au plus bas, le prix à sa place.

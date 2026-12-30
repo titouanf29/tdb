@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 
 from api.database import execute_query, execute_write
 from api.routes import auth
+from api.services import push
 from main import app
 
 client = TestClient(app)
@@ -324,10 +325,46 @@ def test_suspension_reposee_au_meme_instant_n_est_pas_levee():
 
 
 def test_suspendu_peut_encore_ecrire_a_l_equipe():
-    def ouvert(chemin):
-        return auth._ouvert_aux_suspendus(auth.Request({"type": "http", "path": chemin, "headers": []}))
+    def ouvert(chemin, methode="GET"):
+        return auth._ouvert_aux_suspendus(auth.Request({"type": "http", "method": methode, "path": chemin, "headers": []}))
     assert ouvert("/api/community/messages-equipe") and ouvert("/api/community/messages-equipe/12/lu")
     assert not ouvert("/api/community/messages-equipe-x") and not ouvert("/api/community/messages")
+    # Et retirer son appareil des notifications, sans pouvoir en inscrire un.
+    assert ouvert("/api/push/abonnement", "DELETE")
+    assert not ouvert("/api/push/abonnement", "POST") and not ouvert("/api/push/abonnement/12", "DELETE")
+
+
+# ── Les appareils : un nouveau mot de passe les retire tous ──────────────────
+
+def _appareils(uid):
+    return [r["appareil"] for r in asyncio.run(execute_query("SELECT appareil FROM push_abonnements WHERE user_id = ? ORDER BY id", (uid,)))]
+
+
+def _abonner(uid, nom):
+    asyncio.run(push.init())
+    asyncio.run(execute_write("INSERT INTO push_abonnements (user_id, endpoint, p256dh, auth, cree_le, appareil) VALUES (?, ?, 'p', 'a', ?, ?)",
+                              (uid, f"https://exemple.fr/{secrets.token_hex(8)}", _dans(), nom)))
+
+
+def test_un_nouveau_mot_de_passe_retire_les_appareils():
+    c, r = _inscrire()
+    _, autre = _inscrire()
+    uid, voisin = r.json()["user"]["id"], autre.json()["user"]["id"]
+    for u, nom in ((uid, "Téléphone"), (uid, "Ordinateur"), (voisin, "Tablette")):
+        _abonner(u, nom)
+    faux = c.post("/api/users/change-password", headers={**_porteur(r), **_hasard()}, json={"current_password": "Faux2026", "new_password": "Nouveau2026"})
+    assert faux.status_code == 401 and _appareils(uid) == ["Téléphone", "Ordinateur"]
+    assert c.post("/api/users/change-password", headers={**_porteur(r), **_hasard()},
+                  json={"current_password": MDP, "new_password": "Nouveau2026"}).status_code == 200
+    assert _appareils(uid) == [] and _appareils(voisin) == ["Tablette"]
+
+    # Le lien « mot de passe oublié » ferme les sessions, lui aussi.
+    _abonner(uid, "Ancien téléphone")
+    jeton = secrets.token_urlsafe(32)
+    asyncio.run(execute_write("INSERT INTO password_reset_tokens (user_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?)",
+                              (uid, auth._empreinte(jeton), _dans(minutes=20), _dans())))
+    assert c.post("/api/auth/reset-password", headers=_hasard(), json={"token": jeton, "password": "Encore2026"}).status_code == 200
+    assert _appareils(uid) == [] and _appareils(voisin) == ["Tablette"]
 
 
 def test_en_tete_host_trafique_n_ouvre_rien():
@@ -363,3 +400,15 @@ def test_derniere_venue_toutes_les_cinq_minutes(monkeypatch):
 
     c.post("/api/auth/login", headers=_hasard(), json={"email": email, "password": MDP})
     assert _compte(uid)["last_login"] >= premiere
+
+
+def test_renouveler_sa_session_n_est_pas_une_visite():
+    """Un onglet oublié ouvert renouvelle sa session tout seul : le compte n'est pas « revenu » pour autant."""
+    c, r = _inscrire()
+    uid, h = r.json()["user"]["id"], _porteur(r)
+    _regler(uid, last_active=_dans(days=-3))
+    avant = _compte(uid)["last_active"]
+    assert c.post("/api/auth/refresh", headers=h).status_code == 200
+    assert _compte(uid)["last_active"] == avant
+    c.get("/api/auth/me", headers=h)
+    assert _compte(uid)["last_active"] > avant

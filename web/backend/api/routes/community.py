@@ -236,6 +236,15 @@ async def _verifier_rythme(user_id: int) -> None:
         raise HTTPException(status_code=429, detail=f"Limite de {MESSAGES_PAR_JOUR} messages par jour atteinte. Revenez demain.")
 
 
+async def _supprimer(message_id: int) -> None:
+    """Un message supprimé n'est plus montré nulle part : ni dans le fil, ni,
+    si c'était une réponse, dans la cloche de la personne qui l'avait reçue."""
+    from ..services import notifications
+    await notifications.init()
+    await execute_write("UPDATE community_messages SET is_deleted = 1 WHERE id = ?", (message_id,))
+    await execute_write("DELETE FROM user_notifications WHERE cle = ?", (f"reponse:{message_id}",))
+
+
 @router.delete("/messages/{message_id}")
 async def delete_message(
     message_id: int,
@@ -257,11 +266,7 @@ async def delete_message(
     if message[0]["user_id"] != user_id and not is_admin:
         raise HTTPException(status_code=403, detail="Cannot delete this message")
 
-    await execute_write(
-        "UPDATE community_messages SET is_deleted = 1 WHERE id = ?",
-        (message_id,)
-    )
-
+    await _supprimer(message_id)
     return {"success": True}
 
 
@@ -363,8 +368,8 @@ async def liste_signalements(admin: dict = Depends(get_admin_user)):
     par_message: dict[int, list[str]] = {}
     for mo in motifs:
         par_message.setdefault(mo["message_id"], []).append(mo["motif"])
-    return {"signalements": [{**dict(r), "masque": r["is_deleted"] == 2, "motifs": par_message.get(r["message_id"], [])[:5]}
-                             for r in rows]}
+    return {"signalements": [{**dict(r), "masque": r["is_deleted"] == 2, "supprime": r["is_deleted"] == 1,
+                              "motifs": par_message.get(r["message_id"], [])[:5]} for r in rows]}
 
 
 class Decision(BaseModel):
@@ -373,12 +378,18 @@ class Decision(BaseModel):
 
 @router.post("/admin/signalements/{message_id}")
 async def traiter_signalement(message_id: int, d: Decision, admin: dict = Depends(get_admin_user)):
-    """Trancher : garder le message (il réapparaît), le masquer, ou le supprimer."""
+    """Trancher : garder le message (il réapparaît), le masquer, ou le supprimer.
+    Celui que son auteur a supprimé entre-temps ne revient jamais : « garder »
+    classe alors le signalement, et rien d'autre."""
     await init_communaute()
     if d.action not in ("garder", "masquer", "supprimer"):
         raise HTTPException(status_code=400, detail="Action inconnue.")
-    etat = {"garder": 0, "masquer": 2, "supprimer": 1}[d.action]
-    await execute_write("UPDATE community_messages SET is_deleted = ? WHERE id = ?", (etat, message_id))
+    if d.action == "supprimer":
+        await _supprimer(message_id)
+    else:
+        avant, apres = (2, 0) if d.action == "garder" else (0, 2)
+        await execute_write("UPDATE community_messages SET is_deleted = ? WHERE id = ? AND is_deleted = ?",
+                            (apres, message_id, avant))
     await execute_write("UPDATE community_signalements SET traite = 1 WHERE message_id = ?", (message_id,))
     for m in await execute_query("SELECT user_id FROM community_messages WHERE id = ?", (message_id,)) or []:
         await log_admin_action(admin["id"], f"signalement_{d.action}", f"Message signalé du compte {m['user_id']}")

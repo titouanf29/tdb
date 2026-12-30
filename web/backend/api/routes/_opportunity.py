@@ -333,7 +333,9 @@ def conseiller_sens(
     above50: bool = False,
     seuil_achat: int = 60,
 ) -> dict:
-    """Faut-il envisager un achat, une vente, ou rien — pour CE profil.
+    """De quel côté penche le moteur, à CET horizon : la hausse, la baisse, ou rien.
+
+    La phrase constate, elle ne dit jamais quoi faire (CGU, 4.6).
 
     Rend {sens, phrase}. `sens` vaut "long", "short" ou "aucun", et le
     troisième cas est le plus important : un actif dont le score est au milieu
@@ -354,8 +356,8 @@ def conseiller_sens(
         return {
             "sens": "aucun",
             "phrase": (
-                f"Note au milieu de l'échelle : le moteur ne penche ni à l'achat ni à la "
-                f"vente. En {horizon}, mieux vaut passer que forcer une direction."
+                "Note au milieu de l'échelle : le moteur ne penche ni vers la hausse ni vers "
+                f"la baisse. En {horizon}, rien ne ressort ici."
             ),
         }
 
@@ -371,8 +373,8 @@ def conseiller_sens(
             "sens": "short",
             "phrase": (
                 "Note basse : le moteur ne retient pas d'achat. Cours trop étiré ou "
-                "trop faible, selon les raisons ci-dessus. Il ne propose pas non plus de "
-                "le vendre à découvert : ses signaux de vente n'ont pas payé par le "
+                "trop faible, selon les raisons ci-dessus. Il ne retient pas non plus de "
+                "vente à découvert : ses signaux de vente n'ont pas payé par le "
                 "passé (−0,16 R par trade en moyenne, sur 5 ans et 40 actifs)."
             ),
         }
@@ -387,25 +389,23 @@ def conseiller_sens(
         return {
             "sens": "aucun",
             "phrase": (
-                f"Un rebond à contre-tendance se joue en quelques séances. Sur un horizon "
-                f"{horizon}, ce n'est pas une position à tenir : le moteur ne conseille "
-                "rien ici."
+                "Un rebond à contre-tendance se joue en quelques séances, pas sur un horizon "
+                f"{horizon} : le moteur ne retient rien ici."
             ),
         }
 
     if court and setup in REGIME and not contre_tendance:
-        mot = "un achat" if sens == "long" else "une vente"
+        mot = "la hausse" if sens == "long" else "la baisse"
         return {
             "sens": sens,
             "phrase": (
-                f"Plutôt {mot}, mais sans déclencheur daté : c'est un régime installé, pas "
-                f"un signal. En {horizon}, attendez un point d'entrée précis plutôt que "
-                "d'entrer au marché."
+                f"Le moteur penche vers {mot}, mais sans déclencheur daté : c'est un régime "
+                f"installé, pas un signal. En {horizon}, le moment précis manque encore."
             ),
         }
 
     # ── L'avis, avec ce qui le porte ─────────────────────────────────────────
-    mot = "un achat" if sens == "long" else "une vente"
+    mot = "la hausse" if sens == "long" else "la baisse"
     pourquoi = ""
 
     # UNE SURVENTE DANS UNE BAISSE INSTALLÉE N'EST PAS UN REBOND À JOUER.
@@ -425,36 +425,36 @@ def conseiller_sens(
             "phrase": (
                 "La survente n'est pas un signal d'achat ici : elle accompagne une baisse "
                 "installée, et un indicateur peut rester en zone extrême longtemps. Le "
-                f"moteur penche pour une vente. En {horizon}, mieux vaut ne pas acheter le creux avant "
-                "qu'un support tienne réellement."
+                f"moteur penche vers la baisse. En {horizon}, aucun support n'a encore tenu "
+                "réellement."
             ),
         }
 
     if setup in DECLENCHEUR:
         pourquoi = (
-            " Le déclencheur est daté, ce qui convient à votre horizon."
+            " Le déclencheur est daté : à un horizon court, c'est lui qui compte."
             if court else
-            " Le déclencheur est court terme : sur votre horizon, laissez-le confirmer avant d'entrer."
+            " Le déclencheur est de court terme : à un horizon plus long, il reste à confirmer."
         )
     elif family == "rebond":
         pourquoi = (
-            " C'est une opération de quelques séances, à surveiller de près."
+            " Un rebond se joue en quelques séances."
             if court else
-            " Attendez que le support tienne sur plusieurs séances avant d'y croire."
+            " Un support qui tient plusieurs séances le rendrait plus crédible."
         )
     elif setup == "tendance":
         pourquoi = (
-            " Le mouvement est déjà en place : on le rejoint en cours de route."
+            " Le mouvement est déjà en place."
             if not court else
-            " La tendance porte, mais vous entrez en cours de route : le stop doit en tenir compte."
+            " La tendance porte, mais le mouvement a déjà commencé."
         )
 
-    phrase = f"Plutôt {mot} pour un profil {horizon}.{pourquoi}"
+    phrase = f"En {horizon}, le moteur penche vers {mot}.{pourquoi}"
 
     if contre_tendance:
         phrase += (
             " Attention : cela va contre la tendance de fond de l'actif, "
-            "ce qui demande un stop plus serré et une taille réduite."
+            "et le risque est plus grand."
         )
     elif not contre_tendance and above20 and above50 and sens == "long":
         phrase += " La structure de prix va dans le même sens."

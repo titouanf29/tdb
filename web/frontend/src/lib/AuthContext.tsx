@@ -13,6 +13,7 @@ import {
   getToken,
   setUser as saveUser,
   refreshToken,
+  sessionARenouveler,
 } from "./auth";
 import { settingsAPI } from "./api";
 
@@ -73,20 +74,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     initAuth();
   }, []);
 
-  // Refresh token every 50 min while the tab is open (token expires in 1h)
+  // La session se renouvelle tant que le site est ouvert, page après page (voir sessionARenouveler ; l'espace fait de
+  // même, src/facade/donnees/compte.js). Un essai manqué se retente cinq minutes plus tard.
   useEffect(() => {
-    if (!user) return;
-
-    const interval = setInterval(async () => {
+    if (!user?.id) return;
+    let essai = 0;
+    const renouveler = async () => {
+      if (!sessionARenouveler() || Date.now() - essai < 5 * 60_000) return;
+      essai = Date.now();
       const success = await refreshToken();
-      if (!success && !getToken()) {
-        // Token expired and explicitly removed → log out
-        setUser(null);
-      }
-    }, 50 * 60 * 1000);
-
-    return () => clearInterval(interval);
-  }, [user]);
+      // Token expired and explicitly removed → log out
+      if (!success && !getToken()) setUser(null);
+    };
+    renouveler();
+    const interval = setInterval(renouveler, 60_000);
+    document.addEventListener("visibilitychange", renouveler);
+    return () => { clearInterval(interval); document.removeEventListener("visibilitychange", renouveler); };
+  }, [user?.id]);
 
   const login = useCallback(async (email: string, password: string, rememberMe = false) => {
     const response = await authLogin(email, password, rememberMe);

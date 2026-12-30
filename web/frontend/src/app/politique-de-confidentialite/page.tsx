@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Lien } from "@/components/design-system";
 import { ExternalLink } from "lucide-react";
 import { LegalEntete, LegalSommaire, LegalSectionTitle, InfoBox, Dl } from "@/components/legal/LegalNav";
+import { LegalTableau } from "@/components/legal/LegalTableau";
 
 export const metadata = {
   title: { absolute: "Politique de confidentialité, CaptenTDB" },
@@ -48,7 +49,7 @@ export default function PolitiqueConfidentialitePage() {
             { label: "Identité", value: "CaptenQwark (personne physique)" },
             { label: "Qualité", value: "Éditeur du site, projet indépendant non commercial" },
             { label: "Pays", value: "France" },
-            { label: "Contact RGPD", value: <span>« Écrire à l'équipe », en bas de la page d'accueil ou dans « Mon espace »</span> },
+            { label: "Contact RGPD", value: <span>« Écrire à l'équipe », en bas de la page d'accueil ou dans « Mon espace », une fois connecté à votre compte</span> },
           ]} />
           <InfoBox variant="info">
             <strong>DPO (Délégué à la Protection des Données) :</strong> La désignation d'un DPO n'est pas obligatoire pour une personne physique traitant des données à des fins non commerciales de faible envergure. Aucun DPO n'est formellement désigné pour CaptenTDB. Le responsable du traitement assume directement les obligations du RGPD.
@@ -68,8 +69,8 @@ export default function PolitiqueConfidentialitePage() {
               </h3>
               <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
                 <li>Adresse e-mail (identifiant unique, vérifiée par confirmation)</li>
-                <li>Nom d'utilisateur / pseudonyme</li>
-                <li>Prénom et nom de famille <em>(facultatifs)</em></li>
+                <li>Nom public. À l'inscription, le site le fabrique avec votre prénom et des chiffres. Les autres membres le voient dans la Communauté et, si vous participez, dans le classement du défi.</li>
+                <li>Prénom ou pseudo, au choix. Aucun nom de famille n'est demandé.</li>
                 <li>Mot de passe, stocké exclusivement sous forme hachée (bcrypt), jamais en clair</li>
               </ul>
             </div>
@@ -88,8 +89,10 @@ export default function PolitiqueConfidentialitePage() {
                 <li>Préférences et paramètres d'affichage</li>
                 <li>Messages publiés dans la section Communauté</li>
                 <li>Messages échangés dans les tickets de support</li>
-                <li>Notifications reçues (réponses support)</li>
-                <li>Votre profil (niveau, rythme, marchés suivis), vos stratégies, vos notes, vos leçons et vos parties au jeu</li>
+                <li>Les avis reçus dans la cloche (positions, alertes, vérifications de Nord, stratégie, point du matin, journal, bilan, annonces, rappels, Communauté, réponses de l'équipe, compte)</li>
+                <li>Votre profil : niveau, rythme, marchés suivis, ce qui vous amène et, si vous répondez, la somme que vous engagez, la perte que vous acceptez, vos disponibilités, votre réaction à une perte et les indicateurs que vous connaissez. Vos stratégies, vos notes, vos leçons et vos parties au jeu</li>
+                <li>Les placements réels que vous choisissez de noter (actif, achat ou vente, quantité, prix, dates, courtier)</li>
+                <li>La preuve de votre accord à l'inscription, vos missions, vos points et vos badges, vos « j'aime », vos signalements, vos participations au défi, le marché et l'heure de vos recherches dans le Scanner à critères et, s'il y en a une, la suspension du compte avec son motif</li>
                 <li>Les dernières analyses que vous avez ouvertes, pour vous dire ce qui a changé depuis</li>
                 <li>Les jours où vous venez et les parties du site que vous utilisez</li>
               </ul>
@@ -101,10 +104,10 @@ export default function PolitiqueConfidentialitePage() {
                 Données techniques de connexion
               </h3>
               <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
-                <li>Date et heure de la dernière connexion</li>
+                <li>Date et heure de la dernière connexion et de la dernière visite</li>
                 <li>Statut du compte (actif, vérifié)</li>
                 <li>Les appareils où vous avez activé les notifications. Elles passent, chiffrées, par le service de votre navigateur (Google, Apple, Mozilla ou Microsoft)</li>
-                <li>Données d'abonnement Premium le cas échéant (identifiant client Stripe anonymisé, dates)</li>
+                <li>Données d'abonnement Premium, si vous en prenez un (identifiants Stripe, statut, dates, accord aux conditions de vente)</li>
               </ul>
             </div>
           </div>
@@ -118,40 +121,21 @@ export default function PolitiqueConfidentialitePage() {
         <section id="finalites" className="glass-card p-6 space-y-4 scroll-mt-6">
           <LegalSectionTitle num="3" id="finalites-title" title="Finalités du traitement & bases légales" />
           <InfoBox variant="success">
-            <strong className="text-foreground">Votre adresse e-mail ne sert qu'à votre compte.</strong> Nous vous écrivons seulement pour confirmer l'adresse à l'inscription, vous envoyer un lien si vous oubliez votre mot de passe, et le reçu d'un abonnement Premium. Aucune newsletter, aucune prospection commerciale, aucune publicité : votre adresse n'est jamais vendue ni cédée. Elle passe seulement par notre prestataire d'envoi (Brevo), qui la traite pour notre compte et pour ces seuls messages.
+            <strong className="text-foreground">Votre adresse e-mail ne sert qu'à votre compte.</strong> Nous vous écrivons seulement pour confirmer l'adresse à l'inscription, vous envoyer un lien si vous oubliez votre mot de passe, et la confirmation d'un abonnement Premium. Aucune newsletter, aucune prospection commerciale, aucune publicité : votre adresse n'est jamais vendue ni cédée. Elle passe par notre prestataire d'envoi (Brevo), qui la traite pour notre compte et pour ces seuls messages, et par Stripe si vous prenez le Premium.
           </InfoBox>
           <p className="text-muted-foreground">Conformément à l'article 6 du RGPD, chaque traitement repose sur une base légale identifiée :</p>
-          <div tabIndex={0} role="group" aria-label="Tableau" className="overflow-x-auto rounded-xl border border-white/10">
-            <table className="w-full text-xs min-w-[500px]">
-              <thead>
-                <tr className="border-b border-white/10 bg-white/5">
-                  <th className="text-left p-3 text-foreground font-semibold">Finalité</th>
-                  <th className="text-left p-3 text-foreground font-semibold">Base légale (Art. 6 RGPD)</th>
-                  <th className="text-left p-3 text-foreground font-semibold">Durée de conservation</th>
-                </tr>
-              </thead>
-              <tbody className="text-muted-foreground divide-y divide-white/5">
-                {[
-                  ["Création et gestion du compte utilisateur", "Exécution du contrat (§1.b)", "Durée de vie du compte + 30 jours après suppression"],
-                  ["Fourniture des fonctionnalités (paper trading, favoris, alertes)", "Exécution du contrat (§1.b)", "Durée de vie du compte"],
-                  ["Historique des conversations IA", "Exécution du contrat (§1.b)", "90 jours glissants (purge automatique)"],
-                  ["Vérification de l'adresse e-mail", "Exécution du contrat (§1.b)", "Token : 24h, E-mail : durée du compte"],
-                  ["Gestion de l'abonnement Premium & facturation", "Exécution du contrat (§1.b)", "Durée de l'abonnement + 10 ans (obligations comptables)"],
-                  ["Sécurité, détection des abus et de la fraude", "Intérêt légitime (§1.f)", "1 an"],
-                  ["Envoi de notifications de la plateforme", "Consentement ou intérêt légitime (§1.f)", "Durée du compte"],
-                  ["Amélioration du service (jours de visite et parties utilisées, comptés par le site)", "Intérêt légitime (§1.f)", "Durée du compte"],
-                  ["Gestion des tickets de support utilisateur", "Exécution du contrat (§1.b)", "Durée du compte + 1 an après fermeture du ticket"],
-                  ["Notifications utilisateur (réponses tickets)", "Intérêt légitime (§1.f)", "90 jours ou jusqu'à lecture"],
-                ].map(([f, b, d]) => (
-                  <tr key={f}>
-                    <td className="p-3">{f}</td>
-                    <td className="p-3 text-primary">{b}</td>
-                    <td className="p-3">{d}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <LegalTableau nom="Finalités, bases légales et durées" titres={["Finalité", "Base légale (Art. 6 RGPD)", "Durée de conservation"]} lignes={[
+            ["Création et gestion du compte utilisateur", "Exécution du contrat (§1.b)", "Durée de vie du compte. Effacé de notre base dès que vous le supprimez."],
+            ["Fourniture des fonctionnalités (paper trading, favoris, alertes)", "Exécution du contrat (§1.b)", "Durée de vie du compte. Messages de la Communauté : durée du compte. Un message supprimé n'est plus montré, mais il reste gardé jusqu'à la suppression du compte."],
+            ["Historique des conversations IA", "Exécution du contrat (§1.b)", "90 jours glissants (purge automatique)"],
+            ["Vérification de l'adresse e-mail", "Exécution du contrat (§1.b)", "Token : 24h, E-mail : durée du compte"],
+            ["Gestion de l'abonnement Premium & facturation", "Exécution du contrat (§1.b)", "Dates et identifiants : durée du compte. Les factures restent chez Stripe."],
+            ["Sécurité, détection des abus et de la fraude", "Intérêt légitime (§1.f)", "Durée du compte. Ensuite, le journal de l'équipe garde seulement le numéro du compte, la date, le geste et le motif."],
+            ["Envoi de notifications de la plateforme", "Consentement ou intérêt légitime (§1.f)", "Avis : 90 jours. Appareils : jusqu'à ce que vous coupiez les notifications ou que vous vous déconnectiez. Vos choix d'avis : durée du compte."],
+            ["Amélioration du service (jours de visite et parties utilisées, comptés par le site)", "Intérêt légitime (§1.f)", "Durée du compte"],
+            ["Gestion des tickets de support utilisateur", "Exécution du contrat (§1.b)", "Durée du compte. Effacés avec lui, réponses comprises."],
+            ["Notifications utilisateur (réponses tickets)", "Intérêt légitime (§1.f)", "90 jours, lus ou non. Vous pouvez les effacer avant."],
+          ]} />
         </section>
 
         {/* 4. Sous-traitants & transferts */}
@@ -171,40 +155,42 @@ export default function PolitiqueConfidentialitePage() {
               },
               {
                 name: "Groq, Inc.",
-                role: "Moteur IA de l'assistant et de l'aide de Nord (API Llama), quand le site est configuré sur Groq",
+                role: "Moteur IA de Nord, des questions posées sous une analyse et du mot du week-end, essayé en premier quand il est branché",
                 country: "États-Unis 🇺🇸",
-                data: "Contenu de vos messages envoyés à l'assistant IA (transmis à l'API pour générer une réponse, non conservés par Groq selon leur politique)",
+                data: "Votre question, vos derniers échanges et ce qui aide à répondre : l'analyse ou l'écran ouvert, votre niveau, vos positions fictives en cours, votre argent fictif arrondi, vos leçons lues et votre stratégie. Le site n'y ajoute ni prénom ni e-mail. Non conservé par Groq, selon sa politique.",
+                semaine: "Le week-end, la page « Préparer la semaine » envoie aussi à ce fournisseur vos résultats et votre solde fictifs, vos positions ouvertes, le nom des actifs que vous suivez ou que vous avez notés comme placements réels, et votre horizon, pour écrire « Le mot du week-end ». Ni prénom ni e-mail. Ce texte est gardé jusqu'à la suppression du compte.",
                 guarantee: "Standard Contractual Clauses (SCC/CCT), Privacy Policy Groq",
               },
               {
                 name: "Mistral AI SAS",
-                role: "Moteur IA de l'assistant et de l'aide de Nord, quand le site est configuré sur Mistral (un seul des deux fournisseurs est utilisé)",
+                role: "Moteur IA de Nord, des questions posées sous une analyse et du mot du week-end, quand Groq ne répond pas ou n'est pas branché",
                 country: "France 🇫🇷",
-                data: "Contenu de vos messages envoyés à l'assistant ou à Nord, transmis à l'API pour générer une réponse",
+                data: "Votre question, vos derniers échanges et ce qui aide à répondre : l'analyse ou l'écran ouvert, votre niveau, vos positions fictives en cours, votre argent fictif arrondi, vos leçons lues et votre stratégie. Le site n'y ajoute ni prénom ni e-mail.",
+                semaine: "Le week-end, la page « Préparer la semaine » envoie aussi à ce fournisseur vos résultats et votre solde fictifs, vos positions ouvertes, le nom des actifs que vous suivez ou que vous avez notés comme placements réels, et votre horizon, pour écrire « Le mot du week-end ». Ni prénom ni e-mail. Ce texte est gardé jusqu'à la suppression du compte.",
                 guarantee: "Société de droit français, données traitées dans l'Union européenne, Mistral AI Privacy Policy",
               },
               {
                 name: "Stripe, Inc.",
                 role: "Traitement des paiements Premium",
                 country: "États-Unis 🇺🇸",
-                data: "E-mail, identifiant client Stripe, Les données bancaires sont traitées directement par Stripe, jamais par CaptenTDB",
+                data: "E-mail, nom public et numéro de compte. Vos données bancaires vont directement chez Stripe, jamais chez CaptenTDB.",
                 guarantee: "Certifié PCI-DSS Level 1, SCC UE-USA, Stripe Privacy Policy",
               },
               {
                 name: "TradingView, Inc.",
-                role: "Graphique « Complet » de la page Analyse, seulement si vous choisissez de le charger",
+                role: "Graphique de TradingView sur la page Analyse (onglet « Complet » ou « TradingView », selon la version affichée), seulement si vous choisissez de le charger",
                 country: "États-Unis 🇺🇸",
-                data: "Adresse IP et symbole consulté, transmis à TradingView au chargement de son graphique. Rien n'est transmis tant que vous n'avez pas cliqué sur « Charger le graphique TradingView » ; le graphique « Commenté » ne sort pas du site",
+                data: "Adresse IP, symbole consulté, unité de temps et adresse du site, transmis à TradingView au chargement de son graphique. Rien n'est transmis tant que vous n'avez pas cliqué sur « Charger le graphique TradingView » ; le graphique « Commenté » ne sort pas du site",
                 guarantee: "Cadre isolé (sandbox), sans accès aux données du site ; chargement sur votre demande, retenu dans votre navigateur ; TradingView Privacy Policy",
               },
               {
                 name: "Brevo (Sendinblue SAS)",
                 role: "Envoi des e-mails du compte (confirmation de l'adresse, mot de passe oublié, reçu Premium)",
                 country: "France 🇫🇷",
-                data: "Adresse e-mail, pseudo, et le contenu de ces seuls messages. Aucune liste de diffusion, aucune newsletter",
+                data: "Adresse e-mail, prénom ou pseudo, et le contenu de ces seuls messages. Aucune liste de diffusion, aucune newsletter",
                 guarantee: "Société de droit français, données hébergées dans l'Union européenne, accord de sous-traitance (DPA) Brevo",
               },
-            ].map(({ name, role, country, data, guarantee }) => (
+            ].map(({ name, role, country, data, semaine, guarantee }) => (
               <div key={name} className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-foreground">{name}</span>
@@ -212,9 +198,13 @@ export default function PolitiqueConfidentialitePage() {
                 </div>
                 <p className="text-xs text-muted-foreground"><span className="text-foreground">Rôle :</span> {role}</p>
                 <p className="text-xs text-muted-foreground"><span className="text-foreground">Données transmises :</span> {data}</p>
+                {semaine && <p className="text-xs text-muted-foreground">{semaine}</p>}
                 <p className="text-xs text-muted-foreground"><span className="text-foreground">Garantie RGPD :</span> {guarantee}</p>
               </div>
             ))}
+            <div className="p-4 rounded-xl bg-white/5 border border-white/10">
+              <p className="text-xs text-muted-foreground"><span className="font-semibold text-foreground">Google, Apple, Mozilla ou Microsoft</span>, selon votre navigateur : envoi des notifications, si vous les activez. Le contenu est chiffré.</p>
+            </div>
           </div>
 
           <InfoBox variant="info">
@@ -226,40 +216,28 @@ export default function PolitiqueConfidentialitePage() {
         <section id="cookies" className="glass-card p-6 space-y-4 scroll-mt-6">
           <LegalSectionTitle num="5" id="cookies-title" title="Cookies & stockage local" />
           <p className="text-muted-foreground">
-            CaptenTDB dépose un seul cookie, celui qui garde votre session ouverte. Vos réglages sont gardés avec votre compte, pour les retrouver sur un autre appareil. Une copie de ces réglages, et ce que vous avez déjà vu, restent dans le <strong className="text-foreground">stockage local</strong> de votre navigateur.
+            CaptenTDB dépose un seul cookie, celui qui garde votre session ouverte. La plupart de vos réglages sont gardés avec votre compte, pour les retrouver sur un autre appareil. Quelques-uns (animations, lecture confortable, félicitations) restent seulement dans ce navigateur. Une copie de ces réglages, et ce que vous avez déjà vu, restent dans le <strong className="text-foreground">stockage local</strong> de votre navigateur.
           </p>
-          <div tabIndex={0} role="group" aria-label="Tableau" className="overflow-x-auto rounded-xl border border-white/10">
-            <table className="w-full text-xs min-w-[400px]">
-              <thead>
-                <tr className="border-b border-white/10 bg-white/5">
-                  <th className="text-left p-3 text-foreground font-semibold">Nom / Clé</th>
-                  <th className="text-left p-3 text-foreground font-semibold">Contenu</th>
-                  <th className="text-left p-3 text-foreground font-semibold">Durée</th>
-                  <th className="text-left p-3 text-foreground font-semibold">Nécessaire</th>
-                </tr>
-              </thead>
-              <tbody className="text-muted-foreground divide-y divide-white/5">
-                <tr>
-                  <td className="p-3 font-mono">tdb_sess (cookie)</td>
-                  <td className="p-3">Votre session de connexion. Illisible par les scripts de la page (httpOnly), jamais envoyé à un autre site (SameSite=Lax), seulement en HTTPS.</td>
-                  <td className="p-3">1 heure, ou 30 jours avec « rester connecté »</td>
-                  <td className="p-3" style={{ color: "var(--cap-up)" }}>✓ Oui</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-mono">tdb_token</td>
-                  <td className="p-3">Token JWT d'authentification (signé, non chiffré)</td>
-                  <td className="p-3">Jusqu'à déconnexion</td>
-                  <td className="p-3" style={{ color: "var(--cap-up)" }}>✓ Oui</td>
-                </tr>
-                <tr>
-                  <td className="p-3 font-mono">tdb_settings et autres</td>
-                  <td className="p-3">Vos réglages d'affichage, et ce que vous avez déjà vu</td>
-                  <td className="p-3">Persistant</td>
-                  <td className="p-3" style={{ color: "var(--cap-up)" }}>✓ Oui</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <LegalTableau nom="Cookie et stockage du navigateur" titres={["Nom / Clé", "Contenu", "Durée", "Nécessaire"]} lignes={[
+            [
+              "tdb_sess (cookie)",
+              "Votre session de connexion. Illisible par les scripts de la page (httpOnly), jamais envoyé à un autre site (SameSite=Lax), seulement en HTTPS.",
+              "1 heure, ou 30 jours avec « Rester connecté sur cet appareil ». Renouvelé tant que le site est ouvert.",
+              "✓ Oui",
+            ],
+            [
+              "tdb_token",
+              "Token JWT d'authentification (signé, non chiffré)",
+              "Jusqu'à déconnexion",
+              "✓ Oui",
+            ],
+            [
+              "tdb_settings et autres",
+              "Une copie de votre identité (e-mail, prénom, nom public, numéro de compte), de votre profil et de vos réglages, ce que vous avez déjà vu et, en visite, vos essais",
+              "Identité, profil et réglages du compte : jusqu'à la déconnexion. Le reste (choix propres à ce navigateur, écrans déjà vus, essais en visite) : jusqu'à ce que vous effaciez les données du site dans votre navigateur.",
+              "✓ Oui",
+            ],
+          ]} />
           <InfoBox variant="success">
             Aucun cookie publicitaire, aucune mesure d'audience par un service extérieur, aucun traceur tiers (Google Analytics, Meta Pixel, Hotjar, etc.) : les polices sont servies par le site lui-même et le paiement se fait sur la page de Stripe. Le cookie de session et le stockage local servent uniquement à faire fonctionner le service que vous demandez ; ils sont exemptés de consentement (article 82 de la loi Informatique et Libertés, lignes directrices de la CNIL du 17 septembre 2020). C'est pourquoi le site n'affiche pas de bandeau cookies.
           </InfoBox>
@@ -292,7 +270,7 @@ export default function PolitiqueConfidentialitePage() {
           <div className="p-4 rounded-xl bg-white/5 border border-white/10 space-y-2">
             <p className="font-semibold text-foreground text-sm">Comment exercer vos droits ?</p>
             <p className="text-muted-foreground text-xs">
-              Envoyez votre demande avec « Écrire à l'équipe », en bas de la page d'accueil ou dans « Mon espace ». Précisez le droit exercé et joignez tout élément permettant de vérifier votre identité. Nous vous répondrons dans un délai maximum de <strong className="text-foreground">30 jours</strong> (délai extensible à 90 jours pour les demandes complexes, avec notification motivée).
+              Envoyez votre demande avec « Écrire à l'équipe », en bas de la page d'accueil ou dans « Mon espace », une fois connecté à votre compte. Précisez le droit exercé. Votre message part de votre compte : aucune pièce n'est à joindre. Nous vous répondrons dans un délai maximum de <strong className="text-foreground">30 jours</strong> (délai extensible à 90 jours pour les demandes complexes, avec notification motivée).
             </p>
           </div>
 
@@ -326,13 +304,13 @@ export default function PolitiqueConfidentialitePage() {
         <section id="automatise" className="glass-card p-6 space-y-4 scroll-mt-6">
           <LegalSectionTitle num="8" id="automatise-title" title="Traitement automatisé & assistant IA" />
           <p className="text-muted-foreground">
-            L'assistant IA de CaptenTDB utilise l'un des deux fournisseurs cités à l'article 4 (Groq ou Mistral) pour générer des réponses à vos messages. Ce traitement est soumis aux dispositions de l'article 22 du RGPD relatif aux décisions automatisées.
+            L'IA de CaptenTDB utilise Groq, puis Mistral quand Groq ne répond pas ou n'est pas branché (article 4). Ce traitement est soumis aux dispositions de l'article 22 du RGPD relatif aux décisions automatisées.
           </p>
           <InfoBox variant="info">
-            <strong>Art. 22 RGPD, Décisions automatisées :</strong> L'assistant IA de CaptenTDB est un outil éducatif et conversationnel. Il ne produit aucune décision automatisée ayant un effet juridique ou significatif sur vous (pas de scoring, pas d'évaluation de solvabilité, pas de décision d'accès au service). Il génère des réponses textuelles à but informatif uniquement. L'article 22 dans son sens restrictif ne s'applique donc pas.
+            <strong>Art. 22 RGPD, Décisions automatisées :</strong> L'assistant IA de CaptenTDB est un outil éducatif et conversationnel. Il ne produit aucune décision automatisée ayant un effet juridique ou significatif sur vous (aucune note donnée aux personnes, pas d'évaluation de solvabilité, pas de décision d'accès au service). Il génère des réponses textuelles à but informatif uniquement. L'article 22 dans son sens restrictif ne s'applique donc pas.
           </InfoBox>
           <p className="text-muted-foreground">
-            Le contenu de vos messages est transmis à ce fournisseur pour traitement. Quand il s'agit de Groq, il déclare ne pas utiliser les données de l'API pour entraîner ses modèles, selon sa politique de confidentialité. Les garanties sont celles de l'article 4.
+            Vos questions, et les informations citées à l'article 4, sont transmises au fournisseur sollicité pour traitement. Quand il s'agit de Groq, il déclare ne pas utiliser les données de l'API pour entraîner ses modèles, selon sa politique de confidentialité. Les garanties sont celles de l'article 4.
           </p>
         </section>
 
@@ -343,7 +321,7 @@ export default function PolitiqueConfidentialitePage() {
             CaptenTDB est strictement réservé aux personnes physiques âgées d'au moins <strong className="text-foreground">18 ans</strong>, en raison de la nature financière du contenu éducatif proposé. Cette limite d'âge est confirmée lors de l'inscription.
           </p>
           <p className="text-muted-foreground">
-            Nous ne collectons pas sciemment de données personnelles concernant des mineurs. Si vous êtes parent ou tuteur légal d'un mineur ayant créé un compte sur CaptenTDB, veuillez nous contacter immédiatement afin que nous procédions à la suppression de toutes ses données dans les meilleurs délais.
+            Nous ne collectons pas sciemment de données personnelles concernant des mineurs. Si votre enfant mineur a créé un compte, supprimez ce compte depuis « Mon espace », ou écrivez-nous depuis ce compte avec « Écrire à l'équipe » : nous le supprimerons avec ses données.
           </p>
         </section>
 

@@ -249,7 +249,7 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
   };
 
   const EXPLICATION: Record<Geste, string> = {
-    suspendre: `${qui} n’aura plus accès au site, tout de suite et sur tous ses appareils, sauf pour vous écrire et lire vos réponses.`,
+    suspendre: `${qui} n’aura plus accès au site, tout de suite et sur tous ses appareils, sauf pour vous écrire et lire vos réponses.${u.abonne ? " Son abonnement Premium, lui, continue\u00a0: arrêtez-le dans Stripe, et remboursez le mois en cours au prorata." : ""}`,
     rouvrir: `${qui} pourra revenir tout de suite.`,
     solde: `L’argent fictif de ${qui} change du montant écrit ici.`,
     zero: `L’argent fictif de ${qui} revient à 10\u00a0000\u00a0€, et ses achats en cours sont fermés. Ce n’est pas réversible.`,
@@ -337,6 +337,7 @@ function Fiche({ id, money, onFermer, onChange, onEcrire }: Readonly<{
         <Lignes lignes={[
           ["Dernière venue", <>{depuis(u.vu_le)}{u.vu_le && <span className="block text-[0.9375rem]" style={{ color: "var(--cap-ink-2)" }}>{quand(u.vu_le)}</span>}</>],
           ["Inscription", leJour(u.created_at)],
+          ...(u.abonne ? [["Abonnement", "Premium, en cours"]] as [string, string][] : []),
           ...(a ? [["Venues", enTout(a.jours_venus, a.jours_venus_30j, "jour", " depuis son inscription")] as [string, string]] : []),
         ]} />
       </div>

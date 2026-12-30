@@ -1,7 +1,7 @@
 "use client";
 
 import { sommeSignee, typo } from "@/lib/typo";
-import { heureFr, ilYA, lHeure, premier } from "@/lib/quand";
+import { heureFr, lHeure, premier, quandVu } from "@/lib/quand";
 import { useTeinte } from "@/lib/teinte";
 import { chiffresDe, unParNom } from "@/lib/macro";
 
@@ -330,7 +330,7 @@ function Contenu({ d, synthese, syntheseEnCours }: {
                   </Text>
                 </div>
                 <Text size="small" className="mt-1">{typo(a.resume)}</Text>
-                <Text size="caption" className="mt-2">«&nbsp;<Titre x={a} />&nbsp;»{a.article?.journal ? `, ${a.article.journal}` : ""}</Text>
+                <Text size="caption" className="mt-2">«&nbsp;<Titre x={a} />&nbsp;»{a.article?.journal ? `, ${a.article.journal}` : ""}{a.premiere_vue ? `, vu ${quandVu(a.premiere_vue)}` : ""}</Text>
                 {a.a_surveiller && <Text size="caption" className="mt-1">À surveiller&nbsp;: {typo(a.a_surveiller)}.</Text>}
                 <div className="mt-1 flex flex-wrap gap-x-5">
                   <Link href={`/analysis?symbol=${encodeURIComponent(a.symbole)}`}
@@ -355,7 +355,7 @@ function Contenu({ d, synthese, syntheseEnCours }: {
                   {quiLeDit(n.article, n.voix)}
                   {n.voix <= 1 ? ", à confirmer" : ""}
                   {/* Sans date, « la Fed relève graduellement » ne se situe pas. */}
-                  {n.premiere_vue ? `, vu ${ilYA(n.premiere_vue)}` : ""}
+                  {n.premiere_vue ? `, vu ${quandVu(n.premiere_vue)}` : ""}
                   {n.vos_actifs.length > 0 && <>, touche {n.vos_actifs.map((a) => a.nom).join(", ")}</>}
                 </Text>
                 <LienArticle article={n.article} />
@@ -425,10 +425,11 @@ function Chiffres({ d, money }: { d: PreparationSemaine; money: (v: number) => s
   );
 }
 
-/** Le titre d'un journal, tel qu'il se lit : traduit, ou dit « en anglais » quand la traduction a manqué. */
+/** Le titre d'un journal : tel quel, « traduit » (ce ne sont plus tout à fait ses mots), ou « en anglais » quand la traduction a manqué. */
 function Titre({ x }: { x: { titre: string; titre_fr?: string; traduit?: boolean } }) {
   if (x.traduit === false) return <><span lang="en">{x.titre}</span> <span style={{ color: "var(--cap-ink-3)" }}>(en anglais)</span></>;
-  return <>{typo(x.titre_fr || x.titre)}</>;
+  if (x.titre_fr && x.titre_fr !== x.titre) return <>{typo(x.titre_fr)} <span style={{ color: "var(--cap-ink-3)" }}>(traduit)</span></>;
+  return <>{typo(x.titre)}</>;
 }
 
 function TableActifs({ actifs, compact }: { actifs: ActifSemaine[]; compact?: boolean }) {

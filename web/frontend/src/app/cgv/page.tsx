@@ -50,7 +50,7 @@ export default async function CgvPage() {
         current="/cgv"
         titre={<>Conditions Générales de Vente</>}
         sous={<>Abonnement Premium CaptenTDB</>}
-        marques={[<>Code de la consommation</>, <>Version {e.cgv_version}</>, <>Octobre 2026</>]}
+        marques={[<>Code de la consommation</>, <>Version {e.cgv_version}</>, <>Janvier 2027</>]}
       />
       <div className="cap-legal page-legale">
 
@@ -114,8 +114,8 @@ export default async function CgvPage() {
           <LegalSectionTitle num="3" id="produit-title" title="Service & prix" />
           <p className="text-muted-foreground">
             L&apos;abonnement Premium est un service numérique : il relève les limites d&apos;usage du compte
-            gratuit (nombre de scans du marché et de questions à l&apos;assistant par jour, nombre de positions
-            virtuelles ouvertes, nombre d&apos;actifs suivis), telles que décrites sur la{" "}
+            gratuit (nombre de scans du marché et de questions posées dans l&apos;analyse complète par jour, nombre
+            de positions fictives ouvertes, nombre d&apos;actifs suivis), telles que décrites sur la{" "}
             <Link href="/premium" className="text-primary hover:underline">page Premium</Link> au moment de la
             souscription. CaptenTDB est un simulateur éducatif : l&apos;abonnement ne donne accès à aucun
             service d&apos;investissement, à aucun conseil personnalisé et à aucun marché réel.
@@ -137,7 +137,7 @@ export default async function CgvPage() {
           <LegalSectionTitle num="4" id="commande-title" title="Commande" />
           <ol className="list-decimal pl-5 space-y-1.5 text-muted-foreground">
             <li>Le Client, connecté à son compte, ouvre la page Premium, qui présente le service, le prix et les présentes conditions.</li>
-            <li>Il coche la case d&apos;acceptation des CGV, puis valide sa commande par le bouton « S&apos;abonner, payer {prix} par mois », qui emporte obligation de paiement.</li>
+            <li>Il coche la case d&apos;acceptation des CGV, puis valide sa commande par le bouton « Commande avec obligation de paiement », qui rappelle le prix par mois.</li>
             <li>Il saisit ses informations de paiement sur la page sécurisée de Stripe et confirme.</li>
             <li>L&apos;accès Premium est activé dès la confirmation du paiement. Une confirmation du contrat, reprenant ses conditions et le formulaire de rétractation, est envoyée par e-mail.</li>
           </ol>
@@ -205,9 +205,9 @@ export default async function CgvPage() {
               n&apos;est pas remboursé.
             </p>
             <p>
-              La suppression du compte met fin à l&apos;abonnement. Le vendeur peut résilier en cas de
-              manquement grave aux CGU, après en avoir informé le Client ; le mois en cours est alors
-              remboursé au prorata.
+              La suppression du compte met fin à l&apos;abonnement. En cas de manquement grave aux CGU, le
+              vendeur peut arrêter l&apos;abonnement, après en avoir informé le Client ; il lui rembourse alors le
+              mois en cours au prorata.
             </p>
           </div>
         </section>
@@ -225,7 +225,7 @@ export default async function CgvPage() {
               <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-sm">
                 <p className="font-semibold text-foreground">{e.mediateur.nom}{e.mediateur.adresse ? `, ${e.mediateur.adresse}` : ""}</p>
                 {e.mediateur.site && (
-                  <a href={e.mediateur.site} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline inline-flex items-center gap-1 text-xs mt-1">
+                  <a href={e.mediateur.site} target="_blank" rel="noopener noreferrer" className="text-primary underline inline-flex items-center gap-1 text-xs mt-1">
                     {e.mediateur.site.replace(/^https?:\/\//, "")} <ExternalLink className="w-3 h-3" />
                   </a>
                 )}
@@ -241,9 +241,9 @@ export default async function CgvPage() {
         <section id="donnees" className="glass-card p-6 space-y-4 scroll-mt-6">
           <LegalSectionTitle num="9" id="donnees-title" title="Données personnelles" />
           <p className="text-muted-foreground">
-            Les données nécessaires à l&apos;abonnement (identifiant client et d&apos;abonnement Stripe, dates,
-            statut, factures) sont traitées pour l&apos;exécution du contrat et conservées le temps exigé par
-            les obligations comptables (dix ans pour les pièces justificatives). Le détail figure dans la{" "}
+            Le site garde l&apos;identifiant Stripe, les dates et le statut de l&apos;abonnement tant que le compte
+            existe ; ils s&apos;effacent avec lui. Les factures sont chez Stripe ; le vendeur les conserve le temps
+            exigé par les obligations comptables (dix ans pour les pièces justificatives). Le détail figure dans la{" "}
             <Link href="/politique-de-confidentialite" className="text-primary hover:underline">politique de confidentialité</Link>.
           </p>
         </section>
@@ -256,7 +256,7 @@ export default async function CgvPage() {
             des règles protectrices du pays de résidence du consommateur au sein de l&apos;Union européenne.
           </p>
           <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-white/10">
-            <span>Version {e.cgv_version}, octobre 2026</span>
+            <span>Version {e.cgv_version}, janvier 2027</span>
             <a href="#" className="hover:text-primary transition-colors">↑ Haut de page</a>
           </div>
         </section>

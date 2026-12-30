@@ -122,21 +122,21 @@ de questions par jour est limité ; au-delà, les réponses déjà écrites rest
 # La Communauté (page à part)
 Un fil commun : la note du jour, les mots de l'équipe, les messages. On peut répondre, aimer, signaler.
 Le défi de la semaine porte sur la discipline, jamais sur les gains, avec un classement facultatif sous
-pseudo. Rester correct ; 60 messages par jour au plus, 2 liens par message.
+son nom public. Rester correct ; 60 messages par jour au plus, 2 liens par message.
 
 # Écrire à l'équipe (dans Mon espace, et au pied des pages). Il faut un compte.
 Un message suffit : l'écran concerné, ce que vous avez fait, ce que vous attendiez. L'équipe répond au
 même endroit et la cloche prévient. Une idée ou un actif absent du site se demandent de la même façon.
 
 # Les notifications
-- Sur le téléphone ou l'ordinateur : Compte et sécurité, Notifications, « Activer » sur cet appareil,
-  puis « Envoyer un essai ». Sur iPhone, il faut d'abord ajouter le site à l'écran d'accueil (Partager,
+- Sur le téléphone ou l'ordinateur : « Mon espace », « Avis », puis « Sur cet appareil ». Pour essayer :
+  la page Réglages, « Notifications », « Envoyer un essai ». Sur iPhone, il faut d'abord ajouter le site à l'écran d'accueil (Partager,
   « Sur l'écran d'accueil ») et l'ouvrir depuis l'icône.
 - Ce qu'on reçoit se règle par catégorie. Heures calmes possibles, par exemple de 22 h à 8 h.
 
-# Le compte (Compte et sécurité)
+# Le compte (« Mon espace », « Compte », puis « Mot de passe et données », qui ouvre la page Réglages)
 - Mot de passe, télécharger ses données, supprimer son compte.
-- Trading : l'horizon, l'appétit pour le risque, le levier par défaut, et « Votre courtier » pour
+- « Mes ordres », sur la même page : l'horizon, l'appétit pour le risque, le levier par défaut, et « Votre courtier » pour
   compter les frais du sien à la place du coût moyen.
 - Mot de passe oublié : sur la page de connexion, « Mot de passe oublié » envoie un lien par e-mail.
 - L'adresse e-mail ne sert qu'au compte : pas de lettre, pas de publicité, jamais vendue ni cédée.
@@ -185,7 +185,7 @@ DESTINATIONS: dict[str, tuple[str, dict]] = {
     "semaine":             ("Préparer la semaine", {"lien": "/semaine"}),
     "premium":             ("Premium", {"lien": "/premium"}),
     "reglages_notifs":     ("Régler mes notifications", {"lien": "/settings?section=notifications"}),
-    "reglages_profil":     ("Compte et sécurité", {"lien": "/settings?section=profil"}),
+    "reglages_profil":     ("Mot de passe et données", {"lien": "/settings?section=profil"}),
     "reglages_trading":    ("Mes réglages de trading", {"lien": "/settings?section=trading"}),
 }
 

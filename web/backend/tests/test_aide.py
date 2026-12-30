@@ -73,6 +73,18 @@ def test_nord_a_remplace_nimbo_dans_ce_que_lisent_les_gens():
         assert onglet in GUIDE
 
 
+def test_le_guide_nomme_les_lignes_comme_l_ecran():
+    """« Mot de passe et données » : le même nom sur l'écran, dans la recherche, chez Nord et dans le guide de l'IA."""
+    front = Path(__file__).resolve().parents[2] / "frontend" / "src"
+    nom = re.search(r"porte\('/settings', '([^']+)'", (front / "facade/espace/moi.js").read_text()).group(1)
+    assert f"'{nom}', '/settings'" in (front / "facade/espace/recherche.js").read_text()
+    assert (front / "facade/espace/guide.js").read_text().count(f"« {nom} »") >= 2
+    assert f"« {nom} »" in GUIDE and DESTINATIONS["reglages_profil"][0] == nom
+    reglages = (front / "app/settings/page.tsx").read_text()
+    for partie in ("Mes ordres", "Notifications"):
+        assert f'label: "{partie}"' in reglages and f"« {partie} »" in GUIDE
+
+
 def test_chaque_destination_mene_a_un_ecran_qui_existe():
     front = Path(__file__).resolve().parents[2] / "frontend" / "src"
     # les écrans toujours là, et ceux qui viennent quand on les ouvre

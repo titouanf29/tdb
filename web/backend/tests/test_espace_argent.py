@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.database import execute_query, execute_write
-from api.routes import _prices, market
+from api.routes import _prices, market, premium, wallet
 from api.routes import espace as E
 from api.temps import aujourdhui_paris
 from main import app
@@ -190,7 +190,48 @@ def test_la_limite_dit_combien(cours, monkeypatch):
     h, _ = compte()
     acheter(h), acheter(h)
     r = acheter(h, 403)
-    assert r["code"] == "limite" and "2" in r["detail"]
+    assert r["code"] == "limite"
+    assert r["detail"] == "Vous avez déjà 2 achats en cours, c'est le maximum. Il faut fermer une ligne avant d'en ouvrir une autre."
+
+
+def test_le_premium_n_est_propose_que_s_il_s_achete(monkeypatch):
+    """Une limite atteinte dit quoi faire. Elle ne parle du Premium que le jour où il est ouvert, et à qui n'en a pas les limites."""
+    dit = "Vous avez déjà 5 positions ouvertes, c'est le maximum. Fermez-en une pour en ouvrir une autre."
+    monkeypatch.setattr(premium, "offre_payante_ouverte", lambda: False)
+    assert wallet.refus_limite(5).detail == dit and premium.premium_en_permet_plus("scanner_scans_per_day", 1) == ""
+    monkeypatch.setattr(premium, "offre_payante_ouverte", lambda: True)
+    assert wallet.refus_limite(5).detail == dit + " Le Premium en permet plus."
+    assert wallet.refus_limite(50).detail.endswith("une autre.") and premium.premium_en_permet_plus("scanner_scans_per_day", 1)
+
+
+def test_tant_que_l_offre_est_fermee_chacun_a_les_limites_du_premium(monkeypatch):
+    """L'article 7 des CGU le dit. Une limite gratuite restée en base ne compte qu'une fois l'offre ouverte."""
+    cles = ("max_positions_free", "max_favorites_free", "max_scanner_scans_free")
+    effacer = lambda: [ecrire("DELETE FROM admin_settings WHERE key = ?", c) for c in cles]
+    effacer()
+    try:
+        for c in cles:
+            ecrire("INSERT INTO admin_settings (key, value, created_at, updated_at) VALUES (?, '3', 'x', 'x')", c)
+        monkeypatch.setattr(premium, "offre_payante_ouverte", lambda: False)
+        limites = asyncio.run(premium.effective_limits())
+        assert limites["free"] == limites["premium"] and limites["free"]["max_positions"] == 50
+        assert asyncio.run(premium.effective_limits(a_l_ouverture=True))["free"]["max_positions"] == 3
+        monkeypatch.setattr(premium, "offre_payante_ouverte", lambda: True)
+        assert asyncio.run(premium.effective_limits())["free"]["max_positions"] == 3
+    finally:
+        effacer()
+
+
+def test_la_limite_des_actifs_suivis(monkeypatch):
+    async def un(user):
+        return {"max_favorites": 1}
+    from api.routes import favorites
+    monkeypatch.setattr(favorites, "get_user_limits", un)
+    h, _ = compte()
+    assert client.post("/api/favorites", headers=h, json={"symbol": "BTC-USD"}).status_code == 200
+    r = client.post("/api/favorites", headers=h, json={"symbol": "AAPL"})
+    assert r.status_code == 403
+    assert r.json()["detail"] == "Vous suivez déjà 1 actif, c'est le maximum. Retirez-en un pour en ajouter un autre."
 
 
 # ── La clé ───────────────────────────────────────────────────────────────────
@@ -401,7 +442,9 @@ def test_les_raisons(cours):
 
 # ── Ce matin ─────────────────────────────────────────────────────────────────
 
-def test_la_valeur_de_ce_matin(cours):
+def test_la_valeur_de_ce_matin(cours, monkeypatch):
+    # En pleine journée : entre minuit et une heure à Paris, un bitcoin finit encore celle d'hier.
+    monkeypatch.setattr(E, "_cote_aujourdhui", lambda *a, **k: True)
     h, uid = compte()
     acheter(h)
     assert pf(h)["matin"] == 10000.0          # achetée aujourd'hui : elle compte pour sa mise

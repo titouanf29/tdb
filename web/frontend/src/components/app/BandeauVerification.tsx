@@ -9,8 +9,8 @@ const CLE = "tdb_bandeau_verif_ferme";
 
 /**
  * Le rappel, tant que l'adresse e-mail n'est pas confirmée. L'espace marche
- * sans : c'est la récupération du mot de passe qui en dépend, et c'est ce
- * que le bandeau dit. Il se ferme pour la session, et disparaît pour de bon
+ * sans. Le bandeau dit à quoi l'adresse sert : retrouver un mot de passe
+ * oublié. Il se ferme pour la session, et disparaît pour de bon
  * une fois l'adresse confirmée.
  */
 export function BandeauVerification() {
@@ -38,7 +38,7 @@ export function BandeauVerification() {
       <p className="min-w-0 flex-1">
         <b>Confirmez votre adresse e-mail.</b>{" "}
         {etat === "envoye" ? "Un nouveau lien est parti vers " : "Un lien vous attend sur "}<span className="break-words">{user.email}</span>
-        {etat === "envoye" ? ". Regardez aussi dans les indésirables." : ". Sans elle, impossible de récupérer un mot de passe oublié."}{" "}
+        {etat === "envoye" ? ". Regardez aussi dans les indésirables." : ". Elle sert à retrouver un mot de passe oublié."}{" "}
         {etat !== "envoye" && (
           <button type="button" onClick={renvoyer} disabled={etat === "envoi"} className="cap-lien whitespace-nowrap">
             {etat === "envoi" ? "Un instant…" : etat === "erreur" ? "Réessayer" : "Renvoyer l’e-mail"}

@@ -22,7 +22,8 @@ async def editeur_public():
         # Le pseudonyme suffit à l'éditeur non professionnel : rien d'autre
         # ne sort, même si des variables ont été posées en avance.
         e = {**e, "identite": "", "adresse": "", "email": "", "telephone": "", "siren": "", "rcs": "",
-             "tva_intracom": ""}
+             "tva_intracom": "", "mention_tva": "TVA non applicable, art. 293 B du CGI",
+             "mediateur": {"nom": "", "adresse": "", "site": ""}}
     return {**e, "offre_ouverte": ouverte, "prix_centimes": prix_mensuel_centimes(), "cgv_version": version_cgv()}
 
 

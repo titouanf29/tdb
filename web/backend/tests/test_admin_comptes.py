@@ -391,6 +391,24 @@ def test_une_annonce_dit_a_combien_de_gens_et_se_retire_partout():
     assert client.delete(f"/api/admin/broadcast/{ligne['id']}", headers=ah).status_code == 404
 
 
+def test_un_compte_abonne_se_voit_meme_suspendu():
+    """Suspendre n'arrête pas un abonnement : l'équipe doit le savoir avant."""
+    from api.routes import premium
+    asyncio.run(premium._init_abonnement())
+    aid, ah = _admin()
+    uid, _ = _compte("abonne")
+    lire = lambda: client.get(f"/api/admin/users/{uid}", headers=ah).json()["user"]
+    assert lire()["abonne"] is False
+    poser = lambda statut: asyncio.run(execute_write(
+        "UPDATE web_users SET stripe_subscription_id = 'sub_essai', premium_statut = ? WHERE id = ?", (statut, uid)))
+    for statut, attendu in (("active", True), ("annulation_programmee", True), ("impaye", True), ("termine", False), ("retracte", False)):
+        poser(statut)
+        assert lire()["abonne"] is attendu, statut
+    poser("active")
+    r = client.post(f"/api/admin/users/{uid}/suspendre", headers=ah, json={"motif": "Insultes répétées", "duree": "7j"})
+    assert r.json()["user"]["abonne"] is True and "sub_essai" not in r.text
+
+
 def test_pourquoi_l_ia_se_tait():
     from api.routes.admin import _panne_ia
 

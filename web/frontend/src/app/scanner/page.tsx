@@ -495,7 +495,7 @@ export default function ScannerPage() {
           <Panel
             className="cap-apparait"
             title={debute ? "Là où il se passe quelque chose" : "Toutes les vérifications passent"}
-            hint={debute ? undefined : `Le moteur de l’analyse, à votre horizon (${style.label.fr.toLowerCase()})\u00a0: le même plan vous attend au clic. Un constat, pas un conseil.`}
+            hint={debute ? "Un constat, pas un conseil. Vous vous entraînez sur de l’argent fictif." : `Le moteur de l’analyse, à votre horizon (${style.label.fr.toLowerCase()})\u00a0: le même plan vous attend au clic. Un constat, pas un conseil.`}
           >
             <ul className="cap-lignes">
               {proposes.map((item, i) => (

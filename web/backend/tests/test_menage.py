@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from api.database import execute_query, execute_write
-from api.routes import espace
+from api.routes import daily_intent, espace
 from api.services import menage
 
 # Une époque lointaine : les lignes des autres essais, plus récentes, ne risquent rien.
@@ -29,7 +29,7 @@ def _poser(uid):
 def test_les_durees_sont_celles_du_texte():
     texte = TEXTE.read_text(encoding="utf-8")
     assert f'["Historique des conversations IA", "Exécution du contrat (§1.b)", "{menage.GARDE.days} jours glissants (purge automatique)"]' in texte
-    assert f'"{menage.GARDE.days} jours ou jusqu\'à lecture"' in texte
+    assert f'"{menage.GARDE.days} jours, lus ou non. Vous pouvez les effacer avant."' in texte
 
 
 def test_ce_qui_depasse_s_efface_et_rien_d_autre():
@@ -62,6 +62,27 @@ async def _compte():
     await execute_write("INSERT INTO web_users (email, username, password_hash, created_at) VALUES (?, ?, 'x', '2001-05-30T10:00:00+00:00')",
                         (f"{nom}@example.com", nom))
     return (await execute_query("SELECT id FROM web_users WHERE username = ?", (nom,)))[0]["id"]
+
+
+def test_l_ancienne_question_du_jour_a_la_meme_duree():
+    uid = 900_000_000 + secrets.randbelow(90_000_000)
+    asyncio.run(daily_intent._ensure_table())
+    for quand, mot in (("2001-03-02T23:59:00+00:00", "vieux"), ("2001-03-03T00:00:00+00:00", "juste")):
+        asyncio.run(execute_write("INSERT INTO daily_intents (user_id, date, intent, response, created_at) VALUES (?, ?, ?, 'r', ?)", (uid, quand[:10], mot, quand)))
+    assert asyncio.run(menage.passer(JOUR))["daily_intents"] >= 1
+    assert [r["intent"] for r in _un("SELECT intent FROM daily_intents WHERE user_id = ?", (uid,))] == ["juste"]
+
+
+def test_le_journal_de_l_equipe_ne_garde_que_le_numero():
+    chef, n = asyncio.run(_compte()), 800_000_000 + secrets.randbelow(90_000_000)
+    lignes = ((f"Compte {n} (jean.{n}@example.com) supprimé : demandé par la personne", "delete_user"),
+              (f"Compte {n} supprimé", "delete_user"), (f"E-mail de test envoyé à chef.{n}@example.com via SMTP", "email_test"))
+    for details, action in lignes:
+        asyncio.run(execute_write("INSERT INTO admin_audit_log (admin_id, action, details, created_at) VALUES (?, ?, ?, '2001-05-31T10:00:00+00:00')", (chef, action, details)))
+    assert asyncio.run(menage.passer(JOUR))["admin_audit_log"] >= 1
+    assert [r["details"] for r in _un("SELECT details FROM admin_audit_log WHERE admin_id = ? ORDER BY id", (chef,))] == [
+        f"Compte {n} supprimé : demandé par la personne", f"Compte {n} supprimé", lignes[2][0]]  # l'équipe garde ses propres essais
+    assert asyncio.run(menage.passer(JOUR))["admin_audit_log"] == 0
 
 
 def test_une_table_absente_n_arrete_pas_les_autres(monkeypatch):

@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { soigner } from "@/lib/cours/liens";
 import { useTeinte } from "@/lib/teinte";
-import { heureFr } from "@/lib/quand";
+import { heureFr, quandVu } from "@/lib/quand";
 import { chiffresDe, unParNom } from "@/lib/macro";
 import { ArrowUpRight, ExternalLink } from "lucide-react";
 import {
@@ -351,7 +351,7 @@ function Fiche({ id }: { id: number }) {
                     <a href={p.lien} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline">
                       {p.titre}
                     </a>
-                    <Text size="caption" as="span">, {p.source}</Text>
+                    <Text size="caption" as="span">, {p.source}{p.quand ? `, ${quandVu(p.quand)}` : ""}</Text>
                   </li>
                 ))}
               </ul>

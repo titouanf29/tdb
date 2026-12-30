@@ -233,16 +233,19 @@ async def _create_verification_token(user_id: int) -> str:
 # === La suspension ============================================================
 
 # Ce qu'un compte suspendu peut encore atteindre : écrire à l'équipe et lire sa
-# réponse. Une adresse ouvre aussi ce qui est dessous (« …/12/lu »). Rien
-# d'autre ne doit entrer ici.
+# réponse. Une adresse ouvre aussi ce qui est dessous (« …/12/lu »). Un seul
+# geste s'y ajoute : retirer son appareil des notifications en se déconnectant.
+# Rien d'autre ne doit entrer ici.
 _OUVERT_AUX_SUSPENDUS = ("/api/community/messages-equipe",)
+_RETRAIT_D_APPAREIL = ("DELETE", "/api/push/abonnement")
 
 
 def _ouvert_aux_suspendus(request: Request) -> bool:
     # `scope["path"]`, l'adresse qui a servi à choisir la route : `request.url`
     # se reconstruit avec l'en-tête Host, que le visiteur écrit lui-même.
     chemin = request.scope.get("path", "")
-    return any(chemin == a or chemin.startswith(a + "/") for a in _OUVERT_AUX_SUSPENDUS)
+    return ((request.scope.get("method"), chemin) == _RETRAIT_D_APPAREIL
+            or any(chemin == a or chemin.startswith(a + "/") for a in _OUVERT_AUX_SUSPENDUS))
 
 
 def _instant(texte) -> Optional[datetime]:
@@ -349,7 +352,10 @@ async def get_current_user(request: Request, credentials: HTTPAuthorizationCrede
     if not _ouvert_aux_suspendus(request):
         await refuser_si_suspendu(user)
 
-    await _noter_activite(user)
+    # Un onglet oublié ouvert renouvelle sa session tout seul : ce n'est pas une
+    # visite, et le bilan des retours ne doit pas la compter.
+    if request.scope.get("path") != "/api/auth/refresh":
+        await _noter_activite(user)
     user["user_type"] = "email"
     return user
 
@@ -930,4 +936,8 @@ async def reset_password(request: Request, data: ResetPasswordRequest):
         "UPDATE password_reset_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL",
         (maintenant, r["user_id"]),
     )
+    # Déconnectés, ces appareils n'ont plus à recevoir les notifications du
+    # compte. Le bon se réabonne tout seul à sa prochaine connexion.
+    from ..services import push
+    await push.oublier_les_appareils(r["user_id"])
     return {"success": True}

@@ -363,7 +363,7 @@ async def send_verification_email(to: str, nom: str, token: str) -> None:
         + _bouton(url, "Confirmer mon adresse")
         + _lien_secours(url)
         + _p("Votre adresse ne sert qu'à votre compte : vous reconnecter, récupérer votre mot de passe, "
-             "et le reçu si vous prenez Premium. Pas de newsletter, pas de publicité, et elle n'est jamais "
+             "et la confirmation de votre abonnement si vous prenez Premium. Pas de newsletter, pas de publicité, et elle n'est jamais "
              "vendue ni cédée.", 14, _ENCRE_3, "16px 0 0")
         + _p("Vous n'avez pas créé de compte ? Ignorez simplement cet e-mail.", 14, _ENCRE_3, "8px 0 0"),
         apercu="Un clic pour confirmer votre adresse. Pas de newsletter, pas de publicité.",

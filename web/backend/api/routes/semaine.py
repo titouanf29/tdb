@@ -450,6 +450,9 @@ async def _actualite(suivis: list[str]) -> dict:
                 "titre": ev.get("titre"), "article": ev.get("article"), "effet": ev.get("effet"),
                 "sens": ev.get("sens"), "conteste": ev.get("conteste", False),
                 "a_surveiller": ev.get("a_surveiller"),
+                # Un titre cité dit son journal, et quand le site l'a vu.
+                "premiere_vue": (datetime.now(timezone.utc) - timedelta(hours=float(ev["age_heures"]))).isoformat()
+                                if ev.get("age_heures") is not None else None,
             })
     for p, fr in zip(par_actif, await _en_francais([p["titre"] or "" for p in par_actif])):
         p["titre_fr"] = fr

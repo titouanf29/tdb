@@ -104,7 +104,7 @@ tout est vert :
 - la page Premium affiche l'offre et le bouton « Commande avec obligation de
   paiement : 5 € par mois » ;
 - les limites du compte gratuit (1 scan par jour, 10 questions, 5 positions,
-  10 favoris) s'appliquent. Jusque-là, tout le monde avait l'accès complet ;
+  10 favoris) s'appliquent. Jusque-là, tout le monde avait les limites du Premium ;
 - les mentions légales et les CGV publient ton identité (relues toutes les 5
   minutes ; un redéploiement les met à jour aussitôt).
 
@@ -143,5 +143,18 @@ Rien à poser : les pages légales lisent tout sur le backend
   `STRIPE_PRICE_ID` et `PREMIUM_PRIX_MENSUEL`, puis préviens les abonnés au
   moins 30 jours à l'avance (CGV, article 3). Les abonnements existants
   gardent l'ancien prix tant que tu ne les migres pas dans Stripe.
-- **Modifier les CGV** : incrémente `CGV_VERSION`. Les nouvelles
-  souscriptions enregistrent la nouvelle version.
+- **Arrêter soi-même un abonnement** (manquement grave aux CGU, article 7 des
+  CGV) : aucun écran ne le fait, c'est un geste à la main, dans cet ordre.
+  1. Écris d'abord à la personne, dans **Admin → Messages**, avec le motif.
+  2. Dans Stripe, ouvre son abonnement, puis **Annuler l'abonnement →
+     Immédiatement**, avec un remboursement **au prorata**.
+  3. Vérifie dans Stripe que le remboursement est parti. Le site retire l'accès
+     Premium dès qu'il reçoit l'annulation.
+- **Les phrases à relire le jour de l'ouverture** : la présentation et Nord
+  disent qu'un Premium « est prévu plus tard ». Cherche « prévu plus tard »
+  dans `frontend/src/facade/` (`page.html`, `nord.js`, `espace/guide.js`) et relis
+  la partie Premium de `backend/api/services/guide_site.py`.
+- **Modifier les CGV** : change le texte et la date de la page `/cgv`, puis
+  la version dans `backend/api/legal.py` et `frontend/src/lib/legal-serveur.ts`.
+  Si `CGV_VERSION` est posée sur Railway, c'est elle qui compte : donne-lui la
+  même version. Les nouvelles souscriptions enregistrent la nouvelle version.

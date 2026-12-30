@@ -266,6 +266,7 @@ html.lecture-confortable { font-size: 115%; }
 .cap-legal h2 { font-size: clamp(1.375rem, 2vw, 1.75rem); color: var(--encre); }
 .cap-legal h3 { font-size: 1.1875rem; color: var(--encre); }
 .cap-legal :is(p, li, dd, dt, td, th):is(.text-sm, .text-xs), .cap-legal .text-sm { font-size: 1.0625rem !important; }
+.cap-legal :is(.text-sm, .text-xs):not(.leading-relaxed) { line-height: 1.5 !important; }
 .cap-legal a:not([class*="flex"]) { text-decoration: underline; text-underline-offset: 4px; }
 /* Les mêmes classes anciennes, dans les outils de l'administration (/admin/…). */
 :is(.cap-legal, .cap-ancien) [class*="bg-white/"] { background-color: var(--cap-surface-2) !important; }

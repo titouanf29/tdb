@@ -12,7 +12,8 @@ import type { EditeurPublic } from "./api";
  * Relu toutes les cinq minutes. Si le serveur ne répond pas, la réponse par
  * défaut est la plus restrictive : éditeur non professionnel, rien en vente.
  */
-const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+// La même adresse que le relais (middleware.ts) et les pages publiques (actifs-serveur.ts) : BACKEND_URL, lue au démarrage.
+const API = (process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
 
 export const EDITEUR_PAR_DEFAUT: EditeurPublic = {
   statut: "non_immatricule",
@@ -29,7 +30,7 @@ export const EDITEUR_PAR_DEFAUT: EditeurPublic = {
   pays: "France",
   offre_ouverte: false,
   prix_centimes: 500,
-  cgv_version: "2.0",
+  cgv_version: "2.1",
 };
 
 export async function lireEditeur(): Promise<EditeurPublic> {

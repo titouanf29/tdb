@@ -18,7 +18,7 @@ from slowapi import Limiter
 from ..limite import cle_client  # voir limite.py
 from slowapi.util import get_remote_address
 from .auth import get_current_user, get_current_user_optional
-from .premium import is_user_premium, get_user_limits
+from .premium import is_user_premium, get_user_limits, premium_en_permet_plus
 from ..database import execute_query, execute_write
 from ..services.depuis import UN_AN_ET_PLUS, variation
 from ._prices import _cloture_des_devises, fetch_ohlcv, fetch_prices, prewarm_ohlcv
@@ -2382,7 +2382,8 @@ async def scan_market(
         raise HTTPException(
             status_code=429,
             detail={
-                "message": "Limite quotidienne atteinte. Passez Premium pour des scans illimités.",
+                "message": ("Vous avez fait toutes vos recherches du jour dans le Scanner à critères. Elles reviennent demain."
+                            + premium_en_permet_plus("scanner_scans_per_day", quota["daily_limit"])),
                 "scans_today": quota["scans_today"],
                 "daily_limit": quota["daily_limit"],
                 "remaining": 0,
@@ -2815,9 +2816,9 @@ async def scan_market(
             r.get("action") or "", ema20=r.get("ema20"), price=float(r.get("price") or 0),
             stop=r["nimbo"]["stop"], sens=n.get("sens") if n.get("propose") else None)
         if n.get("propose"):
-            r["sens_phrase"] = ("Toutes les vérifications passent, à la vente" if n.get("sens") == "short"
-                                else "Toutes les vérifications passent, à l'achat") + (
-                f" : 1 risqué pour {nombre_fr(rk['risk_reward'], 1)} visé."
+            r["sens_phrase"] = ("Position short possible : toutes les vérifications passent" if n.get("sens") == "short"
+                                else "Position longue possible : toutes les vérifications passent") + (
+                f", 1 risqué pour {nombre_fr(rk['risk_reward'], 1)} visé."
                 if rk.get("risk_reward") else ".")
         else:
             # La première phrase de la raison : le détail chiffré est sur

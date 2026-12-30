@@ -5,7 +5,7 @@ import { actif, MONDES } from '../mondes.js';
 import { rangement, confier } from '../espace/compte.js';
 import { siennes, nette, saine } from '../espace/strategie.js';
 import { appeler, envoyer, Refus } from './reseau.js';
-import { getUser, refreshToken } from '../../lib/auth.ts';
+import { getUser, refreshToken, sessionARenouveler } from '../../lib/auth.ts';
 import { symboleDe, idDe, trouverTous } from './symboles.js';
 import { poserConnus } from './cours.js';
 
@@ -86,8 +86,8 @@ const partir = () => { if (minuteur) pousser(); };
 if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', () => { if (document.hidden) partir(); }); addEventListener('pagehide', partir); addEventListener('online', () => { if (rates) { rates = 1; pousser(); } }); }
 
 /* ---------- la session ---------- */
-// Une session ordinaire dure une heure : on la renouvelle tant que la page vit. (Les autres pages du site font de même.)
-let renouvelee = Date.now(); const renouveler = () => { if (!c || document.hidden || Date.now() - renouvelee < 30e5) return; renouvelee = Date.now(); refreshToken().then((oui) => { if (!oui) renouvelee -= 27e5; }); }; // raté : on réessaie cinq minutes plus tard
+// Une session ordinaire dure une heure : on la renouvelle tant que le site est ouvert, d'après l'âge du jeton. (Les autres pages du site font de même.)
+let essai = 0; const renouveler = () => { if (!c || !sessionARenouveler() || Date.now() - essai < 3e5) return; essai = Date.now(); refreshToken(); }; // raté : on réessaie cinq minutes plus tard
 if (typeof document !== 'undefined') { setInterval(renouveler, 6e4); document.addEventListener('visibilitychange', renouveler); }
 
 /* ---------- venir, revenir ---------- */
@@ -101,7 +101,7 @@ export const compte = {
   la: () => !!c, get c() { return c; }, get lu() { return lu; },
   // la page qui parle et la page qui se redessine : posées par l'espace
   brancher(o) { if (o.dire) dire = o.dire; if (o.change) change = o.change; },
-  charger: (() => { let enCours = null; return () => (enCours ||= (async () => { try { const e = await lire(); await prendre(e); venir().then(() => change('jour')).catch(() => {}); return c; } finally { enCours = null; } })()); })(),
+  charger: (() => { let enCours = null; return () => (enCours ||= (async () => { try { const e = await lire(); await prendre(e); renouveler(); venir().then(() => change('jour')).catch(() => {}); return c; } finally { enCours = null; } })()); })(),
   // relire le compte : ce qui attendait part d'abord, et ce qui change pendant la lecture n'est pas écrasé
   async relire() { if (!c) return null; if (minuteur || marche) await pousser(); if (minuteur || !c) return c; const e = await lire(); if (!c || minuteur || marche) return c; await prendre(e); return c; },
   // un onglet rouvert le lendemain, ou après une longue pause, se remet à jour
@@ -109,7 +109,7 @@ export const compte = {
   vider: () => pousser(),
   // la session ouverte dans ce navigateur est-elle encore la sienne ? Un autre onglet a pu en changer
   sien: () => !!c && getUser()?.id === c.id,
-  oublier() { renouvelee = Date.now(); clearTimeout(minuteur); minuteur = 0; rates = 0; c = null; su = null; refus = new Set(); },
+  oublier() { essai = 0; clearTimeout(minuteur); minuteur = 0; rates = 0; c = null; su = null; refus = new Set(); },
 };
 // une stratégie de l'ancien site, retirée pour de bon
 export const retirerFigee = async (n) => { await appeler('/api/strategies/' + n, { methode: 'DELETE' }).catch((e) => { if (e.statut !== 404) throw e; }); if (c) c.figees = c.figees.filter((x) => x.n !== n); };

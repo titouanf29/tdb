@@ -25,6 +25,15 @@ export const heureFr = (h: string): string => h.replace(/^0?(\d{1,2}):(\d{2})$/,
 export const lHeure = (t: number | string, timeZone?: string): string =>
   heureFr(new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone }));
 
+/** Le moment d'un titre, au calendrier de la personne : « aujourd'hui à 14 h 05 », « mardi à 9 h », « le 12 décembre à 9 h ». */
+export function quandVu(iso: string, maintenant: number = Date.now()): string {
+  const minuit = (t: number | string) => new Date(t).setHours(0, 0, 0, 0);
+  const j = Math.round((minuit(maintenant) - minuit(iso)) / 86_400_000), d = new Date(iso);
+  const jour = j <= 0 ? "aujourd’hui" : j === 1 ? "hier" : j < 7 ? d.toLocaleDateString("fr-FR", { weekday: "long" })
+    : `le ${premier(d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))}`;
+  return `${jour} à ${lHeure(iso)}`;
+}
+
 /** « 27 décembre 2026 à 13 h 53 ». */
 export const leMoment = (t: number | string): string =>
   `${premier(new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }))} à ${lHeure(t)}`;

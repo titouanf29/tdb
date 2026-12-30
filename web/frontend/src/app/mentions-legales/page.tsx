@@ -82,7 +82,7 @@ export default async function MentionsLegalesPage() {
                 { label: "Éditeur", value: EDITEUR.nomPublic },
                 { label: "Statut", value: "Personne physique, édition à titre non professionnel" },
                 { label: "Pays", value: EDITEUR.pays },
-                { label: "Contact", value: <span>« Écrire à l'équipe », en bas de la page d'accueil ou dans « Mon espace »</span> },
+                { label: "Contact", value: <span>« Écrire à l'équipe », en bas de la page d'accueil ou dans « Mon espace » (il faut un compte, gratuit)</span> },
               ]} />
               <InfoBox variant="info">
                 <p>
@@ -103,7 +103,7 @@ export default async function MentionsLegalesPage() {
           <Dl items={[
             { label: "Société", value: HEBERGEUR.societe },
             { label: "Adresse", value: HEBERGEUR.adresse },
-            { label: "Site web", value: <a href="https://railway.app" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline inline-flex items-center gap-1">railway.app <ExternalLink className="w-3 h-3" /></a> },
+            { label: "Site web", value: <a href="https://railway.app" target="_blank" rel="noopener noreferrer" className="text-primary underline inline-flex items-center gap-1">railway.app <ExternalLink className="w-3 h-3" /></a> },
           ]} />
           <InfoBox variant="info">
             Railway Corp. est soumis au GDPR via les clauses contractuelles types (CCT/SCC) de la Commission européenne pour les transferts de données hors UE.
@@ -123,9 +123,11 @@ export default async function MentionsLegalesPage() {
           <LegalSectionTitle num="4" id="nature-title" title="Nature du service & avertissement réglementaire" />
           <p className="text-muted-foreground">
             CaptenTDB est une <strong className="text-foreground">plateforme éducative de paper trading</strong> (trading sur portefeuille virtuel avec argent fictif).{" "}
-            {EST_PROFESSIONNEL
-              ? "Le service est proposé à titre gratuit avec une option d'abonnement Premium."
-              : "Le service est proposé intégralement à titre gratuit : aucun abonnement payant n'est ouvert et aucun paiement n'est perçu."}
+            {!EST_PROFESSIONNEL
+              ? "Le service est proposé intégralement à titre gratuit : aucun abonnement payant n'est ouvert et aucun paiement n'est perçu."
+              : e.offre_ouverte
+                ? "Le service est proposé à titre gratuit avec une option d'abonnement Premium."
+                : "Le service est gratuit. L'abonnement Premium n'est pas encore ouvert."}
           </p>
           <InfoBox variant="warning">
             <div className="flex items-start gap-2">
@@ -150,6 +152,9 @@ export default async function MentionsLegalesPage() {
           </p>
           <p className="text-muted-foreground">
             Les données de marchés financiers sont issues de fournisseurs tiers (Yahoo Finance, etc.) et soumises à leurs propres conditions d'utilisation. CaptenTDB ne revendique aucun droit de propriété sur ces données.
+          </p>
+          <p className="text-muted-foreground">
+            Les articles de presse et leurs titres appartiennent à leurs rédactions. Le site n'en reprend que le titre, la source, l'heure et un lien vers l'article, ou les dit avec ses propres mots, source citée.
           </p>
         </section>
 
@@ -182,7 +187,7 @@ export default async function MentionsLegalesPage() {
         <section id="cookies" className="glass-card p-6 space-y-4 scroll-mt-6">
           <LegalSectionTitle num="8" id="cookies-title" title="Cookies & traceurs" />
           <p className="text-muted-foreground">
-            CaptenTDB utilise uniquement des <strong className="text-foreground">cookies techniques strictement nécessaires</strong> au fonctionnement du service : maintien de session d'authentification (token JWT en localStorage) et préférences d'affichage.
+            CaptenTDB dépose un seul cookie, celui qui garde votre session ouverte. Une copie de votre connexion et de vos réglages reste dans le stockage local de votre navigateur. Le détail est dans la politique de confidentialité.
           </p>
           <InfoBox variant="success">
             Aucun cookie publicitaire, aucun outil de tracking tiers (Google Analytics, Facebook Pixel, etc.) n'est utilisé sur ce site. Aucun consentement préalable n'est donc requis au titre de la directive ePrivacy (CNIL, délibération n°2020-092).
@@ -206,7 +211,7 @@ export default async function MentionsLegalesPage() {
             <li>Des erreurs ou biais dans les réponses générées par l'assistant IA</li>
           </ul>
           <p className="text-muted-foreground">
-            L'éditeur se réserve le droit de modifier, suspendre ou interrompre l'accès au service à tout moment, sans préavis et sans responsabilité.
+            L'éditeur peut modifier, suspendre ou interrompre l'accès au service à tout moment, dans les conditions de l'article 11 des CGU.
           </p>
         </section>
 

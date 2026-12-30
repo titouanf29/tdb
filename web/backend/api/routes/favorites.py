@@ -10,7 +10,7 @@ import logging
 
 from ..database import execute_query, execute_write
 from .auth import get_current_user
-from .premium import get_user_limits
+from .premium import get_user_limits, premium_en_permet_plus
 from .market import SYMBOL_NAMES
 
 logger = logging.getLogger(__name__)
@@ -109,7 +109,8 @@ async def add_favorite(
     if count >= max_favorites:
         raise HTTPException(
             status_code=403,
-            detail=f"Limite de favoris atteinte ({max_favorites}). Passez Premium pour en ajouter plus."
+            detail=(f"Vous suivez déjà {max_favorites} actif{'s' if max_favorites > 1 else ''}, c'est le maximum. "
+                    "Retirez-en un pour en ajouter un autre." + premium_en_permet_plus("max_favorites", max_favorites))
         )
 
     # Check if already in favorites

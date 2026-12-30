@@ -133,6 +133,14 @@ _SETTING_MAP = {
 }
 
 
+def premium_en_permet_plus(cle: str, maxi: int) -> str:
+    """La phrase qui propose le Premium après une limite atteinte. Vide tant qu'il
+    n'est pas ouvert, et pour un compte qui en a déjà les limites."""
+    if not offre_payante_ouverte() or 0 <= PREMIUM_FEATURES["premium"][cle] <= maxi:
+        return ""
+    return " Le Premium en permet plus."
+
+
 async def effective_limits(a_l_ouverture: bool = False) -> dict:
     """Les limites RÉELLEMENT appliquées, pour les DEUX formules.
 
@@ -158,12 +166,10 @@ async def effective_limits(a_l_ouverture: bool = False) -> dict:
     # compris pour nous : mesurer un avant/après sur ses résultats demandait
     # de passer le compte de test en Premium.
     #
-    # Le retour est automatique : le jour où l'offre rouvre, ce bloc ne
-    # s'exécute plus et les limites reprennent leurs valeurs. Rien à se
-    # rappeler de faire.
-    if not offre_payante_ouverte() and not a_l_ouverture:
-        out["free"] = dict(PREMIUM_FEATURES["premium"])
-
+    # Le retour est automatique : le jour où l'offre rouvre, ces limites
+    # reprennent leurs valeurs. Rien à se rappeler de faire. La copie se fait à
+    # la fin : une limite gratuite posée autrefois en base ne bride personne
+    # tant que l'offre est fermée (CGU, article 7).
     try:
         rows = await execute_query(
             "SELECT key, value FROM admin_settings WHERE key IN ("
@@ -183,6 +189,8 @@ async def effective_limits(a_l_ouverture: bool = False) -> dict:
                 pass
     except Exception:
         pass  # Fall back to hardcoded defaults on error
+    if not offre_payante_ouverte() and not a_l_ouverture:
+        out["free"] = dict(out["premium"])
     return out
 
 

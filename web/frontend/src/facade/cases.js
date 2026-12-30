@@ -63,6 +63,6 @@ export const CASES = [
   { id: 'communaute', c: 'ciel', nom: 'Un défi chaque lundi', titre: 'La communauté et son défi', guide: 'La discipline,\njamais les gains.',
     img: '<span class="defi"><span>Tenir ses stops<span>2 sur 3</span></span><i><u></u></i></span>',
     t: 'Chaque lundi, un défi sur la discipline : tenir ses stops, remplir son journal, apprendre. Et un fil commun, pour partager une analyse ou poser une question.',
-    p: ['Jamais sur l’argent gagné', 'Un classement facultatif, sous pseudo', 'Une note du jour, chaque matin de semaine'],
+    p: ['Jamais sur l’argent gagné', 'Un classement facultatif, sous votre nom public', 'Une note du jour, chaque matin de semaine'],
     l: INSCRIPTION, deja: '#/connexion', q: 'C’est quoi le défi de la semaine ?' },
 ];

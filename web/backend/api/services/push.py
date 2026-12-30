@@ -128,6 +128,17 @@ async def init() -> None:
     _pret = True
 
 
+async def oublier_les_appareils(user_id: int) -> None:
+    """Un nouveau mot de passe ferme toutes les sessions : plus rien ne part
+    vers les appareils du compte tant qu'on ne s'y reconnecte pas. Un ennui ici
+    n'empêche jamais de changer son mot de passe."""
+    try:
+        await init()
+        await execute_write("DELETE FROM push_abonnements WHERE user_id = ?", (int(user_id),))
+    except Exception as e:
+        logger.warning("appareils du compte %s non retirés (%s)", user_id, type(e).__name__)
+
+
 async def envoyer(user_id: int, titre: str, message: str, lien: str | None = None) -> int:
     """Envoie à tous les appareils abonnés de cette personne ; rend le nombre d'envois réussis."""
     if not actif():

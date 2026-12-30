@@ -131,6 +131,8 @@ function ProfileSection() {
       // nouveau jeton, le clic suivant renvoyait à la connexion.
       const { access_token } = await accountAPI.changePassword(current, next);
       setToken(access_token);
+      // Tous les appareils ont été retirés des notifications ; celui-ci y revient.
+      import("@/lib/push").then((m) => m.resynchroniserPush()).catch(() => {});
       setCurrent("");
       setNext("");
       setPwdDone(true);
@@ -425,6 +427,7 @@ const fr = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 2 }
 
 function TradingSection() {
   const { settings, saveSettings, isLoaded } = useSettings();
+  const brut = useTeinte()?.niveau === 2;
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -462,7 +465,7 @@ function TradingSection() {
       // s'écrivent « 0.6 » une fois interpolés. Dans une phrase française,
       // c'est 0,6.
       detail: `${s.horizon.fr}, graphique en ${UNITES[s.defaultTimeframe] ?? s.defaultTimeframe}, stop à ${fr(s.atr.sl)}× l’ATR, objectif à ${fr(s.atr.tp)}×${
-        s.fundWeight > 0 ? `, fondamentaux ${Math.round(s.fundWeight * 100)}\u00a0% de la note du moteur` : ", fondamentaux ignorés"
+        brut && s.fundWeight > 0 ? `, note avec les comptes de l’entreprise à ${Math.round(s.fundWeight * 100)}\u00a0%` : ""
       }`,
     };
   });
@@ -473,7 +476,7 @@ function TradingSection() {
 
       <Panel
         title="Votre horizon"
-        hint="Il change le graphique de l’Analyse, la distance du stop et de l’objectif, et le poids des fondamentaux dans la note du moteur."
+        hint="Il change le graphique de l’Analyse et la distance du stop et de l’objectif."
         aside={done === "style" ? <Text size="caption" as="span" tone="up">Enregistré.</Text> : undefined}
       >
         <Choice

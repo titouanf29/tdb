@@ -144,7 +144,7 @@ def essai_admin_possible() -> bool:
 
 def version_cgv() -> str:
     """La version des CGV acceptée à la souscription, gardée en preuve."""
-    return _env("CGV_VERSION") or "2.0"
+    return _env("CGV_VERSION") or "2.1"
 
 
 # Le message rendu à l'appelant. Il dit la raison, parce qu'un 503 muet se lit
@@ -152,5 +152,5 @@ def version_cgv() -> str:
 # qui n'en est pas un.
 MESSAGE_OFFRE_FERMEE = (
     "L'abonnement Premium n'est pas encore ouvert : aucun paiement n'est "
-    "perçu, et tous les comptes ont gratuitement l'accès complet."
+    "perçu, et tous les comptes ont gratuitement les limites du Premium."
 )

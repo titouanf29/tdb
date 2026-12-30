@@ -1386,10 +1386,6 @@ Prix
 - Peut signaler un bear market
 - Confirmation de tendance baissiere
 
-**Statistiques historiques (S&P 500):**
-- Golden Cross: +10% en moyenne dans les 12 mois suivants
-- Death Cross: Variable, parfois deja trop tard
-
 ---
 
 ### Exercices pratiques

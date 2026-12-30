@@ -188,6 +188,7 @@
 .oc-puces button:hover{background:#E9DFCB}
 .oc-puces svg{flex:none;width:18px;height:18px}
 .oc-puces span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oc-puces small{flex:none;font:500 15px/1.25 var(--texte);color:var(--gris)}
 .oc-parole .oc-compris{margin-top:18px}
 .oc-dit{margin-top:14px;padding-top:18px;border-top:1px solid #ECE7DB}
 .oc-lu{max-width:44em;margin-bottom:20px}

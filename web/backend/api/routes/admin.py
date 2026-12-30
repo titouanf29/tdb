@@ -486,6 +486,9 @@ def _compte(ligne: dict) -> dict:
     return {
         **_sans_secrets(ligne),
         "vu_le": max((v for v in (ligne.get("last_active"), ligne.get("last_login")) if v), default=None),
+        # Le même test que la page Premium : un abonnement que la carte paie encore.
+        "abonne": bool(ligne.get("stripe_subscription_id"))
+                  and ligne.get("premium_statut") in ("active", "annulation_programmee", "impaye"),
         "suspendu": suspension is not None,
         "suspension": {**suspension, "depuis": ligne.get("suspendu_le")} if suspension else None,
     }

@@ -45,7 +45,7 @@ PAGES = {
     "/macro": "l'agenda des annonces", "/wallet": "Mon compte en détail, le wallet de simulation",
     "/trading": "Ordre avancé", "/journal": "Tout mon journal", "/portfolio": "Mes placements hors site",
     "/learn/missions": "Mes missions", "/learn/glossaire": "le glossaire", "/lecon": "une leçon",
-    "/community": "la Communauté", "/support": "Écrire à l'équipe", "/settings": "Compte et sécurité",
+    "/community": "la Communauté", "/support": "Écrire à l'équipe", "/settings": "les Réglages : mot de passe, données, notifications",
     "/premium": "la page Premium", "/semaine": "Préparer la semaine", "/nimbo": "Le bilan de Nord",
     # Les anciennes adresses, le temps que leurs redirections soient toutes là.
     "/dashboard": "l'accueil", "/markets": "les marchés", "/favorites": "les actifs suivis",

@@ -41,7 +41,7 @@ export default async function CguPage() {
         current="/cgu"
         titre={<>Conditions Générales d'Utilisation</>}
         sous={<>En utilisant CaptenTDB, vous acceptez pleinement et sans réserve les présentes CGU.</>}
-        marques={[<>Droit français</>, <>Dir. 2011/83/UE</>, <>Version {VERSION_CGU}</>, <>Mai 2026</>]}
+        marques={[<>Droit français</>, <>Dir. 2011/83/UE</>, <>Version {VERSION_CGU}</>, <>Janvier 2027</>]}
       />
       <div className="cap-legal page-legale">
 
@@ -90,10 +90,11 @@ export default async function CguPage() {
           <p className="text-muted-foreground">CaptenTDB est une plateforme en ligne à vocation éducative proposant :</p>
           <ul className="list-disc pl-5 space-y-1.5 text-muted-foreground">
             <li><strong className="text-foreground">Paper trading :</strong> simulation de trades sur un portefeuille virtuel crédité de 10 000 € fictifs à l'inscription, sans aucun argent réel</li>
-            <li><strong className="text-foreground">Analyse technique & fondamentale :</strong> graphiques, indicateurs, scanner de marchés, points pivots, backtesting, à titre éducatif</li>
-            <li><strong className="text-foreground">Assistant IA :</strong> chatbot pédagogique spécialisé en trading, propulsé par l'API Groq (modèle Llama), ne fournit pas de conseils financiers</li>
-            <li><strong className="text-foreground">Outils complémentaires :</strong> calendrier économique, analyse géopolitique, alertes de prix, palmares, communauté</li>
-            <li><strong className="text-foreground">Option Premium :</strong> fonctionnalités avancées (limites étendues, outils Pro) en échange d'un abonnement mensuel</li>
+            <li><strong className="text-foreground">Analyse technique & fondamentale :</strong> graphiques, indicateurs, chiffres des entreprises, scanner, test d'une stratégie sur le passé, à titre éducatif</li>
+            <li><strong className="text-foreground">Nord, le guide du site :</strong> il répond aux questions sur la bourse et sur le site, avec l'aide d'une intelligence artificielle fournie par Groq ou par Mistral (voir la politique de confidentialité). Il ne donne pas de conseil financier.</li>
+            <li><strong className="text-foreground">Apprendre et suivre :</strong> des leçons, un jeu sur les prix du passé, et un carnet pour noter ses placements faits ailleurs. Aucun ordre réel ne part du site.</li>
+            <li><strong className="text-foreground">Outils complémentaires :</strong> agenda des annonces économiques, presse triée, alertes de prix, défi de la semaine, communauté</li>
+            <li><strong className="text-foreground">Option Premium</strong> (voir l'article 7) : les mêmes outils avec des limites plus larges, contre un abonnement mensuel</li>
           </ul>
           <InfoBox variant="info">
             L'ensemble de ces fonctionnalités est fourni <strong>exclusivement à des fins d'apprentissage et de simulation</strong>. Aucune opération sur des marchés financiers réels n'est possible via CaptenTDB.
@@ -105,9 +106,9 @@ export default async function CguPage() {
           <LegalSectionTitle num="3" id="acces-title" title="Conditions d'accès & inscription" />
           <div className="space-y-3 text-muted-foreground">
             <p><strong className="text-foreground">3.1 Âge minimum.</strong> L'accès au Service est strictement réservé aux personnes physiques âgées d'au moins <strong className="text-foreground">18 ans</strong>. En créant un compte, l'utilisateur déclare sur l'honneur être majeur. L'Éditeur se réserve le droit de supprimer tout compte dont l'utilisateur serait mineur.</p>
-            <p><strong className="text-foreground">3.2 Inscription.</strong> L'accès aux fonctionnalités du Service nécessite la création d'un compte. L'utilisateur s'engage à fournir des informations exactes, complètes et à les maintenir à jour. Un seul compte par personne physique est autorisé.</p>
+            <p><strong className="text-foreground">3.2 Inscription.</strong> Les leçons, les analyses du jour et la visite s'ouvrent sans compte. Le reste du Service en demande un. L'utilisateur s'engage à fournir des informations exactes, complètes et à les maintenir à jour. Un seul compte par personne physique est autorisé.</p>
             <p><strong className="text-foreground">3.3 Identifiants.</strong> L'utilisateur est seul responsable de la confidentialité de son adresse e-mail, de son mot de passe et de l'ensemble des actions effectuées depuis son compte. Toute utilisation non autorisée du compte doit être immédiatement signalée à l'Éditeur.</p>
-            <p><strong className="text-foreground">3.4 Vérification e-mail.</strong> Un lien de vérification est envoyé à l'adresse e-mail fournie. Le compte est utilisable dès l'inscription ; la validation du lien confirme l'adresse et conditionne l'envoi des e-mails du Service (réinitialisation du mot de passe, notifications choisies).</p>
+            <p><strong className="text-foreground">3.4 Vérification e-mail.</strong> Un lien est envoyé à l'adresse fournie, pour la confirmer. Le compte est utilisable dès l'inscription, même sans cette confirmation. Les notifications arrivent sur le site ou sur l'appareil, jamais par e-mail.</p>
           </div>
         </section>
 
@@ -129,6 +130,9 @@ export default async function CguPage() {
             </p>
             <p>
               <strong className="text-foreground">4.5 Exactitude des données.</strong> Les données de marchés sont issues de fournisseurs tiers (Yahoo Finance, etc.) et peuvent comporter des délais ou des inexactitudes. CaptenTDB ne garantit pas leur exactitude, leur exhaustivité ou leur disponibilité en temps réel.
+            </p>
+            <p>
+              <strong className="text-foreground">4.6 Score et scanner.</strong> Le score de Nord, la note du moteur, le Scanner et le Scanner à critères sont des calculs automatiques, faits sur des prix passés et des titres de presse. Ils ne connaissent ni la situation de l'utilisateur, ni son patrimoine, ni ses projets. Une position dite « possible » est un exercice sur de l'argent fictif. Ces calculs ne disent pas ce qu'il faut acheter ou vendre, et se trompent souvent.
             </p>
           </div>
         </section>
@@ -160,10 +164,10 @@ export default async function CguPage() {
               <strong className="text-foreground">6.1 Suspension.</strong> L'Éditeur se réserve le droit de suspendre temporairement ou définitivement tout compte en cas de violation des présentes CGU, de comportement frauduleux, d'atteinte au bon fonctionnement du Service ou d'atteinte aux droits de tiers, sans préavis et sans indemnité.
             </p>
             <p>
-              <strong className="text-foreground">6.2 Inactivité.</strong> Les comptes n'ayant enregistré aucune connexion pendant une période supérieure à <strong className="text-foreground">12 mois consécutifs</strong> pourront être désactivés après notification par e-mail à 30 jours.
+              <strong className="text-foreground">6.2 Inactivité.</strong> Un compte sans connexion n'est ni fermé ni effacé automatiquement. L'utilisateur peut le supprimer quand il veut.
             </p>
             <p>
-              <strong className="text-foreground">6.3 Suppression à l'initiative de l'utilisateur.</strong> L'utilisateur peut supprimer son compte à tout moment depuis la page Paramètres. Cette suppression est irréversible et entraîne l'effacement définitif de toutes ses données dans un délai de 30 jours, sous réserve des obligations légales de conservation (données de facturation, etc.).
+              <strong className="text-foreground">6.3 Suppression à l'initiative de l'utilisateur.</strong> L'utilisateur peut supprimer son compte à tout moment : dans « Mon espace », la ligne « Mot de passe », puis « Supprimer mon compte ». Ses données sont aussitôt effacées du site, sans retour possible. Restent les factures d'un abonnement, chez Stripe, et la trace des gestes de l'équipe sur ce compte (une suspension et son motif, par exemple), sous son seul numéro.
             </p>
           </div>
         </section>
@@ -187,8 +191,8 @@ export default async function CguPage() {
               support », rétractation avec renonciation à cocher). Ils
               renvoient désormais aux CGV, qui suivent le parcours réel. */}
           <p className="text-muted-foreground">
-            L&apos;abonnement Premium, payant, relève les limites d&apos;usage du compte gratuit. À la date de ces conditions,
-            cette option n&apos;est pas encore ouverte et aucun paiement n&apos;est perçu : tous les comptes ont l&apos;accès complet. Sa souscription,
+            L&apos;abonnement Premium, payant, relève les limites d&apos;usage du compte gratuit. Tant que
+            l&apos;abonnement n&apos;est pas ouvert, aucun paiement n&apos;est perçu et tous les comptes ont les limites du Premium. Sa souscription,
             son prix, son paiement, sa résiliation (en trois clics depuis la page Premium) et le droit de
             rétractation sont régis par les{" "}
             <Link href="/cgv" className="text-primary hover:underline">conditions générales de vente</Link>, qui
@@ -283,7 +287,7 @@ export default async function CguPage() {
               <strong className="text-foreground">14.2 Absence de renonciation.</strong> Le fait pour l'Éditeur de ne pas se prévaloir d'un manquement de l'utilisateur à l'une quelconque des obligations visées par les présentes CGU ne saurait être interprété comme une renonciation à s'en prévaloir à l'avenir.
             </p>
             <p>
-              <strong className="text-foreground">14.3 Intégralité de l'accord.</strong> Les présentes CGU, la Politique de confidentialité et les Mentions légales constituent l'intégralité de l'accord entre l'Éditeur et l'utilisateur et remplacent tout accord antérieur.
+              <strong className="text-foreground">14.3 Intégralité de l'accord.</strong> Les présentes CGU, la Politique de confidentialité, les Mentions légales et, pour l'abonnement Premium, les CGV constituent l'intégralité de l'accord entre l'Éditeur et l'utilisateur et remplacent tout accord antérieur.
             </p>
             <p>
               <strong className="text-foreground">14.4 Cession.</strong> L'utilisateur ne peut céder tout ou partie de ses droits ou obligations au titre des présentes CGU à un tiers sans l'accord préalable et écrit de l'Éditeur.
@@ -313,14 +317,16 @@ export default async function CguPage() {
               <strong className="text-foreground">16.2 Résolution amiable.</strong> En cas de litige entre l'utilisateur et l'Éditeur, les parties s'engagent à rechercher une solution amiable avant tout recours judiciaire, en contactant l'Éditeur via la plateforme.
             </p>
             <p>
-              <strong className="text-foreground">16.3 Médiation de la consommation.</strong> Le consommateur abonné peut recourir gratuitement à un médiateur de la consommation (art. L.611-1 et suivants du code de la consommation){e.mediateur.nom ? ` : ${e.mediateur.nom}${e.mediateur.site ? ` (${e.mediateur.site.replace(/^https?:\/\//, "")})` : ""}.` : " ; ses coordonnées figurent dans les CGV."}
+              <strong className="text-foreground">16.3 Médiation de la consommation.</strong> {e.mediateur.nom
+                ? `Le consommateur abonné peut recourir gratuitement à un médiateur de la consommation (art. L.611-1 et suivants du code de la consommation) : ${e.mediateur.nom}${e.mediateur.site ? ` (${e.mediateur.site.replace(/^https?:\/\//, "")})` : ""}.`
+                : "Un médiateur de la consommation sera désigné dans les CGV avant l'ouverture de toute vente ; l'abonné pourra le saisir gratuitement."}
             </p>
             <p>
               <strong className="text-foreground">16.4 Juridiction compétente.</strong> À défaut de résolution amiable ou par médiation, tout litige relatif à la validité, l'interprétation ou l'exécution des présentes CGU sera soumis aux juridictions françaises compétentes, sous réserve des règles impératives de protection des consommateurs applicable dans le pays de résidence de l'utilisateur au sein de l'Union européenne.
             </p>
           </div>
           <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-white/10">
-            <span>Version 1.1, Dernière mise à jour : mai 2026</span>
+            <span>Version {VERSION_CGU}, Dernière mise à jour : janvier 2027</span>
             <a href="#" className="hover:text-primary transition-colors">↑ Haut de page</a>
           </div>
         </section>

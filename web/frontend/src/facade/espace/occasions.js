@@ -71,8 +71,8 @@ const inviter = () => (phase === 'pret' && o.duree !== 'jour' ? `<p class="oc-in
 
 /* ---------- ce que la personne a tapé : une nouvelle, un nom, ou une envie ---------- */
 const ENVIES = ['La crypto, aujourd’hui de 8 h à 19 h', 'Ce qui baisse en Europe, sur une semaine'];
-const uneNouvelle = (c) => (c.vrai ? meilleurs(c, 6).find((x) => !x.l.doute && Object.values(x.l.touche).some(([s]) => s))?.t : 'Et si Tesla annonçait des ventes record ?');
-const puces = (c) => { const n = uneNouvelle(c); return [...(n ? [n] : []), ...ENVIES].map((t) => `<button type="button" data-oc-dire="${esc(t)}">${icone(t === n ? 'presse' : 'loupe')}<span>${esc(t)}</span></button>`).join(''); };
+const uneNouvelle = (c) => (c.vrai ? meilleurs(c, 6).find((x) => !x.l.doute && Object.values(x.l.touche).some(([s]) => s)) : { t: 'Et si Tesla annonçait des ventes record ?' });
+const puces = (c) => { const n = uneNouvelle(c); return [...(n ? [n] : []), ...ENVIES.map((t) => ({ t }))].map((x) => `<button type="button" data-oc-dire="${esc(x.t)}">${icone(x === n ? 'presse' : 'loupe')}<span>${esc(x.t)}</span>${x.source ? `<small>${esc(x.source)}</small>` : ''}</button>`).join(''); };
 const champ = () => `<form class="oc-champ" role="search"><input type="text" name="envie" maxlength="180" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-label="Une nouvelle lue dans la presse, un nom, ou ce que vous cherchez" placeholder="Une nouvelle, ou un nom" value="${esc(tape?.texte || '')}"><button type="submit" class="envoi" aria-label="Chercher">${icone('envoyer')}</button></form>`;
 const heuresDites = () => (o.duree === 'jour' ? direPlage(o.plage) : '');
 // elle parle de cette nuit, ou de demain : on dit ce que l'on regarde vraiment

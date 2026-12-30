@@ -2419,6 +2419,8 @@ export interface AdminUser {
   is_admin?: number;
   /** La dernière venue : la dernière requête, sinon la dernière connexion. */
   vu_le?: string | null;
+  /** Un abonnement Premium court : le suspendre ne l'arrête pas. */
+  abonne?: boolean;
   suspendu?: boolean;
   suspension?: { motif: string; jusqu_au: string | null; depuis: string | null } | null;
 }
@@ -3106,6 +3108,8 @@ export interface Signalement {
   username: string | null;
   email: string | null;
   masque: boolean;
+  /** Son auteur l'a supprimé depuis : il ne peut plus réapparaître. */
+  supprime?: boolean;
   motifs: string[];
 }
 
@@ -3769,7 +3773,7 @@ export interface PreparationSemaine {
     }[];
     vos_actifs: {
       symbole: string; nom: string; resume: string; titre: string; titre_fr: string; traduit?: boolean; article?: ArticleCite | null;
-      effet: string; sens: number; conteste: boolean; a_surveiller: string;
+      effet: string; sens: number; conteste: boolean; a_surveiller: string; premiere_vue?: string | null;
     }[];
     veille: { articles?: number; redactions?: number; lu_a?: string | null };
   };

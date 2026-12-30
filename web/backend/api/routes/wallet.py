@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict
 from .. import database
 from ..database import USE_POSTGRES, execute_query, execute_write
 from .auth import Refus, get_current_user
-from .premium import get_user_limits
+from .premium import get_user_limits, premium_en_permet_plus
 from .market import SYMBOL_NAMES
 from ._fr import prix_fr
 from ._trade_review import review as review_trade, _fmt as fmt_price, _eur as fmt_eur
@@ -118,7 +118,10 @@ async def creer_portefeuille(user_id: str) -> None:
 
 
 def refus_limite(maxi: int) -> Refus:
-    return Refus(403, f"Limite de positions atteinte ({maxi}). Passez Premium pour en ouvrir plus.", "limite")
+    """Le Premium n'est proposé que s'il est ouvert, et s'il en permet vraiment plus."""
+    s = "s" if maxi > 1 else ""
+    return Refus(403, f"Vous avez déjà {maxi} position{s} ouverte{s}, c'est le maximum. Fermez-en une pour en ouvrir une autre."
+                      + premium_en_permet_plus("max_positions", maxi), "limite")
 
 
 def refus_solde(total: float, frais: float, solde: float, taxe: float = 0.0) -> Refus:
