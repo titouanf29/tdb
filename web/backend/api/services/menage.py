@@ -1,4 +1,4 @@
-"""Le ménage promis par la politique de confidentialité.
+"""Le ménage annoncé par la politique de confidentialité.
 
 Elle annonce des durées : 90 jours pour les conversations avec l'assistant
 (« purge automatique »), l'ancienne question du jour comprise, et pour les avis

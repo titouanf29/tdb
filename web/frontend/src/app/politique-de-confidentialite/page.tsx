@@ -47,12 +47,12 @@ export default function PolitiqueConfidentialitePage() {
           </p>
           <Dl items={[
             { label: "Identité", value: "CaptenQwark (personne physique)" },
-            { label: "Qualité", value: "Éditeur du site, projet indépendant non commercial" },
+            { label: "Qualité", value: "Éditeur du site" },
             { label: "Pays", value: "France" },
             { label: "Contact RGPD", value: <span>« Écrire à l'équipe », en bas de la page d'accueil ou dans « Mon espace », une fois connecté à votre compte</span> },
           ]} />
           <InfoBox variant="info">
-            <strong>DPO (Délégué à la Protection des Données) :</strong> La désignation d'un DPO n'est pas obligatoire pour une personne physique traitant des données à des fins non commerciales de faible envergure. Aucun DPO n'est formellement désigné pour CaptenTDB. Le responsable du traitement assume directement les obligations du RGPD.
+            <strong>DPO (Délégué à la Protection des Données) :</strong> La désignation d'un DPO n'est pas obligatoire pour un traitement de faible envergure. Aucun DPO n'est formellement désigné pour CaptenTDB. Le responsable du traitement assume directement les obligations du RGPD.
           </InfoBox>
         </section>
 
@@ -121,7 +121,7 @@ export default function PolitiqueConfidentialitePage() {
         <section id="finalites" className="glass-card p-6 space-y-4 scroll-mt-6">
           <LegalSectionTitle num="3" id="finalites-title" title="Finalités du traitement & bases légales" />
           <InfoBox variant="success">
-            <strong className="text-foreground">Votre adresse e-mail ne sert qu'à votre compte.</strong> Nous vous écrivons seulement pour confirmer l'adresse à l'inscription, vous envoyer un lien si vous oubliez votre mot de passe, et la confirmation d'un abonnement Premium. Aucune newsletter, aucune prospection commerciale, aucune publicité : votre adresse n'est jamais vendue ni cédée. Elle passe par notre prestataire d'envoi (Brevo), qui la traite pour notre compte et pour ces seuls messages, et par Stripe si vous prenez le Premium.
+            <strong className="text-foreground">Votre adresse e-mail ne sert qu'à votre compte.</strong> Nous vous écrivons seulement pour confirmer l'adresse à l'inscription, vous envoyer un lien si vous oubliez votre mot de passe, la confirmation d'un abonnement Premium et, si vous êtes abonné, l'annonce d'un changement de prix. Aucune newsletter, aucune prospection commerciale, aucune publicité : votre adresse n'est jamais vendue ni cédée. Elle passe par notre prestataire d'envoi (Brevo), qui la traite pour notre compte et pour ces seuls messages, et par Stripe si vous prenez le Premium.
           </InfoBox>
           <p className="text-muted-foreground">Conformément à l'article 6 du RGPD, chaque traitement repose sur une base légale identifiée :</p>
           <LegalTableau nom="Finalités, bases légales et durées" titres={["Finalité", "Base légale (Art. 6 RGPD)", "Durée de conservation"]} lignes={[
@@ -158,7 +158,7 @@ export default function PolitiqueConfidentialitePage() {
                 role: "Moteur IA de Nord, des questions posées sous une analyse et du mot du week-end, essayé en premier quand il est branché",
                 country: "États-Unis 🇺🇸",
                 data: "Votre question, vos derniers échanges et ce qui aide à répondre : l'analyse ou l'écran ouvert, votre niveau, vos positions fictives en cours, votre argent fictif arrondi, vos leçons lues et votre stratégie. Le site n'y ajoute ni prénom ni e-mail. Non conservé par Groq, selon sa politique.",
-                semaine: "Le week-end, la page « Préparer la semaine » envoie aussi à ce fournisseur vos résultats et votre solde fictifs, vos positions ouvertes, le nom des actifs que vous suivez ou que vous avez notés comme placements réels, et votre horizon, pour écrire « Le mot du week-end ». Ni prénom ni e-mail. Ce texte est gardé jusqu'à la suppression du compte.",
+                semaine: "Le week-end, la page « Préparer la semaine » envoie aussi à ce fournisseur vos résultats et votre solde fictifs, vos positions ouvertes, le nom des actifs que vous suivez ou que vous avez notés comme placements réels, et votre horizon, pour écrire « Le mot du week-end ». Ni prénom ni e-mail. Ce texte est gardé par le site jusqu'à la suppression du compte.",
                 guarantee: "Standard Contractual Clauses (SCC/CCT), Privacy Policy Groq",
               },
               {
@@ -166,7 +166,7 @@ export default function PolitiqueConfidentialitePage() {
                 role: "Moteur IA de Nord, des questions posées sous une analyse et du mot du week-end, quand Groq ne répond pas ou n'est pas branché",
                 country: "France 🇫🇷",
                 data: "Votre question, vos derniers échanges et ce qui aide à répondre : l'analyse ou l'écran ouvert, votre niveau, vos positions fictives en cours, votre argent fictif arrondi, vos leçons lues et votre stratégie. Le site n'y ajoute ni prénom ni e-mail.",
-                semaine: "Le week-end, la page « Préparer la semaine » envoie aussi à ce fournisseur vos résultats et votre solde fictifs, vos positions ouvertes, le nom des actifs que vous suivez ou que vous avez notés comme placements réels, et votre horizon, pour écrire « Le mot du week-end ». Ni prénom ni e-mail. Ce texte est gardé jusqu'à la suppression du compte.",
+                semaine: "Le week-end, la page « Préparer la semaine » envoie aussi à ce fournisseur vos résultats et votre solde fictifs, vos positions ouvertes, le nom des actifs que vous suivez ou que vous avez notés comme placements réels, et votre horizon, pour écrire « Le mot du week-end ». Ni prénom ni e-mail. Ce texte est gardé par le site jusqu'à la suppression du compte.",
                 guarantee: "Société de droit français, données traitées dans l'Union européenne, Mistral AI Privacy Policy",
               },
               {
@@ -185,7 +185,7 @@ export default function PolitiqueConfidentialitePage() {
               },
               {
                 name: "Brevo (Sendinblue SAS)",
-                role: "Envoi des e-mails du compte (confirmation de l'adresse, mot de passe oublié, reçu Premium)",
+                role: "Envoi des e-mails du compte (confirmation de l'adresse, mot de passe oublié, confirmation d'un abonnement Premium)",
                 country: "France 🇫🇷",
                 data: "Adresse e-mail, prénom ou pseudo, et le contenu de ces seuls messages. Aucune liste de diffusion, aucune newsletter",
                 guarantee: "Société de droit français, données hébergées dans l'Union européenne, accord de sous-traitance (DPA) Brevo",
@@ -252,7 +252,7 @@ export default function PolitiqueConfidentialitePage() {
             {[
               { art: "Art. 15", right: "Droit d'accès", desc: "Obtenir confirmation que nous traitons vos données et en recevoir une copie complète." },
               { art: "Art. 16", right: "Droit de rectification", desc: "Corriger des données inexactes ou incomplètes vous concernant." },
-              { art: "Art. 17", right: "Droit à l'effacement", desc: "Demander la suppression de vos données (« droit à l'oubli »). Disponible directement dans « Mon espace » : ouvrez la ligne « Mot de passe », puis « Supprimer mon compte »." },
+              { art: "Art. 17", right: "Droit à l'effacement", desc: "Demander la suppression de vos données (« droit à l'oubli »). Disponible directement dans « Mon espace » : ouvrez « Compte », puis la ligne « Mot de passe et données », puis « Supprimer mon compte »." },
               { art: "Art. 18", right: "Droit à la limitation", desc: "Suspendre le traitement de vos données dans certains cas (contestation, opposition en cours, etc.)." },
               { art: "Art. 20", right: "Droit à la portabilité", desc: "Recevoir vos données dans un format structuré, couramment utilisé et lisible par machine." },
               { art: "Art. 21", right: "Droit d'opposition", desc: "Vous opposer à un traitement fondé sur l'intérêt légitime ou à tout moment pour le marketing." },
@@ -318,7 +318,7 @@ export default function PolitiqueConfidentialitePage() {
         <section id="mineurs" className="glass-card p-6 space-y-4 scroll-mt-6">
           <LegalSectionTitle num="9" id="mineurs-title" title="Personnes mineures" />
           <p className="text-muted-foreground">
-            CaptenTDB est strictement réservé aux personnes physiques âgées d'au moins <strong className="text-foreground">18 ans</strong>, en raison de la nature financière du contenu éducatif proposé. Cette limite d'âge est confirmée lors de l'inscription.
+            La création d'un compte CaptenTDB est strictement réservée aux personnes physiques âgées d'au moins <strong className="text-foreground">18 ans</strong>, en raison de la nature financière du contenu éducatif proposé. Cette limite d'âge est confirmée lors de l'inscription.
           </p>
           <p className="text-muted-foreground">
             Nous ne collectons pas sciemment de données personnelles concernant des mineurs. Si votre enfant mineur a créé un compte, supprimez ce compte depuis « Mon espace », ou écrivez-nous depuis ce compte avec « Écrire à l'équipe » : nous le supprimerons avec ses données.

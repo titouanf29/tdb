@@ -26,8 +26,9 @@ Le site est public et vise d'abord des débutants. Il ne donne **jamais de
 conseil en investissement** : il dit ce que lit un moteur d'analyse, et ce qui
 s'est passé en vrai sur des cas comparables. Tout ce qui s'achète est en argent
 fictif. Il n'envoie aucun e-mail marketing : seulement des e-mails de compte
-(confirmation d'adresse, mot de passe, réponse de l'équipe, reçu Premium). Ces
-deux engagements sont écrits dans les pages légales et ne se négocient pas.
+(confirmation d'adresse, mot de passe oublié, confirmation d'un abonnement
+Premium, annonce d'un changement de prix aux abonnés). Ces deux engagements
+sont écrits dans les pages légales et ne se négocient pas.
 
 **Nord** est le personnage du site : une petite boussole vivante, au foulard,
 qui parle à la première personne, vouvoie, explique, et ne recommande jamais.

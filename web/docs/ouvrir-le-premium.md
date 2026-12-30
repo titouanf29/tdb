@@ -103,8 +103,9 @@ tout est vert :
 
 - la page Premium affiche l'offre et le bouton « Commande avec obligation de
   paiement : 5 € par mois » ;
-- les limites du compte gratuit (1 scan par jour, 10 questions, 5 positions,
-  10 favoris) s'appliquent. Jusque-là, tout le monde avait les limites du Premium ;
+- les limites du compte gratuit (1 recherche par jour dans le Scanner à
+  critères, 10 questions à Nord, 5 positions, 10 actifs suivis) s'appliquent.
+  Jusque-là, tout le monde avait les limites du Premium ;
 - les mentions légales et les CGV publient ton identité (relues toutes les 5
   minutes ; un redéploiement les met à jour aussitôt).
 
@@ -140,9 +141,11 @@ Rien à poser : les pages légales lisent tout sur le backend
   franchise en base, il faudra facturer la TVA. Il suffira alors de poser
   `EDITEUR_TVA`, et la mention disparaîtra des pages et des factures.
 - **Changer le prix** : crée un nouveau prix dans Stripe, mets à jour
-  `STRIPE_PRICE_ID` et `PREMIUM_PRIX_MENSUEL`, puis préviens les abonnés au
-  moins 30 jours à l'avance (CGV, article 3). Les abonnements existants
-  gardent l'ancien prix tant que tu ne les migres pas dans Stripe.
+  `STRIPE_PRICE_ID` et `PREMIUM_PRIX_MENSUEL`, puis préviens les abonnés par
+  e-mail et sur le site, au moins 30 jours à l'avance (CGV, article 3).
+  L'e-mail ne part pas tout seul : envoie-le à la main, depuis Brevo. Les
+  abonnements existants gardent l'ancien prix tant que tu ne les migres pas
+  dans Stripe.
 - **Arrêter soi-même un abonnement** (manquement grave aux CGU, article 7 des
   CGV) : aucun écran ne le fait, c'est un geste à la main, dans cet ordre.
   1. Écris d'abord à la personne, dans **Admin → Messages**, avec le motif.

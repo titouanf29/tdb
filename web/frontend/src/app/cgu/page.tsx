@@ -105,7 +105,7 @@ export default async function CguPage() {
         <section id="acces" className="glass-card p-6 space-y-3 scroll-mt-6">
           <LegalSectionTitle num="3" id="acces-title" title="Conditions d'accès & inscription" />
           <div className="space-y-3 text-muted-foreground">
-            <p><strong className="text-foreground">3.1 Âge minimum.</strong> L'accès au Service est strictement réservé aux personnes physiques âgées d'au moins <strong className="text-foreground">18 ans</strong>. En créant un compte, l'utilisateur déclare sur l'honneur être majeur. L'Éditeur se réserve le droit de supprimer tout compte dont l'utilisateur serait mineur.</p>
+            <p><strong className="text-foreground">3.1 Âge minimum.</strong> La création d'un compte est strictement réservée aux personnes physiques âgées d'au moins <strong className="text-foreground">18 ans</strong>. En créant un compte, l'utilisateur déclare sur l'honneur être majeur. L'Éditeur se réserve le droit de supprimer tout compte dont l'utilisateur serait mineur.</p>
             <p><strong className="text-foreground">3.2 Inscription.</strong> Les leçons, les analyses du jour et la visite s'ouvrent sans compte. Le reste du Service en demande un. L'utilisateur s'engage à fournir des informations exactes, complètes et à les maintenir à jour. Un seul compte par personne physique est autorisé.</p>
             <p><strong className="text-foreground">3.3 Identifiants.</strong> L'utilisateur est seul responsable de la confidentialité de son adresse e-mail, de son mot de passe et de l'ensemble des actions effectuées depuis son compte. Toute utilisation non autorisée du compte doit être immédiatement signalée à l'Éditeur.</p>
             <p><strong className="text-foreground">3.4 Vérification e-mail.</strong> Un lien est envoyé à l'adresse fournie, pour la confirmer. Le compte est utilisable dès l'inscription, même sans cette confirmation. Les notifications arrivent sur le site ou sur l'appareil, jamais par e-mail.</p>
@@ -132,7 +132,7 @@ export default async function CguPage() {
               <strong className="text-foreground">4.5 Exactitude des données.</strong> Les données de marchés sont issues de fournisseurs tiers (Yahoo Finance, etc.) et peuvent comporter des délais ou des inexactitudes. CaptenTDB ne garantit pas leur exactitude, leur exhaustivité ou leur disponibilité en temps réel.
             </p>
             <p>
-              <strong className="text-foreground">4.6 Score et scanner.</strong> Le score de Nord, la note du moteur, le Scanner et le Scanner à critères sont des calculs automatiques, faits sur des prix passés et des titres de presse. Ils ne connaissent ni la situation de l'utilisateur, ni son patrimoine, ni ses projets. Une position dite « possible » est un exercice sur de l'argent fictif. Ces calculs ne disent pas ce qu'il faut acheter ou vendre, et se trompent souvent.
+              <strong className="text-foreground">4.6 Score et scanner.</strong> Le score de Nord, la note du moteur, le Scanner et le Scanner à critères sont des calculs automatiques, faits sur des prix et des volumes passés, des titres de presse ou des chiffres d'entreprises. Ils ne connaissent ni la situation de l'utilisateur, ni son patrimoine, ni ses projets, mais seulement les réglages de son compte, comme son horizon ou son risque par trade. Une position dite « possible » est un exercice sur de l'argent fictif. Ces calculs ne disent pas ce qu'il faut acheter ou vendre, et se trompent souvent.
             </p>
           </div>
         </section>
@@ -167,7 +167,7 @@ export default async function CguPage() {
               <strong className="text-foreground">6.2 Inactivité.</strong> Un compte sans connexion n'est ni fermé ni effacé automatiquement. L'utilisateur peut le supprimer quand il veut.
             </p>
             <p>
-              <strong className="text-foreground">6.3 Suppression à l'initiative de l'utilisateur.</strong> L'utilisateur peut supprimer son compte à tout moment : dans « Mon espace », la ligne « Mot de passe », puis « Supprimer mon compte ». Ses données sont aussitôt effacées du site, sans retour possible. Restent les factures d'un abonnement, chez Stripe, et la trace des gestes de l'équipe sur ce compte (une suspension et son motif, par exemple), sous son seul numéro.
+              <strong className="text-foreground">6.3 Suppression à l'initiative de l'utilisateur.</strong> L'utilisateur peut supprimer son compte à tout moment : dans « Mon espace », « Compte », puis la ligne « Mot de passe et données », puis « Supprimer mon compte ». Ses données sont aussitôt effacées du site, sans retour possible. Restent les factures d'un abonnement, chez Stripe, et la trace des gestes de l'équipe sur ce compte (une suspension et son motif, par exemple), sous son seul numéro.
             </p>
           </div>
         </section>

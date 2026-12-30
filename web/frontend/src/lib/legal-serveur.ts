@@ -5,9 +5,7 @@ import type { EditeurPublic } from "./api";
  * d'environnement EDITEUR_*), lu par les pages légales au rendu.
  *
  * Une seule source : les mentions légales, les CGV et l'ouverture de la
- * vente lisent les mêmes variables. Avant, l'identité était écrite ici et le
- * statut ailleurs — le jour de l'immatriculation, il aurait fallu les
- * changer à deux endroits, et un oubli publiait des CGV sans vendeur.
+ * vente lisent les mêmes variables.
  *
  * Relu toutes les cinq minutes. Si le serveur ne répond pas, la réponse par
  * défaut est la plus restrictive : éditeur non professionnel, rien en vente.

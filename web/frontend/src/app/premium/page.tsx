@@ -29,8 +29,7 @@ import { Bande, Button, Checkbox, Nord, Panel, Reveal, Text, DUR, EASE } from "@
  *
  * LES CHIFFRES DU COMPARATIF VIENNENT DU SERVEUR qui les fait respecter. Il
  * n'y figure que ce qui est vraiment limité ET visible quelque part sur le
- * site : une ligne « backtest » ou « calendrier sur 30 jours » promettait des
- * écrans qui n'existent plus.
+ * site.
  */
 
 const LIGNES: {

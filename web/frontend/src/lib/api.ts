@@ -2923,11 +2923,6 @@ export interface PremiumFeatures {
   free_ouverture?: PremiumLimits;
   free: PremiumLimits;
   premium: PremiumLimits;
-  benefits: {
-    icon: string;
-    title: string;
-    description: string;
-  }[];
 }
 
 export interface PremiumRequest {

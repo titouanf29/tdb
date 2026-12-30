@@ -51,12 +51,9 @@ export default async function MentionsLegalesPage() {
         {/* 1. Éditeur */}
         <section id="editeur" className="glass-card p-6 space-y-4 scroll-mt-6">
           <LegalSectionTitle num="1" id="editeur-title" title="Éditeur du site" />
-          {/* CETTE SECTION SUIT LE STATUT RÉEL DE L'ÉDITEUR, PAS UN MODÈLE.
-              Elle annonçait un éditeur « personne physique » sans adresse ni
-              SIREN, le régime de l'éditeur NON professionnel, et affirmait
-              juste en dessous qu'il agissait « en qualité de professionnel »
-              du fait de l'abonnement payant. Les deux ne peuvent pas être
-              vrais ensemble. Voir lib/legal.ts. */}
+          {/* Cette section suit le statut déclaré sur le serveur : le régime de
+              l'éditeur non professionnel, ou celui du professionnel, jamais
+              les deux. Voir lib/legal.ts. */}
           {EST_PROFESSIONNEL ? (
             <>
               <p className="text-muted-foreground">Le site internet <strong className="text-foreground">CaptenTDB</strong> est édité par :</p>
@@ -218,10 +215,9 @@ export default async function MentionsLegalesPage() {
         {/* 10. Médiation */}
         <section id="mediation" className="glass-card p-6 space-y-4 scroll-mt-6">
           <LegalSectionTitle num="10" id="mediation-title" title="Médiation de la consommation" />
-          {/* Aucune adhésion n'est affirmée tant qu'elle n'a pas été prise : la
-              version précédente annonçait l'ANM Conso sans contrat. Et la
-              plateforme européenne de règlement en ligne des litiges a fermé
-              le 20 juillet 2025 : elle n'est plus citée. */}
+          {/* Le médiateur s'affiche une fois déclaré sur le serveur. La plateforme
+              européenne de règlement en ligne des litiges a fermé le 20 juillet
+              2025 : elle n'est pas citée. */}
           <InfoBox variant="info">
             <p className="mb-2">Conformément aux articles L.611-1 et suivants du code de la consommation, tout consommateur a le droit de recourir gratuitement à un médiateur de la consommation en vue de la résolution amiable d'un litige qui l'oppose à un professionnel.</p>
             {!EST_PROFESSIONNEL ? (
@@ -239,13 +235,14 @@ export default async function MentionsLegalesPage() {
         {/* 11. CGV */}
         <section id="cgv" className="glass-card p-6 space-y-4 scroll-mt-6">
           <LegalSectionTitle num="11" id="cgv-title" title="Conditions générales de vente (résumé)" />
-          {/* Un résumé des conditions de vente sur un site qui ne vend rien
-              décrit une opération qui n'existe pas, et fait croire à un
-              abonnement en vigueur. Il reparaît avec l'offre. */}
+          {/* Le résumé s'affiche une fois le statut déclaré. Tant que la vente
+              n'est pas ouverte, sa première phrase le dit. */}
           {EST_PROFESSIONNEL ? (
             <>
               <p className="text-muted-foreground">
-                L'abonnement Premium est régi par les{" "}
+                {e.offre_ouverte
+                  ? "L'abonnement Premium est régi par les"
+                  : "L'abonnement Premium n'est pas encore ouvert. Le jour venu, il sera régi par les"}{" "}
                 <Link href="/cgv" className="text-primary hover:underline">conditions générales de vente</Link>.
               </p>
               <Dl items={[

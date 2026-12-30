@@ -706,20 +706,6 @@ async def get_features_comparison():
         # l'offre ouvre — pour l'essai administrateur, qui doit voir la
         # comparaison réelle et non deux colonnes identiques.
         "free_ouverture": (await effective_limits(a_l_ouverture=True))["free"],
-        # Seulement ce qui est réellement limité ET visible sur le site. La
-        # liste promettait un « Backtest Manager », une « analyse
-        # géopolitique », des « pivots avancés » et un « calendrier sur
-        # 30 jours » : des écrans qui n'existent plus depuis la refonte.
-        "benefits": [
-            {"icon": "search", "title": "Scans sans limite",
-             "description": "Le scanner du marché autant de fois que vous voulez, au lieu d'une fois par jour."},
-            {"icon": "brain", "title": "Assistant sans limite",
-             "description": "Toutes vos questions à l'assistant, sans compteur quotidien."},
-            {"icon": "rocket", "title": "Plus de positions",
-             "description": "Jusqu'à 50 positions virtuelles ouvertes en même temps."},
-            {"icon": "star", "title": "Plus d'actifs suivis",
-             "description": "Jusqu'à 100 favoris surveillés par Nord."},
-        ]
     }
 
 

@@ -8,16 +8,13 @@ lisent la même chose par `GET /api/legal/editeur` : une seule source, posée
 dans les variables d'environnement du service. Le jour de l'immatriculation,
 on remplit des variables — on ne réécrit pas quatre documents.
 
-Proposer un abonnement de façon habituelle sans activité déclarée est du
-travail dissimulé (article L.8221-3 du code du travail). Le garde-fou ne vaut
-donc pas « fonctionnalité désactivée en attendant » : il ferme une porte qui
-n'aurait pas dû être ouverte.
+Proposer un abonnement de façon habituelle demande une activité déclarée :
+tant qu'elle ne l'est pas, la vente reste fermée ici, quoi qu'affiche le site.
 
-L'OFFRE N'OUVRE QUE SI TOUT EST PRÊT. Déclarer le statut ne suffit pas :
-encaisser sans SIREN publié, sans adresse, sans médiateur de la consommation
-ou avec un Stripe à moitié configuré ouvrirait une vente irrégulière ou
-cassée. `liste_de_controle()` dit ce qui manque ; `offre_payante_ouverte()`
-ne répond oui que quand la liste est vide.
+L'OFFRE N'OUVRE QUE SI TOUT EST PRÊT. Déclarer le statut ne suffit pas : il
+faut aussi le SIREN, l'adresse, un médiateur de la consommation et un Stripe
+entièrement configuré. `liste_de_controle()` dit ce qui reste à faire ;
+`offre_payante_ouverte()` ne répond oui que quand la liste est vide.
 
 Le défaut est le plus restrictif. Une variable oubliée, mal orthographiée ou
 perdue dans une migration ferme la vente, jamais ne l'ouvre.

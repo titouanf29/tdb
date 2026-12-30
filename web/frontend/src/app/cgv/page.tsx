@@ -29,12 +29,10 @@ const TOC = [
 /**
  * LES CGV DE L'ABONNEMENT, ÉCRITES POUR LE PARCOURS RÉEL.
  *
- * La version 1 décrivait un parcours qui n'existe plus (formulaire de
- * contact, activation « sous 24-48 h » par l'équipe), une résiliation « en
- * contactant le support » — interdite depuis la résiliation en trois clics
- * (art. L.215-1-1) —, une adhésion à un médiateur qui n'avait jamais été
- * prise, et la plateforme européenne de règlement en ligne des litiges,
- * fermée le 20 juillet 2025. Celle-ci suit ce que le site fait vraiment.
+ * Elles suivent ce que le site fait : la commande par un bouton, l'accès
+ * immédiat, la résiliation en trois clics (art. L.215-1-1), le médiateur
+ * déclaré sur le serveur. tests/test_textes_legaux.py compare les boutons,
+ * la version et les renvois au site.
  */
 export default async function CgvPage() {
   const e = await lireEditeur();
@@ -114,8 +112,8 @@ export default async function CgvPage() {
           <LegalSectionTitle num="3" id="produit-title" title="Service & prix" />
           <p className="text-muted-foreground">
             L&apos;abonnement Premium est un service numérique : il relève les limites d&apos;usage du compte
-            gratuit (nombre de scans du marché et de questions posées dans l&apos;analyse complète par jour, nombre
-            de positions fictives ouvertes, nombre d&apos;actifs suivis), telles que décrites sur la{" "}
+            gratuit (nombre de recherches dans le Scanner à critères et de questions posées dans l&apos;analyse
+            complète par jour, nombre de positions fictives ouvertes, nombre d&apos;actifs suivis), telles que décrites sur la{" "}
             <Link href="/premium" className="text-primary hover:underline">page Premium</Link> au moment de la
             souscription. CaptenTDB est un simulateur éducatif : l&apos;abonnement ne donne accès à aucun
             service d&apos;investissement, à aucun conseil personnalisé et à aucun marché réel.
@@ -196,7 +194,7 @@ export default async function CgvPage() {
             <p>
               Le Client résilie à tout moment, en trois clics, depuis la page Premium : « Résilier mon
               abonnement », puis « Confirmer la résiliation » (art. L.215-1-1 du code de la consommation). Un
-              e-mail ou un écrit au vendeur produit le même effet.
+              e-mail ou un écrit au vendeur produit le même effet, même si le compte est suspendu.
             </p>
             <p>
               La résiliation prend effet à la fin du mois en cours, déjà payé : l&apos;accès Premium reste ouvert

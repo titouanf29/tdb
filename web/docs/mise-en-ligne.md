@@ -81,7 +81,7 @@ stratégies de vos utilisateurs restent en place.
 
 Une chose s'efface, dix minutes après le démarrage puis chaque jour : les conversations avec
 l'assistant et les avis de la cloche qui ont plus de 90 jours. La politique de confidentialité
-l'annonçait déjà, l'ancien site ne le faisait pas.
+l'annonce.
 
 Cela a été répété le 27 décembre 2026, sur une base remplie par la version en ligne
 aujourd'hui, puis ouverte par la nouvelle : aucune ligne perdue, les mêmes soldes, les

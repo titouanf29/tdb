@@ -93,3 +93,37 @@ def test_les_renvois_menent_au_bon_article(texte, cible, renvoi):
     attendu = {"cgu": "Abonnement Premium", "politique-de-confidentialite": "Sous-traitants & transferts hors UE",
                "mentions-legales": "Disponibilité du service"}[texte]
     assert titres[re.search(renvoi, lire(TEXTES[texte]))[1]] == attendu
+
+
+def test_l_age_est_celui_que_demande_l_inscription():
+    """Les leçons se lisent sans compte, et rien n'y demande l'âge : la règle porte sur le compte, ici comme dans les réponses de Nord."""
+    for nom, debut in (("cgu", "La création d'un compte est"), ("politique-de-confidentialite", "La création d'un compte CaptenTDB est")):
+        texte = re.sub(r"</?strong[^>]*>", "", lire(TEXTES[nom]))
+        assert f"{debut} strictement réservée aux personnes physiques âgées d'au moins 18 ans" in texte
+        assert "strictement réservé aux" not in texte
+    assert "J'ai 18 ans ou plus." in lire("facade/espace/entree.js")
+    assert "Il faut avoir 18 ans pour créer un compte." in lire("facade/nord.js")
+
+
+def test_on_supprime_son_compte_par_le_chemin_ecrit():
+    chemin = "« Mon espace »{}« Compte », puis la ligne « Mot de passe et données », puis « Supprimer mon compte »."
+    assert chemin.format(", ") in lire(TEXTES["cgu"])
+    assert chemin.format(" : ouvrez ") in lire(TEXTES["politique-de-confidentialite"])
+    assert "nom: (c) => (c.vrai ? 'Compte'" in lire("facade/espace/moi.js")
+    assert "porte('/settings', 'Mot de passe et données'" in lire("facade/espace/moi.js")
+    assert "Supprimer mon compte" in lire("app/settings/page.tsx")
+
+
+def test_l_abonnement_ne_se_dit_ouvert_que_s_il_l_est():
+    """Entre le jour où l'éditeur a un statut et celui où la vente ouvre, les mentions légales disent que l'abonnement n'est pas encore ouvert."""
+    assert ("{e.offre_ouverte ? \"L'abonnement Premium est régi par les\" : \"L'abonnement Premium n'est pas encore ouvert. "
+            "Le jour venu, il sera régi par les\"}") in lire(TEXTES["mentions-legales"])
+
+
+def test_les_e_mails_du_site_sont_ceux_que_l_on_annonce():
+    """Un nouvel e-mail aux membres se dit d'abord dans la politique de confidentialité, puis dans la réponse de Nord et le courrier d'accueil."""
+    code = (SITE.parents[1] / "backend/api/email_service.py").read_text(encoding="utf-8")
+    assert set(re.findall(r"^async def (send_\w+)", code, re.M)) == {"send_verification_email", "send_password_reset_email", "send_confirmation_abonnement"}
+    assert "l'annonce d'un changement de prix" in lire(TEXTES["politique-de-confidentialite"])
+    assert "confirmer votre abonnement ou annoncer un changement de prix" in re.sub(r'"\s*"', "", code)
+    assert "ni publicité ni lettre d'information" in lire("facade/nord.js")

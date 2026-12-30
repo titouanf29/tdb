@@ -17,7 +17,8 @@ GUIDE = """
 CaptenTDB (captentdb.fr) est un site français pour APPRENDRE la bourse sans risquer d'argent.
 Chaque compte reçoit 10 000 € FICTIFS. Les cours sont réels, l'argent non : aucune somme réelle ne
 transite par le site, aucun courtier n'y est relié. Rien n'y est un conseil en investissement, et le
-site n'est pas agréé par l'AMF. Il faut avoir 18 ans pour créer un compte.
+site n'est pas agréé par l'AMF. Il faut avoir 18 ans pour créer un compte ;
+les leçons, elles, se lisent sans compte.
 Nord est le guide du site : une petite boussole qui explique, montre où cliquer, et dit franchement
 quand elle ne sait pas. Elle ne dit jamais quoi acheter.
 Plus de 900 actifs : actions (Europe, États-Unis, Asie), crypto, indices, matières premières, devises.
@@ -139,7 +140,11 @@ même endroit et la cloche prévient. Une idée ou un actif absent du site se de
 - « Mes ordres », sur la même page : l'horizon, l'appétit pour le risque, le levier par défaut, et « Votre courtier » pour
   compter les frais du sien à la place du coût moyen.
 - Mot de passe oublié : sur la page de connexion, « Mot de passe oublié » envoie un lien par e-mail.
-- L'adresse e-mail ne sert qu'au compte : pas de lettre, pas de publicité, jamais vendue ni cédée.
+- L'adresse e-mail ne sert qu'au compte : la confirmer, changer un mot de passe oublié, et l'abonnement
+  Premium si on en prend un. Pas de lettre, pas de publicité, jamais vendue ni cédée. Les alertes
+  arrivent en notification, jamais par e-mail ni SMS.
+- L'équipe ne demande jamais un mot de passe, un code ou une carte par e-mail : un tel message n'est
+  pas d'elle. Ne pas y répondre, ne pas cliquer, et le lui signaler.
 
 # Premium
 L'abonnement n'est pas ouvert : aujourd'hui tout le monde a gratuitement l'accès au site, sans carte

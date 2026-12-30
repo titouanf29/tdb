@@ -455,5 +455,14 @@
   ["le score de mon compte", "10 000 €", "", "."],
   ["mon dividende", "part du bénéfice"],
   ["apple demain", "Personne ne le sait"],
-  ["bitcoin hausse ou baisse", "Personne ne le sait|je ne choisis jamais"]
+  ["bitcoin hausse ou baisse", "Personne ne le sait|je ne choisis jamais"],
+  ["j'ai 15 ans je peux lire les leçons", "^Il faut avoir 18 ans pour créer un compte. Les leçons, elles, se lisent sans compte"],
+  ["mineur peut lire les leçons ?", "^Il faut avoir 18 ans pour créer un compte"],
+  ["moins de 18 ans", "^Il faut avoir 18 ans pour créer un compte"],
+  ["le score se trompe ?", "se trompe souvent.*55 fois sur 100"],
+  ["le score ne se trompe jamais ?", "se trompe souvent.*55 fois sur 100"],
+  ["vous m'envoyez des e-mails ?", "^Le site n’envoie ni publicité ni lettre d’information"],
+  ["les alertes arrivent par mail ?", "^Ni e-mail, ni SMS"],
+  ["j'ai reçu un mail qui me demande mon mot de passe", "^Ne répondez pas, et ne cliquez pas"],
+  ["premium c'est ouvert ?", "il n’est pas ouvert"]
 ]

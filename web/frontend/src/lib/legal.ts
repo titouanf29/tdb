@@ -1,18 +1,14 @@
 /**
  * CE QUI NE DÉPEND PAS DE L'ÉDITEUR.
  *
- * L'identité de l'éditeur, son statut, le prix et l'ouverture de la vente ne
- * sont PLUS écrits ici : ils viennent du serveur (backend api/legal.py,
- * variables EDITEUR_*), lus par `lib/legal-serveur.ts` pour les pages
- * légales et par `/api/premium/status` pour la page Premium. Ils vivaient
- * ici en double avec le serveur — le jour de l'immatriculation, il aurait
- * fallu changer les deux, et un oubli publiait des CGV sans vendeur.
+ * L'identité de l'éditeur, son statut, le prix et l'ouverture de la vente
+ * viennent du serveur (backend api/legal.py, variables EDITEUR_*), lus par
+ * `lib/legal-serveur.ts` pour les pages légales et par `/api/premium/status`
+ * pour la page Premium. Une seule source : rien à changer à deux endroits.
  *
- * Pourquoi cette règle existe : éditer un site à titre non professionnel
- * autorise le pseudonyme (LCEN, art. 6 III 2°) ; vendre un abonnement de
- * façon habituelle est une activité commerciale qui impose l'immatriculation
- * et la publication de l'identité complète, sans quoi c'est du travail
- * dissimulé (art. L.8221-3 du code du travail). Le serveur ferme la vente
+ * La règle : éditer un site à titre non professionnel autorise le pseudonyme
+ * (LCEN, art. 6 III 2°) ; vendre un abonnement de façon habituelle demande une
+ * immatriculation et l'identité complète. Le serveur garde la vente fermée
  * tant que tout n'est pas en place.
  */
 
