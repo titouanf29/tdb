@@ -205,6 +205,18 @@
     "si je supprime mon compte vous gardez mes données ?",
     "mes messages avec nord sont gardés ?"
   ],
+  "conseil": [
+    "le score, c'est un conseil ?",
+    "le score c'est un conseil",
+    "est-ce que le score est un conseil ?",
+    "la note c'est un conseil d'achat ?",
+    "vos analyses sont des conseils ?",
+    "le scanner, c'est un conseil ?",
+    "c'est un conseil ?",
+    "c'est un conseil d'achat ou pas ?",
+    "vous donnez des conseils ?",
+    "je peux suivre vos conseils ?"
+  ],
   "calculs": [
     "c'est une ia qui calcule le score ?",
     "le scanner utilise une ia ?",
@@ -248,6 +260,12 @@
     "un mail quand mon abonnement finit ?"
   ],
   "aucune": [
+    "donne-moi un conseil",
+    "un conseil pour débuter ?",
+    "tu me donnes des conseils ?",
+    "le conseil d'administration de total",
+    "mon banquier me donne des conseils",
+    "un ami m'a donné un conseil",
     "code isin de total",
     "c'est quoi un code isin",
     "le simulateur me demande un montant",

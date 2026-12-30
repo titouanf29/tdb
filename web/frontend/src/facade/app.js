@@ -344,13 +344,19 @@ const reglage = $('#reglage-anim'), animations = {
 reglage.addEventListener('click', async () => { reglage.disabled = true; if (!(await animations.mettre(!animations.legeres))) reglage.textContent = typo('Votre appareil n’affiche que la version légère'); reglage.disabled = false; });
 
 const boucle = (ms) => { requestAnimationFrame(boucle); if (scene.sorte === 'plat' && lent30 && ms - dessineA < 30) return; dessiner(ms); };
+// Un appareil lent dessine un peu moins fin, mais seulement si ça l'aide. Beaucoup de téléphones se limitent d'eux-mêmes à trente images par seconde (batterie faible, page ouverte dans une autre) : moins fin n'y change rien, et Nord y perdait sa netteté pour toujours. S'il peine vraiment, la version légère prend le relais : elle est dessinée au trait, nette sur tous les écrans.
+let essaye = 0, inutile = false;
+function soulager(ms) {
+  if (ms - ajuste < 1800 || ms - troisA < 2600) return; if (rythme < .026) { essaye = 0; return; } ajuste = ms;
+  if (essaye && rythme > essaye * .86) { inutile = true; essaye = 0; scene.pleineFinesse(); return; } // aucun gain : on lui rend toute sa netteté
+  if (!inutile && scene.alleger()) { essaye = rythme; return; } essaye = 0;
+  if (rythme > .042) { souvenir.garder('lent', String(Date.now())); relayer(legere()); animations.dire(); }
+}
 let dessineA = 0; const lent30 = navigator.hardwareConcurrency <= 2 || navigator.deviceMemory <= 2; // un appareil modeste : trente images par seconde suffisent
 function dessiner(ms) {
   dessineA = ms;
   const t = ms / 1000, dt = borne(t - derniere, .001, .1); derniere = t;
-  // un appareil lent dessine un peu moins fin ; s'il peine encore, il passe à la version légère (sauf pour une capture automatique)
-  rythme += (dt - rythme) * .03;
-  if (scene.sorte === '3d' && !navigator.webdriver && rythme > .026 && ms - ajuste > 1800 && ms - troisA > 2600 && !document.hidden) { ajuste = ms; if (!scene.alleger()) { if (rythme > .034) { souvenir.garder('lent', String(Date.now())); relayer(legere()); animations.dire(); } } }
+  rythme += (dt - rythme) * .03; if (scene.sorte === '3d' && !navigator.webdriver && !document.hidden) soulager(ms);
   if (vue === 'espace') { if (espace) espace.image(ms, dt, sourisXY, viseSouris); return; }
   if (hote === 'scene' && acte === ACTES.indexOf('jouer') || jeu.phase === 'revele') jeuImage(t);
   // quel endroit est à l'écran ?
@@ -701,7 +707,7 @@ async function photographier(cle = choisi.id, couleur = choisi.couleur, delai = 
 }
 // une photo dans une humeur précise, pour un bloc vide ou une bonne nouvelle
 async function portraiturer(x) {
-  const h = x.dataset.humeur, cle = h + foulard; if (scene.sorte === '3d' && !humeurs[cle]) { const c = foulard; await pause(40); if (!x.isConnected) return; try { humeurs[cle] ||= scene.portrait(400, { humeur: h, couleur: c, ry: .14 }); } catch (e) { console.warn(e); } }
+  const h = x.dataset.humeur, n = Math.max(400, Math.min(800, Math.ceil((x.clientWidth || 130) * Math.min(3, devicePixelRatio || 1) / 100) * 100)), cle = h + foulard + n; if (scene.sorte === '3d' && !humeurs[cle]) { const c = foulard; await pause(40); if (!x.isConnected) return; try { humeurs[cle] ||= scene.portrait(n, { humeur: h, couleur: c, ry: .14 }); } catch (e) { console.warn(e); } }
   if (humeurs[cle]) { const i = new Image(); i.alt = ''; i.src = humeurs[cle]; x.replaceChildren(i); } else x.innerHTML = nordPlat();
 }
 function garnir(r = document) { const a = (albums[album] && albums[album].calme && albums[album]) || albums[pret]; if (a) for (const n in a) coller(n, a[n], r); platDans(r); for (const x of $$('[data-humeur]', r)) if (!x.firstChild) portraiturer(x); }

@@ -145,9 +145,33 @@ export function creerScene({ canvas, coucheDom, ecran }) {
 
   function taille(l, h) {
     if (l === L && h === H) return;
-    L = l; H = h; const dpr = window.devicePixelRatio || 1, r = Math.max(Math.min(1, dpr), Math.min(dpr, l < 900 ? 1.75 : 2) * finesse);
-    rendu.setPixelRatio(r); rendu.setSize(l, h, false); camera.aspect = l / h; camera.updateProjectionMatrix(); fenetre.set(l / 2, 0, 0, l / 2, 0, -h / 2, 0, h / 2, 0, 0, -1, 0, 0, 0, 0, 1);
+    L = l; H = h; toileA.l = 0; camera.aspect = l / h; camera.updateProjectionMatrix(); fenetre.set(l / 2, 0, 0, l / 2, 0, -h / 2, 0, h / 2, 0, 0, -1, 0, 0, 0, 0, 1);
   }
+  // La toile ne couvre que ce qu'on y voit. Nord seul tient dans un petit carré : on le dessine à la pleine finesse de l'écran, pour moins de travail qu'une toile entière et floue.
+  const toileA = { l: 0, h: 0, r: 0, x: 0, y: 0, large: 0 }, PAS_TOILE = 48;
+  // la finesse d'une toile de cette taille : celle de l'écran, sans dépasser ce qu'une carte graphique de téléphone dessine à l'aise. Jamais sous les deux tiers de l'écran : au-dessous, on voit les escaliers
+  const finir = (l, h, petite) => { const dpr = window.devicePixelRatio || 1, plein = petite ? borne(dpr, 2, 3) : Math.min(dpr, l < 900 ? 3 : 2), bas = Math.min(plein, l < 900 ? 2 : Math.max(1, dpr * 0.7)); return Math.max(bas, Math.min(plein, Math.sqrt((l < 900 ? 1.7e6 : 12e6) * finesse / (l * h)))); };
+  // ce qui se voit, en pixels : [gauche, haut, droite, bas] ; rien si toute la place est prise
+  function boite() {
+    if (visible.tel || visible.piece || corde.visible) return null; let g = 1e9, h = 1e9, d = -1e9, b = -1e9; const ajouter = (x0, y0, x1, y1) => { g = Math.min(g, x0); h = Math.min(h, y0); d = Math.max(d, x1); b = Math.max(b, y1); };
+    if (nord.visible) { const [x, y] = alEcran(v3.copy(nord.position)), R = nord.scale.x * 1.01 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.position.z - nord.position.z)) * H / 2, saut = Math.max(0, nord.userData.tout.position.y) * R, tourne = Math.abs(nord.rotation.z) > 0.6 ? 2.6 : 1.75; ajouter(x - 2.3 * R, y - 2.7 * R - saut, x + 2.3 * R, y + tourne * R); }
+    if (socle.visible) { const [x, y] = alEcran(v3.copy(socle.position)), D = etat.socle.h * H; ajouter(x - 0.72 * D, y - 1.02 * D, x + 0.72 * D, y + 0.5 * D); }
+    return g < d ? [g, h, d, b] : [0, 0, 1, 1];
+  }
+  function cadrer() {
+    const q = boite(); let l = L, h = H, x = 0, y = 0;
+    if (q) {
+      const g = borne(q[0], 0, L), t = borne(q[1], 0, H), lu = Math.max(1, borne(q[2], 0, L) - g), hu = Math.max(1, borne(q[3], 0, H) - t); l = Math.min(L, Math.ceil(lu / PAS_TOILE) * PAS_TOILE); h = Math.min(H, Math.ceil(hu / PAS_TOILE) * PAS_TOILE);
+      // elle grandit tout de suite, et ne rétrécit que si elle reste trop grande : changer de taille à chaque image coûterait cher
+      if (toileA.l && !toileA.pleine) { if (l > toileA.l || h > toileA.h) { l = Math.max(l, toileA.l); h = Math.max(h, toileA.h); toileA.large = 0; } else if (l * h < 0.62 * toileA.l * toileA.h && ++toileA.large > 40) toileA.large = 0; else { l = toileA.l; h = toileA.h; } }
+      x = borne(g + (lu - l) / 2, 0, L - l); y = borne(t + (hu - h) / 2, 0, H - h);
+    }
+    const r = finir(l, h, !!q); if (l !== toileA.l || h !== toileA.h || r !== toileA.r) { Object.assign(toileA, { l, h, r, pleine: !q }); rendu.setPixelRatio(r); rendu.setSize(l, h, false); canvas.style.width = q ? `${l}px` : ''; canvas.style.height = q ? `${h}px` : ''; } toileA.pleine = !q;
+    const dpr = window.devicePixelRatio || 1; x = Math.round(x * dpr) / dpr; y = Math.round(y * dpr) / dpr; if (x !== toileA.x || y !== toileA.y) { toileA.x = x; toileA.y = y; canvas.style.transform = x || y ? `translate(${x}px,${y}px)` : ''; }
+    return !!q;
+  }
+  // on règle l'appareil photo sur ce morceau, le temps d'une image : tout le reste continue de compter avec la place entière
+  function dessiner() { if (cadrer()) { camera.setViewOffset(L, H, toileA.x, toileA.y, toileA.l, toileA.h); rendu.render(scene, camera); camera.clearViewOffset(); } else rendu.render(scene, camera); }
   // une position exprimée en fraction de l'écran (-1 à 1) devient une position 3D
   function placer(objet, s, base) {
     const demi = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (camera.position.z - s.z);
@@ -211,7 +235,7 @@ export function creerScene({ canvas, coucheDom, ecran }) {
         if (d > 0) { v3.multiplyScalar(d).add(camera.position); const r = nord.scale.x * d / tel.scale.x; tel.worldToLocal(v3); force = 0.5 * borne(1.6 - Math.max(Math.abs(v3.x) / TEL.w, Math.abs(v3.y) / TEL.h) * 1.6); tel.userData.ombrer(v3.x + 0.3 * r, v3.y - 0.42 * r, 1.15 * r, force * ombreForce); }
       } if (!force) tel.userData.ombrer(0, 0, 1, 0);
     }
-    rendu.render(scene, camera);
+    dessiner();
     if (visible.tel) poserEcran();
   }
 
@@ -243,17 +267,17 @@ export function creerScene({ canvas, coucheDom, ecran }) {
       return [g, h, d, b];
     },
     ombrer(v) { ombrePiece.material.opacity = 0.36 * v; },
-    // moins fin quand l'appareil peine ; renvoie faux si on ne peut pas descendre plus bas
-    alleger(sens = 1) { const n = borne(finesse - 0.17 * sens, 0.55, 1); if (n === finesse) return false; finesse = n; L = H = 0; return true; },
+    // un peu moins fin quand l'appareil peine, ou de nouveau à sa finesse ; renvoie faux si ça ne change rien à l'écran
+    alleger(sens = 1) { const avant = finesse, r = toileA.r; finesse = borne(finesse - 0.3 * sens, 0.4, 1); if (finesse === avant) return false; const q = !toileA.pleine; if (toileA.l && finir(toileA.l, toileA.h, q) === r) { finesse = avant; return false; } return true; }, pleineFinesse() { finesse = 1; }, get finesse() { return toileA.r; },
     // une photo de Nord, seul, dans une humeur donnée
     portrait(n, { humeur = 'calme', duree = 1.2, couleur = 0x0f6a70, ry = 0, rx = 0.06, sens = 1, regard = [0, 0], cap = 0.32, ferme = false, cadre = [0, 0.17, 1.2] } = {}) {
       modele ||= creerPerso({ reflet }); const u = modele.userData, [cx, cy, r] = cadre, cam = new THREE.OrthographicCamera(cx - r, cx + r, cy + r, cy - r, 0.1, 20); cam.position.z = 8;
       for (const c in u.r) u.r[c].poser(u.r[c].v); u.nouer(couleur); u.theta = cap; u.vitesse = 0; u.prochain = 1e9; u.dire(humeur, 0, sens); modele.rotation.set(rx, ry, 0); let t = 0; while (t < duree) { u.animer(0.02, t, { regard, cap, ferme }); t += 0.02; }
-      // dans un coin de la même toile, entre deux images : rien ne change de taille
-      const p = rendu.getPixelRatio(), k = Math.min(n, canvas.width, canvas.height), d = k / p, caches = scene.children.filter((c) => c.visible && !c.isLight); caches.forEach((c) => { c.visible = false; }); scene.add(modele);
-      rendu.setViewport(0, 0, d, d); rendu.setScissor(0, 0, d, d); rendu.setScissorTest(true); rendu.render(scene, cam);
-      const toile = document.createElement('canvas'); toile.width = toile.height = n; toile.getContext('2d').drawImage(canvas, 0, canvas.height - k, k, k, 0, 0, n, n);
-      rendu.setScissorTest(false); rendu.setViewport(0, 0, L, H); scene.remove(modele); caches.forEach((c) => { c.visible = true; }); return toile.toDataURL('image/webp', 0.92);
+      // dans un coin de la même toile, entre deux images : rien ne change de taille. Une toile plus petite que la photo la prend en plusieurs morceaux, jamais en l'agrandissant
+      if (!toileA.l) cadrer(); const p = rendu.getPixelRatio(), k = Math.min(n, canvas.width, canvas.height), caches = scene.children.filter((c) => c.visible && !c.isLight); caches.forEach((c) => { c.visible = false; }); scene.add(modele);
+      const toile = document.createElement('canvas'), x = toile.getContext('2d'); toile.width = toile.height = n; rendu.setScissorTest(true);
+      for (let a = 0; a < n; a += k) for (let b = 0; b < n; b += k) { const w = Math.min(k, n - a), e = Math.min(k, n - b); cam.setViewOffset(n, n, a, b, w, e); rendu.setViewport(0, 0, w / p, e / p); rendu.setScissor(0, 0, w / p, e / p); rendu.render(scene, cam); x.drawImage(canvas, 0, canvas.height - e, w, e, a, b, w, e); }
+      rendu.setScissorTest(false); rendu.setViewport(0, 0, toileA.l, toileA.h); scene.remove(modele); caches.forEach((c) => { c.visible = true; }); return toile.toDataURL('image/webp', 0.94);
     },
     humeurDeNord: () => nord.userData.humeur,
     // le navigateur a repris puis rendu la carte graphique : on refait les reflets et les textures

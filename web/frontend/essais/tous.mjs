@@ -14,7 +14,7 @@ jeux('details.js', 'blocs journal strategie reglages presse seance', {}); jeux('
 T.push(['essais-lecteur.mjs', [], {}], ['lecons.mjs', [], {}], ['oral.mjs', [], {}], ['lecon-entiere.mjs', ['390'], {}], ['lecon-entiere.mjs', ['1280'], {}]); jeux('essais-presse.js', 'voyants tri essai jeu ia nord fiche recherche profils', O, P);
 for (const f of ['deroule,revenir,clavier,toucher', 'une_fois,passer,nord,calme', 'en_route,retour,quitter', 'rejouer,taille']) T.push(['visite-essais.js', ['390', '844', f], {}], ['visite-essais.js', ['1280', '800', f], {}]);
 T.push(['porte.js', ['390', '844'], {}], ['porte.js', ['360', '640'], {}], ['porte.js', ['1280', '800'], {}]);
-T.push(['tard.js', ['390'], {}], ['tard.js', ['1280'], {}]);
+T.push(['tard.js', ['390'], {}], ['tard.js', ['1280'], {}], ['nettete.js', ['net'], {}], ['nettete.js', ['trente'], {}]);
 for (const [n, l] of [['2', '360'], ['2', '390'], ['2', '1280'], ['1', '360'], ['1', '1280'], ['0', '360'], ['0', '1280']]) T.push(['coupes.js', [n, l], {}]);
 for (const [n, l] of [['2', '390'], ['2', '820'], ['2', '1280'], ['1', '390'], ['0', '360']]) T.push(['coupes.js', [n, l], { TAILLE: '130' }]);
 for (const [n, q] of [['2', 'ecrans'], ['2', '1-18'], ['2', '19-37'], ['1', 'ecrans'], ['1', '1-37'], ['0', 'ecrans'], ['0', '1-37']]) T.push(['invisibles.js', [n, q], {}]);
