@@ -497,9 +497,8 @@ _LIES_AU_COMPTE = (
 
 async def _effacer(sql: str, params: tuple) -> None:
     """Une table créée à la première visite peut ne pas exister encore : rien à
-    y effacer. Toute autre panne remonte : passée sous silence, elle laissait
-    des données derrière un compte annoncé comme supprimé. Le compte étant
-    effacé en dernier, la personne peut recommencer."""
+    y effacer. Toute autre panne arrête la suppression ; le compte est effacé
+    en dernier, la personne peut recommencer."""
     try:
         await execute_write(sql, params)
     except Exception as e:
@@ -517,10 +516,8 @@ async def effacer_compte(uid: int) -> None:
     """Supprime un compte et toutes ses données (RGPD, art. 17).
 
     La même fonction sert à l'utilisateur (réglages) et à l'administration.
-    L'abonnement Stripe est annulé AVANT d'effacer quoi que ce soit : effacé
-    d'abord, le compte disparaissait et la carte continuait d'être débitée
-    chaque mois, sans plus aucun moyen de le voir ni de l'arrêter depuis le
-    site. Si Stripe refuse, rien n'est supprimé et l'erreur est rendue."""
+    L'abonnement Stripe est annulé avant d'effacer quoi que ce soit. Si Stripe
+    refuse, rien n'est supprimé et l'erreur est rendue."""
     rows = await execute_query("SELECT email, username, stripe_subscription_id FROM web_users WHERE id = ?", (uid,))
     if not rows:
         raise HTTPException(status_code=404, detail="Compte introuvable.")

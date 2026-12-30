@@ -350,9 +350,9 @@ async def widget_status():
 @limiter.limit("10/minute")
 async def get_weekly_prep(
     request: Request,
-    current_user: dict = Depends(get_current_user),
+    _user: dict = Depends(_require_admin),
 ):
-    """Return this week's briefing (cached in DB, generates only during active window)."""
+    """Admin: this week's briefing (cached in DB, generates only during active window)."""
     week_key = _current_week_key()
 
     # Try cache first — always serve if available
@@ -401,9 +401,9 @@ async def get_weekly_prep(
 @limiter.limit("2/hour")
 async def refresh_weekly_prep(
     request: Request,
-    current_user: dict = Depends(get_current_user),
+    _user: dict = Depends(_require_admin),
 ):
-    """Force regenerate the briefing (rate limited)."""
+    """Admin: force regenerate the briefing (rate limited)."""
     briefing = await _generate_briefing()
     week_key = _current_week_key()
     now = datetime.now(timezone.utc).isoformat()

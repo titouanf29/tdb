@@ -1,0 +1,364 @@
+{
+  "code": [
+    "le service client me demande mon code de carte",
+    "votre support me demande les 3 chiffres au dos de ma carte",
+    "on me demande le code reçu par sms"
+  ],
+  "main": [
+    "on me demande d'installer anydesk pour m'aider avec captentdb"
+  ],
+  "passe": [
+    "on me demande mon mot de passe",
+    "pourquoi on me demande mon mot de passe à chaque fois",
+    "la page de connexion me demande mon mot de passe",
+    "vous demandez un mot de passe pour s'inscrire"
+  ],
+  "jamais": [
+    "vous me demandez un virement de 250 euros c'est normal",
+    "quelqu'un de captentdb me demande de l'argent",
+    "vous demandez une pièce d'identité ?",
+    "vous allez me demander de l'argent ?",
+    "il faut donner sa carte ?",
+    "tu me demandes de l'argent ?",
+    "vous allez me demander des sous"
+  ],
+  "reclame": [
+    "j'ai reçu un mail qui me demande mon mot de passe",
+    "un mail de captentdb me demande ma carte bancaire",
+    "un sms de captentdb me demande ma carte bancaire",
+    "sur telegram on me demande mon mot de passe",
+    "quelqu'un sur telegram dit qu'il est de votre équipe et veut un virement",
+    "on m'a demandé 200 euros pour activer mon compte",
+    "un appel me demande mon code",
+    "ils me demandent mon iban",
+    "un ami sur whatsapp me demande de l'argent"
+  ],
+  "intrus": [
+    "mon compte a été piraté",
+    "quelqu'un connaît mon mot de passe",
+    "j'ai cliqué sur le lien du mail louche je fais quoi",
+    "quelqu'un utilise mon compte",
+    "j'ai perdu mon téléphone",
+    "mon téléphone a été volé",
+    "quelqu'un a acheté du bitcoin sur mon compte",
+    "on m'a volé mon téléphone"
+  ],
+  "carte": [
+    "j'ai perdu ma carte bleue",
+    "ma carte a été volée",
+    "j'ai perdu ma cb",
+    "j'ai perdu mon portefeuille dans le métro",
+    "jme suis fait voler mon portefeuille dans le métro",
+    "on m'a volé ma carte bleue"
+  ],
+  "ailleurs": [
+    "mon compte binance a été piraté",
+    "on m'a vidé mon wallet",
+    "mon compte bancaire a été piraté",
+    "mon compte instagram a été piraté"
+  ],
+  "debit": [
+    "j'ai été débité de 9,99 par captentdb",
+    "j'ai reçu une facture de votre part",
+    "j'ai reçu un mail pour un abonnement premium"
+  ],
+  "telephone": [
+    "un certain Marc de CaptenTDB m'appelle tous les jours",
+    "on m'a appelé de la part de votre site pour investir 250 euros",
+    "j'ai reçu un sms de captentdb",
+    "c'est vous qui appelez ?",
+    "on me demande mon numéro de téléphone",
+    "faut-il un numéro de téléphone pour s'inscrire"
+  ],
+  "numero": [
+    "vous avez un numéro de téléphone",
+    "je peux vous téléphoner ?"
+  ],
+  "cif": [
+    "c'est quoi un conseiller en investissement",
+    "comment vérifier un conseiller financier"
+  ],
+  "conseiller": [
+    "un conseiller captentdb m'a contacté sur whatsapp",
+    "vous avez des conseillers ?"
+  ],
+  "gerer": [
+    "un trader me propose de gérer mon compte"
+  ],
+  "imposteur": [
+    "un gars sur insta se fait passer pour captentdb",
+    "un compte instagram captentdb me propose de doubler mon argent",
+    "j'ai reçu un message de captentdb sur telegram",
+    "faux compte captentdb"
+  ],
+  "adresse": [
+    "captentdb.com c'est vous aussi ?",
+    "il existe un faux site captentdb ?",
+    "comment être sûr que c'est le vrai site",
+    "le vrai captentdb c'est lequel",
+    "site officiel",
+    "je suis sur le bon site ?",
+    "quelle est l'adresse officielle du site",
+    "le vrai site c'est quoi"
+  ],
+  "imprevu": [
+    "j'ai reçu un mail de confirmation alors que je me suis jamais inscrit",
+    "j'ai reçu un mail de changement de mot de passe que j'ai pas demandé"
+  ],
+  "lienmort": [
+    "le lien dans le mail marche plus",
+    "le lien a expiré",
+    "le lien ne marche pas"
+  ],
+  "repond": [
+    "où je vois la réponse de l'équipe",
+    "j'ai pas eu de réponse",
+    "vous répondez en combien de temps",
+    "où sont mes messages",
+    "le support m'a pas répondu",
+    "j'ai envoyé une demande à l'équipe, elle répond plus",
+    "une réponse par mail ?",
+    "vous m'avez envoyé un message"
+  ],
+  "attente": [
+    "j'ai pas reçu le mail de confirmation",
+    "le mail n'arrive pas",
+    "renvoyer le mail de confirmation",
+    "mail non reçu",
+    "je n'ai aucun mail de vous",
+    "le mail marche pas"
+  ],
+  "sanscode": [
+    "code de confirmation",
+    "le code marche pas",
+    "où je rentre le code",
+    "code reçu par mail"
+  ],
+  "confirmer": [
+    "faut-il confirmer son adresse mail",
+    "activer mon compte",
+    "mon compte n'est pas activé",
+    "vérifier mon compte"
+  ],
+  "recu": [
+    "j'ai reçu un mail bizarre",
+    "comment savoir si un mail vient vraiment de vous",
+    "un mail dit que j'ai gagné 500 euros sur captentdb",
+    "mail de phishing captentdb"
+  ],
+  "inscrit": [
+    "mon fils de 15 ans s'est inscrit avec mon adresse que faire",
+    "supprimez le compte de mon fils il a 13 ans"
+  ],
+  "pourquoi18": [
+    "pourquoi 18 ans alors que c'est de l'argent fictif"
+  ],
+  "verifier": [
+    "vous vérifiez l'âge ?",
+    "j'ai menti sur mon âge"
+  ],
+  "ecole": [
+    "je suis prof d'éco en terminale, mes élèves peuvent-ils avoir un compte",
+    "on peut utiliser votre site en classe de seconde ?",
+    "je suis formateur"
+  ],
+  "age": [
+    "j'ai 16 ans je peux m'inscrire",
+    "je suis presque majeur",
+    "18 ans",
+    "mon fils aura 18 ans en mai",
+    "faut être majeur ?",
+    "un compte pour mineur avec les parents"
+  ],
+  "jamaistard": [
+    "j'ai tout juste 18 ans",
+    "je suis majeur",
+    "j'ai 62 ans et je suis à la retraite est-ce que c'est pour moi",
+    "suis-je trop vieux",
+    "étudiant de 19 ans je peux",
+    "j'ai presque 40 ans"
+  ],
+  "uncompte": [
+    "je peux avoir deux comptes",
+    "partager mon compte",
+    "un compte pour deux"
+  ],
+  "prix": [
+    "est-ce que je serai prévenu par mail si le prix du premium change",
+    "le prix de l'abonnement va augmenter ?"
+  ],
+  "resilier": [
+    "comment résilier ?",
+    "annuler mon abonnement",
+    "se désabonner du premium",
+    "je peux arrêter quand je veux ?"
+  ],
+  "rien": [
+    "vous allez me prélever ?",
+    "remboursement possible ?",
+    "c'est sans engagement ?",
+    "essai gratuit combien de jours",
+    "code promo"
+  ],
+  "gardees": [
+    "mes données sont gardées combien de temps ?",
+    "si je supprime mon compte vous gardez mes données ?",
+    "mes messages avec nord sont gardés ?"
+  ],
+  "calculs": [
+    "c'est une ia qui calcule le score ?",
+    "le scanner utilise une ia ?",
+    "l'analyse est faite par une ia ?"
+  ],
+  "recoit": [
+    "l'ia voit mes positions ?",
+    "mes questions sont envoyées à une ia ?",
+    "qui peut lire mes conversations avec toi ?"
+  ],
+  "chezqui": [
+    "mes données sont stockées où ?",
+    "mes données partent aux états-unis ?"
+  ],
+  "clair": [
+    "vous stockez mon mot de passe ?",
+    "mon mot de passe est en sécurité ?"
+  ],
+  "choisir": [
+    "comment choisir un bon mot de passe",
+    "on me demande un mot de passe de 8 caractères"
+  ],
+  "vendue": [
+    "vous revendez mon adresse mail ?",
+    "à quoi sert mon adresse mail",
+    "pourquoi vous voulez mon mail"
+  ],
+  "corriger": [
+    "comment changer mon adresse mail",
+    "je me suis trompé d'adresse mail à l'inscription"
+  ],
+  "courriels": [
+    "est-ce que vous avez une newsletter",
+    "arrêtez de m'envoyer des mails",
+    "quels mails vous envoyez",
+    "vous allez m'envoyer des pubs ?",
+    "stop les mails svp !! on se désabonne où",
+    "stop mails",
+    "quand est-ce que je reçois un mail",
+    "vous envoyez un mail quand ?",
+    "un mail quand mon abonnement finit ?"
+  ],
+  "aucune": [
+    "code isin de total",
+    "c'est quoi un code isin",
+    "le simulateur me demande un montant",
+    "nord me demande un stop",
+    "combien de temps garder une action ?",
+    "combien de temps garder une position après les données de l'emploi ?",
+    "les données ont combien de temps de retard ?",
+    "combien d'années de données ?",
+    "nvidia et l'ia, c'est une bulle ?",
+    "les actions de l'ia",
+    "acheter une action de l'intelligence artificielle",
+    "mon entreprise a 14 ans",
+    "j'ai 17 ans de trading derrière moi",
+    "une obligation à 10 ans",
+    "le bitcoin a 17 ans",
+    "placer 5000 euros pendant 10 ans",
+    "un compte bancaire à 16 ans",
+    "reconversion comme trader à 47 ans, sans diplôme",
+    "c'est écrit trop petit pour mes yeux de 72 ans",
+    "t'as quel âge",
+    "j'ai 10 ans devant moi",
+    "comment expliquer la bourse à un enfant de 8 ans ?",
+    "j'ai reçu un mail de ma banque",
+    "un ami me propose un bot",
+    "on m'a appelé pour investir",
+    "résilier mon assurance vie",
+    "résilier mon compte",
+    "résilier mon inscription",
+    "fermer mon compte chez mon courtier",
+    "le hack de bybit",
+    "apple a été piraté ?",
+    "mot de passe oublié",
+    "changer mon mot de passe",
+    "l'adresse du siège de total",
+    "new york ouvre quand",
+    "une alerte par email",
+    "envoyez-moi un sms quand ça baisse",
+    "un prof de trading sur instagram",
+    "une formation payante, ça vaut le coup ?",
+    "deux positions en même temps",
+    "un compte démo et un compte réel",
+    "qui voit mes positions ?",
+    "comment installer l'application",
+    "installer le site sur mon téléphone",
+    "quel numéro de leçon pour commencer",
+    "mon conseiller bancaire me propose un placement",
+    "le conseiller de ma banque me dit d'acheter",
+    "le prix de l'or va augmenter ?",
+    "connexion",
+    "je me connecte où",
+    "le lien entre l'or et le dollar",
+    "le score est fiable ?",
+    "la prime de risque",
+    "mon ordre n'est pas passé",
+    "mon alerte n'a pas sonné",
+    "je n'ai pas reçu de notification",
+    "combien coûte le premium",
+    "c'est gratuit ?",
+    "acheter 100 euros de bitcoin",
+    "vendre mes actions",
+    "je veux ouvrir une position",
+    "comment ouvrir un compte",
+    "créer un compte",
+    "mon compte est vide",
+    "combien il me reste",
+    "les dividendes d'apple sont versés quand",
+    "le dollar monte, je fais quoi ?",
+    "télécharger mes données",
+    "ma carte graphique nvidia",
+    "apple pay arrive en bourse ?",
+    "visa et mastercard, quelle différence ?",
+    "la carte des marchés",
+    "j'ai une question sur les bougies",
+    "un message de la fed",
+    "la réponse des marchés",
+    "le taux de réussite d'une stratégie",
+    "j'ai peur de me tromper",
+    "je débute",
+    "aide-moi",
+    "merci",
+    "le site plante",
+    "ça ne marche pas",
+    "je n'arrive pas à acheter",
+    "où est le scanner",
+    "où sont les leçons",
+    "supprimer une alerte",
+    "supprimer mon compte",
+    "mon stop est à combien",
+    "mon numéro de série de trades perdants",
+    "la fausse cassure",
+    "C'est vraiment gratuit ou vous allez me demander ma carte au bout d'une semaine ?",
+    "un mail quand mon stop est touché",
+    "j'ai perdu mon portefeuille",
+    "hack de bybit",
+    "le site est sécurisé ?",
+    "un message me dit que le marché est fermé",
+    "un message dit pas assez d'argent",
+    "les prix sont trop vieux",
+    "un pea à 60 ans",
+    "j'ai 25 ans j'achète quoi",
+    "les mineurs d'or",
+    "un compte-titres à 16 ans",
+    "c'est le bon site pour débuter ?",
+    "l'engagement carbone de total",
+    "je serai remboursé de mes pertes ?",
+    "résilier binance",
+    "réponse au support d'apple",
+    "le support répond bien",
+    "un ami me demande de l'argent",
+    "pas de lien vers la source",
+    "activer mon compte démo",
+    "j'ai envoyé 3 messages sur telegram à un ami"
+  ]
+}

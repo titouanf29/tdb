@@ -12,8 +12,8 @@ UNE proposition par actif, par horizon et par jour : dix personnes qui
 analysent LVMH le même matin ne font pas dix propositions.
 
 Le suivi est GLOBAL — c'est le bilan du moteur, pas d'un utilisateur — et
-public : un simulateur qui affiche ses promesses doit afficher ce qu'elles
-sont devenues.
+public : un simulateur qui montre ses propositions d'exercice montre aussi ce
+qu'elles sont devenues.
 """
 from __future__ import annotations
 

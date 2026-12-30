@@ -156,7 +156,7 @@ def test_un_compte_ordinaire_n_administre_rien():
     uid, h = _compte("curieux")
     essais = [("get", "/api/admin/aujourdhui"), ("get", "/api/admin/usages"), ("get", "/api/admin/retention"),
               ("get", "/api/admin/users"), ("get", f"/api/admin/users/{uid}"), ("get", "/api/admin/messages"),
-              ("get", f"/api/admin/messages/{uid}")]
+              ("get", f"/api/admin/messages/{uid}"), ("get", "/api/weekly-prep"), ("post", "/api/weekly-prep/refresh")]
     for methode, adresse in essais:
         assert getattr(client, methode)(adresse, headers=h).status_code == 403, adresse
         assert getattr(client, methode)(adresse).status_code == 401, adresse

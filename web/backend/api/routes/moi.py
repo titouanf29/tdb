@@ -4,7 +4,7 @@ LE PROBLÈME. Le site personnalisait sur des déclarations : un horizon coché,
 un niveau de risque, une perte acceptée, un moment de la journée. Ces
 réponses sont sincères, mais ce sont des intentions. Quelqu'un qui se dit
 « swing » et ferme tout dans l'heure, ou qui accepte « 2 % » et pose des
-stops à 9 %, reçoit des conseils taillés pour la personne qu'il pense être.
+stops à 9 %, lit des repères taillés pour la personne qu'il pense être.
 
 CE QUI EST CALCULÉ ICI, à partir de ses positions — et de rien d'autre :
 

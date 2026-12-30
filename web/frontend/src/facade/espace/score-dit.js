@@ -31,3 +31,17 @@ export const AVERTIR = 'C’est le calcul du site, sur des prix passés. Il dit 
 export const AVERTIR_COURT = 'Un calcul du site sur des prix passés. Pas un conseil.';
 // Mesuré sur les vrais cours par scripts/mesurer_signes.py : 60 actifs, de janvier 2020 à décembre 2026, 18 326 lectures. À refaire quand un signe change.
 export const MESURE = 'Nous l’avons vérifié sur 60 actifs, depuis 2020. Un mois après un score de 80 ou plus vers la hausse, le prix avait monté 55 fois sur 100. Après un score de 80 ou plus vers la baisse : 54 fois sur 100. Autant dire pareil : il décrit, il ne prédit pas.';
+
+/* ---------- ce que l'on en demande ---------- */
+// « il est fiable ? », « score 90, j'achète ? », « une preuve ? » : la présentation et l'espace lisent la question de la même façon. Elle arrive sans accents ni majuscules.
+const PAS_LUI = '(?!.*\\b(?:credit|quiz|jeux?|parties?|defis?|foot\\w*|matchs?|bon score|mon score)\\b)', LUI = '\\bscores?\\b';
+const autour = (mots, sauf = '') => `^${PAS_LUI}${sauf}(?:.*${LUI}.{0,44}\\b(?:${mots})|.*\\b(?:${mots}).{0,34}${LUI})`, FIN = '(?= ?(?:[?!.]|$|que\\b))';
+/** [la façon de le demander, l'entrée en matière] : la première qui convient. La mesure suit toujours. */
+export const DEMANDES_SCORE = [
+  [new RegExp(`${autour('(?:pourcentages?|taux de|reussites?|combien de (?:fois|%|chances?|pour ?cent)|fois sur|stat(?:istique)?s?|teste\\w*|verifi\\w*|mesur\\w*|preuves?|prouv\\w*|backtest\\w*)(?![a-z])')}|\\btaux de (?:reussite|succes) (?:de nord|du site|de (?:vos|tes)|des (?:analyses|signaux))\\b`), ''],
+  [new RegExp(autour("(?:tromp\\w*|tort|raison|faux|fausses?|erreurs?|n'importe quoi|nuls?|bidons?|pipeau|arnaque|fait perdre)\\b", '(?!.*\\b(?:quelles? raisons?|a tout prix)\\b)')), 'Il se trompe souvent, si l’on y cherche la suite.'],
+  [new RegExp(`^${PAS_LUI}(?!.*\\bcomment\\b)(?:.*${LUI}(?: de nord)?,?(?: est-ce qu'il| il| ca| cela| ne)* (?:marche|fonctionne|sert (?:vraiment|a rien|a quelque chose)|est (?:vraiment )?utile|vaut (?:vraiment )?(?:quelque chose|rien|le coup))\\b|.*\\b(?:ca|il|est-ce que) (?:marche|fonctionne|sert (?:vraiment|a rien|a quelque chose))\\b.{0,14}${LUI}|.*\\ba quoi (?:ca |il )?sert\\b.{0,20}${LUI}.{0,30}\\b(?:predi\\w*|rien|pas)\\b)`), 'Pour lire où en est un prix, oui. Pour deviner la suite, non.'],
+  [new RegExp(autour("(?:achete[rsz]?|achats?|vendre|vends?|vendez|ventes?|shorte[rz]?|short|investir|entrer|rentrer|sortir|suivre|ecouter|fais quoi|faire quoi|quoi faire|que faire)\\b", "(?!.*\\bj'ai (?:\\w+ )?(?:achete|vendu)\\b)")), 'Il ne dit ni d’acheter, ni de vendre.'],
+  [new RegExp(autour(`(?:(?:fiables?|fiabilite|serieux|predi\\w*|prevoi\\w*|previsions?|anticipe\\w*|devine\\w*|confiance|fier|croire|garanti\\w*|chances?|avenir|futur|va (?:monter|baisser|exploser|grimper)|infaillible|a coup sur)\\b|(?:sur|certain|precis)${FIN})`)), 'Non.'],
+];
+export const demandeScore = (q) => DEMANDES_SCORE.find(([r]) => r.test(q));

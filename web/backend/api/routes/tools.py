@@ -318,8 +318,8 @@ async def get_market_trends(current_user: dict = Depends(get_current_user)):
 
         try:
             trends["analysis"] = await llm_chat(
-                [{"role": "system", "content": "Tu es un analyste de marche. Analyse les tendances et donne des insights actionables. Reponds en francais, sois concis."},
-                 {"role": "user", "content": f"Analyse ces tendances de marche:\n\nIndices:\n{trend_summary}\n\nSecteurs (perf. 1 sem):\n{sector_summary}\n\nDonne une analyse en 3-4 points avec recommandations."}],
+                [{"role": "system", "content": "Tu expliques les marchés sur un site d'apprentissage. Décris les faits, sans dire quoi acheter, vendre ou éviter. Réponds en français, sois concis."},
+                 {"role": "user", "content": f"Analyse ces tendances de marche:\n\nIndices:\n{trend_summary}\n\nSecteurs (perf. 1 sem):\n{sector_summary}\n\nDécris-les en 3 ou 4 points, sans recommandation."}],
                 temperature=0.4, max_tokens=500, timeout=30.0,
             )
         except Exception:
@@ -428,13 +428,11 @@ Pour chaque tension identifiee, explique:
 - Scenario central (statu quo)
 - Scenario pessimiste (escalade)
 
-### 4. RECOMMANDATIONS POUR TRADERS
-- Positions a privilegier
-- Hedges recommandes
-- Actifs a eviter
-- Niveaux cles a surveiller
+### 4. CE QUI EST A SUIVRE
+- Dates et publications attendues
+- Secteurs et matieres premieres concernes
 
-Sois precis, factuel et donne des recommandations actionables."""
+Sois precis et factuel. Decris les faits, sans dire quoi acheter, vendre ou eviter."""
 
     try:
         # Le message d'erreur reprenait celui du fournisseur, mot pour mot.
@@ -2920,10 +2918,8 @@ async def get_event_summary(
 ):
     """Le résumé d'une annonce publiée, tel que le moteur macro l'a établi.
 
-    Cette route demandait à un modèle de langage de « résumer » un événement
-    à partir de son seul nom — c'est-à-dire d'inventer les chiffres, les
-    attentes et la réaction du marché. Elle rend maintenant ce qui a été lu :
-    le communiqué, la réaction mesurée des cours, la presse.
+    Rend ce qui a été lu : le communiqué, la réaction mesurée des cours, la
+    presse.
     """
     from ..services.macro import calendrier
     await calendrier.init()

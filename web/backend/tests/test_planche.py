@@ -1,7 +1,7 @@
 """Les images et les textes que l'administration prépare pour les vidéos : le logo, de vrais prix, rien d'inventé.
 
-Aucune image n'est comparée point par point : on vérifie ce qui a déjà manqué (une taille, une courbe inventée quand
-les prix ne répondent pas, un RSI à 50 faute de passé, une adresse qui n'existe pas, le nom mal écrit).
+Aucune image n'est comparée point par point : on vérifie la taille, l'absence de courbe quand les prix ne répondent
+pas, l'absence de RSI sans passé, les adresses et le nom.
 """
 import asyncio
 import base64

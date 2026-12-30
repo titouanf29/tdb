@@ -206,17 +206,9 @@ export function buildReasons(a: Analysis): Reason[] {
   // 1. Anything that makes the verdict unusable comes before the verdict.
   a.tradeability?.blockers?.forEach((b) => out.push({ text: b, tone: "warn" }));
 
-  // 1 bis. LES AVERTISSEMENTS, QUE PERSONNE N'AFFICHAIT.
-  //
-  // Le moteur les compose avec soin — « Volatilité élevée pour cet actif,
-  // réduisez la taille de position », « Facteurs en désaccord (34 %) »,
-  // « Confiance des données à 62 % » — et aucun écran du site ne les lisait.
-  // Ils partaient dans la réponse HTTP et s'arrêtaient là.
-  //
-  // C'est ce qui rendait l'edge historique inerte : le seuil d'alerte
-  // n'avait aucune sortie, donc tout ce qui n'allait pas jusqu'au blocage ne
-  // se voyait nulle part. Un avertissement qui n'atteint pas le lecteur ne
-  // se distingue pas d'un avertissement qu'on n'a pas écrit.
+  // 1 bis. Les avertissements du moteur suivent les blocages. L'écran montre
+  // les uns et les autres sous les vérifications (Plan.tsx), et les retire
+  // alors de cette liste (raisonsDuScanner, Verdict.tsx).
   a.tradeability?.warnings?.forEach((w) => out.push({ text: w, tone: "warn" }));
 
   if (a.data_quality?.stale) {
@@ -358,15 +350,11 @@ export function buildReasons(a: Analysis): Reason[] {
  * La phrase citée ici est celle du SENS proposé, pas la moyenne des deux.
  * Le replay prend l'achat au-dessus de 60 et la vente sous 40 : mesuré sur
  * BTC-USD, l'espérance globale ressortait à -0,004 R — c'est-à-dire « rien à
- * signaler » — alors que l'achat perdait 0,185 R et la vente en gagnait
- * 0,145. Les deux lectures existaient, aucune n'était rendue.
+ * signaler », alors que l'achat perdait 0,185 R et la vente en gagnait
+ * 0,145. Les deux sens se lisent donc à part.
  *
- * Et la conclusion a changé de nature. Elle se terminait par « le verdict
- * reste ce qu'il est, mais l'historique ne le soutient pas » : le moteur
- * constatait que le plan avait perdu de l'argent sur cet actif, puis
- * annonçait qu'il n'en tirait aucune conséquence. Il en tire désormais une —
- * une alerte, ou un blocage quand l'effet dépasse nettement son imprécision —
- * et cette phrase dit laquelle plutôt que de s'en excuser.
+ * Elle dit aussi ce que le moteur en fait : l'historique bloque la
+ * proposition, sert d'alerte, ou ne pèse pas sur la note.
  */
 export function edgeSentence(a: Analysis): { text: string; tone: "up" | "down" | "warn" } | null {
   const global = a.historical_edge;

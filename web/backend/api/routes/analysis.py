@@ -370,9 +370,7 @@ def compute_trade_window(
     unreliable = adx < 10 and (rsi < 30 or rsi > 70)
     if unreliable:
         warnings.append(
-            "Combinaison ADX très bas + RSI extrême : aucun signal directionnel fiable. "
-            "Il est déconseillé de prendre position dans ces conditions. Mieux vaut attendre une "
-            "confirmation de tendance (ADX > 20) avant d'entrer."
+            "Combinaison ADX très bas + RSI extrême : aucun signal directionnel fiable."
         )
 
     # Risk level
@@ -724,9 +722,8 @@ def edge_du_sens(edge: dict, direction: str | None) -> dict | None:
     haussier, c'est lui opposer pour moitié des trades pris à la vente.
 
     La découpe par sens est préférée dès qu'elle tient assez de trades ; en
-    dessous on retombe sur la mesure globale ET ON LE DIT, parce qu'une
-    espérance calculée sur onze trades présentée comme un verdict serait la
-    même faute que les taux de réussite inventés retirés de cette page.
+    dessous, on rend la mesure globale, et on le dit : onze trades ne font pas
+    un verdict.
     """
     if not edge or not edge.get("n_trades"):
         return None
@@ -764,10 +761,8 @@ def _build_scenario(edge: dict, current_regime: str | None) -> dict | None:
 
     Conditioning on the regime is the sharper answer, but slicing ~40 trades
     three ways leaves cells of a dozen. So the conditional figure is only used
-    above MIN_TRADES_FOR_CONDITION; otherwise the engine falls back to the
-    all-regimes figure and SAYS it did. A twelve-trade frequency presented as
-    a probability would be the same lie as the invented hit rates removed from
-    this page earlier — with extra machinery.
+    above MIN_TRADES_FOR_CONDITION; below it, the engine returns the
+    all-regimes figure and says so.
     """
     if not edge.get("n_trades"):
         return None
@@ -914,15 +909,11 @@ def _tradeability(
     if vol_percentile is not None and vol_percentile >= 95:
         blockers.append("Volatilité dans son centile extrême : tout stop devient une loterie")
 
-    # L'EDGE HISTORIQUE NÉGATIF PÈSE ICI, et c'est le bon endroit.
+    # L'EDGE HISTORIQUE NÉGATIF PÈSE ICI, et c'est le bon endroit : nettement
+    # négatif, il bloque la proposition quand il compte (bougies de 5 minutes à
+    # 4 heures), et la raison est nommée.
     #
-    # Il ne se discutait nulle part : il valait -10 points sur un score
-    # secondaire, et la phrase affichée disait mot pour mot « le verdict reste
-    # ce qu'il est, mais l'historique ne le soutient pas ». Le moteur mesurait
-    # que ce plan avait perdu de l'argent sur cet actif, puis annonçait qu'il
-    # n'en tenait pas compte.
-    #
-    # Ce n'est pourtant pas une mesure de plus : c'est la seule qui ait été
+    # Ce n'est pas une mesure de plus : c'est la seule qui ait été
     # CONFRONTÉE AU PRIX. Les indicateurs décrivent, l'edge rapporte ce qui
     # s'est réellement produit quand on a pris ce pari, sur cet actif, avec ce
     # stop et cet objectif.
@@ -1605,7 +1596,7 @@ async def analyze_asset(
         # Annualisée avec le bon nombre de bougies par an : √252 supposait
         # des bougies d'un jour — la volatilité d'une bougie de 5 minutes en
         # sortait ~9 fois trop basse, celle d'une bougie hebdomadaire ~2 fois
-        # trop haute, et elle nourrit la durée de détention conseillée.
+        # trop haute, et elle nourrit la durée de détention affichée.
         _bougies_an = 252.0 / max(_jpb, 1e-6)
         volatility_20d = daily_returns.tail(20).std() * np.sqrt(_bougies_an) * 100
         volatility_60d = daily_returns.tail(60).std() * np.sqrt(_bougies_an) * 100 if len(daily_returns) > 60 else None
@@ -2394,8 +2385,8 @@ async def scan_market(
 
     # L'HORIZON DÉCLARÉ, lu une fois pour tout le scan. Le client envoie déjà
     # l'unité de temps que son style vise, mais l'unité ne dit pas le style :
-    # « 1d » sert aussi bien au swing qu'au long terme, et ces deux profils ne
-    # doivent pas recevoir le même conseil sur un rebond à contre-tendance.
+    # « 1d » sert aussi bien au swing qu'au long terme, et ces deux horizons ne
+    # lisent pas de la même façon un rebond à contre-tendance.
     _style = await _horizon_utilisateur(current_user)
     # Le risque par trade, lu de même : un profil agressif, en journalier, voit
     # aussi les achats dès 55 — la règle de l'analyse, pour que le scanner et
@@ -2636,8 +2627,8 @@ async def scan_market(
                 # « long », « short » ou « aucun », et la raison — adossée à
                 # l'horizon de l'utilisateur, pas au seul score.
                 "sens":          opp["sens"],
-                # En intraday, le moteur n'a pas d'avantage mesuré : le
-                # conseil reste une lecture, et la carte le dit.
+                # En intraday, le moteur n'a pas d'avantage mesuré, et la
+                # carte le dit.
                 "sens_phrase":   opp["sens_phrase"] + (
                     " En intraday, le moteur n'a pas d'avantage mesuré après frais : "
                     "une lecture, pas une proposition."
@@ -2739,8 +2730,8 @@ async def scan_market(
         if direction == "long":
             return r["score"] >= _exigence_long
         # Strictement sous 40 : à l'exigence 60, le miroir « <= 40 » gardait
-        # un score de 40, que le moteur classe NEUTRE et pour lequel aucun
-        # sens n'est conseillé.
+        # un score de 40, que le moteur classe NEUTRE : il ne penche alors
+        # d'aucun côté.
         vente = r["score"] <= seuil_bas and r["score"] < 40
         if direction == "short":
             return vente

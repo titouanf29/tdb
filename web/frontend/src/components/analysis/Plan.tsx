@@ -88,8 +88,7 @@ export function PlanSimple({ a, cours, assetPrice, p }: Commun) {
 /* ── J'ai les bases ───────────────────────────────────────────────────────── */
 
 /**
- * Les vérifications du moteur, puis le plan. Quand elles ne passent pas toutes, le plan n'est qu'un exemple replié : le
- * montrer à égalité revenait à proposer un ordre que la même page dit perdant.
+ * Les vérifications du moteur, puis le plan. Quand elles ne passent pas toutes, le plan est un exemple replié.
  */
 export function Verifications({ a, d, nom, cours, assetPrice, p, avertissements, onPasserEnSwing }: Commun & {
   avertissements: string[];

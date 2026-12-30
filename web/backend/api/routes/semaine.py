@@ -18,10 +18,7 @@ CE QUI EST MONTRÉ, ET D'OÙ ÇA VIENT. Rien n'est inventé :
   · ce qu'il faut penser               des règles, appliquées à tout ce qui
                                        précède et au profil déclaré.
 
-L'ancien « briefing hebdo » demandait à un modèle de langage d'écrire des
-niveaux de prix et des rendez-vous « à partir de ses données
-d'entraînement » : des chiffres d'apparence précise que rien ne garantissait.
-Ici, un modèle ne sert au mieux qu'à rédiger une synthèse DES FAITS
+Un modèle de langage ne sert au mieux qu'à rédiger une synthèse DES FAITS
 CI-DESSUS, et la page dit qu'il l'a rédigée.
 
 LA FENÊTRE. Du vendredi 22 h 30 (Paris), après la clôture de Wall Street,

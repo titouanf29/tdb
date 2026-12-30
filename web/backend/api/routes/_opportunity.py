@@ -88,10 +88,8 @@ def describe(
     above50 = ema50 is not None and price > ema50
 
     # LE SCORE EST ORIENTÉ À LA HAUSSE : 80 dit « bonne configuration
-    # acheteuse », 37 dit l'inverse — pas « médiocre ». Décrire un actif à 37
-    # avec les mots d'un candidat à l'achat (« il ressort sur la qualité de
-    # ses signaux ») était donc faux dans le sens le plus trompeur qui soit :
-    # la phrase recommandait implicitement ce que le score déconseille.
+    # acheteuse », 37 dit l'inverse, pas « médiocre ». Sous 45, un actif sans
+    # figure nette se décrit avec les mots de la faiblesse.
     baissier = score < 45
 
     setup = "momentum"
@@ -187,8 +185,7 @@ def describe(
             elif chg_1m < 0 and chg_1w > 0:
                 headline = (
                     f"Baisse de fond ({_pct(chg_1m)} % sur le mois), avec un sursaut de "
-                    f"{_pct(chg_1w)} % cette semaine : le genre de rebond qui sert à sortir, "
-                    "pas à entrer."
+                    f"{_pct(chg_1w)} % cette semaine."
                 )
             elif resistance and price / resistance >= 0.97:
                 headline = (
@@ -224,7 +221,7 @@ def describe(
             elif abs(chg_1m) < 2 and abs(chg_1w) < 1.5:
                 headline = (
                     f"L'actif fait du surplace ({_pct(chg_1m)} % sur le mois), avec des "
-                    "signaux bien orientés. Rien à jouer tant qu'il ne sort pas de sa zone."
+                    "signaux bien orientés. Il n'est pas sorti de sa zone."
                 )
             else:
                 headline = (
@@ -275,16 +272,16 @@ def describe(
     if not baissier and signal in ("SELL", "STRONG_SELL") and family != "rebond":
         action += " Le moteur reste vendeur malgré tout : à contre-courant."
 
-    avis = conseiller_sens(
+    lecture = lire_sens(
         setup=setup, family=family, score=score, trend=trend, signal=signal,
         style=style, above20=above20, above50=above50, seuil_achat=seuil_achat,
     )
     return {
         "setup": setup, "family": family, "headline": headline, "action": action,
-        "sens": avis["sens"], "sens_phrase": avis["phrase"],
+        "sens": lecture["sens"], "sens_phrase": lecture["phrase"],
         # Les trois nombres du plan, quand la structure les donne.
         "plan": plan_entree(
-            sens=avis["sens"], family=family, price=price,
+            sens=lecture["sens"], family=family, price=price,
             support=support, resistance=resistance, ema20=ema20,
         ),
     }
@@ -292,21 +289,16 @@ def describe(
 
 # ── Long ou short, selon le profil ───────────────────────────────────────────
 #
-# Le scanner disait CE QU'IL VOYAIT et laissait le lecteur en tirer un sens.
-# Or le score est orienté à la hausse — 80 dit « bonne configuration
-# acheteuse », 37 dit l'inverse — et cette convention n'est écrite nulle part
-# à l'écran. Quelqu'un qui découvre l'outil lit « RSI à 27, en zone de
-# survente » sans savoir si on lui suggère d'acheter ou de fuir.
+# Le score est orienté à la hausse : 80 dit « bonne configuration acheteuse »,
+# 37 dit l'inverse. La phrase dit de quel côté penche le moteur, et pourquoi.
 #
-# ET L'HORIZON CHANGE LA RÉPONSE, pas seulement le confort. Un rebond contre
-# la tendance est une opération de quelques séances : en scalping elle se joue
-# ou se laisse, en long terme elle n'a simplement pas de sens — on ne détient
-# pas six mois un actif qu'on achète parce qu'il est momentanément survendu.
-# À l'inverse, une tendance installée au-dessus des deux moyennes est
-# exactement ce qu'un horizon long cherche, et un scalpeur n'y trouve aucun
+# ET L'HORIZON CHANGE LA LECTURE, pas seulement le confort. Un rebond contre
+# la tendance dure quelques séances : il se lit à court terme, et ne dit rien
+# à long terme. À l'inverse, une tendance installée au-dessus des deux
+# moyennes parle à un horizon long, et un scalpeur n'y trouve aucun
 # déclencheur.
 #
-# D'où un avis explicite, avec sa raison, et le droit de n'en donner aucun.
+# D'où une lecture avec sa raison, et le droit de n'en donner aucune.
 
 HORIZONS = {
     "scalp": "scalping",
@@ -321,7 +313,7 @@ DECLENCHEUR = {"cassure", "compression", "croisement"}
 REGIME = {"tendance", "momentum"}
 
 
-def conseiller_sens(
+def lire_sens(
     *,
     setup: str,
     family: str,
@@ -339,7 +331,7 @@ def conseiller_sens(
 
     Rend {sens, phrase}. `sens` vaut "long", "short" ou "aucun", et le
     troisième cas est le plus important : un actif dont le score est au milieu
-    ne dit rien, et le forcer dans une direction serait inventer un avis.
+    ne dit rien, et le forcer dans une direction serait inventer.
     """
     horizon = HORIZONS.get(style, "day trading")
     court = style in ("scalp", "day")
@@ -384,7 +376,7 @@ def conseiller_sens(
         or (sens == "short" and trend.upper().startswith("BULL"))
     )
 
-    # ── Ce qui rend l'avis inadapté à l'horizon ──────────────────────────────
+    # ── Ce qui rend la lecture inadaptée à l'horizon ─────────────────────────
     if not court and family == "rebond" and contre_tendance:
         return {
             "sens": "aucun",
@@ -404,21 +396,14 @@ def conseiller_sens(
             ),
         }
 
-    # ── L'avis, avec ce qui le porte ─────────────────────────────────────────
+    # ── La lecture, avec ce qui la porte ─────────────────────────────────────
     mot = "la hausse" if sens == "long" else "la baisse"
     pourquoi = ""
 
-    # UNE SURVENTE DANS UNE BAISSE INSTALLÉE N'EST PAS UN REBOND À JOUER.
+    # UNE SURVENTE DANS UNE BAISSE INSTALLÉE N'EST PAS UN REBOND.
     #
-    # Mesuré sur un scan européen : Adyen ressortait avec « RSI à 35, en zone
-    # de survente » — configuration « rebond », donc une idée acheteuse — et
-    # l'avis disait « vente », avec la phrase du rebond : « c'est une
-    # opération de quelques séances, à surveiller de près ». Le lecteur
-    # recevait deux messages contraires dans la même carte.
-    #
-    # Le moteur n'avait pas tort : à 17/100 et -18 % sur le mois, la survente
-    # accompagne la baisse au lieu de l'arrêter. C'est la FORMULATION qui
-    # empruntait au rebond haussier un vocabulaire qui ne s'applique pas.
+    # Avec une note de 17 sur 100 et −18 % sur le mois, la survente accompagne
+    # la baisse au lieu de l'arrêter : elle a donc sa propre phrase.
     if family == "rebond" and sens == "short":
         return {
             "sens": "short",

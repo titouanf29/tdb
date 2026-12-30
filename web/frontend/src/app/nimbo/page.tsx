@@ -16,8 +16,8 @@ import { Bande, Panel, Text } from "@/components/design-system";
  * « Sur 10 achats comparables » vient d'un rejeu sur le passé. Ici, chaque
  * proposition faite à l'écran a été notée au moment où elle l'a été, puis
  * suivie jusqu'à l'objectif, au stop ou à l'échéance (backend
- * nimbo_suivi.py). Les deux rangées de points se lisent côte à côte : la
- * promesse, et ce qui s'est passé.
+ * nimbo_suivi.py). Les deux rangées de points se lisent côte à côte : ce que
+ * le passé laissait attendre, et ce qui s'est passé.
  */
 
 const NOM_STATUT: Record<PropositionSuivie["statut"], string> = {

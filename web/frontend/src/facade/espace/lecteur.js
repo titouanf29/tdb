@@ -30,7 +30,7 @@ const PIEGES = [
   [/\bhuiles? (d'olive|essentielles?|de palme|de coco)\b/g, 'De l’huile de cuisine, pas du pétrole.'],
   [/\bbourses? (aux|d'etudes|scolaires?|des collectionneurs|au merite)\b|\betudiants? boursiers?\b/g, 'Une bourse d’études ou de quartier, pas la Bourse.'],
   [/\bbanques? (alimentaires?|du sang|d'images|de graines)\b/g, 'Cette banque-là ne fixe aucun taux.'],
-  [/\btaux (de (reussite|participation|remplissage|natalite|fecondite|cholesterol|sucre|glycemie|occupation|mortalite|pollution|divorce|vaccination)|d'(alcoolemie|abstention|absenteisme|humidite))\b/g, 'Ce taux-là ne touche pas vos marchés.'],
+  [/\btaux (de (reussite(?=.{0,30}\b(bac|baccalaureat|brevet|concours|examens?|permis|diplomes?|lyceens?|etudiants?|eleves?|candidats?)\b)|participation|remplissage|natalite|fecondite|cholesterol|sucre|glycemie|occupation|mortalite|pollution|divorce|vaccination)|d'(alcoolemie|abstention|absenteisme|humidite))\b/g, 'Ce taux-là ne touche pas vos marchés.'],
   [/\b(films?|jeux?|scenes?) d'action\b|\bactions? (sociales?|humanitaires?|caritatives?|de grace|en justice|benevoles?|solidaires?)\b/g, 'Une action, oui, mais pas en Bourse.'],
   [/\b(nikola|bobine) tesla\b/g, 'L’inventeur, pas la marque de voitures.'],
   [/\bfranc (succes|parler|jeu|symbolique)\b/g, 'Un franc succès, mais pas le franc suisse.'],

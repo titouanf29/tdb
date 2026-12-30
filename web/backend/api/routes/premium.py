@@ -142,34 +142,17 @@ def premium_en_permet_plus(cle: str, maxi: int) -> str:
 
 
 async def effective_limits(a_l_ouverture: bool = False) -> dict:
-    """Les limites RÉELLEMENT appliquées, pour les DEUX formules.
-
-    `get_user_limits` n'en rendait qu'une, celle de l'utilisateur courant.
-    La page Premium doit afficher les deux — et elle les écrivait en dur,
-    ce qui a fini par mentir : elle annonçait « 3 scans/jour » en gratuit
-    quand le moteur en accorde 1. Une grille tarifaire qui contredit le
-    produit est pire qu'une grille absente : elle se lit comme une promesse.
-    """
+    """Les limites réellement appliquées, pour les deux formules : la page Premium les lit ici, sans les recopier."""
     out = {
         "free": dict(PREMIUM_FEATURES["free"]),
         "premium": dict(PREMIUM_FEATURES["premium"]),
     }
 
-    # TANT QU'IL N'Y A RIEN À VENDRE, IL N'Y A RIEN À BRIDER.
-    #
-    # Ces limites existent pour distinguer une formule payante d'une formule
-    # gratuite. L'offre payante est fermée — l'éditeur n'est pas immatriculé,
-    # voir api/legal.py — donc elles ne distinguent plus rien : elles privent
-    # simplement tout le monde, sans contrepartie et sans recette.
-    #
-    # Un scan par jour rendait d'ailleurs le scanner difficile à évaluer, y
-    # compris pour nous : mesurer un avant/après sur ses résultats demandait
-    # de passer le compte de test en Premium.
-    #
-    # Le retour est automatique : le jour où l'offre rouvre, ces limites
-    # reprennent leurs valeurs. Rien à se rappeler de faire. La copie se fait à
-    # la fin : une limite gratuite posée autrefois en base ne bride personne
-    # tant que l'offre est fermée (CGU, article 7).
+    # Tant que l'offre payante n'est pas ouverte (api/legal.py), tous les
+    # comptes ont les limites du Premium. Les limites gratuites s'appliqueront
+    # d'elles-mêmes le jour où elle ouvrira. La copie se fait à la fin : une
+    # limite gratuite posée autrefois en base ne bride personne tant que
+    # l'offre est fermée (CGU, article 7).
     try:
         rows = await execute_query(
             "SELECT key, value FROM admin_settings WHERE key IN ("
@@ -195,13 +178,7 @@ async def effective_limits(a_l_ouverture: bool = False) -> dict:
 
 
 async def get_user_limits(user: dict) -> dict:
-    """Les limites de CET utilisateur, réglages d'administration compris.
-
-    La lecture des réglages vivait ici en double avec `effective_limits` —
-    même requête, même table de correspondance, recopiée. Deux copies d'une
-    règle dérivent : c'est ainsi que la page Premium a fini par annoncer des
-    limites que le moteur n'appliquait pas.
-    """
+    """Les limites de cet utilisateur, réglages d'administration compris, lues dans `effective_limits`."""
     is_premium = await is_user_premium(user)
     limits = await effective_limits()
     return limits["premium" if is_premium else "free"]
@@ -694,9 +671,7 @@ async def get_premium_status(current_user: dict = Depends(get_current_user)):
 async def get_features_comparison():
     """Get comparison of free vs premium features (public).
 
-    Les limites EFFECTIVES, réglages d'administration compris. Cet endpoint
-    rendait les constantes du fichier : un administrateur qui relevait une
-    limite la voyait appliquée partout sauf sur la page qui l'annonce.
+    Les limites effectives, réglages d'administration compris.
     """
     limits = await effective_limits()
     return {
@@ -881,9 +856,8 @@ async def grant_premium(
         }
 
     elif data.action == "revoke":
-        # UN ABONNEMENT PAYÉ S'ARRÊTE AUSSI CHEZ STRIPE. Retirer le Premium
-        # sans annuler l'abonnement laissait la carte débitée chaque mois
-        # pour un accès qui n'existait plus.
+        # Retirer le Premium annule d'abord l'abonnement chez Stripe. Si Stripe
+        # refuse, rien ne change.
         sid = user[0].get("stripe_subscription_id")
         if sid and os.getenv("STRIPE_SECRET_KEY"):
             try:

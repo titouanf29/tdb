@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button, Text } from "@/components/design-system";
 
-/** Le message tout prêt pour la personne qui gère le serveur : le propriétaire n'a pas à recopier ce qu'il ne lit pas. */
+/** Le message tout prêt pour la personne qui gère le serveur. */
 export function Confier({ message }: Readonly<{ message: string }>) {
   const [etat, setEtat] = useState<"" | "copie" | "rate">("");
   const copier = async () => {

@@ -13,8 +13,7 @@ retraduit pas, on écrit en français ce qu'on ajoute).
 
 ## 1. Le produit
 
-**Capten** est une famille de trois marques, créées par une seule personne qui
-monte une micro-entreprise pour les exploiter.
+**Capten** est une famille de trois marques.
 
 | Marque | Ce que c'est | Où est le code |
 |---|---|---|
@@ -131,9 +130,10 @@ Les noms sont dans `web/backend/.env.example` et `web/frontend/.env.example`.
 Les valeurs vivent dans Railway, jamais dans le dépôt ni dans une
 conversation. Les principales : `JWT_SECRET`, `DATABASE_URL` (PostgreSQL),
 `FRONTEND_URL` (`https://captentdb.fr`, première adresse d'une liste CORS),
-`API_PUBLIC_URL`, `STRIPE_*`, `GROQ_API_KEY` ou `MISTRAL_API_KEY` (un seul
-fournisseur d'IA), `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUJET`
-(notifications push), `ADMIN_EMAILS`, `EDITEUR_*` (mentions légales),
+`API_PUBLIC_URL`, `STRIPE_*`, `GROQ_API_KEY` et `MISTRAL_API_KEY` (l'une ou les
+deux : Groq d'abord, Mistral en secours), `VAPID_PUBLIC_KEY` /
+`VAPID_PRIVATE_KEY` / `VAPID_SUJET` (notifications push), `ADMIN_EMAILS`,
+`EDITEUR_*` (mentions légales),
 `PONT_TIKTOK_CLE` (clé partagée avec CaptenStudio), `BREVO_API_KEY` ou SMTP
 pour les e-mails. Sans fournisseur d'e-mail configuré, les comptes sont
 vérifiés d'office (développement).

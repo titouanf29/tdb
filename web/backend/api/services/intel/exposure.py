@@ -53,12 +53,8 @@ EXPOSITION: dict[str, tuple[str, ...]] = {
                    "CARM.PA", "ARG.PA", "ALTA.PA"),
 }
 
-# INFLATION et TAUX n'ont volontairement PAS de panier. Ce sont des variables
-# macro : elles n'ont pas d'actifs « exposés » mais des conséquences, portées
-# par d'autres règles de transmission. Leur donner une liste d'actifs a produit
-# la phrase « inflation en hausse : favorable au S&P 500 », qui est fausse dans
-# le sens le plus trompeur — l'écran recommandait ce que le mécanisme
-# déconseille.
+# INFLATION et TAUX n'ont volontairement PAS de panier d'actifs : ce sont des
+# variables macro, portées par d'autres règles de transmission.
 
 
 # ── Pourquoi CET actif, et ce que ça lui fait ────────────────────────────────

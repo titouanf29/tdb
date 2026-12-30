@@ -7,7 +7,7 @@
  * pour la page Premium. Une seule source : rien à changer à deux endroits.
  *
  * La règle : éditer un site à titre non professionnel autorise le pseudonyme
- * (LCEN, art. 6 III 2°) ; vendre un abonnement de façon habituelle demande une
+ * (LCEN, art. 1-1) ; vendre un abonnement de façon habituelle demande une
  * immatriculation et l'identité complète. Le serveur garde la vente fermée
  * tant que tout n'est pas en place.
  */

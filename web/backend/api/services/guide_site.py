@@ -143,8 +143,9 @@ même endroit et la cloche prévient. Une idée ou un actif absent du site se de
 - L'adresse e-mail ne sert qu'au compte : la confirmer, changer un mot de passe oublié, et l'abonnement
   Premium si on en prend un. Pas de lettre, pas de publicité, jamais vendue ni cédée. Les alertes
   arrivent en notification, jamais par e-mail ni SMS.
-- L'équipe ne demande jamais un mot de passe, un code ou une carte par e-mail : un tel message n'est
-  pas d'elle. Ne pas y répondre, ne pas cliquer, et le lui signaler.
+- L'équipe répond sur le site, jamais par téléphone, par SMS ou en message privé. Elle ne demande jamais un
+  mot de passe, un code, une carte ou un virement : un tel message n'est pas d'elle. Ne pas y répondre, ne
+  pas cliquer, et le lui signaler.
 
 # Premium
 L'abonnement n'est pas ouvert : aujourd'hui tout le monde a gratuitement l'accès au site, sans carte

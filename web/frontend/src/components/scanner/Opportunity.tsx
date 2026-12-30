@@ -84,19 +84,11 @@ export function Opportunity({
             </Text>
           )}
 
-          {/* ACHAT, VENTE, OU RIEN — et pourquoi, pour CET horizon.
-              Le scanner décrivait ce qu'il voyait et laissait le lecteur en
-              tirer un sens. Or la convention de la note, au-dessus de 60 on
-              achète, sous 40 on vend, n'est écrite nulle part à l'écran :
-              « RSI à 27, en zone de survente » ne dit pas s'il faut acheter
-              le creux ou s'en écarter. Et la réponse dépend de l'horizon : un
-              rebond à contre-tendance se joue en day trading et ne se tient
-              pas en long terme. */}
-          {/* L'AVIS DE NIMBO, VÉRIFIÉ AVEC LE MOTEUR DE L'ANALYSE. Avant, le
-              sens venait d'une règle propre au scanner, et l'analyse ouverte
-              au clic pouvait ne rien proposer. Ici, c'est la même décision :
-              s'il propose, le plan est là et le bouton mène à sa proposition ;
-              sinon il dit pourquoi, et quand revenir voir. */}
+          {/* De quel côté penche le moteur, et pourquoi, pour CET horizon : un
+              rebond à contre-tendance dure quelques séances, et ne dit rien à
+              long terme. C'est la décision du moteur de l'analyse : s'il
+              propose un exercice, le plan est là et le bouton y mène ; sinon
+              il dit pourquoi, et quand revenir voir. */}
           {simple ? null : avis ? (
             <div
               className="cap-encart mt-3 flex flex-wrap items-center gap-x-4 gap-y-2"

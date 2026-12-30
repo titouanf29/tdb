@@ -50,7 +50,7 @@ def prix_mensuel_centimes() -> int:
 
 def editeur() -> dict:
     """L'identité publiée. Vide tant que l'éditeur n'est pas immatriculé :
-    le pseudonyme suffit alors (LCEN, art. 6 III 2°)."""
+    le pseudonyme suffit alors (LCEN, art. 1-1)."""
     statut = statut_editeur()
     identite = _env("EDITEUR_IDENTITE")
     # Depuis le 15 mai 2022, l'entrepreneur individuel fait suivre son nom de

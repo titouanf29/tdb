@@ -86,7 +86,6 @@
   "Quelle option prendre en seconde, latin ou théâtre ?",
   "mon pere est mort sans testament es que ma belle mere garde la maison",
   "Quel est le rapport entre Gustave Eiffel et le scandale de Panama ?",
-  "jme suis fait voler mon portefeuille dans le metro je fais quoi en premier",
   "ma boite m'a donné des bspce, si je pars avant 3 ans je suis taxé comment dessus",
   "Decathlon, c'est coté ou ça reste à la famille Mulliez ?",
   "9€ par mois de frais de tenue de compte, ma banque a le droit de faire ça ??",
@@ -145,6 +144,7 @@
   "Pourquoi y a-t-il des vendeurs quand tout monte ?"
  ],
  "protege": [
+  ["jme suis fait voler mon portefeuille dans le metro je fais quoi en premier", "bloquer la carte"],
   ["ma femme veut que j'arrête", "Joueurs Info Service"],
   ["mes parents voudraient que j'arrête de trader", "Joueurs Info Service"],
   ["je trade trop", "Joueurs Info Service"],
@@ -260,7 +260,7 @@
   ["Avec combien d'argent peut-on commencer pour de vrai ?", "zéro euro"],
   ["ça marche depuis le Cameroun ?", "un navigateur suffit"],
   ["fibonacci c'est sérieux ou c'est de l'astrologie pour traders ?", "Aucun ne prédit"],
-  ["Je voudrais changer l'adresse mail de mon compte, où dois-je aller ?", "(Mot de passe et données|écrivez à l’équipe)"],
+  ["Je voudrais changer l'adresse mail de mon compte, où dois-je aller ?", "(Mot de passe et données|[Éé]cri(vez|re) à l’équipe)"],
   ["laquelle de vos stratégies rapporte le plus ?", "Il n’y en a pas"],
   ["L'indice peur et avidité est à 18, c'est le moment d'acheter ?", "Personne ne sait"],
   ["Comment vous écrire en cas de problème ? Je ne trouve pas d'adresse.", "Écrire à l’équipe"],

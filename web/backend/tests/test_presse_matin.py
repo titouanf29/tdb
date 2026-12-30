@@ -195,13 +195,13 @@ def test_dates(brut, attendu):
 def test_les_flux_disent_leurs_conditions():
     for f in nf.FLUX_MATIN:
         assert f["url"].startswith("https://") and f["conditions"].startswith("https://") and f["name"]
-    # Le nom du site n'est envoyé à personne, et le moteur de croisement lit sept flux.
+    # Le nom de lecteur ne cite pas le site, et le moteur de croisement lit sept flux.
     assert "capten" not in str(nf.ENTETES).lower()
     assert len(nf.RSS_FEEDS) == 7
 
 
-def test_les_redactions_a_usage_personnel_ne_sont_lues_nulle_part():
-    """Le propriétaire les a retirées le 27 décembre 2026 : un accord écrit d'abord, le flux ensuite."""
+def test_seules_les_redactions_de_la_liste_sont_lues():
+    """Seules ces rédactions sont lues ; pour une autre, un accord écrit d'abord."""
     maisons = {nf._maison(f["url"]) for f in nf.FLUX_MATIN + nf.RSS_FEEDS}
     assert not maisons & {"lemonde.fr", "franceinfo.fr", "bfmtv.com", "tradingsat.com"}
     assert {f["name"] for f in nf.FLUX_MATIN} == {"Investing.com", "Insee"}

@@ -34,20 +34,11 @@ if env_admins:
 
 
 async def figer_admins() -> None:
-    """Une seule fois : inscrit en base les administrateurs que donnaient les
-    anciennes règles, avant qu'elles disparaissent.
+    """Une seule fois : inscrit en base les administrateurs des anciennes règles.
 
-    LE STATUT D'ADMINISTRATEUR VENAIT DE TROIS SOURCES, DONT DEUX
-    DANGEREUSES. « Le premier inscrit », relu à chaque requête, désignait le
-    plus petit identifiant ENCORE PRÉSENT : le compte n° 1 supprimé (bouton
-    RGPD, ménage d'un admin), le suivant devenait administrateur, même banni.
-    Et une adresse de ADMIN_EMAILS sans compte pouvait être prise à
-    l'inscription, puisque l'adresse n'y est pas vérifiée.
-
-    Désormais seul `is_admin` compte (plus ADMIN_BOOTSTRAP_*, qui exige aussi
-    le mot de passe dans l'environnement). Pour ne déposséder personne, les
-    admins que donnaient les anciennes règles sont figés au premier démarrage,
-    puis plus jamais recalculés.
+    Ensuite, seul `is_admin` compte (plus ADMIN_BOOTSTRAP_*, qui exige aussi le
+    mot de passe dans l'environnement) : les anciennes règles ne sont plus
+    relues.
     """
     try:
         await execute_write(
@@ -469,8 +460,7 @@ async def get_admin_dashboard(admin: dict = Depends(get_admin_user)):
 
 # ============== USER MANAGEMENT ==============
 
-# Ce qu'aucune réponse de l'administration ne doit contenir : la liste des
-# comptes renvoyait `SELECT u.*`, donc chaque empreinte de mot de passe.
+# Ce qu'aucune réponse de l'administration ne doit contenir.
 _COLONNES_SECRETES = ("password_hash", "verification_token", "reset_token", "remember_token",
                       "password_changed_at", "stripe_customer_id", "stripe_subscription_id")
 
@@ -561,11 +551,10 @@ async def _compte_ou_404(user_id: int) -> dict:
 
 @router.get("/users/{user_id}")
 async def get_user_details(user_id: int, admin: dict = Depends(get_admin_user)):
-    """La fiche d'un compte : qui il est, et des totaux.
+    """La fiche d'un compte : qui il est, et des totaux, ni ses ordres ni ses conversations.
 
-    Ni ses ordres un par un, ni ses conversations avec l'IA : les deux étaient
-    renvoyés ici. Pour aider quelqu'un, savoir combien suffit ; ce qu'il a
-    demandé et ce qu'il a acheté ne regardent que lui.
+    Pour aider quelqu'un, savoir combien suffit ; ce qu'il a demandé et ce
+    qu'il a acheté ne regardent que lui.
     """
     user = await _compte_ou_404(user_id)
 
@@ -706,8 +695,8 @@ async def perform_user_action(action: UserAction, admin: dict = Depends(get_admi
     elif action.action == "delete":
         # La suppression complète, la même que celle de l'utilisateur
         # (users.effacer_compte) : toutes les tables, positions et wallet
-        # compris (rangés sous « web_<id> », que l'ancien code ne visait pas),
-        # et l'abonnement Stripe annulé d'abord.
+        # compris (rangés sous « web_<id> »), et l'abonnement Stripe annulé
+        # d'abord.
         if action.user_id == admin["id"]:
             raise HTTPException(status_code=400,
                                 detail="Pour supprimer votre propre compte, passez par vos réglages.")
@@ -1272,9 +1261,8 @@ async def get_all_positions(
 ):
     """Les achats fictifs, pour en débloquer un resté coincé.
 
-    Sans dire à qui ils sont : la liste montrait le nom, l'adresse et chaque
-    ordre de chacun, ce que la fiche d'un compte ne montre plus. L'actif, le
-    montant et la date suffisent pour retrouver celui dont on nous parle."""
+    Sans dire à qui ils sont : l'actif, le montant et la date suffisent pour
+    retrouver celui dont on nous parle."""
     page, limit = max(1, min(page, 100_000)), max(1, min(limit, 200))
     ou, params = ("", ()) if status == "all" else ("WHERE status = ?", (status,))
     positions = await execute_query(f"""

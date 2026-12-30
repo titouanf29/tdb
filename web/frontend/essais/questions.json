@@ -381,7 +381,7 @@
   ["est-ce que tu peux te tromper", "Oui, et cela m’arrive"],
   ["t'es sûr ?", "De ce que je calcule, oui. De la suite des prix, jamais"],
   ["tu peux trader pour moi", "Non, jamais. Je prépare, et vous validez"],
-  ["le score il dit dacheter ?", "^Non.*de quel côté penchent douze signes", "^Non.*il ne prédit pas"],
+  ["le score il dit dacheter ?", "^Il ne dit ni d’acheter, ni de vendre.*de quel côté penchent douze signes", "^Il ne dit ni d’acheter, ni de vendre.*il ne prédit pas"],
   ["comment on fait pour etre bon", "Personne ne peut garantir le résultat"],
   ["c'est quoi l'astuce", "Sans secret"],
   ["comment font les pros", "Sans secret"],
@@ -463,6 +463,6 @@
   ["le score ne se trompe jamais ?", "se trompe souvent.*55 fois sur 100"],
   ["vous m'envoyez des e-mails ?", "^Le site n’envoie ni publicité ni lettre d’information"],
   ["les alertes arrivent par mail ?", "^Ni e-mail, ni SMS"],
-  ["j'ai reçu un mail qui me demande mon mot de passe", "^Ne répondez pas, et ne cliquez pas"],
+  ["j'ai reçu un mail qui me demande mon mot de passe", "^Ne donnez rien, et ne cliquez pas"],
   ["premium c'est ouvert ?", "il n’est pas ouvert"]
 ]

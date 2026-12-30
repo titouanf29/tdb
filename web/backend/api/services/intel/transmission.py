@@ -74,15 +74,9 @@ class Regle:
     # Les PANIERS D'ACTIFS exposés, et dans quel sens pour EUX :
     # +1 le panier en profite, -1 il en souffre.
     expose: tuple[tuple[str, int], ...] = ()
-    # Les VARIABLES MACRO déplacées, et dans quel sens pour ELLES.
-    #
-    # La distinction n'est pas cosmétique. La première version mettait
-    # INFLATION parmi les expositions, avec des actifs rattachés et le sens
-    # « favorable » — ce qui faisait dire à l'écran que l'inflation en hausse
-    # était favorable au S&P 500. Une variable macro n'a pas de panier : elle
-    # a des conséquences, qui sont d'autres règles. Les mélanger produit
-    # exactement le genre d'erreur que la séparation en couches du cahier des
-    # charges doit empêcher.
+    # Les VARIABLES MACRO déplacées, et dans quel sens pour ELLES. Une variable
+    # macro n'a pas de panier : elle a des conséquences, portées par d'autres
+    # règles.
     macro: tuple[tuple[str, int], ...] = ()
     horizon: str = "court terme"
     note: str = ""

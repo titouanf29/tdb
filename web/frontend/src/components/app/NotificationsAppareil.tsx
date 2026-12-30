@@ -11,10 +11,8 @@ const CLE_INVITATION = "tdb_push_invitation_vue";
 const CLE_INVITATION_MATIN = "tdb_push_invitation_matin_vue";
 
 /**
- * Les notifications sur cet appareil : l'interrupteur des réglages, et
- * l'invitation de Nord là où la promesse a un sens : sur la page des favoris
- * (« je vous préviens quand je propose un achat sur l'un d'eux ») et sur
- * l'accueil (« chaque matin, le point sur ce que vous suivez »).
+ * L'interrupteur des réglages, et l'invitation de Nord : être prévenu, ou
+ * recevoir le point du matin.
  */
 export function NotificationsAppareil({ forme }: { forme: "reglage" | "invitation" | "matin" }) {
   const [etat, setEtat] = useState<EtatPush | null>(null);

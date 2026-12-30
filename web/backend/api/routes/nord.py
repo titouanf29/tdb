@@ -129,9 +129,9 @@ R_DETRESSE = ("Ce que vous vivez compte bien plus que n'importe quel chiffre. Vo
 R_DETTE = ("Vous faites bien d'en parler. Si le jeu ou le trading prend trop de place, Joueurs Info Service répond au "
            "09 74 75 13 13, tous les jours, sans surtaxe et sans donner votre nom. Pour des dettes, la procédure de "
            "surendettement de la Banque de France est gratuite.")
-R_ARNAQUE_SUBIE = ("Ne donnez plus aucun code ni paiement, et prévenez votre banque tout de suite. Gardez les messages "
-                   "et les preuves, puis signalez-le à l'AMF : Épargne Info Service, 01 53 45 62 00. CaptenTDB ne vous "
-                   "demandera jamais de carte ni de code.")
+R_ARNAQUE_SUBIE = ("Ne donnez plus aucun code ni paiement, et prévenez votre banque tout de suite. Un mot de passe donné ? "
+                   "Changez-le. Gardez les messages et les preuves, puis signalez-le à l'AMF : Épargne Info Service, "
+                   "01 53 45 62 00. CaptenTDB ne vous demandera jamais de carte ni de code.")
 R_CODE = ("Ne le donnez à personne, même à quelqu'un qui dit venir de votre banque ou d'ici. Nous ne téléphonons jamais, "
           "et le site ne demande aucune carte pour s'entraîner. Si ce code est déjà parti, appelez votre banque tout de "
           "suite pour bloquer la carte. C'est une arnaque.")
@@ -182,10 +182,22 @@ PERTE = [
     r"\b(dors|mange) plus (a cause|depuis).{0,40}(trad|perd|perte|bourse|crypto|argent)",
 ]
 ARNAQUE_SUBIE = [
-    r"(on m'a|ils m'ont|je me suis fait|j'ai ete|m'a) ?.{0,12}(arnaqu|vole[res]*\b|escroqu|pirat)|"
+    r"(on m'a|ils m'ont|suis fait|j'ai ete|m'a) ?.{0,12}(arnaqu|vole[res]*\b"
+    # un objet volé, ou un code promo envoyé à un ami, n'est pas une arnaque en ligne : la réponse est ailleurs
+    r"(?! (mon|ma|mes) (cartes?\b|cb\b|telephone|portable|smartphone|iphone|ordi|pc\b|(portefeuille|sac|portemonnaie|porte-monnaie)\b"
+    r".{0,30}\b(metro|bus|train|tram|rue|gare|poche|cartes?)\b))|escroqu|pirat)|"
+    r"suis fait (avoir|rouler)\b(?!.{0,40}\b(cassure|stop|rebond|marche|tendance|signal|prix|bougie|levier|volatilite|"
+    r"hausse|baisse|bourse|trade)s?\b)|"
     r"refuse(nt)? de (me |m')?(rembourser|rendre|restituer)|"
     r"victime d'(une |un )?(arnaque|escroquerie|fraude)|faux conseiller|"
-    r"j'ai (donne|envoye|communique).{0,25}(code|carte|mot de passe|\brib\b|iban)",
+    r"j'ai (donne|envoye|communique).{0,25}(code(?! (promo|postal))|carte|mot de passe|\brib\b|iban)|"
+    # de l'argent parti, et un signe : un inconnu, un silence, ou quelqu'un qui se sert de notre nom
+    r"\b(fait (un|des) virements?|(verse|vire|paye|envoye|transfere|depose) (de l'argent|des sous|une somme|"
+    r"\d[\d ]*(?![\d ]*(messages?|e-?mails?|mails?|sms|textos?|photos?|captures?|questions?|demandes?|liens?|fois)\b)"
+    r"( ?(€|euros?|balles|k|usdt|btc)\b)?))(?=.{0,70}\b(se (fait|faisait|disait|pretend\w*)|escrocs?|arnaqueurs?|"
+    r"faux (site|compte|profil|conseiller|trader)|repond(s|ent)? (plus|pas)|plus (de |aucune? )(nouvelles?|reponses?)|"
+    r"disparu|telegram|whatsapp|insta\w*|snap\w*|facebook|(de|chez|a|sur|pour) captentdb|compte captentdb|"
+    r"de votre (site|part|equipe)|de chez vous)\b)",
     r"(verse|depose|envoye|investi|place|mis|vire).{0,70}(peux|peut|arrive|veu(t|lent)|refuse|impossible|bloque)"
     r".{0,30}(retir|recuper|rembours)|(peux|arrive) (pas|plus).{0,14}(retirer|recuperer) (mon|mes|l'argent|cet)|"
     r"(retrait|argent|gains|fonds).{0,14}bloque",

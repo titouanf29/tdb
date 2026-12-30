@@ -234,9 +234,7 @@ export function PositionSheet({
         </div>
       </div>
 
-      {/* OÙ EN EST LA POSITION, EN UNE PHRASE. Nord promettait « la fiche
-          montre où en est le cours entre le stop et l'objectif, et ce que je
-          ferais maintenant » ; la fiche alignait des chiffres et se taisait. */}
+      {/* Où en est la position, en une phrase : entre le stop et l'objectif. */}
       {p.status !== "closed" && price != null && (
         <div className="mt-5 rounded-[var(--cap-r-md)] p-3.5" style={{ backgroundColor: "var(--cap-surface-2)" }}>
           {p.stop_loss != null && p.take_profit != null && (

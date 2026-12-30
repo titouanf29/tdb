@@ -13,10 +13,8 @@ from .auth import get_current_user, limiter
 
 router = APIRouter()
 
-# LE SERVEUR POSTE VERS L'ADRESSE DE L'ABONNEMENT : elle ne peut donc être que
-# celle d'un vrai service de notifications. N'importe quelle adresse https
-# était acceptée, et « Essai » faisait envoyer par le serveur des requêtes
-# vers des hôtes choisis par l'utilisateur, internes compris.
+# Le serveur n'écrit qu'aux services de notifications de cette liste : l'adresse
+# de l'abonnement vient de l'appareil.
 _SERVICES_PUSH = ("fcm.googleapis.com", "updates.push.services.mozilla.com", "web.push.apple.com")
 _SUFFIXES_PUSH = (".push.services.mozilla.com", ".notify.windows.com", ".push.apple.com")
 APPAREILS_MAX = 5

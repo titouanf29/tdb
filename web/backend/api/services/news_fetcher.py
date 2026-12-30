@@ -19,7 +19,7 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
-# Un nom de lecteur neutre : une rédaction n'a pas à savoir quel site la lit.
+# Le nom de lecteur envoyé avec chaque demande de flux ; le site n'y est pas nommé.
 ENTETES = {"User-Agent": "Mozilla/5.0 (compatible; lecteur-rss/1.0)"}
 
 # ─── RSS feeds ────────────────────────────────────────────────────────────────
@@ -44,9 +44,8 @@ RSS_FEEDS = [
         "category": "markets",
     },
     {
-        # L'ancienne adresse (cnbc.com/id/…/device/rss) renvoie 403 depuis un
-        # serveur. Celle-ci, servie par leur moteur de recherche, rend la même
-        # rubrique et répond.
+        # Le flux RSS de la rubrique Marchés. L'adresse en
+        # cnbc.com/id/…/device/rss ne convient pas ici.
         "name": "CNBC Markets",
         "url": "https://search.cnbc.com/rs/search/combinedcms/view.xml"
                "?partnerId=wrss01&id=10000664",
@@ -60,8 +59,7 @@ RSS_FEEDS = [
         "category": "business",
     },
     {
-        # Remplace FXStreet, qui renvoie 403 depuis un serveur. Même terrain :
-        # marchés, devises, matières premières.
+        # Marchés, devises, matières premières.
         "name": "Investing.com",
         "url": "https://www.investing.com/rss/news.rss",
         "language": "en",
@@ -85,13 +83,9 @@ RSS_FEEDS = [
         "language": "en",
         "category": "business",
     },
-    # Le Monde n'est pas dans la liste : ses flux sont réservés à un usage
-    # personnel. Mesuré le 27 décembre 2026 : sur 83 sujets, il en confirmait
-    # un seul, sans changer son niveau de certitude.
-    #
-    # Deutsche Welle non plus : son flux est écrit dans un autre dialecte (RDF),
-    # que _fetch_feed ne lit pas. Il n'a jamais donné un article. Le remettre
-    # demande de lire ses conditions, puis de compter ce que cette voix change.
+    # Avant d'ajouter une rédaction, lire ses conditions, puis compter ce que
+    # cette voix change. Deutsche Welle publie dans un autre dialecte (RDF),
+    # que _fetch_feed ne lit pas.
 ]
 
 # ─── La presse du matin : des flux français, et eux seuls ─────────────────────

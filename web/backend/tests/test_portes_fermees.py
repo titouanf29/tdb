@@ -1,5 +1,6 @@
-"""Ce qui passait entre deux portes : les connexions continues, les journaux
-de l'assistant, le code des refus, la trace d'une visite, les symboles."""
+"""Les règles de chaque porte : une connexion continue suit celles du compte,
+un refus porte son code, une visite laisse sa trace, les journaux ne gardent
+qu'un code d'erreur, un symbole finit où il finit."""
 
 import asyncio
 import secrets

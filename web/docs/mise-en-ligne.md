@@ -7,9 +7,8 @@ Cette fiche dit quoi décider, quoi régler et quoi vérifier, dans l'ordre.
 
 ## 1. À décider avant d'ouvrir
 
-Quelques décisions appartiennent au propriétaire du site, comme la date de l'annonce aux
-inscrits ou le fournisseur de cours. Elles lui sont remises à part, pas dans ce dépôt, qui est
-public.
+La date de l'ouverture et celle de l'annonce aux inscrits se décident avec le propriétaire du
+site.
 
 Deux choses disparaissent avec la nouvelle version : le fond sombre et l'anglais. Le site a
 un seul thème, clair, et une seule langue.
@@ -23,7 +22,7 @@ dans une conversation ni dans le dépôt.
 |---|---|---|
 | `DONNEES_DIR` et un volume | Garde le tableau des actifs (plus de 900) et les prix du jeu « Remonter le temps ». Créer un volume sur le service, par exemple monté sur `/donnees`, puis poser `DONNEES_DIR=/donnees`. | Tout marche, mais après chaque redémarrage le tableau met une dizaine de minutes à se remplir. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUJET` | Les notifications sur le téléphone, même site fermé. `python scripts/generer_cles_vapid.py` les fabrique. | Les avis restent dans la cloche du site. Le réglage « Sur cet appareil » n'apparaît pas. |
-| `MISTRAL_API_KEY` ou `GROQ_API_KEY` | Nord répond aux questions libres. | Il répond quand même aux mots, aux prix, aux ordres et aux leçons : tout cela est écrit d'avance. |
+| `GROQ_API_KEY` et `MISTRAL_API_KEY` | Nord répond aux questions libres. L'une ou les deux : Groq d'abord, Mistral en secours. | Il répond quand même aux mots, aux prix, aux ordres et aux leçons : tout cela est écrit d'avance. |
 | `BREVO_API_KEY` et `EMAIL_FROM` | Les e-mails de compte : confirmer l'adresse, retrouver un mot de passe oublié. | Aucun e-mail ne part. Les comptes sont confirmés d'office, et un mot de passe oublié ne se retrouve pas. |
 | `FRONTEND_URL`, `API_PUBLIC_URL`, `JWT_SECRET`, `DATABASE_URL` | Servent déjà au site actuel. À vérifier, sans les changer. | |
 
@@ -119,4 +118,7 @@ Dans Railway, chaque service garde ses déploiements : ouvrir le précédent et 
 tables et les colonnes ajoutées : rien n'est à défaire dans la base.
 Ce retour a été répété lui aussi, sur la même base : l'ancienne version relit et écrit tout.
 Seules les conversations et les avis de plus de 90 jours, effacés entre-temps, ne reviennent
-pas : ils restent dans la sauvegarde de l'étape 1.
+pas : ils restent dans la sauvegarde de l'étape 1, tant que vous la gardez.
+
+Une fois la nouvelle version bien installée, supprimer cette sauvegarde, trois mois après
+l'ouverture au plus tard : son contenu suit les mêmes durées que celui du site.

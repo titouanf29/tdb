@@ -59,8 +59,8 @@ export function NoteScanner({
         </Text>
         <span className="text-[0.9375rem]" style={{ color: couleur }}>
           {item.setup}
-          {item.sens === "long" ? ", plutôt à l’achat"
-            : item.sens === "short" ? ", plutôt à la vente"
+          {item.sens === "long" ? ", le moteur penche vers la hausse"
+            : item.sens === "short" ? ", le moteur penche vers la baisse"
             : ", sans sens tranché"}
         </span>
       </div>

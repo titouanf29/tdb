@@ -311,11 +311,9 @@ export interface ProfilePreferences {
   intentions_at?: string | null;
 }
 
-/** Ce que l'analyse dit de ce plan-ci POUR CETTE PERSONNE.
+/** Ce que l'analyse dit de ce plan-ci, lu avec les réglages de la personne.
  *
- *  Absent tant qu'aucune intention n'a été donnée — et c'est voulu : un
- *  encadré de conseils génériques présenté comme personnel est pire que pas
- *  d'encadré du tout. */
+ *  Absent tant qu'aucune intention n'a été donnée. */
 export interface BlocPersonnel {
   taille: {
     mise_eur: number;
@@ -2906,8 +2904,7 @@ export interface PremiumLimits {
   max_positions: number;
   max_favorites: number;
   ai_messages_per_day: number;
-  /** -1 = sans limite. Ce champ existait côté serveur et manquait ici, ce qui
-   *  a laissé la page Premium annoncer un chiffre écrit à la main. */
+  /** -1 = sans limite. */
   scanner_scans_per_day: number;
   backtest_enabled: boolean;
   geopolitical_enabled: boolean;

@@ -175,10 +175,7 @@ export default async function CguPage() {
         {/* 7. Premium */}
         <section id="premium" className="glass-card p-6 space-y-3 scroll-mt-6">
           <LegalSectionTitle num="7" id="premium-title" title="Abonnement Premium" />
-          {/* Les articles 7 et 8 décrivent un abonnement et un droit de
-              rétractation. Tant qu'aucune offre n'est ouverte, ils décrivent
-              une situation qui n'existe pas, on le dit ici plutôt que de les
-              retirer, parce qu'ils s'appliqueront tels quels le jour venu. */}
+          {/* Tant qu'aucune offre n'est ouverte, l'encadré dit que les articles 7 et 8 ne s'appliquent pas encore. */}
           {!OFFRE_PAYANTE_OUVERTE && (
             <InfoBox variant="warning">
               Aucun abonnement payant n'est ouvert à ce jour : le service est entièrement gratuit
@@ -186,10 +183,7 @@ export default async function CguPage() {
               qu'à compter de l'ouverture effective d'une offre payante.
             </InfoBox>
           )}
-          {/* UNE SEULE SOURCE POUR LA VENTE : LES CGV. Ces deux articles
-              doublaient les CGV, et les contredisaient (résiliation « via le
-              support », rétractation avec renonciation à cocher). Ils
-              renvoient désormais aux CGV, qui suivent le parcours réel. */}
+          {/* Les articles 7 et 8 renvoient aux CGV, seule source pour la vente. */}
           <p className="text-muted-foreground">
             L&apos;abonnement Premium, payant, relève les limites d&apos;usage du compte gratuit. Tant que
             l&apos;abonnement n&apos;est pas ouvert, aucun paiement n&apos;est perçu et tous les comptes ont les limites du Premium. Sa souscription,

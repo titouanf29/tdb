@@ -104,7 +104,8 @@ tout est vert :
 - la page Premium affiche l'offre et le bouton « Commande avec obligation de
   paiement : 5 € par mois » ;
 - les limites du compte gratuit (1 recherche par jour dans le Scanner à
-  critères, 10 questions à Nord, 5 positions, 10 actifs suivis) s'appliquent.
+  critères, 10 questions par jour à Nord sur une analyse, 5 positions, 10
+  actifs suivis) s'appliquent.
   Jusque-là, tout le monde avait les limites du Premium ;
 - les mentions légales et les CGV publient ton identité (relues toutes les 5
   minutes ; un redéploiement les met à jour aussitôt).
@@ -155,7 +156,8 @@ Rien à poser : les pages légales lisent tout sur le backend
      Premium dès qu'il reçoit l'annulation.
 - **Les phrases à relire le jour de l'ouverture** : la présentation et Nord
   disent qu'un Premium « est prévu plus tard ». Cherche « prévu plus tard »
-  dans `frontend/src/facade/` (`page.html`, `nord.js`, `espace/guide.js`) et relis
+  dans `frontend/src/facade/` (`page.html`, `nord.js`, `prudence.js`,
+  `espace/guide.js`), avec le « jusqu'à 100 » de `nord.js`, et relis
   la partie Premium de `backend/api/services/guide_site.py`.
 - **Modifier les CGV** : change le texte et la date de la page `/cgv`, puis
   la version dans `backend/api/legal.py` et `frontend/src/lib/legal-serveur.ts`.

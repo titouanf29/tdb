@@ -42,7 +42,7 @@ const TABLE = [
   [r('il (?:faux|fau|fo)'), 'il faut'], [r('(combien|quand|quoi|comment|ou|où) (?:faux|fau|fo)'), (m, a) => `${a} faut`], [new RegExp('^(?:faux|fau|fo) (?=il |\\p{L}+(?:er|re|ir)' + FIN + ')', 'iu'), 'faut '], [r("(sais|comprends|peux|veux|arrive|peut|marche|trouve|faut|est|ai|a|suis|bouge|capte) pa"), (m, a) => `${a} pas`], [r("pa (compris|bougé|bouge|moyen|le droit|besoin)"), (m, a) => `pas ${a}`],
 ];
 // un ami qui parle : « wesh nord, … », « … frr stp »
-const DEBUT = /^(?:(?:wesh|frr|fr[eé]ro|bro|poto|mec|gros|yo|hey|h[eé]|bah|ben|bon|euh|heu|genre|du coup|stp|svp|dis|dis[ -]moi|nord)[ ,!.]+)+(?=[\p{L}\d]\S*(?: |$).{3,})/iu, QUEUE = /(?<=\S{2,} \S.{2,})[ ,!.]+(?:frr|fr[eé]ro|bro|poto|mec|wesh|stp|svp|sivouplait|please|ou quoi|nn|du coup|en fait|merci d'avance)(?=[ ?!.]*$)/iu;
+const DEBUT = /^(?:(?:wesh|frr|fr[eé]ro|bro|poto|mec|gros|yo|hey|h[eé]|bah|ben|bon|euh|heu|genre|du coup|stp|svp|dis|dis[ -]moi|nord(?! (?:se|peut(?![ -]tu)|va|dit(?![ -]moi)|sait|ment|marche|comprend|r[eé]pond(?![ -]moi)|ne|est(?![ -]ce)|a(?! (?:quel|quoi|partir|combien|ton|votre|mon|ce)))(?= )| s['’]| n['’]))[ ,!.]+)+(?=[\p{L}\d]\S*(?: |$).{3,})/iu, QUEUE = /(?<=\S{2,} \S.{2,})[ ,!.]+(?:frr|fr[eé]ro|bro|poto|mec|wesh|stp|svp|sivouplait|please|ou quoi|nn|du coup|en fait|merci d'avance)(?=[ ?!.]*$)/iu;
 /** La question, comme on l'aurait écrite à tête reposée. Un mot tout en majuscules (« SA », « CB ») est un sigle : on n'y touche pas, sauf si tout est crié. */
 export function oral(question) {
   let t = String(question).replace(/[‘’ʼ`´]/g, "'").replace(/\s+/g, ' ').trim(); if (!/\p{Ll}/u.test(t) && t.split(' ').length > 2) t = t.toLowerCase();
