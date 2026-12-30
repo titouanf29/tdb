@@ -123,19 +123,8 @@
 .x-choix [data-visite]{background:var(--corail)}
 .x-choix [data-visite]:hover{background:var(--corail-2)}
 .x-tete .jeton{box-shadow:0 0 0 2px rgba(245,242,234,.2)}
-@media (min-width:1000px){.x-bas>div>.x-savoir dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 26px}.x-bas>div>.x-savoir dl>div{margin:0}}
-@media (max-width:820px){
-  .x-bas>div,.x-bas>aside{display:contents}
-  .deux.x-bas{gap:14px}.x-bas .carte{margin-top:0}
-  .x-bas .clair{order:1}.x-bas .x-mienne{order:2}.x-bas .x-savoir{order:3}.x-bas .lecons-liees{order:4}
-}
-/* petits écrans : pas de titre à moitié caché par la barre d'achat ; il paraît dès qu'on descend */
-@media (max-width:820px) and (min-height:501px) and (max-height:700px){
-  [data-ecran="actif"] .carte:first-child>h2{transition:opacity .25s}
-  [data-ecran="actif"] .tete:not(.posee)~* .carte:first-child>h2{opacity:0}
-}
 /* pendant qu'il raconte, il ne reste que le graphique et ce qu'il dit */
-:is([data-etat="visite"],[data-etat="strategie"])>:is(.x-indics,.periodes,.x-comment){display:none}
+:is([data-etat="visite"],[data-etat="strategie"])>:is(.x-indics,.periodes,.x-comment,.x-gestes){display:none}
 :is([data-etat="visite"],[data-etat="strategie"]) .x-bulle,[data-etat="strategie"] .x-etat{visibility:hidden}
 .x-recit{position:relative;display:grid;gap:12px;margin-top:16px;padding:18px 20px 18px 22px;border-radius:26px;background:var(--ivoire);color:var(--encre);--anneau:var(--encre)}
 .x-recit[hidden]{display:none}
@@ -196,7 +185,6 @@
   .x-indics [data-visite]{background:var(--corail);color:var(--encre)}
   .x-indics [data-visite]:hover{background:var(--corail-2)}
   [data-etat="bougies"] .x-choix{display:none}
-  .raconte .barre-ordre{transform:translate(-50%,190%);visibility:hidden;transition:transform .35s var(--doux),visibility 0s .35s}
   :is([data-etat="visite"],[data-etat="strategie"])>:is(.x-prix,.x-ordre){display:none}
 }
 @media (max-width:820px){
@@ -230,7 +218,7 @@
 @media (max-width:820px) and (min-height:501px){
   .x-courbe{flex:1 1 0}
   /* en bougies : le prix sur une ligne, Nord posé sur le graphique, et toute la place pour les bougies */
-  [data-etat="bougies"]{min-height:max(100svh - 66px,600px)}
+  [data-etat="bougies"]{min-height:max(100svh - 107px,560px)}
   [data-etat="bougies"]>.x-prix{grid-template-columns:auto minmax(0,1fr) auto}
   [data-etat="bougies"]>.x-prix>.x-combien{grid-column:1}
   [data-etat="bougies"].e-actif .x-prix .chiffres{font-size:27px}
@@ -244,6 +232,7 @@
   [data-etat="bougies"]>.x-courbe{order:2;margin-top:0;min-height:188px}
   [data-etat="bougies"]>.x-indics{order:3}
   [data-etat="bougies"]>.periodes{order:4}
+  [data-etat="bougies"]>.x-gestes{order:5}
   [data-etat="bougies"] .x-dessus{margin-top:6px;align-items:flex-end}
   [data-etat="bougies"] .x-dessus .place-nord{width:62px;height:70px;margin:0}
   [data-etat="bougies"] .x-bulle{margin-bottom:9px;padding:8px 13px 9px}
@@ -263,7 +252,7 @@
   .x-etat{flex-wrap:nowrap;min-width:0}
   .e-actif .a-gain{gap:6px;font-size:16px;white-space:nowrap}
   [data-etat="bougies"].e-actif>.x-courbe{min-height:146px}
-  [data-etat="bougies"].e-actif{min-height:calc(100svh - 66px)}
+  [data-etat="bougies"].e-actif{min-height:calc(100svh - 107px)}
   [data-etat="bougies"].e-actif .mot-nord{min-height:42px}
   .e-actif[data-etat="visite"]>.x-courbe{min-height:180px}
   .e-actif[data-etat="strategie"]>.x-courbe{min-height:136px}

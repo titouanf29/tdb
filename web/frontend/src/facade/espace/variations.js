@@ -1,4 +1,4 @@
-// « Plus fortes variations » : ce qui a le plus monté et le plus baissé, sur la séance, une semaine, un mois ou un an. Le même bloc à l'accueil et dans Marchés, pour qui trade déjà.
+// « Plus fortes variations » : ce qui a le plus monté et le plus baissé, sur la séance, une semaine, un mois ou un an. À l'accueil de qui trade déjà.
 // Chez soi, le serveur classe tout le marché ; dans la visite, ou tant qu'il n'a rien à dire, ce sont les actifs les plus connus.
 import { $, $$, esc, poser, calme } from './commun.js';
 import { prixDe, varDe, MONDES } from '../mondes.js';

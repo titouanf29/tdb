@@ -155,11 +155,10 @@ export const moi = {
   autour: (c, ou) => (section(ou) ? [['.mo-carte', section(ou).mot]] : [['.mo-nav li', 'Touchez une ligne.\nJe vous ouvre.']]),
   bande(c, ou) {
     const s = tel.matches && section(ou), sec = brut(c), nord = (mot) => (sec ? '' : `<div class="debout"><p class="mot-nord">${typo(mot)}</p><i class="place-nord" data-ry="-.16"></i></div>`);
-    if (s) return `<div class="m-mots"><button type="button" class="t-retour" data-liste>${icone('retour')}<span>Mon espace</span></button><h1 tabindex="-1">${s.nom(c)}</h1></div>${nord(s.mot)}`;
-    return `<div class="m-mots"><h1 tabindex="-1">${sec ? 'Mon espace' : `C’est chez\u00a0vous, <span data-nom>${esc(c.pseudo)}</span>.`}</h1>${sec ? '' : '<p class="sous">Réglez votre espace comme vous aimez. Rien n’est définitif.</p>'}</div>${nord('Ça me va bien ?')}`;
+    if (s) return `<div class="m-mots"><h1 tabindex="-1">${s.nom(c)}</h1></div>${nord(s.mot)}`; // la flèche de l'en-tête ramène à la liste
+    return `<div class="m-mots"><h1 tabindex="-1">Mon espace</h1>${sec ? '' : '<p class="sous">Réglez-le comme vous aimez. Rien n’est définitif.</p>'}</div>${nord('Ça me va bien ?')}`;
   },
   feuille(c, ou) { c.avis ||= { prix: true, regle: true, bilan: true, defi: false }; const s = laSection(c, ou); return `<div class="mo">${tel.matches && s ? '' : cote(c, s?.id)}${s ? `<div class="mo-corps">${carte(c, s)}</div>` : ''}</div>`; },
-  monter(z, ctx) { $('[data-liste]', z)?.addEventListener('click', () => ctx.aller('moi', { sens: -1 })); },
   // on y va, et l'on montre la ligne dont on vous parle
   geste(ctx, ou, quoi) {
     if (quoi === 'prenom') { $('.fe-moi:not(.part) [data-renommer]', ctx.racine)?.click(); return; }

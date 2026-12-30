@@ -13,6 +13,7 @@
 .tr-vue .tp-an{right:3vw;top:50%;margin-top:-.56em}
 .tr-graphe{position:absolute;inset:0}
 .tr-nord{position:absolute;left:0;top:0;width:104px;height:118px}
+.tr-vue .mot-nord{transition:opacity .16s} /* elle suit Nord sans traîner */
 .tr-vue .mot-nord{position:absolute;left:0;top:0;margin:0;max-width:min(260px,40vw);white-space:normal;transform:translate(min(calc(var(--trx,70vw) + 44px),calc(100vw - 100% - 36px)),calc(var(--try,20px) + 6px));border-bottom-left-radius:6px}
 .tr-vue .mot-nord.change{transform:translate(min(calc(var(--trx,70vw) + 44px),calc(100vw - 100% - 36px)),calc(var(--try,20px) + 12px))}
 .tr-dit{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px 40px;margin-top:18px}

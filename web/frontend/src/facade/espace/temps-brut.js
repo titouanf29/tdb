@@ -46,14 +46,14 @@ export function resumer(l) { const n = l.length, g = l.filter((x) => x.euros > 0
 const puces = (nom, cle, l, ici) => `<div class="tq-regl r-${cle}"><p id="tq-${cle}">${nom}</p><div class="tq-puces" role="group" aria-labelledby="tq-${cle}">${l.map(([v, t]) => `<button type="button" data-regl="${cle}" data-v="${v}" aria-pressed="${String(v) === String(ici)}">${t}</button>`).join('')}</div></div>`;
 const ligne = (t, v, k = '') => `<div><dt>${t}</dt><dd class="${k}">${v}</dd></div>`;
 export const tempsBrut = {
-  bande: (c, id) => `<div class="lt-tete"><button type="button" class="rond-clair" data-vers="jouer" aria-label="S’entraîner">${icone('retour')}</button><div><h1 tabindex="-1">Remonter le temps</h1><p class="lt-etat"><span>Vrais prix, ${ouAller(c, id) === 'btc' ? 'depuis 2015' : 'depuis 2007'}</span><span>${euros(DEPART)} fictifs</span></p></div></div><dl class="p-chiffres tq-chiffres" hidden></dl>`,
+  bande: (c, id) => `<div class="lt-tete"><button type="button" class="rond-clair retour-p" data-vers="jouer" aria-label="S’entraîner">${icone('retour')}</button><div><h1 tabindex="-1">Remonter le temps</h1><p class="lt-etat"><span>Vrais prix, ${ouAller(c, id) === 'btc' ? 'depuis 2015' : 'depuis 2007'}</span><span>${euros(DEPART)} fictifs</span></p></div></div><dl class="p-chiffres tq-chiffres" hidden></dl>`,
   feuille: (c, id) => { const k = ouAller(c, id); return `<div class="tq" style="${teintes(monde(k === 'mystere' ? c.ici : actif(k).monde))}"><section class="pk-g tq-graphe" aria-label="Le graphique"><p class="pk-lu"></p><div class="pk-k"></div><p class="tq-dit" role="status"></p></section><section class="carte tq-bord" aria-label="Vos commandes"><p class="doux" role="status">Un instant…</p></section></div><div class="tq-fin"></div>`; },
   monterFeuille: (f, ctx, id0, an0, mode0) => monterPartie(f, ctx, id0, an0, mode0),
 };
 /* Une séance rejouée, avec les mêmes commandes : des bougies de 5 ou 15 minutes, et la clôture au bout. */
 const lesSeances = (S) => S.debuts.slice(1, -1).map((_, i) => i + 1).filter((j) => S.debuts[j + 1] - S.debuts[j] > 8);
 export const seanceBrut = {
-  bande: (c, a, retour) => `<div class="lt-tete"><button type="button" class="rond-clair" data-vers="${retour}" aria-label="Quitter la séance">${icone('retour')}</button>${jeton(a, 'grand')}<div><h1 tabindex="-1">${esc(a.n)}, une séance</h1><p class="lt-etat"></p></div></div><dl class="p-chiffres tq-chiffres" hidden></dl>`,
+  bande: (c, a, retour) => `<div class="lt-tete"><button type="button" class="rond-clair retour-p" data-vers="${retour}" aria-label="Quitter la séance">${icone('retour')}</button>${jeton(a, 'grand')}<div><h1 tabindex="-1">${esc(a.n)}, une séance</h1><p class="lt-etat"></p></div></div><dl class="p-chiffres tq-chiffres" hidden></dl>`,
   feuille: (c, a) => tempsBrut.feuille(c, 'mystere').replace(/style="[^"]*"/, `style="${teintes(monde(a.monde))}"`),
   monterFeuille: (f, ctx, a, b) => { regl.jour = null; return monterPartie(f, ctx, a.id, null, null, { a, b }); },
 };

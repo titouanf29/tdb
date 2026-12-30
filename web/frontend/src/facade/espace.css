@@ -80,7 +80,6 @@
 .onglets .o-nord{padding:0 18px 0 6px}
 .onglets .mini{width:42px;height:42px;margin-block:-4px;transition:transform .4s var(--ressort)}
 .onglets button:hover .mini{transform:scale(1.12)}
-.loin .onglets .mini{transform:translateY(5px) scale(1.4)}.loin .onglets button:hover .mini{transform:translateY(5px) scale(1.52)} /* sa grande place est passée : il grossit dans son onglet */
 .onglets-marque{position:absolute;left:0;top:5px;height:46px;border-radius:999px;background:var(--ivoire);transition:transform .5s var(--ressort),width .5s var(--ressort),opacity .25s;opacity:0}
 .chercher{display:grid;place-items:center;width:50px;height:50px;border:0;border-radius:50%;background:rgba(6,34,38,.2);transition:background .25s}
 .chercher span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -352,6 +351,7 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .bande-heures{position:relative;height:13px;margin-top:8px;border-radius:9px;background:#EFEADE}
 .bande-heures::after{content:"";position:absolute;left:var(--h);top:-4px;bottom:-4px;width:5px;margin-left:-2.5px;border-radius:5px;background:var(--corail);box-shadow:0 0 0 2.5px var(--craie)}
 .tete-bloc{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tete-bloc>.lien-simple{margin-block:-9px} /* le lien se touche sur 44 px sans descendre le titre d'à côté */
 .il-est{display:inline-flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .il-est i{width:5px;height:18px;border-radius:5px;background:var(--corail)}
 .bande-heures i{position:absolute;top:0;bottom:0;border-radius:9px;background:var(--c);opacity:.38}
@@ -903,11 +903,7 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
   .deux>aside{display:grid;gap:20px}
 }
 @media (max-width:999px){
-  .barre-ordre{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:50;display:grid;grid-template-columns:1.5fr 1fr;gap:10px;width:min(520px,100% - 20px);padding:9px;border-radius:999px;background:var(--craie);box-shadow:0 22px 50px -18px rgba(6,34,38,.5),0 2px 6px rgba(6,34,38,.12);transform:translate(-50%,190%);visibility:hidden;transition:transform .35s var(--doux),visibility 0s .35s}
-  [data-ecran="actif"] .barre-ordre{transform:translate(-50%,0);visibility:visible;transition:transform .5s var(--ressort) .08s,visibility 0s}
-  .barre-ordre .bouton{min-height:52px}
   .tenue.en-bas [data-vendre]{display:none} /* le bouton est déjà dans la barre */
-  .fe-actif{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
 }
 
 /* des couleurs que tout le monde distingue : bleu et orange, et des bougies creuses quand ça monte */
@@ -921,8 +917,6 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .tenue .tenue-dit{margin-top:16px;line-height:1.45;text-wrap:pretty}
 .tenue-gestes{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-top:16px}.tenue-gestes .bouton{margin-top:0}
 .tenue-dit b,.t-phrase b{white-space:nowrap}
-.x-rythme p{margin-top:10px;line-height:1.45}
-.x-rythme .lien-simple{margin-top:8px}
 /* la carte du jeu, en petit */
 .x-jeu{padding:26px 28px 24px;border-radius:30px;background:linear-gradient(112deg,var(--j1),var(--j2) 58%,var(--j3));color:var(--ivoire);--anneau:var(--laiton)}
 .carte+.x-jeu,.x-jeu+.carte{margin-top:20px}
@@ -930,8 +924,6 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .x-jeu .bj-dit{margin-top:8px;font:800 24px/1.2 var(--titre);letter-spacing:-.025em;text-wrap:balance}
 .x-jeu .bj-vrai{margin-top:8px;font-size:16px;line-height:1.4;color:var(--brume)}
 .x-jeu .bouton{margin-top:18px}
-/* la source d'un « Déjà vu » se touche sans viser */
-.pr-deja .pr-source{display:inline-flex;align-items:center;min-height:44px;font-size:16px}
 /* le panneau « Acheter », en simple : une phrase, et de quoi la changer */
 .t-simple :is(.t-zones,.t-sorties),.t-simple .t-avis:not(.gros,.inverse){display:none}
 .t-phrase{margin-top:14px;padding:14px 18px 6px;border-radius:20px;background:var(--ivoire)}
@@ -942,13 +934,7 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .m-monnaie{margin-top:8px;font-size:16px}
 .fe-marches .deux>aside>.repli{margin-top:20px}
 .repli-dedans>.carte:first-child{margin-top:0}
-.fe-presse .repli>.repli-dedans>.carte{margin-top:0}
-.simple .fe-presse .repli :is(.pr-essai-mots>h2,.pr-regles>h2){display:none}
-.simple .fe-presse .repli .pr-regles ul{margin-top:0}
 @media (max-width:820px){
-  .x-bas .x-jeu{order:3;margin-top:0}.x-bas .lecons-liees{order:4}
-  .x-bas.x-sobre .x-jeu{order:2}
-  .x-bas .x-rythme{order:3}
   .x-jeu{padding:22px 20px 20px;border-radius:26px}.x-jeu .bouton{width:100%}
   .espace .fe-marches .deux>aside>.repli{margin-top:14px}
 }
@@ -1035,9 +1021,6 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .t-frais span{display:block}
 .t-frais b{color:var(--encre);font-weight:600}
 .tenue-dit{margin-top:14px;line-height:1.45}
-.cote.x-bas>aside{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:20px;align-items:stretch}
-.cote.x-bas :is(.carte,.x-jeu){margin-top:0}
-@media (min-width:1000px){.cote.x-bas.x-sobre>aside{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* ---------- Mon espace : le compte ---------- */
 .c-mail{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:12px;font-size:18px}

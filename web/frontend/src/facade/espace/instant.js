@@ -1,4 +1,4 @@
-// « En ce moment », en tête du tableau de qui trade déjà : les marchés, ce qui demande un geste, la prochaine annonce, et la porte du scanner. Quatre cases, chacune mène quelque part.
+// « En ce moment », en tête du tableau de qui trade déjà : les marchés, ce qui demande un geste, la prochaine annonce, la question du jour, et la porte du scanner. Cinq cases, chacune mène quelque part.
 import { $, esc, poser } from './commun.js';
 import { icone } from '../cases.js';
 import { prixDe, prixVoulu } from '../mondes.js';
@@ -8,6 +8,7 @@ import { rythmeDe } from './rythme.js';
 import { ouverture, horaireDuJour } from './heures.js';
 import { agendaDe, lireAgenda, oublierAgenda, heureDite, jourDit, dateDite, suiteDite } from './agenda.js';
 import { changerSorties } from './sorties.js';
+import { annonce as dUnJour, reponse } from './rendezvous.js';
 
 /* ---------- les marchés ---------- */
 const enDeux = (m) => { const o = ouverture(m), d = o.dit; return { oui: o.oui, gros: o.oui ? 'Ouvert' : 'Fermé', petit: o.fete ? `${o.fete}, reprise ${o.reprise}` : /toujours/.test(d) ? 'jour et nuit' : d === 'Ouvert' ? horaireDuJour(m) : d.replace(/^(Ouvert|Fermé)(, | )/, '').replace(/^Ouvre/, 'ouvre') }; };
@@ -42,7 +43,10 @@ function annonce(c) {
 const DUREE = { minutes: 'jour', jour: 'jour', semaines: 'semaine', annees: 'mois' }, SUR = { jour: 'sur la journée', semaine: 'sur la semaine', mois: 'sur le mois' };
 const porte = (c) => { const d = DUREE[rythmeDe(c).id] || 'semaine'; return { id: 'porte', nom: 'Scanner', gros: 'Tous les marchés', petit: SUR[d], vers: `occasions/${d}/tout` }; };
 
-const faits = (c) => [marches(c), risque(c), annonce(c), porte(c)];
+// la question du jour : un fait, une date
+const question = (c) => ({ id: 'question', nom: 'Question du jour', gros: dUnJour(), petit: reponse(c) === undefined ? 'Répondre' : 'C’est fait', vers: 'question' });
+
+const faits = (c) => [marches(c), risque(c), annonce(c), question(c), porte(c)];
 const une = (x) => `<li class="ic-${x.id}"><button type="button" ${x.geste || `data-vers="${x.vers}"`}><small${x.vite ? ' class="ic-vite"' : ''}>${x.ouvert === undefined ? '' : `<i${x.ouvert ? ' class="oui"' : ''}></i>`}${x.nom}</small><b>${x.gros}</b><span>${x.petit}</span>${x.id === 'porte' ? `<em>${icone('fleche')}</em>` : ''}</button></li>`;
 export const instant = (c) => `<ul class="ic" aria-label="En ce moment">${faits(c).map(une).join('')}</ul>`;
 
@@ -53,5 +57,5 @@ export function monterInstant(f, ctx) {
   const lire = () => { if (c.vrai) lireAgenda(c, 'Medium').then((neuf) => neuf && dire()); }; lire(); if (c.vrai) ctx.auCours(dire);
   z.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.sorties) changerSorties(ctx, b.dataset.sorties, b.dataset.sens); else if ('icEncore' in b.dataset) { oublierAgenda(); lire(); dire(); } });
   const fil = new AbortController(); ctx.racine.addEventListener('click', () => setTimeout(dire, 80), { signal: fil.signal }); // un autre marché, une alerte retirée, un stop posé : la case suit
-  const minute = setInterval(() => { if (!document.hidden) dire(); }, 3e4); return () => { clearInterval(minute); fil.abort(); };
+  const minute = setInterval(() => { if (!z.isConnected) fin(); else if (!document.hidden) dire(); }, 3e4), fin = () => { clearInterval(minute); fil.abort(); }; return fin;
 }

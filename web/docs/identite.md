@@ -40,6 +40,15 @@ Une page est peinte de la couleur choisie par la personne. Son titre est posé d
 - Un choix dans une liste s’ouvre dans notre propre panneau, jamais dans celui du système.
 - Cible de 44 px au moins ; un bouton en fait 50.
 
+## Se repérer
+
+- Au téléphone d’abord : on sait où l’on est, comment revenir, et ce qu’on peut faire, sans défiler.
+- Un seul bouton corail par écran : ce que l’on vient y faire. Le reste est plus calme.
+- Une chose n’a qu’un nom, partout sur le site. Un bouton dit ce qu’il fait, avec un verbe.
+- La flèche ramène à l’écran d’avant. La croix ferme ce qui prend tout l’écran.
+- Une rangée de deux à quatre mots pour changer de rubrique, toujours le même dessin.
+- Une page longue se coupe en parties qu’on ouvre, pas en texte qu’on fait défiler.
+
 ## Le logo
 
 Le C de Capten est l’anneau d’une boussole ; l’aiguille de Nord en sort et donne le cap. Un seul dessin, `src/marque/logo.js` : la façade, les pages, les icônes (`node scripts/logo.mjs`) et le dos du téléphone le prennent là. Le même script écrit les copies de ceux qui ne peuvent pas lire ce fichier : la petite marque des notifications, l’en-tête des e-mails et le logo du serveur. Les images que l’administration fabrique pour TikTok sortent de `web/backend/api/services/planche.py`, avec ce logo, ces polices et de vrais prix.
@@ -51,7 +60,7 @@ Le C de Capten est l’anneau d’une boussole ; l’aiguille de Nord en sort et
 
 ## Nord
 
-Il parle à la première personne, vouvoie, dit quand il ne sait pas, ne dit jamais quoi acheter ou vendre. Ses humeurs : content, salue, pointe, cap, réfléchit, fête, surpris, prudent, triste, dort. Une par écran, choisie pour ce qui se passe. Il est toujours en relief : en 3D dans l’espace et sur la présentation, en image ailleurs (`components/design-system/Nord.tsx`). Les images viennent du même personnage, par `node scripts/nord-images.mjs` : à relancer s’il change, jamais à redessiner à la main. Son foulard prend la couleur de la personne (`--foulard`). Une petite image sert jusqu’à 66 px. Dans le code, les identifiants gardent son ancien nom (`nimbo`) ; personne ne doit le lire à l’écran. À « je trade déjà », il se fait discret.
+Il parle à la première personne, vouvoie, dit quand il ne sait pas, ne dit jamais quoi acheter ou vendre. Ses humeurs : content, salue, pointe, cap, réfléchit, fête, surpris, prudent, triste, dort. Une par écran, choisie pour ce qui se passe. Il est toujours en relief : en 3D dans l’espace et sur la présentation, en image ailleurs (`components/design-system/Nord.tsx`). Les images viennent du même personnage, par `node scripts/nord-images.mjs` : à relancer s’il change, jamais à redessiner à la main. Son foulard prend la couleur de la personne (`--foulard`). Une petite image sert jusqu’à 66 px. Dans le code, les identifiants gardent son ancien nom (`nimbo`) ; personne ne doit le lire à l’écran. À « je trade déjà », il se fait discret. Au téléphone, il ne se pose que là où il a sa place, jamais sur un texte.
 
 ## La voix
 
@@ -59,7 +68,7 @@ Français simple, phrases courtes, vouvoiement. Pas d’émoji, pas de tiret cad
 
 ## Ce qu’on ne fait pas
 
-Trois cartes identiques en rangée, un filet de couleur à gauche d’un encart, une icône décorative par ligne, un texte gris clair, un dégradé pour faire joli, un compteur ou une série pour faire revenir.
+Trois cartes identiques en rangée, un filet de couleur à gauche d’un encart, une icône décorative par ligne, un texte gris clair, un dégradé pour faire joli, un compte à rebours, ou une série de jours que l’on a peur de perdre. La question du jour montre la semaine, jamais les jours manqués.
 
 ## Avant de livrer un écran
 

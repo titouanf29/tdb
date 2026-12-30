@@ -29,7 +29,7 @@ import { enPhrase, remonter } from '../imprevu.js';
 // Les écrans de l'arrivée sont là d'emblée. Les autres viennent quand on les ouvre, ou un peu avant : quand rien ne presse, ou dès qu'un doigt approche de leur porte.
 const ECRANS = { connexion, inscription, connaissance, accueil, marches }, tard = (venir, donner) => { const t = () => (t.va ||= venir().then((m) => { if (donner) Object.assign(ECRANS, donner(m)); return (t.la = m); }, (e) => { t.va = null; t.rates = (t.rates || 0) + 1; throw e; })); return t; };
 const TARD = {
-  actif: tard(() => import('./fiche.js'), (m) => ({ actif: m.fiche })), nord: tard(() => import('./parler.js'), (m) => ({ nord: m.nordEcran })), apprendre: tard(() => import('./apprendre.js'), (m) => ({ apprendre: m.apprendre, lecon: m.leconEcran })), jouer: tard(() => import('./jouer.js'), (m) => ({ jouer: m.jouer })),
+  actif: tard(() => import('./fiche.js'), (m) => ({ actif: m.fiche })), nord: tard(() => import('./parler.js'), (m) => ({ nord: m.nordEcran })), apprendre: tard(() => import('./apprendre.js'), (m) => ({ apprendre: m.apprendre, lecon: m.leconEcran })), jouer: tard(() => import('./jouer.js'), (m) => ({ jouer: m.jouer })), question: tard(() => import('./question.js'), (m) => ({ question: m.question })),
   presse: tard(() => import('./presse.js'), (m) => ({ presse: m.presse })), tous: tard(() => import('./tous.js'), (m) => ({ tous: m.tous })), occasions: tard(() => import('./occasions.js'), (m) => ({ occasions: m.occasions })), moi: tard(() => import('./moi.js'), (m) => ({ moi: m.moi })), temps: tard(() => import('./temps.js'), (m) => ({ temps: m.temps })), seance: tard(() => import('./seance.js'), (m) => ({ seance: m.seance })),
   regles: tard(() => import('./strategies.js'), (m) => ({ regles: m.regles })), creer: tard(() => import('./creer.js'), (m) => ({ creer: m.creer })), atelier: tard(() => import('./atelier.js'), (m) => ({ atelier: m.atelier })), equipe: tard(() => import('./equipe.js'), (m) => ({ equipe: m.equipe })),
 }, RECHERCHE = tard(() => import('./recherche.js')), VISITE = tard(() => import('./visite.js')); TARD.lecon = TARD.apprendre;
@@ -41,7 +41,9 @@ export const preparer = (chemin) => { const t = TARD[premierMot(chemin)]; return
 /** Tout faire venir, d'un coup : pour les essais. */
 export const toutPreparer = () => Promise.all([...Object.values(TARD), RECHERCHE, VISITE].map((t) => t()));
 const ONGLETS = [['accueil', 'accueil', 'Accueil'], ['marches', 'courbe', 'Marchés'], ['nord', null, 'Nord'], ['apprendre', 'livre', 'Apprendre'], ['jouer', 'rejouer', 'S’entraîner']];
-const PARENT = { actif: 'marches', tous: 'marches', occasions: 'marches', presse: 'marches', lecon: 'apprendre', temps: 'jouer', seance: 'jouer', regles: 'jouer', creer: 'jouer', atelier: 'jouer', moi: '', equipe: '' }, TENU = { accueil: 1, nord: 1, presse: 1, marches: 1, actif: 2, regles: 1, creer: 2, jouer: 1, temps: 3, moi: 2 }; // ce qui dépasse ce rang dans l'adresse est un geste, pas un écran
+const PARENT = { actif: 'marches', tous: 'marches', occasions: 'marches', presse: 'marches', lecon: 'apprendre', temps: 'jouer', question: 'jouer', seance: 'jouer', regles: 'jouer', creer: 'jouer', atelier: 'jouer', moi: '', equipe: 'moi' }, TENU = { accueil: 1, nord: 1, presse: 1, marches: 1, actif: 2, regles: 1, creer: 2, jouer: 1, question: 1, temps: 3, moi: 2 }; // ce qui dépasse ce rang dans l'adresse est un geste, pas un écran
+// Marchés, ce sont trois pages côte à côte : elles gardent la même rangée en haut, et l'on passe de l'une à l'autre d'un toucher
+const RUBRIQUES = [['marches', 'Actifs'], ['occasions', 'Scanner', 'radar'], ['presse', 'Actualités']], RANG = { occasions: 1.2, presse: 1.4 }, estRubrique = (nom) => RUBRIQUES.some((x) => x[0] === nom);
 // un compte effacé ne revient pas : ni par la touche Retour, ni après un rechargement
 const VIERGE = 'captentdb-vierge', vierge = (oui) => { try { if (oui === undefined) return !!sessionStorage.getItem(VIERGE); if (oui) sessionStorage.setItem(VIERGE, '1'); else sessionStorage.removeItem(VIERGE); } catch { /* tant pis */ } return false; };
 const SORTIE = ['Quitter la maquette', 'Quitter']; // sur le site, ce bouton ne sert qu'à la connexion et à l'inscription : en visite, le ruban le remplace
@@ -56,10 +58,11 @@ const ossature = (a, titre) => `<div class="attend"><div class="att-tete">${a ? 
 
 export function creerEspace({ racine, scene, garnir, photographier, veiller, animations, toucher, tenir, dort, mondeVitrine, rythmeVitrine, petiteLigne = () => false, sortir }) {
   const lien = ([id, ic, t]) => `<button type="button" class="o-${id}" data-vers="${id}">${ic ? icone(ic) : '<span class="mini" data-mini aria-hidden="true"></span>'}<span>${t}</span></button>`;
-  racine.innerHTML = `<div class="ruban" id="e-ruban" hidden></div><header class="tete" id="e-tete"><button type="button" class="logo" data-logo aria-label="CaptenTDB, accueil"><svg class="logo-nom" aria-hidden="true"><use href="#marque"/></svg><svg class="logo-signe" aria-hidden="true"><use href="#signe"/></svg></button>
+  racine.innerHTML = `<div class="ruban" id="e-ruban" hidden></div><header class="tete" id="e-tete"><button type="button" class="rond-clair retour-b" data-retour aria-label="Retour">${icone('retour')}</button><button type="button" class="logo" data-logo aria-label="CaptenTDB, accueil"><svg class="logo-nom" aria-hidden="true"><use href="#marque"/></svg><svg class="logo-signe" aria-hidden="true"><use href="#signe"/></svg></button>
     <nav class="onglets" aria-label="Mon espace"><i class="onglets-marque" aria-hidden="true"></i>${ONGLETS.map(lien).join('')}</nav>
     <button type="button" class="chercher" data-chercher aria-label="Chercher un actif, une leçon, un mot"><svg width="22" height="22" aria-hidden="true"><use href="#i-loupe"/></svg><span>Un actif, une leçon, un mot</span></button>
-    <button type="button" class="cloche-b" data-cloche aria-haspopup="dialog" aria-label="Vos avis">${icone('cloche')}<i class="cl-n" aria-hidden="true" hidden></i></button><a class="admin-b" href="/admin" aria-label="Administration" hidden>${icone('bouclier')}</a><button type="button" class="avatar" data-vers="moi" aria-label="Mon espace"></button><button type="button" class="quitter" data-quitter><span>${SORTIE[0]}</span></button></header>
+    <button type="button" class="cloche-b" data-cloche aria-haspopup="dialog" aria-label="Vos avis">${icone('cloche')}<i class="cl-n" aria-hidden="true" hidden></i></button><a class="admin-b" href="/admin" aria-label="Administration" hidden>${icone('bouclier')}</a><button type="button" class="avatar" data-vers="moi" aria-label="Mon espace"></button><button type="button" class="quitter" data-quitter><span>${SORTIE[0]}</span></button>
+    <nav class="rubriques" aria-label="Marchés">${RUBRIQUES.map(([id, t, ic]) => `<button type="button" data-vers="${id}">${ic ? icone(ic) : ''}<span>${t}</span></button>`).join('')}</nav></header>
   <main class="page-e"><div class="bande" id="e-bande"><div class="bande-fond" id="e-fond"></div><div class="nappe-e" id="e-nappe" aria-hidden="true"></div><div class="bande-zone" id="e-zone"></div></div>
   <div class="hote-3d hote-espace" id="e-hote" aria-hidden="true"></div>
   <div class="feuille-e" id="e-feuille"></div></main>
@@ -90,17 +93,17 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     viser(p, ms = 1e9) { vise = p; viseA = performance.now() + ms; },
     loger(el) { if (!el) return; place = el; neuve = true; }, // une autre place, sur le même écran : il y court
     suivre(f) { suiveur = f; },
-    // un petit message, dit par Nord : en bas sur téléphone, en haut sur ordinateur, où le bas porte déjà le bouton « Acheter »
+    // un petit message, dit par Nord : au téléphone, juste au-dessus des onglets ; sur ordinateur, en haut. Il reste le temps d'être lu, et ne suit pas d'un écran à l'autre
     taire() { clearTimeout(ctx.dire.t); bref.hidden = true; }, // ce que Nord vient d'annoncer n'est plus vrai
-    dire(texte, action) { bref.hidden = false; bref.innerHTML = `<span class="mini" data-mini aria-hidden="true"></span><span>${esc(typo(texte))}</span>${action ? `<button type="button">${esc(action[0])}</button>` : ''}`; bref.classList.toggle('bref-haut', !!action && texte.length > 3 * (27 - action[0].length)); /* trop de lignes à côté du bouton : sur un téléphone, il passe dessous */ garnir(bref); if (action) $('button', bref).addEventListener('click', () => { bref.hidden = true; action[1](); }); if (!calme.matches) bref.animate([{ transform: 'translate(-50%,-120%)', opacity: 0 }, { transform: 'translate(-50%,0)', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.22,1.2,.36,1)' }); clearTimeout(ctx.dire.t); ctx.dire.t = setTimeout(() => { bref.hidden = true; }, action ? 7000 : 4600); },
-    barrer() { if (ecran?.barre) { poser(basse, ecran.barre(c, args[0])); garnir(basse); } }, // la barre du bas, quand ce que l'on possède a changé
+    dire(texte, action) { const bas = matchMedia('(max-width:820px)').matches; ctx.dire.a = performance.now(); bref.hidden = false; bref.innerHTML = `<span class="mini" data-mini aria-hidden="true"></span><span>${esc(typo(texte))}</span>${action ? `<button type="button">${esc(action[0])}</button>` : ''}`; bref.classList.toggle('bref-haut', !!action && texte.length > 3 * (27 - action[0].length)); /* trop de lignes à côté du bouton : sur un téléphone, il passe dessous */ garnir(bref); if (action) $('button', bref).addEventListener('click', () => { bref.hidden = true; action[1](); }); if (!calme.matches) bref.animate([{ transform: `translate(-50%,${bas ? 40 : -120}%)`, opacity: 0 }, { transform: 'translate(-50%,0)', opacity: 1 }], { duration: bas ? 300 : 480, easing: 'cubic-bezier(.22,1.2,.36,1)' }); clearTimeout(ctx.dire.t); ctx.dire.t = setTimeout(() => { bref.hidden = true; }, action ? 7000 : Math.max(3200, texte.length * 60)); },
+    barrer() { if (!ecran?.barre) return; for (const [o, dedans] of [[$('.ecran-bande:not(.part) .x-gestes', zone), ecran.barre], [basse, ecran.entete]]) if (o) { poser(o, dedans.call(ecran, c, args[0])); garnir(o); } }, // acheter, vendre : quand ce que l'on possède a changé
     voir() { racine.dataset.vue = (c && c.vue) || ''; racine.classList.toggle('simple', !!c && epure(c)); racine.classList.toggle('brut', !!c && brut(c)); racine.classList.toggle('discret', discret()); document.documentElement.style.fontSize = ouvert && c && c.taille ? c.taille + '%' : ''; serrer(); }, // des couleurs faciles à distinguer, l'allure de son profil, un texte plus grand
     // un état passager de l'écran (ranger ses blocs) : la touche Retour en sort, sans quitter la page
     passer(fin) { passager = fin; if (fin) doubler(); },
     // chez soi : des bougies qui manquent se demandent avant le geste ; quand tout est là, le geste part tout de suite
     avec(liste, f) { const l = liste.filter(([id, b]) => manque(id, b)); if (!l.length) return f(); ctx.humeur('cherche', 1, 2.4); const ou = ici; return lireBougies(l).then(() => (ouvert && ou === ici ? f() : undefined), (e) => { ctx.dire(enPhrase(e)); }); },
     auCours, signaler, surveiller: () => surveiller(), revoir: (ms) => revoir(ms),
-    teindre, aller, sortir: quitter, tiroir, annoncer: (t) => { annonce.textContent = typo(t); }, chercher: () => rechercher(), get revient() { return revient; },
+    teindre, aller, reculer: () => reculer(), sortir: quitter, tiroir, annoncer: (t) => { annonce.textContent = typo(t); }, chercher: () => rechercher(), get revient() { return revient; },
     // l'inscription avance d'une question : une entrée de plus dans l'historique
     etape(question, neuve) { const s = history.state || {}; return ecrire({ question, tour, rang: (s.rang || 0) + (neuve ? 1 : 0), pousse: !!neuve || !!s.pousse }, neuve); },
     // la même page, autrement filtrée : l'adresse le dit, sans redessiner l'écran
@@ -131,11 +134,16 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   function rendre(z, f) {
     if (fermer) { fermer(); fermer = null; } suiveur = null; auRetour = null; passager = null; neRienDire(); ctx.voir(); const l = []; fermer = () => l.forEach((x) => x());
     try {
-      const haut = ecran.bande(c, ...args), bas = ecran.feuille ? ecran.feuille(c, ...args) : '', id = args[0], barre = ecran.barre ? ecran.barre(c, id) : null;
-      poser(z, haut); poser(f, bas); basse.inert = !ecran.barre; if (ecran.barre) { poser(basse, barre); basse.onclick = (e) => ecran.presser(ctx, e, id); } garnir(z); garnir(f); for (const p of $$('.pastilles', z)) centrer(p, $('[aria-pressed="true"]', p)); place = $('.place-nord', z) || $('.place-nord', f);
+      const haut = ecran.bande(c, ...args), bas = ecran.feuille ? ecran.feuille(c, ...args) : '', id = args[0];
+      poser(z, haut); poser(f, bas); basse.inert = true; if (ecran.barre) l.push(monterGestes(z, id)); garnir(z); garnir(f); for (const p of $$('.pastilles', z)) centrer(p, $('[aria-pressed="true"]', p)); place = $('.place-nord', z) || $('.place-nord', f);
       for (const [r, m] of [[z, ecran.monter], [f, ecran.monterFeuille]]) { let x = null; try { x = m && m.call(ecran, r, ctx, ...args); } catch (e) { if (e instanceof SansCours) throw e; remonter(e); } if (typeof x === 'function') l.push(x); } // une partie qui ne s'anime pas ne vide pas l'écran
     } catch (e) { fermer(); fermer = null; if (e instanceof SansCours) suivreCours(...patience(z, f, e)); else casser(z, f, e); return; }
     surveiller();
+  }
+  // Acheter et vendre sont sous le prix. Quand on a lu plus bas, l'en-tête les reprend, avec le nom et le prix : jamais loin du pouce, et les cinq onglets restent là.
+  function monterGestes(z, id) {
+    ctx.barrer(); const g = $('.x-gestes', z), agir = (e) => ecran.presser(ctx, e, id); if (!g) return () => {}; g.onclick = (e) => { e.stopPropagation(); agir(e); }; basse.onclick = agir;
+    const poserLa = (la) => { racine.classList.toggle('barre-la', la); basse.inert = !la; }, o = new IntersectionObserver(([x]) => poserLa(!x.isIntersecting && x.boundingClientRect.height > 0 && x.boundingClientRect.top < 90), { rootMargin: '-60px 0px 0px' }); o.observe(g); return () => { o.disconnect(); poserLa(false); };
   }
   const titreDe = () => { try { return typeof ecran.titre === 'function' ? ecran.titre(c, ...args) : ecran.titre; } catch { return 'CaptenTDB'; } };
   // L'écran n'a pas pu se dessiner : on le dit, on propose de recommencer, et l'erreur remonte à l'équipe.
@@ -155,7 +163,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   // chez soi, les prix affichés se mettent à jour tout seuls : vite sur un actif, tranquillement ailleurs
   const surveiller = () => { if (c && c.vrai) regarder(racine, { rythme: racine.dataset.ecran === 'actif' ? (c.rythme === 'minutes' ? 6e3 : 15e3) : brut(c) && racine.dataset.ecran === 'accueil' ? 2e4 : 6e4, aussi: () => ({ accueil: () => [...c.positions.map((p) => p.id), ...monde(c.ici).actifs, ...(brut(c) ? aSuivre(c) : []), ...(c.regleOn ? siennes(c)[c.active]?.actifs || [] : [])], jouer: () => c.positions.map((p) => p.id), tous: () => TARD.tous.la?.enVue() || [], actif: () => [args[0]], seance: () => [args[0]] }[racine.dataset.ecran]?.() || []) }); };
   const poserRuban = (oui) => { if (oui === !ruban.hidden) return; ruban.hidden = !oui; racine.classList.toggle('en-exemple', oui); if (oui) { ruban.innerHTML = RUBAN(); typoDans(ruban); } }, enHaut = () => (ruban.hidden ? 0 : ruban.offsetHeight);
-  const rang = (n) => { const p = PARENT[n] ?? n, i = ONGLETS.findIndex((o) => o[0] === p); return n === 'moi' ? 9 : i < 0 ? -1 : i + (p !== n ? .5 : 0); };
+  const rang = (n) => { const p = PARENT[n] ?? n, i = ONGLETS.findIndex((o) => o[0] === p); return n === 'moi' ? 9 : RANG[n] || (i < 0 ? -1 : i + (p !== n ? .5 : 0)); };
   // L'écran demandé n'est pas encore arrivé : son onglet s'allume, on reste où l'on est, et l'on y va dès qu'il est là. Un autre choix entre-temps l'emporte.
   let demande = 0, attendu = false;
   function attendre(nom, chemin, o) {
@@ -173,7 +181,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
 
   function aller(chemin, o = {}) {
     let [nom, ...reste] = String(chemin).split('/'); if (chezSoi() && compte.la()) entrerVrai(compte.c.connus); // tout le catalogue, avant de chercher l'actif d'une adresse
-    if (nom === 'marche') nom = 'marches'; if (!ECRANS[nom] && !TARD[nom]) [nom, reste] = ['accueil', []]; if (nom === 'actif' || nom === 'seance') { const a = deLAdresse(reste[0]); if (a) reste[0] = a.id; else { if (chezSoi() && compte.la() && !o.cherche) { chercherAilleurs(reste[0]).then((oui) => { if (ouvert) { aller(oui ? chemin : 'marches', { ...o, cherche: true }); if (!oui) { ecrire(); ctx.dire('Cet actif n’est pas sur le site.'); } } }); return; } [nom, reste] = ['marches', []]; } } else if (nom === 'lecon' && !LECONS[reste[0]]) [nom, reste] = ['apprendre', []]; 
+    if (nom === 'marche') nom = 'marches'; if (nom === 'presse' && reste[0] === 'jeu') [nom, reste] = ['question', []]; if (!ECRANS[nom] && !TARD[nom]) [nom, reste] = ['accueil', []]; if (nom === 'actif' || nom === 'seance') { const a = deLAdresse(reste[0]); if (a) reste[0] = a.id; else { if (chezSoi() && compte.la() && !o.cherche) { chercherAilleurs(reste[0]).then((oui) => { if (ouvert) { aller(oui ? chemin : 'marches', { ...o, cherche: true }); if (!oui) { ecrire(); ctx.dire('Cet actif n’est pas sur le site.'); } } }); return; } [nom, reste] = ['marches', []]; } } else if (nom === 'lecon' && !LECONS[reste[0]]) [nom, reste] = ['apprendre', []]; 
     // le compte affiché suit l'adresse : chez soi, le vrai, venu du serveur ; en visite, celui de Camille
     if (nom === 'connexion' || nom === 'inscription') { /* on n'est encore personne */ } else if (chezSoi()) { if (!compte.la()) [nom, reste] = ['connexion', [[nom, ...reste].join('/')]]; else { if (c !== compte.c) ctx.ouvrir(compte.c); if (c.inconnu && nom !== 'connaissance' && !dejaDit(c)) [nom, reste] = ['connaissance', [[nom, ...reste].join('/')]]; } } else if (!c || c === compte.c || c.vrai) { sortirVrai(); const r = relire(); if (!r && vierge()) [nom, reste] = ['inscription', []]; else ctx.ouvrir(r || ancien(mondeVitrine() || 'crypto')); }
     // « la page qui s'ouvre » : en arrivant seulement. Le logo, l'onglet et un rechargement mènent toujours à l'accueil
@@ -183,9 +191,9 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     // un geste n'est pas une adresse : « accueil/alertes », « actif/or/ordre », « nord/une question » se font une fois, puis l'adresse redevient celle de l'écran
     const tenu = TENU[nom], geste = tenu ? reste.slice(tenu - 1) : [], fixe = tenu ? reste.slice(0, tenu - 1) : reste, cle = [nom, ...fixe].join('/'); if (cle === ici && !o.encore) { vider(); if (geste.length && ecran.geste) ecran.geste(ctx, ...reste); else scrollTo({ top: 0, behavior: calme.matches ? 'auto' : 'smooth' }); return; } vider();
     tenir(); explique = ''; const premier = !ecran, avant = ici.split('/')[0], sens = o.sens ?? Math.sign(rang(nom) - rang(avant)), y0 = scrollY, h0 = bande.offsetHeight, vz = zone.lastElementChild, vf = feuille.lastElementChild; if (enRoute) enRoute();
-    if (!premier && !o.retour) garderY(y0); ecran = ECRANS[nom]; args = reste; ici = cle; revient = !!o.retour; vise = null; neuve = true; porte = premier && !o.direct && !o.retour; // porte : on arrive tout juste de la présentation
-    racine.dataset.ecran = nom; $('.quitter', tete).innerHTML = ((l) => `<span class="long">${l[0]}</span><span class="court">${l[1]}</span>`)(ecran.sortie || SORTIE); racine.classList.toggle('chez', chezSoi()); poserRuban(!seule && !chezSoi() && !ecran.nu && !ecran.nuit); racine.classList.toggle('plein', !!ecran.plein); racine.classList.toggle('nu', !!ecran.nu); racine.classList.toggle('nuit', !!ecran.nuit);
-    let z = document.createElement('div'), f = document.createElement('div'); z.className = 'ecran-bande ' + (ecran.classe || 'e-' + nom); f.className = 'ecran-feuille fe-' + nom;
+    if (!premier && !o.retour) garderY(y0); if (performance.now() - (ctx.dire.a || 0) > 400) ctx.taire(); ecran = ECRANS[nom]; args = reste; ici = cle; revient = !!o.retour; if (!o.retour) ecran.neuf?.(); vise = null; neuve = true; porte = premier && !o.direct && !o.retour; // porte : on arrive tout juste de la présentation
+    racine.dataset.ecran = nom; $('.quitter', tete).innerHTML = ((l) => `<span class="long">${l[0]}</span><span class="court">${l[1]}</span>`)(ecran.sortie || SORTIE); racine.classList.toggle('chez', chezSoi()); poserRuban(!seule && !chezSoi() && !ecran.nu && !ecran.nuit); racine.classList.toggle('plein', !!ecran.plein); racine.classList.toggle('nu', !!ecran.nu); racine.classList.toggle('nuit', !!ecran.nuit); cadrer(nom);
+    let z = document.createElement('div'), f = document.createElement('div'); z.className = 'ecran-bande ' + (ecran.classe || 'e-' + nom) + (estRubrique(nom) ? ' sous-rubriques' : ''); f.className = 'ecran-feuille fe-' + nom;
     if (vz) { for (const v of [vz, vf]) { v.inert = true; v.classList.add('part'); for (const i of $$('[id]', v)) if (!i.closest('svg')) i.removeAttribute('id'); } } zone.append(z); feuille.append(f); rendre(z, f); [z, f] = [zone.lastElementChild, feuille.lastElementChild]; args = fixe;
     onglet(nom); if (!o.retour) noterRoute(o.remplace); else if (nom === 'inscription') { const s = history.state || {}; tour = s.tour || Date.now(); ecrire({ ...s, question: inscription.question(), tour }); } else if (o.direct || cle !== String(chemin)) { const { partie } = history.state || {}; ecrire({ ...(double ? { double } : {}), ...(partie ? { partie } : {}) }); }
     scrollTo({ top: o.y || 0, behavior: 'instant' }); if (c) ctx.accorder(ecran.mode ? ecran.mode(c, ...args) : c.ici, premier ? null : $('.jeton,h1', z)); const h1 = bande.offsetHeight, titre = $('h1', z) || $('h1', f); if (!premier || o.focus) titre?.focus({ preventScroll: true }); const nomme = typo(titreDe()); if (!premier) annonce.textContent = nomme; document.title = `${nomme}, CaptenTDB`;
@@ -201,6 +209,11 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
       va.push(z.animate([{ opacity: 0, transform: 'translateY(-30px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 260, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }), f.animate([{ opacity: 0, transform: 'translateY(60px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 380, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }));
     }
     enRoute = () => { va.forEach((a) => a.cancel()); jeter(); }; Promise.allSettled(va.map((a) => a.finished)).then(() => { if (vz?.isConnected && enRoute) jeter(); });
+  }
+  // les cinq onglets sont toujours là. Sur une autre page, la flèche ramène d'où l'on vient
+  function cadrer(nom) {
+    const r = estRubrique(nom); racine.classList.toggle('a-rubriques', r); racine.classList.toggle('a-retour', !r && !ecran.nu && !ecran.nuit && !ONGLETS.some((o) => o[0] === nom));
+    for (const b of $$('.rubriques button', tete)) if (b.dataset.vers === nom) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   }
   function onglet(nom) {
     const p = PARENT[nom] ?? nom; let actif = null; for (const b of $$('.onglets button', tete)) { const oui = b.dataset.vers === p; if (oui) { b.setAttribute('aria-current', 'page'); actif = b; } else b.removeAttribute('aria-current'); }
@@ -221,7 +234,10 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   /* ---------- la touche Retour ---------- */
   // Un panneau ouvert, une question de l'inscription : chacun a son entrée dans l'historique. Retour ferme ou recule, sans changer de page.
   let double = false, auRetour = null, passager = null, tour = 0, avance = 0; const faits = new Set(); // double : une entrée ajoutée pour un panneau, sur la même page que la précédente. tour : une inscription, de la première question à la dernière
-  const ecrire = (plus = {}, neuve = false) => { if (!ouvert) return false; try { history[neuve ? 'pushState' : 'replaceState']({ espace: ici, ...plus }, '', adresseDe(ici)); return true; } catch { return false; } }; // un visualiseur peut le refuser
+  // pas : combien d'étapes de l'espace il y a derrière celle-ci
+  const ecrire = (plus = {}, neuve = false) => { if (!ouvert) return false; const s = history.state || {}, pas = neuve ? (s.espace ? (s.pas || 0) + 1 : 0) : s.pas || 0; try { history[neuve ? 'pushState' : 'replaceState']({ espace: ici, pas, ...plus }, '', adresseDe(ici)); return true; } catch { return false; } }; // un visualiseur peut le refuser
+  // La flèche fait comme la touche Retour du téléphone : l'écran d'avant, à la même hauteur. Si l'on arrive tout juste, elle mène à la page qui contient celle-ci. L'étape d'un panneau déjà refermé ne compte pas.
+  const reculer = () => { const s = history.state || {}; if (s.espace === ici && (s.pas || 0) - (s.double ? 1 : 0) > 0) history.back(); else { const n = racine.dataset.ecran; aller(args.length && (n === 'moi' || n === 'equipe') ? n : PARENT[n] || 'accueil', { sens: -1 }); } };
   const garderY = (y) => { try { if (history.state?.espace) history.replaceState({ ...history.state, y: Math.round(y) }, ''); } catch { /* tant pis */ } }; // où en était la page, pour y revenir
   const doubler = () => { if (double) return false; garderY(scrollY); if (!ecrire({ double: true }, true)) return false; return double = true; };
   // l'entrée d'un panneau refermé laisse sa place à la page suivante ; sauf si l'on y a fait un choix qui a changé l'adresse : c'est là qu'il faut revenir
@@ -266,7 +282,7 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
     if (e.target.closest('.place-nord')) { toucherChezLui(); return; }
     { const l = e.target.closest('[data-ch]'); if (l) { ouvrirListe(ctx, l); return; } }
     if (e.target.closest('[data-sc-comment]')) { ouvrirComment(ctx, racine.dataset.ecran === 'actif' ? scoreIci(args[0]) : null); return; }
-    { const x = e.target.closest('[data-expliquer]'); if (x) { const id = racine.dataset.ecran === 'actif' ? args[0] : x.closest('[data-de]')?.dataset.de; if (id) import('./expliquer.js').then((m) => { if (ouvert) m.ouvrirExpliquer(ctx, id, x.dataset.expliquer); }, (y) => ctx.dire(enPhrase(y))); return; } } const b = e.target.closest('[data-vers],[data-chercher],[data-quitter],[data-logo]'); if (!b) return; if (b.matches('[data-chercher]')) { rechercher(); return; } if (b.matches('[data-quitter]')) { quitter(); return; } if (b.matches('[data-logo]')) { if (ecran?.nu) quitter(); else aller('accueil'); return; }
+    { const x = e.target.closest('[data-expliquer]'); if (x) { const id = racine.dataset.ecran === 'actif' ? args[0] : x.closest('[data-de]')?.dataset.de; if (id) import('./expliquer.js').then((m) => { if (ouvert) m.ouvrirExpliquer(ctx, id, x.dataset.expliquer); }, (y) => ctx.dire(enPhrase(y))); return; } } const b = e.target.closest('[data-retour],[data-vers],[data-chercher],[data-quitter],[data-logo]'); if (!b) return; if (b.matches('[data-retour]')) { reculer(); return; } if (b.matches('[data-chercher]')) { rechercher(); return; } if (b.matches('[data-quitter]')) { quitter(); return; } if (b.matches('[data-logo]')) { if (ecran?.nu) quitter(); else aller('accueil'); return; }
     e.preventDefault(); const v = b.querySelector('.jeton'), r = v && v.getBoundingClientRect(); vider(); aller(b.dataset.vers, { apres: r && b.dataset.vers.startsWith('actif/') ? (z) => ecran.accueillir?.(z, r) : null });
   });
   racine.addEventListener('keydown', (e) => { toucheListe(ctx, e); });
@@ -274,35 +290,19 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   addEventListener('scroll', () => { if (ouvert) tete.classList.toggle('posee', scrollY > 12); }, { passive: true }); addEventListener('resize', () => { if (ouvert) serrer(); if (ouvert) marquer($('.onglets [aria-current]', tete)); });
 
   /* ---------- Nord, en 3D, là où l'écran lui garde une place ---------- */
-  // Au téléphone, quand sa place est passée plus haut, il vient marcher sur la barre du bas. Il regarde ce que vous regardez ; un toucher, et il en dit un mot.
-  const P = { la: false, x: null, cache: 1, el: null, vuA: 0, dit: '', fin: 0, sujet: null, dejaDit: null, dejaA: 0, presente: false, coupe: -1, ou: .8, ouDe: null, ouY: -1, defile: -1, gene: false, sortA: 0, pose: false, invite: 0 }, petit = matchMedia('(max-width:820px) and (min-height:480px)');
-  const INVITE = 'Touchez-moi,\nj’explique.', direEnRoute = (texte, ms = 2600) => { P.sujet = null; P.invite = 0; P.dit = typo(texte); P.fin = performance.now() + ms; parole.classList.toggle('sur-clair', P.la); };
-  function sousLesYeux() { // [l'élément, ce qu'il en dit, son rang] : le plus près du milieu de l'écran
-    let mieux = null, d0 = 1e9, k = 0; const f = feuille.lastElementChild; if (!f) return null; for (const [s, dit] of ecran.autour(c, ...args)) for (const x of $$(s, f)) { k++; const r = x.getBoundingClientRect(); if (!r.height || r.bottom < 90 || r.top > innerHeight - 150) continue; const d = Math.abs((r.top + r.bottom) / 2 - innerHeight * .42); if (d < d0) { d0 = d; mieux = { x, dit, k }; } } return mieux;
+  // Au téléphone, quand sa place est passée plus haut, il est dans son onglet, vivant, à la taille de son dessin. Il cligne, il regarde ce que vous lisez ; il ne marche pas sur la page et ne couvre rien. On le touche : sa page s'ouvre.
+  const P = { la: false, el: null, vuA: 0, dit: '', fin: 0 }, petit = matchMedia('(max-width:820px) and (min-height:480px)');
+  const direEnRoute = (texte, ms = 2600) => { P.dit = typo(texte); P.fin = performance.now() + ms; };
+  function sousLesYeux() { // ce qui est le plus près du milieu de l'écran
+    let mieux = null, d0 = 1e9; const f = feuille.lastElementChild; if (!f) return null; for (const [s] of ecran.autour(c, ...args)) for (const x of $$(s, f)) { const r = x.getBoundingClientRect(); if (!r.height || r.bottom < 90 || r.top > innerHeight - 150) continue; const d = Math.abs((r.top + r.bottom) / 2 - innerHeight * .42); if (d < d0) { d0 = d; mieux = x; } } return mieux;
   }
-  const gene = (x, y, R) => [-.85, 0, .85].some((q) => [.4, 1.5].some((k) => document.elementsFromPoint(x + q * R, y - k * R).some((n) => feuille.contains(n) && n.closest('a,button,label,input')))); // un bouton, là où il se mettrait
-  // des mots ou un dessin dans ce rectangle ? Les lignes écrites comptent, pas le blanc au bout d'un paragraphe
-  const plage = document.createRange(), desMots = (g, h, d, b) => { const vus = new Set(); for (let x = g + 3; x < d; x += 16) for (let y = h + 4; y < b; y += 11) for (const n of document.elementsFromPoint(x, y)) { if (vus.has(n)) continue; vus.add(n); if (n === feuille || !feuille.contains(n)) continue; if (n.closest('svg,img')) return true; for (const t of n.childNodes) { if (t.nodeType !== 3 || !t.data.trim()) continue; plage.selectNodeContents(t); if ([...plage.getClientRects()].some((r) => r.right > g && r.left < d && r.bottom > h + 3 && r.top < b - 2)) return true; } } return false; };
-  const prend = (x, y, R) => gene(x, y, R) || desMots(x - R * .85, y - R * 2.2, x + R * .85, y); // sa place est-elle prise ? Sa flèche monte à 2,1 fois son rayon
   // la bulle volante, à côté de lui : du côté où il y a de la place
-  const ouParole = (texte, x, y, R) => { if (parole.textContent !== texte) parole.textContent = texte; const l = document.documentElement.clientWidth, L = parole.offsetWidth, H = parole.offsetHeight; return [x + R * 1.1 + L < l - 8 ? x + R * 1.1 : Math.max(8, x - R * 1.1 - L), Math.max(60, y - R * .5 - H), L, H]; };
-  function poserParole(texte, x, y, R) { parole.classList.toggle('la', !!texte); if (!texte) return; const [X, Y] = ouParole(texte, x, y, R); parole.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`; }
-  const surRien = (texte, x, y, R) => { const [X, Y, L, H] = ouParole(typo(texte), x, y, R), f = feuille.lastElementChild; return !f || !$$('a,button,label,input,summary,h2', f).some((n) => { const r = n.getBoundingClientRect(); return r.width && r.left < X + L && r.right > X && r.top < Y + H && r.bottom > Y; }) && !desMots(X, Y, X + L, Y + H); }; // rien d’utile sous la bulle
-  function promener(ms, dt, veut) {
-    const m = sol.getBoundingClientRect(), l = m.width, h = m.height, b = (ecran && ecran.barre ? basse : onglets).getBoundingClientRect(), R = innerWidth > 600 ? 34 : 27, g = b.left + R * 1.6, d = b.right - R * 1.6, y0 = b.top - m.top + 2, coupe = Math.round(h - y0 - 1); scene.taille(l, h); if (coupe !== P.coupe) { P.coupe = coupe; sol.style.clipPath = `inset(-400px 0 ${coupe}px 0)`; } // derrière la barre, on ne le voit plus
-    if (ms - P.vuA > 180) { P.vuA = ms; P.el = veut ? sousLesYeux() : null; if (P.sujet && P.sujet !== P.el?.x) { P.sujet = null; P.fin = Math.min(P.fin, ms + 240); } } const e = P.el, r = e && e.x.isConnected ? e.x.getBoundingClientRect() : null, large = r && r.width > innerWidth * .6, vise = (f) => borne(r.left + r.width * f, g, d);
-    if (ms === P.vuA) { const pose = P.pose = P.defile === scrollY || calme.matches; if (r && (P.ouDe !== e.x || P.ouY !== scrollY)) { if (P.ouDe !== e.x) P.ou = large ? [.8, .62, .88][e.k % 3] : .5; if (pose) { P.ouY = scrollY; const libre = [P.ou, .8, .62, .88, .46, .3, .97, .14, .71, .54, .38, .22].find((f) => !prend(vise(f), b.top, R)); if (P.gene && libre !== undefined && !calme.matches) P.sortA = ms + 700; P.gene = libre === undefined; P.ou = libre ?? P.ou; } P.ouDe = e.x; } else if (!r && pose) P.gene = prend(d, b.top, R); P.defile = scrollY; } // s'il gêne partout, il attend derrière la barre ; et il ne ressort que si l'on s'arrête
-    const but = !r ? d : vise(P.ou);
-    if (P.x === null) { const o = $('.o-nord .mini', onglets).getBoundingClientRect(); P.x = !calme.matches && o.width && !(ecran && ecran.barre) ? o.left + o.width / 2 : but; } else if (!dort()) { const v = 7 * R * (1 - .45 * scene.ame.fatigue) * dt; P.x += borne(but - P.x, -v, v); } P.x = borne(P.x, g, d);
-    const occupe = P.gene || ms < P.sortA || !bref.hidden || racine.classList.contains('range') || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || ''); P.cache += ((veut && !occupe ? 0 : 1) - P.cache) * (calme.matches ? 1 : 1 - Math.exp(-dt * 10)); onglets.classList.toggle('sorti', P.cache < .86); const y = y0 - R * .955 + P.cache * R * 3;
-    if (veut && c && !P.presente && !c.connu && P.el && P.cache < .1 && !dort() && ms === P.vuA && P.pose && Math.abs(but - P.x) < 2 && surRien(INVITE, P.x, m.top + y, R)) { P.presente = true; c.connu = 1; garder(c); direEnRoute(INVITE, 3400); P.invite = ms; } // une seule fois
-    if (P.invite && ms === P.vuA) { if (ms > P.fin) P.invite = 0; else if (!surRien(INVITE, P.x, m.top + y, R)) { P.fin = ms - 1; P.invite = 0; } } // il marche, ou la page défile : elle s'efface avant de couvrir un bouton
-    const texte = P.cache > .2 || dort() || ms > P.fin ? '' : P.dit; poserParole(texte, P.x, m.top + y, R);
-    const vu = r ? [r.left + Math.min(r.width, 260) / 2 - m.left, borne(r.top + 40, 100, innerHeight - 200) - m.top] : null; scene.image(dt, ms / 1000, { nord: { x: P.x / l * 2 - 1, y: 1 - y / h * 2, z: 3, rx: .03, ry: 0, rz: 0, h: R * 2 / h }, socle: LOIN, sur: 0 }, { calme: calme.matches, vise: vu, vif: 60 }); veiller(ms, sol);
-  }
-  function toucherEnRoute() {
-    if (dort()) { toucher(direEnRoute); return; } if (!P.el && ecran?.touche?.(ctx, ...args)) { toucher(() => {}); return; } const e = P.el, ms = performance.now(); if (!e || (P.dejaDit === e.x && ms - P.dejaA < 9000)) { toucher(direEnRoute); return; }
-    P.dejaDit = e.x; P.dejaA = ms; toucher(() => {}); direEnRoute(typeof e.dit === 'function' ? e.dit(e.x) : e.dit, 4600); P.sujet = e.x; ctx.humeur('parle', 1, 2);
+  function poserParole(texte, x, y, R) { parole.classList.toggle('la', !!texte); if (!texte) return; if (parole.textContent !== texte) parole.textContent = texte; const l = document.documentElement.clientWidth, L = parole.offsetWidth, H = parole.offsetHeight, X = x + R * 1.1 + L < l - 8 ? x + R * 1.1 : Math.max(8, x - R * 1.1 - L), Y = Math.max(60, y - R * .5 - H); parole.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px)`; }
+  // Le même cadre que ses photos (scene.portrait) : quand il prend la place de son dessin, rien ne saute.
+  function dansSonOnglet(ms, dt) {
+    const m = sol.getBoundingClientRect(), o = $('.o-nord .mini', onglets).getBoundingClientRect(), l = m.width, h = m.height, x = o.left + o.width / 2 - m.left, y = o.top + o.width * .571 - m.top, R = o.width * .421; scene.taille(l, h);
+    if (ms - P.vuA > 180) { P.vuA = ms; P.el = sousLesYeux(); } const r = P.el && P.el.isConnected ? P.el.getBoundingClientRect() : null;
+    scene.image(dt, ms / 1000, { nord: { x: x / l * 2 - 1, y: 1 - y / h * 2, z: 3, rx: .06, ry: 0, rz: 0, h: R * 2 / h }, socle: LOIN, sur: 0 }, { calme: calme.matches, vise: r ? [r.left + Math.min(r.width, 260) / 2 - m.left, borne(r.top + 40, 100, innerHeight - 200) - m.top] : null, vif: 60 }); veiller(ms, sol);
   }
   const LOIN = { x: 0, y: -1.8, z: 3, rx: .24, ry: 0, rz: 0, h: .3 }; let chez = false, socleX = 0, leve = 0; // leve : il attend, caché, que la vague ait découvert l'écran
   // où il se tient dans la place que l'écran lui garde : posé sur son petit monde, derrière un bord, ou debout
@@ -320,11 +320,9 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   }
   function image(ms, dt, sourisXY, sourisA) {
     if (document.hidden) return; if (visite) { visite.image(ms, dt); return; } const hr = hote.getBoundingClientRect(), l = hote.clientWidth, h = hote.clientHeight; if (!l || !h) return; let naissance = false;
-    const r = place && place.isConnected ? place.getBoundingClientRect() : null, sous = ecran?.barre && petit.matches && r && r.width > 2 && r.top + r.height * (P.la ? .75 : .5) > basse.getBoundingClientRect().top, parti = sous || (r && r.width > 2 ? r.bottom < (P.la ? 104 : 66) + enHaut() : hr.bottom < 4), veut = petit.matches && parti && !!ecran?.autour && nordParle(c) && !racine.classList.contains('raconte'); racine.classList.toggle('loin', parti && !veut && !P.la);
-    if (P.la || veut) {
-      if (!P.la) { P.la = true; P.x = null; P.cache = 1; chez = false; sol.append(scene.toile); scene.montrer({ nord: true, socle: false }); scene.ombrer(0); }
-      if (veut || (P.cache < .9 && !calme.matches)) { promener(ms, dt, veut); return; } P.la = false; P.dit = ''; parole.classList.remove('la'); onglets.classList.remove('sorti'); // sa place est revenue : il passe derrière la barre, et ressort là-haut
-    }
+    const r = place && place.isConnected ? place.getBoundingClientRect() : null, parti = r && r.width > 2 ? r.bottom < (P.la ? 104 : 66) + enHaut() : hr.bottom < 4, veut = petit.matches && parti && !!ecran?.autour && !ecran.nu && nordParle(c) && !racine.classList.contains('raconte'); racine.classList.toggle('loin', parti && !petit.matches);
+    if (veut !== P.la) { P.la = veut; P.el = null; P.dit = ''; parole.classList.remove('la'); onglets.classList.toggle('sorti', veut); chez = false; if (veut) { sol.append(scene.toile); scene.montrer({ nord: true, socle: false }); scene.ombrer(0); } }
+    if (veut) { dansSonOnglet(ms, dt); return; }
     if (!chez) { hote.append(scene.toile); scene.montrer({ nord: true, socle: true }); scene.revenir(0, .001); scene.ombrer(0); chez = true; naissance = true; }
     if (hr.bottom < 4) return; scene.taille(l, h); let cible, W = l, H = h;
     // un écran sans place pour Nord : il attend en dessous
@@ -366,6 +364,6 @@ export function creerEspace({ racine, scene, garnir, photographier, veiller, ani
   setInterval(() => { if (document.hidden || !ouvert || !c || !c.positions.some((p) => p.fin <= Date.now())) return; if (c.vrai) { revoir(55e3); return; } const l = refermerALHeure(c); ctx.garder(); annoncer(l); if (!occupe()) ctx.rafraichir(); }, 1e4);
   return {
     ouvrir(chemin, o = {}) { ouvert = true; leve = o.direct ? 0 : performance.now() + 420; const s = history.state || {}; double = !!(o.retour && s.double); const vieille = o.retour && c && s.espace === 'inscription' && (!o.direct || faits.has(s.tour)); if (vieille) chemin = 'accueil'; racine.hidden = false; ecran = null; ici = ''; if (!c || o.neuf) { const v = mondeVitrine(); c = null; racine.style.cssText = teintes(monde(v || 'europe')); couleurs = monde(v || 'europe'); } aller(chemin, { ...o, focus: true }); if (vieille) { ecrire(); avance = s.tour; } setTimeout(prevoir, 2500); },
-    image, quitter, get ouvert() { return ouvert; }, get visite() { return visite; }, ctx, oublier, toucher(x, y) { const dessous = P.la && !visite && x !== undefined && document.elementsFromPoint(x, y).map((n) => feuille.contains(n) && n.closest('a,button,label,input')).find(Boolean); if (dessous) { if (dessous.matches('input')) dessous.focus(); else dessous.click(); return; } if (visite) visite.toucher(); else if (P.la) toucherEnRoute(); else toucherChezLui(); },
+    image, quitter, get ouvert() { return ouvert; }, get visite() { return visite; }, ctx, oublier, toucher() { if (visite) visite.toucher(); else if (P.la) aller('nord'); else toucherChezLui(); },
   };
 }

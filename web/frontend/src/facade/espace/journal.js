@@ -1,4 +1,4 @@
-// Le journal du jour : les vrais titres chez une vraie personne, des exemples écrits à la main en visite, triés par le même lecteur (lecteur.js) ; et des faits vrais, datés, avec leur source.
+// Le journal du jour : les titres des journaux chez une vraie personne, de vraies nouvelles récentes en visite (nouvelles.js), lus par le même lecteur (lecteur.js) ; et des faits vrais, datés, avec leur source, pour la question du jour.
 import { lireTitre, compte4, poids, peser, tendanceDite, fait } from './lecteur.js';
 import { actif, monde } from './compte.js';
 import { presseRecue } from '../donnees/presse.js';
@@ -8,8 +8,9 @@ import { sujet, bas, face, chez, serree, ligneDoree } from './reperes.js';
 import { rythmeDe } from './rythme.js';
 import { quantieme } from './heures.js';
 import { heureParis } from '../mondes.js';
+import { RECENTES } from './nouvelles.js';
 
-/* ---------- les titres du matin, dans chaque monde : des exemples, écrits à la main, avec leurs faux amis ---------- */
+/* ---------- des titres d'exemple, avec leurs faux amis : ils apprennent à lire à Nord, et servent aux essais. Aucun écran ne les montre ---------- */
 const LUI = ['7 h 02', 'Une marque de chaussures ouvre 50 boutiques'];
 export const DU_JOUR = {
   crypto: [LUI, ['7 h 15', 'Les fonds en bitcoin attirent moins d’argent'], ['7 h 31', 'Elle perd son jeton de caddie et fait la une'], ['7 h 48', 'Ce jeton va exploser, selon un influenceur'], ['8 h 05', 'Les pays producteurs de pétrole réduisent leur production'], ['8 h 12', 'Médaille d’or pour la France en relais'], ['8 h 20', 'La Fed pourrait baisser ses taux en mars'], ['8 h 33', 'L’Europe adopte une loi sur les cryptos']],
@@ -39,22 +40,27 @@ export function trier(c, t, tout, source) {
   // un titre qui nomme un actif suivi compte toujours, même quand on n'en voit pas l'effet
   const nomme = vrai && l.inconnu && !l.court ? l.actifs.filter((id) => suit.has(id)) : []; if (nomme.length) l = parleDe(l, nomme);
   const ids = Object.keys(l.touche).sort((a, b) => l.touche[b][1] - l.touche[a][1]), eux = ids.filter(entre).sort((a, b) => rang(b) - rang(a) || l.touche[b][1] - l.touche[a][1]), non = (dit) => ({ t: l.t, l, pour: false, dit, eux });
-  if (l.ecarte) return non(l.ecarte); if (l.inconnu) return non(l.court ? 'Il me faut un titre entier.' : l.actifs.length && vrai ? `Ça parle ${chez(actif(l.actifs[0]))}, sans dire ce qui change.` : 'Rien ici ne touche vos actifs.'); if (l.constat && !(vrai && l.cause)) return non(l.parce);
+  if (l.ecarte) return non(l.ecarte); if (l.inconnu) return non(l.court ? 'Il me faut un titre entier.' : l.actifs.length ? `Ça parle ${chez(actif(l.actifs[0]))}, sans dire ce qui change.` : 'Rien ici ne touche vos actifs.'); if (l.constat && !(vrai && l.cause)) return non(l.parce);
   if (!ids.length) return non('Rien ici ne touche un actif du site.'); if (!eux.length) return non(`Ça touche ${bas(actif(ids[0]))}${face(actif(ids[0]))}. ${vrai ? 'Ce n’est pas dans vos marchés.' : 'Vous ne le suivez pas.'}`);
   if (!tout && !compte4(r, l)) return non(r === 'annees' ? 'Dans un an, cette nouvelle sera oubliée.' : r === 'minutes' ? 'En quelques minutes, seules comptent les annonces à heure fixe.' : 'Trop lent pour votre rythme : son effet prend des semaines.');
   if (!tout && l.doute && r === 'minutes') return non('Pas encore confirmé. En quelques minutes, une rumeur ne sert à rien.');
   return { t: l.t, l, pour: true, dit: l.contredit ? 'Je vérifie d’abord : ça ne se confirme pas.' : l.doute ? 'Pas encore confirmé. Je garde un œil dessus.' : l.prevu && !l.surprise ? 'Tout le monde s’y attendait. C’est déjà dans le prix.' : fait(l, eux[0]) ? `${l.quoi} C’est déjà dans le prix.` : l.quoi, eux };
 }
 // l'heure d'un titre, à Paris : « 7 h 05 » aujourd'hui, « hier, 18 h 12 » sinon
-const deux = (n) => String(n).padStart(2, '0'), ms = (t) => new Date(t).getTime(), JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-export const heureDe = (t) => { const h = heureParis(ms(t)); return `${Math.floor(h) % 24} h ${deux(Math.floor(h % 1 * 60 + 1e-6))}`; }, jourDuTitre = (t) => { const la = quantieme(ms(t)), n = quantieme(Date.now()) - la; return n < 1 ? 'aujourd’hui' : n === 1 ? 'hier' : JOURS[new Date(la * 864e5).getUTCDay()]; }, quandDit = (t) => { const j = jourDuTitre(t); return (j === 'aujourd’hui' ? '' : j + ', ') + heureDe(t); };
-/** Tous les titres du jour, triés pour lui. Chez une vraie personne : ceux du serveur, du plus récent au plus ancien, avec source, lien et quand ; aucun tant qu'ils ne sont pas là. */
-export const duJour = (c) => (c.vrai ? (presseRecue().l || []).map((x) => ({ ...trier(c, x.t, false, x.source), ...x, h: quandDit(x.quand) })) : (DU_JOUR[c.ici] || DU_JOUR.crypto).map(([h, t]) => ({ h, ...trier(c, t) })));
+const deux = (n) => String(n).padStart(2, '0'), ms = (t) => new Date(t).getTime(), JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'], MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+// « 18 décembre », et l'année quand ce n'est plus la nôtre
+const enDate = (d) => `${d.getUTCDate() === 1 ? '1er' : d.getUTCDate()} ${MOIS[d.getUTCMonth()]}${d.getUTCFullYear() === new Date(quantieme(Date.now()) * 864e5).getUTCFullYear() ? '' : ` ${d.getUTCFullYear()}`}`;
+export const heureDe = (t) => { const h = heureParis(ms(t)); return `${Math.floor(h) % 24} h ${deux(Math.floor(h % 1 * 60 + 1e-6))}`; }, jourDuTitre = (t) => { const la = quantieme(ms(t)), n = quantieme(Date.now()) - la; const d = new Date(la * 864e5); return n < 1 ? 'aujourd’hui' : n === 1 ? 'hier' : n < 7 ? JOURS[d.getUTCDay()] : enDate(d); }, quandDit = (t) => { const j = jourDuTitre(t); return (j === 'aujourd’hui' ? '' : j + ', ') + heureDe(t); };
+// en visite : de vraies nouvelles, dites avec nos mots. On en connaît le jour, pas l'heure (jourSeul)
+const deLaVisite = RECENTES.map((x) => ({ t: x.t, quand: Date.parse(`${x.jour}T11:00:00Z`), jourSeul: true, source: x.s[0], lien: x.s[1], l: { t: x.t, marques: [], touche: { [x.id]: [x.sens, 2] }, actifs: [x.id, ...(x.aussi || [])], quoi: x.quoi, parce: x.parce, temps: 'hjsma', nature: '' } })).sort((a, b) => b.quand - a.quand);
+const enVisite = () => deLaVisite.map((x) => ({ ...x, h: jourDuTitre(x.quand) }));
+/** Tous les titres, lus pour lui, du plus récent au plus ancien, avec source, lien et quand. Chez une vraie personne : ceux du serveur ; aucun tant qu'ils ne sont pas là. */
+export const duJour = (c) => (c.vrai ? (presseRecue().l || []).map((x) => ({ ...trier(c, x.t, false, x.source), ...x, h: quandDit(x.quand) })) : enVisite().map((x) => ({ ...trier(c, x.l), ...x })));
 export const pourMoi = (c) => duJour(c).filter((x) => x.pour);
 /** Les plus utiles d'abord : ce qu'il a ou suit, ce dont on voit l'effet, le plus récent ; un titre qui ne fait que citer un actif passe après ; et une seule fois chaque nouvelle. */
 export function meilleurs(c, n = 3) {
   const suit = suitDe(c), note = (x) => { const s = x.l.touche[x.eux[0]] || [0, 0]; return (x.eux.some((id) => suit.has(id)) ? 5 : 0) + (x.l.doute || (x.l.prevu && !x.l.surprise) ? -2 : 0) + (fait(x.l, x.eux[0]) ? 3 : s[0] ? 4 : x.l.cite ? -2 : 0) + s[1]; }, vus = new Set();
-  const l = pourMoi(c).map((x, i) => [x, note(x), i]).sort((a, b) => b[1] - a[1] || (c.vrai ? a[2] - b[2] : b[2] - a[2])).map(([x]) => x).filter((x) => { const k = x.l.quoi + x.eux[0]; if (vus.has(k)) return false; vus.add(k); return true; });
+  const l = pourMoi(c).map((x, i) => [x, note(x), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(([x]) => x).filter((x) => { const k = x.l.quoi + x.eux[0]; if (vus.has(k)) return false; vus.add(k); return true; });
   // pour qui débute, une nouvelle par actif d'abord : la même pastille trois fois de suite n'apprend rien
   if (c.niveau) return l.slice(0, n); const un = l.filter((x, i) => l.findIndex((y) => y.eux[0] === x.eux[0]) === i); return [...un, ...l.filter((x) => !un.includes(x))].slice(0, n);
 }
@@ -62,10 +68,10 @@ const NOMBRES = ['Zéro', 'Un', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept'
 const enLettres = (n) => NOMBRES[n] || String(n);
 /** [combien pour lui, la phrase]. Rien reçu : on le dit. */
 export const bilan = (l) => { const n = l.filter((x) => x.pour).length; return [n, !l.length ? presseRecue().rate || 'Je lis les journaux du jour.' : `${enLettres(l.length)} titre${l.length > 1 ? 's lus' : ' lu'}. ${n ? `${enLettres(n)} ${n > 1 ? 'vous concernent' : 'vous concerne'}.` : 'Aucun ne vous concerne.'}`]; };
-/** Les titres qui parlent de cet actif : ceux qui le nomment d'abord, puis ceux qui le touchent. Trois au plus chez soi. */
-export function surActif(c, id) {
-  if (c.vrai) return (presseRecue().l || []).map((x) => { const l = lire(x.t, x.source), n = l.actifs.includes(id); return { ...x, h: quandDit(x.quand), l: l.touche[id] ? l : { ...parleDe(l, [id]), ...(l.quoi ? { quoi: l.quoi, parce: l.parce } : {}) }, eux: [id], pour: true, dit: l.quoi || '', garde: !l.ecarte && !(l.constat && !l.cause) && (n || l.touche[id]), note: (n ? 4 : 0) + (fait(l, id) ? 2 : Math.abs(poids(l, id))) }; }).filter((x) => x.garde).sort((a, b) => b.note - a.note || b.quand - a.quand).slice(0, 3);
-  const vus = new Set(), r = rythmeDe(c).id, l = []; for (const [h, t] of [...DU_JOUR[actif(id).monde], ...Object.values(DU_JOUR).flat()]) { if (vus.has(t)) continue; vus.add(t); const x = lire(t); if (x.touche[id] && !x.ecarte && !x.constat && compte4(r, x) && !(x.doute && r === 'minutes')) l.push({ h, t: x.t, l: x, pour: true, dit: x.quoi, eux: [id] }); } return l.sort((a, b) => Math.abs(poids(b.l, id)) - Math.abs(poids(a.l, id))).slice(0, 2);
+/** Les titres qui parlent de cet actif : ceux qui le nomment d'abord, puis ceux qui le touchent. n : combien au plus. */
+export function surActif(c, id, n = 3) {
+  if (c.vrai) return (presseRecue().l || []).map((x) => { const l = lire(x.t, x.source), nomme = l.actifs.includes(id); return { ...x, h: quandDit(x.quand), l: l.touche[id] ? l : { ...parleDe(l, [id]), ...(l.quoi ? { quoi: l.quoi, parce: l.parce } : {}) }, eux: [id], pour: true, dit: l.quoi || '', garde: !l.ecarte && !(l.constat && !l.cause) && (nomme || l.touche[id]), note: (nomme ? 4 : 0) + (fait(l, id) ? 2 : Math.abs(poids(l, id))) }; }).filter((x) => x.garde).sort((a, b) => b.note - a.note || b.quand - a.quand).slice(0, n);
+  return enVisite().filter((x) => x.l.actifs.includes(id)).map((x) => ({ ...x, l: x.l.touche[id] ? x.l : { ...x.l, touche: { ...x.l.touche, [id]: [0, 1] } }, eux: [id], pour: true, dit: x.l.quoi, premier: x.l.actifs[0] === id })).sort((a, b) => b.premier - a.premier || b.quand - a.quand).slice(0, n);
 }
 /** De quel côté va ce titre pour cet actif : ce que le prix a déjà fait, d'après lui ; sinon, ce qu'il peut faire. */
 export const penche = (x, id) => fait(x.l, id) || Math.sign(poids(x.l, id));
@@ -108,10 +114,13 @@ export const FAITS = [
   { id: 'usdjpy', q: '18 décembre 2026', t: 'La Banque du Japon relève son taux à 1,5 %.', r: 0, v: .1, dit: '+0,1 % pour le yen', parce: 'Tout le monde s’y attendait. Le prix n’avait plus rien à apprendre.', su: true, s: ['MarketPulse', 'https://www.marketpulse.com/markets/bank-of-japan-raises-interest-rates-to-their-highest-level-since-1995-yen-still-weak/'] },
   { id: 'usdchf', nom: 'Le franc suisse', q: '15 janvier 2015', t: 'La Suisse arrête de retenir son franc.', r: 1, v: 30, dit: 'près de +30 % face à l’euro', parce: 'Personne n’était prévenu. Quand un prix saute ainsi, un stop passe bien plus loin que prévu.', s: ['Proto Thema', 'https://en.protothema.gr/2015/01/15/markets-in-turmoil-as-swiss-franc-soars-almost-30-against-the-euro/'] },
 ];
-/** Cinq faits pour jouer : ceux de son monde d'abord, puis les autres, sans répéter ceux que l'on a déjà eus. Avec un « presque rien » tant qu'il en reste. */
+const JOUABLES = FAITS.filter((x) => !x.hors);
+/** Le fait du jour : le même pour tout le monde, un autre demain. Au bout de trois semaines, on recommence. */
+export const faitDuJour = (jour = quantieme(Date.now())) => JOUABLES[jour * 8 % JOUABLES.length], TOUR = JOUABLES.length;
+/** Cinq faits pour jouer : ceux de son monde d'abord, puis les autres, sans répéter ceux que l'on a déjà eus. Avec un « presque rien » tant qu'il en reste. Celui du jour garde sa surprise. */
 const eus = new Set();
 export function partie(m, n = 5) {
-  const dans = (x) => (x.m || actif(x.id)?.monde) === m, jeu = FAITS.filter((x) => !x.hors); if (jeu.filter((x) => !eus.has(x)).length < n) eus.clear();
+  const dans = (x) => (x.m || actif(x.id)?.monde) === m, jeu = JOUABLES.filter((x) => x !== faitDuJour()); if (jeu.filter((x) => !eus.has(x)).length < n) eus.clear();
   const neufs = jeu.filter((x) => !eus.has(x)), l = [...neufs.filter(dans), ...neufs.filter((x) => !dans(x))], rien = l.find((x) => x.r === 0), choix = l.slice(0, n); if (rien && !choix.includes(rien)) choix[n - 1] = rien;
   if (choix[0].r === 0) choix.push(choix.shift()); for (const x of choix) eus.add(x); return choix;
 }

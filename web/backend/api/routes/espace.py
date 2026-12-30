@@ -89,7 +89,7 @@ def _maintenant() -> str:
 
 REGLAGES_MAX = 48 * 1024  # au-delà, le dernier envoi d'une page qui se ferme ne part plus (64 Ko)
 _BLOCS = ("veille", "jeu", "scanner", "route", "actifs", "horaires", "semaine", "mot", "missions", "presse", "bouge",
-          "rythme", "regle", "journal", "alertes")
+          "rythme", "regle", "journal", "alertes", "instant")
 _MONDES = ("crypto", "europe", "usa", "or", "devises")
 # ce que chacun peut se choisir dans « Mon espace » (facade/espace/gouts.js, PERMIS) : la page qui s'ouvre, les leçons
 # par semaine, le montant, le stop et l'objectif proposés, et si Nord commente. Ce qui n'y est pas vaut l'habitude.
@@ -97,6 +97,7 @@ _GOUTS = {"page": ("marches", "nord", "apprendre", "jouer"), "lecons": (1, 3, 5)
           "stop": (1, 2, 3), "but": (1, 2, 3), "nord": ("parle", "calme")}
 _MOT = re.compile(r"[a-z]{1,20}")
 _HEX = re.compile(r"#[0-9A-Fa-f]{6}")
+_QUESTIONS = 60  # la question du jour : deux mois de réponses suffisent à la semaine montrée et à « déjà vue »
 
 
 def defauts() -> dict:
@@ -105,7 +106,7 @@ def defauts() -> dict:
         "larges": {}, "graphe": None, "marche": None, "motJour": None, "rappels": [], "encours": None, "vus": {},
         "seances": {"n": 0, "tout": 0, "frais": 0}, "jeu": {"n": 0, "l": [], "cours": None},
         "atelier": {"brouillon": None, "reponses": None, "phrase": None},
-        "connu": False, "regleOn": False, "profils": {}, "gouts": {},
+        "connu": False, "regleOn": False, "profils": {}, "gouts": {}, "questions": [],
     }
 
 
@@ -190,6 +191,18 @@ def _gouts(v) -> dict:
     return {k: v[k] for k, permis in _GOUTS.items() if any(type(v.get(k)) is type(x) and v[k] == x for x in permis)}
 
 
+def _questions(v) -> list:
+    """Les réponses à la question du jour : [jour, 1 si juste, 0 sinon], dans l'ordre des jours.
+    Une ligne fausse tombe seule ; un jour ne compte qu'une fois, avec sa première réponse."""
+    _exiger(isinstance(v, list))
+    jours: dict = {}
+    for x in v:
+        if isinstance(x, list) and len(x) == 2 and type(x[0]) is int and type(x[1]) is int \
+                and 0 < x[0] < 100_000 and x[1] in (0, 1):
+            jours.setdefault(x[0], x[1])
+    return [[j, jours[j]] for j in sorted(jours)][-_QUESTIONS:]
+
+
 def _blocs(v):
     # Un nom inconnu tombe, le rangement reste : une page plus récente que le
     # serveur ne doit pas remettre l'accueil de quelqu'un à zéro.
@@ -222,6 +235,7 @@ _REGLES = {
     "regleOn": _parmi(True, False),
     "profils": lambda v: _exiger(isinstance(v, dict) and octets(v) <= 4 * 1024, v),
     "gouts": _gouts,
+    "questions": _questions,
 }
 
 
@@ -267,6 +281,9 @@ async def _ecrire_reglages(uid: int, envoi: dict) -> None:
         except ValueError:
             garde = {}
         nouveaux = valides(envoi)
+        # Répondre au téléphone ne doit pas effacer la réponse donnée hier sur l'ordinateur : les deux listes se réunissent.
+        if nouveaux.get("questions"):
+            nouveaux["questions"] = _questions(garde.get("questions", []) + nouveaux["questions"])
         for cle in envoi:
             garde.pop(cle, None)
         garde.update(nouveaux)

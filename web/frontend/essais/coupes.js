@@ -36,7 +36,7 @@ const chercher = () => {
 const permis = (x) => /^raccourci .*<(?:small\.|span\.\s*>)/.test(x) || (+l < 400 && /^raccourci « (?:.* )?\S{13,}(?: .*)? » dans <b\.>/.test(x));
 (async () => {
   const o = await ouvrirVrai({ niveau: +niv, l: +l, h: +l < 820 ? 844 : 860, mondes: ['usa', 'or', 'devises'], S }), { p } = o;
-  for (const a of seules ? seules.split(',') : ['', 'marches', 'tous', 'occasions/jour/usa', 'occasions/semaine/tous', 'actif/aapl', 'actif/dis', 'actif/btc', 'actif/nke', 'actif/amd', 'actif/ko', 'actif/pep', 'presse', 'moi']) {
+  for (const a of seules ? seules.split(',') : ['', 'marches', 'tous', 'occasions/jour/usa', 'occasions/semaine/tous', 'actif/aapl', 'actif/dis', 'actif/btc', 'actif/nke', 'actif/amd', 'actif/ko', 'actif/pep', 'presse', 'question', 'moi']) {
     await o.aller(a); await p.waitForFunction(() => !document.querySelector('.espace .attend'), null, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(1200);
     await p.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 600) { scrollTo(0, y); await new Promise((f) => setTimeout(f, 60)); } scrollTo(0, 0); await new Promise((f) => setTimeout(f, 250)); });
     const L = (await p.evaluate(chercher)).filter((x) => !permis(x)), large = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (process.env.V) await o.photo(`${process.env.V}${niv}-${l}-${(a || 'accueil').replace(/\W/g, '_')}.jpg`, true);

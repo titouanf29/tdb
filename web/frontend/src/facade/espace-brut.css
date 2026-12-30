@@ -233,8 +233,8 @@
 .p-bas{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-top:20px}
 .p-bas .a-gestes{margin:0 0 14px}
 .p-bas .place-nord{flex:none;width:190px;height:96px;margin:-30px 6% -20px 0}
-/* --- « En ce moment » : quatre cases dans une seule carte, un filet entre elles ; la dernière ouvre la recherche --- */
-.ic{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin:18px 0 0;padding:0;border-radius:24px;overflow:clip;background:#E9E2D3;list-style:none}
+/* --- « En ce moment » : cinq cases dans une seule carte, un filet entre elles ; la dernière ouvre le scanner --- */
+.ic{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;margin:18px 0 0;padding:0;border-radius:24px;overflow:clip;background:#E9E2D3;list-style:none}
 .ic li{display:grid;min-width:0;background:var(--craie)}
 .ic button{position:relative;display:grid;align-content:start;gap:4px;min-width:0;padding:17px 20px 18px;border:0;background:none;font:500 15px/1.35 var(--texte);text-align:left;color:var(--gris);transition:background .2s}
 .ic button:hover{background:#FBF8F1}
@@ -255,7 +255,7 @@
 .ic em svg{width:20px;height:20px;stroke-width:2.6}
 .ic button:hover em{background:var(--corail-2);transform:translateX(3px)}
 .range .ic{opacity:.42;pointer-events:none}
-@media (max-width:1120px){.ic{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1120px){.ic{grid-template-columns:repeat(2,minmax(0,1fr))}.ic-porte{grid-column:1/-1}}
 /* --- les blocs, un peu plus serrés --- */
 .brut .blocs{gap:16px;margin-top:16px}
 @media (min-width:821px){.brut .bloc.etendu{flex:1 1 100%}.brut .bloc:not(.etendu){max-width:none}}

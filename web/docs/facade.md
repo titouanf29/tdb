@@ -67,6 +67,59 @@ python3 -m http.server --directory seule 8000   # puis http://localhost:8000/tes
 - Un texte qui contient un dessin se pose avec `poser(el, html)`, jamais avec `typo(html)` :
   `typo` mettrait des espaces fines dans les nombres du dessin.
 
+## Se repérer
+
+Le cadre est le même sur tous les écrans (`espace/index.js`, `espace-cadre.css`).
+
+- Cinq onglets : Accueil, Marchés, Nord, Apprendre, S'entraîner. Au téléphone ils sont en
+  bas et n'en partent jamais, sauf dans une leçon, une partie, une séance, la question du
+  jour et l'inscription, qui prennent tout l'écran et se ferment par une croix. Le rond à
+  l'initiale ouvre « Mon espace ».
+- Une rangée de deux à quatre mots s'appelle des rubriques, toujours dessinée pareil. Sous
+  Marchés : « Actifs », « Scanner », « Actualités » (`RUBRIQUES`). Sur la page d'un actif :
+  « Analyse », « Actualités », « S'entraîner », « À savoir » (`espace/ancres.js`).
+- La page d'un actif, au téléphone, n'ouvre qu'une partie à la fois : celle que l'on a
+  choisie se garde tant que l'on reste sur cet actif. Sur un écran large, tout est ouvert et
+  la rubrique de ce qu'on lit s'allume. Un lien vers une carte passe par sa rubrique.
+- La flèche, en haut à gauche, fait ce que fait la touche Retour : l'écran d'avant, à la
+  même hauteur (`ctx.reculer()`). Une flèche posée dans la page porte la classe `retour-p`,
+  qui la cache au téléphone : il n'y en a jamais deux.
+- En descendant sur la page d'un actif, l'en-tête prend son nom, son prix et « Acheter »
+  (`ctx.barrer()`). Un petit message (`ctx.dire()`) vient au-dessus des onglets, trois
+  secondes, et part avec l'écran.
+- Au téléphone, l'accueil se range dans un panneau (`espace/ranger.js`) ; à l'ordinateur, on
+  déplace les blocs dans la page.
+- Une chose n'a qu'un nom, partout : « La question du jour », « Vos actualités »,
+  « Remonter le temps », « Une séance », « Ma stratégie », « Le score de Nord ».
+
+## Vos actualités
+
+Une seule liste, la plus récente d'abord, choisie selon les actifs de la personne : ce
+qu'elle a, ce qu'elle suit, ce dont elle attend un prix (`espace/actualites.js`). L'accueil
+en montre trois, la page d'un actif les siennes, « Tout » les montre toutes. On ne parle pas
+de ce qui n'y est pas : ni tri montré, ni compteur, ni titre barré.
+
+- Un titre touché : Nord dit ce qui se passe et ce que ça peut changer, avec le journal, le
+  jour et le lien (`ouvrirLecture`, dans `espace/presse.js`). Qui trade déjà va droit à
+  l'article (`espace/fil.js`).
+- Quand on ne sait pas ce qu'une nouvelle change, la ligne se tait.
+- Chez une personne connectée, tout vient de `/api/presse/matin` et `/api/presse/actifs`. En
+  visite, ce sont de vrais faits, datés, avec leur source (`espace/nouvelles.js`) : ils ne
+  s'inventent pas, et se remplacent quand ils vieillissent.
+- « presse/lire/un titre » ouvre la lecture de n'importe quel titre : c'est par là que Nord
+  répond à une nouvelle qu'on lui raconte.
+
+## La question du jour
+
+Un fait vrai, sa date, sa source ; qu'a fait le prix ensuite ? La même pour tout le monde,
+une par jour (`espace/question.js`, `espace/rendezvous.js`, les faits dans
+`espace/journal.js`). Une fois répondu, c'est fini pour aujourd'hui ; « Cinq faits » en
+donne d'autres, qui ne comptent pas.
+
+- On garde le jour et la réponse, rien d'autre (`questions`, dans les réglages, soixante au
+  plus). Deux appareils réunissent leurs réponses.
+- La semaine se montre, jamais les jours manqués ni « jours de suite ».
+
 ## Ce qui vient tout de suite, ce qui vient à la demande
 
 En entrant, on ne charge que l'accueil et les marchés. Les autres écrans viennent
@@ -242,9 +295,8 @@ choisir est dans `espace/gouts.js` (`PERMIS`), et le serveur garde la même list
 
 ## L'accueil de qui trade déjà
 
-- `espace/poste.js` : les blocs. `instant.js` : les quatre cases « En ce moment », chacune
-  mène quelque part. `variations.js` : « Plus fortes variations », le même bloc ici et dans
-  Marchés.
+- `espace/poste.js` : les blocs. `instant.js` : les cases « En ce moment », chacune
+  mène quelque part. `variations.js` : « Plus fortes variations ».
 - `GET /api/market/bouge?sur=jour|p5|p21|an` classe le marché sur la séance, une semaine,
   un mois ou un an.
 - `table.js` : une colonne peut avoir une largeur (`large`), un groupe (`g`), et sur
@@ -386,6 +438,7 @@ node essais/tard.js 390                          # les écrans qui viennent à l
 node essais/partie.js an bilan                   # une partie jusqu'au bilan
 node essais/partie-gardee.js reprise             # une partie quittée, puis reprise
 node essais/details.js blocs journal             # déplacer un bloc, relire son journal
+node essais/essais-presse.js liste question      # vos actualités, la question du jour
 L=390 H=844 node essais/essais-espace.js argent  # un parcours, sur téléphone
 node essais/questions.js                         # les réponses de Nord, sans navigateur
 node essais/libres.mjs                           # des questions écrites sans connaître ses réponses : il sait, il doute, ou il le dit

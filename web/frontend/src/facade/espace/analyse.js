@@ -1,5 +1,6 @@
 // L'analyse d'un actif, dans ses trois versions, toujours ouverte : le score et cinq choses à regarder pour qui débute ; le score, le mot juste et ce qu'il veut dire pour qui a les bases ; une lecture et des tableaux pour qui trade déjà.
 // Les nombres viennent tous du même dossier, calculé par le serveur : les trois versions ne peuvent pas se contredire. Dans la visite, le même calcul se fait sur les prix d'exemple, et la page le dit.
+import { ouvrirPartieDe } from './ancres.js';
 import { $, $$, esc, poser, borne, calme } from './commun.js';
 import { icone } from '../cases.js';
 import { actif, prixDe } from '../mondes.js';
@@ -99,4 +100,4 @@ export function monterAnalyse(r, ctx, id) {
   return () => { fin = true; clearTimeout(minuterie); fil.abort(); taille.disconnect(); veille?.(); };
 }
 /** Toucher la pastille mène au score, là où il s'explique. */
-export function allerAuScore(ctx) { const k = $('.feuille-e [data-score]', ctx.racine); if (!k) return; k.focus({ preventScroll: true }); k.scrollIntoView({ block: 'start', behavior: calme.matches ? 'auto' : 'smooth' }); }
+export function allerAuScore(ctx) { const k = $('.feuille-e [data-score]', ctx.racine); if (!k) return; ouvrirPartieDe(k); k.focus({ preventScroll: true }); k.scrollIntoView({ block: 'start', behavior: calme.matches ? 'auto' : 'smooth' }); }

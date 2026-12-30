@@ -147,7 +147,7 @@ def test_seul_ce_qui_est_envoye_change():
     ("motJour", -1), ("rappels", {}), ("encours", {"n": 0}), ("encours", {"n": 201}), ("encours", {"n": 3, "k": 21}),
     ("vus", []), ("seances", {"n": -1}), ("seances", {"n": 1, "tout": "3"}), ("jeu", []), ("jeu", {"l": 3}),
     ("atelier", {"brouillon": "a" * 17000}), ("connu", "oui"), ("regleOn", 1), ("profils", {"a": "b" * 5000}),
-    ("profils", [1]), ("gouts", []), ("gouts", "calme"), ("atelier", {"brouillon": [[[[[[[[1]]]]]]]]})])
+    ("profils", [1]), ("gouts", []), ("gouts", "calme"), ("questions", {}), ("questions", "20817"), ("atelier", {"brouillon": [[[[[[[[1]]]]]]]]})])
 def test_une_valeur_fausse_vaut_son_defaut(cle, faux):
     h, _ = compte()
     r = ecrire(h, reglages={cle: faux, "taille": 130} if cle != "taille" else {cle: faux})["reglages"]
@@ -165,7 +165,8 @@ def test_les_bonnes_valeurs_passent():
            "jeu": {"n": 2, "l": [{"m": 1.5}], "cours": {"n": 1, "coups": [1, 2]}},
            "atelier": {"brouillon": {"a": [1]}, "reponses": {"b": 1}, "phrase": "Je suis la tendance."},
            "connu": True, "regleOn": True, "profils": {"crypto": {"rythme": "jour"}},
-           "gouts": {"page": "marches", "lecons": 3, "mise": 500, "stop": 1, "but": 3, "nord": "calme"}}
+           "gouts": {"page": "marches", "lecons": 3, "mise": 500, "stop": 1, "but": 3, "nord": "calme"},
+           "questions": [[20816, 1], [20817, 0]]}
     r = ecrire(h, reglages=bon)["reglages"]
     assert {k: r[k] for k in bon} == bon
     assert lire(h)["reglages"] == r
@@ -177,6 +178,26 @@ def test_un_gout_faux_tombe_seul():
     assert r["gouts"] == {"but": 1}
     r = ecrire(h, reglages={"gouts": {}})["reglages"]
     assert r["gouts"] == {}  # revenir à l'habitude efface
+
+
+def test_la_question_du_jour_se_garde():
+    h, _ = compte()
+    lire_q = lambda: lire(h)["reglages"]["questions"]
+    assert lire_q() == []
+    # une ligne fausse tombe seule, un jour ne compte qu'une fois, et la première réponse reste
+    ecrire(h, reglages={"questions": [[20817, 1], [20816, 0], [20817, 0], [20818], [20819, 2], ["20820", 1], [20821, True],
+                                      [0, 1], [-3, 1], 7, None, [20822.5, 1], [20823, 1, 1]]})
+    assert lire_q() == [[20816, 0], [20817, 1]]
+    # un autre appareil, qui n'a pas vu ces réponses, envoie la sienne : rien ne se perd
+    ecrire(h, reglages={"questions": [[20815, 1], [20816, 1]]})
+    assert lire_q() == [[20815, 1], [20816, 0], [20817, 1]]
+    ecrire(h, reglages={"taille": 115})
+    assert lire_q() == [[20815, 1], [20816, 0], [20817, 1]]
+    # les soixante dernières, pas plus
+    ecrire(h, reglages={"questions": [[j, j % 2] for j in range(20900, 21000)]})
+    assert lire_q() == [[j, j % 2] for j in range(20940, 21000)]
+    ecrire(h, reglages={"questions": []})
+    assert lire_q() == []
 
 
 FACADE = Path(__file__).resolve().parents[2] / "frontend" / "src"
@@ -203,7 +224,7 @@ def test_chaque_bloc_de_l_accueil_se_garde():
     textes = {n: (FACADE / f"facade/espace/{n}.js").read_text("utf-8") for n in ("accueil", "compte")}
     blocs = set(re.findall(r"^  (\w+): \{ nom: '", textes["accueil"].split("export const BLOCS = {")[1], re.M))
     ordres = re.findall(r"^const (?:ORDRES|SIMPLES|BRUTS) = \{(.*?)\};", textes["compte"], re.M)
-    assert len(ordres) == 3 and "scanner" in blocs
+    assert len(ordres) == 3 and "scanner" in blocs and "'instant'" in ordres[2]
     assert blocs | {b for o in ordres for b in re.findall(r"'(\w+)'", o)} <= set(E._BLOCS)
     h, _ = compte()
     r = ecrire(h, reglages={"blocs": ["scanner", "jeu"], "larges": {"scanner": True}})["reglages"]

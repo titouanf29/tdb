@@ -54,22 +54,23 @@ export function ancien(ici, pseudo = 'Camille') {
   const mondes = MONDES.map((m) => m.id).filter((id) => id === ici || ['crypto', 'europe', 'or'].includes(id));
   const positions = ['al', 'or', 'btc', ...(PLUS[ici] ? [PLUS[ici]] : [])].map((id) => ({ id, mise: DEJA[id][0], px: DEJA[id][1], stop: +(DEJA[id][1] * .96).toPrecision(5), but: +(DEJA[id][1] * 1.08).toPrecision(5) }));
   const matin = cent(TOTAL - positions.reduce((s, p) => s + cent(valeur(p) - valeur(p) / (1 + actif(p.id).v / 100)), 0)); // le compte à l'ouverture : la hausse du jour est celle de ses lignes
-  const c = { v: 1, neuf: false, matin, pseudo, mondes, ici, niveau: 1, but: 'comprendre', rythme: 'semaines', temps: 'court', positions, especes: +(TOTAL - positions.reduce((s, p) => s + valeur(p), 0)).toFixed(2), lues: [1, 2, 3, 5, 12, 13, 14, 16], suivis: ['btc', 'al', 'or', 'nvda', 'eurusd'], alertes: [{ id: 'btc', px: 80000, sens: 'sous' }], missions: [1, 0, 0], serie: 4, notes: [{ q: 'Bitcoin', t: 'J’ai acheté trop vite, sans regarder le stop. La prochaine fois, je le pose d’abord.' }], regleOn: true, active: 0, graphe: null, presse: 1, jeu: 1, scan: 1, larges: {}, couleur: null, foulard: null, gouts: {} }; c.blocs = rangement(c); return c;
+  const c = { v: 1, neuf: false, matin, pseudo, mondes, ici, niveau: 1, but: 'comprendre', rythme: 'semaines', temps: 'court', positions, especes: +(TOTAL - positions.reduce((s, p) => s + valeur(p), 0)).toFixed(2), lues: [1, 2, 3, 5, 12, 13, 14, 16], suivis: ['btc', 'al', 'or', 'nvda', 'eurusd'], alertes: [{ id: 'btc', px: 80000, sens: 'sous' }], missions: [1, 0, 0], serie: 4, notes: [{ q: 'Bitcoin', t: 'J’ai acheté trop vite, sans regarder le stop. La prochaine fois, je le pose d’abord.' }], regleOn: true, active: 0, graphe: null, questions: [], rang: 1, larges: {}, couleur: null, foulard: null, gouts: {} }; c.blocs = rangement(c); return c;
 }
 export function nouveau(r) {
   const c = { ...ancien(r.ici, r.pseudo), neuf: true, matin: 10000, mondes: r.mondes, ici: r.ici, niveau: r.niveau, but: r.but, rythme: r.rythme || 'semaines', temps: r.temps, positions: [], especes: 10000, lues: [], suivis: monde(r.ici).actifs.slice(0, 3), alertes: [], missions: [0, 0, 0], serie: 1, notes: [], strategies: [], regleOn: false }; c.blocs = rangement(c); return c;
 }
-// ce que l'accueil met en avant dépend de la raison de venir, et du profil : pour qui débute, trois ou quatre blocs suffisent ; qui trade déjà ne vient ni pour un parcours, ni pour un mot du jour
-const ORDRES = { comprendre: ['route', 'jeu', 'scanner', 'rythme', 'actifs', 'presse', 'bouge', 'horaires', 'mot', 'semaine', 'missions'], tester: ['regle', 'scanner', 'jeu', 'rythme', 'bouge', 'actifs', 'presse', 'journal', 'route', 'semaine'], suivre: ['bouge', 'presse', 'scanner', 'jeu', 'rythme', 'actifs', 'horaires', 'semaine', 'mot', 'missions', 'route'] };
-const SIMPLES = { comprendre: ['jeu', 'route', 'bouge', 'mot'], tester: ['jeu', 'regle', 'scanner', 'route'], suivre: ['bouge', 'presse', 'scanner', 'jeu', 'route'] };
-const BRUTS = { comprendre: ['veille', 'actifs', 'bouge', 'presse', 'semaine', 'horaires', 'regle'], tester: ['veille', 'regle', 'actifs', 'bouge', 'presse', 'semaine', 'journal'], suivre: ['veille', 'actifs', 'bouge', 'presse', 'semaine', 'horaires'] };
+// L'accueil répond à trois questions : combien j'ai, quoi de neuf sur mes actifs, que faire maintenant. Le reste attend dans « Personnaliser ».
+const ORDRES = { comprendre: ['actifs', 'presse', 'scanner', 'semaine', 'jeu', 'route'], tester: ['actifs', 'presse', 'regle', 'scanner', 'semaine', 'jeu'], suivre: ['actifs', 'presse', 'scanner', 'semaine', 'jeu'] };
+const SIMPLES = { comprendre: ['actifs', 'presse', 'jeu', 'route'], tester: ['actifs', 'presse', 'jeu', 'regle'], suivre: ['actifs', 'presse', 'jeu', 'route'] };
+const BRUTS = { comprendre: ['veille', 'instant', 'presse', 'bouge', 'semaine'], tester: ['veille', 'instant', 'presse', 'bouge', 'regle', 'semaine'], suivre: ['veille', 'instant', 'presse', 'bouge', 'semaine'] };
 const ordre = (c) => (brut(c) ? BRUTS : epure(c) ? SIMPLES : ORDRES)[c.but];
 /** Le bloc des alertes arrive avec la première : juste après les actifs ou, pour qui trade déjà, à côté de l'agenda. */
 export const avecAlertes = (c, l = c.blocs) => { if (l && !l.includes('alertes')) { const pres = brut(c) ? l.indexOf('semaine') : l.indexOf('actifs'); l.splice(pres < 0 ? l.length : brut(c) ? pres : pres + 1, 0, 'alertes'); } return l; };
-// ce que l'on possède vient en premier dès qu'il y a quelque chose
-export const rangement = (c) => { const l = [...ordre(c)]; if (c.positions.length && !l.includes('actifs')) l.unshift('actifs'); return c.alertes.length ? avecAlertes(c, l) : l; };
+// ce que l'on possède prend sa place dès qu'il y a quelque chose : en premier ou, pour qui trade déjà, sous la liste suivie
+const avecActifs = (c, l) => { if (!l.includes('actifs')) l.splice(brut(c) && l[0] === 'veille' ? 1 : 0, 0, 'actifs'); return l; };
+export const rangement = (c) => { const l = [...ordre(c)]; if (c.positions.length) avecActifs(c, l); return c.alertes.length ? avecAlertes(c, l) : l; };
 // est-il encore rangé comme à l'arrivée ? ce qui s'est ajouté tout seul ne compte pas
-const nus = (l) => l.filter((x) => !['jeu', 'scanner', 'actifs', 'alertes', 'journal'].includes(x)).join(), parDefaut = (c) => [ORDRES, SIMPLES, BRUTS].some((o) => Object.values(o).some((l) => nus(l) === nus(c.blocs)));
+const nus = (l) => l.filter((x) => !['actifs', 'alertes', 'journal'].includes(x)).join(), parDefaut = (c) => [ORDRES, SIMPLES, BRUTS].some((o) => Object.values(o).some((l) => nus(l) === nus(c.blocs)));
 // un réglage qui change ce que l'on voit : l'accueil suit, sauf si la personne l'a rangé elle-même
 export function regler(c, o) { const suit = parDefaut(c), avant = c.niveau; Object.assign(c, o); if (suit && (c.niveau !== avant || 'but' in o)) c.blocs = rangement(c); return c; }
 // une leçon quittée au milieu : où l'on en était
@@ -94,7 +95,7 @@ export function acheter(c, id, mise, stop, but, sens = 'LONG', fin = null) {
   if (p && court) { p.px = (p.mise + mise) / (p.mise / p.px + mise / a.prix); p.mise += mise; Object.assign(p, { stop, but, liquidation: 2 * p.px }); }
   else if (p) { const v = valeur(p) + mise; p.px = v ? (p.mise + mise) * a.prix / v : a.prix; p.mise += mise; Object.assign(p, { stop, but }); } else c.positions.unshift({ id, mise, px: a.prix, stop, but, ...(court ? { simple: false, decouvert: true, sens, levier: 1, liquidation: 2 * a.prix } : {}) }); // à découvert, tout est perdu quand le prix a doublé
   if (fin) { const l = laLigne(c, id, sens); garderHeures(l, [...(l.fins || []), [fin, mise]]); }
-  if (!c.achats && !c.blocs.includes('actifs')) c.blocs.unshift('actifs'); c.achats = (c.achats || 0) + 1; // au premier achat, ce que l'on possède prend sa place sur l'accueil
+  if (!c.achats) avecActifs(c, c.blocs); c.achats = (c.achats || 0) + 1; // au premier achat, ce que l'on possède prend sa place sur l'accueil
   if (!c.suivis.includes(id)) c.suivis.unshift(id); return true;
 }
 export function vendre(c, id, part = 1, sens = 'LONG') { const p = laLigne(c, id, sens); if (!p) return 0; const { recu, gain: g } = vente(p, part); c.especes = +(c.especes + recu).toFixed(2); if (part < 1) { p.mise = cent(p.mise - cent(p.mise * part)); garderHeures(p, (p.fins || []).map(([t, m]) => [t, cent(m * (1 - part))])); } else c.positions = c.positions.filter((x) => x !== p); return g; }
@@ -131,7 +132,7 @@ const CLE = 'captentdb-espace'; let gardien = null; export const confier = (f) =
 export const garder = (c) => { if (c.vrai) { gardien?.(); return; } try { localStorage.setItem(CLE, JSON.stringify(c)); } catch { /* tant pis */ } };
 export const oublier = () => { try { localStorage.removeItem(CLE); } catch { /* tant pis */ } };
 export function relire() {
-  try { const c = JSON.parse(localStorage.getItem(CLE)); if (!c || c.v !== 1 || !Array.isArray(c.mondes) || !c.mondes.length || !c.positions.every((p) => actif(p.id) && p.px > 0 && p.mise >= 0) || !MONDES.some((m) => m.id === c.ici)) return null; if (c.matin === undefined && c.neuf) c.matin = 10000; if (!c.presse && Array.isArray(c.blocs) && !c.blocs.includes('presse')) c.blocs.splice(3, 0, 'presse'); const r = { ...ancien(c.ici), ...c, pseudo: String(c.pseudo).slice(0, 18) }; if (!c.jeu) { r.jeu = 1; if (parDefaut(r)) r.blocs = rangement(r); else if (!r.blocs.includes('jeu')) r.blocs.splice(1, 0, 'jeu'); } if (!c.scan) { r.scan = 1; if (parDefaut(r)) r.blocs = rangement(r); else if (!brut(r) && !r.blocs.includes('scanner')) r.blocs.splice(1, 0, 'scanner'); } return r; } catch { return null; }
+  try { const c = JSON.parse(localStorage.getItem(CLE)); if (!c || c.v !== 1 || !Array.isArray(c.mondes) || !c.mondes.length || !c.positions.every((p) => actif(p.id) && p.px > 0 && p.mise >= 0) || !MONDES.some((m) => m.id === c.ici)) return null; if (c.matin === undefined && c.neuf) c.matin = 10000; const r = { ...ancien(c.ici), ...c, pseudo: String(c.pseudo).slice(0, 18) }; if (!c.rang) { r.blocs = rangement(r); r.larges = {}; } if (!Array.isArray(r.questions)) r.questions = []; return r; } catch { return null; }
 }
 // un actif par son sigle, son nom écrit n'importe comment, ou l'un de ses surnoms
 export const nu = (t) => String(t).toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[^a-z0-9]/g, '');

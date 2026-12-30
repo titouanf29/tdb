@@ -100,7 +100,6 @@
 .n-choix [aria-pressed="true"]{background:var(--encre);color:var(--ivoire)}
 @media (max-width:820px){
   .espace .x-mode{font-size:15px;gap:5px}
-  .x-bas .x-seance{order:-2}.x-bas .tenue{order:-3}.x-bas .x-frais{order:-1}.x-bas .n-long{order:1}.x-bas .n-mois{order:1}
 }
 /* le rythme tient sur une ligne : quand la place manque, le calendrier s'efface avant les mots */
 @media (max-width:820px){.espace .x-mode{white-space:nowrap}}
