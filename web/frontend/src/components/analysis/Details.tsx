@@ -145,7 +145,7 @@ function DetailIndicateurs({ a, assetPrice }: { a: Analysis; assetPrice: Prix })
     ...(moy.length ? [{ nom: "Moyennes mobiles", cle: "ema", valeur: moy.map((x) => assetPrice(x[1])).join(", "), dit: `Moyennes ${moy.map((x) => x[0]).join(", ").replace(/, (\d+)$/, " et $1")}. Le prix est ${dessus === moy.length ? "au-dessus de toutes" : dessus === 0 ? "sous toutes" : `au-dessus de ${dessus} sur ${moy.length}`}.` }] : []),
     ...(i.adx ? [{ nom: "ADX", cle: "adx", valeur: fr(i.adx.value, 1), dit: i.adx.value >= 25 ? "Au-dessus de 25\u00a0: il y a une vraie tendance." : "Sous 25\u00a0: pas de tendance nette." }] : []),
     { nom: "ATR", cle: "atr", valeur: `${fr(i.atr_pct ?? (i.atr / px) * 100, 2)}\u00a0%`, dit: `Ce que le prix parcourt dans une bougie ordinaire\u00a0: ${assetPrice(i.atr)}. Un stop plus près saute souvent pour rien.` },
-    ...(Number.isFinite(i.volume_ratio) && i.volume_ratio > 0 ? [{ nom: "Volume", cle: "volume", valeur: `${fr(i.volume_ratio, 1)} fois la moyenne`, dit: i.volume_ratio >= 1.2 ? "Beaucoup d’échanges derrière ce mouvement." : i.volume_ratio <= 0.7 ? "Peu d’échanges derrière ce mouvement." : "Dans la moyenne." }] : []),
+    ...(i.volume_ratio != null && i.volume_ratio > 0 ? [{ nom: "Volume", cle: "volume", valeur: `${fr(i.volume_ratio, 1)} fois la moyenne`, dit: i.volume_ratio >= 1.2 ? "Beaucoup d’échanges derrière ce mouvement." : i.volume_ratio <= 0.7 ? "Peu d’échanges derrière ce mouvement." : "Dans la moyenne." }] : []),
     { nom: "Bandes de Bollinger", cle: "bollinger", valeur: `${assetPrice(i.bollinger.lower)} à ${assetPrice(i.bollinger.upper)}`, dit: "La zone où le prix passe l’essentiel de son temps. Quand elle se resserre, il bouge peu." },
   ];
   return (

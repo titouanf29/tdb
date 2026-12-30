@@ -1851,7 +1851,8 @@ async def analyze_asset(
                 },
                 "atr": _safe(atr, 0.0, 4),
                 "atr_pct": _safe(relative_atr, 2.0, 2),
-                "volume_ratio": _safe(volume_ratio, 1.0, 2),
+                # Une devise, un indice : personne ne publie leur volume. « 1 fois la moyenne » serait inventé.
+                "volume_ratio": _safe(volume_ratio, 1.0, 2) if S["has_volume"] else None,
             },
             "fibonacci": fibonacci,
             # Le nouveau moteur de structure, en shadow (version, jambes par
@@ -2651,7 +2652,7 @@ async def scan_market(
                 "score":         score,
                 "signal":        signal,
                 "rsi":           round(rsi, 1),
-                "volume_ratio":  round(vol_ratio, 2),
+                "volume_ratio":  round(vol_ratio, 2) if S["has_volume"] else None,
                 # French labels are what the table renders; the shared helper
                 # speaks the analysis page's language.
                 "trend":         {"BULLISH": "HAUSSIER", "BEARISH": "BAISSIER"}.get(trend_en, "NEUTRE"),

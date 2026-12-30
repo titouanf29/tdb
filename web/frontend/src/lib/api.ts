@@ -1445,7 +1445,7 @@ export interface Analysis {
     atr_pct?: number;
     williams_r?: { value: number; signal: string };
     cmf?: { value: number; signal: string };
-    volume_ratio: number;
+    volume_ratio: number | null; // null : personne ne publie son volume (une devise, un indice)
   };
   qualite_donnees?: { source: string; bougies: number; niveau: string };
   fibonacci?: {
@@ -1705,7 +1705,7 @@ export interface ScanResultItem {
   score: number;
   signal: string;
   rsi: number;
-  volume_ratio: number;
+  volume_ratio: number | null; // null : personne ne publie son volume (une devise, un indice)
   trend: "HAUSSIER" | "BAISSIER" | "NEUTRE";
   opportunity: string;
   /** Generated server-side from the score's own terms — see _build in scan_market. */

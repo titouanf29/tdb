@@ -216,7 +216,8 @@ def _calculer(cadres: dict, t: datetime, cotes: dict, reperes: dict) -> dict[str
             x = b and ligne(b, a["classe"], a["monde"], not en_cours(s, b["t"][-1], t),
                             du_jour(s, jour, cotes, df.attrs.get("raccord")) if a["classe"] == "matiere" else (False, None), reperes.get(s))
             if x:
-                out[s] = {**x, "echange": echanges(b, a["classe"], a.get("echelle", 1)),
+                dit = df.attrs.get("echange")  # une matière première raccordée le dit elle-même (_contrats.raccorder)
+                out[s] = {**x, "echange": echanges(b, a["classe"], a.get("echelle", 1)) if dit is None else dit,
                           "lu": t.timestamp(), "vif": _vif(s, t), **({"suivi": c} if (c := df.attrs.get("suivi")) else {})}
     return out
 

@@ -739,7 +739,7 @@ def compute_score(high, low, close, volume, current_price=None, partial_last=Fal
     return {
         "close_clean": close_clean, "vol_clean": vol_clean,
         "current_price": current_price, "avg_volume": avg_volume,
-        "volume_ratio": volume_ratio,
+        "volume_ratio": volume_ratio, "has_volume": has_volume,
         "rsi": rsi, "current_rsi": current_rsi, "rsi_divergence": rsi_divergence,
         "macd": macd, "signal": signal, "macd_hist": macd_hist,
         "ema20": ema20, "ema50": ema50, "ema200": ema200,

@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 
 from api.database import execute_query, execute_write
 from api.routes import _contrats as K
-from api.routes import _prices, market, nimbo_suivi, price_alerts
+from api.routes import _prices, _scoring, market, nimbo_suivi, price_alerts
 from api.routes import espace as E
 from api.routes import wallet as W
 from api.services import suivi_contrats as SC
@@ -215,6 +215,27 @@ def test_les_bougies_du_jour_finissent_au_prix_affiche(yahoo, monkeypatch):
     monkeypatch.setattr(_prices, "_MUETS", {})
     del yahoo.donnees[(FEV, "1d")]
     assert lire("NG=F", "3mo", "1d") is None
+
+
+def test_le_volume_est_celui_du_contrat_le_plus_echange(yahoo):
+    """Le lendemain d'une échéance de l'argent : la série de la source finit sur un mois presque mort, et le premier
+    jour du contrat suivi avait l'air d'un volume 750 fois supérieur à l'ordinaire."""
+    K._SUIVIS["SI=F"] = "SIH27.CMX"
+    j = ouvres(date(2026, 10, 1), date(2026, 12, 30))
+    source, suivi = bougies(j, 41.5), bougies(j, 41.9)
+    source["Volume"], suivi["Volume"] = 40, 30_000
+    source.loc[source.index[5], "Volume"] = 50_000  # ce jour-là, le plus échangé, c'était lui
+    yahoo.donnees = {("SI=F", "1d"): source, ("SIH27.CMX", "1d"): suivi}
+    with le(datetime(2026, 12, 30, 17, 0, tzinfo=timezone.utc)):
+        df = lire("SI=F", "3mo", "1d")
+    assert df["Volume"].iloc[5] == 50_000 and set(df["Volume"].drop(df.index[5])) == {30_000}
+    # Les prix, eux, restent ceux de chaque contrat, et l'échéance ne bouge pas.
+    assert list(df["Close"].iloc[-2:]) == [41.5, 41.9] and set(df["Close"].iloc[:-1]) == {41.5}
+    S = _scoring.compute_score(df["High"], df["Low"], df["Close"], df["Volume"])
+    assert S["has_volume"] and S["volume_ratio"] == 1
+    # Les bougies de ces jours-là sont plates : les classements et la recherche d'occasions le laissent encore de côté.
+    x = T._calculer({"SI=F": df}, datetime(2026, 12, 30, 23, 0, tzinfo=timezone.utc), {}, {})["SI=F"]
+    assert x["echange"] == 40 and x["vol"] == 1 and T._publier(market.fiche_catalogue("SI=F"), x)["mince"]
 
 
 def test_un_contrat_qui_n_a_que_sa_derniere_bougie(yahoo):

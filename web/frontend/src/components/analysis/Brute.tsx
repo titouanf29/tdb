@@ -69,7 +69,7 @@ export function VerdictBrut(p: VerdictProps) {
           {i.adx && <Case nom="ADX" v={fr(i.adx.value, 1)} sous={`DI ${fr(i.adx.plus_di, 0)} / ${fr(i.adx.minus_di, 0)}`} />}
           <Case nom="ATR" v={`${fr(i.atr_pct ?? (i.atr / cours) * 100, 2)}\u00a0%`} sous={assetPrice(i.atr)} />
           {([["MM20", s?.sma20], ["MM50", s?.sma50], ["MM200", s?.sma200]] as const).map(([n, m]) => m != null && <Case key={n} nom={n} v={assetPrice(m)} sous={ecart(m)} />)}
-          {i.volume_ratio > 0 && <Case nom="Volume" v={`× ${fr(i.volume_ratio, 1)}`} sous="moyenne 20" />}
+          {i.volume_ratio != null && i.volume_ratio > 0 && <Case nom="Volume" v={`× ${fr(i.volume_ratio, 1)}`} sous="moyenne 20" />}
           {perf && ([["1 sem.", perf["1w"]], ["1 mois", perf["1m"]], ["Depuis janv.", perf.ytd], ["1 an", perf["1y"]]] as const).map(([n, v]) => v != null && <Case key={n} nom={n} v={pct(v, 1)} t={ton(v)} />)}
         </dl>
         {score && <Text size="caption" className="mt-2.5">Score de Nord{"\u00a0"}: {AVERTIR_COURT.charAt(0).toLowerCase() + AVERTIR_COURT.slice(1)}</Text>}

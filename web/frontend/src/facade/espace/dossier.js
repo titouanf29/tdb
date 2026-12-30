@@ -9,7 +9,7 @@ const adx = (S) => { const d = directions(S), der = (l) => l.filter((x) => x !==
 // l'arrondi de Python : une moitié exacte va vers le chiffre pair
 const rondPair = (v) => { const f = Math.floor(v), r = v - f; return r === .5 ? f + (f % 2) : Math.round(v); }, rond1 = (x) => (Number.isInteger(x * 4) && (x * 4) % 2 ? rondPair(x * 10) / 10 : +x.toFixed(1));
 /** Où tombe la dernière valeur dans sa propre histoire, de 0 à 100 ; null sous soixante valeurs. */
-const rangDe = (l) => { const p = l.filter((x) => x !== null && Number.isFinite(x)); if (p.length < 60) return null; const v = p[p.length - 1]; return rond1(p.filter((x) => x < v).length / p.length * 100); };
+const rangDe = (l, vu) => { const p = l.filter((x) => x !== null && Number.isFinite(x)); if (p.length < 60) return null; const v = vu ?? p[p.length - 1]; return rond1(p.filter((x) => x < v).length / p.length * 100); };
 const n = (v, d = 4) => (v === null || v === undefined || !Number.isFinite(v) ? null : d ? +v.toFixed(d) : rondPair(v)), leJour = (t) => new Date(t).toISOString().slice(0, 10);
 const part = (l, p) => { const t = [...l].sort((x, y) => x - y), k = (t.length - 1) * p, i = Math.floor(k); return i + 1 < t.length ? t[i] + (t[i + 1] - t[i]) * (k - i) : t[i]; }, milieu = (l) => part(l, .5);
 const rythme = (monde) => (monde === 'crypto' ? { semaine: 7, mois: 30, an: 365 } : { semaine: 5, mois: 22, an: 252 });
@@ -41,9 +41,11 @@ function annee(S) {
   if (S.n < 60) return null; const k = origine(S, 'a'), p = S.c[S.n - 1]; let ih = k + 1, il = k + 1; for (let i = k + 1; i < S.n; i++) { if (S.h[i] > S.h[ih]) ih = i; if (S.l[i] < S.l[il]) il = i; } const h = S.h[ih], b = S.l[il]; if (h <= b || b <= 0) return null;
   return { haut: n(h, 6), haut_le: leJour(S.t[ih]), bas: n(b, 6), bas_le: leJour(S.t[il]), place: n((p - b) / (h - b) * 100, 0), sous_haut: n((p / h - 1) * 100), sur_bas: n((p / b - 1) * 100), entiere: k >= 0 };
 }
-function volume(S, r, finies) {
+// matiere : en fin de contrat, presque plus rien ne s'échange. Ces jours-là ne se comparent pas aux autres : le rang les laisse de côté, comme sur le serveur (dossier_actif.py).
+function volume(S, r, finies, matiere) {
   const v = S.v && S.v.slice(0, finies); if (!v || v.length < 21 || v[finies - 1] <= 0) return null; const m = somme(v.slice(-21, -1)) / 20; if (m <= 0) return null;
-  return { fois: n(v[finies - 1] / m), dernier: n(v[finies - 1], 0), moyenne: n(m, 0), le: leJour(S.t[finies - 1]), rang: rangDe(v.slice(-r.an)), sens: S.c[finies - 1] >= S.c[finies - 2] ? 1 : -1 };
+  let an = v.slice(-r.an); if (matiere) { const vifs = an.filter((x) => x >= m / 20); an = vifs.length * 2 >= an.length ? vifs : []; }
+  return { fois: n(v[finies - 1] / m), dernier: n(v[finies - 1], 0), moyenne: n(m, 0), le: leJour(S.t[finies - 1]), rang: rangDe(an, v[finies - 1]), sens: S.c[finies - 1] >= S.c[finies - 2] ? 1 : -1 };
 }
 function performances(S) { const an = new Date(S.t[S.n - 1]).getUTCFullYear(), jan = S.t.findIndex((t) => t >= Date.UTC(an, 0)); return { ...Object.fromEntries(Object.entries({ semaine: 's', mois: 'm', trois_mois: 't', six_mois: 'e', an: 'a', trois_ans: 'r', cinq_ans: 'c' }).map(([nom, k]) => [nom, n(depuis(S, k))])), janvier: n(entre(S.c, jan - 1)), depuis_le: leJour(S.t[0]), depuis: n(entre(S.c, 0)) }; }
 function force(S, A, r) {
@@ -65,5 +67,5 @@ function passe(S, ord, r, finies) {
 /** Tout ce qui se lit dans les bougies de cet actif. autre : les bougies de ce à quoi on le compare. */
 export function calculer(id, { monde, classe }, autre = null, enCours = false) {
   const S = bougies(id), r = rythme(monde), finies = enCours && S.n > 1 ? S.n - 1 : S.n, ord = amplitude(S).map((x, i) => (x === null || !(S.c[i] > 0) ? null : x / S.c[i] * 100)), o = ord[S.n - 1], k = classe === 'matiere' ? sauts(S, ord, r) : null, contrat = k === null ? null : { sauts: k, genant: k >= SAUTS_MAX }; let trous = 0; for (let i = Math.max(1, S.n - r.an + 1); i < S.n; i++) if ((S.t[i] - S.t[i - 1]) / JOUR > (monde === 'crypto' ? 1.5 : 5.5)) trous++;
-  return { prix: n(S.c[S.n - 1], 6), jour: leJour(S.t[S.n - 1]), en_cours: enCours, bougies: S.n, depuis: leJour(S.t[0]), trous, horizons: horizons(S, r, o), temps: [lecture(S, 'jour'), lecture(semaines(id), 'semaine'), lecture(mois(id), 'mois')].filter(Boolean), agitation: agitation(S, ord, r), annee: annee(S), niveaux: niveaux(S, r, o, finies), volume: classe === 'indice' || classe === 'devise' ? null : volume(S, r, finies), performances: performances(S), force: force(S, autre, r), contrat, passe: contrat && contrat.genant ? { raison: 'echeances' } : passe(S, ord, r, finies), score: lireBougies(S, { monde, classe, autre, finies }) };
+  return { prix: n(S.c[S.n - 1], 6), jour: leJour(S.t[S.n - 1]), en_cours: enCours, bougies: S.n, depuis: leJour(S.t[0]), trous, horizons: horizons(S, r, o), temps: [lecture(S, 'jour'), lecture(semaines(id), 'semaine'), lecture(mois(id), 'mois')].filter(Boolean), agitation: agitation(S, ord, r), annee: annee(S), niveaux: niveaux(S, r, o, finies), volume: classe === 'indice' || classe === 'devise' ? null : volume(S, r, finies, classe === 'matiere'), performances: performances(S), force: force(S, autre, r), contrat, passe: contrat && contrat.genant ? { raison: 'echeances' } : passe(S, ord, r, finies), score: lireBougies(S, { monde, classe, autre, finies }) };
 }

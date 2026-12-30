@@ -362,7 +362,15 @@ def assez_echange(df, symbol: str, fin: date) -> bool:
 def raccorder(source, contrat, symbol: str, fin: date, par_jour: bool):
     """`XX=F` jusqu'à la dernière échéance, puis les bougies du contrat suivi, telles quelles.
 
-    `attrs["raccord"]` : l'instant (ms, comme le `t` d'une bougie) de la première du contrat suivi."""
+    `attrs["raccord"]` : l'instant (ms, comme le `t` d'une bougie) de la première du contrat suivi.
+
+    LE VOLUME D'UN JOUR est celui du plus échangé des deux. En fin de contrat, `XX=F` montre un mois
+    que presque plus personne n'échange : 42 contrats d'argent le 24 décembre 2026, quand celui de mars en
+    faisait 26 000. Le premier jour du suivant passait alors pour un volume énorme. Sur 26 séances, chacune
+    contre les vingt d'avant : jusqu'à 738 fois l'ordinaire pour le platine, 42 pour le cuivre. Avec
+    le plus échangé des deux : 2,6 et 3,1.
+    `attrs["echange"]` : ce que la série disait sans cela d'un jour ordinaire. Ses bougies de ces jours-là
+    restent presque plates : le tableau continue de les laisser de côté (tableau.trop_mince)."""
     import pandas as pd
     jc = _jours_des_bougies(contrat, symbol, par_jour)
     # Le lendemain d'une échéance, avant sa première bougie : la dernière affichée est quand même la sienne.
@@ -380,6 +388,12 @@ def raccorder(source, contrat, symbol: str, fin: date, par_jour: bool):
     out = pd.concat([avant, suite])
     out.attrs["raccord"] = (int(debut.astype("datetime64[ms]").astype("int64")) if par_jour
                             else int(pd.Timestamp(suite.index[0]).timestamp() * 1000))
+    if par_jour:
+        dit, n = out["Volume"].to_numpy(dtype=float), len(avant)
+        sien = pd.Series(contrat["Volume"].to_numpy(dtype=float), index=jc)
+        sien = sien[~sien.index.duplicated(keep="last")].reindex(_jours_des_bougies(avant, symbol, True)).to_numpy()
+        out.attrs["echange"] = float(np.median(np.nan_to_num(dit[-21:-1])))
+        out["Volume"] = np.concatenate([np.fmax(dit[:n], sien), dit[n:]])
     return out
 
 

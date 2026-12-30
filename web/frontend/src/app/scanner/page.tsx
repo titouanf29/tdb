@@ -584,7 +584,7 @@ function TableauScan({ lignes, tf }: { lignes: ScanResultItem[]; tf: string }) {
     { cle: "sem", titre: "Sem.", droite: true, valeur: (l) => l.change_1w, rendu: (l) => <Var v={l.change_1w} /> },
     { cle: "mois", titre: "Mois", droite: true, valeur: (l) => l.change_1m, rendu: (l) => <Var v={l.change_1m} /> },
     { cle: "rsi", titre: "RSI", droite: true, valeur: (l) => l.rsi, rendu: (l) => fr(l.rsi, 0) },
-    { cle: "vol", titre: "Vol. rel.", droite: true, valeur: (l) => l.volume_ratio, rendu: (l) => `×${fr(l.volume_ratio, 1)}` },
+    { cle: "vol", titre: "Vol. rel.", droite: true, valeur: (l) => l.volume_ratio, rendu: (l) => (l.volume_ratio == null ? "n.d." : `×${fr(l.volume_ratio, 1)}`) },
     { cle: "force", titre: "Force rel.", droite: true, valeur: (l) => l.relative_strength, rendu: (l) => signe(l.relative_strength) },
     { cle: "sens", titre: "Sens", valeur: (l) => l.sens, rendu: (l) => (l.sens === "long" ? "achat" : l.sens === "short" ? "vente" : "aucun") },
     { cle: "stop", titre: "Stop", droite: true, rendu: (l) => (plan(l) ? cours(plan(l)!.stop, l) : "") },

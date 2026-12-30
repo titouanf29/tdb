@@ -43,9 +43,20 @@ def test_le_meme_dossier_que_le_serveur():
         b = serie(n, 300 + k, 5e6, g.choice([1.1, 40.0, 4000.0]))
         cas.append({"monde": monde, "classe": classe, "enCours": bool(k % 2), "b": b,
                     "autre": serie(g.choice([n, 300, 2520]), 700 + k) if classe != "devise" else None})
+    # Des fins de contrat : trois semaines presque mortes tous les trois mois (le café), puis presque toute l'année (le cuivre).
+    for morts, echeance in ((15, 63), (50, 63)):
+        b = serie(900, 320 + morts, 2e4)
+        b["v"] = [3 if i < 870 and i % echeance < morts else v for i, v in enumerate(b["v"])]
+        cas.append({"monde": "or", "classe": "matiere", "enCours": False, "b": b, "autre": None})
     r = subprocess.run(["node", "--no-warnings", str(ICI / "dossier.mjs"), str(FACADE)], input=json.dumps(cas),
                        capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr[-2000:]
     for i, (x, nav) in enumerate(zip(cas, json.loads(r.stdout), strict=True)):
         ici = D.calculer(x["b"], {"monde": x["monde"], "classe": x["classe"]}, x["autre"], x["enCours"])
         _proche(nav, json.loads(json.dumps(ici)), f"cas {i}")
+    # Le rang sur un an ne compte que les vraies séances ; quand elles manquent, il se tait.
+    cafe, cuivre = (D.calculer(x["b"], {"monde": "or", "classe": "matiere"})["volume"] for x in cas[-2:])
+    v, moy = cas[-2]["b"]["v"], cafe["moyenne"]
+    vifs = [y for y in v[-252:] if y >= moy / 20]
+    assert len(vifs) < 252 and cafe["rang"] == pytest.approx(100 * sum(y < v[-1] for y in vifs) / len(vifs), abs=.06)
+    assert cuivre["rang"] is None and cuivre["fois"]

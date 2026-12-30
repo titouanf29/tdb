@@ -205,16 +205,23 @@ def annee(d: pd.DataFrame) -> dict | None:
             "sur_bas": _n((prix / bas - 1) * 100, 4), "entiere": k is not None}
 
 
-def volume(d: pd.DataFrame, r: dict, finies: int) -> dict | None:
-    """La dernière séance finie contre les vingt d'avant. Une séance en cours n'a pas dit son dernier mot."""
+def volume(d: pd.DataFrame, r: dict, finies: int, matiere: bool = False) -> dict | None:
+    """La dernière séance finie contre les vingt d'avant. Une séance en cours n'a pas dit son dernier mot.
+
+    `matiere` : en fin de contrat, presque plus rien ne s'échange, et ces jours-là ne se comparent pas aux
+    autres. Le rang sur un an les laisse de côté. Il se tait quand ils font plus de la moitié de l'année."""
     v = d.v.to_numpy()[:finies]
     if len(v) < 21 or not np.isfinite(v[-21:]).all() or v[-1] <= 0:
         return None
     moy = v[-21:-1].mean()
     if moy <= 0:
         return None
+    an = v[-r["an"]:]
+    if matiere:
+        vifs = an[an >= moy / 20]
+        an = vifs if 2 * len(vifs) >= len(an) else vifs[:0]
     return {"fois": _n(v[-1] / moy, 4), "dernier": _n(v[-1], 0), "moyenne": _n(moy, 0), "le": _jour(int(d.t.iloc[finies - 1])),
-            "rang": percentile_rank(pd.Series(v[-r["an"]:])), "sens": 1 if d.c.iloc[finies - 1] >= d.c.iloc[finies - 2] else -1}
+            "rang": percentile_rank(pd.Series(an), v[-1]), "sens": 1 if d.c.iloc[finies - 1] >= d.c.iloc[finies - 2] else -1}
 
 
 def performances(d: pd.DataFrame) -> dict:
@@ -326,7 +333,7 @@ def calculer(b: dict, fiche: dict, autre: dict | None = None, en_cours: bool = F
         "temps": [x for x in (lecture(d, "jour"), lecture(grouper(d, "semaine"), "semaine"),
                               lecture(grouper(d, "mois"), "mois")) if x],
         "agitation": agitation(d, ord_, r), "annee": annee(d), "niveaux": niveaux(d, r, o, finies),
-        "volume": volume(d, r, finies) if fiche["classe"] not in ("indice", "devise") else None,
+        "volume": volume(d, r, finies, fiche["classe"] == "matiere") if fiche["classe"] not in ("indice", "devise") else None,
         "performances": performances(d), "force": force(d, autre, r), "contrat": contrat,
         "passe": {"raison": "echeances"} if contrat and contrat["genant"] else passe(d, ord_, r, finies),
         "score": signes.lire(b, monde, fiche["classe"], autre, finies),
