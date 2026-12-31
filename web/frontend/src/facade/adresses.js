@@ -30,12 +30,15 @@ export function cheminDe(l = location) {
 // l'adresse de la présentation, sans rien de l'espace
 export const adresseVitrine = () => (seule ? location.pathname + location.search : '/');
 
+// la page seule n'a pas de session : un compte créé dans ce navigateur en tient lieu
+const dejaVenu = () => { try { return !!JSON.parse(lire('captentdb-espace')).neuf; } catch { return false; } };
 // Les liens de la présentation. Connecté, « Se connecter » et « Commencer » mènent chez soi ; sinon, le reste mène à la visite.
+// Dans la page seule, seul le bouton qui dit « Mon espace » y mène : les autres rejouent l'inscription.
 export function relier(r = document) {
-  if (seule) return r; const la = connecte(); if (r === document) document.documentElement.classList.toggle('connecte', la);
+  const la = seule ? dejaVenu() : connecte(); if (r === document) document.documentElement.classList.toggle('connecte', la);
   for (const a of r.querySelectorAll('a[href^="#/"],a[data-chemin]')) {
-    const c = a.dataset.chemin ||= a.getAttribute('href').slice(2), [nom, ...suite] = c.split('/'), but = la && PORTES[nom] ? suite.join('/') || 'accueil' : c;
-    a.href = PORTES[but.split('/')[0]] ? adresseDe(but) : (la ? '/espace' : '/visite') + (but === 'accueil' ? '' : '/' + but);
+    const c = a.dataset.chemin ||= a.getAttribute('href').slice(2), [nom, ...suite] = c.split('/'), but = la && PORTES[nom] && (!seule || a.dataset.chez) ? suite.join('/') || 'accueil' : c;
+    a.href = seule || PORTES[but.split('/')[0]] ? adresseDe(but) : (la ? '/espace' : '/visite') + (but === 'accueil' ? '' : '/' + but);
     if (a.dataset.chez) { a.dataset.sinon ||= a.textContent; a.textContent = la ? a.dataset.chez : a.dataset.sinon; }
   }
   return r;

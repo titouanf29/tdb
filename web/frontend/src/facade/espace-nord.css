@@ -335,6 +335,7 @@
 .pu-vide h2{font:800 25px/1.2 var(--titre);letter-spacing:-.015em}
 .pu-vide h2+p{margin:6px 0 10px;font-size:17px;line-height:1.45}
 .pu-vide .n-pas li:first-child{border-top:1px solid #E3DCCB}
+.pu-vide .n-pas li:first-child svg{background:#F3EFE4} /* l'orange de cet écran, c'est la flèche qui envoie */
 .pu-vide .doux{margin-top:12px;padding-top:14px;border-top:1px solid #E3DCCB;font-size:16px;color:var(--gris)}
 .pu-tete{display:flex;align-items:center;gap:14px}
 .pu-tete .jeton{flex:none;width:44px;height:44px}

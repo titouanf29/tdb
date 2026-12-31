@@ -44,7 +44,7 @@ const anime = {
   titre: 'Remonter le temps', plein: true, nu: true, nuit: true, classe: 'e-seance e-temps', mode: (c, id) => ((k) => (k === 'mystere' ? c.ici : actif(k).monde))(ouAller(c, id)),
   bande(c, id) {
     const k = ouAller(c, id);
-    return `<div class="vo-haut"><button type="button" class="rond-clair" data-vers="jouer" aria-label="Quitter le jeu">${icone('croix')}</button><div class="tp-qui"><h1 tabindex="-1">Remonter le temps</h1><small></small></div><b class="vo-heure tp-date chiffres"></b><i class="vo-temps" aria-hidden="true"><i></i></i></div>
+    return `<div class="vo-haut"><button type="button" class="rond-clair" data-retour aria-label="Quitter le jeu">${icone('croix')}</button><div class="tp-qui"><h1 tabindex="-1">Remonter le temps</h1><small></small></div><b class="vo-heure tp-date chiffres"></b><i class="vo-temps" aria-hidden="true"><i></i></i></div>
     <div class="vo-prix tp-hero"><small class="tp-nom"></small><b class="chiffres"></b><span class="a-gain" hidden></span></div>
     <div class="vo-vue tp-vue"><div class="tp-an" aria-hidden="true"></div><div class="vo-graphe"></div><i class="place-nord vo-nord" data-pose="debout"></i></div>
     <section class="vo-bord tp-bord" aria-label="Vos commandes"><p class="mot-nord" aria-live="polite">${typo('Vous avez 10 000 € fictifs. Les prix, eux, sont vrais.')}</p>
@@ -224,7 +224,7 @@ const anime = {
 const invite = {
   bande(c, id, an) {
     const x = DEBUTS[id]?.[an] ? inviter([id, +an]) : invitationDe(ouAller(c, id)) || inviter(epoqueDuJour()), vers = `temps/${x.id}/${x.an}/partir`;
-    return `<div class="vo-haut"><button type="button" class="rond-clair" data-vers="jouer" aria-label="Quitter le jeu">${icone('croix')}</button><div class="tp-qui"><h1 tabindex="-1">Remonter le temps</h1><small>Vrais prix, argent fictif</small></div></div>
+    return `<div class="vo-haut"><button type="button" class="rond-clair" data-retour aria-label="Quitter le jeu">${icone('croix')}</button><div class="tp-qui"><h1 tabindex="-1">Remonter le temps</h1><small>Vrais prix, argent fictif</small></div></div>
     <div class="tp-invite"><div class="tp-an" aria-hidden="true" data-an="${x.an}"></div><div class="tp-inv-scene"><p class="tp-inv-jour">${x.jour}</p><p class="tp-inv-prix"><span>${x.dit}</span><b>${x.prix}</b></p><p class="tp-inv-suite">Et après ?</p></div>
     <section class="vo-bord tp-inv-bord"><p class="mot-nord" aria-live="polite">${typo('Moi, je connais la suite.')}</p><i class="place-nord" data-pose="debout"></i><p>Pour jouer sur les vrais prix du passé, il faut un compte. C’est gratuit.</p><button type="button" class="bouton plein-large" data-vers="inscription" data-epoque="${x.id}/${x.an}">Créer mon compte</button><button type="button" class="lien-simple" data-vers="connexion/${vers}">J’ai déjà un compte</button></section></div>`;
   },

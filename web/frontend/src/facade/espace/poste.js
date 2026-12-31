@@ -79,16 +79,16 @@ function vivre(r, ctx, opts, ids) {
   let o = null, T = null; const monter = () => { T?.fermer(); o = opts(ctx.c, ctx); T = o.lignes.length ? monterTable(r, o) : null; }; monter(); gestesDe(r, ctx);
   const chercher = () => { const l = ids(ctx.c).map((id) => [id, 'a']).filter(([id, b]) => manque(id, b)); if (l.length) lireBougies(l).then(() => r.isConnected && T?.refaire(), () => { if (r.isConnected) ctx.dire('Les cours d’un an ne sont pas arrivés.', ['Réessayer', () => { for (const [id, b] of l) redemander(id, b); chercher(); }]); }); };
   const noter = () => { if (ctx.c.vrai && o.colonnes.includes(SCORE)) lireScores(o.lignes.map((x) => x.a.id)).then((neuf) => { if (!neuf || !r.isConnected) return; T?.relire(new Set(o.lignes.map(o.cle))); o.noter?.(r); }); }; noter();
-  chercher(); if (ctx.c.vrai) ctx.auCours((lus) => T?.relire(new Set(o.lignes.filter((x) => lus.has(x.a.id)).map(o.cle))));
+  chercher(); if (ctx.c.vrai) ctx.auCours((lus) => { T?.relire(new Set(o.lignes.filter((x) => lus.has(x.a.id)).map(o.cle))); o.auPrix?.(r); });
   return () => { monter(); chercher(); noter(); };
 }
 
 /* ---------- la liste suivie ---------- */
 const suivis = (c) => { const l = c.suivis.map(actif).filter(Boolean); return l.length ? l : monde(c.ici).actifs.map(actif); }, large = () => matchMedia('(min-width:821px)').matches;
 // combien de ses actifs penchent, et de quel côté : le score de chacun est au bout de sa ligne
-const penchent = (c) => { const l = suivis(c).map((a) => scoreIci(a.id)).filter(Boolean), n = (s) => l.filter((x) => x.sens === s).length, T = [['hausse', n('hausse'), () => 'vers la hausse'], ['plat', n('plat'), (k) => `partagé${k > 1 ? 's' : ''}`], ['baisse', n('baisse'), () => 'vers la baisse']].filter((x) => x[1]); return l.length > 1 ? `<span class="v-barre" aria-hidden="true">${T.map(([s, k]) => `<i data-sens="${s}" style="flex:${k}"></i>`).join('')}</span><span>${T.map(([, k, t]) => `<b>${k}</b> ${t(k)}`).join(', ')}</span>` : ''; };
+const penchent = (c) => { const l = suivis(c).map((a) => scoreIci(a.id)).filter(Boolean), T = [['hausse', 'haussier'], ['plat', 'partagé'], ['baisse', 'baissier']].map(([s, mot]) => [s, mot, l.filter((x) => x.sens === s).length]).filter((x) => x[2]); return l.length > 1 ? `<span class="v-barre" aria-hidden="true">${T.map(([s, , k]) => `<i data-sens="${s}" style="flex:${k}"></i>`).join('')}</span><span>Score : ${T.map(([, mot, k]) => `<b>${k}</b> ${mot}${k > 1 ? 's' : ''}`).join(', ')}</span>` : ''; };
 // une liste courte laisse la place d'un graphique : le premier est ouvert. Une longue se lit d'abord en entier
-const optsVeille = (c, ctx) => { const l = suivis(c); return { id: 'veille', nom: 'Votre liste suivie', colonnes: [NOM, COURBE, { ...DERNIER, tel: false, large: true }, ...DUREES, ...INDICATEURS, SCORE], lignes: l.map((a) => ({ a })), cle: (x) => x.a.id, la: 'jour', sur: (x) => prixDe(x.a), max: 12, ouvert: large() && l.length < 6 ? l[0]?.id : null, plus: (d, x) => deplier(d, x.a, ctx, null, 1, true), noter: (r) => { const z = $('.v-penche', r); if (z) poser(z, penchent(c)); } }; };
+const optsVeille = (c, ctx) => { const l = suivis(c); return { id: 'veille', nom: 'Votre liste suivie', colonnes: [NOM, COURBE, { ...DERNIER, tel: false, large: true }, ...DUREES, ...INDICATEURS, SCORE], lignes: l.map((a) => ({ a })), cle: (x) => x.a.id, la: 'jour', sur: (x) => prixDe(x.a), max: 12, apres: l.length < 6, ouvert: large() && l.length < 6 ? l[0]?.id : null, plus: (d, x) => deplier(d, x.a, ctx, null, 1, true), noter: (r) => { const z = $('.v-penche', r); if (z) poser(z, penchent(c)); } }; };
 /* ---------- les positions ---------- */
 const auStop = (p, c) => (p.stop ? vendue(p, p.stop, c) : null), sansPrix = (x) => x.a.prix === null, loin = (x, v) => (x.a.prix ? `<small>${pct((v / x.a.prix - 1) * 100, 1)}</small>` : '');
 const COLS_POSITIONS = [
@@ -99,7 +99,7 @@ const COLS_POSITIONS = [
   { id: 'but', nom: 'Objectif', dit: 'Distance de l’objectif au dernier prix', v: (x) => (x.p.but && x.a.prix ? Math.abs(x.p.but / x.a.prix - 1) : null), html: (x) => (x.p.but ? prixDe(x.a, x.p.but) + loin(x, x.p.but) : RIEN) },
   { id: 'risque', nom: 'Au stop', dit: 'Résultat si le stop est touché, tous frais compris', v: (x) => auStop(x.p, x.c), html: (x) => { const v = auStop(x.p, x.c); return v === null ? RIEN : signe(v); } },
 ];
-const optsPositions = (c, ctx) => ({ id: 'positions', nom: 'Vos positions', colonnes: COLS_POSITIONS, la: 'gain', lignes: c.positions.map((p, i) => ({ p, a: actif(p.id), i, c })), cle: (x) => `${x.a.id}${x.p.simple === false ? '#' + x.i : ''}`, plus: (d, x) => deplier(d, x.a, ctx, x.p) });
+const optsPositions = (c, ctx) => ({ id: 'positions', nom: 'Vos positions', colonnes: COLS_POSITIONS, la: 'gain', apres: c.positions.length < 6, lignes: c.positions.map((p, i) => ({ p, a: actif(p.id), i, c })), cle: (x) => `${x.a.id}${x.p.simple === false ? '#' + x.i : ''}`, plus: (d, x) => deplier(d, x.a, ctx, x.p), auPrix: (r) => { const z = $('.p-reste', r); if (z) poserChiffres(z, c, comptesPositions); } });
 
 /* ---------- les alertes ---------- */
 const COLS_ALERTES = [NOM, { id: 'px', nom: 'Niveau', tel: true, html: (x) => `${x.x.sens === 'sous' ? '≤' : '≥'}\u202f${prixVoulu(x.a, x.x.px)}` }, { id: 'loin', nom: 'Reste', dit: 'Ce qu’il reste à parcourir', tel: true, sens: 1, v: (x) => (x.a.prix ? Math.abs(x.x.px / x.a.prix - 1) : null), html: (x) => (x.a.prix ? pct((x.x.px / x.a.prix - 1) * 100, 1) : RIEN) }, { id: 'oter', nom: '<span class="invisible">Retirer</span>', tel: true, html: (x) => `<button type="button" class="rond-clair" data-oter="${x.i}" aria-label="Retirer l’alerte sur ${esc(x.a.n)}">${icone('croix')}</button>` }];
@@ -121,7 +121,7 @@ export const statistiques = (r) => { const T = (r.fin / 10000 - 1) * 100, G = (r
 export const POSTES = {
   instant: { nom: 'En ce moment', large: true, html: instant, monter(r, ctx) { let fin = monterInstant(r, ctx); return () => { fin(); fin = monterInstant(r, ctx); }; } },
   veille: { nom: 'Liste suivie', large: true, html: (c) => `<div class="tete-bloc"><h3>${c.suivis.length ? 'Liste suivie' : `Liste, côté ${monde(c.ici).cote}`}</h3><p class="v-penche">${penchent(c)}</p><span class="b-cote">${boutonTouches}<button type="button" class="lien-simple" data-vers="tous">Tous les actifs</button></span></div>${table(optsVeille(c))}${piedScore()}`, monter(r, ctx) { r.addEventListener('click', (e) => { if (e.target.closest('[data-touches]')) ouvrirTouches(ctx); }); return vivre(r, ctx, optsVeille, (c) => suivis(c).map((a) => a.id)); } },
-  actifs: { nom: 'Positions', large: true, html: (c) => `<div class="tete-bloc"><h3>Positions</h3>${c.positions.length ? `<small>${c.positions.length} ouverte${c.positions.length > 1 ? 's' : ''}</small>` : ''}</div>${c.positions.length ? table(optsPositions(c)) : `<div class="p-vide"><p>Aucune position. ${euros(c.especes)} fictifs disponibles.</p><button type="button" class="bouton encre petit" data-acheter>Passer un ordre</button></div>`}`, monter: (r, ctx) => vivre(r, ctx, optsPositions, (c) => c.positions.map((p) => p.id)) },
+  actifs: { nom: 'Positions', large: true, html: (c) => `<div class="tete-bloc"><h3>Positions</h3>${c.positions.length ? `<small>${c.positions.length} ouverte${c.positions.length > 1 ? 's' : ''}</small>` : ''}</div>${c.positions.length ? table(optsPositions(c)) : `<div class="p-vide"><p>Aucune position. ${euros(c.especes)} fictifs disponibles.</p><button type="button" class="bouton encre petit" data-acheter>Passer un ordre</button></div>`}${reste(c)}`, monter: (r, ctx) => vivre(r, ctx, optsPositions, (c) => c.positions.map((p) => p.id)) },
   alertes: { nom: 'Alertes', html: (c) => `<div class="tete-bloc"><h3>Alertes</h3><button type="button" class="lien-simple" data-alerte="neuve">Nouvelle</button></div>${table(optsAlertes(c))}`,
     monter(r, ctx) { const refaire = vivre(r, ctx, optsAlertes, () => []); r.addEventListener('click', (e) => { const b = e.target.closest('[data-oter]'); if (!b) return; retirerAlerte(ctx, +b.dataset.oter, () => { if (!r.isConnected) return; poser(r, POSTES.alertes.html(ctx.c)); refaire(); }); $('button', r).focus({ preventScroll: true }); }); return refaire; } },
   bouge: { nom: 'Plus fortes variations', large: true, html: (c) => variations(c, { mondes: c.mondes, mes: mesures }), monter: (r, ctx) => monterVariations(r, ctx, () => ({ mondes: ctx.c.mondes, mes: mesures })).demander },
@@ -133,16 +133,21 @@ export const POSTES = {
 };
 
 /* ---------- la bande : l'argent, le risque, et rien d'autre ---------- */
-const part = (v, t) => (t ? `${nb(v / t * 100, v && v / t < .1 ? 1 : 0)}\u202f%, ` : '');
+const une = (t, v, k = '', de = '') => `<div class="p-un${de ? ' p-trois' : ''}${de.startsWith('<a') ? ' p-lien' : ''}"><dt>${t}</dt><dd class="${k}">${v}</dd>${de ? `<dd class="p-de">${de}</dd>` : ''}</div>`, latent = (c) => c.positions.reduce((s, p) => s + gain(p), 0);
 /** Ce qui est gagné ou perdu pour de bon, frais compris. Chez soi, le serveur en tient la somme, celle de l'historique ; dans le compte d'exemple, c'est ce qui n'est ni le départ, ni le gain des lignes ouvertes. */
-const realise = (c, latent) => (c.vrai ? c.realise ?? null : Math.round((total(c) - 10000 - latent) * 100) / 100), gagne = (v) => [v ? signe(v, bref(v)) : euros(0), v ? teint(v) : ''];
+const realise = (c) => (c.vrai ? c.realise ?? null : Math.round((total(c) - 10000 - latent(c)) * 100) / 100), gagne = (v) => [v ? signe(v, bref(v)) : euros(0), v ? teint(v) : ''];
 export function chiffresPoste(c) {
-  const T = total(c), place = T - c.especes, L = c.positions, g = L.reduce((s, p) => s + gain(p), 0), avec = L.filter((p) => p.stop), r = avec.reduce((s, p) => s + auStop(p, c), 0), sans = L.length - avec.length, vendu = realise(c, g), une = (t, v, k = '', de = '') => `<div class="p-un${de ? ' p-trois' : ''}${de.startsWith('<a') ? ' p-lien' : ''}"><dt>${t}</dt><dd class="${k}">${v}</dd>${de ? `<dd class="p-de">${de}</dd>` : ''}</div>`;
-  return une('Disponible', euros(c.especes, bref(c.especes))) + une('Investi', euros(place, bref(place)), '', L.length ? `<span class="p-part">${part(place, T)}</span>${L.length} position${L.length > 1 ? 's' : ''}` : '') + une('Gain latent', ...gagne(g)) + une('Réalisé', ...(vendu === null ? [RIEN, ''] : gagne(vendu)), c.vrai && c.fermees.length ? `<a class="lien-simple" href="${pageDuSite('/wallet#historique')}">Historique</a>` : '')
-    + une('Au stop', avec.length ? signe(r, bref(r)) : L.length ? 'aucun' : euros(0), '', avec.length && sans ? `${sans} sans stop` : '') + une('Alertes', String(c.alertes.length));
+  const L = c.positions, avec = L.filter((p) => p.stop), r = avec.reduce((s, p) => s + auStop(p, c), 0), sans = L.length - avec.length;
+  return une('Disponible', euros(c.especes, bref(c.especes))) + une('Gain latent', ...gagne(latent(c))) + une('Au stop', avec.length ? signe(r, bref(r)) : L.length ? 'aucun' : euros(0), '', avec.length && sans ? `${sans} sans stop` : '');
 }
+/** Sous les positions : ce qui est placé, et ce qui est gagné ou perdu pour de bon. */
+function comptesPositions(c) {
+  const T = total(c), place = T - c.especes, vendu = realise(c), k = T ? place / T * 100 : 0;
+  return (c.positions.length ? une('Investi', euros(place, bref(place)), '', `${nb(k, k && k < 10 ? 1 : 0)}\u202f% du compte`) : '') + (vendu || (c.vrai && c.fermees.length) ? une('Réalisé', ...(vendu === null ? [RIEN, ''] : gagne(vendu)), c.vrai && c.fermees.length ? `<a class="lien-simple" href="${pageDuSite('/wallet#historique')}">Historique</a>` : '') : '');
+}
+const reste = (c) => { const t = comptesPositions(c); return t && `<dl class="p-reste">${t}</dl>`; };
 /** Un prix bouge : seules les cases qui changent se redessinent. Le lien vers l'historique reste sous le doigt, et sous le clavier. */
-export function poserChiffres(dl, c) { const t = document.createElement('dl'); t.innerHTML = typo(chiffresPoste(c)); [...t.children].forEach((n, i) => { const x = dl.children[i]; if (!x) dl.append(n); else if (x.innerHTML !== n.innerHTML) x.replaceWith(n); }); }
+export function poserChiffres(dl, c, de = chiffresPoste) { const t = document.createElement('dl'); t.innerHTML = typo(de(c)); [...t.children].forEach((n, i) => { const x = dl.children[i]; if (!x) dl.append(n); else if (x.innerHTML !== n.innerHTML) x.replaceWith(n); }); }
 // tant que rien n'est ouvert, ni courbe ni zéros : le montant, les gestes, et la suite tout de suite
 export const bandePoste = (c, { pastilles, periodes, gestes, plate, chiffres }) => `<div class="a-mots"><h1 class="a-bonjour" tabindex="-1">Portefeuille fictif</h1><div class="pastilles" role="group" aria-label="Vos marchés">${pastilles}</div>
       <p class="a-solde"><b class="chiffres" id="a-total">${euros(total(c))}</b><span class="a-gain" id="a-gain"></span></p></div>

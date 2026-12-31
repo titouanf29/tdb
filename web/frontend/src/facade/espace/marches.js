@@ -1,8 +1,8 @@
 // Les marchés, et ce que chaque actif y porte : son étoile, ses alertes, et de quoi en choisir un. L'ordre fictif est dans ticket.js.
 import { $, $$, esc, poser, calme, borne, typo, centrer, plusTard } from './commun.js';
 import { icone } from '../cases.js';
-import { jeton, prixDe, prixVoulu, cadran24 } from '../mondes.js';
-import { euros, pct, nb, position, decouverte, enEuros, monnaie as monnaieDe, monde, actif, MONDES, avecAlertes } from './compte.js';
+import { jeton, prixDe, varDe, prixVoulu, cadran24 } from '../mondes.js';
+import { euros, pct, nb, position, decouverte, enEuros, monnaie as monnaieDe, monde, actif, teint, MONDES, avecAlertes } from './compte.js';
 import { horaireDe, horaireDuJour, exception, journeeDe } from './heures.js';
 import { lirePrixEcrit } from './sorties.js';
 import { placesDe, fraicheurDuGroupe } from '../../lib/seances.ts';
@@ -13,7 +13,7 @@ import { bas, sur } from './reperes.js';
 import { epure, brut, repli } from './simple.js';
 import { table, monterTable } from './table.js';
 import { COLONNES, lignesDe, optsActifs, versTous, compter as combien, prix } from './tous.js';
-import { deQuand, etatDuTableau, lireTableau, oublierTableau, rangDe, tousLesActifs } from '../donnees/tableau.js';
+import { actifsLus, deQuand, etatDuTableau, jourIci, lireTableau, oublierTableau, prixIci, rangDe, tousLesActifs } from '../donnees/tableau.js';
 import { ouverture, ligneActif, pastilleMonde } from './accueil.js';
 import { piedScore } from './score.js';
 import { scoreIci, lireScores } from '../donnees/signes.js';
@@ -31,7 +31,7 @@ const listeDe = (c) => (filtre === 'suivis' ? c.suivis.map(actif).filter(Boolean
 const monnaie = (l) => { const n = l.filter((a) => /\$/.test(a.unite)).length, autres = l.some((a) => !/\$|pts/.test(a.unite)); return n ? `<p class="doux m-monnaie">${autres ? 'Le signe $ veut dire dollars. Certains prix sont en dollars, comme sur les marchés.' : 'Ces prix sont en dollars, comme sur les marchés.'}</p>` : ''; };
 // au-delà des plus connus : la recherche pour qui débute, la liste entière pour les autres
 const ailleurs = (c) => (epure(c) ? `<button type="button" class="bouton encre m-tous" data-vers="tous">Chercher un autre nom</button>` : `<button type="button" class="bouton encre m-tous" data-vers="${versTous(filtre === 'suivis' ? 'tout' : filtre)}">${filtre === 'suivis' ? 'Voir tous les actifs' : `Tous les actifs, côté ${monde(filtre).cote}`}</button>`);
-const listeHtml = (c) => { const l = epure(c) && filtre !== 'suivis' ? listeDe(c).slice(0, 5) : listeDe(c), m = filtre === 'suivis' ? null : monde(filtre), o = m && ouverture(m); return `<div class="liste-tete"><h2>${m ? m.nom : 'Ceux que vous suivez'}</h2>${o ? `<span class="etat ${o.oui ? 'ouvert' : ''}" data-ouvert="${m.id}">${o.dit}</span>` : ''}</div>${epure(c) && l.length ? monnaie(l) : ''}${l.length ? `<div class="lignes">${l.map((a) => `<div class="ligne-avec">${ligneActif(a, lieu(a), undefined, scoreIci(a.id))}${etoile(c, a)}</div>`).join('')}</div>${l.some((a) => scoreIci(a.id)) ? piedScore(true) : ''}` : '<p class="doux">Touchez l’étoile d’un actif, il viendra se ranger ici.</p>'}${ailleurs(c)}`; };
+const listeHtml = (c) => { const l = epure(c) && filtre !== 'suivis' ? listeDe(c).slice(0, 5) : listeDe(c), m = filtre === 'suivis' ? null : monde(filtre), o = m && ouverture(m); return `<div class="liste-tete"><h2>${m ? m.nom : 'Ceux que vous suivez'}</h2>${o ? `<span class="etat ${o.oui ? 'ouvert' : ''}" data-ouvert="${m.id}">${o.dit}</span>` : ''}</div>${epure(c) && l.length ? monnaie(l) : ''}${l.length ? `<div class="lignes">${l.map((a) => `<div class="ligne-avec">${ligneActif(a, lieu(a), undefined, scoreIci(a.id), epure(c))}${etoile(c, a)}</div>`).join('')}</div>${l.some((a) => scoreIci(a.id)) ? piedScore(epure(c) ? 'anneau' : 'chiffre') : ''}` : '<p class="doux">Touchez l’étoile d’un actif, il viendra se ranger ici.</p>'}${ailleurs(c)}`; };
 // chez soi, les scores arrivent après la liste : elle se redessine une fois, jamais sous le doigt
 const chercherScores = (z, ctx) => { const c = ctx.c, ou = filtre, l = $('.liste', z); if (!c.vrai || !l) return; lireScores(listeDe(c).map((a) => a.id)).then((neuf) => { if (!neuf || !l.isConnected || ou !== filtre || l.contains(document.activeElement)) return; poser(l, listeHtml(c)); ctx.surveiller(); }); };
 const bas1 = (t) => t.charAt(0).toLowerCase() + t.slice(1);
@@ -49,14 +49,14 @@ const outils = (court) => `<ul class="m-liens">${OUTILS.map(([v, t, d]) => `<li>
 
 /* ---------- qui trade déjà : tout le marché en chiffres, puis les plus connus dans un tableau ---------- */
 const lignesIci = (c) => (filtre === 'suivis' ? c.suivis.map(actif).filter(Boolean).map((a) => ({ a, l: c.vrai ? rangDe(a) : lignesDe(c, 'tout').find((x) => x.a === a)?.l || null })) : lignesDe(c, filtre)), lotsIci = (c) => (filtre === 'suivis' ? [...new Set(c.suivis.map(actif).filter(Boolean).map((a) => a.monde))] : [filtre]);
-const optsMarche = (c, ctx) => { const l = lignesIci(c), noms = filtre === 'suivis' ? null : new Set(monde(filtre).actifs); return optsActifs(ctx, { id: 'marche', nom: filtre === 'suivis' ? 'Les actifs suivis' : monde(filtre).nom, colonnes: COLONNES.map((k) => (k.id === 'der' ? { ...k, html: (x) => `<span data-px="${esc(x.a.id)}">${prix(x)}</span>` } : k)), lignes: noms ? l.filter((x) => noms.has(x.a.id)) : l, max: 20 }); };
+const optsMarche = (c, ctx) => { const l = lignesIci(c), noms = filtre === 'suivis' ? null : new Set(monde(filtre).actifs); return optsActifs(ctx, { id: 'marche', nom: filtre === 'suivis' ? 'Les actifs suivis' : monde(filtre).nom, colonnes: COLONNES.map((k) => (k.id === 'der' ? { ...k, html: (x) => `<span data-px="${esc(x.a.id)}">${prix(x)}</span>` } : k)), lignes: !noms ? l : l.length ? l.filter((x) => noms.has(x.a.id)) : [...noms].map(actif).filter(Boolean).map((a) => ({ a, l: null })), max: 20 }); }; // la liste entière n'est pas encore là : les noms, et des points à la place des chiffres
 const LARGEUR = [['En hausse', { jour: 'hausse' }], ['En baisse', { jour: 'baisse' }], ['Au-dessus de MM50', { m50: 'dessus' }, 'm50'], ['Au-dessus de MM200', { m200: 'dessus' }, 'm200'], ['RSI 70 et plus', { rsi: 'haut' }], ['RSI 30 et moins', { rsi: 'bas' }], ['À 5 % du plus haut', { an: 'haut' }], ['À 5 % du plus bas', { an: 'bas' }]];
 function largeur(c) {
   const l = lignesIci(c), la = l.filter((x) => x.l), t = c.vrai && lotsIci(c).map(etatDuTableau).find(Boolean), vers = filtre !== 'suivis'; if (!l.length) return ''; if (!la.length) return c.vrai ? '<div class="att-lignes" role="status"><span class="invisible">Un instant…</span><i></i><i></i></div>' : '';
   return `<div class="tete-bloc"><h2>${vers ? `${monde(filtre).nom}, ${la.length} actifs` : `Vos ${la.length} suivis`}</h2><small>${!c.vrai ? 'Prix d’exemple' : la.length < l.length * .97 ? `${la.length} lus sur ${l.length}` : t?.maj ? (vers ? deQuand(filtre) : 'Dernière séance de chaque marché') : ''}</small></div><div class="m-large">${LARGEUR.map(([n, f, part]) => { const k = combien(l, f), base = part ? la.filter((x) => x.l[part] !== null && x.l[part] !== undefined).length : 0, v = part ? (base ? `${nb(k / base * 100, 0)}\u202f%` : '·') : String(k), d = `<span>${n}</span><b>${v}</b>`; return vers ? `<button type="button" data-vers="${versTous(filtre, f)}">${d}</button>` : `<div>${d}</div>`; }).join('')}</div>`;
 }
 const seances = () => `<h2>Séances</h2><ul class="m-seances">${[...MONDES, monde('asie')].map((m) => { const o = ouverture(m); return `<li><span><b>${m.court}</b><small>${horaireDuJour(m)}</small></span><span class="etat ${o.oui ? 'ouvert' : ''}" data-ouvert="${m.id}">${o.dit}</span></li>`; }).join('')}</ul>`;
-const tableIci = (c) => { const o = optsMarche(c); return `<div class="tete-bloc"><h2>${filtre === 'suivis' ? 'Suivis' : 'Les plus connus'}</h2><button type="button" class="lien-simple" data-vers="${versTous(filtre === 'suivis' ? 'tout' : filtre)}">Tous les actifs</button></div>${o.lignes.length ? table(o) + piedScore() : '<p class="doux tb-vide">Aucun actif suivi. L’étoile, sur une fiche, en ajoute un.</p>'}`; };
+const tableIci = (c) => { const o = optsMarche(c); return `<div class="tete-bloc"><h2>${filtre === 'suivis' ? 'Suivis' : 'Les plus connus'}</h2><button type="button" class="lien-simple" data-vers="${versTous(filtre === 'suivis' ? 'tout' : filtre)}">Tous les actifs</button></div>${o.lignes.length ? table(o) + piedScore() : `<p class="doux tb-vide">${filtre === 'suivis' ? 'Aucun actif suivi. L’étoile, sur une fiche, en ajoute un.' : 'Rien à montrer ici pour l’instant.'}</p>`}`; };
 // la liste d'abord ; ce que fait tout le marché, les séances et les outils viennent dessous
 const feuilleBrute = (c) => `<section class="carte liste m-table">${tableIci(c)}</section><section class="carte m-etat"${lignesIci(c).length ? '' : ' hidden'}>${largeur(c)}</section><section class="carte m-heures">${seances()}</section>${c.vrai ? `<section class="carte m-raccourcis"><h2>Outils</h2>${outils(true)}</section>` : ''}<p class="pied-e">${pied(c)}</p>`;
 function monterBrut(f, ctx) {
@@ -99,15 +99,32 @@ export const prixRond = (a, v) => (v >= 1000 ? nb(v, 0) + a.unite.replace(' ', '
 export const grand = () => matchMedia('(min-width:1000px)').matches;
 
 /* ---------- choisir, être prévenu ---------- */
-export function choisirActif(ctx, titre, suite) {
-  const c = ctx.c, l = [...new Set([...c.suivis, ...monde(c.ici).actifs])].map(actif).filter(Boolean).slice(0, 8); ctx.tiroir(`<h2 tabindex="-1">${titre}</h2><div class="lignes">${l.map((a) => ligneActif(a, lieu(a)).replace(`data-vers="actif/${a.id}"`, `data-choix="${a.id}"`)).join('')}</div><button type="button" class="lien-simple" data-vers="marches">Voir tous les marchés</button>`, { monter: (d, clore) => { if (c.vrai) ctx.surveiller(); d.addEventListener('click', (e) => { const b = e.target.closest('[data-choix]'); if (!b) return; clore(); setTimeout(() => suite(b.dataset.choix), calme.matches ? 0 : 180); }); } });
+// son prix et sa journée, quand on les connaît : un nom trouvé dans la liste entière n'a pas toujours déjà les siens
+const droiteDe = (a) => { const x = rangDe(a), p = prixIci(a, x), v = jourIci(a, x), la = (q) => q !== null && q !== undefined; return `<b data-px="${esc(a.id)}">${la(p) ? prixDe(a, p) : ''}</b><small class="signee ${teint(v)}" data-vr="${esc(a.id)}">${la(v) ? varDe(v) : ''}</small>`; };
+/** Choisir un actif, sans quitter la page : ceux-là d'abord, et un champ qui trouve tous les autres, même mal écrits. suite(id) part quand le panneau est refermé. */
+function choisirParmi(ctx, titre, l, suite) {
+  const c = ctx.c, lignes = (r) => r.map((a) => ligneActif(a, lieu(a), droiteDe(a)).replace(`data-vers="actif/${a.id}"`, `data-choix="${esc(a.id)}"`)).join('');
+  ctx.tiroir(`<h2 tabindex="-1">${titre}</h2><label class="champ-recherche champ-choix">${icone('loupe')}<input type="text" aria-label="Chercher un actif par son nom" placeholder="${brut(c) ? 'Nom ou symbole' : 'Un autre nom'}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><div class="lignes">${lignes(l)}</div><p class="doux choix-rien" role="status"></p>`, { monter: (d, clore) => {
+    const champ = $('input', d), z = $('.lignes', d), rien = $('.choix-rien', d); let repos = 0;
+    const montrer = async () => {
+      const q = champ.value.trim(), m = q ? await import('./recherche.js').catch(() => null) : null; if (!d.isConnected || q !== champ.value.trim()) return; // on a continué d'écrire
+      const r = q ? m?.parNom(q, c) || [] : l; poser(z, lignes(r)); rien.textContent = r.length || !q ? '' : c.vrai && !actifsLus() ? 'La liste entière arrive. Un instant.' : 'Rien à ce nom.';
+      if (c.vrai) { clearTimeout(repos); repos = setTimeout(() => d.isConnected && ctx.surveiller(), 450); }
+    };
+    // au téléphone, le panneau prend toute la hauteur : le champ et ses réponses restent au-dessus du clavier
+    champ.addEventListener('focus', () => { d.classList.add('en-recherche'); if (c.vrai) tousLesActifs().catch(() => null).then(() => { if (d.isConnected && champ.value.trim()) montrer(); }); }, { once: true });
+    champ.addEventListener('input', montrer); champ.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; e.preventDefault(); if (champ.value.trim()) montrer().then(() => $('[data-choix]', z)?.click()); });
+    z.addEventListener('click', (e) => { const b = e.target.closest('[data-choix]'); if (!b) return; clore(); setTimeout(() => suite(b.dataset.choix), calme.matches ? 0 : 180); }); if (c.vrai) ctx.surveiller();
+  } });
 }
-/** Suivre un actif de plus : les plus connus de ses marchés, et la loupe pour tous les autres. fini() : la liste a changé. */
+export function choisirActif(ctx, titre, suite) { const c = ctx.c; choisirParmi(ctx, titre, [...new Set([...c.suivis, ...monde(c.ici).actifs])].map(actif).filter(Boolean).slice(0, 8), suite); }
+/** Suivre un actif de plus : les plus connus de ses marchés, et tous les autres par leur nom. fini() : la liste a changé. */
 export function suivreUnActif(ctx, fini) {
   const c = ctx.c, l = c.mondes.flatMap((m) => monde(m).actifs).filter((id) => !c.suivis.includes(id) && !c.positions.some((p) => p.id === id)).map(actif).filter(Boolean).slice(0, 8);
-  ctx.tiroir(`<h2 tabindex="-1">Quel actif voulez-vous suivre ?</h2><div class="lignes">${l.map((a) => ligneActif(a, lieu(a)).replace(`data-vers="actif/${a.id}"`, `data-choix="${a.id}"`)).join('')}</div><button type="button" class="bouton encre plein-large" data-autre>${icone('loupe')}Chercher un autre nom</button>`, { monter: (d, clore) => { if (c.vrai) ctx.surveiller(); d.addEventListener('click', (e) => {
-    if (e.target.closest('[data-autre]')) { clore(); setTimeout(() => ctx.chercher(), calme.matches ? 0 : 180); return; } const b = e.target.closest('[data-choix]'); if (!b) return; const id = b.dataset.choix, avant = [...c.suivis]; c.suivis = [...c.suivis, id]; ctx.garder(); clore(); fini(); ctx.dire(`${actif(id).n} est dans vos actifs.`, ['Annuler', () => { c.suivis = avant; ctx.garder(); fini(); }]);
-  }); } });
+  choisirParmi(ctx, 'Quel actif voulez-vous suivre ?', l, (id) => {
+    if (suivi(c, id)) { ctx.dire(`${actif(id).n} est déjà dans vos actifs.`); return; }
+    const avant = [...c.suivis]; c.suivis = [...c.suivis, id]; ctx.garder(); fini(); ctx.dire(`${actif(id).n} est dans vos actifs.`, ['Annuler', () => { c.suivis = avant; ctx.garder(); fini(); }]);
+  });
 }
 // la même ligne sur l'accueil et dans le panneau : l'actif, le prix, et une croix pour la retirer
 export const ligneAlerte = (x, i) => { const a = actif(x.id); return `<li><button type="button" class="alerte-qui" data-vers="actif/${a.id}">${jeton(a)}<span><b>${a.n}</b><small>${x.sens === 'sous' ? 'si le prix passe sous' : 'si le prix dépasse'} <span>${prixVoulu(a, x.px)}</span></small></span></button><button type="button" class="rond-clair" data-oter="${i}" aria-label="Retirer l’alerte sur ${esc(a.n)}">${icone('croix')}</button></li>`; };

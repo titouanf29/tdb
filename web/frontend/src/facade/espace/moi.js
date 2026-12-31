@@ -7,7 +7,7 @@ import { COULEURS, FOULARDS, palette, regler, garder, rangement, nb } from './co
 import { gout, gouter, nordParle, butDe, semaineDe, direSemaine } from './gouts.js';
 import { sortiesDe } from './depart.js';
 import { sur } from './reperes.js';
-import { tousLes, blocDe } from './accueil.js';
+import { tousLes } from './accueil.js';
 import { lignesMondes, majMondes, basculerMonde } from './vos-mondes.js';
 import { NIVEAUX, BUTS, nomValable, MANQUE_NOM } from './entree.js';
 import { seule } from '../adresses.js';
@@ -59,7 +59,7 @@ const DIT = {
   vue: () => 'Si le vert et le rouge se ressemblent pour vous, prenez l’autre paire.',
   anim: (c, leger) => (leger ? 'Nord est dessiné. Mieux pour un petit appareil ou une petite connexion.' : 'Nord est en 3D. La version légère va plus vite sur un petit appareil.'),
   page: (c) => (gout(c, 'page') ? 'À la place de l’accueil, quand vous arrivez.' : 'Quand vous arrivez sur le site.'),
-  blocs: () => 'Allumez ce qui vous sert, éteignez le reste.',
+  blocs: (c) => { const n = tousLes(c).filter((x) => c.blocs.includes(x)).length; return `${n} bloc${n > 1 ? 's' : ''}. Vous les choisissez et vous les rangez comme vous voulez.`; },
   ici: (c) => `Votre accueil s’ouvre côté ${monde(c.ici).cote}.`,
   mise: () => 'Déjà écrit quand vous préparez un ordre. Vous le changez quand vous voulez.',
   stop: (c) => { const e = !brut(c) && exemple(c); return e ? `${e.ou}, environ ${pc(e.stop)} sous votre prix d’achat.` : brut(c) ? 'Distance écrite d’avance dans l’ordre.' : 'Selon ce que l’actif fait d’ordinaire, à votre rythme.'; },
@@ -84,7 +84,6 @@ let su = null;
 // les félicitations (avis.js) se coupent sur cet appareil
 const COUPE = 'tdb_felicitations', bravos = (v) => { try { if (v === undefined) return localStorage.getItem(COUPE) !== 'off'; localStorage.setItem(COUPE, v ? 'on' : 'off'); } catch { /* sans mémoire, on garde l'habitude */ } return true; };
 const heures = (c) => { const k = calmeDe(c); return `<div class="mo-l mo-heures" data-regle="heures"${k.actif ? '' : ' hidden'}><div class="mo-m"><b>De quelle heure à quelle heure</b></div><div class="mo-c">${deroule('debut', 'Début des heures calmes', HEURES, k.debut, { en: 6 })}<span>à</span>${deroule('fin', 'Fin des heures calmes', HEURES, k.fin, { en: 6 })}</div></div>`; };
-const lesBlocs = (c) => tousLes(c).map((id) => `<label class="mo-case"><span>${blocDe(c, id).nom}</span><span class="bascule"><input type="checkbox" role="switch" data-bloc-oui="${id}"${c.blocs.includes(id) ? ' checked' : ''} aria-label="${esc(blocDe(c, id).nom)}"><i></i></span></label>`).join('');
 const ouvreIci = (c) => (c.mondes.length < 2 ? '' : ligne('ici', 'Celui qui s’ouvre d’abord', deroule('ici', 'Le marché qui s’ouvre d’abord', MONDES.filter((m) => c.mondes.includes(m.id)).map((m) => [m.id, m.nom, { i: m.id, court: m.court }]), c.ici), { dit: DIT.ici(c) }));
 const L = {
   prenom: (c) => ligne('prenom', 'Prénom', `<span class="mo-v" data-nom>${esc(c.pseudo)}</span><button type="button" class="bouton clair petit" data-renommer>Changer</button>`, { dit: DIT.prenom() }),
@@ -102,8 +101,7 @@ const L = {
   mondes: (c) => `<div class="mo-l mo-large mo-mondes" data-regle="mondes"><ul class="mes-mondes">${lignesMondes(c, false)}</ul></div>`,
   ici: ouvreIci,
   page: (c) => ligne('page', 'La page qui s’ouvre', deroule('page', 'La page qui s’ouvre', PAGES, gout(c, 'page')), { dit: DIT.page(c) }),
-  blocs: (c) => ligne('blocs', 'Ce que vous y voyez', `<div class="mo-cases">${lesBlocs(c)}</div>`, { dit: DIT.blocs(), large: true }),
-  ranger: (c) => ligne('ranger', 'L’ordre des blocs', `<button type="button" class="bouton clair petit" data-origine${c.blocs.join() === rangement(c).join() ? ' hidden' : ''}>Comme au départ</button><button type="button" class="bouton clair petit" data-vers="accueil/ranger">Les ranger</button>`, { dit: 'Sur l’accueil, vous les déplacez comme vous voulez.' }),
+  blocs: (c) => ligne('blocs', 'Ce que vous y voyez', `<button type="button" class="bouton clair petit" data-origine${c.blocs.join() === rangement(c).join() ? ' hidden' : ''}>Comme au départ</button><button type="button" class="bouton clair petit" data-vers="accueil/ranger">Personnaliser mon accueil</button>`, { dit: DIT.blocs(c) }),
   mise: (c) => ligne('mise', brut(c) ? 'Montant' : 'Montant proposé', parmi('mise', MISES.map((v) => [v, `${nb(v, 0)}\u202f€`]), gout(c, 'mise')), { dit: DIT.mise() }),
   stop: (c) => ligne('stop', brut(c) ? 'Stop' : epure(c) ? 'La sortie, si vous avez tort' : 'Stop proposé', parmi('stop', brut(c) ? [[1, '1 ATR'], [2, '2 ATR'], [3, '3 ATR']] : [[1, 'Serré'], [2, 'Normal'], [3, 'Large']], gout(c, 'stop')), { dit: DIT.stop(c) }),
   objectif: (c) => ligne('objectif', brut(c) ? 'Objectif' : epure(c) ? 'La sortie, si vous avez raison' : 'Objectif proposé', parmi('objectif', brut(c) ? [[1, '1 R'], [2, '2 R'], [3, '3 R']] : [[1, 'Proche'], [2, 'Normal'], [3, 'Loin']], gout(c, 'but')), { dit: DIT.objectif(c) }),
@@ -116,7 +114,7 @@ const L = {
   avis: (c) => AVIS.map(([k, t, d, sec]) => bascule('avis-' + k, brut(c) ? sec : t, `data-avis="${k}"`, c.avis[k], brut(c) ? '' : d)).join(''),
   appareil: (c) => (c.vrai ? `<ul class="avis mo-appareil">${ligneAppareil()}</ul>` : ''),
   calme: (c) => bascule('calme', 'Heures calmes', `name="calme"${c.vrai && !su ? ' disabled' : ''}`, calmeDe(c).actif, DIT.calme(c)) + heures(c),
-  detail: (c) => (c.vrai && !epure(c) ? porte('/settings?section=notifications', 'Avis par avis', 'Ce qui sonne, ce qui attend dans la cloche, et sur quel appareil.') : ''),
+  detail: (c) => (c.vrai && !epure(c) ? porte('/settings?section=notifications', 'Une par une', 'Ce qui sonne, ce qui attend dans la cloche, et sur quel appareil.') : ''),
   // le vrai compte
   mail: (c) => ligne('mail', 'Adresse e\u2060-\u2060mail', `<span class="c-mail">${mailDit(c)}</span>${c.verifie ? '' : '<button type="button" class="bouton clair petit c-renvoi" data-renvoyer>Renvoyer l’e-mail</button>'}`, { dit: c.verifie ? '' : 'C’est là qu’arrive le lien si vous oubliez votre mot de passe. Vérifiez qu’elle est juste.' }),
   portes: (c) => porte('/settings', 'Mot de passe et données', 'Changer, exporter, supprimer.') + (c.admin ? porte('/admin', 'Administration', 'Les comptes, les messages, le site.') : ''),
@@ -130,10 +128,10 @@ const SECTIONS = [
   { id: 'vous', i: 'profil', nom: () => 'Vous', bref: (c) => `${esc(c.pseudo)}, ${NIVEAUX[c.niveau][0].replace(/^J/, 'j')}`, mot: 'Dites-moi tout,\nje m’adapte.', l: ['prenom', 'niveau', 'but', 'rythme', 'lecons'] },
   { id: 'affichage', i: 'oeil', nom: () => 'Affichage', bref: (c) => `${palette(c).nom}, texte ${{ 115: 'grand', 130: 'très grand' }[c.taille] || 'normal'}`, mot: 'Vous voyez bien ?\nSinon, on agrandit.', l: ['couleur', 'taille', 'vue', 'anim'] },
   { id: 'nord', i: 'boussole', nom: () => 'Nord', bref: (c) => `${court(c)}${gout(c, 'nord') === 'calme' ? ', discret' : ''}`, mot: 'Ça me va bien ?', l: ['foulard', 'nord', 'bravo'] },
-  { id: 'marches', i: 'monde', nom: () => 'Marchés', bref: (c) => MONDES.filter((m) => c.mondes.includes(m.id)).map((m) => m.court).join(', '), mot: 'Un marché de plus,\net tout le site suit.', l: ['mondes', 'ici'] },
-  { id: 'accueil', i: 'accueil', nom: () => 'Accueil', bref: (c) => { const n = tousLes(c).filter((x) => c.blocs.includes(x)).length; return `${n} bloc${n > 1 ? 's' : ''}${gout(c, 'page') ? `, ouvre sur ${PAGES.find(([v]) => v === gout(c, 'page'))[1]}` : ''}`; }, mot: 'Vous choisissez,\nje range.', l: ['page', 'blocs', 'ranger'], plus: true },
+  { id: 'marches', i: 'monde', nom: () => 'Marchés', bref: (c) => MONDES.filter((m) => c.mondes.includes(m.id)).map((m) => m.court).join(', '), mot: 'Un marché de plus,\net vos leçons suivent.', l: ['mondes', 'ici'] },
+  { id: 'accueil', i: 'accueil', nom: () => 'Accueil', bref: (c) => { const n = tousLes(c).filter((x) => c.blocs.includes(x)).length; return `${n} bloc${n > 1 ? 's' : ''}${gout(c, 'page') ? `, ouvre sur ${PAGES.find(([v]) => v === gout(c, 'page'))[1]}` : ''}`; }, mot: 'Vous choisissez,\nje range.', l: ['page', 'blocs'], plus: true },
   { id: 'achats', i: 'bougies', nom: (c) => (brut(c) ? 'Ordres et graphique' : epure(c) ? 'Achats' : 'Achats et graphique'), bref: (c) => `${nb(gout(c, 'mise'), 0)} € proposés`, mot: 'Je propose,\nvous décidez.', l: ['mise', 'stop', 'objectif', 'graphe', 'unite', 'sur', 'sous', 'touches', 'frais'], plus: true },
-  { id: 'avis', i: 'cloche', nom: () => 'Avis', bref: (c) => { const n = AVIS.filter(([k]) => c.avis[k]).length; return n ? `${n} allumé${n > 1 ? 's' : ''} sur ${AVIS.length}` : 'Tout est coupé'; }, mot: 'Je préviens,\nje ne harcèle pas.', l: ['avis', 'appareil', 'calme', 'detail'] },
+  { id: 'avis', i: 'cloche', nom: () => 'Notifications', bref: (c) => { const n = AVIS.filter(([k]) => c.avis[k]).length; return n ? `${n} allumée${n > 1 ? 's' : ''} sur ${AVIS.length}` : 'Tout est coupé'; }, mot: 'Je préviens,\nje ne harcèle pas.', l: ['avis', 'appareil', 'calme', 'detail'] },
   { id: 'compte', i: 'cadenas', nom: (c) => (c.vrai ? 'Compte' : seule ? 'Cette maquette' : 'Cette visite'), bref: (c) => (c.vrai ? esc(c.email) : 'Un compte d’exemple'), mot: 'Je garde tout\nau chaud.', l: ['mail', 'portes', 'ailleurs', 'visite', 'zero', 'partir'] },
 ];
 const section = (id) => SECTIONS.find((s) => s.id === id), AUTRES = new Set(['mail', 'portes', 'ailleurs']); // ce qui n'existe qu'avec un vrai compte
@@ -228,12 +226,10 @@ export const moi = {
     };
     // la première pastille suit le marché où l'on est ; celle du foulard, la couleur de l'espace
     const assortir = () => { for (const [n, coul, v] of [['couleur', monde(c.ici).couleur, c.couleur || ''], ['foulard', palette(c).couleur, c.foulard || '']]) for (const x of $$(`[name="${n}"]`, f)) { x.checked = x.value === v; if (!x.value) x.closest('label').style.setProperty('--t', coul); } };
-    const places = {}; // un bloc éteint puis rallumé retrouve sa place
     f.addEventListener('change', (e) => {
       const i = e.target, d = i.dataset;
       if (d.mondeOui) { basculerMonde(ctx, d.mondeOui, i.checked, i.closest('label')); majMondes($('.mes-mondes', f), c); remplacer('ici'); brefs(); }
       else if (d.avis) { c.avis[d.avis] = i.checked; ctx.garder(); brefs(); }
-      else if (d.blocOui) { const id = d.blocOui, k = c.blocs.indexOf(id); if (i.checked && k < 0) c.blocs.splice(places[id] ?? c.blocs.length, 0, id); else if (!i.checked && k >= 0) { places[id] = k; c.blocs.splice(k, 1); } ctx.garder(); brefs(); $('[data-origine]', f).hidden = c.blocs.join() === rangement(c).join(); }
       else if (d.surOui) { const l = surDe(c).filter((k) => k !== d.surOui); pro(c).sur = i.checked ? [...l, d.surOui] : l; ctx.garder(); }
       else if (d.sousOui) { const l = allumes(c).filter((k) => k !== d.sousOui); if (i.checked) { if (l.length >= PLACES()) { const x = l.shift(); $(`[data-sous-oui="${x}"]`, f).checked = false; ctx.dire(`${PLACES() === 2 ? 'Deux' : 'Trois'} panneaux au plus : ${SOUS.find(([k]) => k === x)[1]} laisse sa place.`); } l.push(d.sousOui); } pro(c).sous = l; ctx.garder(); }
       else if (Object.hasOwn(FAIRE, i.name)) FAIRE[i.name](i.value, i);
@@ -242,7 +238,7 @@ export const moi = {
       const b = e.target.closest('button'); if (!b) return; const x = b.dataset;
       if (x.moi) montrer(x.moi);
       else if ('renommer' in x) renommer(ctx, brefs);
-      else if ('origine' in x) { const avant = [c.blocs, c.larges]; c.blocs = rangement(c); c.larges = {}; ctx.garder(); remplacer('blocs'); brefs(); b.hidden = true; $('[data-vers="accueil/ranger"]', f).focus({ preventScroll: true }); ctx.dire('Votre accueil est rangé comme au premier jour.', ['Annuler', () => { [c.blocs, c.larges] = avant; ctx.garder(); if (f.isConnected && ici === 'accueil') { remplacer('blocs'); b.hidden = false; brefs(); } }]); }
+      else if ('origine' in x) { const avant = [c.blocs, c.larges]; c.blocs = rangement(c); c.larges = {}; ctx.garder(); remplacer('blocs'); brefs(); $('[data-vers="accueil/ranger"]', f).focus({ preventScroll: true }); ctx.dire('Votre accueil est rangé comme au premier jour.', ['Annuler', () => { [c.blocs, c.larges] = avant; ctx.garder(); if (f.isConnected && ici === 'accueil') { remplacer('blocs'); brefs(); } }]); }
       else if ('deconnecter' in x) { b.setAttribute('aria-busy', 'true'); ctx.humeur('salue'); oublierAppareil().then(() => ctx.deconnecter(b)); }
       else if ('installer' in x) { if (!installationPossible()) { ctx.dire('Touchez Partager, puis « Sur l’écran d’accueil ».'); return; } installer().then((r) => { if (r !== 'accepted') return; if (f.isConnected) ctx.rafraichir(); ctx.dire('CaptenTDB est installé sur cet appareil.'); }, () => {}); }
       else if ('repartir' in x) repartir(ctx);

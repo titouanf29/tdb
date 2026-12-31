@@ -34,6 +34,13 @@ export function compter(el, de, vers, dire, duree = 900) {
 }
 // sur un écran bas, l'ordre que l'on vient d'ouvrir se voit jusqu'à son bouton
 export const montrerOrdre = (t) => { const b = t && $('[data-valider]', t)?.getBoundingClientRect(); if (b && b.bottom > innerHeight - 14) scrollBy({ top: Math.max(0, Math.min(b.bottom - innerHeight + 22, t.getBoundingClientRect().top - 104)), behavior: calme.matches ? 'auto' : 'smooth' }); };
+/* --- une ligne qui s'ouvre : ce que l'on touche reste à la même hauteur, puis son détail vient sous les yeux --- */
+const auTel = () => matchMedia('(max-width:820px)').matches;
+export const hautDe = (e) => e.getBoundingClientRect().top, sousLeHaut = () => (auTel() ? 84 : 108);
+/** Ce qui était au-dessus s'est refermé : la page suit, et la ligne ne bouge pas. */
+export const suivre = (l, y) => { const de = hautDe(l) - y; if (Math.abs(de) > .5) scrollBy({ top: de, behavior: 'instant' }); };
+/** Son détail tombe sous l'écran : la page monte de ce qu'il faut, sans jamais cacher son nom. */
+export const amener = (l, fin) => { const de = Math.min(fin.getBoundingClientRect().bottom - innerHeight + (auTel() ? 96 : 24), hautDe(l) - sousLeHaut()); if (de > 4) scrollBy({ top: de, behavior: calme.matches ? 'instant' : 'smooth' }); };
 // un élément s'envole d'un endroit à un autre, d'un écran au suivant
 export function voler(de, vers, copie) {
   if (calme.matches || !vers) return; const b = vers.getBoundingClientRect(); if (!de.width || !b.width) return;

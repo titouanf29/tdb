@@ -461,6 +461,7 @@ figcaption.fl-leg{max-width:44em;margin-top:15px}
 .tq-dit .plus{color:var(--monte)}.tq-dit .moins{color:var(--tombe)}
 .tq-duel .plus{color:var(--hausse)}.tq-duel .moins{color:var(--baisse)}
 .tq-fin{display:grid;gap:16px;margin-top:16px}.espace .tq-fin .carte{margin:0;container-type:inline-size}
+.espace .tq-fin .tq-essais{--cote:clamp(16px,5vw,28px);padding-inline:var(--cote)}
 .tq-fin .p-stats{grid-template-columns:repeat(6,minmax(0,1fr))}
 .tq-large{overflow-x:auto}
 .tq-duel{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}

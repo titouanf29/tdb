@@ -1,9 +1,7 @@
-// Ce que l'on demande au scanner : une durée, deux heures, un marché, un sens. La même phrase à compléter sert à l'accueil, dans Marchés et sur l'écran du scanner (occasions.js), et garde ses mots de l'un à l'autre.
+// Ce que l'on demande au scanner : une durée, deux heures, un marché, un sens. La même phrase à compléter sert chez Nord et sur l'écran du scanner (occasions.js), et garde ses mots de l'un à l'autre.
 import { $, $$ } from './commun.js';
 import { icone } from '../cases.js';
-import { jeton } from '../mondes.js';
 import { liste, remettre } from './choisir.js';
-import { actif, monde } from './compte.js';
 import { rythmeDe } from './rythme.js';
 import { epure } from './simple.js';
 import { MARCHES } from '../donnees/tableau.js';
@@ -52,16 +50,12 @@ export const motChange = (s) => ({ [s.dataset.oc]: /^(de|a|sens)$/.test(s.datase
 /** On arrive en ayant touché « Lancer le scanner » : le passage se montre. Lu une fois. */
 let parti = false; export const partir = () => { parti = true; }, vientDePartir = () => { const x = parti; parti = false; return x; };
 
-/* ---------- la même demande en petit : dans Marchés, et sur l'accueil ---------- */
-/** Ce que le bouton scanne. marche : celui de la page où l'on est ; sans lui, c'est la phrase qui le dit. */
-export const boutonScan = (marche = '') => `<button type="button" class="bouton" data-scan="${marche}">${icone('radar')}<span>${marche ? `Scanner ${OU[marche]}` : 'Lancer le scanner'}</span></button>`;
-// les places autour de Nord, en pour cent du cadre ; chacun s'éclaire quand le faisceau passe sur lui
-const PLACES = [[15, 31], [71, 80], [86, 34], [29, 77], [33, 19], [66, 20], [10, 74], [91, 77]], tourDe = ([x, y]) => ((Math.atan2((x - 50) * 1.8, 50 - y) / (2 * Math.PI) + 1) % 1).toFixed(3);
-/** Nord au milieu, et quelques-uns de ceux qu'il va regarder : les plus connus du marché choisi. */
-export const radar = (c) => { const { marche } = demandeDe(c), M = MARCHES.filter((m) => c.vrai || m !== 'asie').map((m) => monde(m).actifs), l = marche === 'tout' ? [...M.map((x) => x[0]), ...M.map((x) => x[1])] : monde(marche).actifs; return `<i class="bs-faisceau"></i>${l.slice(0, PLACES.length).map((id, i) => jeton(actif(id)).replace('style="', `style="left:${PLACES[i][0]}%;top:${PLACES[i][1]}%;--t:${tourDe(PLACES[i])};`)).join('')}`; };
+/* ---------- la même demande en petit, chez Nord ---------- */
+/** Son bouton : c'est la phrase qui dit quoi chercher. */
+export const boutonScan = () => `<button type="button" class="bouton" data-scan>${icone('radar')}<span>Lancer le scanner</span></button>`;
 /** Ses mots se gardent, et le bouton mène au scanner, déjà parti. change : ce que la page fait quand un mot change. */
 export function vivrePhrase(z, ctx, change = () => {}) {
   const relire = () => { for (const s of $$('[data-oc]', z)) changer(ctx.c, motChange(s)); }; // plusieurs phrases peuvent se suivre chez Nord : celle que l'on touche a le dernier mot
   z.addEventListener('change', (e) => { if (!e.target.dataset?.oc) return; const m = motChange(e.target); relire(); changer(ctx.c, m); accorderPhrase(z); change(e.target.dataset.oc); });
-  z.addEventListener('click', (e) => { const b = e.target.closest('[data-scan]'); if (!b) return; relire(); if (b.dataset.scan) changer(ctx.c, { marche: b.dataset.scan }); partir(); ctx.aller(adresse(demandeDe(ctx.c))); });
+  z.addEventListener('click', (e) => { const b = e.target.closest('[data-scan]'); if (!b) return; relire(); partir(); ctx.aller(adresse(demandeDe(ctx.c))); });
 }

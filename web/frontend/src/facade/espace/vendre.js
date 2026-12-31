@@ -56,6 +56,7 @@ function confirmer(ctx, d, id, sens, clore, dite) {
 export function vendreActif(ctx, id, dite = null, sens = null) {
   const c = ctx.c, miennes = c.positions.filter(dIci), l = miennes.filter((p) => (!id || p.id === id) && (!sens || sensDe(p) === sens)), courte = miennes.some((p) => p.decouvert);
   if (!l.length && c.positions.some((p) => !dIci(p) && (!id || p.id === id))) { ctx.dire('Vos ordres avancés se referment sur leur page.', ['Y aller', () => location.assign(pageDuSite('/trading?from=espace'))]); return; }
+  if (!l.length && !id && brut(c)) { choisirCourt(ctx); return; } // qui trade déjà vend aussi ce qu'il n'a pas
   if (!l.length) { ctx.dire('Rien à vendre pour l’instant. On commence par acheter ?', ['Acheter', () => choisirActif(ctx, 'Que voulez-vous acheter ?', (x) => ctx.aller(`actif/${x}/ordre`))]); ctx.humeur('cherche'); return; }
   const seule = id && l.length === 1, ligne = (p) => { const a = actif(p.id), g = gain(p), s = sensDe(p); return ligneActif(a, epure(c) ? `${euros(p.mise)} ${enBaisse(s) ? 'à la baisse' : 'placés'}` : quantite(p), `<b>${euros(valeur(p))}</b><small class="${teint(g)}">${signe(g)}</small>`).replace(`data-vers="actif/${a.id}"`, `data-choix="${a.id}" data-sens="${s}"`); };
   // qui a les bases, ou trade déjà, trouve ici aussi l'autre vente : celle d'un actif que l'on n'a pas
@@ -65,5 +66,5 @@ export function vendreActif(ctx, id, dite = null, sens = null) {
     d.addEventListener('click', (e) => { const b = e.target.closest('[data-choix]'); if (b) confirmer(ctx, d, b.dataset.choix, b.dataset.sens, clore, dite); else if (e.target.closest('[data-decouvert]')) { clore(); setTimeout(() => choisirCourt(ctx), calme.matches ? 0 : 200); } });
   } });
 }
-/** Quel actif vendre à découvert ? Puis son ticket, du bon côté. */
-export const choisirCourt = (ctx) => choisirActif(ctx, 'Quel actif vendre à découvert ?', (x) => ctx.aller(`actif/${x}/ordre/baisse`));
+/** Que vendre à découvert ? Puis son ticket, du bon côté. */
+export const choisirCourt = (ctx) => choisirActif(ctx, 'Que voulez-vous vendre à découvert ?', (x) => ctx.aller(`actif/${x}/ordre/baisse`));

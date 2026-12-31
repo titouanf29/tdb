@@ -209,11 +209,12 @@
   .tiroir-prise i{width:46px;height:5px;border-radius:5px;background:#D5CDB9}
   .tiroir h2{font-size:26px}
   .tiroir .fermer{right:12px;top:12px}
+  .tiroir-titre{height:70px;padding:0 76px 0 20px;line-height:70px}
   .tiroir-ticket .tiroir-dedans{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
   .tiroir-ticket .t-tete{padding-right:56px}
   .tiroir-ticket .t-boite>.bouton{position:sticky;bottom:0;box-shadow:0 0 0 8px var(--craie),0 26px 0 0 var(--craie)} /* toujours visible, même quand le panneau défile, et rien ne se lit dessous */
   .tiroir-ticket .t-boite>.bouton~*{position:relative;z-index:1}
-  .tiroir-recherche{height:calc(100dvh - 24px)}
+  .tiroir-recherche,.tiroir.en-recherche{height:calc(100dvh - 24px)}
   .tiroir-recherche .tiroir-dedans{padding:28px 12px 0}
   .champ-recherche{margin-right:58px}
   .champ-recherche input{height:54px;font-size:18px}

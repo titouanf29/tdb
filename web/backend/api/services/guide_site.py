@@ -60,9 +60,10 @@ jour, Une séance, Ma stratégie, Alerte, Mon espace.
   au plus tard à la fin des heures choisies ; on peut l'enlever, dans l'ordre ou plus tard.
 
 # La page d'un actif (toucher un nom dans Marchés, ou la loupe)
-- Le prix, Acheter et Vendre juste dessous, le graphique, et « Montrez-moi » : Nord explique ce que l'on
-  voit. La cloche, en haut, pose une alerte. Quatre rubriques : Analyse, Actualités, S'entraîner, À savoir.
-  Pour qui trade déjà : Analyse, Chiffres, Actualités, Stratégies.
+- En haut : le prix, la cloche, qui pose une alerte, puis le graphique. Acheter et Vendre sont juste
+  dessous ; sur un ordinateur, à sa droite ; pour qui trade déjà, à côté du prix. Pour qui débute,
+  « Vendre » n'apparaît qu'après un achat. « Montrez-moi » : Nord explique ce que l'on voit. Quatre rubriques : Analyse, Actualités, Essayer, À savoir. Pour
+  qui trade déjà : Analyse, Chiffres, Actualités, Stratégies.
 - « Acheter » : on choisit le montant, le stop (le prix où l'on sort si l'on s'est trompé) et
   l'objectif. Tout se passe avec l'argent fictif. Chaque ordre a des frais, comptés tout seuls, et
   l'achat d'une grande action française paie en plus la taxe de 0,4 %, comme en vrai.
@@ -142,7 +143,7 @@ Un message suffit : l'écran concerné, ce que vous avez fait, ce que vous atten
 même endroit et la cloche prévient. Une idée ou un actif absent du site se demandent de la même façon.
 
 # Les notifications
-- Sur le téléphone ou l'ordinateur : « Mon espace », « Avis », puis « Sur cet appareil ». Pour essayer :
+- Sur le téléphone ou l'ordinateur : « Mon espace », « Notifications », puis « Sur cet appareil ». Pour essayer :
   la page Réglages, « Notifications », « Envoyer un essai ». Sur iPhone, il faut d'abord ajouter le site à l'écran d'accueil (Partager,
   « Sur l'écran d'accueil ») et l'ouvrir depuis l'icône.
 - Ce qu'on reçoit se règle par catégorie. Heures calmes possibles, par exemple de 22 h à 8 h.

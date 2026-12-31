@@ -1,6 +1,6 @@
 // Le scanner. On complète une phrase (une durée, deux heures, un marché, un sens), on lance : tous les actifs du marché passent en revue, et ceux qui sortent de l'ordinaire font une liste, une ligne chacun. Au moins deux raisons sur trois : c'est une occasion de s'entraîner. Les autres viennent dessous.
 // La personne choisit, et s'entraîne avec de l'argent fictif. La phrase est dans scan.js, la journée dans frise.js, le tri dans occasions-tri.js, les phrases dans occasions-dit.js, les lignes dans occasions-carte.js : ici, l'écran.
-import { $, $$, attendre, calme, esc, plusTard, poser, typo } from './commun.js';
+import { $, $$, amener, attendre, calme, esc, hautDe as haut, plusTard, poser, sousLeHaut, suivre, typo } from './commun.js';
 import { icone } from '../cases.js';
 import { jeton } from '../mondes.js';
 import { placesDe } from '../../lib/seances.ts';
@@ -29,7 +29,7 @@ import { datee, lien, paru, presseSur } from './presse-sur.js';
 
 /* ---------- où en est-on : prêt à partir, ou des résultats sous les yeux ; ce que l'on a tapé ---------- */
 let phase = 'pret', o = null, tape = null; // tape : { texte, r, ids, vu, perdu, ici, ouvertes, attend : ses chiffres arrivent, lit : ses nouvelles arrivent }
-const tel = () => matchMedia('(max-width:820px)').matches, sousLeHaut = () => (tel() ? 84 : 108), combien = (c) => (epure(c) ? 3 : 4);
+const tel = () => matchMedia('(max-width:820px)').matches, combien = (c) => (epure(c) ? 3 : 4);
 // ce que la personne a sous les yeux : la ligne ouverte (rien encore : la première ; null : elle a tout refermé), les preuves dépliées, et combien de lignes dans chaque groupe. pose : la liste est complète, ou on l'a touchée. Elle le retrouve en revenant d'une fiche ; une autre demande repart de zéro
 let vue = null, passages = 0; const cleDe = (c) => `${adresse(o)} ${c.niveau}`, repartir = (c) => { vue = { cle: cleDe(c), n: ++passages, pose: false, ouvert: undefined, ouvertes: new Set(), montre: [combien(c), combien(c)] }; };
 const bandeIci = (ctx) => $('.e-occasions:not(.part)', ctx.racine), feuilleIci = (ctx) => $('.fe-occasions:not(.part)', ctx.racine), dire = (ctx, quoi) => feuilleIci(ctx)?.dispatchEvent(new CustomEvent('scan', { detail: quoi }));
@@ -68,7 +68,7 @@ function pret(c, va) {
   const tous = lignesDe(c, o.marche), n = tous.length, titre = !n ? 'Le scanner est prêt' : va ? `Je passe ${eux(n)} en revue` : `${eux(n)} à passer en revue`;
   const peu = n && n <= PEU, un = (a, i) => { const j = jeton(a).replace('style="', `data-mur="${esc(a.id)}" style="--i:${i};`); return peu ? `<span class="oc-un">${j}<b>${esc(a.n)}</b></span>` : j; }; // peu de monde : les logos sont grands, avec leur nom
   const par = n < 5 ? n : n < 7 || n === 9 ? 3 : 4; // au téléphone, tant par rangée : aucun nom ne touche son voisin, aucun logo ne reste tout seul
-  return `<section class="carte oc-pret${va ? ' va' : ''}"><div><h2 class="oc-titre">${titre}</h2>${etapes}</div><div class="oc-mur${peu ? ' peu' : ''}"${peu ? ` style="--par:${par}"` : ''} aria-hidden="true">${n ? leMur(tous).map(un).join('') : '<span class="jeton vide"></span>'.repeat(14)}</div></section>`;
+  return `<section class="carte oc-pret${va ? ' va' : ''}"><div><h2 class="oc-titre" tabindex="-1">${titre}</h2>${etapes}</div><div class="oc-mur${peu ? ' peu' : ''}"${peu ? ` style="--par:${par}"` : ''} aria-hidden="true">${n ? leMur(tous).map(un).join('') : '<span class="jeton vide"></span>'.repeat(14)}</div></section>`;
 }
 
 // sur une semaine ou un mois, les deux heures ne se voient pas : une ligne le dit, tant que rien n'est lancé
@@ -163,10 +163,7 @@ export const occasions = {
     let liste = true; const vaut = (oui = liste) => { liste = oui; const v = $('.oc-vaut', z); if (v) v.hidden = !oui; }; // ce que vaut la liste ne se dit que s'il y en a une
     const tete = (titre, quand, dit = '') => `<div class="liste-tete"><h2 class="oc-titre" tabindex="-1">${titre}</h2><p class="t-quand">${quand}</p></div>${dit}`;
     /* --- une seule ligne ouverte à la fois. Quand celle du dessus se referme, ou que la liste se relit, la page suit : ce que l'on regarde reste à la même hauteur --- */
-    const LIGNES = '.oc-ligne,tr[data-ligne]', OUVERTE = '.oc-ligne.ici,tr.ici', cleL = (l) => l.dataset.ocLigne || l.dataset.ligne, ligneDe = (id) => $$(LIGNES, H).find((l) => cleL(l) === id), haut = (l) => l.getBoundingClientRect().top;
-    const suivre = (l, y) => { const de = haut(l) - y; if (Math.abs(de) > .5) scrollBy({ top: de, behavior: 'instant' }); };
-    // son détail tombe sous l'écran : la page monte de ce qu'il faut, sans jamais cacher son nom
-    const amener = (l, fin) => { const de = Math.min(fin.getBoundingClientRect().bottom - innerHeight + (tel() ? 96 : 24), haut(l) - sousLeHaut()); if (de > 4) scrollBy({ top: de, behavior: calme.matches ? 'instant' : 'smooth' }); };
+    const LIGNES = '.oc-ligne,tr[data-ligne]', OUVERTE = '.oc-ligne.ici,tr.ici', cleL = (l) => l.dataset.ocLigne || l.dataset.ligne, ligneDe = (id) => $$(LIGNES, H).find((l) => cleL(l) === id);
     const replier = (l) => { l.classList.remove('ici'); $('[data-oc-plus]', l).setAttribute('aria-expanded', 'false'); $('.oc-detail', l)?.remove(); };
     const deplier = (l) => { const x = vus.get(cleL(l)), h = document.createElement('div'); l.classList.add('ici'); $('[data-oc-plus]', l).setAttribute('aria-expanded', 'true'); poser(h, detail(E0, x.r, x.R, { ouvertes: vue.ouvertes })); l.append(h.firstElementChild); return x; };
     // redessiner sans reprendre la main de qui s'y promène, au doigt ou au clavier : le même bouton, ou la même raison, la garde. r : ce qui se redessine
@@ -190,8 +187,8 @@ export const occasions = {
       const D = partager(V, combien(c)), { A, B } = D, n = A.length, tous = [...A, ...B], ouverte = vue.ouvert === null ? null : tous.some((x) => x.id === vue.ouvert) ? vue.ouvert : A[0]?.id; E0 = V.E; E0.lire = lireUne; vus = new Map(tous.map((x) => [x.id, x])); vaut(tous.length > 0);
       const debut = tete(n ? titreListe(c, n) : rienDeNet(V.E.J), etat(c, V), envie) + (n ? '' : rien(B.length)), aussi = B.length ? `<h2 class="oc-aussi">${AUSSI}</h2>` : '';
       if (sec && tous.length) {
-        if (!vue.pose) vue.n = ++passages; // elle n'est pas encore complète : la première ligne s'ouvre à chaque fois
-        const G = [A, B].map((l, g) => l.length && optsOcc(V.E, ctx, l, { id: `occasions-${vue.n}-${g}`, nom: g ? AUSSI : 'Au moins deux raisons sur trois', seul: !g || !n, max: g && n ? 5 : 15, ouvert: g ? null : [...l].sort((p, q) => q.r.total - p.r.total)[0].id, ouvertes: vue.ouvertes })), carte = (x, g) => (x ? `<section class="carte oc-table" data-oc-g="${g}">${table(x)}${g || !B.length ? piedScore() : ''}</section>` : '');
+        if (!vue.pose) vue.n = ++passages; // elle n'est pas encore complète : son ordre se refait à chaque fois. Une liste courte ouvre sa première ligne, sur un ordinateur
+        const G = [A, B].map((l, g) => l.length && optsOcc(V.E, ctx, l, { id: `occasions-${vue.n}-${g}`, nom: g ? AUSSI : 'Au moins deux raisons sur trois', seul: !g || !n, max: g && n ? 5 : 15, ouvert: g || tel() || l.length > 5 ? null : [...l].sort((p, q) => q.r.total - p.r.total)[0].id, ouvertes: vue.ouvertes })), carte = (x, g) => (x ? `<section class="carte oc-table" data-oc-g="${g}">${table(x)}${g || !B.length ? piedScore() : ''}</section>` : '');
         poser(H, debut + carte(G[0], 0) + aussi + carte(G[1], 1)); T = G.map((x, g) => x && monterTable($(`.oc-table[data-oc-g="${g}"]`, H), x)).filter(Boolean);
       } else poser(H, `${debut}${n ? groupe(V.E, A, 0, ouverte) : ''}${aussi}${B.length ? groupe(V.E, B, 1, ouverte) : ''}${tous.length && !simple ? `<p class="oc-regle">${LONGUE_COURTE} Toujours avec votre argent fictif.</p>` : ''}`);
       if (!vite && !calme.matches) $$('.oc-ligne,.oc-table,.oc-rien', H).slice(0, 6).forEach(entree); tracer(); if (!c.missions[2] && V.L.some((x) => x.l)) { c.missions[2] = 1; ctx.garder(); } // un marché passé en revue, même calme : c'est la mission du jour
@@ -269,17 +266,16 @@ export const occasions = {
     z.addEventListener('toggle', noterPreuve, true);
     // la pastille allumée range la colonne qu'elle montre, toujours du plus grand au plus petit
     const ranger = (b) => { const t = b.closest('[data-tb]'), k = b.dataset.tbLa; for (let i = 0; i < 3 && $(`th[data-c="${k}"]`, t)?.getAttribute('aria-sort') !== 'descending'; i++) $(`[data-tb-tri="${k}"]`, t)?.click(); };
-    // dans le tableau, c'est lui qui ouvre et qui referme (table.js) : on note où est la ligne avant, et l'on suit après
-    let tenue = null; z.addEventListener('click', (e) => { const l = e.target.closest?.('.oc-table tr[data-ligne]'); if (e.target.closest?.('.oc-table')) vue.pose = true; tenue = l && { l, y: haut(l) }; }, true);
-    const suivreTableau = () => { const { l, y } = tenue; tenue = null; if (!l.isConnected || !l.classList.contains('ici')) return; for (const x of $$('.oc-table [data-tb-plus][aria-expanded="true"]', H)) if (!l.contains(x)) x.click(); suivre(l, y); amener(l, l.nextElementSibling || l); };
+    // dans le tableau, c'est lui qui ouvre et qui suit (table.js). Ils sont deux : la ligne ouverte dans l'autre se referme d'abord
+    z.addEventListener('click', (e) => { const t = e.target.closest?.('.oc-table'); if (!t) return; vue.pose = true; const l = e.target.closest('tr[data-ligne]'), autre = l && $$('.oc-table [data-tb-plus][aria-expanded="true"]', H).find((x) => !t.contains(x)); if (!autre) return; const y = haut(l); autre.click(); suivre(l, y); }, true);
     z.addEventListener('click', (e) => {
-      if (tenue) suivreTableau(); const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+      const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if ('encore' in d) { enPanne = false; oublierTableau(); lancer(); }
       else if ('ocPlus' in d) toucher(b.closest('.oc-ligne'));
       else if ('suite' in d) { const g = `.oc-groupe[data-oc-g="${d.suite}"] .oc-ligne`, de = $$(g, H).length; vue.montre[+d.suite] += combien(c); montrer(true); depeches(0); const n = $$(g, H).slice(de); $('button', n[0])?.focus({ preventScroll: true }); if (!calme.matches) n.forEach(entree); }
       else if (d.tbLa) ranger(b);
       else if ('ocTri' in d) ouvrirTri(ctx);
-      else if (d.ofPrendre) mettre(ctx, { plage: lirePlage(d.ofPrendre) });
+      else if (d.ofPrendre) { mettre(ctx, { plage: lirePlage(d.ofPrendre) }); if (!b.isConnected) $('.oc-titre', H)?.focus({ preventScroll: true }); }
       else if (d.ocMettre) { const [k, v] = d.ocMettre.split(':'); mettre(ctx, { [k]: k === 'sens' ? +v : k === 'plage' ? lirePlage(v) : v }); $('.oc-titre', H)?.focus({ preventScroll: true }); }
     });
     const large = matchMedia('(max-width:820px)'), tourner = () => { if (phase === 'vu' && !passeLa()) montrer(true); }; large.addEventListener('change', tourner); // les preuves se plient au téléphone, et se lisent à côté dès qu'il y a la place

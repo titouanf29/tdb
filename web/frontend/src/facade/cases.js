@@ -16,9 +16,9 @@ export const INSCRIPTION = ['Créer mon compte gratuit', '#/inscription'];
 
 export const CASES = [
   { id: 'lecons', c: 'sombre l2 h2', geant: '37', nom: 'leçons courtes', dit: 'Du premier graphique au plan de trading',
-    img: '<span class="pile"><span style="--k:2">Repérer une arnaque<small>10 min</small></span><span style="--k:1">Gérer son risque<small>14 min</small></span><span style="--k:0">Lire un graphique<small>12 min</small></span></span>',
+    img: '<span class="pile"><span style="--k:2">Repérer une arnaque</span><span style="--k:1">Gérer son risque</span><span style="--k:0">Lire un graphique</span></span>',
     t: 'Des graphiques à manipuler, les mots difficiles expliqués, cinq questions à la fin. Vous les lisez dans l’ordre, ou vous piochez.',
-    p: ['8 chapitres, environ 7 h 30 en tout', 'Toutes lisibles sans compte', 'Avec un compte, la reprise là où vous vous étiez arrêté'],
+    p: ['8 chapitres, trois minutes par leçon pour l’essentiel', 'Toutes lisibles sans compte', 'Avec un compte, la reprise là où vous vous étiez arrêté'],
     l: ['Voir les leçons', '#/apprendre'], q: 'Par quelle leçon commencer ?' },
   { id: 'simulateur', c: 'corail l2', nom: 'S’entraîner', dit: '<span class="long">Achetez, vendez, remontez le temps</span><span class="court">Remontez le temps, testez votre stratégie</span>',
     img: '<span class="montant"><span data-compte="10000" data-unite=" €">10 000 €</span><small>fictifs, dès l’inscription</small></span><span class="ticket"><b>Air Liquide, 12 titres</b><span>Stop<span class="bais">−1,5 %</span></span><span>Objectif<span class="haus">+4,2 %</span></span></span>',

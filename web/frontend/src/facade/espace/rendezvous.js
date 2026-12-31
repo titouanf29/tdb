@@ -9,7 +9,7 @@ export { faitDuJour };
 export const reponse = (c, jour = ici()) => (c.questions || []).find(([j]) => j === jour)?.[1];
 export function noter(c, bon) { const jour = ici(); if (reponse(c, jour) === undefined) c.questions = [...(c.questions || []), [jour, bon ? 1 : 0]].slice(-GARDES); }
 /** Le jour où il crée son compte, tant qu'il n'a encore rien fait : on l'accueille. Dès le lendemain, la question du jour l'attend. */
-export const premierJour = (c) => !!c.neuf && !c.lues.length && !(c.questions || []).length && (!c.cree || quantieme(Date.parse(String(c.cree).replace(' ', 'T'))) === ici());
+export const premierJour = (c) => !!c.neuf && !c.lues.length && !(c.questions || []).length && !!c.cree && quantieme(Date.parse(String(c.cree).replace(' ', 'T'))) === ici();
 /** Trois jours sans répondre, ou plus : Nord est content de le revoir, et ne compte rien. */
 export const revenu = (c) => { const q = c.questions || []; return q.length > 0 && ici() - q[q.length - 1][0] > 3; };
 /** Le même fait revient après trois semaines : l'a-t-il déjà eu ? */

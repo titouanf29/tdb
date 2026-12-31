@@ -14,7 +14,7 @@ export function basculerMonde(ctx, id, oui, el) {
 }
 export function ouvrirMondes(ctx) {
   const c = ctx.c, avant = c.mondes.join() + c.ici; let neuf = null;
-  ctx.tiroir(`<h2 tabindex="-1">Vos marchés</h2><p>Allumez ceux qui vous parlent. Leçons, actualités, rendez-vous : tout suit.</p><ul class="mes-mondes">${lignesMondes(c)}</ul><button type="button" class="bouton plein-large" data-ok><span>C’est bon</span></button>`, {
+  ctx.tiroir(`<h2 tabindex="-1">Vos marchés</h2><p>Allumez ceux qui vous parlent : vos leçons suivent. Vos actualités, elles, suivent vos actifs.</p><ul class="mes-mondes">${lignesMondes(c)}</ul><button type="button" class="bouton plein-large" data-ok><span>C’est bon</span></button>`, {
     monter: (d, clore) => {
       const l = $('.mes-mondes', d), ok = $('[data-ok]', d);
       l.addEventListener('change', (e) => { const i = e.target, id = i.dataset.mondeOui; if (!id) return; basculerMonde(ctx, id, i.checked, i.closest('label')); neuf = i.checked ? id : neuf === id ? null : neuf; majMondes(l, c); $('span', ok).textContent = neuf ? `Ouvrir ${monde(neuf).nom}` : 'C’est bon'; });

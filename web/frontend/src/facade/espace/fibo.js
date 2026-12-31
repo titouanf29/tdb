@@ -101,9 +101,10 @@ export function lireFibo(o) { const L = lireTout(o), phrases = L.phrases.map((x)
 const unes = (t) => { const m = t.split(/([.!?]) (?=[A-ZÀÂÇÉÈÊÎÔÛ])/), l = []; for (let k = 0; k < m.length; k += 2) l.push(m[k] + (m[k + 1] || '')); return l; };
 function lireTout({ outil, S, M, prix, atr, reperes = [], fmt, jour }) {
   const monte = monteDe(M), haut = ampleur(M), der = S.n - 1, fin = monte ? 'sommet' : 'creux', debut = monte ? 'creux' : 'sommet', nom = monte ? 'montée' : 'baisse', retour = monte ? 'recul' : 'rebond', N = niveaux(outil, M, der);
-  const phrases = [], tout = [...N].sort((a, b) => a.v - b.v), marge = atr * .35, pres = (v) => reperes.filter((x) => Math.abs(x.v - v) <= marge);
+  const phrases = [], tout = N.filter((n) => n.v > 0).sort((a, b) => a.v - b.v), // un prix ne passe pas sous zéro
+     marge = atr * .35, pres = (v) => reperes.filter((x) => Math.abs(x.v - v) <= marge);
   const cadre = (n) => n && { ...n, ecart: (n.v / prix - 1) * 100, avec: liste(pres(n.v).map((x) => x.nom)) }, dessus = cadre(tout.find((n) => n.v > prix)), dessous = cadre([...tout].reverse().find((n) => n.v <= prix)), bornes = [dessus && { ...dessus, cote: 'dessus' }, dessous && { ...dessous, cote: 'dessous' }].filter(Boolean), tous = [...tout].reverse().map(cadre);
-  const ensemble = () => { const l = N.filter((n) => !(outil === 'r' && (n.r === 0 || n.r === 1)) && pres(n.v).length); if (!l.length) return; const n = l.sort((a, b) => Math.abs(a.v - prix) - Math.abs(b.v - prix))[0], x = pres(n.v); phrases.push(`Le niveau ${n.nom} tombe à côté ${liste(x.map((y) => `${y.de} (${fmt(y.v)})`))} : ${NOMBRES[x.length + 1] || x.length + 1} repères au même endroit.`); };
+  const ensemble = () => { const l = tout.filter((n) => !(outil === 'r' && (n.r === 0 || n.r === 1)) && pres(n.v).length); if (!l.length) return; const n = l.sort((a, b) => Math.abs(a.v - prix) - Math.abs(b.v - prix))[0], x = pres(n.v); phrases.push(`Le niveau ${n.nom} tombe à côté ${liste(x.map((y) => `${y.de} (${fmt(y.v)})`))} : ${NOMBRES[x.length + 1] || x.length + 1} repères au même endroit.`); };
   const petit = atr > 0 && haut < atr * 3;
   if (outil === 'r') {
     const r = (M.B.v - prix) / (M.B.v - M.A.v), p = Math.round(r * 100), loin = M.C ? Math.round((M.B.v - M.C.v) / (M.B.v - M.A.v) * 100) : 0, rendu = monte ? 'rendu' : 'repris', titre = `${monte ? 'Montée' : 'Baisse'} du ${jour(M.A.i)} au ${jour(M.B.i)}`;
@@ -120,7 +121,7 @@ function lireTout({ outil, S, M, prix, atr, reperes = [], fmt, jour }) {
   if (outil === 'x') {
     if (!M.C) return { titre: `Pas encore de ${retour}`, phrases: [`L’extension part d’un mouvement, puis d’un ${retour}. Après le ${fin} du ${jour(M.B.i)}, il n’y en a pas encore.`], bornes: [], tous: [], limite: '' };
     const fait = (prix - M.C.v) / (M.B.v - M.A.v), cent = N.find((n) => n.r === 1);
-    phrases.push(`Si le prix refait la même ${nom} depuis le ${debut} du ${jour(M.C.i)}, il arrive à ${fmt(cent.v)} : c’est le 100 %.`);
+    phrases.push(cent.v > 0 ? `Si le prix refait la même ${nom} depuis le ${debut} du ${jour(M.C.i)}, il arrive à ${fmt(cent.v)} : c’est le 100 %.` : `La même ${nom}, depuis le ${debut} du ${jour(M.C.i)}, mènerait sous zéro : le 100 % ne sert pas ici.`);
     phrases.push(fait < .03 ? 'Il n’a pas encore commencé ce chemin.' : fait > 2.62 ? 'Il est déjà allé plus loin que tous les niveaux.' : `Il en a déjà fait ${Math.round(fait * 100)} %.`); ensemble();
     return { titre: `Projection depuis le ${debut} du ${jour(M.C.i)}`, phrases, bornes, tous, limite: 'Une projection prolonge le passé avec une règle. Ce n’est pas une prévision.' };
   }

@@ -45,7 +45,7 @@ export const COMMANDES = (c) => {
 /** Avant la première question : son compte en une ligne, et trois choses à essayer, avec ce que chacune montre. */
 const vide = (c) => {
   const [a, b] = deux(c), l = [[`comparer ${entier(a)} et ${entier(b)}`, 'Leurs courbes au même départ, leurs chiffres sur la même échelle.'], [`alerte ${sur(a)}`, 'Trois seuils qui veulent dire quelque chose, posés sur le dessin.'], c.positions.length ? ['fais le point', 'Vos lignes, et ce que coûteraient vos stops s’ils étaient touchés.'] : [`${bas(a)} vaut le coup ?`, 'Ce qui penche d’un côté, ce qui penche de l’autre. Jamais un verdict.']];
-  return `<section class="pu-vide"><h2>Que regarde-t-on ?</h2><p>${esc(enUneLigne(c))}</p><ol class="n-pas">${l.map(([t, d]) => `<li><button type="button" data-lancer="${esc(t)}"><span><b>${esc(t)}</b><small>${d}</small></span>${icone('fleche')}</button></li>`).join('')}</ol><p class="doux">Une phrase marche aussi. Rien ne s’achète ni ne se vend sans votre validation.</p></section>`;
+  return `<section class="pu-vide"><h2>Que regarde-t-on ?</h2><p>${esc(enUneLigne(c))}</p><ol class="n-pas">${l.map(([t, d]) => `<li><button type="button" data-lancer="${esc(t)}"><span><b>${esc(t[0].toUpperCase() + t.slice(1))}</b><small>${d}</small></span>${icone('fleche')}</button></li>`).join('')}</ol><p class="doux">Une phrase marche aussi. Rien ne s’achète ni ne se vend sans votre validation.</p></section>`;
 };
 /** L'heure d'une question, discrète : « 20 h 25 ». */
 export const heure = () => new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(/^0?(\d+):/, '$1 h ');

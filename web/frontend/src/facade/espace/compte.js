@@ -57,7 +57,7 @@ export function ancien(ici, pseudo = 'Camille') {
   const c = { v: 1, neuf: false, matin, pseudo, mondes, ici, niveau: 1, but: 'comprendre', rythme: 'semaines', temps: 'court', positions, especes: +(TOTAL - positions.reduce((s, p) => s + valeur(p), 0)).toFixed(2), lues: [1, 2, 3, 5, 12, 13, 14, 16], suivis: ['btc', 'al', 'or', 'nvda', 'eurusd'], alertes: [{ id: 'btc', px: 80000, sens: 'sous' }], missions: [1, 0, 0], serie: 4, notes: [{ q: 'Bitcoin', t: 'J’ai acheté trop vite, sans regarder le stop. La prochaine fois, je le pose d’abord.' }], regleOn: true, active: 0, graphe: null, questions: [], rang: 1, larges: {}, couleur: null, foulard: null, gouts: {} }; c.blocs = rangement(c); return c;
 }
 export function nouveau(r) {
-  const c = { ...ancien(r.ici, r.pseudo), neuf: true, matin: 10000, mondes: r.mondes, ici: r.ici, niveau: r.niveau, but: r.but, rythme: r.rythme || 'semaines', temps: r.temps, positions: [], especes: 10000, lues: [], suivis: monde(r.ici).actifs.slice(0, 3), alertes: [], missions: [0, 0, 0], serie: 1, notes: [], strategies: [], regleOn: false }; c.blocs = rangement(c); return c;
+  const c = { ...ancien(r.ici, r.pseudo), neuf: true, cree: new Date().toISOString(), matin: 10000, mondes: r.mondes, ici: r.ici, niveau: r.niveau, but: r.but, rythme: r.rythme || 'semaines', temps: r.temps, positions: [], especes: 10000, lues: [], suivis: monde(r.ici).actifs.slice(0, 3), alertes: [], missions: [0, 0, 0], serie: 1, notes: [], strategies: [], regleOn: false }; c.blocs = rangement(c); return c;
 }
 // L'accueil répond à trois questions : combien j'ai, quoi de neuf sur mes actifs, que faire maintenant. Le reste attend dans « Personnaliser ».
 const ORDRES = { comprendre: ['actifs', 'presse', 'scanner', 'semaine', 'jeu', 'route'], tester: ['actifs', 'presse', 'regle', 'scanner', 'semaine', 'jeu'], suivre: ['actifs', 'presse', 'scanner', 'semaine', 'jeu'] };
@@ -66,9 +66,9 @@ const BRUTS = { comprendre: ['veille', 'instant', 'presse', 'bouge', 'semaine'],
 const ordre = (c) => (brut(c) ? BRUTS : epure(c) ? SIMPLES : ORDRES)[c.but];
 /** Le bloc des alertes arrive avec la première : juste après les actifs ou, pour qui trade déjà, à côté de l'agenda. */
 export const avecAlertes = (c, l = c.blocs) => { if (l && !l.includes('alertes')) { const pres = brut(c) ? l.indexOf('semaine') : l.indexOf('actifs'); l.splice(pres < 0 ? l.length : brut(c) ? pres : pres + 1, 0, 'alertes'); } return l; };
-// ce que l'on possède prend sa place dès qu'il y a quelque chose : en premier ou, pour qui trade déjà, sous la liste suivie
-const avecActifs = (c, l) => { if (!l.includes('actifs')) l.splice(brut(c) && l[0] === 'veille' ? 1 : 0, 0, 'actifs'); return l; };
-export const rangement = (c) => { const l = [...ordre(c)]; if (c.positions.length) avecActifs(c, l); return c.alertes.length ? avecAlertes(c, l) : l; };
+// ce que l'on possède vient en premier, dès qu'il y a quelque chose
+const avecActifs = (l) => { if (!l.includes('actifs')) l.unshift('actifs'); };
+export const rangement = (c) => { const l = [...ordre(c)]; if (c.positions.length) avecActifs(l); return c.alertes.length ? avecAlertes(c, l) : l; };
 // est-il encore rangé comme à l'arrivée ? ce qui s'est ajouté tout seul ne compte pas
 const nus = (l) => l.filter((x) => !['actifs', 'alertes', 'journal'].includes(x)).join(), parDefaut = (c) => [ORDRES, SIMPLES, BRUTS].some((o) => Object.values(o).some((l) => nus(l) === nus(c.blocs)));
 // un réglage qui change ce que l'on voit : l'accueil suit, sauf si la personne l'a rangé elle-même
@@ -82,8 +82,9 @@ export const laLigne = (c, id, sens = 'LONG') => (sens === 'SHORT' ? decouverte 
 /** Celles que l'on referme d'ici. Avec un levier, ou un turbo, un ordre a sa page. */
 export const dIci = (p) => p.simple !== false || !!p.decouvert, sensDe = (p) => (p.sens === 'SHORT' ? 'SHORT' : 'LONG');
 export const estLue = (c, n) => c.lues.includes(n);
-// la route d'un monde, selon le niveau
-export function route(c, m = monde(c.ici)) { const r = c.niveau === 2 ? [19, ...m.parcours.slice(-3), 24, 26, 37, 11, 28] : c.niveau === 1 && c.neuf ? [...m.parcours.slice(1), 24, 26] : m.parcours; return r.filter((n, i, t) => t.indexOf(n) === i).slice(0, 7).map((n) => LECONS[n]); }
+// les leçons d'un marché, pour ce profil ; puis sa route, sept étapes
+export const leconsDe = (c, m) => (epure(c) && m.debut) || m.parcours;
+export function route(c, m = monde(c.ici)) { const r = c.niveau === 2 ? [19, ...m.parcours.slice(-3), 24, 26, 37, 11, 28] : c.niveau === 1 && c.neuf ? [...m.parcours.slice(1), 24, 26] : leconsDe(c, m); return r.filter((n, i, t) => t.indexOf(n) === i).slice(0, 7).map((n) => LECONS[n]); }
 export const prochaine = (c, m) => { const r = route(c, m); return r.find((l) => !estLue(c, l.n)) || r[r.length - 1]; };
 // où l'on en est : la route, le rang de l'étape en cours (0 pour la première), et celle d'après
 export const etape = (c) => { const r = route(c), i = r.findIndex((l) => !estLue(c, l.n)); return { r, i: i < 0 ? r.length : i, fini: i < 0, ici: r[i], apres: i < 0 ? null : r.slice(i + 1).find((l) => !estLue(c, l.n)) }; };
@@ -95,7 +96,7 @@ export function acheter(c, id, mise, stop, but, sens = 'LONG', fin = null) {
   if (p && court) { p.px = (p.mise + mise) / (p.mise / p.px + mise / a.prix); p.mise += mise; Object.assign(p, { stop, but, liquidation: 2 * p.px }); }
   else if (p) { const v = valeur(p) + mise; p.px = v ? (p.mise + mise) * a.prix / v : a.prix; p.mise += mise; Object.assign(p, { stop, but }); } else c.positions.unshift({ id, mise, px: a.prix, stop, but, ...(court ? { simple: false, decouvert: true, sens, levier: 1, liquidation: 2 * a.prix } : {}) }); // à découvert, tout est perdu quand le prix a doublé
   if (fin) { const l = laLigne(c, id, sens); garderHeures(l, [...(l.fins || []), [fin, mise]]); }
-  if (!c.achats) avecActifs(c, c.blocs); c.achats = (c.achats || 0) + 1; // au premier achat, ce que l'on possède prend sa place sur l'accueil
+  if (!c.achats) avecActifs(c.blocs); c.achats = (c.achats || 0) + 1; // au premier achat, ce que l'on possède prend sa place sur l'accueil
   if (!c.suivis.includes(id)) c.suivis.unshift(id); return true;
 }
 export function vendre(c, id, part = 1, sens = 'LONG') { const p = laLigne(c, id, sens); if (!p) return 0; const { recu, gain: g } = vente(p, part); c.especes = +(c.especes + recu).toFixed(2); if (part < 1) { p.mise = cent(p.mise - cent(p.mise * part)); garderHeures(p, (p.fins || []).map(([t, m]) => [t, cent(m * (1 - part))])); } else c.positions = c.positions.filter((x) => x !== p); return g; }

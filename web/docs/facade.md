@@ -73,22 +73,35 @@ Le cadre est le même sur tous les écrans (`espace/index.js`, `espace-cadre.css
 
 - Cinq onglets : Accueil, Marchés, Nord, Apprendre, S'entraîner. Au téléphone ils sont en
   bas et n'en partent jamais, sauf dans une leçon, une partie, une séance, la question du
-  jour et l'inscription, qui prennent tout l'écran et se ferment par une croix. Le rond à
-  l'initiale ouvre « Mon espace ».
+  jour et l'inscription, qui prennent tout l'écran et se ferment par une croix. Cette croix
+  fait comme la flèche (`data-retour`) : elle rend l'écran d'où l'on vient, sans laisser
+  d'étape en trop derrière elle. Le rond à l'initiale ouvre « Mon espace ».
 - Une rangée de deux à quatre mots s'appelle des rubriques, toujours dessinée pareil. Sous
   Marchés : « Actifs », « Scanner », « Actualités » (`RUBRIQUES`). Sur la page d'un actif :
-  « Analyse », « Actualités », « S'entraîner », « À savoir » (`espace/ancres.js`).
+  « Analyse », « Actualités », « Essayer », « À savoir » (`espace/ancres.js`). « S'entraîner »
+  ne nomme que l'onglet.
 - La page d'un actif, au téléphone, n'ouvre qu'une partie à la fois : celle que l'on a
   choisie se garde tant que l'on reste sur cet actif. Sur un écran large, tout est ouvert et
   la rubrique de ce qu'on lit s'allume. Un lien vers une carte passe par sa rubrique.
 - La flèche, en haut à gauche, fait ce que fait la touche Retour : l'écran d'avant, à la
   même hauteur (`ctx.reculer()`). Une flèche posée dans la page porte la classe `retour-p`,
   qui la cache au téléphone : il n'y en a jamais deux.
+- Ce qui se joue par-dessus un écran sans changer d'adresse (Nord raconte la courbe, il
+  rejoue une stratégie, le graphique en grand, l'accueil que l'on range) s'annonce avec
+  `ctx.passer(fin)` : un Retour l'arrête, le suivant quitte la page.
+- Un écran qui a quelque chose à retrouver (une ligne ouverte, une liste dépliée) le rend
+  dans `laisse()` ; `revenu(x)` le lui redonne quand on y revient.
+- Un panneau (`ctx.tiroir`) qui défile garde son titre en haut, sur une bande pleine, avec sa
+  croix. Une ligne qui s'ouvre ne fait pas sauter l'écran : `suivre` retient la page,
+  `amener` la monte juste ce qu'il faut (`espace/commun.js`).
+- Choisir un actif, pour l'acheter, le suivre ou poser une alerte, c'est toujours le même
+  panneau : un champ, les actifs du marché, et `parNom` (`espace/recherche.js`) qui comprend une
+  faute de frappe ou « le prix de l'or ».
 - En descendant sur la page d'un actif, l'en-tête prend son nom, son prix et « Acheter »
   (`ctx.barrer()`). Un petit message (`ctx.dire()`) vient au-dessus des onglets, trois
   secondes, et part avec l'écran.
 - Au téléphone, l'accueil se range dans un panneau (`espace/ranger.js`) ; à l'ordinateur, on
-  déplace les blocs dans la page.
+  déplace les blocs dans la page. « Mon espace » y mène : il n'y a qu'un endroit où le faire.
 - Une chose n'a qu'un nom, partout : « La question du jour », « Vos actualités »,
   « Remonter le temps », « Une séance », « Ma stratégie », « Le score de Nord ».
 
@@ -103,6 +116,8 @@ de ce qui n'y est pas : ni tri montré, ni compteur, ni titre barré.
   jour et le lien (`ouvrirLecture`, dans `espace/presse.js`). Qui trade déjà va droit à
   l'article (`espace/fil.js`).
 - Quand on ne sait pas ce qu'une nouvelle change, la ligne se tait.
+- Un journal en anglais le dit avant le lien : « en anglais », ou « EN » chez qui trade
+  (`enAnglais`, dans `espace/actualites.js`). Un journal de plus dans cette langue s'y ajoute.
 - Chez une personne connectée, tout vient de `/api/presse/matin` et `/api/presse/actifs`. En
   visite, ce sont de vrais faits, datés, avec leur source (`espace/nouvelles.js`) : ils ne
   s'inventent pas, et se remplacent quand ils vieillissent.
@@ -119,11 +134,15 @@ donne d'autres, qui ne comptent pas.
 - On garde le jour et la réponse, rien d'autre (`questions`, dans les réglages, soixante au
   plus). Deux appareils réunissent leurs réponses.
 - La semaine se montre, jamais les jours manqués ni « jours de suite ».
+- Elle est sous le titre de « S'entraîner », et sur l'accueil. Le premier jour, l'accueil ne
+  propose qu'une chose, la première leçon ; dès le lendemain, la question y prend sa place,
+  même si la personne n'a encore rien fait (`premierJour`, dans `espace/rendezvous.js`).
 
 ## S'inscrire, visiter, lire une leçon
 
 - L'inscription (`espace/entree.js`) : ce qui attire, où l'on en est, le compte, les conditions.
-  Un écran, une chose à faire, un bouton.
+  Un écran, une chose à faire, un bouton. « Je ne sais pas encore » choisit l'Europe et reste
+  sur place : on voit ce qui a été choisi, et on peut en changer.
 - La visite (`espace/visite.js`) vient une seule fois, juste après. Cinq cartes, une par onglet,
   dans l'ordre de la barre. « Suivant » reste sous le même pouce, « Passer » arrête tout. Elle
   éclaire l'onglet et le haut de l'écran, jamais un bloc précis : les écrans peuvent changer
@@ -132,6 +151,10 @@ donne d'autres, qui ne comptent pas.
   `espace/quiz.js`) : elle ramène là d'où l'on vient (`dOuVient`). « Passer » reste discret tant
   que le geste demandé n'est pas fait ; ensuite le bouton dit « Continuer ».
 - Apprendre montre une chose à faire, puis le parcours. Le reste est rangé par thème, replié.
+- Le parcours de qui débute est `debut`, dans `mondes.js` : la courbe, puis les bougies, puis le
+  reste. Les autres suivent `parcours`. On passe toujours par `leconsDe(c, m)` (`compte.js`), et
+  `essais/parcours.mjs` vérifie que chaque marché a ses sept étapes.
+- Une leçon courte s'annonce par une seule durée, trois minutes, partout.
 
 ## Ce qui vient tout de suite, ce qui vient à la demande
 
@@ -195,6 +218,10 @@ Un débutant voit l'affichage simple, les autres l'affichage complet. Chacun
 change quand il veut, dans « Mon espace », « Votre confort ». Le choix se lit
 avec `epure(c)` et le reste se replie avec `repli(…)`, dans `espace/simple.js`.
 
+Qui débute lit des mots plutôt que des nombres dans les listes : « Vers la hausse », et le
+nombre sur la page de l'actif. Tant qu'il n'a rien acheté, un seul bouton, « Acheter » :
+« Vendre » vient avec sa première position. La vente à découvert reste dans l'ordre.
+
 La taille du texte se règle au même endroit : normale, grande, très grande. Dans
 le style, on écrit des pixels ; `facade.mjs` les transforme pour qu'ils suivent
 ce réglage et celui du téléphone. `font-size:14px/*part .4*/` ne prend que
@@ -216,6 +243,8 @@ ne dit jamais quoi faire.
 - La règle et les mots : `espace/score-dit.js` et `score-mots.js`. La roue : `score.js`.
   La fiche, le ticket, les listes, l'accueil et Nord passent tous par là : le même actif a
   le même nombre partout. Sous huit signes connus, pas de score.
+- Ses raisons se lisent sans rien toucher, dans les trois affichages. Avec les bases, « En
+  chiffres » ajoute les moyennes 50 et 200 jours, le RSI et le volume (`cites`, `analyse.js`).
 - Ce qu'il vaut est écrit à côté, et vient de `scripts/mesurer_signes.py`. Changer un
   signe, c'est refaire la mesure.
 - La note du moteur (`_scoring.py`) est autre chose : elle cherche des prix très écartés
@@ -244,7 +273,10 @@ comment le lire, ce qu'il a valu. La touche E fait de même sur une fiche.
   laissent la place.
 - En main (un téléphone, une tablette debout), les outils sont au-dessus du graphique, sous
   les durées ; sur un ordinateur, dessous. C'est `enMain`, dans `espace/pro.js`, et la même
-  mesure dans `espace-fibo.css` : les deux changent ensemble.
+  mesure dans `espace-fibo.css` : les deux changent ensemble. Fibonacci y pose sa rangée
+  d'outils (`.fb-haut`) et met sa lecture sous le graphique (`.fb-corps`) : la page ne bouge pas.
+- Une courbe qui pose une question (« Où était le plus haut ? ») se dessine avec `franc` : elle
+  commence au premier jour de sa fenêtre, sans le bout de la veille, qui fausserait la réponse.
 - La légende lit la bougie que l'on touche, sinon la dernière que l'on voit à droite. Au
   téléphone elle tient en deux lignes : `serrer` prend la forme la plus basse. Ce que la
   bougie a fait s'écrit sous la croix ; la variation du jour, seulement en haut de la page.
@@ -267,8 +299,9 @@ On dit une durée, deux heures, un marché, un sens ; il passe tout en revue et 
 qui sort de l'ordinaire. Adresse : `occasions/<jour|semaine|mois>/<marché>[/hausse|baisse][/8-12]`,
 les heures seulement quand ce ne sont pas 8 h et 19 h.
 
-- `scan.js` : la phrase à compléter. La même demande sert dans Marchés, sur l'accueil, chez
-  Nord et sur l'écran du scanner, et garde ses mots de l'un à l'autre.
+- `scan.js` : la phrase à compléter. La même demande sert sur l'accueil, chez Nord et sur
+  l'écran du scanner, et garde ses mots de l'un à l'autre. Dans Marchés, sa porte est la
+  rubrique « Scanner », entre « Actifs » et « Actualités ».
 - `plage.js` : les heures. Quelles Bourses sont ouvertes, et de combien un prix bouge
   d'ordinaire entre deux heures (les parts viennent de `scripts/mesurer_heures.py`).
   `frise.js` dessine la journée, et ses deux bords se tirent. Les poignées sont sur l'axe des heures :
@@ -284,7 +317,8 @@ les heures seulement quand ce ne sont pas 8 h et 19 h.
   titre dit « Rien de net aujourd'hui », et l'écran propose un autre sens, une autre durée ou
   tous les marchés. L'ordre du tri ne change pas.
 - Une seule ligne est ouverte à la fois, la première au départ. Au retour d'une fiche, la même
-  ligne est ouverte, à la même hauteur.
+  ligne est ouverte, à la même hauteur. Chez qui trade déjà, au téléphone ou au-delà de cinq
+  lignes, le tableau arrive fermé : on compare d'abord.
 - Qui trade déjà a un tableau : la colonne « Raisons » (« 2 sur 3 ») y remplace le score, dont la
   roue reste dans le détail, avec une phrase quand il va dans l'autre sens.
 - « Vous avez lu une nouvelle ? » est un lien sous le bouton ; il ouvre un panneau (`ctx.tiroir`).
@@ -332,10 +366,14 @@ choisir est dans `espace/gouts.js` (`PERMIS`), et le serveur garde la même list
 
 - `espace/poste.js` : les blocs. `instant.js` : les cases « En ce moment », chacune
   mène quelque part. `variations.js` : « Plus fortes variations ».
+- En haut, trois chiffres : disponible, gain latent, au stop (`chiffresPoste`). Ce qui est placé
+  et ce qui est réalisé se lisent au pied des positions (`comptesPositions`). « Positions » passe
+  en tête dès que l'on tient quelque chose (`avecActifs`, dans `compte.js`).
 - `GET /api/market/bouge?sur=jour|p5|p21|an` classe le marché sur la séance, une semaine,
   un mois ou un an.
 - `table.js` : une colonne peut avoir une largeur (`large`), un groupe (`g`), et sur
-  téléphone un chiffre qui passe au-dessus d'elle (`sur`).
+  téléphone un chiffre qui passe au-dessus d'elle (`sur`). `apres` met les pastilles sous le
+  tableau : sur l'accueil, les lignes d'abord.
 
 ## Un calque posé sur la 3D n'est jamais tout à fait opaque
 
@@ -492,13 +530,18 @@ une variation ou à une heure, relire cette liste.
 Les essais ouvrent la page seule (`seule/test.html`) dans un navigateur. Les
 photos vont dans `essais/vues/`, jamais enregistrées. La visite n'a ni comptes d'entreprise, ni noms
 longs, ni vraies nouvelles : `scanner-vrai.js` et `coupes.js` ouvrent donc l'espace d'un compte
-connecté, devant un serveur imité (`vrai.js`), sans rien demander à l'extérieur.
+connecté, devant un serveur imité (`vrai.js`), sans rien demander à l'extérieur. On lui dit ce qui
+tarde (`delai`), ce qui casse (`casse`), ce que l'on suit (`suivis`), et `sansCompte` ouvre le site à
+quelqu'un qui passe.
 
 ```bash
 npm install --no-save playwright axe-core && npx playwright install chromium
 node essais/essais.js barre court                # la présentation au téléphone : un seul bouton orange, toujours là, et sept écrans
 node essais/essais-vives.js                      # la présentation : le levier et la carte des actualités
 node essais/reperage.js 1 390 700                # on n'est jamais perdu : les onglets, la flèche, le titre, le retour à la même hauteur
+node essais/refus.js 390                         # le vrai site refuse un compte : rien de ce que l'on a écrit ne se perd
+node essais/reprises.js 390                      # le vrai site en panne, en retard, après minuit : on réessaie, on retrouve sa place
+node essais/parcours.mjs                         # le parcours de chacun : sept leçons par marché, les bougies avant les prix
 node essais/essais-temps.js                      # le jeu, au clavier et au doigt
 node essais/tard.js 390                          # les écrans qui viennent à la demande, sur une ligne lente
 node essais/partie.js an bilan                   # une partie jusqu'au bilan

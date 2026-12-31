@@ -35,8 +35,9 @@ export const question = {
     return `${haut(serie ? 'Cinq faits' : 'La question du jour', serie ? rang() : '')}<div class="q-corps${su === undefined ? '' : ' su'}">${enonce(f, su !== undefined)}${scene(f, su !== undefined)}<div class="q-bas">${su === undefined ? `${!serie && dejaVue(c) ? '<p class="q-encore">Vous l’aviez déjà vue. Vous vous souvenez ?</p>' : ''}${choix()}` : dit(c, f, !!su)}</div></div>`;
   },
   monter(z, ctx) {
-    ctx.racine.classList.add('nord-devant'); const c = ctx.c, corps = $('.q-corps', z), bas = () => $('.q-bas', z), entrer = (el, dx = 0, delai = 0) => { if (el && !calme.matches) el.animate([{ opacity: 0, transform: dx ? `translateX(${dx}px)` : 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: delai, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }); };
+    ctx.racine.classList.add('nord-devant'); const c = ctx.c, vue = fait(), corps = $('.q-corps', z), bas = () => $('.q-bas', z), entrer = (el, dx = 0, delai = 0) => { if (el && !calme.matches) el.animate([{ opacity: 0, transform: dx ? `translateX(${dx}px)` : 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: delai, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }); };
     function repondre(r) {
+      if (!serie && fait() !== vue) { ctx.rafraichir(); $('.q-corps h2', ctx.racine)?.focus({ preventScroll: true }); return; } // minuit est passé : c'est la question du jour neuf que l'on pose
       const f = fait(), ok = r === f.r, s = $('.q-scene', z), b = bas(); if (serie) { serie.juste += ok; serie.su += !!f.su; } else { noter(c, ok); ctx.garder(); }
       for (const x of $$('[data-rep]', b)) { const v = +x.dataset.rep; x.disabled = true; x.classList.toggle('bon', v === f.r); x.classList.toggle('faux', v === r && !ok); }
       s.style.setProperty('--h', hauteur(f).toFixed(1)); $('.apres', s).setAttribute('d', `M0 60L100 ${(60 - hauteur(f)).toFixed(1)}`); $('b', s).textContent = combien(f); s.classList.add('parti', teinte(f.r)); navigator.vibrate?.(ok ? 14 : [10, 40, 10]); ctx.humeur(f.r > 0 ? 'grimpe' : f.r < 0 ? 'glisse' : 'calme', 1, 1.1);

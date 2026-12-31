@@ -16,19 +16,24 @@
 /* sur un ordinateur, la carte de Fibonacci s'ouvre sous le graphique, et les outils suivent : le tracé et sa lecture se voient d'un coup */
 .xp-fibo{order:1}
 .xp-indics{order:2}
-/* en main, le zoom passe sous le graphique, près du pouce ; les unités de temps gardent toute la largeur, les outils les suivent, et la carte de Fibonacci s'ouvre sous le bouton que l'on vient de toucher. En grand, les outils restent en bas */
+/* en main, le zoom passe sous le graphique, près du pouce ; les unités de temps gardent toute la largeur, les outils les suivent. Fibonacci ajoute sa rangée d'outils, et sa lecture vient sous le graphique : la page ne bouge pas. En grand, les outils restent en bas */
 @media (max-width:820px) and (orientation:portrait),(max-width:560px){
   .xp-barre{display:contents}
-  .xp-barre .periodes,.xp-indics,.xp-fibo{order:-1}
+  .xp-barre .periodes,.xp-indics,.fb-haut{order:-1}
   .xp-zoom{justify-content:space-between;margin-top:10px}
   .xp-zoom .xp-loupe{margin-inline:auto}
   .xp-zoom .xp-loupe button{width:58px}
   .xp-zoom [data-fen="apres"]{margin-right:auto}
   .xp-cadre{order:0}.xp-zoom{order:1}.en-grand .xp-indics{order:2}
-  .xp-poste:not(.en-grand)>.xp-fibo{margin:8px calc(8px - var(--goutte-d)) 0 calc(8px - var(--goutte));padding:12px 14px 14px;border-radius:24px}
-  .xp-poste:not(.en-grand)>.xp-fibo.plie{padding:0}
-  .xp-poste:not(.en-grand)>.xp-fibo.plie>:not(.fb-ouvrir){display:none}
-  .xp-poste:not(.en-grand)>.xp-fibo.plie>.fb-ouvrir{display:flex}
+  .xp-poste:not(.en-grand)>.xp-fibo:not([hidden]){display:contents}
+  .xp-poste:not(.en-grand) .fb-haut{margin-top:8px}
+  .xp-poste:not(.en-grand) :is(.fb-outils,[data-fb-fin]){background:rgba(6,34,38,.46);color:var(--ivoire)}
+  .xp-poste:not(.en-grand) .fb-outils{flex:1}
+  .xp-poste:not(.en-grand) .fb-outils button{padding:0 14px;color:var(--ivoire)}
+  .xp-poste:not(.en-grand) .fb-outils button:hover{background:rgba(6,34,38,.5)}
+  .xp-poste:not(.en-grand) .fb-outils button[aria-pressed="true"]{background:var(--ivoire);color:var(--encre)}
+  .xp-poste:not(.en-grand) .fb-corps{order:2;container-type:inline-size;margin:12px calc(8px - var(--goutte-d)) 0 calc(8px - var(--goutte));padding:14px 14px 16px;border-radius:24px;background:var(--craie);color:var(--encre)}
+  .xp-poste:not(.en-grand) .fb-sur{margin-top:0}
   .xp-barre .periodes,.en-grand .xp-titre,.xp-poste>:not(.xp-cadre){flex:none}
   .en-grand .xp-titre{order:-2;margin:2px 0 6px}
   .en-grand .xp-cadre{flex:1 1 0;min-height:0}
@@ -102,10 +107,7 @@
 .fb-dit h2 span{margin-left:6px;font-size:17px;white-space:nowrap}
 .xp-fibo .plus{color:var(--hausse)}.xp-fibo .moins{color:var(--baisse)}
 .fb-dit p{margin:6px 0 0;color:#2B4246;font-size:17px;line-height:1.45}
-/* la carte qui attend, en une ligne : seulement au téléphone */
-.fb-ouvrir{display:none;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;padding:6px 14px 6px 18px;border:0;border-radius:24px;background:none;color:var(--encre);font:700 16px/1.25 var(--texte);text-align:left}
-.fb-ouvrir span span{white-space:nowrap}
-:is(.fb-ouvrir,.fb-plus) svg{flex:none;width:22px;height:22px;transition:transform .2s}
+.fb-plus svg{flex:none;width:22px;height:22px;transition:transform .2s}
 .fb-plus{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;margin-top:14px;padding:0 14px 0 18px;border:0;border-radius:18px;background:#F3EFE4;color:var(--encre);font:700 16px/1.2 var(--texte);text-align:left;transition:background .2s}
 .fb-plus:hover{background:#E9DFCB}
 .fb-plus[aria-expanded="true"] svg{transform:rotate(180deg)}
@@ -170,7 +172,7 @@
 /* sur un petit écran, ses outils prennent la place des autres, sur une rangée qui défile, et les deux façons de mesurer passent en bas. La lecture attend que l'on sorte du grand écran */
 @media (max-width:999px){
   .en-grand.a-fibo>.xp-barre{order:-2}
-  .en-grand.a-fibo>.xp-fibo{display:contents}
+  .en-grand.a-fibo>.xp-fibo,.en-grand.a-fibo .fb-corps{display:contents}
   .en-grand.a-fibo :is(.xp-indics,.xp-roue,.fb-dit,.fb-plus,.fb-reste){display:none}
   .en-grand.a-fibo .fb-haut{order:-1;flex:none;margin-top:8px}
   .en-grand.a-fibo .fb-outils{flex:1}

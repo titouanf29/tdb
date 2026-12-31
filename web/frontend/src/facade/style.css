@@ -314,7 +314,6 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
 .geant{flex:none;font:900 clamp(104px,11.5vw,172px)/.76 var(--titre);letter-spacing:-.06em;color:var(--corail);font-variant-numeric:tabular-nums}
 .pile{position:relative;width:100%;height:100%}
 .pile span{position:absolute;left:0;right:0;bottom:calc(var(--k)*50px);height:74px;border-radius:20px;background:var(--ivoire);color:var(--encre);display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-weight:600;font-size:17px;transform:scale(calc(1 - var(--k)*.05));transform-origin:50% 100%;transition:transform .5s var(--ressort)}
-.pile span small{flex:none;margin-left:10px;font-weight:500;color:var(--gris);font-size:15px}
 .pile span:nth-child(1){background:#DDD6C6;align-items:flex-start;padding-top:12px}.pile span:nth-child(2){background:#EAE5D9;align-items:flex-start;padding-top:12px}
 .case:hover .pile span{transform:translateY(calc(var(--k)*-9px)) scale(calc(1 - var(--k)*.05))}
 .montant{font:900 clamp(46px,3.8vw,66px)/.92 var(--titre);letter-spacing:-.035em;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -893,6 +892,7 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
   .demande{transition:opacity .25s}.demande.dessous{opacity:0;pointer-events:none}
 }
 /* téléphone debout, tablette debout : la page défile simplement et chaque section arrive entière. La scène défile avec elle, et change de place quand on ne la voit pas (« gare », dans app.js) */
+@property --voie{syntax:"<length-percentage>";inherits:false;initial-value:100%} /* jusqu'où va le voile du premier écran : déclarée, elle glisse au lieu de sauter */
 @media (max-width:599px),(max-width:820px) and (min-height:501px){
   .plateau{position:absolute;left:0;right:0;min-height:540px}
   .actes{margin-top:0;padding-bottom:0}
@@ -908,10 +908,9 @@ svg:is(.logo-nom,.logo-signe){stroke:none}
   .ouverture .entrer{min-height:48px}
   /* le pied du téléphone s'efface derrière les boutons ; à droite, la voie se dégage quand Nord descend */
   #haut{--g:calc(var(--goutte) + min(272px,100% - 2*var(--goutte) - 84px))}
-  .ouverture .pince::before,.ouverture .pince::after{content:"";position:absolute;bottom:0;height:calc(var(--feuille) + 160px);background:linear-gradient(transparent,var(--h2) 46px);pointer-events:none;transition:opacity .5s}
-  .ouverture .pince::before{left:0;width:calc(var(--g) + 26px);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}
-  .ouverture .pince::after{left:var(--g);right:0}
-  .arrive .ouverture .pince::before,:is(.arrive,.descend) .ouverture .pince::after{opacity:0}
+  .ouverture .pince::before{content:"";--voie:100%;position:absolute;inset:auto 0 0;height:calc(var(--feuille) + 160px);background:linear-gradient(transparent,var(--h2) 46px);-webkit-mask-image:linear-gradient(90deg,#000 var(--voie),transparent calc(var(--voie) + 26px));mask-image:linear-gradient(90deg,#000 var(--voie),transparent calc(var(--voie) + 26px));pointer-events:none;transition:opacity .5s,--voie .5s}
+  .descend .ouverture .pince::before{--voie:var(--g)}
+  .arrive .ouverture .pince::before{opacity:0}
   /* le jeu : sa feuille passe devant le pied du téléphone, et Nord se pose sur son bord */
   #jouer{--fond:radial-gradient(96vmin 66vmin at 50% 54%,#0E464C 0,#06282C 100%);min-height:calc(100lvh - 350px);padding-block:8px calc(var(--feuille) + 30px);scroll-margin-top:64px}
   #jouer::before{z-index:0;bottom:var(--feuille);pointer-events:auto}

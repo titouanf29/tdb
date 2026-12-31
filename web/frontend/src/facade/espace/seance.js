@@ -13,8 +13,6 @@ import { chezSoi } from '../adresses.js';
 
 const MISE = 1000, trace = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="${d}"/></svg>`, PAUSE = trace('M9 6v12M15 6v12'), JOUER = trace('M8 5.500l10 6.500-10 6.500z');
 const lui = (id) => actif(id) || actif('btc'), rythme = (c) => { const r = rythmeDe(c); return rapide(r) ? r : RYTHMES[1]; }, heure = (S, i) => parseInt(lHeure(S.t[i]), 10), coute = (id) => 2 * MISE * frais(id);
-// d'où l'on vient : la croix y ramène. On le lit avant que l'adresse change ; si le navigateur ne garde rien, on regarde l'écran qui s'en va
-let dOu = 'jouer'; const venir = (id) => { const e = history.state?.espace || '', part = document.querySelector('.ecran-bande.part'); if (/^seance/.test(e)) return dOu; return dOu = /^(actif|jouer|accueil|marches|apprendre|nord)\b/.test(e) ? e : part?.classList.contains('e-actif') ? `actif/${id}` : 'jouer'; };
 let voulue = null; // la séance à rejouer telle quelle ; sinon, on en tire une au hasard
 
 // une séance au hasard, assez longue pour être rejouée : une demi-journée de fête, ou un jour sans échanges, ne se joue pas
@@ -36,7 +34,7 @@ const animee = {
   besoins: (c, id) => [[lui(id).id, rythme(c).bougie], [lui(id).id, 'j']],
   bande(c, id) {
     const a = lui(id), r = rythme(c), s = epure(c); let dit = 'Séance d’exemple'; if (c.vrai) { exigerPrix(a.id); ordinaire(a.id); const S = suite(a.id, r.bougie); voulue ??= auHasard(S); dit = `Vraie séance du ${leJour(S.jours[voulue])}`; } // tirée tout de suite, pour en dire la date
-    return `<div class="vo-haut"><button type="button" class="rond-clair" data-vers="${venir(a.id)}" aria-label="Quitter la séance">${icone('croix')}</button>${jeton(a)}<div><h1 tabindex="-1">${a.n}</h1><small>${dit}${s ? '' : `<span class="long">, une bougie toutes les ${r.id === 'minutes' ? '5' : '15'} minutes</span>`}</small></div><b class="vo-heure chiffres"></b><i class="vo-temps" aria-hidden="true"><i></i></i></div>
+    return `<div class="vo-haut"><button type="button" class="rond-clair" data-retour aria-label="Quitter la séance">${icone('croix')}</button>${jeton(a)}<div><h1 tabindex="-1">${a.n}</h1><small>${dit}${s ? '' : `<span class="long">, une bougie toutes les ${r.id === 'minutes' ? '5' : '15'} minutes</span>`}</small></div><b class="vo-heure chiffres"></b><i class="vo-temps" aria-hidden="true"><i></i></i></div>
     <div class="vo-prix"><b class="chiffres"></b><span class="a-gain"></span></div>
     <div class="vo-vue"><div class="vo-graphe"></div><i class="place-nord vo-nord" data-pose="debout"></i></div>
     <section class="vo-bord" aria-label="Vos commandes"><p class="mot-nord" aria-live="polite">${typo(s ? 'Vous achetez, vous revendez plus haut si vous pouvez. Les frais partent à chaque achat.' : r.id === 'minutes' ? 'Les bougies arrivent une par une. Achetez, vendez, ou ne faites rien.' : 'Une journée en une minute. Acheter, vendre ou ne rien faire : à vous de voir.')}</p>
@@ -119,7 +117,7 @@ const animee = {
 const enBrut = () => chezSoi() && !!document.querySelector('#espace.brut');
 export const seance = {
   titre: animee.titre, mode: animee.mode, besoins: animee.besoins, get plein() { return !enBrut(); }, get nu() { return !enBrut(); }, get nuit() { return !enBrut(); }, get classe() { return enBrut() ? 'e-tq' : 'e-seance'; },
-  bande(c, id) { if (!enBrut()) return animee.bande(c, id); const a = lui(id), b = rythme(c).bougie; exigerPrix(a.id); suite(a.id, b); ordinaire(a.id); return seanceBrut.bande(c, a, venir(a.id)); },
+  bande(c, id) { if (!enBrut()) return animee.bande(c, id); const a = lui(id), b = rythme(c).bougie; exigerPrix(a.id); suite(a.id, b); ordinaire(a.id); return seanceBrut.bande(c, a); },
   feuille: (c, id) => (enBrut() ? seanceBrut.feuille(c, lui(id)) : ''), monter: (z, ctx, id) => (enBrut() ? undefined : animee.monter(z, ctx, id)),
   monterFeuille: (f, ctx, id) => (enBrut() ? seanceBrut.monterFeuille(f, ctx, lui(id), rythme(ctx.c).bougie) : undefined),
 };

@@ -829,6 +829,9 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .tiroir h2+p{margin-top:8px;color:var(--gris)}
 .tiroir .lignes{margin-top:14px;container-type:inline-size}
 .tiroir .fermer{z-index:3}
+/* dès que le panneau défile, son titre tient en haut sur une bande pleine : aucun texte ne passe sous la croix */
+.tiroir-titre{position:absolute;z-index:2;inset:0 0 auto;height:74px;padding:0 82px 0 32px;background:var(--craie);box-shadow:0 1px 0 #ECE7DB;font:800 18px/74px var(--titre);white-space:nowrap;text-overflow:ellipsis;overflow:hidden;visibility:hidden;opacity:0;transition:opacity .16s}
+.defile:not(.tiroir-ex)>.tiroir-titre{visibility:visible;opacity:1} /* « Expliquer » a déjà sa rangée de chiffres, collée en haut */
 /* la ligne dont on vous parle : elle s'éclaire, puis se fait oublier */
 .brille{animation:brille 2.6s var(--doux) both}
 @keyframes brille{0%,100%{box-shadow:0 0 0 0 transparent;background-color:transparent}18%,62%{box-shadow:0 0 0 7px var(--mc);background-color:var(--mc);border-radius:16px}}
@@ -863,6 +866,12 @@ label:has(input:focus-visible){outline:3px solid var(--encre);outline-offset:3px
 .champ-recherche input{flex:1;height:60px;border:0;background:none;font:600 19px/1.2 var(--texte);color:inherit;outline:none}
 .champ-recherche:focus-within{box-shadow:0 0 0 2.5px var(--encre)}
 .champ-recherche input::placeholder{color:#566A6D;opacity:1;font-weight:500}
+/* le même champ, sous le titre d'un panneau où l'on choisit un actif */
+.tiroir .champ-choix{margin:16px 0 0}
+.tiroir .champ-choix input{min-width:0;height:52px;font-size:17px}
+.champ-choix svg{flex:none;width:22px;height:22px}
+.choix-rien{margin-top:14px}
+.choix-rien:empty{display:none}
 .tiroir-recherche .fermer{top:22px}
 .resultats{flex:1;margin-top:8px;padding:6px 0 18px;overflow-y:auto;overscroll-behavior:contain}
 .resultats p{margin:14px 12px 6px;font:800 19px/1.2 var(--titre)}

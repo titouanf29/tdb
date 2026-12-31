@@ -18,9 +18,9 @@ const voyage = (x) => { const a = actif(x.id), de = an(x.de), fin = an(x.a); ret
 
 // ce que l'on peut rejouer d'une séance : d'abord ce que la personne suit, puis un actif par marché
 const seancesDe = (c) => [...new Set([...c.positions.map((p) => p.id), ...c.suivis, 'btc', 'or', 'eurusd', 'cac', 'aapl'])].map(actif).filter(Boolean).slice(0, 10), enVisite = () => !seule && !chezSoi();
-// une question par jour ; une fois répondue, cinq autres faits pour qui en veut encore
-const laQuestion = (c) => (reponse(c) === undefined ? tuile('question', 'presse', 'La question du jour', annonce()) : tuile('question/cinq', 'presse', 'Cinq faits à deviner', 'La question du jour est faite. Encore ?'));
-const tuiles = (c) => `<section class="tr-tuiles">${laQuestion(c)}${epure(c) ? '' : tuile(`seance/${actif(c.suivis[0] || 'btc').id}`, 'eclair', 'Une séance', 'Une journée en une minute. Vous décidez.')}</section>`;
+// une question par jour, juste sous le titre ; une fois répondue, elle s'en va, et cinq autres faits attendent plus bas qui en veut encore
+const laQuestion = (c) => (reponse(c) === undefined ? tuile('question', 'presse', 'La question du jour', annonce()) : '');
+const tuiles = (c) => { const l = `${reponse(c) === undefined ? '' : tuile('question/cinq', 'presse', 'Cinq faits à deviner', 'La question du jour est faite. Encore ?')}${epure(c) ? '' : tuile(`seance/${actif(c.suivis[0] || 'btc').id}`, 'eclair', 'Une séance', 'Une journée en une minute. Vous décidez.')}`; return l && `<section class="tr-tuiles">${l}</section>`; };
 const strategieHtml = (c) => { const s = active(c); return s ? `<h2>Ma stratégie</h2><p class="tr-sienne">${icone('regles')}<b>${esc(s.nom)}</b></p><p>Elle suit ses règles toute seule. Regardez ce qu’elle donne sur de vrais prix.</p><div class="tr-gestes"><button type="button" class="bouton encre" data-vers="temps/${epoqueDuJour()[0]}/2020/strategie">La tester</button><button type="button" class="bouton clair" data-vers="regles">Ses règles</button></div>` : `<h2>Ma stratégie</h2><p>Quand acheter, quand sortir : vous le décidez à froid. Nord vous aide : cinq questions, une minute.</p><div class="tr-gestes"><button type="button" class="bouton encre" data-vers="creer">Créer ma stratégie</button></div>`; };
 
 /* --- qui trade déjà : les parties en tableau, les séances en une rangée --- */
@@ -43,7 +43,7 @@ const dense = {
     return `<section class="carte tj-parties"><h2>${l.length ? 'Vos parties' : 'Choisir un marché'}</h2>${l.length ? table(parties(c)) : ''}<div class="tj-epoques" role="group" aria-label="Partir sur un marché">${MARCHES.map((id) => `<button type="button" data-vers="temps/${id}">${jeton(actif(id))}${id === 'eurusd' ? 'EUR/USD' : actif(id).n}</button>`).join('')}<button type="button" data-vers="temps/mystere"><i class="tp-inconnu">?</i>Mystère</button></div></section>
       <section class="carte tj-question"><div class="tete-bloc"><h2>Question du jour</h2><button type="button" class="lien-simple" data-vers="question/cinq">Cinq faits</button></div><div class="tj-epoques"><button type="button" data-vers="question">${icone(reponse(c) === undefined ? 'presse' : 'coche')}${esc(annonce())}</button></div></section>
       <section class="carte tj-seances"><div class="tete-bloc"><h2>Une séance</h2><span class="doux">Bougies de ${pas} min</span></div><div class="tj-epoques">${seancesDe(c).map((a) => `<button type="button" data-vers="seance/${a.id}">${jeton(a)}${esc(a.n)}</button>`).join('')}</div></section>
-      <section class="carte tj-regles"><div class="tete-bloc"><h2>Ma stratégie</h2><button type="button" class="lien-simple" data-vers="${s ? 'regles' : 'creer'}">${s ? 'Ses règles' : 'Créer une stratégie'}</button></div>${s ? `<div class="tj-sienne"><p>${icone('regles')}<b>${esc(s.nom)}</b></p><button type="button" class="bouton petit encre" data-vers="temps/${epoqueDuJour()[0]}/2020/strategie">La tester depuis 2020</button></div>` : '<p class="doux">Aucune stratégie active.</p>'}</section>`;
+      <section class="carte tj-regles"><div class="tete-bloc"><h2>Ma stratégie</h2><button type="button" class="lien-simple" data-vers="${s ? 'regles' : 'creer'}">${s ? 'Ses règles' : 'Créer ma stratégie'}</button></div>${s ? `<div class="tj-sienne"><p>${icone('regles')}<b>${esc(s.nom)}</b></p><button type="button" class="bouton petit encre" data-vers="temps/${epoqueDuJour()[0]}/2020/strategie">La tester depuis 2020</button></div>` : '<p class="doux">Aucune stratégie active.</p>'}</section>`;
   },
 };
 
@@ -51,7 +51,7 @@ export const jouer = {
   titre: 'S’entraîner', classe: 'e-jouer', mode: (c) => { const x = laissee(c); return x?.mystere ? c.ici : actif(x ? x.id : epoqueDuJour()[0]).monde; },
   bande(c) {
     if (brut(c) && !enVisite()) return dense.bande(c); const [id, y] = epoqueDuJour(), x = laissee(c);
-    return `<h1 tabindex="-1">S’entraîner</h1>
+    return `<div class="tr-tete"><h1 tabindex="-1">S’entraîner</h1>${laQuestion(c)}</div>
     <div class="tr-vue"><div class="tp-an" aria-hidden="true"${x?.mystere ? ' hidden' : ''}></div><div class="tr-graphe"></div><i class="place-nord tr-nord" data-pose="debout"></i><p class="mot-nord">On remonte le temps ?</p></div>
     <section class="tr-dit" aria-labelledby="tr-titre"><h2 id="tr-titre">Remonter le temps</h2><p>${x ? `Votre partie vous attend : ${x.nom}${x.quand ? `, ${x.quand}` : ''}. ${x.elle ? 'Votre stratégie en est' : 'Vous en êtes'} à ${x.moi} fictifs.` : `Voici ${nomDe(id)}, juste avant ${y}. Et après ? Les prix sont vrais, l’argent est fictif.${enVisite() ? ' Pour jouer, il faut un compte. C’est gratuit.' : ''}`}</p><div class="tr-gestes"><button type="button" class="bouton" data-vers="${x ? x.vers : `temps/${id}/${y}/partir`}">${x ? 'Reprendre ma partie' : enVisite() ? 'Voir l’époque' : 'Jouer'}</button>${enVisite() ? '' : '<button type="button" class="bouton ivoire" data-vers="temps">Choisir l’année</button>'}</div></section>`;
   },
@@ -63,7 +63,7 @@ export const jouer = {
   },
   monterFeuille(f, ctx) { if (!brut(ctx.c) || enVisite() || !ctx.c.temps?.l?.length) return; const T = monterTable(f, parties(ctx.c)); return () => T.fermer(); },
   explique: (c) => (brut(c) ? null : 'De vrais prix, et de l’argent fictif. Ici, se tromper ne coûte rien.'),
-  autour: (c) => (brut(c) ? [] : [['.tr-strategie', 'Des règles écrites à froid,\nça aide à chaud.'], ['.tr-voyages', 'Touchez-en un,\non y retourne.'], ['.tr-tuiles', 'Une minute ?\nÇa suffit.']]),
+  autour: (c) => (brut(c) ? [] : [['.tr-strategie', 'Des règles écrites à froid,\nça aide à chaud.'], ['.tr-voyages', 'Touchez-en une,\non y retourne.'], ['.tr-tuiles', 'Une minute ?\nÇa suffit.']]),
   monter(z, ctx) {
     if (brut(ctx.c) && !enVisite()) return; const x = laissee(ctx.c), [id, y] = x ? [x.id, x.an] : epoqueDuJour(), hote = $('.tr-graphe', z), nord = $('.tr-nord', z), annee = compteur($('.tp-an', z)), large = innerWidth > 820; annee.aller(y, true); let va = 0, g = null, fini = false; if (enVisite()) { nord.classList.add('seul'); ctx.mot('Moi, je connais la suite.'); setTimeout(() => z.isConnected && ctx.humeur('salue', 1, 1.4), 300); return () => { fini = true; annee.fermer(); }; } // en visite, aucun appel au serveur : l'année, et Nord
     passe(id).then((S) => {

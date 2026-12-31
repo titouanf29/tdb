@@ -64,7 +64,7 @@ function listeHtml(c) {
   const l = lignesDe(c), F = FAMILLES.map(([id, t]) => [id, t, l.filter((x) => familleDe(x.a) === id).length]).filter((x) => x[2]), ici = triees(l.filter((x) => passe(x))), t = f.tri || 'monte';
   return `${F.length > 1 ? `<div class="t-choix" role="group" aria-label="Famille d’actifs"><button type="button" data-famille="" aria-pressed="${!f.famille}">Tout <small>${l.length}</small></button>${F.map(([id, n, k]) => `<button type="button" data-famille="${id}" aria-pressed="${f.famille === id}">${n} <small>${k}</small></button>`).join('')}</div>` : ''}
     <div class="t-haut"><div class="t-tris" role="group" aria-label="Ordre de la liste">${TRIS.map(([id, n]) => `<button type="button" data-tri="${id}" aria-pressed="${t === id}">${n}</button>`).join('')}</div><p class="t-quand">${quand(c, l)}</p></div>
-    ${ici.length ? `<div class="lignes t-lignes">${ici.slice(0, montre).map((x) => rang(c, x)).join('')}</div>${ici.some((x) => scoreIci(x.a.id)) ? piedScore(true) : ''}${ici.length > montre ? `<button type="button" class="bouton encre t-suite" data-suite>Voir la suite, ${nb(ici.length - montre, 0)} actifs</button>` : ''}` : `<p class="doux t-rien">${c.vrai && !l.some((x) => x.l) ? 'Les prix du jour arrivent. En attendant, la liste de A à Z est là.' : t === 'monte' ? 'Rien ne monte ici en ce moment.' : t === 'baisse' ? 'Rien ne baisse ici en ce moment.' : 'Aucun actif dans cette famille.'}</p>`}`;
+    ${ici.length ? `<div class="lignes t-lignes">${ici.slice(0, montre).map((x) => rang(c, x)).join('')}</div>${ici.some((x) => scoreIci(x.a.id)) ? piedScore('chiffre') : ''}${ici.length > montre ? `<button type="button" class="bouton encre t-suite" data-suite>Voir la suite, ${nb(ici.length - montre, 0)} actifs</button>` : ''}` : `<p class="doux t-rien">${c.vrai && !l.some((x) => x.l) ? 'Les prix du jour arrivent. En attendant, la liste de A à Z est là.' : t === 'monte' ? 'Rien ne monte ici en ce moment.' : t === 'baisse' ? 'Rien ne baisse ici en ce moment.' : 'Aucun actif dans cette famille.'}</p>`}`;
 }
 
 /* ---------- qui trade déjà : le tableau ---------- */
@@ -75,13 +75,13 @@ export const COLONNES = [
   { id: 'nom', nom: 'Actif', sens: 1, v: (x) => x.a.n, html: (x) => `${jeton(x.a)}<span><b>${coupable(x.a.n)}</b><small>${esc(codeDit(x.a.id))}${ou(x) ? `<span class="t-ou">, ${esc(ou(x))}</span>` : ''}${jourAPart(x.a, x.l) ? `, ${jourAPart(x.a, x.l)}` : ''}</small></span>` },
   { id: 'der', nom: 'Dernier', tel: true, html: prix },
   { id: 'jour', nom: 'Jour', dit: 'Variation de la séance', v: (x) => jourIci(x.a, x.l), html: (x) => enCouleur(jourIci(x.a, x.l), 2) },
-  SCORE,
   C('p5', '1 sem.', 'Depuis la clôture d’il y a sept jours', (v) => enCouleur(v)), C('p21', '1 mois', 'Depuis la clôture du même jour, un mois plus tôt', (v) => enCouleur(v)), C('an', '1 an', 'Depuis la clôture du même jour, un an plus tôt', (v) => enCouleur(v, 0)),
   C('rsi', 'RSI', 'RSI sur 14 jours', (v) => `<span class="${v >= 70 ? 'tb-fort' : v <= 30 ? 'tb-faible' : ''}">${nb(v, 0)}</span>`),
   C('atr', 'ATR', 'Amplitude moyenne d’une journée, en % du prix', (v) => `${nb(v, 1)}\u202f%`),
   C('m50', 'MM50', 'Écart à la moyenne de 50 jours', (v) => pct(v, 1)), C('m200', 'MM200', 'Écart à la moyenne de 200 jours', (v) => pct(v, 1)),
   C('vol', 'Volume', 'Dernière séance finie, rapportée à la moyenne de 20 séances', (v) => (v < .05 ? RIEN : `× ${nb(v, 1)}`)),
   { id: 'haut', nom: 'Du haut', dit: 'Écart au plus haut d’un an', v: (x) => loinDe(x, 'haut'), html: (x) => { const v = loinDe(x, 'haut'); return v === null ? RIEN : pct(Math.min(0, v), 0); } },
+  SCORE,
 ];
 /** La suite d'une ligne : le graphique d'un an se lit au moment où l'on déplie. */
 export function suiteDe(d, a, ctx, cote, plage) {

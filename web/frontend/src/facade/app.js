@@ -525,7 +525,8 @@ function tourner(ms) {
   const u = borne((ms - tourMonde) / 1050), e = u * u * u * (u * (u * 6 - 15) + 10); if (Math.cos(scene.etat.tel.ry) < -.1 || u > .7) montrerMonde();
   if (u < 1) return TAU * e; scene.etat.tel.ry += TAU; tourMonde = affiche === choisi ? 0 : ms; return 0;
 }
-pastilles.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.monde) { choisirMonde(b.dataset.monde, b); return; } allerA('nord'); setTimeout(() => nordParle.demander('Je ne sais pas quel marché choisir. Vous m’aidez ?', 'mondes'), calme.matches ? 60 : 800); });
+// « Je ne sais pas encore » : on reste ici, sur l'Europe, comme à l'inscription ; la raison s'écrit sous les choix
+pastilles.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const id = b.dataset.monde; choisirMonde(id || 'europe', b); if (!id) mondeDit.textContent = typo('Commencez par l’Europe : vous connaissez déjà des noms.'); });
 habiller(choisi); teindreMonde(choisi); montrerMonde(); scene.monde(choisi, 0, true);
 
 /* ---------- le montant qui compte, le téléphone qui répond ---------- */

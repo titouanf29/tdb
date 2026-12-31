@@ -8,8 +8,8 @@ const retour = (droite = '') => `<div class="f-haut">${svg('retour', 24)}<small>
 
 /* ---- leçons : le vrai programme ---- */
 const CHAPITRES = [['Comprendre les marchés', 3, 100], ['Lire un graphique', 7, 100], ['Passer un ordre', 8, 100], ['Gérer son risque', 4, 25], ['Les signaux du prix', 5, 0], ['Les indicateurs', 5, 0], ['S’entraîner et tenir', 4, 0], ['L’or, de A à Z', 1, 0]];
-const lecons = `<div class="vue"><small>37 leçons, environ 7 h 30</small><h4>Le programme</h4>
-<div class="e-reprise"><svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="22" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="5"/><circle class="f-anneau" cx="27" cy="27" r="22" fill="none" stroke="#FF6B45" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="49 100" transform="rotate(-90 27 27)"/></svg><span><small>Reprendre, 14 min</small><b>Gérer son risque</b></span>${svg('fleche')}</div>
+const lecons = `<div class="vue"><small>37 leçons</small><h4>Le programme</h4>
+<div class="e-reprise"><svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="22" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="5"/><circle class="f-anneau" cx="27" cy="27" r="22" fill="none" stroke="#FF6B45" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="49 100" transform="rotate(-90 27 27)"/></svg><span><small>Reprendre</small><b>Gérer son risque</b></span>${svg('fleche')}</div>
 <div class="f-liste">${CHAPITRES.map(([n, l, f], i) => `<div class="${f === 100 ? 'fait' : f ? 'ici' : ''}"><span class="f-num">${f === 100 ? svg('coche', 20) : i + 1}</span><span><b>${n}</b><small>${l} leçon${l > 1 ? 's' : ''}</small></span></div>`).join('')}</div></div>`;
 
 /* ---- simulateur : un ordre, avec sa sortie déjà prévue ---- */
@@ -59,7 +59,7 @@ const analyses = `<div class="vue">${retour('Prix d’exemple')}<div class="f-ti
 const mission = (t, d, c) => `<div class="${c}"><span class="f-num">${svg('coche', 20)}</span><span><b>${t}</b><small>${d}</small></span></div>`;
 const missions = `<div class="vue"><small>Mardi</small><h4>Aujourd’hui</h4>
 <div class="f-serie"><strong>6</strong><span><b>jours d’affilée</b><i>${'<u></u>'.repeat(7)}</i></span></div>
-<div class="f-liste grande">${mission('Terminer une leçon', 'Gérer son risque, 14 min', 'fait')}${mission('Analyser un actif', 'Air Liquide', 'fait')}${mission('Scanner un marché', 'Les actions européennes', 'fait tard')}</div>
+<div class="f-liste grande">${mission('Terminer une leçon', 'Gérer son risque', 'fait')}${mission('Analyser un actif', 'Air Liquide', 'fait')}${mission('Scanner un marché', 'Les actions européennes', 'fait tard')}</div>
 <div class="f-mot"><p><b>Niveau 4</b><b>320 sur 500</b></p><div class="f-jauge"><i></i></div><small>Plus que 180 points avant le niveau 5.</small></div></div>`;
 
 /* ---- journal ---- */

@@ -43,7 +43,7 @@ function deplier(d, x, a, ctx) {
 }
 const opts = (c, a, ctx) => ({ id: `essais-${a.id}`, nom: `Vos stratégies sur ${a.n}`, colonnes: COLONNES, la: 'n', lignes: lesSiennes(c, a).map((s, i) => ({ ...jouee(a, s), s, i, surveillee: !s.prete && veille(c, s) })), cle: (x) => String(x.i), plus: (d, x) => deplier(d, x, a, ctx) });
 
-const dedans = (c, a) => `<div class="tete-bloc"><h2>Stratégies<span class="xp-long"> sur cet actif</span></h2><button type="button" class="lien-simple" data-vers="${siennes(c).length ? 'regles' : 'creer'}">${siennes(c).length ? 'Toutes' : 'Créer la mienne'}</button></div>${table(opts(c, a))}`;
+const dedans = (c, a) => `<div class="tete-bloc"><h2>Stratégies<span class="xp-long"> sur cet actif</span></h2><button type="button" class="lien-simple" data-vers="${siennes(c).length ? 'regles' : 'creer'}">${siennes(c).length ? 'Toutes' : 'Créer ma stratégie'}</button></div>${table(opts(c, a))}`;
 /** Les essais de sa stratégie en cours, posés sur le graphique de cet actif. */
 export function poserEssais(ctx, a) {
   const s = active(ctx.c) || lesSiennes(ctx.c, a)[0]; ctx.avec(coursDe(surLui(s, a.id)), () => { const { t, r } = jouee(a, s); if (!r || !r.essais.length) { ctx.dire(r ? `Aucun essai de « ${s.nom} » sur cet actif.` : `Pas de bougies de ${TAILLE[t.bougie]} pour cet actif.`); return; } ctx.racine.dispatchEvent(new CustomEvent('essais', { detail: { id: a.id, nom: s.nom, b: t.bougie, vente: t.sens === 'vente', l: r.essais, k: null } })); });

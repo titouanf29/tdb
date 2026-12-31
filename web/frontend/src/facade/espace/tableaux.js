@@ -76,7 +76,7 @@ const milieu = (l) => { let k = 0; for (let i = 1; i < l.length; i++) if (l[i] -
 const tout = (x, o) => ({ ...COMMUN, S: x.S, de: x.de, a: x.a, vu: x.a, ...o });
 // Par leçon : le graphique (o), les points où Nord s'arrête (pts), ou le chemin qu'il suit (marche).
 const IMAGES = {
-  1: (m) => { const x = recent(m); return { x, o: tout(x, { trait: true, air: 2 }), marche: [x.de + 3, x.a - 1], reperes: true }; },
+  1: (m) => { const x = recent(m); return { x, o: tout(x, { trait: true, franc: true, air: 2 }), marche: [x.de + 3, x.a - 1], reperes: true }; },
   3: (m) => { const x = extrait('bougies', m), i = x.p[0], { o, h, l, c } = x.S; return { x, o: tout(x, { de: i, a: i + 1, vu: i + 1, air: 0, gros: 58, sansPrix: true, sansDates: true, mots: [{ i, v: h[i], t: 'le plus haut', cote: 'g' }, { i, v: c[i], t: 'la fin', cote: 'd' }, { i, v: o[i], t: 'le départ', cote: 'd' }, { i, v: l[i], t: 'le plus bas', cote: 'g' }] }), marche: [i] }; }, // une seule bougie, en grand : ses quatre prix se lisent sans rien toucher
   4: (m) => { const x = extrait('rsi', m), [a, z] = x.p; return { x, o: tout(x, { sous: parRSI(x), zones: [{ i0: a, i1: z, nom: 'sous 30' }] }), marche: [a - 14, a] }; },
   5: (m) => { const x = recent(m, 76, 'or'); return { x, o: tout(x, { air: 2 }), marche: [x.a - 40, x.a - 1] }; },

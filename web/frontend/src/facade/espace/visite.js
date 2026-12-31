@@ -12,11 +12,11 @@ const QUESTIONS = { crypto: 'Pourquoi ça bouge autant ?', europe: 'C’est quoi
 
 // Les arrêts. Rien ici ne dépend de ce que les écrans contiennent : ils changent, les cinq onglets restent. humeur : ce qu'il fait en arrivant ; chez : il y est à sa place, pas sur la carte
 const ARRETS = [
-  { ecran: 'accueil', t: (c) => `Bienvenue, ${c.pseudo}.`, d: (c) => `Votre accueil : ${total(c) === 10000 ? 'vos 10 000 € fictifs' : 'votre argent fictif'}, et une question chaque jour.`, humeur: 'salue' },
+  { ecran: 'accueil', t: (c) => `Bienvenue, ${c.pseudo}.`, d: (c) => `Votre accueil : ${total(c) === 10000 ? 'vos 10 000 € fictifs' : 'votre argent fictif'}, et la prochaine chose à faire.`, humeur: 'salue' },
   { ecran: 'marches', t: 'Marchés', d: 'Vos actifs, le Scanner et les actualités.', humeur: 'montre' },
   { ecran: 'nord', t: 'Nord, c’est moi', d: 'Une question ? Je réponds, sur les marchés comme sur le site.', humeur: 'salue', chez: true },
   { ecran: 'apprendre', t: 'Apprendre', d: 'Des leçons courtes, une à la suite de l’autre.', humeur: 'fier' },
-  { ecran: 'jouer', t: 'S’entraîner', d: 'Remontez le temps, ou testez une stratégie, avec de l’argent fictif.', humeur: 'joie' },
+  { ecran: 'jouer', t: 'S’entraîner', d: 'Une question chaque jour. Ou remontez le temps, avec de l’argent fictif.', humeur: 'joie' },
 ];
 
 // logis(p, r, cadre, L, H) : où se tient Nord dans la place que l'écran lui garde ; place() : cette place ; fini() : la visite est finie, à lui de rentrer

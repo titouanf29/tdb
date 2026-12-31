@@ -1,0 +1,20 @@
+// refus.js : créer son compte quand le serveur refuse l'adresse, ou quand la page se recharge en route : la flèche et la touche Retour reculent du premier coup. node essais/refus.js [390|1280]
+const { ouvrirVrai } = require('./vrai.js'), [l = '390'] = process.argv.slice(2), h = l === '390' ? 844 : 800;
+let faux = 0; const voir = (quoi, vrai, vu = '') => { console.log(`${vrai ? 'ok   ' : 'RATÉ '} ${quoi}${vrai ? '' : '\n      eu : ' + (typeof vu === 'string' ? vu : JSON.stringify(vu)).slice(0, 500)}`); if (!vrai) faux++; };
+const F = '.carte-entree:not(.mesure) ', E = F + '.etape:not(.part) ';
+(async () => {
+  const S = { casse: (c) => (c === '/api/auth/register' ? { code: 409, dit: { detail: 'Cette adresse a déjà un compte.', code: 'email_pris' } } : null) };
+  const o = await ouvrirVrai({ l: +l, h, S, sansCompte: true }), { p } = o, dormir = (ms) => p.waitForTimeout(ms), titre = () => o.lire(E + 'h1'), suite = async () => { await p.click(F + '.bouton'); await dormir(350); }, fleche = async () => { await p.click(F + '[data-recul]'); await dormir(700); };
+  const remplir = async () => { await p.fill('#i-pseudo', 'Léa'); await p.fill('#i-mail', 'lea@exemple.fr'); await p.fill('#i-mdp', 'Essai2027ok'); }, accepter = async () => { for (const n of ['age', 'cgu']) await p.locator(`${E}input[name="${n}"]`).check({ force: true }); };
+  await o.aller('inscription'); voir('la première question', /attire/.test(await titre()), await titre()); await p.click(E + 'label:has([value="usa"])'); await suite(); voir('la deuxième', /Où en êtes-vous/.test(await titre()), await titre());
+  await p.click(E + '[data-niveau="1"]'); await dormir(500); voir('une touche suffit : la troisième', /Votre compte/.test(await titre()), await titre()); await remplir(); await suite(); voir('la quatrième', /On se met d’accord/.test(await titre()), await titre()); await accepter(); await suite(); await dormir(600);
+  /* ---------- l'adresse a déjà un compte ---------- */
+  voir('refusée : on revient à « Votre compte »', /Votre compte/.test(await titre()), await titre()); const dit = await o.lire(F); voir('elle dit pourquoi, et propose de se connecter', /Cette adresse a déjà un compte/.test(dit) && /Me connecter/.test(dit), dit); voir('l’adresse tapée est toujours là', (await p.inputValue('#i-mail')) === 'lea@exemple.fr');
+  await fleche(); voir('la flèche recule du premier coup', /Où en êtes-vous/.test(await titre()), await titre()); await fleche(); voir('et encore', /attire/.test(await titre()), await titre());
+  /* ---------- une autre adresse, puis la page se recharge à la dernière question ---------- */
+  await suite(); await p.click(E + '[data-niveau="1"]'); await dormir(500); await remplir(); await suite(); voir('de nouveau à la quatrième', /On se met d’accord/.test(await titre()), await titre());
+  const recharger = async () => { await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForSelector(E + 'h1', { timeout: 20000 }); await dormir(700); }; await recharger(); voir('rechargée : on reprend à « Votre compte », sans le mot de passe', /Votre compte/.test(await titre()) && !(await p.inputValue('#i-mdp')), await titre());
+  await fleche(); voir('la flèche recule du premier coup, là aussi', /Où en êtes-vous/.test(await titre()), await titre()); await p.click(E + '[data-niveau="1"]'); await dormir(500); await remplir(); await suite(); await recharger(); await p.goBack(); await dormir(700); voir('la touche Retour aussi', /Où en êtes-vous/.test(await titre()), await titre());
+  await p.goBack(); await dormir(700); voir('puis la première question, toujours cochée', /attire/.test(await titre()) && await p.locator(E + '[value="usa"]').isChecked(), await titre());
+  const erreurs = o.erreurs.filter((x) => !/status of 409/.test(x)); voir('aucune erreur', !erreurs.length, erreurs); await o.fermer(); console.log(faux ? `${faux} RATÉ(S)` : 'tout est bon'); process.exit(faux ? 1 : 0);
+})().catch((e) => { console.log('ARRÊT', e.message.slice(0, 400)); process.exit(1); });

@@ -3,7 +3,7 @@ import { lireTitre, compte4, poids, peser, tendanceDite, fait } from './lecteur.
 import { actif, monde } from './compte.js';
 import { presseRecue } from '../donnees/presse.js';
 import { lignesDuCatalogue, ranger, symboleDe } from '../donnees/symboles.js';
-import { suite, ordinaire, vite } from './moteur.js';
+import { suite, ordinaire } from './moteur.js';
 import { sujet, bas, face, chez, serree, ligneDoree } from './reperes.js';
 import { rythmeDe } from './rythme.js';
 import { quantieme } from './heures.js';
@@ -40,7 +40,7 @@ export function trier(c, t, tout, source) {
   // un titre qui nomme un actif suivi compte toujours, même quand on n'en voit pas l'effet
   const nomme = vrai && l.inconnu && !l.court ? l.actifs.filter((id) => suit.has(id)) : []; if (nomme.length) l = parleDe(l, nomme);
   const ids = Object.keys(l.touche).sort((a, b) => l.touche[b][1] - l.touche[a][1]), eux = ids.filter(entre).sort((a, b) => rang(b) - rang(a) || l.touche[b][1] - l.touche[a][1]), non = (dit) => ({ t: l.t, l, pour: false, dit, eux });
-  if (l.ecarte) return non(l.ecarte); if (l.inconnu) return non(l.court ? 'Il me faut un titre entier.' : l.actifs.length ? `Ça parle ${chez(actif(l.actifs[0]))}, sans dire ce qui change.` : 'Rien ici ne touche vos actifs.'); if (l.constat && !(vrai && l.cause)) return non(l.parce);
+  if (l.ecarte) return non(l.ecarte); const dont = l.actifs[0] || (l.sujet && existe(l.sujet) ? l.sujet : ''); if (l.inconnu) return non(l.court ? 'Il me faut un titre entier.' : dont ? `Ça parle ${chez(actif(dont))}, sans dire ce qui change.` : 'Rien ici ne touche vos actifs.'); if (l.constat && !(vrai && l.cause)) return non(l.parce);
   if (!ids.length) return non('Rien ici ne touche un actif du site.'); if (!eux.length) return non(`Ça touche ${bas(actif(ids[0]))}${face(actif(ids[0]))}. ${vrai ? 'Ce n’est pas dans vos marchés.' : 'Vous ne le suivez pas.'}`);
   if (!tout && !compte4(r, l)) return non(r === 'annees' ? 'Dans un an, cette nouvelle sera oubliée.' : r === 'minutes' ? 'En quelques minutes, seules comptent les annonces à heure fixe.' : 'Trop lent pour votre rythme : son effet prend des semaines.');
   if (!tout && l.doute && r === 'minutes') return non('Pas encore confirmé. En quelques minutes, une rumeur ne sert à rien.');
@@ -78,8 +78,6 @@ export const penche = (x, id) => fait(x.l, id) || Math.sign(poids(x.l, id));
 export const pressee = (l, id) => Math.max(-3, Math.min(3, l.reduce((s, x) => s + poids(x.l, id), 0)));
 
 const bougieDu = (id, r) => (r === 'annees' ? 's' : r === 'semaines' ? 'j' : serree(actif(id), r));
-/** Les cours qu'il faut pour cela : [actif, série]. */
-export const coursDuRegard = (c, id) => { const b = bougieDu(id, rythmeDe(c).id); return [id, vite(b) ? b : 'j']; };
 /** Ce que montre le graphique, à son rythme : 1 au-dessus de sa ligne dorée, -1 en dessous, 0 tout près. */
 export function graphe(id, r) { const a = actif(id), b = bougieDu(id, r), S = suite(id, b), L = ligneDoree(a, b), i = S.n - 1; if (!L[i]) return 0; const e = (S.c[i] / L[i] - 1) * 100 / ordinaire(id, b); return e > .5 ? 1 : e < -.5 ? -1 : 0; }
 /** Avant et après la presse : { de, a, dit, graph, presse } */

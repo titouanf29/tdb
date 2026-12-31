@@ -40,7 +40,6 @@
 .sc-marque[data-sens="baisse"]{background:color-mix(in srgb,var(--plein) 15%,#fff);color:var(--baisse)}
 .sc-familles li .sc-marque{width:24px;height:24px}
 .sc-familles li .sc-marque svg{width:14px;height:14px;stroke-width:2.8}
-.sc-tous+.sc-avis{margin-top:-10px}
 .sc-avis{grid-column:1/-1;margin:0;padding-top:16px;border-top:1px solid #ECE7DB;font-size:16px;line-height:1.45;color:var(--gris);text-wrap:pretty}
 .sc-avis .lien-simple{position:relative;display:inline;min-height:0;margin:0;padding:4px 0;font-size:inherit;white-space:nowrap}
 .sc-avis .lien-simple::before{content:"";position:absolute;inset:-9px -5px} /* dans une phrase, le lien est bas : le doigt a droit à plus */
@@ -69,9 +68,7 @@
 .sc-tour circle{fill:none;stroke-width:7}.sc-tour .fond{stroke:#E9DFCB}.sc-tour .plein{stroke:var(--plein);stroke-linecap:round}
 .ligne-actif .sc-tour .jeton{width:42px;height:42px}
 .sc-ligne{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-weight:600;color:var(--gris)}
-@media (max-width:374px){.sc-ligne .sc-vers{display:none}}
-@media (max-width:411px){.ligne-avec .sc-ligne .sc-vers{display:none}} /* à côté de l'étoile, la ligne est plus courte */
-.espace.serre .sc-ligne .sc-vers{display:none}.espace.serre .ligne-actif .sc-ligne{font-size:15px/*part .3*/}
+.espace.serre .ligne-actif .sc-ligne{font-size:15px/*part .3*/}
 .ligne-actif .qui small .sc-ligne,.ligne-actif .qui small .sc-ligne span{white-space:normal}
 .sc-ligne svg{flex:none;width:17px;height:17px;stroke-width:2.6;color:var(--gris)}
 .sc-ligne[data-sens="hausse"] svg{color:var(--hausse)}.sc-ligne[data-sens="baisse"] svg{color:var(--baisse)}
